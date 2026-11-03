@@ -167,6 +167,10 @@ Headless after the change: ring 0 still won. Full rings with the boss lane bot l
 - With wood no longer short, night 4 was the wall: the fire went from 500 to 66. The husks (immune to plain arrows and fire) were answered by nothing, because iron arrows need iron and the only near iron was poor (0.5x, 30 a minute), so the pile held no iron after day 2. Now iron_near is 1x (60 a minute, enough for two forges and one tower on iron arrows) and night 4 has 2 husks per rift instead of 3. Night 4 now ends with the fire at 399 instead of 66.
 - Night 5 still falls at the same moment (1168 s). At dawn of day 5 four of six towers are empty, with 548 coal and 200 wood idle in the pile: the answers exist (flame against ice elementals, iron arrows against husks), but the bot does not route coal to flame towers or iron into iron arrows. I would not shrink the winter waves yet.
 
+### The rift warden fights back (decided by shift-game-design)
+
+The warden now targets units, stays put, and reaches 4 m (`range`, which the sim does not read for enemies yet). It slams once every 15 s for 60, which kills an archer (60 hp) per slam. Six archers deal 48 a second, so its 1500 hp lasts about 31 s, about two slams: the expedition wins and loses one or two archers, as asked. If the archers stand at their full 8 m range they are out of its 4 m reach and lose nobody; then the reach or the archers' stand-off distance has to change, which is a sim question.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

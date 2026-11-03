@@ -238,6 +238,15 @@ Measured numbers a player can trust, to quote as written:
 - Arrow tower at ring 0: a runner dies to exactly 2 plain arrows.
 - Iron arrows are the only arrow that hurts a husk; plain and fire arrows bounce off.
 
+### Night 6 read after shift-sim 4a93797 (no change proposed, night 6 is kept for Yassine)
+
+- Ring 0 re-confirmed: won all six nights, fire 500 at every dawn, no building lost; on night 6 the second arrow tower ends at 78 percent fed with an empty hopper, so the last night still strains supply.
+- Full rings, boss lane, in my run: falls on night 5, not night 6. Night 4 ruins the east frost tower and the west flame tower, and the bot does not rebuild them: they still read RUIN at nightfall 5. shift-game-design's run of the same build reached night 6, so the bot's rebuild of a ruin is not reliable yet.
+- Night 6 seen through the run where the fire cannot go out (so only half a picture: four of six towers were already ruins):
+  - First to arrive: bats on the drills at 39 s, then breakers on the storehouse and the fletcher at 62 to 64 s.
+  - The boss comes from the east rift and walks straight over the frozen lake: 86 m in about 95 s. She reaches the fire with about 55 s of the 150 s winter night left. On night 3 (summer, lake open, 120 s night) she arrived with about 10 s left. So the night 6 boss is a much harder fight than the night 3 one with the same numbers, which is the review's point 8. Something to show Yassine, not to fix before he plays.
+  - Two ghosts per rift against flame only: not measurable here, both flame towers were ruins. Read again from a clean night 6.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

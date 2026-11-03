@@ -59,6 +59,18 @@ namespace Hollowtide.UI
         public Dictionary<string, int> rings = new Dictionary<string, int>();
         public List<string> enemyOrder = new List<string>();
         public List<string> unitKinds = new List<string>();
+        // Boss enemies (content "boss": true): drawn first, bigger, with the word BOSS.
+        public HashSet<string> bosses = new HashSet<string>();
+        public bool IsBoss(string kind) => kind != null && bosses.Contains(kind);
+        // One line under an enemy in the dusk preview, for the ones that need a warning.
+        public Dictionary<string, string> enemyNotes = new Dictionary<string, string>();
+        // Plain words for the sim's stall reasons.
+        public Dictionary<string, string> stalls = new Dictionary<string, string>
+        {
+            { "node_empty", "the node is empty" }, { "waiting_for_input", "waiting for input" },
+            { "output_full", "its output is full" }, { "frozen", "frozen" },
+        };
+        public string StallText(string stall) => stall == null ? null : stalls.TryGetValue(stall, out var t) ? t : stall.Replace('_', ' ');
         public int Ring(string kind) => kind != null && rings.TryGetValue(kind, out var r) ? r : 0;
         public bool Open(string kind) => Ring(kind) <= maxRing;
 
@@ -119,6 +131,10 @@ namespace Hollowtide.UI
             Enemy("rift_mother", "the rift mother", "#be185d");
 
             c.unitKinds.AddRange(new[] { "archer", "knight", "pyromancer" });
+            c.bosses.Add("rift_mother");
+            c.enemyNotes["rift_mother"] = "drops runners as she walks";
+            c.enemyNotes["ghost"] = "cannot be hurt by the hero";
+            c.reasons["under_attack"] = "Under attack";
             // Placeholder rings for the admin panel, the bridge overwrites them from content.
             foreach (var k in new[] { "copper", "silver", "frost_crystal", "fire_pot", "ice_pot", "iron_arrow", "fire_arrow", "iron_ore", "iron", "coal", "lapis" }) c.rings[k] = 1;
             foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "ghost", "golem", "rift_mother" }) c.rings[k] = 1;
@@ -176,7 +192,7 @@ namespace Hollowtide.UI
             }
             Tower("arrow_tower", "Arrow", "Shoots arrows fed by belt. Hits flyers.", "arrow", ("wood", 10), ("stone", 10));
             Tower("flame_tower", "Flame", "Eats coal, breathes a short cone of fire.", "coal", ("stone", 15), ("iron", 5));
-            Tower("frost_tower", "Frost", "Eats lapis, slows. Frost crystal freezes.", "lapis", ("stone", 15), ("iron", 5));
+            Tower("frost_tower", "Frost", "Eats lapis. Slows everything, best against fire elementals and the boss's runners. Frost crystal freezes.", "lapis", ("stone", 15), ("iron", 5));
             Tower("tesla_tower", "Tesla", "Eats copper, lightning jumps to 3 enemies.", "copper", ("stone", 20), ("iron", 10));
             Tower("holy_tower", "Holy", "Eats silver, a pulse of light that hurts ghosts.", "silver", ("stone", 25), ("iron", 10));
             Tower("catapult", "Catapult", "Throws stone or pots far, big slow splash.", "stone", ("wood", 25), ("iron", 10));

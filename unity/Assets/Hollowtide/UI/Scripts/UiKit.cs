@@ -126,6 +126,40 @@ namespace Hollowtide.UI
             return b;
         }
 
+        // One enemy in a wave row: a coloured disc and a count. A boss gets a bigger disc, a red
+        // ring and the word BOSS over it. Returns the width it took, so the next one follows.
+        public static float WaveIcon(Image icon, Image ring, Text count, Text bossTag, Color color, int n, bool boss, float x, float y)
+        {
+            float d = boss ? 30f : 20f;
+            icon.color = color;
+            icon.rectTransform.anchoredPosition = new Vector2(x, y);
+            icon.rectTransform.sizeDelta = new Vector2(d, d);
+            ring.enabled = boss; bossTag.enabled = boss;
+            if (boss)
+            {
+                ring.rectTransform.anchoredPosition = new Vector2(x - 3, y - 3);
+                ring.rectTransform.sizeDelta = new Vector2(d + 6, d + 6);
+                bossTag.rectTransform.anchoredPosition = new Vector2(x + d / 2f, y + d + 1);
+            }
+            count.text = n.ToString();
+            count.rectTransform.anchoredPosition = new Vector2(x + d + 4, y);
+            count.rectTransform.sizeDelta = new Vector2(30, d);
+            return d + 4 + Mathf.Max(18, count.preferredWidth) + 12;
+        }
+
+        // Makes the four pieces WaveIcon moves, all anchored bottom left of the parent.
+        public static void MakeWaveIcon(Transform parent, out Image icon, out Image ring, out Text count, out Text bossTag)
+        {
+            ring = Image("boss ring", parent, new Color(0.85f, 0.1f, 0.1f), Circle);
+            ring.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(36, 36));
+            icon = Image("enemy", parent, Color.white, Circle);
+            icon.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(20, 20));
+            count = Label("count", parent, "", 15, Text, TextAnchor.MiddleLeft, true);
+            count.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(30, 20));
+            bossTag = Label("boss", parent, "BOSS", 11, new Color(1f, 0.35f, 0.3f), TextAnchor.LowerCenter, true);
+            bossTag.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(40, 14));
+        }
+
         public static string Clock(float seconds)
         {
             int s = Mathf.Max(0, Mathf.CeilToInt(seconds));

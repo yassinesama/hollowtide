@@ -48,13 +48,26 @@ namespace Hollowtide.UI
         public float fedPercent = -1f;
         // Destroyed: it stays on the map as a ruin (hp 0) until the player rebuilds or clears it.
         public bool wrecked;
+        // A ruin: what Rebuild costs and what Clear gives back (half the cost each). The bridge
+        // fills them from the sim; when empty the UI shows half the catalog cost.
+        public Dictionary<string, int> rebuildCost = new Dictionary<string, int>();
+        public Dictionary<string, int> clearRefund = new Dictionary<string, int>();
+        // Buildings with two inputs (fletcher for iron arrows, pot maker, barracks) have one
+        // hopper per input: hopper is the first, the others are here.
+        public List<UiHopper> moreHoppers = new List<UiHopper>();
+        // Why it is quiet, from the sim: node_empty, waiting_for_input, output_full, frozen. Null when working.
+        public string stall;
         // Items this building takes in (a tower's feeds). Filled by the bridge from content.
         public List<string> accepts = new List<string>();
         // Storehouses: the items that arrived by belt in the last few seconds (from ItemArrived events).
         public List<string> arriving = new List<string>();
     }
 
-    public class UiBelt { public int id; public Vector2 from, to; }
+    public class UiBelt
+    {
+        public int id; public Vector2 from, to;
+        public bool deadEnd;   // the "to" end touches nothing: items will pile up there
+    }
     public class UiWall { public int id; public Vector2 from, to; public string kind; public float hp, maxHp; }
     public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; }
     public struct UiWaveEntry { public string enemyKind; public int count; }

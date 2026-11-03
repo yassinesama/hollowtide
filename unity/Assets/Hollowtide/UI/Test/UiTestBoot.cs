@@ -194,12 +194,17 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-08c-ruin.png");
             ui.Select(0);
 
-            // 8d. The mouse on a broken belt piece: dashed red and the repair hint.
+            // 8e is the drill hover below. 8d. The mouse on a broken belt piece: dashed red and the repair hint.
             Mouse(new Vector2(-6, 4.5f));
             yield return Shot(dir, "ui-08d-belt-gap.png");
 
+            // 8e. The mouse on the drill: why it is quiet; and the dead end belt post beside it.
+            Mouse(new Vector2(13, -7));
+            yield return Shot(dir, "ui-08e-quiet.png");
+
             // 9. Dusk: the banner and tonight's wave over the outpost.
-            game.SetPhase(UiPhase.Dusk, 14f);
+            game.SetPhase(UiPhase.Dusk, 30f);
+            game.State.rifts[0].nextWave.Add(new UiWaveEntry { enemyKind = "rift_mother", count = 1 });   // a boss night
             focus = new Vector3(0, 0, 22);
             // Two hurt runners: one in sight (body and bar), one in the fog north of y 32 (neither).
             game.AddEnemy("runner", new Vector2(-8, 29), 12, 30);

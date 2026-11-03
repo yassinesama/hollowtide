@@ -36,9 +36,11 @@ namespace Hollowtide.UI
             public void End() { for (int i = used; i < items.Count; i++) { var g = go(items[i]); if (g.activeSelf) g.SetActive(false); } }
         }
 
-        class Counter { public RectTransform rect; public Image icon; public Text text; public Image back; }
+        // Up to three hoppers side by side: a tower keeps one per ammo kind, a two input building one per input.
+        class Counter { public RectTransform rect; public Image icon; public Text text; public Image back; public Image[] icons2 = new Image[2]; public Text[] texts2 = new Text[2]; }
         class Bar { public RectTransform rect; public Image fill; }
-        class WaveRow { public RectTransform rect; public Image[] icons = new Image[5]; public Text[] counts = new Text[5]; public Text title; }
+        class WaveRow { public RectTransform rect; public Image[] icons = new Image[5], rings = new Image[5]; public Text[] counts = new Text[5], tags = new Text[5]; public Text title; }
+        readonly List<UiWaveEntry> ordered = new List<UiWaveEntry>();
         class Alarm { public RectTransform rect; public Image disc; }
         class Floater { public string text; public Vector3 world; public float age; public Color color; }
         class FloatLabel { public RectTransform rect; public Text text; }
@@ -75,7 +77,15 @@ namespace Hollowtide.UI
             c.icon = UiKit.Image("icon", back.transform, Color.white);
             c.icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(12, 12));
             c.text = UiKit.Label("n", back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
-            c.text.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(-22, 0));
+            c.text.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(38, 0));
+            // The second hopper of a two input building, side by side.
+            for (int i = 0; i < 2; i++)
+            {
+                c.icons2[i] = UiKit.Image("icon" + (i + 2), back.transform, Color.white);
+                c.icons2[i].rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62 + i * 58, 0), new Vector2(12, 12));
+                c.texts2[i] = UiKit.Label("n" + (i + 2), back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
+                c.texts2[i].rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(78 + i * 58, 0), new Vector2(38, 0));
+            }
             return c;
         }
 
@@ -98,10 +108,7 @@ namespace Hollowtide.UI
             w.title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -3), new Vector2(0, 14));
             for (int i = 0; i < w.icons.Length; i++)
             {
-                w.icons[i] = UiKit.Image("enemy", back.transform, Color.white, UiKit.Circle);
-                w.icons[i].rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(8 + i * 44, 5), new Vector2(18, 18));
-                w.counts[i] = UiKit.Label("count", back.transform, "", 15, UiKit.Text, TextAnchor.MiddleLeft, true);
-                w.counts[i].rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(28 + i * 44, 4), new Vector2(26, 20));
+                UiKit.MakeWaveIcon(back.transform, out w.icons[i], out w.rings[i], out w.counts[i], out w.tags[i]);
             }
             return w;
         }
@@ -205,6 +212,8 @@ namespace Hollowtide.UI
                     if (!ToCanvas(Ghost.Ground(b.pos, 1.2f), out var rp)) continue;
                     var rc = counters.Take();
                     rc.rect.anchoredPosition = rp;
+                    rc.rect.sizeDelta = new Vector2(58, 20);
+                    for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
                     rc.icon.color = new Color(0.45f, 0.42f, 0.4f);
                     rc.text.text = "ruin";
                     rc.text.color = UiKit.TextDim;
@@ -230,6 +239,18 @@ namespace Hollowtide.UI
                     if (!ToCanvas(top, out var cp)) continue;
                     var c = counters.Take();
                     c.rect.anchoredPosition = cp + new Vector2(0, 8);
+                    int extra = row.showsPile ? 0 : Mathf.Min(2, b.moreHoppers.Count);
+                    c.rect.sizeDelta = new Vector2(58 + extra * 58, 20);
+                    for (int k = 0; k < 2; k++)
+                    {
+                        bool on = k < extra;
+                        c.icons2[k].enabled = on; c.texts2[k].enabled = on;
+                        if (!on) continue;
+                        var h2 = b.moreHoppers[k];
+                        c.icons2[k].color = h2.item != null ? catalog.ItemColor(h2.item) : new Color(0.3f, 0.3f, 0.3f);
+                        c.texts2[k].text = h2.count + "/" + h2.max;
+                        c.texts2[k].color = h2.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
+                    }
                     if (row.showsPile && b.arriving.Count > 0)
                     {
                         var line = StoreWarning(b, s);
@@ -271,16 +292,22 @@ namespace Hollowtide.UI
                         if (!ToCanvas(Ghost.Ground(o.pos, 3.5f), out var wp, 120f)) continue;
                         var row = waves.Take();
                         row.rect.anchoredPosition = wp;
-                        int n = Mathf.Min(row.icons.Length, r.nextWave.Count);
-                        row.rect.sizeDelta = new Vector2(12 + n * 44, 46);
+                        // The boss first, then the rest in the sim's order.
+                        ordered.Clear();
+                        foreach (var e in r.nextWave) if (catalog.IsBoss(e.enemyKind)) ordered.Add(e);
+                        foreach (var e in r.nextWave) if (!catalog.IsBoss(e.enemyKind)) ordered.Add(e);
+                        int n = Mathf.Min(row.icons.Length, ordered.Count);
+                        bool anyBoss = n > 0 && catalog.IsBoss(ordered[0].enemyKind);
+                        float x = 8f;
                         for (int i = 0; i < row.icons.Length; i++)
                         {
                             bool on = i < n;
                             row.icons[i].enabled = on; row.counts[i].enabled = on;
-                            if (!on) continue;
-                            row.icons[i].color = catalog.EnemyColor(r.nextWave[i].enemyKind);
-                            row.counts[i].text = r.nextWave[i].count.ToString();
+                            if (!on) { row.rings[i].enabled = false; row.tags[i].enabled = false; continue; }
+                            var e = ordered[i];
+                            x += UiKit.WaveIcon(row.icons[i], row.rings[i], row.counts[i], row.tags[i], catalog.EnemyColor(e.enemyKind), e.count, catalog.IsBoss(e.enemyKind), x, 5f);
                         }
+                        row.rect.sizeDelta = new Vector2(x, anyBoss ? 66 : 46);
                     }
 
             for (int i = floaters.Count - 1; i >= 0; i--)

@@ -12,7 +12,7 @@ namespace Hollowtide.UI
         static readonly (UiTargetRule rule, string name, string line)[] Rules =
         {
             (UiTargetRule.Strongest, "Strongest", "Shoots the enemy with the most health."),
-            (UiTargetRule.ClosestToHearthfire, "Closest to fire", "Shoots whoever is nearest the Hearthfire."),
+            (UiTargetRule.ClosestToHearthfire, "Furthest along", "Shoots the one nearest to your fire."),
             (UiTargetRule.Weakest, "Weakest", "Finishes off the enemy with the least health."),
         };
 
@@ -26,6 +26,9 @@ namespace Hollowtide.UI
         readonly Text growText, growLine;
         public int SelectedId { get; private set; }
         public bool SelectedIsUnit { get; private set; }
+
+        // Asks the game (read only) whether a command would work; null result means it cannot tell.
+        public System.Func<UiCommand, UiResult?> Check;
 
         public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle, System.Action onGrow, System.Action onRebuild)
         {
@@ -87,6 +90,15 @@ namespace Hollowtide.UI
                 if (s.Pile(kv.Key) < kv.Value) canPay = false;
             }
             return sb.ToString();
+        }
+
+        // Half of a cost: rounded up for a price, down for a refund, as a guess until the bridge fills the real numbers.
+        static Dictionary<string, int> Half(Dictionary<string, int> cost, bool roundUp)
+        {
+            var h = new Dictionary<string, int>();
+            if (cost == null) return h;
+            foreach (var kv in cost) { int v = roundUp ? (kv.Value + 1) / 2 : kv.Value / 2; if (v > 0) h[kv.Key] = v; }
+            return h;
         }
 
         static bool Affordable(Dictionary<string, int> cost, UiState s)
@@ -156,25 +168,31 @@ namespace Hollowtide.UI
                     // A ruin: rebuild it at the normal cost, or clear it and get the full cost back.
                     title.text = "Ruined " + title.text.ToLower();
                     info.text = "Destroyed. Rebuild it, or clear it away.";
-                    string cost = row != null ? CostText(row.cost, s, out bool canPay) : "";
-                    bool afford = row == null || Affordable(row.cost, s);
+                    var price = b.rebuildCost.Count > 0 ? b.rebuildCost : Half(row != null ? row.cost : null, true);
+                    var back = b.clearRefund.Count > 0 ? b.clearRefund : Half(row != null ? row.cost : null, false);
+                    string cost = CostText(price, s, out bool canPay);
+                    bool afford = Affordable(price, s);
                     rebuildText.text = cost.Length > 0 ? "Rebuild (" + cost + ")" : "Rebuild";
                     rebuild.interactable = afford;
                     rebuild.gameObject.SetActive(true);
-                    dismantleText.text = cost.Length > 0 ? "Clear, get it back" : "Clear";
+                    string refund = CostText(back, s, out _);
+                    dismantleText.text = refund.Length > 0 ? "Clear (+" + refund + ")" : "Clear";
+                    info.text = "Destroyed. Rebuild or clear: half the cost.";
                     hint.text = afford ? "" : "Not enough to rebuild yet.";
                     rulesBox.SetActive(false);
                     dismantle.SetActive(true);
-                    var dr = dismantle.GetComponent<RectTransform>();
-                    dr.sizeDelta = new Vector2(120, 28);
-                    root.sizeDelta = new Vector2(330, 104);
+                    // Two full width buttons, one above the other, so the costs always fit.
+                    dismantle.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(-24, 28));
+                    rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
+                    root.sizeDelta = new Vector2(330, 130);
                     root.gameObject.SetActive(true);
                     return;
                 }
-                dismantle.GetComponent<RectTransform>().sizeDelta = new Vector2(100, 28);
+                dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
                 if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");
+                foreach (var h in b.moreHoppers) sb.Append(" and ").Append(h.count).Append(" of ").Append(h.max).Append(' ').Append(h.item != null ? catalog.ItemName(h.item) : "inside");
                 var fed = FedText(b);
                 if (fed.Length > 0) sb.Append(",  ").Append(fed);
                 info.text = sb.ToString();
@@ -182,6 +200,13 @@ namespace Hollowtide.UI
                 rule = b.targetRule;
                 hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null && !row.hasTargetRule ? row.hint : "";
                 dismantle.SetActive(true);
+                // Greyed with the sim's reason while it refuses (for example under attack).
+                var check = Check?.Invoke(new Remove { id = b.id });
+                bool canTake = check == null || check.Value.ok;
+                dismantle.GetComponent<Button>().interactable = canTake;
+                dismantleText.text = canTake ? "Dismantle" : catalog.ReasonText(check.Value.reason);
+                var stall = catalog.StallText(b.stall);
+                if (stall != null) info.text += "\nQuiet: " + stall;
             }
             rulesBox.SetActive(showRules);
             for (int i = 0; i < 3; i++)
@@ -232,8 +257,10 @@ namespace Hollowtide.UI
         readonly UiCatalog catalog;
         readonly RectTransform banner;
         readonly Text big, small;
-        readonly Image[] icons = new Image[6];
-        readonly Text[] counts = new Text[6];
+        readonly Image[] icons = new Image[6], rings = new Image[6];
+        readonly Text[] counts = new Text[6], tags = new Text[6];
+        string bossName, bossFrom;
+        readonly Text notes;
         readonly RectTransform endRoot;
         readonly Text endTitle, endLine, endStats;
         UiPhase lastPhase = (UiPhase)(-1);
@@ -267,23 +294,28 @@ namespace Hollowtide.UI
             small.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -42), new Vector2(0, 20));
             for (int i = 0; i < icons.Length; i++)
             {
-                icons[i] = UiKit.Image("enemy", b.transform, Color.white, UiKit.Circle);
-                counts[i] = UiKit.Label("count", b.transform, "", 16, UiKit.Text, TextAnchor.MiddleLeft, true);
+                UiKit.MakeWaveIcon(b.transform, out icons[i], out rings[i], out counts[i], out tags[i]);
+                icons[i].rectTransform.anchorMin = icons[i].rectTransform.anchorMax = new Vector2(0.5f, 0);
+                rings[i].rectTransform.anchorMin = rings[i].rectTransform.anchorMax = new Vector2(0.5f, 0);
+                counts[i].rectTransform.anchorMin = counts[i].rectTransform.anchorMax = new Vector2(0.5f, 0);
+                tags[i].rectTransform.anchorMin = tags[i].rectTransform.anchorMax = new Vector2(0.5f, 0);
             }
+            notes = UiKit.Label("notes", b.transform, "", 13, new Color(1f, 0.75f, 0.6f), TextAnchor.LowerCenter);
+            notes.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(0, 40));
             banner.gameObject.SetActive(false);
 
             var dim = UiKit.Image("EndScreen", canvas, new Color(0, 0, 0, 0.72f));
             dim.raycastTarget = true;
             endRoot = dim.rectTransform.Fill();
             var panel = UiKit.Framed("panel", dim.transform, UiKit.Panel);
-            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520, 330));
+            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520, 390));
             endTitle = UiKit.Label("title", panel.transform, "", 40, UiKit.Gold, TextAnchor.UpperCenter, true);
             endTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -22), new Vector2(0, 46));
             endLine = UiKit.Label("line", panel.transform, "", 17, UiKit.Text, TextAnchor.UpperCenter);
             endLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -74), new Vector2(0, 24));
             endStats = UiKit.Label("stats", panel.transform, "", 17, UiKit.Text, TextAnchor.UpperLeft);
             endStats.lineSpacing = 1.25f;
-            endStats.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(260, 130));
+            endStats.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(260, 190));
             var again = UiKit.Button("again", panel.transform, "Play again", 18, () => { if (!restarting) OnPlayAgain?.Invoke(); });
             againButton = again;
             againText = again.GetComponentInChildren<Text>();
@@ -311,7 +343,12 @@ namespace Hollowtide.UI
                     big.text = "Dusk";
                     big.color = UiKit.Flame;
                     n = CollectWave(s);
-                    small.text = n > 0 ? "Night falls in " + UiKit.Clock(c.secondsLeftInPhase) + ". Coming tonight:" : "Night falls in " + UiKit.Clock(c.secondsLeftInPhase) + ". No outpost sees a rift.";
+                    small.text = "Night falls in " + UiKit.Clock(c.secondsLeftInPhase) + ". You can still build at night." + (n > 0 ? "" : " No outpost sees a rift.");
+                    if (bossName != null)
+                    {
+                        big.text = "Dusk. " + char.ToUpper(bossName[0]) + bossName.Substring(1) + " comes from the " + bossFrom;
+                        big.color = new Color(1f, 0.4f, 0.3f);
+                    }
                 }
                 else if (c.phase == UiPhase.Night)
                 {
@@ -325,19 +362,44 @@ namespace Hollowtide.UI
                     big.color = new Color(1f, 0.85f, 0.4f);
                     small.text = "Build while the sun is up.";
                 }
-                float rowW = n * 62f;
-                for (int i = 0; i < icons.Length; i++)
+                // Lay the row out once to know its width, then again centred.
+                float rowW = 0f;
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    bool on = i < n;
-                    icons[i].enabled = on; counts[i].enabled = on;
-                    if (!on) continue;
-                    float x = -rowW / 2f + i * 62f;
-                    icons[i].rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0), new Vector2(x, 8), new Vector2(22, 22));
-                    counts[i].rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0), new Vector2(x + 26, 8), new Vector2(34, 22));
-                    icons[i].color = catalog.EnemyColor(waveOrder[i]);
-                    counts[i].text = waveTotal[waveOrder[i]].ToString();
+                    float x = pass == 0 ? 0f : -rowW / 2f;
+                    for (int i = 0; i < icons.Length; i++)
+                    {
+                        bool on = i < n;
+                        icons[i].enabled = on; counts[i].enabled = on;
+                        if (!on) { rings[i].enabled = false; tags[i].enabled = false; continue; }
+                        var k = waveOrder[i];
+                        x += UiKit.WaveIcon(icons[i], rings[i], counts[i], tags[i], catalog.EnemyColor(k), waveTotal[k], catalog.IsBoss(k), x, 8f);
+                    }
+                    if (pass == 0) rowW = x;
                 }
-                banner.sizeDelta = new Vector2(460, n > 0 ? 100 : 72);
+                bool boss = n > 0 && catalog.IsBoss(waveOrder[0]);
+                // One line per enemy that needs a warning, under the icons.
+                var notesText = new System.Text.StringBuilder();
+                if (c.phase == UiPhase.Dusk)
+                    for (int i = 0; i < n; i++)
+                        if (catalog.enemyNotes.TryGetValue(waveOrder[i], out var note))
+                        {
+                            if (notesText.Length > 0) notesText.Append("\n");
+                            var nm = catalog.EnemyName(waveOrder[i]);
+                            notesText.Append(char.ToUpper(nm[0]) + nm.Substring(1)).Append(": ").Append(note);
+                        }
+                notes.text = notesText.ToString();
+                int noteLines = notesText.Length == 0 ? 0 : notesText.ToString().Split('\n').Length;
+                notes.rectTransform.anchoredPosition = new Vector2(0, 6);
+                float iconsUp = noteLines * 17f;
+                for (int i = 0; i < n; i++)
+                {
+                    icons[i].rectTransform.anchoredPosition += new Vector2(0, iconsUp);
+                    rings[i].rectTransform.anchoredPosition += new Vector2(0, iconsUp);
+                    counts[i].rectTransform.anchoredPosition += new Vector2(0, iconsUp);
+                    tags[i].rectTransform.anchoredPosition += new Vector2(0, iconsUp);
+                }
+                banner.sizeDelta = new Vector2(bossName != null ? 720 : 520, (n > 0 ? (boss ? 116 : 100) : 72) + iconsUp);
             }
 
             bool end = s.result != UiRunResult.Playing;
@@ -357,10 +419,13 @@ namespace Hollowtide.UI
                 endTitle.color = UiKit.Gold;
                 endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The fire still burns.";
             }
-            endStats.text = "Nights survived:  " + (s.result == UiRunResult.Won ? c.day : c.day - 1)
+            int nights = s.stats.ContainsKey("nightsSurvived") ? Stat("nightsSurvived") : (s.result == UiRunResult.Won ? c.day : c.day - 1);
+            endStats.text = "Nights survived:  " + nights
                 + "\nEnemies killed:  " + Stat("enemiesKilled")
+                + "\nShots fired:  " + Stat("shotsFired")
                 + "\nItems produced:  " + Stat("itemsProduced")
-                + "\nTowers lost:  " + Stat("towersLost")
+                + "\nBuildings lost:  " + (s.stats.ContainsKey("buildingsLost") ? Stat("buildingsLost") : Stat("towersLost"))
+                + "\nRuins rebuilt:  " + Stat("wreckedRebuilt")
                 + "\nHearthfire level:  " + s.hearthfire.level;
         }
 
@@ -368,6 +433,7 @@ namespace Hollowtide.UI
         int CollectWave(UiState s)
         {
             waveTotal.Clear(); waveOrder.Clear();
+            bossName = null; bossFrom = null;
             foreach (var r in s.rifts)
             {
                 if (!r.open || !r.visible) continue;
@@ -378,8 +444,18 @@ namespace Hollowtide.UI
                 {
                     if (!waveTotal.ContainsKey(e.enemyKind)) { waveTotal[e.enemyKind] = 0; waveOrder.Add(e.enemyKind); }
                     waveTotal[e.enemyKind] += e.count;
+                    if (catalog.IsBoss(e.enemyKind) && bossName == null)
+                    {
+                        bossName = catalog.EnemyName(e.enemyKind);
+                        var d = r.pos - s.hearthfire.pos;
+                        bossFrom = Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x < 0 ? "west" : "east") : (d.y < 0 ? "south" : "north");
+                    }
                 }
             }
+            // The boss goes first in the row.
+            var bossesFirst = waveOrder.FindAll(k => catalog.IsBoss(k));
+            bossesFirst.AddRange(waveOrder.FindAll(k => !catalog.IsBoss(k)));
+            waveOrder.Clear(); waveOrder.AddRange(bossesFirst);
             return Mathf.Min(waveOrder.Count, icons.Length);
         }
     }

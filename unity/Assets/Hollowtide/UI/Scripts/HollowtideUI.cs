@@ -25,6 +25,9 @@ namespace Hollowtide.UI
         // The one "is this spot seen" test (fog plus sight), shared with the world renderers.
         // The bridge sets it; a sign over anything it says no to is never drawn. Null: all seen.
         public System.Func<Vector2, bool> IsSeen;
+        // The sim's snapping, set by the bridge (Sim.SnapPoint and Sim.SnapBuilding). Null: the same rule built in.
+        public System.Func<Vector2, Vector2> SnapPoint { set => PlacementTool.SnapPointRule = value; }
+        public System.Func<Vector2, float, Vector2> SnapBuilding { set => PlacementTool.SnapBuildingRule = value; }
 
         Canvas canvas;
         BuildBar bar;
@@ -102,6 +105,7 @@ namespace Hollowtide.UI
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             hero = new HeroControls(transform, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
+            selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(transform, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)));
             banners = new Banners(transform, Catalog);
@@ -269,6 +273,8 @@ namespace Hollowtide.UI
             if (hit.kind == Picked.Kind.Building)
             {
                 var row = Catalog.Row(hit.building.kind);
+                // Any building: say why it is quiet when the sim says it is.
+                var quiet = Catalog.StallText(hit.building.stall);
                 if (row != null && row.isTower && !hit.building.wrecked)
                 {
                     var b = hit.building;
@@ -276,6 +282,8 @@ namespace Hollowtide.UI
                     cursorText = row.label + " tower" + (fed.Length > 0 ? ", " + fed : "") + "\n" + b.hopper.count + " of " + b.hopper.max + " " + (b.hopper.item != null ? Catalog.ItemName(b.hopper.item) : "in the hopper");
                     if (row.kind == "catapult") cursorText = cursorText.Replace("Catapult tower", "Catapult");
                 }
+                if (quiet != null && !hit.building.wrecked)
+                    cursorText = (cursorText ?? (row != null ? row.label : hit.building.kind)) + "\nQuiet: " + quiet;
             }
             var heroInput = input;
             if (rallyClick) heroInput.rightDown = false;
@@ -320,6 +328,13 @@ namespace Hollowtide.UI
                     }
                 }
             }
+            // A belt that ends in the open: a small yellow post at its end, items will stop there.
+            foreach (var b in s.belts)
+            {
+                if (!b.deadEnd || (IsSeen != null && !IsSeen(b.to))) continue;
+                marks.Box(Ghost.Ground(b.to, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, new Color(1f, 0.8f, 0.2f, 0.9f));
+            }
+
             // Broken belt pieces: a dashed red line where the piece was.
             foreach (var g in s.beltGaps)
             {

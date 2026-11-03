@@ -68,7 +68,9 @@ namespace Hollowtide.UI
     // and 90 degree corners. This class never decides what is allowed: it asks game.Check.
     public class PlacementTool
     {
-        public const float Snap = 0.5f;
+        // The sim's invisible grid: every spot the UI sends sits on whole metres, so a placement
+        // never fails on rounding.
+        public const float Snap = 1f;
         static readonly Color GreenGhost = new Color(0.35f, 0.95f, 0.35f, 0.45f);
         static readonly Color RedGhost = new Color(1f, 0.2f, 0.15f, 0.5f);
         static readonly Color PlainGhost = new Color(0.95f, 0.95f, 0.85f, 0.4f);
@@ -132,7 +134,20 @@ namespace Hollowtide.UI
             });
         }
 
-        public static Vector2 SnapPoint(Vector2 p) => new Vector2(Mathf.Round(p.x / Snap) * Snap, Mathf.Round(p.y / Snap) * Snap);
+        // The bridge sets these to Sim.SnapPoint and Sim.SnapBuilding so the ghost lands exactly
+        // where the sim will put it. The defaults follow the same rule: belt points on whole
+        // metres, a building's lower left corner on whole metres.
+        public static System.Func<Vector2, Vector2> SnapPointRule;
+        public static System.Func<Vector2, float, Vector2> SnapBuildingRule;
+
+        public static Vector2 SnapPoint(Vector2 p) => SnapPointRule != null ? SnapPointRule(p) : new Vector2(Mathf.Round(p.x / Snap) * Snap, Mathf.Round(p.y / Snap) * Snap);
+
+        public static Vector2 SnapBuilding(Vector2 p, float size)
+        {
+            if (SnapBuildingRule != null) return SnapBuildingRule(p, size);
+            var corner = new Vector2(Mathf.Round(p.x - size / 2f), Mathf.Round(p.y - size / 2f));
+            return corner + new Vector2(size / 2f, size / 2f);
+        }
 
         // Start, optional corner, end. The longer side goes first unless R flipped it.
         public static List<Vector2> LinePoints(Vector2 a, Vector2 b, bool flip, List<Vector2> into)
@@ -209,6 +224,7 @@ namespace Hollowtide.UI
                 return;
             }
 
+            if (Row.mode == PlaceMode.Point || Row.mode == PlaceMode.Splitter) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
             DrawPointGhost(p, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);

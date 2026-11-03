@@ -20,7 +20,7 @@ namespace Hollowtide.UI.Test
         float spawnTimer, shootTimer, refillTimer;
         public bool Frozen;   // the screenshot run stops the toy world so pictures are repeatable
 
-        public const float DaySeconds = 120f, DuskSeconds = 20f, NightSeconds = 120f;
+        public const float DaySeconds = 120f, DuskSeconds = 30f, NightSeconds = 120f;
 
         public FakeGame(UiCatalog catalog)
         {
@@ -61,9 +61,13 @@ namespace Hollowtide.UI.Test
             var store = Building("storehouse", -4, -7);
             store.arriving.Add("coal");   // a coal belt ends here while the flame tower is empty
             var ruin = Building("arrow_tower", -12, 0); ruin.wrecked = true; ruin.hp = 0; Hopper(ruin, null, 0);
-            var barracks = Building("barracks", -13, 11); Hopper(barracks, "iron", 4); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
+            var barracks = Building("barracks", -13, 11); Hopper(barracks, "iron", 4); barracks.moreHoppers.Add(new UiHopper { item = "wood", count = 9, max = 10 }); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
             frost.hp = 90; // damaged, shows a health bar
             Belt(new Vector2(13, -6), new Vector2(13, -2));
+            drill.stall = "output_full";
+            // A belt that runs out into the grass.
+            Belt(new Vector2(16, -7), new Vector2(20, -7));
+            State.belts[State.belts.Count - 1].deadEnd = true;
             Belt(new Vector2(13, 0), new Vector2(13, 6), new Vector2(2, 6), new Vector2(2, 11));
             Belt(new Vector2(-4, -5.5f), new Vector2(-4, 2), new Vector2(-6, 2));
             // A broken piece between (-6, 2) and (-6, 7), then the rest to the frost tower.
@@ -408,7 +412,7 @@ namespace Hollowtide.UI.Test
                     var b = State.buildings.Find(x => x.id == rb.id);
                     if (b == null) return UiResult.No("no_target");
                     if (!b.wrecked) return UiResult.No("not_a_ruin");
-                    var r = Pay(catalog.Row(b.kind).cost, 1, commit);
+                    var r = Pay(catalog.Row(b.kind).cost, 0.5f, commit);   // a ruin rebuilds at half the cost
                     if (r.ok && commit) { b.wrecked = false; b.hp = b.maxHp; }
                     return r;
                 }
@@ -436,12 +440,12 @@ namespace Hollowtide.UI.Test
         UiResult RemoveThing(int id, bool commit)
         {
             var refund = new Dictionary<string, int>();
-            void Add(Dictionary<string, int> cost, float times) { foreach (var kv in cost) refund[kv.Key] = Mathf.CeilToInt(kv.Value * times); }
+            void Add(Dictionary<string, int> cost, float times) { foreach (var kv in cost) refund[kv.Key] = Mathf.FloorToInt(kv.Value * times); }
             int bi = State.buildings.FindIndex(x => x.id == id);
             if (bi >= 0)
             {
                 var row = catalog.Row(State.buildings[bi].kind);
-                if (row != null) Add(row.cost, 1);
+                if (row != null) Add(row.cost, State.buildings[bi].wrecked ? 0.5f : 1);   // clearing a ruin gives half back
                 if (commit) State.buildings.RemoveAt(bi);
             }
             else

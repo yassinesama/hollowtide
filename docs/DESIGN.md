@@ -222,6 +222,12 @@ Week 4 is polish, sound, itch page, README, trailer gif. Graphics and Audio are 
 - At ring 0 the hero can hand-mine the quarry for stone, so a third arrow tower is the reward for walking.
 - Each Hearthfire level also raises the day heal by a quarter and pushes the light out about 6 m, so growing it is felt from level 2.
 
+## 11c. The equilibrium world (asked 3 Nov night)
+
+A second map, built up from the start, for watching the machine run and for the trailer: nodes with drills pumping, belts carrying and refiners transforming, every tower kind fed and firing at monsters that never stop coming. Tuned at equilibrium: if the towers can kill about 30 monsters a minute, about 30 a minute come, so the towers are never at ease and never overwhelmed. Some walls stand on the lanes and take hits from the odd breaker without ever falling. Day and night still cycle (the light, the music, the ambience) but the monsters come day and night in this world. It opens from the admin panel ("Equilibrium world") and from `make play-equilibrium`; it is not the jam's run, it has no win or loss unless the fire goes out.
+
+Pieces: the map carries a prebuilt list (buildings, belts, splitters, walls) the sim places at tick 0 for free, and an "endless" block (monsters per minute, the mix, breaker share) instead of nightly waves; the map sets its own ring so all six towers appear. Content tunes the rate from the towers' real throughput; the sim's headless runner prints kills per minute and the fire's hp every minute so the tuning is measured.
+
 ## 12. Still open and deferred
 
 - The real name. Hollowtide is a placeholder and the folder follows the name.

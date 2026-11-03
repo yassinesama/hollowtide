@@ -1,0 +1,189 @@
+# Hollowtide (placeholder name), design
+
+A top-down 2.5D medieval fantasy game for Game Off 2026 (theme SHIFT, deadline 1 December 2026). By day it is a factory game: you mine, cut and refine, and belts carry everything to your towers and your storehouses. By night it is a tower defense: the Hollow pour out of rifts and run for your Hearthfire, and what rolls on the belt into each tower decides what it shoots. A small hero explores the fog, feeds towers by hand in an emergency, and leads the strike that closes a rift. After three nights the summer turns to winter and the rules change.
+
+Status: design settled with Yassine in chat on 2026-11-03 (third pass, the full factory version). Numbers are starting values, all configurable, none measured yet.
+
+## Decisions log
+
+Decided by Yassine, 2026-11-03:
+
+- Three shifts only: day/night, summer to winter, and the ammo shift (what the belt feeds a tower decides what it shoots). Everything else from the first draft is cut.
+- Full factory economy, Mindustry's way. Extractors on nodes, belts carry items, belts run straight into towers as ammo, refiners sit on the belt line, storehouses turn belt items into one global pile that buildings are bought from. No coins, no gold from kills, no workers, no recruiting. Every number in the game is a resource.
+- Build from a bar at the bottom like a strategy game: click a thing, a ghost follows the mouse, click or drag to place it, it appears at once if the pile has the materials. Free placement, no visible grid. The hero does not need to be there.
+- Towers are cliche magic towers, each fed by a mineral: arrow, flame, frost, tesla, holy, catapult. No crew. The mage tower is gone.
+- Units are made Mindustry's way: a barracks with a belt input, what arrives decides the unit, it keeps producing while fed, up to a cap set by the Hearthfire level, new units walk to a rally flag.
+- Every unit and tower has a target rule you set: strongest, closest to the Hearthfire, weakest.
+- Hero kept, small: walks faster than units, reveals fog, gathers by hand before extractors exist, carries a visible stack of up to 10 items on his back from a storehouse to a tower (the emergency hand), shifts between bow and sword, has an aura that speeds towers near him, leads expeditions, respawns at the Hearthfire 20 seconds after dying. No horse.
+- Enemies always go for the Hearthfire by the cheapest path. Walls cost them time, so they go around or break through.
+- Dismantling anything refunds its full cost to the pile (Satisfactory's rule, said yes on 3 Nov). Destroyed by monsters refunds nothing.
+- From the Satisfactory research, folded in as assumed: a stopped belt is a full belt and items never vanish; nodes have a purity (0.5x, 1x, 2x) shown and never explained, the rich ones out in the fog; rates divide cleanly (drill 60 a minute, forge 30, hopper 10) and hovering a tower shows how well it is fed; an empty hopper at night is a loud alarm the hero can fix by hand.
+- Losing: the Hearthfire goes out when monsters reach it.
+- Intel on the next wave comes from territory: an outpost in sight of a rift shows that rift's wave at dusk.
+- Seasons in the jam build: summer then winter, 3 nights each, 2 minutes of day and 2 minutes of night, all in one config file.
+- Graphics: Warcraft 3 feel, KayKit characters on their shared rig first, generated models on a dummy later if time allows, non-biped monsters animated in code.
+- Engine: Unity 6 (URP), C#, pure simulation in its own assembly, web export must work. Decided after the builder session made the same showcase in Godot 4 and Unity and Yassine compared them. The Godot twin in game/ stays as a reference until ring 1 is under way.
+- Maps: first one by hand, then a generator with rules. Repo private on Yassine's GitHub until submission. Stock sound for now.
+
+Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
+
+Researched: Game Off 2026 page; the SoundDrout Mindustry video; Kingdom Two Crowns; advancenine production method (research/advancenine/LEARNINGS.md); Tower Factory feel (research/real-civil-engineer/FEEL.md).
+
+## 1. One day, start to end
+
+A day is one round. Jam default: 2 minutes of day, 20 seconds of dusk, 2 minutes of night.
+
+Day. The factory half. You place extractors on nodes, belts from them to refiners, storehouses and towers, walls to shape the lane, a barracks to make units. The hero walks out into the fog, chops a tree or mines a rock by hand if the factory is not there yet, loots a ruin, founds an outpost, and feeds the Hearthfire wood to grow it. Everything you place is paid from the global pile and appears at once.
+
+Dusk, 20 seconds. The sun drops. Every outpost that sees a rift shows icons above itself: what comes from there tonight (12 runners, 3 husks, 2 ice elementals). Last chance to re-route a belt so the right mineral reaches the right tower. The hero's bow comes out.
+
+Night. The tower defense half. The Hollow run from the active rifts to the Hearthfire. Towers shoot whatever the belt has fed them. Units shoot or hold where you dropped them, following their target rule. The hero stands where you want his aura (towers within a short radius fire 50 percent faster), shoots, and if a belt is wrong he runs a stack of the right mineral to the tower by hand. Night ends at dawn or when the wave is dead. Belts and extractors keep running at night, so the factory never sleeps.
+
+Losing. Monsters that reach a unit kill it. Monsters that reach the Hearthfire put it out: the run is over.
+
+## 2. Resources and the belt
+
+Nodes on the map, each finite, so the factory must creep outward and every new node needs a wall and a tower:
+
+| Node | Gives | Where |
+|---|---|---|
+| Woods | wood | everywhere near the keep |
+| Quarry | stone | near |
+| Iron seam | iron ore | one near, better ones far |
+| Coal seam | coal | mid distance |
+| Copper seam | copper | mid distance |
+| Lapis vein | lapis (the blue mineral, cold magic) | mid distance, always near water |
+| Silver vein | silver (holy metal) | far, one or two per map |
+
+Buildings on the belt line:
+
+- Extractor: sits on a node, outputs the raw item onto a belt. One kind: lumber camp on woods, drill on everything else, same building with a different hat.
+- Belt: straight, corner, splitter (one in, two out). Nothing else in the jam. Items visibly roll on it.
+- Forge: iron ore to iron bars.
+- Fletcher: wood to arrows; wood plus iron to iron arrows; arrows plus coal to fire arrows.
+- Kiln: lapis plus coal to frost crystal.
+- Pot maker: stone plus coal to fire pots; stone plus lapis to ice pots.
+- Storehouse: a belt input; anything that arrives joins the one global pile. Buildings, walls and towers are bought from that pile.
+- Barracks: a belt input; what arrives decides the unit (section 5).
+- Hearthfire: a belt input or the hero's hands; wood raises its level.
+
+Dismantling refunds everything, so rebuilding the factory when a node runs dry costs only time. Rule: anything a tower eats is at most two buildings away from a node. The first map has wood, stone, iron, coal and lapis within reach of the keep, copper and silver out in the fog.
+
+## 3. Towers, each fed by a mineral
+
+Six towers, no crew, each with a belt input and a small hopper of about 10 shots so a belt hiccup is not instant silence. What arrives decides the shot. Nothing on the belt, nothing fires.
+
+| Tower | Fed | Shot | Strong against | Useless against |
+|---|---|---|---|---|
+| Arrow tower | arrows / iron arrows / fire arrows | single target, fast, hits air | runners, bats; iron arrows pierce husk plate; fire arrows burn packs and ice elementals | husks with plain arrows (they bounce), golems, ghosts |
+| Flame tower | coal / fire pots for a longer burn | short cone of fire, burns the ground | ice elementals, runner packs, ghosts (spirits burn) | fire elementals, golems |
+| Frost tower | lapis / frost crystal | cold blast, slows; frost crystal freezes 2 s | fire elementals, fast packs, buys time at a wall | ice elementals |
+| Tesla tower | copper / silver | lightning arc that jumps to 3 enemies, 6 with silver and it stuns | husks (metal plate conducts), bats, packs | ghosts (nothing to conduct), golems |
+| Holy tower | silver | light pulse in a circle, also mends walls near it a little | ghosts, the boss | anything alive and unarmoured, slow against packs |
+| Catapult | stone / fire pots / ice pots | big slow splash, long range | golems, husks, the boss; fire pot splash burns, ice pot splash freezes | bats, anything fast |
+
+Silver feeds both tesla and holy and there is little of it, so where the silver belt goes is a real choice.
+
+Walls: palisade (wood, cheap, burns), stone wall (strong), gate (lets your people and belts through, closes at dusk). Walls shape the lane because enemies take the cheapest path and a wall costs them time to break. Ghosts walk through walls, bats fly over, golems break them in three hits.
+
+## 4. The Hollow
+
+Seven enemies plus a boss. Every one has two answers and one thing that visibly does nothing (the arrow bounces with a tink).
+
+| Enemy | Does | Dies to | Shrugs off | First night |
+|---|---|---|---|---|
+| Runner | fast, weak, packs | arrows, frost, flame | nothing, it is the filler | 1 |
+| Bat | flies over walls, goes for extractors | arrows, tesla | catapult, frost on the ground | 2 |
+| Fire elemental | sets palisades and belts on fire | frost, ice pots | flame, fire arrows | 2 |
+| Armoured husk | slow, plate, hammers walls | tesla, catapult, iron arrows | plain arrows, flame | 3 |
+| Ice elemental | freezes a tower it touches for 10 s | flame, fire arrows | frost | 4 |
+| Ghost | walks through walls, straight for the Hearthfire | holy, flame | arrows, catapult, tesla, walls | 5 |
+| Golem | huge, breaks any wall in three hits | catapult, tesla | arrows, flame, frost | 6 |
+| Rift mother (boss, nights 3 and 6) | slow, spawns runners every 3 s while walking | catapult, holy, sustained everything | small arms | 3 |
+
+Wave size grows about 20 percent per night from 8 runners on night 1. Everything in waves.json.
+
+## 5. Units, Mindustry's way
+
+A barracks has a belt input. What arrives decides the unit; each costs about 10 items and 20 seconds; the barracks keeps producing while fed and stops at the unit cap.
+
+| Unit | Fed | Does |
+|---|---|---|
+| Archer | wood plus iron (iron arrows on the belt) | shoots, hits air, follows the target rule |
+| Knight | iron plus stone | holds a line, soaks hits, blocks a gap in the wall |
+| Pyromancer (ring 3) | coal | walking flame tower, for the expedition |
+
+Unit cap: the Hearthfire level. Feed it wood (by belt or by the hero's hands); each level gives room for 5 more units and pushes the fog back a little around the keep. So the fire is both the thing you lose and the thing you grow.
+
+Rally flag per barracks: new units walk there. Units stand where you drop them and auto-attack. Target rule per unit and per tower, set from a small toggle: strongest (most health), closest to the Hearthfire (default), weakest. The hero can call nearby units to follow him for an expedition.
+
+## 6. The hero
+
+Small, always present, never the whole game.
+
+- Walks faster than every unit. Boots upgrade later.
+- Reveals fog around himself. Only he and outposts reveal.
+- Hand gathering: click a tree or a rock, he walks there and swings, the item goes on his back. This is the first five minutes before any extractor exists.
+- The emergency hand: walk to a storehouse, items fly one by one onto his back into a column up to 10 high, one kind at a time; walk to a tower or the Hearthfire and they fly off the top into it with a tick. Backpack upgrade to 20 later.
+- Bow and sword: one key shifts him. Bow auto-shoots like a unit; sword is short range and hits harder.
+- Aura: towers within about 6 metres fire 50 percent faster. Where he stands is the night's decision.
+- Dies and comes back at the Hearthfire 20 seconds later. The night goes on without him.
+- Leads expeditions: calls nearby units, walks to the rift, kills the warden.
+
+## 7. Outposts, expeditions, rifts, map
+
+The map starts dark except the keep. Revealed stays revealed, but you only see enemies where you have a unit, a tower or an outpost.
+
+Outpost: a small storehouse plus a tower slot plus a wall ring, placed from the bar out in the revealed fog. It lights a circle. If a rift is in that circle, you see its wave every dusk. Belts can reach it, or the hero carries. At night it holds with its own tower and whoever you left there, or it falls and you rebuild it tomorrow.
+
+Rift: where the Hollow come from. Each has a rift warden that never attacks the keep. Kill it with the expedition and the rift closes forever: one fewer lane. Close every rift on the map and the run is won. The jam map has two rifts.
+
+First map by hand: the keep in the middle, two rifts far on opposite sides, wood, stone, iron, coal and lapis near, copper and silver halfway to the rifts, a lake between the keep and one rift. After that a generator with placement rules we tune until it feels right.
+
+## 8. Seasons
+
+Summer is nights 1 to 3, winter nights 4 to 6. Night 3 and night 6 are boss nights. The run ends at dawn after night 6 if the Hearthfire still burns, or earlier if both rifts are closed.
+
+| | Summer | Winter |
+|---|---|---|
+| Day | 2 min | 1 min 30 |
+| Night | 2 min | 2 min 30 |
+| Woods | regrow slowly | do not regrow |
+| Lakes | water, enemies walk around | frozen, enemies walk across: a new lane opens |
+| Units and hero | normal | 20 percent slower off the belts |
+| Enemy mix | runners, bats, fire elementals | husks, ice elementals, ghosts, golems |
+| Light | long days | short days, the Hearthfire circle matters more |
+
+The frozen lake is the visible season shift: the wall you built on the shore is suddenly on the wrong side.
+
+## 9. Look
+
+Warcraft 3 feel: chunky low poly, big heads and hands, saturated colours, thick dark outline, black fog of war, high far camera. Cast is KayKit CC0 on the shared rig (Knight is the hero, Hooded Rogue the archer, Skeleton Minion the runner, Skeleton Warrior the husk, Skeleton Mage tinted blue and red the two elementals, Skeleton Rogue half transparent the ghost). Towers and factory buildings from KayKit Medieval Hexagon and City Builder packs, items on belts are coloured cubes with one icon each. Golem is three stacked rocks animated in code. The showcase and the training yard are in unity/.
+
+## 10. Code shape, so it outlives the jam
+
+The simulation knows nothing about the screen. It is a plain C# library (its own assembly, no UnityEngine reference) that advances by fixed ticks, runs headless for tests and bots from the command line, and is deterministic for a seed. Same shape as Keepfall at /Users/yassineboujida/workspace/personal/game/keepfall.
+
+```
+sim/        pure C#: core (tick, ids, events, seeded RNG), grid (fine invisible grid, flow field pathing), units (stats, orders, target rules, groups), combat (projectiles, damage types, status effects), buildings (towers, hoppers, walls, refiners, storehouses, barracks, Hearthfire), logistics (belts, items, splitters), economy (pile, costs), calendar (day, dusk, night, seasons), director (waves, rifts, boss), world (map, fog, nodes, ruins), ai (bot player)
+content/    JSON: towers, items, recipes, enemies, units, seasons, waves, maps
+unity/      scenes, models, input, the bottom bar, sound; reads sim state, sends sim commands, nothing else
+tools/      headless runner, balance runner, screenshots, tests
+```
+
+Two rules: content is data not code (a new tower is a row in towers.json with its feed table), and the screen talks to the sim through two doors only, apply(command) in and state() out. A later strategy game reuses units, combat, grid and logistics untouched.
+
+## 11. Jam scope in three rings
+
+Ring 1, must ship (weeks 1 and 2): one map, day/dusk/night, Hearthfire, hero with hand gathering and the stack, extractor, belt (straight, corner, splitter), forge, fletcher, storehouse, the bottom bar, arrow tower and flame tower and frost tower, palisade and stone wall, runners, bats, fire and ice elementals, 6 nights with summer and winter and the frozen lake, one boss night. Complete and on theme by itself.
+
+Ring 2, should ship (week 3): barracks with archers and knights, target rules, outposts that show waves, tesla and catapult, husks and ghosts, kiln and pot maker, one rift with a warden and the expedition to close it, the aura.
+
+Ring 3, if time (early week 4): second rift, holy tower and silver, golem, pyromancer, generated map, backpack and boots upgrades.
+
+Week 4 is polish, sound, itch page, README, trailer gif. Graphics and Audio are voted separately.
+
+## 12. Still open
+
+- The real name. Hollowtide is a placeholder and the folder follows the name.
+- Exact day and night numbers: only playtests settle them.

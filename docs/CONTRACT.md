@@ -1,0 +1,167 @@
+# The contract between the workers
+
+This is the one document every worker session reads before touching code. It says who owns which folder, how the pure simulation and the Unity screen talk, and what shape the content files have. If a worker needs something that is not here, it asks shift-game-design, which edits this file; nobody extends the contract alone.
+
+Design: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/DESIGN.md (the decisions log at the top is the law). Drawings: http://127.0.0.1:8790/review/ (make docs-serve).
+
+## 1. Who owns what
+
+| Session | Owns (and only this) | Never touches |
+|---|---|---|
+| shift-sim | sim/ (Hollowtide.Sim, pure C#), sim-tests/, tools/headless/ | unity/, content/ (reads it, never edits it) |
+| shift-world | unity/Assets/Hollowtide/World/ (the Main scene, models, shaders, effects, sound playback), unity/Assets/Hollowtide/Bridge/ (the glue that runs the sim and reads its state) | sim/, content/, unity/Assets/Hollowtide/UI/ |
+| shift-ui | unity/Assets/Hollowtide/UI/ (prefabs, the UI scene, input that becomes commands) | the Main scene, sim/, content/ |
+| shift-content | content/, unity/Assets/Hollowtide/Art/ (imported packs, textures, audio files), docs/map/ | sim/, unity scenes, UI prefabs |
+| shift-game-design | docs/, CHANGELOG.md, TODO.md, this file, the moving pieces drawing | code |
+
+Git: one branch, main, one shared checkout. Each worker commits only files in its own folders, with a plain message, no AI attribution lines. Nobody pushes; shift-game-design pushes after review. Nobody creates a branch or a worktree. If two workers must change the same file, they ask shift-game-design.
+
+Unity scenes are merge poison. The Main scene belongs to shift-world alone. shift-ui builds everything as prefabs plus its own UI.unity scene for testing, and shift-world drops the one UI prefab into Main.
+
+## 2. Two assemblies, one wall
+
+- Hollowtide.Sim: a plain C# class library (netstandard2.1 so Unity and dotnet both load it). It references nothing from UnityEngine, ever. It is built and tested from the command line with dotnet (sim-tests/, xunit) and also compiled by Unity from source through an asmdef that forbids UnityEngine.
+- Unity (world, UI, bridge) references Hollowtide.Sim and talks to it through two doors only: `sim.Apply(command)` in, `sim.State` out, plus the events `sim.Tick()` returns. Nothing in Unity computes gameplay. If the screen needs a number the sim does not expose, it asks for it to be added to State, it does not compute it.
+
+Determinism: one thread, fixed tick, seeded random, no iteration over Dictionary order for anything that affects outcome (use lists sorted by id). Same seed plus same command list gives the same run. The headless runner proves it by playing a recorded run twice and comparing the final state hash.
+
+## 2b. Two layers inside the sim, so the next game reuses it
+
+Yassine wants units, shots, belts and pathing to carry into other games (a live strategy game, a different tower defense). So the sim is two folders and two assemblies, and the wall between them is a vocabulary test.
+
+- `sim/Core/` (assembly Hollowtide.Core, later renamed when it moves out): everything a strategy or tower defense game needs and nothing this game invented. Tick loop and ids, seeded random, the grid and spatial buckets, the flow field pather, pools and free lists, units with stats and orders and target rules, combat (projectiles, damage kinds, status effects, armour, resist and immune tables), buildings with inputs, hoppers and recipes, belts and splitters and items, a generic "pile" economy, fog, a generic wave spawner that takes a schedule, events. All of it driven by data tables passed in at creation, none of it reading JSON files itself.
+- `sim/Game/` (assembly Hollowtide.Game): this game's rules written on top of Core. The Hearthfire and its level, the hero with his stack and bow and sword and aura, the calendar with dusk and seasons and the frozen lake, rifts and wardens and outposts, the tower feed tables, the JSON loaders that turn content/ into Core tables, the win and lose conditions.
+
+The test: a Core file may not contain the words Hearthfire, hero, rift, season, dusk, outpost, lapis, Hollow or any tower name. If it does, the code is in the wrong folder. Core gets its own tests that build a tiny fake game (two unit kinds, one tower kind, one belt) without any Hollowtide content.
+
+Same idea on the Unity side: `unity/Assets/Hollowtide/World/Core/` holds the generic pooled renderers (instanced meshes for items and projectiles, a unit renderer that maps a state slot to a pooled model, a belt renderer, a fog renderer, a health bar layer) that only know Core state shapes; `unity/Assets/Hollowtide/World/Game/` holds the Hearthfire, the hero, the season look and anything with a Hollowtide name on it. The UI follows the same split (a generic placement ghost and build bar fed by a table, this game's bar contents).
+
+Not a reason to over build: a thing is generic when it has two users or is obviously about to, not because it could be. Write it for Hollowtide first, then move it to Core when it has no game word in it.
+
+## 3. Units of measure
+
+- Positions are metres, `Vec2(x, y)`, y points north on the map, the Hearthfire at the map centre. Unity maps x to X and y to Z.
+- Time: 20 ticks per second. `Tick()` advances 1/20 s. The screen may call it more or less often (speed 1, 2, 3, pause).
+- Ids are `int`, unique across every kind of thing for the whole run, never reused.
+- Angles in degrees, 0 is east, counter clockwise.
+
+## 4. Commands (screen to sim)
+
+```csharp
+abstract record Command;
+record PlaceBuilding(string kind, Vec2 pos, int rotation) : Command;       // rotation 0, 90, 180, 270
+record PlaceBelt(List<Vec2> points) : Command;                              // a polyline, straight and 90 degree corners only, the sim splits it into pieces
+record PlaceSplitter(Vec2 pos, int rotation) : Command;
+record PlaceWall(Vec2 from, Vec2 to, string kind) : Command;                // kind: palisade, stone, gate
+record Remove(int id) : Command;                                            // dismantle: refunds the full cost to the pile (items in a hopper or on a removed belt go to the pile too)
+record SetTargetRule(int id, TargetRule rule) : Command;                    // Strongest, ClosestToHearthfire, Weakest
+record SetRally(int barracksId, Vec2 pos) : Command;
+record HeroMove(Vec2 pos) : Command;
+record HeroGather(int nodeId) : Command;
+record HeroLoad(int storehouseId, string item) : Command;                   // up to hero.stackMax of one item
+record HeroUnload(int targetId) : Command;                                  // a tower, the Hearthfire, a barracks, a storehouse
+record HeroToggleWeapon() : Command;                                        // bow <-> sword
+record HeroCallUnits(float radius) : Command;                               // units within radius follow the hero
+record HeroReleaseUnits() : Command;
+record SetSpeed(int speed) : Command;                                       // 0 pause, 1, 2, 3
+```
+
+`Apply` returns `Result(bool ok, string reason)`. Reasons are short stable strings the UI can show: `not_enough_wood`, `blocked`, `out_of_fog`, `not_a_node`, `night_no_build` (building is allowed at night in version 1, so this one is reserved), `stack_full`, `wrong_item`.
+
+Rules the sim enforces, so the UI does not have to: cost taken from the pile at placement; placement only inside revealed fog; free placement but no overlap with another building, a node or water; belts may cross nothing but ground and gates; a belt endpoint touching a building with an input connects to it.
+
+## 5. State (sim to screen)
+
+`sim.State` is a read-only object graph, rebuilt in place each tick (the screen must not keep references across ticks, it reads ids).
+
+```csharp
+class State {
+  Clock clock;            // tick, day (1..), phase (Day, Dusk, Night), secondsLeftInPhase, season (Summer, Winter), speed
+  Dictionary<string,int> pile;     // item -> count in the global pile
+  Hearthfire hearthfire;  // pos, level, unitCap, lit, hpOfTheRingAroundIt
+  Hero hero;              // pos, facing, hp, weapon (Bow, Sword), stack (item, count), stackMax, state (Idle, Walking, Gathering, Loading, Unloading, Shooting, Dead), respawnIn
+  List<Node> nodes;       // id, kind (woods, quarry, iron, coal, copper, lapis, silver), pos, radius, remaining, occupiedBy (building id or 0)
+  List<Building> buildings;   // id, kind, pos, rotation, hp, maxHp, hopper (item, count, max), progress (0..1 for refiners and barracks), targetRule, rally, inputItemAccepted (list)
+  List<BeltPiece> belts;      // id, from, to (two Vec2, a straight piece), items (list of (item, t 0..1 along the piece)), speed
+  List<Splitter> splitters;   // id, pos, rotation, items (same shape)
+  List<Wall> walls;           // id, from, to, kind, hp, maxHp
+  List<Unit> units;           // id, kind (archer, knight, pyromancer), pos, facing, hp, maxHp, state, targetRule, followingHero
+  List<Enemy> enemies;        // id, kind, pos, facing, hp, maxHp, state (Walking, Attacking, Dying), effects (Burning, Slowed, Frozen, Stunned), targetId
+  List<Projectile> projectiles;  // id, kind (arrow, ironArrow, fireArrow, flame, frost, arc, holyPulse, rock, firePot, icePot), pos, velocity, targetId
+  List<Rift> rifts;           // id, pos, open, wardenId, visible, nextWave (list of (enemyKind, count)) only when visible
+  List<Outpost> outposts;     // id, pos, radius
+  Fog fog;                    // width, height, cellSize, byte[] revealed (0 dark, 1 revealed)
+  Dictionary<string,int> stats;  // enemiesKilled, itemsProduced, towersLost, for the end screen
+}
+```
+
+Events returned by `Tick()`, for sound and effects only, never for gameplay:
+
+`BuildingPlaced(id)`, `BuildingDestroyed(id, kind, pos)`, `ShotFired(fromId, projectileKind, pos)`, `Hit(targetId, amount, kind, pos)`, `Died(id, kind, pos)`, `ItemArrived(buildingId, item)`, `ItemProduced(buildingId, item)`, `HeroLoaded(item)`, `HeroUnloaded(item, targetId)`, `PhaseChanged(phase)`, `SeasonChanged(season)`, `WavePreview(riftId)`, `WaveStarted(riftId, count)`, `HearthfireLevel(level)`, `HearthfireOut()`, `RiftClosed(id)`, `HeroDied()`, `HeroRespawned()`, `RunWon()`, `RunLost()`.
+
+## 6. Content files (shift-content writes, shift-sim reads)
+
+All under content/, JSON, one file per kind, every number a float or int, no code. The sim loads them at `Sim.Create(map, content, seed)`. shift-sim keeps a schema check in sim-tests that fails when a file breaks shape, so shift-content runs `dotnet test` before committing content.
+
+items.json
+```json
+{ "wood": {"color":"#8a5a2b","raw":true}, "iron_ore":{"color":"#7a4a2a","raw":true}, "iron":{"color":"#4b5563","raw":false}, "arrow":{"color":"#8a5a2b","raw":false} }
+```
+
+buildings.json (towers, refiners, storehouse, barracks, drill, hearthfire, outpost)
+```json
+{
+  "arrow_tower": { "cost": {"wood":10,"stone":10}, "hp": 200, "size": 2.0, "kind":"tower",
+    "hopperMax": 10, "range": 9.0, "hitsAir": true,
+    "feeds": {
+      "arrow":      {"projectile":"arrow",     "damage": 8,  "shotsPerSecond": 1.5, "effect": null},
+      "iron_arrow": {"projectile":"ironArrow", "damage": 14, "shotsPerSecond": 1.5, "effect": "pierce"},
+      "fire_arrow": {"projectile":"fireArrow", "damage": 8,  "shotsPerSecond": 1.5, "effect": "burn"}
+    } },
+  "forge": { "cost": {"stone":15}, "hp": 150, "size": 2.0, "kind":"refiner", "recipe": {"in": {"iron_ore":1}, "out": {"iron":1}, "seconds": 2.0} },
+  "fletcher": { "cost": {"wood":15}, "hp": 150, "size": 2.0, "kind":"refiner", "recipes": [ {"in":{"wood":1},"out":{"arrow":2},"seconds":1.5}, {"in":{"wood":1,"iron":1},"out":{"iron_arrow":2},"seconds":2.0}, {"in":{"arrow":1,"coal":1},"out":{"fire_arrow":1},"seconds":1.0} ] },
+  "drill": { "cost": {"wood":10,"stone":5}, "hp": 100, "size": 2.0, "kind":"extractor", "secondsPerItem": 1.0 },
+  "storehouse": { "cost": {"wood":20}, "hp": 300, "size": 3.0, "kind":"storehouse" },
+  "barracks": { "cost": {"wood":30,"stone":20}, "hp": 300, "size": 3.0, "kind":"barracks", "recipes": [ {"in":{"wood":5,"iron":5},"unit":"archer","seconds":20} ] },
+  "belt": { "costPerMetre": {"wood":1}, "speed": 2.0, "spacing": 0.6 },
+  "splitter": { "cost": {"wood":5,"iron":2} },
+  "walls": { "palisade": {"costPerMetre":{"wood":2},"hp":100,"burns":true}, "stone": {"costPerMetre":{"stone":3},"hp":400}, "gate": {"cost":{"wood":10},"hp":150} }
+}
+```
+
+enemies.json
+```json
+{ "runner": { "hp": 30, "speed": 4.0, "damage": 5, "attacksPerSecond": 1, "flies": false, "ethereal": false, "armor": 0,
+    "resist": {"frost": 1.0}, "immune": [], "weakTo": {"arrow":1.5,"flame":1.5,"frost":1.5} } }
+```
+Damage kinds: `physical, pierce, fire, frost, lightning, holy, rock`. `immune` lists kinds that do 0. `weakTo` multiplies.
+
+waves.json
+```json
+{ "nightlyGrowth": 1.2, "nights": [
+  {"night":1, "perRift":[{"enemy":"runner","count":8}]},
+  {"night":2, "perRift":[{"enemy":"runner","count":10},{"enemy":"bat","count":3},{"enemy":"fire_elemental","count":2}]},
+  {"night":3, "perRift":[{"enemy":"runner","count":12},{"enemy":"husk","count":4}], "boss":"rift_mother"} ] }
+```
+
+seasons.json
+```json
+{ "daySeconds":120, "duskSeconds":20, "nightSeconds":120, "nightsPerSeason":3,
+  "seasons": { "summer": {"dayScale":1.0,"nightScale":1.0,"woodsRegrow":true,"lakesFrozen":false,"unitSpeedScale":1.0},
+               "winter": {"dayScale":0.75,"nightScale":1.25,"woodsRegrow":false,"lakesFrozen":true,"unitSpeedScale":0.8} } }
+```
+
+hero.json: `speed, hp, stackMax, auraRadius, auraSpeedBonus, bowDamage, bowRange, swordDamage, swordRange, gatherSecondsPerItem, respawnSeconds`.
+
+maps/first.json: `width, height, hearthfire {pos}, nodes [{kind,pos,radius,amount}], water [{polygon}], rifts [{pos}], ruins [{pos,reward}], startRevealRadius`.
+
+## 7. Milestones for version 1
+
+- M1, end of week 1 (10 Nov): shift-sim plays a full 6 night run headless with belts feeding towers and a bot that places things; shift-world draws a recorded run from the sim (terrain, belts with items, towers firing, enemies, hero); shift-ui places a building and a belt through commands in its own scene; shift-content has every ring 1 file and the first map.
+- M2, end of week 2 (17 Nov): ring 1 playable in the browser from the Unity web build, one map, 6 nights, win or lose. This is the submission floor.
+- M3, end of week 3 (24 Nov): ring 2 (barracks, outposts and wave preview, tesla and catapult, husks and ghosts, one rift closed by expedition, aura).
+- M4, 1 Dec: polish, sound, itch page, trailer, public repo.
+
+## 8. House rules for every worker
+
+Plain beginner-friendly language in every file and reply. No em dashes, en dashes or double hyphens anywhere, including code comments and commit messages. Full absolute paths when naming a file. No hard wrapped prose. No subagents. One bash command per call, no cd chained with another command. A dated CHANGELOG.md entry at the repo root every working day (read the file first, append under today's date, never overwrite). Look at the output before saying it works: run the tests, open the build, read the screenshot. When blocked by another worker's folder, message shift-game-design, do not edit it.

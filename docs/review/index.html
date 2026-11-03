@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hollowtide Design Review</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: one long scroll, each section a parchment card on a dark forest ground, drawings first, words second. */
+:root{
+  --bg:#f3eadb; --card:#fbf6ec; --ink:#2b2418; --muted:#6b5e4a; --line:#d9cbb2;
+  --ember:#d2561e; --frost:#2f7fb8; --leaf:#3f7d4a; --bone:#b9a889; --night:#1d2436;
+  --ok:#2f8f4e; --bad:#b63a2c; --meh:#a39b8d;
+  --wood:#8a5a2b; --stone:#8f8f88; --iron:#4b5563; --coal:#2a2a2a; --copper:#c8743a; --lapis:#2457c5; --silver:#c9ced6;
+  --display:"Cinzel",Georgia,serif; --body:"Nunito","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#141a14; --card:#1e261f; --ink:#ece4d2; --muted:#b3a890; --line:#3a4639; --bone:#6d6350; --night:#0e1220; --meh:#5d6457; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#141a14; --card:#1e261f; --ink:#ece4d2; --muted:#b3a890; --line:#3a4639; --bone:#6d6350; --night:#0e1220; --meh:#5d6457; color-scheme:dark }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1080px;margin:0 auto;display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px);letter-spacing:.02em}
+h2{font-size:clamp(22px,3vw,28px);color:var(--ember)}
+h3{font-size:18px;font-weight:600}
+p{margin:0;max-width:68ch}
+.hero{display:grid;gap:12px}
+.hero .sub{font-size:19px;color:var(--muted);max-width:70ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;border:1px solid var(--line);color:var(--muted);vertical-align:middle}
+.tag.d{border-color:var(--leaf);color:var(--leaf)}
+.tag.a{border-color:var(--ember);color:var(--ember)}
+.tag.r{border-color:var(--frost);color:var(--frost)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;display:grid;gap:16px}
+.lead{color:var(--muted)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:8px;align-content:start;min-width:0}
+.card h3{display:flex;align-items:center;gap:8px}
+svg{max-width:100%;height:auto;display:block}
+.draw{width:100%;overflow-x:auto}
+.ex{background:color-mix(in srgb,var(--ember) 8%,var(--card));border-left:4px solid var(--ember);padding:10px 14px;border-radius:0 6px 6px 0;font-size:16px}
+.ex b{color:var(--ember)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;color:#fff}
+.ok{background:var(--ok)} .bad{background:var(--bad)} .meh{background:var(--meh)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:color-mix(in srgb,var(--bone) 25%,var(--card));font-weight:700}
+.matrix td{text-align:center;font-weight:700}
+.matrix td.s{background:color-mix(in srgb,var(--ok) 28%,var(--card))}
+.matrix td.u{background:color-mix(in srgb,var(--bad) 26%,var(--card))}
+.matrix td.n{color:var(--muted)}
+.item{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}
+.steps{display:grid;gap:10px;counter-reset:s}
+.step{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:start}
+.step::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--night);color:#fff;font-weight:700;display:grid;place-items:center;font-family:var(--display)}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.ring{border-radius:8px;padding:12px;border:2px solid var(--line)}
+.ring.r1{border-color:var(--leaf)} .ring.r2{border-color:var(--frost)} .ring.r3{border-color:var(--bone)}
+.ring h3{margin-bottom:6px}
+ul{margin:0;padding-left:20px}
+li{margin:2px 0}
+.belt-anim .it{animation:roll 6s linear infinite}
+.belt-anim .it:nth-child(2){animation-delay:-1.5s}.belt-anim .it:nth-child(3){animation-delay:-3s}.belt-anim .it:nth-child(4){animation-delay:-4.5s}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(520px)}}
+@media (prefers-reduced-motion:reduce){.belt-anim .it{animation:none}}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <h1>Hollowtide</h1>
+  <p class="sub">A factory by day, a tower defense by night, a small hero in between. Game Off 2026, theme SHIFT, deadline 1 December 2026. The name is a placeholder.</p>
+  <div class="legend">Every box carries a tag: <span class="tag d">decided</span> you said yes in chat on 3 Nov, <span class="tag a">assumed</span> my starting value, change it freely, <span class="tag r">researched</span> taken from Mindustry, Kingdom, Tower Factory or the jam page.</div>
+</header>
+
+<section>
+  <h2>1. One day, start to end <span class="tag d">decided</span></h2>
+  <p class="lead">A day is one round. Day is 2 minutes of building the factory, dusk is 20 seconds of warning, night is 2 minutes of defending. Three days of summer, then three of winter. <span class="tag a">assumed</span> for the minutes.</p>
+  <div class="draw"><svg viewBox="0 0 1000 170" width="1000" height="170" role="img" aria-label="Timeline of one day">
+    <rect x="20" y="60" width="440" height="40" rx="6" fill="#e9c46a"/>
+    <rect x="460" y="60" width="60" height="40" rx="6" fill="#e07a3f"/>
+    <rect x="520" y="60" width="460" height="40" rx="6" fill="#2a3350"/>
+    <text x="240" y="86" text-anchor="middle" font-size="18" font-weight="700" fill="#2b2418">DAY, 2 min: build the factory</text>
+    <text x="490" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">DUSK</text>
+    <text x="750" y="86" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">NIGHT, 2 min: the Hollow attack</text>
+    <g font-size="14" fill="var(--ink)">
+      <text x="30" y="40">place extractors, belts, towers, walls</text>
+      <text x="30" y="130">hero explores the fog, gathers by hand</text>
+      <text x="420" y="40" text-anchor="middle">outposts show tonight's wave</text>
+      <text x="490" y="130" text-anchor="middle">last belt change</text>
+      <text x="750" y="40" text-anchor="middle">towers shoot what the belt fed them</text>
+      <text x="750" y="130" text-anchor="middle">hero runs a stack of the right mineral if a belt is wrong</text>
+    </g>
+    <circle cx="240" cy="20" r="9" fill="#f4b400"/><circle cx="750" cy="20" r="8" fill="#dfe6f3"/>
+  </svg></div>
+  <div class="ex"><b>Example.</b> Day 2 starts. You have 40 wood and 20 stone in the pile. You drag a belt from the iron drill to a new forge, then from the forge to the arrow tower on the north wall. At dusk the outpost shows 10 runners and 2 bats coming from the north. Iron arrows are already rolling in. You stand the hero next to the tower for the aura and wait.</div>
+</section>
+
+<section>
+  <h2>2. The three shifts <span class="tag d">decided</span></h2>
+  <p class="lead">One theme, three places you feel it. Nothing else is called a shift. The first draft had eight and you said it was too many.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Day to night</h3>
+      <svg viewBox="0 0 240 90"><rect width="120" height="90" fill="#e9c46a"/><rect x="120" width="120" height="90" fill="#2a3350"/><circle cx="60" cy="40" r="18" fill="#f4b400"/><circle cx="180" cy="40" r="14" fill="#dfe6f3"/><text x="60" y="80" text-anchor="middle" font-size="12" fill="#2b2418">factory</text><text x="180" y="80" text-anchor="middle" font-size="12" fill="#fff">defense</text></svg>
+      <p>Day you build, night you hold. The hero's bow comes out at dusk.</p></div>
+    <div class="card"><h3>Summer to winter</h3>
+      <svg viewBox="0 0 240 90"><rect width="120" height="90" fill="#7fb069"/><rect x="120" width="120" height="90" fill="#dfe8f0"/><ellipse cx="60" cy="55" rx="40" ry="18" fill="#3f8fd1"/><ellipse cx="180" cy="55" rx="40" ry="18" fill="#bcd9ee" stroke="#8fb6d6" stroke-dasharray="4 3"/><text x="60" y="22" text-anchor="middle" font-size="12" fill="#2b2418">lake</text><text x="180" y="22" text-anchor="middle" font-size="12" fill="#2b2418">frozen: a new lane</text></svg>
+      <p>After night 3 the lakes freeze and enemies walk across them. Days get short, nights long, new enemies appear.</p></div>
+    <div class="card"><h3>What rolls on the belt</h3>
+      <svg viewBox="0 0 240 90"><rect x="10" y="40" width="150" height="12" fill="#6d6350"/><rect x="30" y="36" width="12" height="12" fill="#2457c5"/><rect x="70" y="36" width="12" height="12" fill="#2457c5"/><rect x="110" y="36" width="12" height="12" fill="#2457c5"/><rect x="170" y="20" width="50" height="50" fill="#8f8f88"/><path d="M170 20 l25 -14 l25 14z" fill="#2457c5"/><text x="120" y="80" text-anchor="middle" font-size="12" fill="var(--ink)">lapis on the belt, so a frost tower tonight</text></svg>
+      <p>The same tower shoots differently with each mineral it is fed. Change the belt, change the tower.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>3. The belt: from the ground to the tower <span class="tag d">decided</span> <span class="tag r">Mindustry</span></h2>
+  <p class="lead">An extractor sits on a node and drops items on a belt. A refiner on the belt turns raw into useful. The belt ends in a tower (ammo) or a storehouse (building materials). Nothing walks it there, no workers, no coins.</p>
+  <div class="draw"><svg class="belt-anim" viewBox="0 0 1000 230" width="1000" height="230" role="img" aria-label="Belt diagram">
+    <!-- node -->
+    <ellipse cx="80" cy="140" rx="55" ry="28" fill="#6b4a2a"/><text x="80" y="145" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">iron seam</text>
+    <text x="80" y="195" text-anchor="middle" font-size="13" fill="var(--muted)">a node, it runs dry</text>
+    <!-- extractor -->
+    <rect x="150" y="105" width="90" height="70" rx="6" fill="#5a5a66"/><text x="195" y="135" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">drill</text><text x="195" y="155" text-anchor="middle" font-size="11" fill="#fff">extractor</text>
+    <!-- belt -->
+    <rect x="240" y="130" width="520" height="20" fill="#6d6350"/>
+    <g>
+      <rect class="it" x="250" y="127" width="14" height="14" fill="#4b5563" stroke="#222"/>
+      <rect class="it" x="250" y="127" width="14" height="14" fill="#4b5563" stroke="#222"/>
+      <rect class="it" x="250" y="127" width="14" height="14" fill="#4b5563" stroke="#222"/>
+      <rect class="it" x="250" y="127" width="14" height="14" fill="#4b5563" stroke="#222"/>
+    </g>
+    <!-- forge -->
+    <rect x="400" y="95" width="100" height="90" rx="6" fill="#8a3b1c"/><text x="450" y="130" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">forge</text><text x="450" y="150" text-anchor="middle" font-size="11" fill="#fff">ore to iron bars</text><text x="450" y="166" text-anchor="middle" font-size="11" fill="#fff">a refiner</text>
+    <!-- fletcher -->
+    <rect x="560" y="95" width="100" height="90" rx="6" fill="#6b4a2a"/><text x="610" y="130" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">fletcher</text><text x="610" y="150" text-anchor="middle" font-size="11" fill="#fff">iron + wood</text><text x="610" y="166" text-anchor="middle" font-size="11" fill="#fff">to iron arrows</text>
+    <!-- splitter -->
+    <rect x="760" y="120" width="40" height="40" rx="4" fill="#3b3b3b"/><text x="780" y="112" text-anchor="middle" font-size="11" fill="var(--muted)">splitter</text>
+    <rect x="800" y="70" width="60" height="16" fill="#6d6350"/><rect x="800" y="190" width="60" height="16" fill="#6d6350"/>
+    <path d="M790 130 L810 78" stroke="#6d6350" stroke-width="16" fill="none"/><path d="M790 150 L810 198" stroke="#6d6350" stroke-width="16" fill="none"/>
+    <!-- tower -->
+    <rect x="860" y="40" width="70" height="70" fill="#8f8f88"/><path d="M860 40 l35 -22 l35 22z" fill="#8a5a2b"/><text x="895" y="80" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">arrow</text><text x="895" y="96" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">tower</text><text x="895" y="130" text-anchor="middle" font-size="11" fill="var(--muted)">ammo, 10 in the hopper</text>
+    <!-- storehouse -->
+    <rect x="860" y="165" width="70" height="55" fill="#b9a889"/><text x="895" y="188" text-anchor="middle" font-size="12" fill="#2b2418" font-weight="700">storehouse</text><text x="895" y="206" text-anchor="middle" font-size="11" fill="#2b2418">to the pile</text>
+    <text x="500" y="30" text-anchor="middle" font-size="14" fill="var(--ink)">belts: straight, corner, splitter. Nothing else in the jam. <tspan fill="var(--ember)" font-weight="700">(assumed)</tspan></text>
+  </svg></div>
+  <div class="grid g2">
+    <div class="card"><h3>The pile</h3><p>Anything that reaches any storehouse joins one global pile. Walls, towers, buildings and belts are bought from it and appear at once where you click. No waiting for a builder.</p></div>
+    <div class="card"><h3>Two buildings away, at most</h3><p>Anything a tower eats is at most two buildings from a node: drill, forge, fletcher, tower. That is the rule that keeps the factory jam-sized.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>4. The minerals <span class="tag a">assumed</span></h2>
+  <p class="lead">Seven things come out of the ground. Each tower eats one or two of them. The colours are what rolls on the belts, so you can read a belt from across the map.</p>
+  <table><thead><tr><th>Mineral</th><th>Where</th><th>Feeds</th></tr></thead><tbody>
+    <tr><td><i class="item" style="background:var(--wood)"></i>wood</td><td>woods, everywhere near the keep</td><td>arrows at the fletcher, the Hearthfire, palisades, archers</td></tr>
+    <tr><td><i class="item" style="background:var(--stone)"></i>stone</td><td>quarry, near</td><td>catapult rocks, stone walls, towers, knights</td></tr>
+    <tr><td><i class="item" style="background:var(--iron)"></i>iron</td><td>seam near, better seams far</td><td>iron arrows, archers, knights, better buildings</td></tr>
+    <tr><td><i class="item" style="background:var(--coal)"></i>coal</td><td>seam, mid distance</td><td>flame tower, fire arrows, fire pots, the kiln</td></tr>
+    <tr><td><i class="item" style="background:var(--copper)"></i>copper</td><td>seam, mid distance</td><td>tesla tower</td></tr>
+    <tr><td><i class="item" style="background:var(--lapis)"></i>lapis</td><td>vein, always near water</td><td>frost tower, frost crystal, ice pots</td></tr>
+    <tr><td><i class="item" style="background:var(--silver)"></i>silver</td><td>vein, far, one or two per map</td><td>holy tower, and tesla for a stronger arc. Scarce, so where the silver belt goes is a choice</td></tr>
+  </tbody></table>
+</section>
+
+<section>
+  <h2>5. Six towers, each with a mouth <span class="tag d">decided: cliche and obvious</span> <span class="tag a">assumed: the list</span></h2>
+  <p class="lead">No crew inside. A belt goes in, a shot comes out. The name says what it shoots, so you guess the counter without reading.</p>
+  <div class="grid g3">
+    <div class="card"><h3><svg width="34" height="34" viewBox="0 0 34 34"><rect x="7" y="12" width="20" height="20" fill="#8f8f88"/><path d="M7 12 l10 -8 l10 8z" fill="#8a5a2b"/></svg>Arrow tower</h3>
+      <p>Eats <i class="item" style="background:var(--wood)"></i>arrows, <i class="item" style="background:var(--iron)"></i>iron arrows, <i class="item" style="background:var(--coal)"></i>fire arrows. Fast single shots, hits flyers.</p>
+      <p><span class="pill ok">runners, bats</span> <span class="pill bad">husks with plain arrows, golems, ghosts</span></p></div>
+    <div class="card"><h3><svg width="34" height="34" viewBox="0 0 34 34"><rect x="7" y="14" width="20" height="18" fill="#8f8f88"/><path d="M17 2 c6 6 8 10 2 14 c-2 -3 -3 -4 -4 -2 c-5 -5 -2 -9 2 -12z" fill="#e07a3f"/></svg>Flame tower</h3>
+      <p>Eats <i class="item" style="background:var(--coal)"></i>coal. Short cone of fire that burns the ground.</p>
+      <p><span class="pill ok">ice elementals, packs, ghosts</span> <span class="pill bad">fire elementals, golems</span></p></div>
+    <div class="card"><h3><svg width="34" height="34" viewBox="0 0 34 34"><rect x="7" y="14" width="20" height="18" fill="#8f8f88"/><path d="M17 2 l6 10 l-6 4 l-6 -4z" fill="#2457c5"/></svg>Frost tower</h3>
+      <p>Eats <i class="item" style="background:var(--lapis)"></i>lapis (slows) or frost crystal (freezes 2 s).</p>
+      <p><span class="pill ok">fire elementals, fast packs</span> <span class="pill bad">ice elementals</span></p></div>
+    <div class="card"><h3><svg width="34" height="34" viewBox="0 0 34 34"><rect x="12" y="14" width="10" height="18" fill="#8f8f88"/><circle cx="17" cy="9" r="7" fill="#c8743a"/><path d="M4 6 l6 4 M30 6 l-6 4" stroke="#f4d35e" stroke-width="2"/></svg>Tesla tower</h3>
+      <p>Eats <i class="item" style="background:var(--copper)"></i>copper (arc jumps to 3) or <i class="item" style="background:var(--silver)"></i>silver (jumps to 6 and stuns).</p>
+      <p><span class="pill ok">husks (plate conducts), bats, packs</span> <span class="pill bad">ghosts, golems</span></p></div>
+    <div class="card"><h3><svg width="34" height="34" viewBox="0 0 34 34"><rect x="9" y="12" width="16" height="20" fill="#c9ced6"/><circle cx="17" cy="8" r="6" fill="#f4d35e"/></svg>Holy tower</h3>
+      <p>Eats <i class="item" style="background:var(--silver)"></i>silver. A pulse of light in a circle, also mends walls near it.</p>
+      <p><span class="pill ok">ghosts, the boss</span> <span class="pill bad">slow against packs, weak on anything alive</span></p></div>
+    <div class="card"><h3><svg width="34" height="34" viewBox="0 0 34 34"><rect x="6" y="22" width="22" height="8" fill="#8a5a2b"/><path d="M10 22 L24 6" stroke="#8a5a2b" stroke-width="4"/><circle cx="25" cy="6" r="4" fill="#8f8f88"/></svg>Catapult</h3>
+      <p>Eats <i class="item" style="background:var(--stone)"></i>stone, fire pots, ice pots. Big slow splash, long range.</p>
+      <p><span class="pill ok">golems, husks, the boss</span> <span class="pill bad">bats, anything fast</span></p></div>
+  </div>
+  <div class="ex"><b>Example.</b> Night 3, the outpost shows 4 armoured husks. Plain arrows bounce off plate with a tink. You have no copper yet. So you split the iron belt: half to the fletcher for iron arrows (they pierce), half to the storehouse to afford a catapult. By dusk the north tower is shooting iron arrows and the catapult is fed stone from the quarry.</div>
+</section>
+
+<section>
+  <h2>6. Who dies to what <span class="tag a">assumed</span></h2>
+  <p class="lead">Every enemy has two answers and one thing that visibly does nothing. Green is strong, red is useless, blank is ordinary damage. The right column says when they first show up.</p>
+  <div class="draw"><table class="matrix"><thead><tr><th>Enemy</th><th>Arrow</th><th>Flame</th><th>Frost</th><th>Tesla</th><th>Holy</th><th>Catapult</th><th>First night</th></tr></thead><tbody>
+    <tr><th>Runner: fast, weak, packs</th><td class="s">strong</td><td class="s">strong</td><td class="s">strong</td><td class="n">ok</td><td class="n">ok</td><td class="n">ok</td><td>1</td></tr>
+    <tr><th>Bat: flies over walls</th><td class="s">strong</td><td class="n">ok</td><td class="u">useless</td><td class="s">strong</td><td class="n">ok</td><td class="u">useless</td><td>2</td></tr>
+    <tr><th>Fire elemental: burns palisades and belts</th><td class="n">ok</td><td class="u">useless</td><td class="s">strong</td><td class="n">ok</td><td class="n">ok</td><td class="s">ice pots</td><td>2</td></tr>
+    <tr><th>Armoured husk: plate, hammers walls</th><td class="u">plain arrows</td><td class="u">useless</td><td class="n">ok</td><td class="s">strong</td><td class="n">ok</td><td class="s">strong</td><td>3</td></tr>
+    <tr><th>Ice elemental: freezes a tower 10 s</th><td class="s">fire arrows</td><td class="s">strong</td><td class="u">useless</td><td class="n">ok</td><td class="n">ok</td><td class="n">ok</td><td>4</td></tr>
+    <tr><th>Ghost: walks through walls</th><td class="u">useless</td><td class="s">strong</td><td class="n">ok</td><td class="u">useless</td><td class="s">strong</td><td class="u">useless</td><td>5</td></tr>
+    <tr><th>Golem: breaks a wall in 3 hits</th><td class="u">useless</td><td class="u">useless</td><td class="u">useless</td><td class="s">strong</td><td class="n">ok</td><td class="s">strong</td><td>6</td></tr>
+    <tr><th>Rift mother: boss, spawns runners</th><td class="n">ok</td><td class="n">ok</td><td class="n">ok</td><td class="n">ok</td><td class="s">strong</td><td class="s">strong</td><td>3 and 6</td></tr>
+  </tbody></table></div>
+  <p class="small">Wave size grows about 20 percent per night from 8 runners on night 1. Summer sends runners, bats and fire elementals; winter sends husks, ice elementals, ghosts and golems.</p>
+</section>
+
+<section>
+  <h2>7. A night, step by step <span class="tag a">assumed numbers</span></h2>
+  <p class="lead">Night 4, the first of winter. This is the moment the whole design is built for.</p>
+  <div class="steps">
+    <div class="step"><p><b>Dusk.</b> The north outpost shows 14 runners and 3 ice elementals. Your north tower is a frost tower fed lapis, which does nothing to ice elementals.</p></div>
+    <div class="step"><p><b>Belt change, 15 seconds.</b> You drag the coal belt from the kiln over to the flame tower next to it. Black cubes start rolling. The flame tower's hopper fills: 3, 6, 10.</p></div>
+    <div class="step"><p><b>The hero's hand.</b> The frost tower still has 10 lapis in its hopper, good against runners. The coal has not reached the far tower on the shore. You walk the hero to the storehouse, 10 coal fly onto his back in a column, he runs them to the shore tower and they fly off one by one.</p></div>
+    <div class="step"><p><b>The lake is frozen.</b> Four runners come straight across the ice instead of around the shore wall. The shore tower, now flame, burns them on the ice.</p></div>
+    <div class="step"><p><b>Aura.</b> You stand the hero between the two north towers. Both fire 50 percent faster. The ice elementals reach the palisade, the flame tower melts two, the third freezes the frost tower for 10 seconds, the hero's arrows finish it.</p></div>
+    <div class="step"><p><b>Dawn.</b> Nothing reached the Hearthfire. The belts ran all night, so the pile grew by 60 iron. Day 5 starts and you have 1 minute 30 to afford a tesla tower before the husks.</p></div>
+  </div>
+  <div class="draw"><svg viewBox="0 0 1000 260" width="1000" height="260" role="img" aria-label="Night 4 map">
+    <rect width="1000" height="260" fill="#1d2436"/>
+    <ellipse cx="300" cy="140" rx="120" ry="55" fill="#bcd9ee" stroke="#8fb6d6" stroke-dasharray="6 4" stroke-width="2"/><text x="300" y="145" text-anchor="middle" font-size="13" fill="#2b2418">frozen lake: runners cross here</text>
+    <rect x="560" y="60" width="200" height="140" fill="none" stroke="#b9a889" stroke-width="6"/><text x="660" y="40" text-anchor="middle" font-size="13" fill="#fff">palisade</text>
+    <circle cx="660" cy="130" r="14" fill="#e07a3f"/><text x="660" y="160" text-anchor="middle" font-size="12" fill="#fff">Hearthfire</text>
+    <rect x="550" y="50" width="26" height="26" fill="#2457c5"/><text x="563" y="100" text-anchor="middle" font-size="11" fill="#fff">frost tower</text>
+    <rect x="744" y="50" width="26" height="26" fill="#e07a3f"/><text x="757" y="100" text-anchor="middle" font-size="11" fill="#fff">flame tower</text>
+    <rect x="420" y="100" width="26" height="26" fill="#e07a3f"/><text x="433" y="150" text-anchor="middle" font-size="11" fill="#fff">shore tower</text>
+    <circle cx="660" cy="80" r="40" fill="none" stroke="#f4d35e" stroke-dasharray="4 4"/><circle cx="660" cy="80" r="6" fill="#f4d35e"/><text x="660" y="20" text-anchor="middle" font-size="12" fill="#f4d35e">hero, aura radius</text>
+    <g fill="#c7d3e6"><circle cx="120" cy="60" r="5"/><circle cx="140" cy="70" r="5"/><circle cx="160" cy="55" r="5"/><circle cx="180" cy="75" r="5"/><circle cx="130" cy="90" r="5"/></g>
+    <text x="150" y="40" text-anchor="middle" font-size="12" fill="#fff">14 runners</text>
+    <g fill="#9ed0ff"><rect x="100" y="200" width="12" height="12"/><rect x="125" y="205" width="12" height="12"/><rect x="150" y="200" width="12" height="12"/></g>
+    <text x="130" y="240" text-anchor="middle" font-size="12" fill="#fff">3 ice elementals</text>
+    <path d="M190 65 L250 110 L350 120 L430 110" stroke="#c7d3e6" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+    <path d="M165 205 L420 190 L560 180" stroke="#9ed0ff" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+    <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#c7d3e6"/></marker></defs>
+    <rect x="880" y="190" width="100" height="50" fill="#b9a889"/><text x="930" y="220" text-anchor="middle" font-size="12" fill="#2b2418">storehouse</text>
+  </svg></div>
+</section>
+
+<section>
+  <h2>8. The hero, kept small <span class="tag d">decided</span></h2>
+  <p class="lead">He is your presence on the map, not the whole game. Walks faster than every unit. No horse. Dies and comes back at the Hearthfire 20 seconds later.</p>
+  <div class="grid g3">
+    <div class="card"><h3>The emergency hand</h3>
+      <svg viewBox="0 0 240 120"><rect x="20" y="70" width="60" height="40" fill="#b9a889"/><text x="50" y="95" text-anchor="middle" font-size="11" fill="#2b2418">storehouse</text>
+        <circle cx="130" cy="90" r="10" fill="#e9c46a"/><rect x="122" y="100" width="16" height="16" fill="#8a3b1c"/>
+        <g fill="#2a2a2a" stroke="#555"><rect x="138" y="88" width="10" height="10"/><rect x="138" y="77" width="10" height="10"/><rect x="138" y="66" width="10" height="10"/><rect x="138" y="55" width="10" height="10"/><rect x="138" y="44" width="10" height="10"/><rect x="138" y="33" width="10" height="10"/><rect x="138" y="22" width="10" height="10"/></g>
+        <text x="143" y="14" text-anchor="middle" font-size="11" fill="var(--ink)">a column up to 10</text>
+        <rect x="190" y="60" width="36" height="40" fill="#8f8f88"/><path d="M190 60 l18 -14 l18 14z" fill="#e07a3f"/>
+        <path d="M150 30 Q180 10 205 44" stroke="#2a2a2a" stroke-width="2" fill="none" stroke-dasharray="3 3"/></svg>
+      <p>Walk to a storehouse, items fly onto his back one by one. Walk to a tower, they fly off the top with a tick. One kind at a time, 10 max, backpack to 20 later. A patch for a broken belt, never a replacement.</p></div>
+    <div class="card"><h3>Bow and sword</h3>
+      <svg viewBox="0 0 240 120"><circle cx="70" cy="50" r="14" fill="#e9c46a"/><rect x="58" y="64" width="24" height="30" fill="#8a3b1c"/><path d="M95 40 q15 20 0 40" stroke="#8a5a2b" stroke-width="3" fill="none"/><text x="70" y="112" text-anchor="middle" font-size="11" fill="var(--ink)">bow: auto shoots</text>
+        <text x="120" y="60" text-anchor="middle" font-size="18" fill="var(--ember)">⇄</text>
+        <circle cx="170" cy="50" r="14" fill="#e9c46a"/><rect x="158" y="64" width="24" height="30" fill="#8a3b1c"/><path d="M190 90 L205 45" stroke="#c9ced6" stroke-width="4"/><text x="170" y="112" text-anchor="middle" font-size="11" fill="var(--ink)">sword: short, hard</text></svg>
+      <p>One key shifts him. Bow behaves like an archer unit. Sword is for what reaches the wall.</p></div>
+    <div class="card"><h3>Aura, fog, hands</h3>
+      <svg viewBox="0 0 240 120"><circle cx="120" cy="60" r="50" fill="none" stroke="#f4d35e" stroke-dasharray="5 4"/><circle cx="120" cy="60" r="8" fill="#f4d35e"/><rect x="80" y="30" width="18" height="18" fill="#8f8f88"/><rect x="142" y="75" width="18" height="18" fill="#8f8f88"/><text x="120" y="112" text-anchor="middle" font-size="11" fill="var(--ink)">towers inside fire 50 percent faster</text></svg>
+      <p>Only he and outposts reveal fog. Before the first drill exists he chops and mines by hand. He leads the expedition that kills a rift warden.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>9. Units from the barracks <span class="tag d">decided: Mindustry's way</span></h2>
+  <p class="lead">A barracks has a belt input like a tower. What arrives decides the unit. It keeps producing while fed and stops at the cap.</p>
+  <div class="draw"><svg viewBox="0 0 1000 150" width="1000" height="150" role="img" aria-label="Barracks diagram">
+    <rect x="20" y="65" width="300" height="20" fill="#6d6350"/>
+    <g><rect x="40" y="62" width="14" height="14" fill="#8a5a2b"/><rect x="80" y="62" width="14" height="14" fill="#4b5563"/><rect x="120" y="62" width="14" height="14" fill="#8a5a2b"/><rect x="160" y="62" width="14" height="14" fill="#4b5563"/></g>
+    <text x="170" y="45" text-anchor="middle" font-size="13" fill="var(--ink)">wood and iron on the belt</text>
+    <rect x="320" y="30" width="160" height="90" rx="6" fill="#5a4a3a"/><text x="400" y="70" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">barracks</text><text x="400" y="92" text-anchor="middle" font-size="11" fill="#fff">10 items, 20 s</text>
+    <path d="M480 75 L560 75" stroke="var(--ink)" stroke-width="2" marker-end="url(#arr2)"/>
+    <defs><marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="var(--ink)"/></marker></defs>
+    <circle cx="600" cy="60" r="12" fill="#3f7d4a"/><rect x="590" y="72" width="20" height="26" fill="#3f7d4a"/><text x="600" y="120" text-anchor="middle" font-size="12" fill="var(--ink)">an archer walks out</text>
+    <path d="M620 75 L720 75" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/>
+    <rect x="730" y="40" width="4" height="60" fill="#e07a3f"/><path d="M734 40 L770 52 L734 64z" fill="#e07a3f"/><text x="760" y="120" text-anchor="middle" font-size="12" fill="var(--ink)">to the rally flag</text>
+    <rect x="840" y="35" width="140" height="80" rx="6" fill="none" stroke="var(--line)"/><text x="910" y="60" text-anchor="middle" font-size="12" fill="var(--ink)">target rule</text><text x="910" y="80" text-anchor="middle" font-size="11" fill="var(--muted)">strongest</text><text x="910" y="95" text-anchor="middle" font-size="11" fill="var(--ember)">closest to Hearthfire</text><text x="910" y="110" text-anchor="middle" font-size="11" fill="var(--muted)">weakest</text>
+  </svg></div>
+  <table><thead><tr><th>Unit</th><th>Fed</th><th>Does</th><th>Ring</th></tr></thead><tbody>
+    <tr><td>Archer</td><td><i class="item" style="background:var(--wood)"></i>wood + <i class="item" style="background:var(--iron)"></i>iron</td><td>shoots, hits flyers</td><td>2</td></tr>
+    <tr><td>Knight</td><td><i class="item" style="background:var(--iron)"></i>iron + <i class="item" style="background:var(--stone)"></i>stone</td><td>holds a line, plugs a gap in the wall</td><td>2</td></tr>
+    <tr><td>Pyromancer</td><td><i class="item" style="background:var(--coal)"></i>coal</td><td>a walking flame tower for the expedition</td><td>3</td></tr>
+  </tbody></table>
+  <div class="ex"><b>The unit cap is the Hearthfire.</b> Feed it wood, by belt or by the hero's hands, and it levels up: each level gives room for 5 more units and pushes the fog back a little around the keep. The fire is the thing you lose and the thing you grow. <span class="tag a">assumed</span></div>
+</section>
+
+<section>
+  <h2>10. Pushing the light out <span class="tag d">decided</span></h2>
+  <p class="lead">The map starts dark. Nodes near the keep run dry, so the factory creeps outward, and every new node needs a wall and a tower. An outpost that sees a rift shows its wave at dusk. Kill the rift warden with an expedition and that rift closes forever.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Day 1</h3><svg viewBox="0 0 240 160"><rect width="240" height="160" fill="#1d2436"/><circle cx="120" cy="80" r="40" fill="#7fb069"/><circle cx="120" cy="80" r="6" fill="#e07a3f"/><circle cx="30" cy="30" r="10" fill="#5b2a6e" opacity=".5"/><circle cx="210" cy="130" r="10" fill="#5b2a6e" opacity=".5"/><text x="120" y="150" text-anchor="middle" font-size="11" fill="#fff">keep lit, two rifts in the dark</text></svg></div>
+    <div class="card"><h3>Day 3</h3><svg viewBox="0 0 240 160"><rect width="240" height="160" fill="#1d2436"/><circle cx="120" cy="80" r="50" fill="#7fb069"/><circle cx="60" cy="50" r="28" fill="#7fb069"/><circle cx="120" cy="80" r="6" fill="#e07a3f"/><rect x="55" y="45" width="10" height="10" fill="#b9a889"/><circle cx="30" cy="30" r="10" fill="#5b2a6e"/><circle cx="210" cy="130" r="10" fill="#5b2a6e" opacity=".5"/><text x="120" y="150" text-anchor="middle" font-size="11" fill="#fff">outpost sees the west rift: its wave shows at dusk</text></svg></div>
+    <div class="card"><h3>Day 6</h3><svg viewBox="0 0 240 160"><rect width="240" height="160" fill="#1d2436"/><circle cx="120" cy="80" r="60" fill="#7fb069"/><circle cx="60" cy="50" r="34" fill="#7fb069"/><circle cx="40" cy="35" r="20" fill="#7fb069"/><circle cx="180" cy="115" r="30" fill="#7fb069"/><circle cx="120" cy="80" r="6" fill="#e07a3f"/><text x="30" y="34" text-anchor="middle" font-size="14" fill="#fff">✕</text><circle cx="210" cy="130" r="10" fill="#5b2a6e"/><text x="120" y="150" text-anchor="middle" font-size="11" fill="#fff">west rift closed, one lane left</text></svg></div>
+  </div>
+</section>
+
+<section>
+  <h2>11. Summer, then winter <span class="tag d">decided</span> <span class="tag a">assumed numbers</span></h2>
+  <table><thead><tr><th></th><th>Summer, nights 1 to 3</th><th>Winter, nights 4 to 6</th></tr></thead><tbody>
+    <tr><th>Day</th><td>2 min</td><td>1 min 30</td></tr>
+    <tr><th>Night</th><td>2 min</td><td>2 min 30</td></tr>
+    <tr><th>Woods</th><td>regrow slowly</td><td>do not regrow</td></tr>
+    <tr><th>Lakes</th><td>water, enemies walk around</td><td>frozen, enemies walk across: a new lane opens</td></tr>
+    <tr><th>Units and hero</th><td>normal speed</td><td>20 percent slower</td></tr>
+    <tr><th>Enemies</th><td>runners, bats, fire elementals</td><td>husks, ice elementals, ghosts, golems</td></tr>
+    <tr><th>Boss</th><td>night 3</td><td>night 6</td></tr>
+  </tbody></table>
+  <p class="small">All of it lives in one seasons file, so four seasons later is a data change, not code.</p>
+</section>
+
+<section>
+  <h2>12. What ships when <span class="tag a">assumed</span></h2>
+  <p class="lead">Three rings. Ring 1 alone is a complete game on theme. Week 4 is polish, sound, the itch page and the trailer, because Graphics and Audio are voted separately.</p>
+  <div class="rings">
+    <div class="ring r1"><h3>Ring 1, weeks 1 and 2, must ship</h3><ul><li>one map, day, dusk, night, Hearthfire</li><li>hero: hand gathering, the stack, bow and sword</li><li>drill, belt (straight, corner, splitter), forge, fletcher, storehouse</li><li>the bottom bar, free placement</li><li>arrow, flame and frost towers; palisade and stone wall</li><li>runners, bats, fire and ice elementals</li><li>6 nights, summer to winter, the frozen lake, one boss</li></ul></div>
+    <div class="ring r2"><h3>Ring 2, week 3, should ship</h3><ul><li>barracks, archers and knights, target rules</li><li>outposts that show waves</li><li>tesla and catapult, kiln and pot maker</li><li>husks and ghosts</li><li>one rift with a warden and the expedition</li><li>the aura</li></ul></div>
+    <div class="ring r3"><h3>Ring 3, early week 4, if time</h3><ul><li>second rift, golem</li><li>holy tower and silver</li><li>pyromancer</li><li>generated map</li><li>backpack and boots</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>13. Decided, assumed, open</h2>
+  <div class="grid g2">
+    <div class="card"><h3><span class="tag d">decided</span> by you, 3 Nov</h3><ul>
+      <li>three shifts, nothing else called a shift</li><li>full factory: belts into towers, storehouses into one pile, no coins, no workers</li><li>bottom bar, click or drag to place, free placement, instant build</li><li>six cliche towers fed by minerals, no crew</li><li>barracks fed by belt, unit cap from the Hearthfire</li><li>target rule per unit and tower</li><li>hero small: faster, fog, hand gathering, the stack, bow and sword, aura, no horse</li><li>Hearthfire is the lose condition, units die</li><li>outposts give wave intel</li><li>summer then winter, 2 min day and night, configurable</li><li>KayKit cast first, Unity 6 C# with a pure sim</li></ul></div>
+    <div class="card"><h3><span class="tag a">assumed</span> by me, change freely</h3><ul>
+      <li>every number: minutes, costs, 10 shots in a hopper, 10 items on the back, 20 percent per night, 5 units per Hearthfire level</li><li>the exact mineral list (7) and tower list (6)</li><li>the enemy list (7 plus boss) and the counter matrix</li><li>archer, knight, pyromancer as the three units</li><li>the frozen lake as the winter lane</li><li>the ring split</li></ul>
+      <h3 style="margin-top:8px">Open</h3><ul><li>the real name (the folder follows it)</li><li>nothing else blocks the ring 1 brief</li></ul></div>
+  </div>
+  <p class="small">Full text for agents: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/DESIGN.md</p>
+</section>
+
+</main>
+</body>
+</html>

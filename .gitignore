@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+
+# Unity: generated folders, never committed
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unity/UserSettings/
+unity/build/
+unity/*.csproj
+unity/*.sln
+unity/.vs/
+unity/.idea/
+
+# Godot reference project: generated folders and the big asset copies (fetched by script)
+game/.godot/
+game/build/
+game/assets/
+
+# dotnet (the pure sim)
+sim/**/bin/
+sim/**/obj/
+sim-tests/**/bin/
+sim-tests/**/obj/
+tools/**/bin/
+tools/**/obj/
+
+# Scratch
+*.log
+.idea/

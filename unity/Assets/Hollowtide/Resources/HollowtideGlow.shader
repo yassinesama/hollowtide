@@ -1,0 +1,40 @@
+// Flat unlit colour for effects (fire, sparks, trails). Either covers what is behind (normal) or
+// adds light on top (additive), chosen by the blend settings the script sets.
+Shader "Hollowtide/Glow"
+{
+    Properties
+    {
+        _BaseColor ("Colour", Color) = (1, 1, 1, 1)
+        [HideInInspector] _SrcBlend ("", Float) = 5
+        [HideInInspector] _DstBlend ("", Float) = 10
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent" }
+        Pass
+        {
+            Tags { "LightMode" = "UniversalForward" }
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite Off
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+            CBUFFER_END
+            struct Attributes { float4 positionOS : POSITION; half4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; half4 color : COLOR; };
+            Varyings vert (Attributes i)
+            {
+                Varyings o;
+                o.positionCS = TransformObjectToHClip(i.positionOS.xyz);
+                o.color = i.color;
+                return o;
+            }
+            half4 frag (Varyings i) : SV_Target { return _BaseColor * i.color; }
+            ENDHLSL
+        }
+    }
+}

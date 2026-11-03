@@ -1,0 +1,72 @@
+GODOT ?= godot
+GAME := game
+WEB_PORT ?= 8765
+
+.PHONY: run shots import web web-build web-serve web-templates
+
+# Open the cast showcase in a Godot window.
+run:
+	$(GODOT) --path $(GAME) scenes/cast_showcase.tscn
+
+# Take the day, fight and night screenshots into game/docs/screenshots, then quit.
+shots:
+	$(GODOT) --path $(GAME) scenes/cast_showcase.tscn -- --shots
+
+# Import the models and textures (needed once after new assets land).
+import:
+	$(GODOT) --headless --path $(GAME) --import
+
+# Install only the web export templates (about 40 MB, not the full 1.2 GB pack).
+web-templates:
+	python3 -I $(GAME)/tools/fetch_web_templates.py 4.6.3
+
+# Export the web build into game/build/web.
+web-build:
+	mkdir -p $(GAME)/build/web
+	$(GODOT) --headless --path $(GAME) --export-release Web build/web/index.html
+
+# Serve the web build on http://127.0.0.1:$(WEB_PORT)/
+web-serve:
+	python3 -m http.server $(WEB_PORT) --bind 127.0.0.1 --directory $(GAME)/build/web
+
+# Export, then serve.
+web: web-build web-serve
+
+# ----- the Unity twin of the same scene, for comparing the two engines -----
+UNITY ?= /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity
+UPROJ := $(CURDIR)/unity
+ULOGS := $(CURDIR)/unity/Logs
+UNITY_WEB_PORT ?= 8766
+
+# Open the Unity project in the Unity editor.
+unity-open:
+	open -a $(UNITY) --args -projectPath $(UPROJ)
+
+# Build the Mac app into unity/build/mac.
+unity-mac:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log
+
+# Run the Mac app in a window.
+unity-run:
+	open $(UPROJ)/build/mac/CastShowcase.app
+
+# Take the Unity screenshots into game/docs/screenshots (named unity-*.png), then quit.
+unity-shots:
+	SHOTS_DIR=$(CURDIR)/game/docs/screenshots $(UPROJ)/build/mac/CastShowcase.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -shots -logFile $(ULOGS)/shots.log
+
+# Build the web version into unity/build/web.
+unity-web-build:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Web -logFile $(ULOGS)/build-web.log
+
+# Serve the Unity web build on http://127.0.0.1:$(UNITY_WEB_PORT)/
+unity-web-serve:
+	python3 -m http.server $(UNITY_WEB_PORT) --bind 127.0.0.1 --directory $(UPROJ)/build/web
+
+# Hidden screenshots of a running web build, no window on screen: make web-shot URL="http://127.0.0.1:8765/index.html?view=3&night=1" OUT=/tmp/shot.png
+# view: 1 field, 2 ring, 3 mage lane, 4 archer lane. night=1 starts at night. zoom=8 sets the camera distance.
+web-shot:
+	python3 -I game/tools/web_shot.py "$(URL)" $(OUT) 8 6 0.15
+
+# Serve the design review pages on http://127.0.0.1:8790/review/
+docs-serve:
+	python3 -m http.server 8790 --bind 127.0.0.1 --directory $(CURDIR)/docs

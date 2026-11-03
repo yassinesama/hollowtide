@@ -18,7 +18,7 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed partial class Bot
     {
-        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; public int BlockedSeconds; public bool Abandoned; public int LostDay; public int LostToday; }
+        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; public int BlockedSeconds; public bool Abandoned; public int LostDay; public int LostToday; public int WaitNoteDay; public string WaitNoteWhy; }
         internal sealed class Group
         {
             public string Name;
@@ -44,6 +44,7 @@ namespace Hollowtide.Game
         /// <summary>When false, the hero never carries ammo to a tower by hand (the boss lane tower then only gets its first hopper).</summary>
         public bool FeedByHand = true;
         int laneTowerId;
+        string lackingNoted;
         bool laneBeltTried;
         /// <summary>Wood the bot always keeps in the pile for rebuilding before it grows the fire.</summary>
         public int WoodReserve = 60;
@@ -130,15 +131,29 @@ namespace Hollowtide.Game
             var st0 = sim.State;
             if (st0.Clock.Tick % SimTime.TicksPerSecond == 0)
             {
+                string before = lackingNoted;
                 BuildStep();
                 if (BossLane) BossLaneBuild();
                 MoveDryExtractors();
                 AddLumberCamp();
                 BeltCoalToEastFlame();
+                if (lacking != lackingNoted) { lackingNoted = lacking; if (lacking != null) Log.Add($"t={st0.Clock.Tick / 20,4}s waiting for {lacking}"); }
                 if (BossLane) BeltToLaneTower();
                 if (st0.Clock.Phase == Phase.Day) GuardLaneBelts();
             }
             HeroStep();
+        }
+
+        /// <summary>
+        /// Tonight's wave holds ghosts (they walk through walls; fire hurts them). A player reads this from an outpost's dusk preview;
+        /// the bot reads the same wave the preview would show.
+        /// </summary>
+        bool GhostsTonight()
+        {
+            var wave = new List<WaveEntry>();
+            sim.WaveFor(sim.State.Clock.Day, wave, out _, out _);
+            foreach (var w in wave) if (sim.Content.Tables.Enemies[w.Enemy].Ethereal) return true;
+            return false;
         }
 
         /// <summary>An ammo a hand-fed tower eats and the pile holds less than 30 of, or null.</summary>
@@ -206,7 +221,8 @@ namespace Hollowtide.Game
                 int hopper = st.Buildings.Items[bs].StockTotal;
                 int ammoItem = st.ItemIndex(ammoName);
                 bool carrying = h.StackCount > 0 && h.StackItem == ammoItem;
-                if (hopper >= 10 || (!carrying && (hopper >= 6 || st.PileByItem[ammoItem] <= 0))) return;
+                int refillBelow = ammoName == "coal" && GhostsTonight() ? 10 : 6; // ghosts: every flame tower full
+                if (hopper >= 10 || (!carrying && (hopper >= refillBelow || st.PileByItem[ammoItem] <= 0))) return;
                 int rank = ammoName == "coal" && hopper == 0 ? -1 : hopper; // an empty flame tower comes before anything else
                 if (rank < bestHopper) { bestHopper = rank; bestId = id; bestAmmo = ammoName; }
             }
@@ -239,7 +255,7 @@ namespace Hollowtide.Game
                 foreach (var step in g.Steps)
                 {
                     if (!step.Done || step.Abandoned || Alive(step)) continue;
-                    if (!SafeToRebuild(step, g)) continue;
+                    if (!SafeToRebuild(step, g)) { WaitNote(step, "an enemy is near or it is night without 100 wood"); continue; }
                     // Something keeps breaking it: after three losses in one day it waits for tomorrow instead of eating the wood.
                     if (step.LostDay != st.Clock.Day) { step.LostDay = st.Clock.Day; step.LostToday = 0; }
                     if (step.LostToday >= 3) continue;
@@ -252,6 +268,7 @@ namespace Hollowtide.Game
                         if (step.LostToday == 3) Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} was rebuilt three times today: if it falls again, not before tomorrow");
                         continue;
                     }
+                    WaitNote(step, r.Reason);
                     if (r.Reason.StartsWith("not_enough_")) { lacking = r.Reason.Substring("not_enough_".Length); return; }
                 }
             }
@@ -274,7 +291,7 @@ namespace Hollowtide.Game
                         {
                             if (pb.Kind == "storehouse") storehouseId = r.Id;
                             if (pb.Kind == "arrow_tower") { if (pb.Pos.x < 0) westTowerId = r.Id; else eastTowerId = r.Id; }
-                            if (pb.Kind == "flame_tower" && pb.Pos.x > 0) handFed[r.Id] = "coal";
+                            if (pb.Kind == "flame_tower") handFed[r.Id] = "coal"; // every flame tower has the hero as backup when its belt dies
                         }
                         continue;
                     }
@@ -333,6 +350,15 @@ namespace Hollowtide.Game
                 if (World.DistPointSegment(new Vec2(e.X[s], e.Y[s]), a, b) <= r) return true;
             }
             return false;
+        }
+
+        /// <summary>Says once per lost step per day why it is not back yet, so a stuck ruin shows in the log.</summary>
+        void WaitNote(PlanStep step, string why)
+        {
+            int day = sim.State.Clock.Day;
+            if (step.WaitNoteDay == day && step.WaitNoteWhy == why) return;
+            step.WaitNoteDay = day; step.WaitNoteWhy = why;
+            Log.Add($"t={sim.State.Clock.Tick / 20,4}s the {Describe(step.Command)} waits: {why}");
         }
 
         /// <summary>Puts a lost step back: Rebuild for a ruin, the plain command again for a wall or splitter, only the missing segments of a belt.</summary>
@@ -399,13 +425,14 @@ namespace Hollowtide.Game
             heroCooldown = 10; // think twice a second
 
             if (h.State == HeroState.Loading || h.State == HeroState.Unloading) return; // let busy hands finish
-            if (FeedByHand && st.Clock.Phase != Phase.Day && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking) && FeedLaneTower()) return;
+            if (FeedByHand && st.Clock.Phase != Phase.Day && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking || h.State == HeroState.Gathering) && FeedLaneTower()) return;
             if (FeedByHand && st.Clock.Phase == Phase.Day && lacking == null && HandAmmoShort() is string shortAmmo)
                 lacking = shortAmmo; // stock up before dusk on what the hand-fed towers eat
 
             // Dusk and night: feed the hand-fed towers (above), then stand by the busier lane's tower. No gathering, no scouting, no growing.
             if (st.Clock.Phase != Phase.Day)
             {
+                // (Gathering stops at dusk: the night block below sends him to the lane.)
                 int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
                 if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
                 if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
@@ -445,18 +472,29 @@ namespace Hollowtide.Game
                 Log.Add($"t={st.Clock.Tick / 20,4}s grew the Hearthfire to level {st.Hearthfire.Level}");
 
             // Gather what the next build lacks; otherwise wood for the fire.
-            string node = lacking switch
-            {
-                "stone" => "quarry_e",
-                "lapis" => "lapis_shore",
-                "coal" => "coal_near",
-                _ => "woods_s",
-            };
-            if (storehouseId == 0) node = "woods_s";
-            int nodeId = NodeId(node);
-            if (nodeId == 0) nodeId = NodeId("woods_sw");
-            if (nodeId == 0) nodeId = NodeId("woods_far_s");
+            // Gather what is lacking from the nearest node of that kind with something left; wood otherwise.
+            string kind = lacking switch { "stone" => "quarry", "lapis" => "lapis", "coal" => "coal", _ => "woods" };
+            if (storehouseId == 0) kind = "woods";
+            int nodeId = NearestNodeOf(kind);
+            if (nodeId == 0 && kind != "woods") nodeId = NearestNodeOf("woods");
             if (nodeId != 0) sim.Apply(new HeroGather(nodeId));
+        }
+
+        /// <summary>The nearest node of a kind with at least 1 left, or 0. Fog does not matter: the hero reveals it as he walks there.</summary>
+        int NearestNodeOf(string kind)
+        {
+            var st = sim.State;
+            int best = 0;
+            float bestD = float.MaxValue;
+            for (int s = 0; s < st.Nodes.High; s++)
+            {
+                if (!st.Nodes.IsAlive(s)) continue;
+                var n = st.Nodes.Items[s];
+                if (n.Kind < 0 || n.Remaining < 1 || st.NodeKindName(n.Kind) != kind) continue;
+                float d = Vec2.DistSq(n.Pos, st.Hero.Pos);
+                if (d < bestD) { bestD = d; best = n.Id; }
+            }
+            return best;
         }
 
         bool WestHasMoreEnemies()

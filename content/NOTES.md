@@ -59,6 +59,8 @@ Winter (nights 4 to 6) moves the mix to husks, ice elementals, ghosts and golems
 
 Five levels. `woodToReach` is a step, not a running total: it is what the Grow button takes from the pile to go from the level before to this one (the sim reads it that way, Sim.Commands.cs GrowHearthfire). So 30, 60, 120, 240, which is 450 wood from level 1 to 5 (doubling, so the fire is a steady wood sink). Each level gives 5 more unit room and pushes the light out by 6 metres: 20, 26, 32, 38, 44 m. At 3 m a level the review found the growth invisible; 6 m is about one tower range per two levels, and it reaches the second ring of nodes at level 4.
 
+Watch: level 5 asks 240 wood at once while one camp makes 60 a minute (4 minutes of a camp). If Yassine finds level 4 to 5 a wall, halve that last step to 120.
+
 The Hearthfire is the base storehouse: anything a belt or the hero brings joins the pile (no `accepts` list; the sim treats it as a storehouse).
 
 ## Seasons

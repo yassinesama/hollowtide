@@ -39,8 +39,13 @@ namespace Hollowtide.Core
         public readonly Tables Tables;
         public readonly Grid Grid;
         public readonly FlowField Flow;
-        /// <summary>The road round every wall and building, for walkers. Unreachable where everything is walled in.</summary>
-        public readonly FlowField FlowAround;
+        /// <summary>
+        /// One field per "break class": enemy kinds that need the same time per hit point (relative to their walking speed) share a field.
+        /// Flow above is the field of the first class, kept for tools and tests.
+        /// </summary>
+        readonly List<FlowField> classFields = new List<FlowField>();
+        readonly List<float> classCostPerHp = new List<float>();
+        int[] kindClass;
         public readonly Fog Fog;
         public readonly Rng Rng;
         public readonly WorldStats Stats = new WorldStats();
@@ -64,6 +69,13 @@ namespace Hollowtide.Core
         internal readonly int[] pile;
 
         public int Tick { get; private set; }
+
+        /// <summary>A building that is there and not a ruin.</summary>
+        internal bool Working(int slot) => Buildings.IsAlive(slot) && !Buildings.items[slot].Wrecked;
+
+        /// <summary>Ids of the ruined buildings, oldest first.</summary>
+        public IReadOnlyList<int> Wrecks => wrecks;
+        readonly List<int> wrecks = new List<int>(256);
 
         // Settings the game layer changes between ticks.
         /// <summary>Lakes are frozen: freezing water is walkable. Setting it refreshes the flow field.</summary>
@@ -98,7 +110,7 @@ namespace Hollowtide.Core
             Rng = new Rng(options.Seed);
             Grid = new Grid(options.Origin, options.Width, options.Height, options.PathCellSize);
             Flow = new FlowField(Grid);
-            FlowAround = new FlowField(Grid);
+            BuildBreakClasses();
             Fog = new Fog(options.Origin, options.Width, options.Height, options.FogCellSize);
             Enemies = new EnemyStore(lim.MaxEnemies);
             Projectiles = new ProjectileStore(lim.MaxProjectiles);
@@ -214,9 +226,46 @@ namespace Hollowtide.Core
             flowDirty = false;
             if (goalSlot < 0) return;
             ref readonly Building g = ref Buildings.items[goalSlot];
-            Flow.Build(g.Min, g.Max, g.Id, lakesFrozen);
-            FlowAround.BuildAllSolid(g.Min, g.Max, g.Id, lakesFrozen);
+            for (int i = 0; i < classFields.Count; i++)
+            {
+                classFields[i].CostPerHp = Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
+                classFields[i].Build(g.Min, g.Max, g.Id, lakesFrozen);
+            }
         }
+
+        /// <summary>The cost per hit point of a blocker for this kind: the seconds to break one hit point, in cells of walking.</summary>
+        float CostPerHpFor(EnemyKind k)
+        {
+            if (Tables.BlockerCostPerHp >= 0) return Tables.BlockerCostPerHp;
+            float dps = Math.Max(0.01f, k.Damage * k.AttacksPerSecond);
+            float secondsPerCell = Grid.CellSize / Math.Max(0.1f, k.Speed);
+            return FlowField.StraightCost / secondsPerCell / dps;
+        }
+
+        void BuildBreakClasses()
+        {
+            kindClass = new int[Tables.Enemies.Count];
+            classFields.Add(Flow);
+            classCostPerHp.Add(Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : 2f);
+            bool first = true;
+            for (int i = 0; i < Tables.Enemies.Count; i++)
+            {
+                var k = Tables.Enemies[i];
+                if (k.Flies || k.Ethereal || k.Stationary) { kindClass[i] = 0; continue; }
+                float c = CostPerHpFor(k);
+                int found = -1;
+                for (int j = 0; j < classCostPerHp.Count; j++)
+                    if (Math.Abs(classCostPerHp[j] - c) <= 0.1f * Math.Max(c, classCostPerHp[j])) { found = j; break; } // within 10 percent: same class
+                if (found < 0 && first) { classCostPerHp[0] = c; found = 0; }
+                else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(c); }
+                first = false;
+                kindClass[i] = found;
+            }
+        }
+
+        /// <summary>The field this enemy kind walks by.</summary>
+        public FlowField FieldFor(int enemyKind) => classFields[kindClass[enemyKind]];
+        public int BreakClassCount => classFields.Count;
 
         /// <summary>Marks the flow field for a refresh at the start of the next tick.</summary>
         public void MarkFlowDirty() { flowDirty = true; }
@@ -260,7 +309,7 @@ namespace Hollowtide.Core
             {
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
-                h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress);
+                h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress); h.Add(b.Wrecked);
             }
             for (int s = 0; s < BeltItems.High; s++)
             {
@@ -272,6 +321,8 @@ namespace Hollowtide.Core
                 if (!Walls.IsAlive(s)) continue;
                 h.Add(Walls.items[s].Id); h.Add(Walls.items[s].Hp);
             }
+            for (int s = 0; s < BeltPieces.High; s++)
+                if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); }
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s)) continue;

@@ -50,7 +50,7 @@ namespace Hollowtide.Core
             float dt = SimTime.Dt;
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Buildings.IsAlive(s)) continue;
+                if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
                 if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt);
@@ -443,13 +443,27 @@ namespace Hollowtide.Core
                             at = tb.Pos;
                             if (gap <= reach) { AttackBuilding(s, k, ref tb, events); continue; }
                         }
-                        else
+                        else if (Walls.TryResolve(sid, out int ws))
                         {
-                            Walls.TryResolve(sid, out int ws);
                             ref readonly Wall tw = ref Walls.items[ws];
                             at = ClosestOnSegment(pos, tw.From, tw.To);
                             gap = Vec2.Dist(pos, at);
                             if (gap <= reach + 0.3f) { AttackBlocker(s, k, sid, events); continue; }
+                        }
+                        else if (BeltPieces.TryResolve(sid, out int bp))
+                        {
+                            ref BeltPiece tp = ref BeltPieces.items[bp];
+                            at = ClosestOnSegment(pos, tp.From, tp.To);
+                            gap = Vec2.Dist(pos, at);
+                            if (gap <= reach + 0.3f) { HitBeltThing(s, k, ref tp.Hp, sid, at, events); continue; }
+                        }
+                        else
+                        {
+                            Splitters.TryResolve(sid, out int sp);
+                            ref Splitter ts = ref Splitters.items[sp];
+                            at = ts.Pos;
+                            gap = Vec2.Dist(pos, at);
+                            if (gap <= reach + 0.3f) { HitBeltThing(s, k, ref ts.Hp, sid, at, events); continue; }
                         }
                         var sdir = (at - pos).Normalized;
                         int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius));
@@ -485,7 +499,7 @@ namespace Hollowtide.Core
                 }
 
                 // 3. Close enough to the destination building: hit it.
-                if (destBuilding >= 0 && Buildings.IsAlive(destBuilding))
+                if (destBuilding >= 0 && Working(destBuilding))
                 {
                     ref Building db = ref Buildings.items[destBuilding];
                     if (Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach)
@@ -509,20 +523,13 @@ namespace Hollowtide.Core
                         if (bl != 0 && bl != GoalId && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
                     }
                 }
-                else if (!k.Breaker && FlowAround.dist[Grid.CellOf(pos)] != FlowField.Unreachable)
-                {
-                    // A walker goes round: the road where every wall and building is solid. It never hits anything on the way.
-                    int c = Grid.CellOf(pos);
-                    e.goalDistance[s] = FlowAround.dist[c];
-                    dir = BlendedDirection(FlowAround, pos, c);
-                    if (dir.LengthSq < 1e-6f) dir = (dest - pos).Normalized;
-                }
                 else
                 {
-                    // A breaker, or a walker with no way round: the cheapest road, breaking whatever stands on it.
+                    // The quickest road in time for this kind: going round costs walking, a wall or building in the way costs the time to break it.
+                    var field = FieldFor(e.kind[s]);
                     int c = Grid.CellOf(pos);
-                    int distHere = Flow.dist[c];
-                    int next = Flow.NextCell(c);
+                    int distHere = field.dist[c];
+                    int next = field.NextCell(c);
                     e.goalDistance[s] = distHere == FlowField.Unreachable ? float.MaxValue : distHere;
                     if (next < 0)
                     {
@@ -544,7 +551,7 @@ namespace Hollowtide.Core
                         }
                         else
                         {
-                            dir = BlendedDirection(Flow, pos, c);
+                            dir = BlendedDirection(field, pos, c);
                         }
                     }
                 }
@@ -566,26 +573,45 @@ namespace Hollowtide.Core
         /// <summary>How far a breaker looks for something to smash, in metres: as it walks, that sweeps a corridor this wide on each side of its path.</summary>
         public float BreakerSight = 4f;
 
-        bool SmashAlive(int id) => id != 0 && (Buildings.TryResolve(id, out _) || Walls.TryResolve(id, out _));
+        bool SmashAlive(int id)
+        {
+            if (id == 0) return false;
+            if (Buildings.TryResolve(id, out int b)) return !Buildings.items[b].Wrecked;
+            return Walls.TryResolve(id, out _) || BeltPieces.TryResolve(id, out _) || Splitters.TryResolve(id, out _);
+        }
 
-        /// <summary>The nearest wall or building within sight, or 0. The goal counts: it is a building too.</summary>
+        /// <summary>
+        /// What a breaker goes for: of everything of ours within sight (buildings, walls, belt pieces, splitters), the one with the fewest
+        /// hit points left; ties go to the nearest, then the lower id. 0 when nothing is in sight.
+        /// </summary>
         int FindSmash(Vec2 pos, float sight)
         {
             int best = 0;
-            float bestD = sight;
+            float bestHp = float.MaxValue, bestD = float.MaxValue;
+            void Consider(int id, float hp, float d)
+            {
+                if (d > sight) return;
+                if (hp < bestHp || (hp == bestHp && (d < bestD || (d == bestD && id < best)))) { best = id; bestHp = hp; bestD = d; }
+            }
             for (int b = 0; b < Buildings.High; b++)
-            {
-                if (!Buildings.IsAlive(b)) continue;
-                float d = RectGap(pos, Buildings.items[b]);
-                if (d < bestD) { bestD = d; best = Buildings.items[b].Id; }
-            }
+                if (Working(b)) Consider(Buildings.items[b].Id, Buildings.items[b].Hp, RectGap(pos, Buildings.items[b]));
             for (int w = 0; w < Walls.High; w++)
-            {
-                if (!Walls.IsAlive(w)) continue;
-                float d = DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To);
-                if (d < bestD) { bestD = d; best = Walls.items[w].Id; }
-            }
+                if (Walls.IsAlive(w)) Consider(Walls.items[w].Id, Walls.items[w].Hp, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To));
+            for (int p = 0; p < BeltPieces.High; p++)
+                if (BeltPieces.IsAlive(p)) Consider(BeltPieces.items[p].Id, BeltPieces.items[p].Hp, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To));
+            for (int p = 0; p < Splitters.High; p++)
+                if (Splitters.IsAlive(p)) Consider(Splitters.items[p].Id, Splitters.items[p].Hp, Vec2.Dist(pos, Splitters.items[p].Pos));
             return best;
+        }
+
+        void HitBeltThing(int s, EnemyKind k, ref float hp, int id, Vec2 at, EventBuffer events)
+        {
+            Enemies.state[s] = (byte)EnemyState.Attacking;
+            Enemies.targetId[s] = id;
+            if (Enemies.attackCooldown[s] > 0) return;
+            hp -= k.Damage;
+            Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+            events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, at);
         }
 
         /// <summary>Distance from a point to the edge of a building's footprint (0 inside).</summary>
@@ -712,7 +738,7 @@ namespace Hollowtide.Core
             return best;
         }
 
-        bool ChaseAlive(int id) => id != 0 && (Buildings.TryResolve(id, out _) || Units.TryResolve(id, out _));
+        bool ChaseAlive(int id) => id != 0 && ((Buildings.TryResolve(id, out int b) && !Buildings.items[b].Wrecked) || Units.TryResolve(id, out _));
 
         /// <summary>The id of the nearest thing of the hunted sort, or 0 (then it goes for the goal).</summary>
         int FindChase(EnemyTarget t, Vec2 pos)
@@ -731,7 +757,7 @@ namespace Hollowtide.Core
             }
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Buildings.IsAlive(s)) continue;
+                if (!Working(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
                 if (t == EnemyTarget.Extractors && Tables.Buildings[b.Kind].Role != BuildingRole.Extractor) continue;
                 float d2 = Vec2.DistSq(pos, b.Pos);
@@ -765,16 +791,16 @@ namespace Hollowtide.Core
 
         void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
         {
-            if (k.AttacksNothing) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
+            if (k.AttacksNothing || b.Wrecked) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = b.Id;
             Enemies.facing[s] = new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]).AngleDegrees;
             if (Enemies.attackCooldown[s] > 0) return;
             b.Hp -= k.Damage;
+            b.PendingDamage += k.Damage;
             if (b.Protected && b.Hp < 0) b.Hp = 0;
             if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower) b.FrozenLeft = Math.Max(b.FrozenLeft, k.FreezesTowerSeconds);
             Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
-            events.Add(CoreEvents.Hit, b.Id, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, b.Pos);
         }
 
         // ----- projectiles -----
@@ -848,10 +874,33 @@ namespace Hollowtide.Core
             }
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Buildings.IsAlive(s)) continue;
+                if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
+                // At most one BuildingDamaged per building per second, carrying everything taken since the last one.
+                if (b.PendingDamage > 0 && Tick - b.LastDamageEventTick >= SimTime.TicksPerSecond)
+                {
+                    events.Add(CoreEvents.BuildingDamaged, b.Id, b.Kind, 0, b.PendingDamage, b.Pos);
+                    b.PendingDamage = 0;
+                    b.LastDamageEventTick = Tick;
+                }
                 if (b.Hp > 0 || b.Protected) continue;
-                DestroyBuilding(s, events, true);
+                WreckBuilding(s, events);
+            }
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p) || BeltPieces.items[p].Hp > 0) continue;
+                ref BeltPiece piece = ref BeltPieces.items[p];
+                events.Add(CoreEvents.BeltDestroyed, piece.Id, 0, 0, 0, new Vec2((piece.From.x + piece.To.x) * 0.5f, (piece.From.y + piece.To.y) * 0.5f));
+                for (int it = piece.Head; it != -1;) { int nx = BeltItems.next[it]; BeltItems.slots.Free(it); it = nx; } // the items are lost
+                BeltPieces.slots.Free(p);
+                linksDirty = true;
+            }
+            for (int p = 0; p < Splitters.High; p++)
+            {
+                if (!Splitters.IsAlive(p) || Splitters.items[p].Hp > 0) continue;
+                events.Add(CoreEvents.BeltDestroyed, Splitters.items[p].Id, 1, 0, 0, Splitters.items[p].Pos);
+                Splitters.slots.Free(p);
+                linksDirty = true;
             }
             for (int s = 0; s < Walls.High; s++)
             {

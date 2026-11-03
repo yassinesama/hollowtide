@@ -11,7 +11,7 @@ namespace Hollowtide.Core
             float dt = SimTime.Dt;
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Buildings.IsAlive(s)) continue;
+                if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
                 switch (k.Role)
@@ -94,6 +94,7 @@ namespace Hollowtide.Core
         /// <summary>Can this building take one of this item right now?</summary>
         public bool Accepts(in Building b, int item)
         {
+            if (b.Wrecked) return false;
             var k = Tables.Buildings[b.Kind];
             switch (k.Role)
             {
@@ -139,7 +140,7 @@ namespace Hollowtide.Core
             // 1. Buildings push their output onto the belts that leave them.
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Buildings.IsAlive(s)) continue;
+                if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 if (b.OutTotal == 0 || b.OutPieceCount == 0) continue;
                 for (int tries = 0; tries < b.OutPieceCount && b.OutTotal > 0; tries++)

@@ -298,6 +298,7 @@ namespace Hollowtide.Core
                             Refund(Tables.Buildings[b.Kind].Cost);
                             for (int i = 0; i < b.Stock.Length; i++) pile[i] += b.Stock[i] + b.Out[i];
                         }
+                        if (b.Wrecked) wrecks.Remove(b.Id);
                         DestroyBuilding(s, events, false);
                         return null;
                     }
@@ -347,6 +348,44 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>Enemies destroyed it: it stays as a ruin on the spot (same id, kind, place, rotation) with nothing inside.</summary>
+        void WreckBuilding(int slot, EventBuffer events)
+        {
+            ref Building b = ref Buildings.items[slot];
+            b.Wrecked = true;
+            b.Hp = 0;
+            Array.Clear(b.Stock, 0, b.Stock.Length);
+            Array.Clear(b.Out, 0, b.Out.Length);
+            b.StockTotal = 0; b.OutTotal = 0; b.Ammo = -1; b.Recipe = -1; b.Progress = 0; b.Cooldown = 0; b.FrozenLeft = 0; b.TargetId = 0;
+            b.PendingDamage = 0; b.ExtractCarry = 0; b.FedPercent = 0;
+            Stats.BuildingsLost++;
+            wrecks.Add(b.Id);
+            events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, 0, 0, b.Pos);
+            StructureChanged();
+        }
+
+        /// <summary>Null when the ruin can be rebuilt (the caller pays the normal cost), otherwise the reason.</summary>
+        public string CheckRebuild(int id)
+        {
+            if (!Buildings.TryResolve(id, out int s)) return "no_target";
+            if (!Buildings.items[s].Wrecked) return "not_a_ruin";
+            return null;
+        }
+
+        /// <summary>Puts a ruin back up at full hit points, empty, with its old settings.</summary>
+        public void Rebuild(int id)
+        {
+            if (!Buildings.TryResolve(id, out int s)) return;
+            ref Building b = ref Buildings.items[s];
+            if (!b.Wrecked) return;
+            b.Wrecked = false;
+            b.Hp = b.MaxHp;
+            Array.Clear(b.FedDelivered, 0, b.FedDelivered.Length);
+            Array.Clear(b.FedPossible, 0, b.FedPossible.Length);
+            wrecks.Remove(id);
+            StructureChanged();
+        }
+
         void DestroyBuilding(int slot, EventBuffer events, bool byDamage)
         {
             ref Building b = ref Buildings.items[slot];
@@ -364,10 +403,10 @@ namespace Hollowtide.Core
         void StructureChanged()
         {
             Grid.ClearBlockers();
-            float perHp = Tables.BlockerCostPerHp;
+            const float perHp = 1f; // the grid holds hit points; each field turns them into time
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Buildings.IsAlive(s)) continue;
+                if (!Working(s)) continue; // a ruin is rubble: walked over, not a blocker
                 ref readonly Building b = ref Buildings.items[s];
                 Grid.StampRect(b.Min, b.Max, b.Id, (int)(b.MaxHp * perHp));
             }

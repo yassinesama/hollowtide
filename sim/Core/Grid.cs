@@ -22,7 +22,7 @@ namespace Hollowtide.Core
         internal readonly byte[] terrain;
         /// <summary>The id of the wall or building standing on each cell, 0 when free.</summary>
         internal readonly int[] blocker;
-        /// <summary>Extra path cost of each cell (time to break what stands there).</summary>
+        /// <summary>Hit points of what stands on each cell (a field turns them into the time to break it).</summary>
         internal readonly int[] blockerCost;
         /// <summary>True where the blocker is a gate: your own units walk through, enemies must break it.</summary>
         internal readonly bool[] gate;
@@ -193,19 +193,6 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// A field toward the goal where every wall, gate and building is solid: the road for walkers who go round.
-        /// Cells with no route at all stay Unreachable, which tells a walker it must break through.
-        /// </summary>
-        public void BuildAllSolid(Vec2 goalMin, Vec2 goalMax, int goalId, bool lakesFrozen)
-        {
-            solidMode = true;
-            gatesSolid = true;
-            Build(goalMin, goalMax, goalId, lakesFrozen);
-            solidMode = false;
-            gatesSolid = false;
-        }
-
-                /// <summary>
         /// A field for your own units toward one cell: walls and buildings are solid (they never break them), gates are open.
         /// </summary>
         public void BuildForUnits(int goalCell, bool lakesFrozen)
@@ -218,6 +205,9 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Recomputes the field toward every cell in the goal rectangle. ignoreBlockerId is the goal itself.</summary>
+        /// <summary>The path cost added per hit point of a wall or building in the way, for the next Build.</summary>
+        public float CostPerHp = 2f;
+
         public void Build(Vec2 goalMin, Vec2 goalMax, int ignoreBlockerId, bool lakesFrozen)
         {
             Refreshes++;
@@ -259,7 +249,7 @@ namespace Hollowtide.Core
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
-                    if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += blkCost[nc];
+                    if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * CostPerHp);
                     int nd = cost + step;
                     if (nd < dist[nc])
                     {

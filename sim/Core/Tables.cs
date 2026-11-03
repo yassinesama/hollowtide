@@ -224,8 +224,12 @@ namespace Hollowtide.Core
         public BeltSpec Belt = new BeltSpec();
         public Limits Limits = new Limits();
 
-        /// <summary>Path cost added per hit point of a wall or building in the way (time to break it). 2 means a 100 hp wall costs as much as 20 free cells.</summary>
-        public float BlockerCostPerHp = 2f;
+        /// <summary>
+        /// Path cost per hit point of a wall or building in the way. Below 0 (the default) it is worked out per enemy kind as the time to break it:
+        /// hit points over the kind's damage per second, weighed against the time it takes that kind to walk one cell.
+        /// A fixed value (tests, tools) gives every walker the same cost.
+        /// </summary>
+        public float BlockerCostPerHp = -1f;
 
         public int FindEnemy(string name) { for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Name == name) return i; return -1; }
         public int FindUnit(string name) { for (int i = 0; i < Units.Count; i++) if (Units[i].Name == name) return i; return -1; }

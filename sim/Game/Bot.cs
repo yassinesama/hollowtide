@@ -37,6 +37,8 @@ namespace Hollowtide.Game
         /// <summary>When false, the hero never carries ammo to a tower by hand (the boss lane tower then only gets its first hopper).</summary>
         public bool FeedByHand = true;
         int laneTowerId;
+        /// <summary>Towers the hero feeds by hand from the pile, with their ammo (the east flame tower, the boss lane tower).</summary>
+        readonly SortedDictionary<int, string> handFed = new SortedDictionary<int, string>();
         string lastFeedProblem;
         string laneAmmo;
 
@@ -78,7 +80,11 @@ namespace Hollowtide.Game
             G("flame",
                 new PlaceBuilding("flame_tower", V(-12, -4), 0),
                 new PlaceBuilding("drill", V(-15, 12), 0),
-                new PlaceBelt(L(V(-15, 11), V(-15, -4), V(-13, -4))));
+                new PlaceBelt(L(V(-15, 11), V(-15, 4.5f))),
+                new PlaceSplitter(V(-15, 4.5f), 0),
+                new PlaceBelt(L(V(-15, 4.5f), V(-15, -4), V(-13, -4))),      // half the coal to the west flame tower
+                new PlaceBelt(L(V(-15, 4.5f), V(-12, 4.5f), V(-12, 3.3f), V(-9.7f, 3.3f))), // half to the storehouse, for the east one
+                new PlaceBuilding("flame_tower", V(14, 2), 0));               // east lane, fed by hand from the pile
         }
 
         void G(string name, params Command[] cmds)
@@ -136,6 +142,10 @@ namespace Hollowtide.Game
             bool west = st.Rifts[rift].Pos.x < 0;
             string kind = west ? "frost_tower" : "flame_tower";
             var pos = west ? V(-7, -4) : V(14, 2);
+            // The east lane may already have its hand-fed flame tower on that spot: use it.
+            foreach (var kv in handFed)
+                if (st.Buildings.TryResolve(kv.Key, out int hs) && Vec2.DistSq(st.Buildings.Items[hs].Pos, pos) < 0.01f && st.BuildingKindName(st.Buildings.Items[hs].Kind) == kind)
+                { laneTowerId = kv.Key; laneAmmo = kv.Value; return; }
             var r = sim.Apply(new PlaceBuilding(kind, pos, 0));
             if (r.Ok)
             {
@@ -148,48 +158,68 @@ namespace Hollowtide.Game
         }
 
         /// <summary>The hero keeps the boss lane tower fed. True when he is busy with it.</summary>
+        /// <summary>
+        /// The hero keeps the hand-fed towers going from the pile: the boss lane tower on a boss night, and the east flame tower.
+        /// He serves the emptiest one first. True when he is busy with it.
+        /// </summary>
         bool FeedLaneTower()
         {
             var st = sim.State;
             var h = st.Hero;
-            if (!FeedByHand || laneTowerId == 0 || laneAmmo == null || !st.Buildings.TryResolve(laneTowerId, out int ls)) return false;
-            if (BossRiftTonight() < 0) return false;
-            int ammo = st.ItemIndex(laneAmmo);
-            int hopper = st.Buildings.Items[ls].StockTotal;
+            if (!FeedByHand || storehouseId == 0) return false;
+            int bestId = 0, bestHopper = int.MaxValue;
+            string bestAmmo = null;
+            void Consider(int id, string ammoName)
+            {
+                if (id == 0 || ammoName == null || !st.Buildings.TryResolve(id, out int bs) || st.Buildings.Items[bs].Wrecked) return;
+                int hopper = st.Buildings.Items[bs].StockTotal;
+                int ammoItem = st.ItemIndex(ammoName);
+                bool carrying = h.StackCount > 0 && h.StackItem == ammoItem;
+                if (hopper >= 10 || (!carrying && (hopper >= 6 || st.PileByItem[ammoItem] <= 0))) return;
+                if (hopper < bestHopper) { bestHopper = hopper; bestId = id; bestAmmo = ammoName; }
+            }
+            if (BossRiftTonight() >= 0) Consider(laneTowerId, laneAmmo);
+            foreach (var kv in handFed) Consider(kv.Key, kv.Value);
+            if (bestId == 0) return false;
+
+            int ammo = st.ItemIndex(bestAmmo);
             if (h.StackCount > 0 && h.StackItem == ammo)
             {
-                if (hopper < 10)
-                {
-                    var r = sim.Apply(new HeroUnload(laneTowerId));
-                    if (!r.Ok && lastFeedProblem != r.Reason) { lastFeedProblem = r.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: cannot unload {laneAmmo}: {r.Reason}"); }
-                    else if (r.Ok && h.State != HeroState.Walking) Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: hero feeds the {laneAmmo} tower (hopper {hopper}, carrying {h.StackCount})");
-                    return r.Ok;
-                }
-                return false;
-            }
-            if (hopper < 6 && st.PileByItem[ammo] > 0)
-            {
-                if (h.StackCount > 0) { sim.Apply(new HeroUnload(storehouseId)); return true; }
-                var r = sim.Apply(new HeroLoad(storehouseId, laneAmmo));
-                if (!r.Ok && lastFeedProblem != r.Reason) { lastFeedProblem = r.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: cannot load {laneAmmo}: {r.Reason}"); }
+                var r = sim.Apply(new HeroUnload(bestId));
+                if (!r.Ok && lastFeedProblem != r.Reason) { lastFeedProblem = r.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s cannot unload {bestAmmo}: {r.Reason}"); }
+                else if (r.Ok && h.State != HeroState.Walking) Log.Add($"t={st.Clock.Tick / 20,4}s the hero feeds a tower {bestAmmo} by hand (hopper {bestHopper}, carrying {h.StackCount})");
                 return r.Ok;
             }
-            return false;
+            if (h.StackCount > 0) { sim.Apply(new HeroUnload(storehouseId)); return true; }
+            var l = sim.Apply(new HeroLoad(storehouseId, bestAmmo));
+            if (!l.Ok && lastFeedProblem != l.Reason) { lastFeedProblem = l.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s cannot load {bestAmmo}: {l.Reason}"); }
+            return l.Ok;
         }
 
         void BuildStep()
         {
             var st = sim.State;
             lacking = null;
+            // 1. Everything lost comes back first, on the same spot: ruins are rebuilt, missing belt segments re-laid.
+            foreach (var g in groups)
+            {
+                if (g.Skipped) continue;
+                foreach (var step in g.Steps)
+                {
+                    if (!step.Done || Alive(step)) continue;
+                    var r = Restore(step);
+                    if (r.Ok) { Log.Add($"t={st.Clock.Tick / 20,4}s rebuilt the {Describe(step.Command)}"); continue; }
+                    if (r.Reason.StartsWith("not_enough_")) { lacking = r.Reason.Substring("not_enough_".Length); return; }
+                }
+            }
+            // 2. Then the plan, in order.
             foreach (var g in groups)
             {
                 if (g.Skipped) continue;
                 for (int i = 0; i < g.Steps.Count; i++)
                 {
                     var step = g.Steps[i];
-                    if (step.Done && Alive(step)) continue;
-                    if (step.Done) Log.Add($"t={st.Clock.Tick / 20,4}s lost the {Describe(step.Command)}, rebuilding");
-                    step.Done = false;
+                    if (step.Done) continue;
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
                     {
@@ -200,6 +230,7 @@ namespace Hollowtide.Game
                         {
                             if (pb.Kind == "storehouse") storehouseId = r.Id;
                             if (pb.Kind == "arrow_tower") { if (pb.Pos.x < 0) westTowerId = r.Id; else eastTowerId = r.Id; }
+                            if (pb.Kind == "flame_tower" && pb.Pos.x > 0) handFed[r.Id] = "coal";
                         }
                         continue;
                     }
@@ -215,13 +246,56 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>Puts a lost step back: Rebuild for a ruin, the plain command again for a wall or splitter, only the missing segments of a belt.</summary>
+        Result Restore(PlanStep step)
+        {
+            var st = sim.State;
+            if (step.Command is PlaceBuilding)
+            {
+                if (st.Buildings.TryResolve(step.Id, out int bs) && st.Buildings.Items[bs].Wrecked) return sim.Apply(new Rebuild(step.Id));
+                var r = sim.Apply(step.Command);
+                if (r.Ok) step.Id = r.Id;
+                return r;
+            }
+            if (step.Command is PlaceBelt belt)
+            {
+                Result last = Result.Success;
+                for (int i = 0; i + 1 < belt.Points.Count; i++)
+                {
+                    if (SegmentExists(belt.Points[i], belt.Points[i + 1])) continue;
+                    last = sim.Apply(new PlaceBelt(new List<Vec2> { belt.Points[i], belt.Points[i + 1] }));
+                    if (!last.Ok) return last;
+                }
+                return last;
+            }
+            var again = sim.Apply(step.Command);
+            if (again.Ok) step.Id = again.Id;
+            return again;
+        }
+
+        bool SegmentExists(Vec2 a, Vec2 b)
+        {
+            var belts = sim.State.Belts;
+            for (int p = 0; p < belts.High; p++)
+            {
+                if (!belts.IsAlive(p)) continue;
+                var piece = belts.Items[p];
+                if (Vec2.DistSq(piece.From, a) < 0.01f && Vec2.DistSq(piece.To, b) < 0.01f) return true;
+            }
+            return false;
+        }
+
         bool Alive(PlanStep s)
         {
             var st = sim.State;
             switch (Ids.Kind(s.Id))
             {
-                case Ids.KindBuilding: return st.Buildings.TryResolve(s.Id, out _);
-                case Ids.KindBelt: return st.Belts.TryResolve(s.Id, out _);
+                case Ids.KindBuilding: return st.Buildings.TryResolve(s.Id, out int b) && !st.Buildings.Items[b].Wrecked;
+                case Ids.KindBelt:
+                    var pb = (PlaceBelt)s.Command;
+                    for (int i = 0; i + 1 < pb.Points.Count; i++) if (!SegmentExists(pb.Points[i], pb.Points[i + 1])) return false;
+                    return true;
+                case Ids.KindSplitter: return st.Splitters.TryResolve(s.Id, out _);
                 case Ids.KindWall: return st.Walls.TryResolve(s.Id, out _);
                 default: return true;
             }
@@ -236,7 +310,7 @@ namespace Hollowtide.Game
             heroCooldown = 10; // think twice a second
 
             if (h.State == HeroState.Loading || h.State == HeroState.Unloading) return; // let busy hands finish
-            if (BossLane && st.Clock.Phase != Phase.Day && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking) && FeedLaneTower()) return;
+            if (FeedByHand && st.Clock.Phase != Phase.Day && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking) && FeedLaneTower()) return;
             if (BossLane && st.Clock.Phase == Phase.Day && laneAmmo != null && BossRiftSoon() >= 0 && st.PileByItem[st.ItemIndex(laneAmmo)] < 30 && lacking == null)
                 lacking = laneAmmo; // stock up on the lane tower's ammo before dusk
 

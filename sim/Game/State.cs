@@ -77,6 +77,11 @@ namespace Hollowtide.Game
         /// <summary>Resource nodes. Slots with Kind -1 are other map markers: skip them.</summary>
         public StructStore<Node> Nodes => sim.World.Nodes;
         public IReadOnlyList<Rift> Rifts => sim.rifts;
+        /// <summary>
+        /// Ids of the buildings the Hollow destroyed, still standing as ruins in Buildings (Wrecked is true there, kind, place and rotation kept).
+        /// Offer Rebuild(id) for the normal cost or Remove(id) for the full refund. Not to be confused with Ruins, the loot spots of the map.
+        /// </summary>
+        public IReadOnlyList<int> Wrecks => sim.World.Wrecks;
         public IReadOnlyList<Ruin> Ruins => sim.ruins;
         public Fog Fog => sim.World.Fog;
         /// <summary>Terrain per path cell (0 ground, 1 water, 2 water that freezes), for drawing the lake.</summary>

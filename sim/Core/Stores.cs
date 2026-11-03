@@ -233,6 +233,10 @@ namespace Hollowtide.Core
         internal float[] FedDelivered;
         internal float[] FedPossible;
         internal int ArrivedThisTick;
+        /// <summary>Destroyed by enemies: a ruin on the spot. It does nothing until rebuilt (Rebuild) or dismantled for the full refund (Remove).</summary>
+        public bool Wrecked;
+        internal float PendingDamage;
+        internal int LastDamageEventTick;
 
         public Vec2 Min => new Vec2(Pos.x - Half, Pos.y - Half);
         public Vec2 Max => new Vec2(Pos.x + Half, Pos.y + Half);

@@ -34,6 +34,20 @@ namespace Hollowtide.Game
                     if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
                     return Result.Success;
                 case HeroCallUnits c: return DoCallUnits(c, apply);
+                case Rebuild c:
+                    {
+                        string why = World.CheckRebuild(c.Id);
+                        if (why != null) return Result.Fail(why);
+                        World.Buildings.TryResolve(c.Id, out int rs);
+                        var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
+                        why = World.MissingReason(cost);
+                        if (why != null) return Result.Fail(why);
+                        if (!apply) return Result.Success;
+                        World.Pay(cost);
+                        World.Rebuild(c.Id);
+                        events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
+                        return Result.Made(c.Id);
+                    }
                 case GrowHearthfire _:
                     {
                         int need = WoodToNextLevel;
@@ -202,7 +216,7 @@ namespace Hollowtide.Game
         Result DoHeroLoad(HeroLoad c, bool apply)
         {
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
-            if (!World.Buildings.TryResolve(c.StorehouseId, out int bs) || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Storehouse)
+            if (!World.Buildings.TryResolve(c.StorehouseId, out int bs) || World.Buildings.items[bs].Wrecked || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Storehouse)
                 return Result.Fail(Reasons.NotAStorehouse);
             int item = Content.Tables.Items.Find(c.Item);
             if (item < 0) return Result.Fail(Reasons.UnknownKind);

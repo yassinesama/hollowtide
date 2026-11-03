@@ -56,7 +56,7 @@ namespace Hollowtide.Sim.Tests.Game
             int store = w.AddBuilding(TinyGame.Store, new Vec2(8, 56), 0, -1);
             w.SpawnEnemy(TinyGame.Walker, new Vec2(8, 44));
             TinyGame.Run(w, 20 * 30);
-            Assert.False(w.Buildings.TryResolve(store, out _), "the store should be broken");
+            Assert.True(w.Buildings.TryResolve(store, out int ss) && w.Buildings.Items[ss].Wrecked, "the store should be a ruin");
         }
 
         [Fact]

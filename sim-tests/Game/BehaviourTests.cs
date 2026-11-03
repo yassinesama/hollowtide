@@ -21,16 +21,36 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_walker_goes_round_a_wall_even_when_breaking_it_would_be_cheaper()
+        public void A_walker_breaks_a_long_wall_when_that_is_quicker_than_the_detour()
         {
-            var w = Make(breaker: false);
-            w.AddWall(TinyGame.Fence, new Vec2(20, 6), new Vec2(20, 58));
+            var w = Make(breaker: false, cheapWalls: false);           // time based: a 100 hp fence takes a walker 20 s to break
+            w.AddWall(TinyGame.Fence, new Vec2(20, 0.5f), new Vec2(20, 63.5f)); // no way round at all
+            w.AddWall(TinyGame.Fence, new Vec2(44, 0.5f), new Vec2(44, 63.5f));
             int walls = w.Walls.Count;
             w.SpawnEnemy(TinyGame.Walker, new Vec2(8, 32));
-            TinyGame.Run(w, 20 * 40);
-            Assert.Equal(walls, w.Walls.Count);
-            Assert.True(w.Walls.Items.ToArray().Where(x => x.Id != 0).All(x => x.Hp == x.MaxHp), "a walker never hits a wall it can walk round");
-            Assert.True(w.Goal.Hp < 300, "it still reaches the goal");
+            TinyGame.Run(w, 20 * 60);
+            Assert.True(w.Walls.Count < walls, "with no way round, the walker breaks through");
+            Assert.True(w.Goal.Hp < 300);
+        }
+
+        [Fact]
+        public void A_walker_goes_round_a_short_wall_when_walking_round_is_quicker()
+        {
+            var w = Make(breaker: false, cheapWalls: false);
+            w.AddWall(TinyGame.Fence, new Vec2(20, 26), new Vec2(20, 38)); // 12 m long: a few seconds round, 20 s to break
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(8, 32));
+            TinyGame.Run(w, 20 * 20);
+            Assert.True(w.Walls.Items.ToArray().Where(x => x.Id != 0).All(x => x.Hp == x.MaxHp), "the walker should go round");
+            Assert.True(w.Goal.Hp < 300);
+        }
+
+        [Fact]
+        public void Each_kind_weighs_a_wall_by_its_own_damage_and_speed()
+        {
+            var t = GameContent.Build(G.Content()).Tables;
+            var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
+            Assert.True(w.BreakClassCount >= 2, "runners and golems should not share a field");
+            Assert.NotSame(w.FieldFor(t.FindEnemy("runner")), w.FieldFor(t.FindEnemy("golem")));
         }
 
         [Fact]
@@ -51,7 +71,7 @@ namespace Hollowtide.Sim.Tests.Game
             int tower = w.AddBuilding(TinyGame.Tower, new Vec2(20, 30), 0, -1);
             w.SpawnEnemy(TinyGame.Walker, new Vec2(4, 32));
             TinyGame.Run(w, 20 * 90);
-            Assert.False(w.Buildings.TryResolve(tower, out _), "the breaker should smash the tower");
+            Assert.True(w.Buildings.TryResolve(tower, out int ts) && w.Buildings.Items[ts].Wrecked, "the breaker should smash the tower into a ruin");
             Assert.True(w.Goal.Hp < 300, "and then go on to the goal");
         }
 
@@ -156,6 +176,92 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 20 * 120; i++) { bot.Step(); sim.Tick(); }
             Assert.Contains(bot.Log, l => l.Contains("arrow_tower"));
             Assert.True(sim.State.Buildings.Count >= 6);
+        }
+    }
+
+    public class RuinTests
+    {
+        static (Hollowtide.Game.Sim sim, int tower) TowerUnderAttack()
+        {
+            var sim = G.New();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
+            sim.Apply(new HeroMove(new Vec2(-60, 60)));
+            int husk = sim.Content.Tables.FindEnemy("husk");
+            sim.World.SpawnEnemy(husk, new Vec2(9, -6), -1);  // a breaker right beside the tower, spared by daylight
+            return (sim, tower.Id);
+        }
+
+        [Fact]
+        public void A_smashed_building_becomes_a_ruin_that_can_be_rebuilt_or_dismantled()
+        {
+            var (sim, tower) = TowerUnderAttack();
+            var ev = G.Run(sim, 20 * 30);
+            Assert.Contains(ev, e => e.Type == (int)EventType.BuildingDestroyed && e.Id == tower);
+            Assert.Contains(tower, sim.State.Wrecks);
+            sim.State.Buildings.TryResolve(tower, out int ts);
+            Assert.True(sim.State.Buildings.Items[ts].Wrecked);
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Reason); // the ruin still takes the spot
+            sim.Apply(new DebugKillAllEnemies());
+            G.Run(sim, 1);
+
+            int wood = sim.State.Pile["wood"];
+            Assert.True(sim.Apply(new Rebuild(tower)).Ok);
+            Assert.Equal(wood - 10, sim.State.Pile["wood"]);                   // the normal cost
+            Assert.False(sim.State.Buildings.Items[ts].Wrecked);
+            Assert.Equal(200f, sim.State.Buildings.Items[ts].Hp);
+            Assert.DoesNotContain(tower, sim.State.Wrecks);
+            Assert.Equal("not_a_ruin", sim.Apply(new Rebuild(tower)).Reason);
+        }
+
+        [Fact]
+        public void Dismantling_a_ruin_refunds_the_full_cost()
+        {
+            var (sim, tower) = TowerUnderAttack();
+            G.Run(sim, 20 * 30);
+            int wood = sim.State.Pile["wood"], stone = sim.State.Pile["stone"];
+            var r = sim.Apply(new Remove(tower));
+            Assert.True(r.Ok);
+            Assert.Equal(wood + 10, sim.State.Pile["wood"]);
+            Assert.Equal(stone + 10, sim.State.Pile["stone"]);
+            Assert.Empty(sim.State.Wrecks);
+        }
+
+        [Fact]
+        public void Damage_events_come_at_most_once_a_second_per_building()
+        {
+            var (sim, tower) = TowerUnderAttack();
+            var ev = G.Run(sim, 20 * 6);
+            var dmg = ev.Where(e => e.Type == (int)EventType.BuildingDamaged && e.Id == tower).ToList();
+            Assert.InRange(dmg.Count, 2, 6);
+            Assert.All(dmg, e => Assert.True(e.Amount > 0));
+            Assert.DoesNotContain(ev, e => e.Type == (int)EventType.Hit && e.Id == tower);
+        }
+
+        [Fact]
+        public void A_breaker_breaks_the_weakest_thing_near_it_first_and_belt_items_are_lost()
+        {
+            var w = new World(TinyGame.MakeTables(), new WorldOptions { Width = 64, Height = 64 });
+            w.Tables.Enemies[TinyGame.Walker].Breaker = true;
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
+            w.AddNode(0, TinyGame.Ore, new Vec2(10, 12), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 12), out int node);
+            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(10, 12), 0, node);  // 100 hp
+            int belt = w.AddBelt(new List<Vec2> { new Vec2(11, 12), new Vec2(16, 12) })[0]; // 30 hp, the weakest
+            TinyGame.Run(w, 20 * 10);                                                    // items gather on the belt
+            Assert.True(w.BeltItems.Count > 3);
+            var ev = new EventBuffer(4096);
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(13, 14));
+            bool beltGone = false;
+            for (int i = 0; i < 20 * 20 && !beltGone; i++)
+            {
+                ev.Clear(); w.Step(ev);
+                foreach (var e in ev.Span.ToArray()) if (e.Type == CoreEvents.BeltDestroyed && e.Id == belt) beltGone = true;
+            }
+            Assert.True(beltGone);
+            w.Buildings.TryResolve(mine, out int ms);
+            Assert.False(w.Buildings.Items[ms].Wrecked, "the belt (30 hp) goes before the mine (100 hp)");
+            Assert.Equal(0, w.BeltItems.Count);
         }
     }
 }

@@ -13,8 +13,10 @@ namespace Hollowtide.Game
     public record PlaceSplitter(Vec2 Pos, int Rotation) : Command;
     /// <summary>kind: palisade, stone or gate.</summary>
     public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command;
-    /// <summary>Dismantle: refunds the full cost and anything inside to the pile.</summary>
+    /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds the full cost.</summary>
     public record Remove(int Id) : Command;
+    /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for its normal cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
+    public record Rebuild(int Id) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
     public record SetRally(int BarracksId, Vec2 Pos) : Command;
     public record HeroMove(Vec2 Pos) : Command;
@@ -95,6 +97,7 @@ namespace Hollowtide.Game
         public const string RunOver = "run_over";
         public const string Unchecked = "unchecked";
         public const string MaxLevel = "max_level";
+        public const string NotARuin = "not_a_ruin";
     }
 
     /// <summary>Every event type, Core and Game, in one list. SimEvent.Type holds these numbers.</summary>
@@ -110,6 +113,8 @@ namespace Hollowtide.Game
         UnitMade = CoreEvents.UnitMade,
         WallDestroyed = CoreEvents.WallDestroyed,
         BeltIgnited = CoreEvents.BeltIgnited,  // Id belt piece
+        BuildingDamaged = CoreEvents.BuildingDamaged,  // Id building, Amount taken since the last one (at most one per second per building)
+        BeltDestroyed = CoreEvents.BeltDestroyed,      // Id belt piece or splitter, Kind 0 belt piece, 1 splitter; items on it are lost
         SunburnStarted = CoreEvents.LightBurnStarted,  // Id enemy, Kind enemy kind: it dies within 5 s
 
         HeroLoaded = 101,          // Kind item

@@ -1,0 +1,31 @@
+# Audio licences
+
+Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/). No credit is required; the authors are thanked here and on the itch page anyway. Written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_audio.py, do not edit by hand.
+
+| File | Used for | Source | Page |
+|---|---|---|---|
+| belt_hum.ogg | loop under a running belt, pitched low | Electric Buzz, OpenGameArt node 108273 | https://opengameart.org/node/108273 |
+| item_tick.ogg | an item enters a hopper or the hero's stack | Kenney, Interface Sounds | https://opengameart.org/content/interface-sounds |
+| item_arrive.ogg | an item reaches a building over a belt | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| hero_chop.ogg | hand gathering a tree or a rock | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| hero_step.ogg | hero footsteps | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| hero_unload.ogg | the stack lands in a building | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| place_building.ogg | a building appears | Kenney, Interface Sounds | https://opengameart.org/content/interface-sounds |
+| ui_click.ogg | bottom bar clicks | Kenney, Interface Sounds | https://opengameart.org/content/interface-sounds |
+| hopper_empty_alarm.ogg | a tower runs dry at night | Kenney, Interface Sounds | https://opengameart.org/content/interface-sounds |
+| shot_arrow.ogg | arrow tower and archers: a quick swish (stand in for a bow) | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| shot_flame.ogg | flame tower: a breath of fire | rubberduck, 80 CC0 creature SFX #2 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
+| shot_frost.ogg | frost tower: a glassy ice crack | Kenney, Interface Sounds | https://opengameart.org/content/interface-sounds |
+| shot_tesla.mp3 | tesla tower: an electric zap | Kenney, 63 Digital sound effects | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc |
+| tesla_crackle_loop.wav | a fed tesla tower idling | Electric zap set, OpenGameArt node 150369 | https://opengameart.org/node/150369 |
+| shot_holy.ogg | holy tower: a bright chime | Kenney, Interface Sounds | https://opengameart.org/content/interface-sounds |
+| shot_catapult_hit.wav | catapult stone lands | Electric zap set, OpenGameArt node 150369 | https://opengameart.org/node/150369 |
+| die_runner.ogg | a skeleton falls apart | congusbongus, Bones rattle | https://opengameart.org/content/bones-rattle |
+| die_generic_1.ogg | enemy death, varied by pitch | rubberduck, 80 CC0 creature SFX #2 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
+| die_generic_2.ogg | enemy death, second take | rubberduck, 80 CC0 creature SFX #2 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
+| die_ghost.wav | a ghost fades | Ghost | https://opengameart.org/content/ghost |
+| die_big.wav | golem or rift mother dies | Electric zap set, OpenGameArt node 150369 | https://opengameart.org/node/150369 |
+| boss_roar.ogg | the rift mother arrives | rubberduck, 80 CC0 creature SFX #2 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
+| dusk_horn.ogg | dusk: they are coming | StumpyStrust, Their Coming (generic horn sound) | https://opengameart.org/content/their-coming-generic-horn-sound |
+| winter_wind.mp3 | winter ambience | Winter Wind, OpenGameArt node 114089 | https://opengameart.org/node/114089 |
+| hearthfire_crackle.ogg | the Hearthfire, looped | AntumDeluge, Fire Crackling | https://opengameart.org/content/fire-crackling |

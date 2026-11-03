@@ -1,0 +1,73 @@
+# group | short label | model path under /Users/yassineboujida/workspace/game-jams/game-off-2026/vendor
+# H = kaykit-medieval-hexagon/addons/kaykit_medieval_hexagon_pack/Assets/gltf, W = kaykit-halloween/addons/kaykit_halloween_bits/Assets/gltf, D = kaykit-dungeon/addons/kaykit_dungeon_remastered/Assets/gltf
+towers | T1 tower A blue | H/buildings/blue/building_tower_A_blue.gltf
+towers | T2 tower A red | H/buildings/red/building_tower_A_red.gltf
+towers | T3 tower A yellow | H/buildings/yellow/building_tower_A_yellow.gltf
+towers | T4 tower A green | H/buildings/green/building_tower_A_green.gltf
+towers | T5 tower B blue | H/buildings/blue/building_tower_B_blue.gltf
+towers | T6 tower B red | H/buildings/red/building_tower_B_red.gltf
+towers | T7 tower B yellow | H/buildings/yellow/building_tower_B_yellow.gltf
+towers | T8 tower base blue | H/buildings/blue/building_tower_base_blue.gltf
+towers | T9 catapult tower | H/buildings/blue/building_tower_catapult_blue.gltf
+towers | T10 church yellow | H/buildings/yellow/building_church_yellow.gltf
+towers | T11 castle | H/buildings/blue/building_castle_blue.gltf
+factory | F1 blacksmith | H/buildings/blue/building_blacksmith_blue.gltf
+factory | F2 archery range | H/buildings/blue/building_archeryrange_blue.gltf
+factory | F3 mine | H/buildings/blue/building_mine_blue.gltf
+factory | F4 lumber mill | H/buildings/blue/building_lumbermill_blue.gltf
+factory | F5 windmill | H/buildings/blue/building_windmill_blue.gltf
+factory | F6 watermill | H/buildings/blue/building_watermill_blue.gltf
+factory | F7 market | H/buildings/blue/building_market_blue.gltf
+factory | F8 barracks | H/buildings/blue/building_barracks_blue.gltf
+factory | F9 tavern | H/buildings/blue/building_tavern_blue.gltf
+factory | F10 well | H/buildings/blue/building_well_blue.gltf
+factory | F11 home A | H/buildings/blue/building_home_A_blue.gltf
+factory | F12 tent | H/decoration/props/tent.gltf
+factory | F13 scaffolding | H/buildings/neutral/building_scaffolding.gltf
+factory | F14 destroyed | H/buildings/neutral/building_destroyed.gltf
+walls | W1 wood fence | H/buildings/neutral/fence_wood_straight.gltf
+walls | W2 wood fence gate | H/buildings/neutral/fence_wood_straight_gate.gltf
+walls | W3 stone fence | H/buildings/neutral/fence_stone_straight.gltf
+walls | W4 stone fence gate | H/buildings/neutral/fence_stone_straight_gate.gltf
+walls | W5 castle wall | H/buildings/neutral/wall_straight.gltf
+walls | W6 castle wall gate | H/buildings/neutral/wall_straight_gate.gltf
+walls | W7 dungeon barrier | D/barrier.gltf.glb
+walls | W8 graveyard fence | W/fence.gltf
+nature | N1 trees A medium | H/decoration/nature/trees_A_medium.gltf
+nature | N2 trees B large | H/decoration/nature/trees_B_large.gltf
+nature | N3 tree A cut | H/decoration/nature/tree_single_A_cut.gltf
+nature | N4 trees A cut | H/decoration/nature/trees_A_cut.gltf
+nature | N5 rock A | H/decoration/nature/rock_single_A.gltf
+nature | N6 rock D | H/decoration/nature/rock_single_D.gltf
+nature | N7 rock E | H/decoration/nature/rock_single_E.gltf
+nature | N8 mountain A | H/decoration/nature/mountain_A.gltf
+nature | N9 mountain C | H/decoration/nature/mountain_C.gltf
+nature | N10 hill A | H/decoration/nature/hill_single_A.gltf
+nature | N11 dead tree | W/tree_dead_large.gltf
+nature | N12 pine yellow | W/tree_pine_yellow_large.gltf
+nature | N13 water plant | H/decoration/nature/waterplant_A.gltf
+nature | N14 water lily | H/decoration/nature/waterlily_A.gltf
+props | P1 lumber pile | H/decoration/props/resource_lumber.gltf
+props | P2 stone pile | H/decoration/props/resource_stone.gltf
+props | P3 sack | H/decoration/props/sack.gltf
+props | P4 crate | H/decoration/props/crate_A_small.gltf
+props | P5 barrel | H/decoration/props/barrel.gltf
+props | P6 arrow bucket | H/decoration/props/bucket_arrows.gltf
+props | P7 catapult rock | H/buildings/neutral/projectile_catapult.gltf
+props | P8 wheelbarrow | H/decoration/props/wheelbarrow.gltf
+props | P9 flag red | H/decoration/props/flag_red.gltf
+props | P10 weapon rack | H/decoration/props/weaponrack.gltf
+props | P11 coin stack | D/coin_stack_medium.gltf.glb
+props | P12 bottle green | D/bottle_A_green.gltf.glb
+hearth | R1 shrine with candles | W/shrine_candles.gltf
+hearth | R2 crypt | W/crypt.gltf
+hearth | R3 stone arch | W/arch.gltf
+hearth | R4 standing lantern | W/lantern_standing.gltf
+hearth | R5 lit torch | D/torch_lit.gltf.glb
+hearth | R6 rubble | D/rubble_large.gltf.glb
+hearth | R7 pillar | D/pillar_decorated.gltf.glb
+hearth | R8 chest | D/chest.glb
+hearth | R9 grave broken | W/grave_A_destroyed.gltf
+hearth | R10 skull post | W/post_skull.gltf
+hearth | R11 ribcage | W/ribcage.gltf
+hearth | R12 bones | W/bone_A.gltf

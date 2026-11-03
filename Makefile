@@ -38,13 +38,16 @@ UPROJ := $(CURDIR)/unity
 ULOGS := $(CURDIR)/unity/Logs
 UNITY_WEB_PORT ?= 8766
 
+# Every Unity run, build, playtest and launch holds the build lock (CONTRACT.md section 7b2).
+LOCKED := $(CURDIR)/unity/tools/with-lock.sh
+
 # Open the Unity project in the Unity editor.
 unity-open:
 	open -a $(UNITY) --args -projectPath $(UPROJ)
 
 # Build the Mac app into unity/build/mac.
 unity-mac:
-	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log
 
 # Run the Mac app in a window.
 unity-run:
@@ -56,7 +59,7 @@ unity-shots:
 
 # Build the UI test scene (the UI with a fake game) as a Mac app into unity/build/ui-mac.
 unity-ui-mac:
-	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.UI.Editor.UiBuild.Mac -logFile $(ULOGS)/ui-build-mac.log
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.UI.Editor.UiBuild.Mac -logFile $(ULOGS)/ui-build-mac.log
 
 # shift-ui's private check: build the UI test scene (the UI on a fake game, never shown to players),
 # then take its screenshots into unity/build/ui-shots (named ui-*.png) and quit.
@@ -66,35 +69,35 @@ ui-shots: unity-ui-mac
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
 unity-bridge-check:
-	$(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log
+	$(LOCKED) $(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log
 
 # The Main scene (shift-world): the sim run drawn by World, with the UI prefab. Web on http://127.0.0.1:8767/
 MAIN_WEB_PORT ?= 8767
 main-web-build:
-	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Web -logFile $(ULOGS)/build-main-web.log
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Web -logFile $(ULOGS)/build-main-web.log
 
 main-web-serve:
 	python3 -m http.server $(MAIN_WEB_PORT) --bind 127.0.0.1 --directory $(UPROJ)/build/web-main
 
 # The game as a Mac app: Main with the real sim at ring 0, into unity/build/mac/Hollowtide.app
 mac:
-	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
 
 # Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
 # log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
 playtest:
-	python3 -I game/tools/playtest.py bot 3 12 15
+	$(LOCKED) python3 -I game/tools/playtest.py bot 3 12 15
 
 playtest-admin:
-	python3 -I game/tools/playtest.py admin
+	$(LOCKED) python3 -I game/tools/playtest.py admin
 
 # Open the game on screen.
 play:
-	open $(UPROJ)/build/mac/Hollowtide.app
+	$(LOCKED) open $(UPROJ)/build/mac/Hollowtide.app
 
 # Build the web version into unity/build/web.
 unity-web-build:
-	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Web -logFile $(ULOGS)/build-web.log
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Web -logFile $(ULOGS)/build-web.log
 
 # Serve the Unity web build on http://127.0.0.1:$(UNITY_WEB_PORT)/
 unity-web-serve:

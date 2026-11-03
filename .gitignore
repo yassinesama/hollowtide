@@ -43,3 +43,6 @@ unity/Assets/Hollowtide/Bridge/Resources/Content.meta
 
 # Screenshots of the UI test scene (the fake game), a worker tool, never shown to Yassine
 unity/build/ui-shots/
+
+# The one-build-at-a-time lock taken by unity/tools/with-lock.sh
+unity/.build-lock/

@@ -28,6 +28,7 @@
 - The first map drawn from its JSON: docs/map/first.png (docs/map/draw_map.py).
 - Art pick list with pictures in docs/art/PICKS.md: 71 KayKit models rendered from the game camera angle into six labelled sheets in docs/art/sheets/, four decisions left for Yassine (towers, hero, Hearthfire, bat). KayKit Medieval Hexagon, Halloween and Dungeon packs downloaded to game-off-2026/vendor/ (outside the repo).
 - 25 CC0 sounds imported into unity/Assets/Hollowtide/Art/Audio/ under role names (belt hum, ticks, a shot per tower, deaths, dusk horn, winter wind, Hearthfire), with LICENSES.md written by docs/art/import_audio.py.
+- Bridge step 1 by shift-world, in unity/Assets/Hollowtide/Bridge/: a render snapshot (plain arrays made once, enemies and units by sim slot, belts, buildings and fog with a version number so renderers rebuild only on change), a runner that ticks the sim 20 times a second on its own thread on desktop and inside the frame on the web (capped ticks per frame, four snapshot buffers so the screen always blends between two finished ticks), a command queue applied at the start of the next tick, a content copy into the build, and IUiGame for shift-ui's prefab. Until shift-sim's API lands, a stub sim plays a scripted run on the real first map. make unity-bridge-check runs it headless: two game days, 77 kills, 335 items delivered, 0.009 ms per tick with the snapshot copy. Bridge, World and the showcase scripts now have their own assemblies; the sim comes in through make sim-sync, not a link.
 
 ### Next
 

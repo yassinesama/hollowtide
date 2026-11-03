@@ -38,3 +38,5 @@ unity/Assets/Hollowtide/Bridge/Resources/Content/
 
 # The sim copy inside Unity, written by make sim-sync when the tests are green; the truth is sim/
 unity/Assets/Hollowtide/Bridge/Sim/
+unity/Assets/Hollowtide/Bridge/Sim.meta
+unity/Assets/Hollowtide/Bridge/Resources/Content.meta

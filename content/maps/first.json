@@ -5,6 +5,7 @@
   "origin": "centre",
   "hearthfire": {"pos": [0, 0]},
   "startRevealRadius": 20,
+  "startPile": {"wood": 40, "stone": 20},
   "nodes": [
     {"id": "woods_n",      "kind": "woods",  "pos": [-8, 11],   "radius": 4.0, "amount": 300, "purity": 1.0},
     {"id": "woods_ne",     "kind": "woods",  "pos": [9, 13],    "radius": 4.0, "amount": 300, "purity": 1.0},

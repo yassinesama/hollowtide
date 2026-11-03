@@ -79,6 +79,7 @@ Picture: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs
 - Rifts at 88 metres east and west. A runner (4 m/s) needs about 22 seconds straight to the keep, more around the lake.
 - Two ruins: south west (20 iron, 20 coal), north (20 copper, 10 silver, a taste of silver before the veins are reached).
 - Node amounts are small near the keep (250 to 400) so the near nodes run dry around day 4 and the factory has to creep outward, as DESIGN.md wants.
+- `startPile` is 40 wood and 20 stone (asked by shift-game-design): enough for a storehouse (20 wood) and a drill (10 wood, 5 stone) in the first minute, with 10 wood and 15 stone left for a first arrow tower once the hero chops a little.
 - The `id` on every node, rift, ruin and water polygon is extra to the contract, to let tests and logs name them.
 
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design

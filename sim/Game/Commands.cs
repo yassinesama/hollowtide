@@ -25,6 +25,11 @@ namespace Hollowtide.Game
     /// <summary>Into a tower, the Hearthfire, a barracks, a refiner or a storehouse.</summary>
     public record HeroUnload(int TargetId) : Command;
     public record HeroToggleWeapon() : Command;
+    /// <summary>
+    /// Walk in this direction at his speed while held (a phone stick). HeroSteer(zero) or any other hero command clears it.
+    /// It stops gathering, loading and unloading like HeroMove; walls stop him, gates do not. Does nothing while he is dead.
+    /// </summary>
+    public record HeroSteer(Vec2 Direction) : Command;
     /// <summary>Spends the next level's wood from the pile: more unit room and more light. Reasons not_enough_wood, max_level.</summary>
     public record GrowHearthfire() : Command;
     public record HeroCallUnits(float Radius) : Command;

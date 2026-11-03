@@ -67,6 +67,8 @@ namespace Hollowtide.Game
         public readonly HearthfireView Hearthfire = new HearthfireView();
         public readonly HeroView Hero = new HeroView();
         public Outcome Outcome { get; private set; }
+        /// <summary>The ring this run loaded: the map's maxRing when it sets one, otherwise the build's.</summary>
+        public int Ring => sim.Content.MaxRing;
 
         public EnemyStore Enemies => sim.World.Enemies;
         public ProjectileStore Projectiles => sim.World.Projectiles;

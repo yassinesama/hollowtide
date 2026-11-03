@@ -49,6 +49,9 @@ namespace Hollowtide.Game
         Result Run(Command command, bool apply)
         {
             command = Snap(command);
+            // Any other hero command takes over from the stick.
+            bool otherHeroCommand = command is HeroMove || command is HeroGather || command is HeroLoad || command is HeroUnload;
+            if (apply && otherHeroCommand) steer = Vec2.Zero;
             if (outcome != Outcome.Running) return Result.Fail(Reasons.RunOver);
             switch (command)
             {
@@ -63,6 +66,13 @@ namespace Hollowtide.Game
                 case HeroGather c: return DoHeroGather(c, apply);
                 case HeroLoad c: return DoHeroLoad(c, apply);
                 case HeroUnload c: return DoHeroUnload(c, apply);
+                case HeroSteer c:
+                    if (!HeroAlive) return Result.Success; // a no-op while he is dead
+                    if (!apply) return Result.Success;
+                    steer = c.Direction.LengthSq < 1e-4f ? Vec2.Zero : c.Direction.Normalized;
+                    if (steer.LengthSq > 0) task = HeroTask.None; // stops gathering, loading, unloading
+                    else StopWalking();
+                    return Result.Success;
                 case HeroToggleWeapon _:
                     if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
                     if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }

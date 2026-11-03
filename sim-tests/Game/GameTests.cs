@@ -256,10 +256,10 @@ namespace Hollowtide.Sim.Tests.Game
         public void Hero_reveals_the_fog_where_he_walks()
         {
             var sim = G.New();
-            Assert.False(sim.State.Fog.IsRevealed(new Vec2(40, 0)));
-            sim.Apply(new HeroMove(new Vec2(40, 0)));
+            Assert.False(sim.State.Fog.IsRevealed(new Vec2(0, 40)));
+            sim.Apply(new HeroMove(new Vec2(0, 40)));      // north, on dry ground (east of the keep is the lake)
             G.Run(sim, 20 * 10);
-            Assert.True(sim.State.Fog.IsRevealed(new Vec2(40, 0)));
+            Assert.True(sim.State.Fog.IsRevealed(new Vec2(0, 40)));
         }
 
         [Fact]

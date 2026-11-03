@@ -38,6 +38,8 @@ namespace Hollowtide.Game
         internal int heroRespawnTicks;
         internal Weapon weapon = Weapon.Bow;
         HeroTask task;
+        /// <summary>The stick direction while held (unit length), or zero.</summary>
+        Vec2 steer;
         Vec2 taskPos;
         int taskTarget;   // node slot, storehouse id or target id
         int taskItem;
@@ -101,6 +103,7 @@ namespace Hollowtide.Game
                 heroRespawnTicks--;
                 if (heroRespawnTicks == 0)
                 {
+                    steer = Vec2.Zero;
                     SpawnHero(Map.Hearthfire + new Vec2(0, -3));
                     events.Add((int)EventType.HeroRespawned, heroUnitId, 0, 0, 0, heroPos);
                 }
@@ -110,6 +113,8 @@ namespace Hollowtide.Game
             var u = World.Units;
             heroPos = new Vec2(u.x[s], u.y[s]);
             float dt = SimTime.Dt;
+            // The stick: aim a little ahead of him every tick; walls stop him (the unit step refuses solid cells).
+            if (steer.LengthSq > 0) Order(heroPos + steer * 1.5f);
 
             switch (task)
             {
@@ -162,7 +167,7 @@ namespace Hollowtide.Game
                         if (World.Walls.TryResolve(taskTarget, out int wsl))
                         {
                             ref readonly Wall w = ref World.Walls.Get(wsl);
-                            if (World.DistPointSegment(heroPos, w.From, w.To) > ReachMargin + 0.6f) { Order(taskPos); break; }
+                            if (World.DistPointSegment(heroPos, w.From, w.To) > 2.6f) { Order(taskPos); break; } // he stops at the edge of the wall's 2 m cell
                             StopWalking();
                             int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
                             if (rs < 0) { task = HeroTask.None; break; }

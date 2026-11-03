@@ -308,6 +308,39 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_stick_walks_the_hero_until_released_and_a_wall_stops_him()
+        {
+            var sim = Rich();
+            var start = sim.State.Hero.Pos;
+            Assert.True(sim.Apply(new HeroSteer(new Vec2(1, 0))).Ok);
+            G.Run(sim, 20 * 2);
+            float walked = sim.State.Hero.Pos.x - start.x;
+            Assert.InRange(walked, 10f, 13f);                       // about 6 m a second
+            Assert.True(sim.Apply(new HeroSteer(Vec2.Zero)).Ok);
+            G.Run(sim, 10);
+            var stopped = sim.State.Hero.Pos;
+            G.Run(sim, 20);
+            Assert.True(Vec2.Dist(stopped, sim.State.Hero.Pos) < 0.2f, "released: he stands");
+            // A wall in his way stops him.
+            var here = sim.State.Hero.Pos;
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(here.x + 4, here.y - 6), new Vec2(here.x + 4, here.y + 6), "stone")).Ok);
+            sim.Apply(new HeroSteer(new Vec2(1, 0)));
+            G.Run(sim, 20 * 3);
+            Assert.True(sim.State.Hero.Pos.x < here.x + 4, "the wall stops him");
+            // Another hero command takes over.
+            sim.Apply(new HeroMove(new Vec2(0, -3)));
+            G.Run(sim, 20 * 5);
+            Assert.True(Vec2.Dist(sim.State.Hero.Pos, new Vec2(0, -3)) < 0.5f);
+        }
+
+        [Fact]
+        public void State_says_the_ring_this_run_loaded()
+        {
+            Assert.Equal(3, G.New().State.Ring);
+            Assert.Equal(0, Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 }).State.Ring);
+        }
+
+        [Fact]
         public void Stats_count_a_killed_runner_and_keep_the_same_dictionary()
         {
             var sim = G.New();

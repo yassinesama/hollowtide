@@ -312,6 +312,9 @@ namespace Hollowtide.Core
                 {
                     float step = Math.Min(d, u.speed[s] * UnitSpeedScale * dt);
                     var dir = UnitDirection(pos, order, d);
+                    // Walls (not gates) and open water stop our own people: never step into one from outside it.
+                    int here = Grid.CellOf(pos), there = Grid.CellOf(pos.x + dir.x * step, pos.y + dir.y * step);
+                    if (there != here && StopsUnits(there) && !StopsUnits(here)) { u.state[s] = (byte)UnitState.Idle; continue; }
                     u.x[s] += dir.x * step; u.y[s] += dir.y * step;
                     u.facing[s] = dir.AngleDegrees;
                     u.state[s] = (byte)UnitState.Walking;
@@ -405,6 +408,15 @@ namespace Hollowtide.Core
             unitFieldVersion[oldest] = structureVersion;
             unitFieldUsed[oldest] = Tick;
             return unitFields[oldest];
+        }
+
+        /// <summary>A cell our people cannot step into: open water, or a wall that is not a gate.</summary>
+        bool StopsUnits(int cell)
+        {
+            byte t = Grid.terrain[cell];
+            if (t == Grid.Water || (t == Grid.FreezingWater && !lakesFrozen)) return true;
+            int b = Grid.blocker[cell];
+            return b != 0 && Ids.Kind(b) == Ids.KindWall && !Grid.gate[cell];
         }
 
         // ----- enemies -----

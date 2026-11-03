@@ -229,6 +229,10 @@ A second map, built up from the start, for watching the machine run and for the 
 
 Pieces: the map carries a prebuilt list (buildings, belts, splitters, walls) the sim places at tick 0 for free, and an "endless" block (monsters per minute, the mix, breaker share) instead of nightly waves; the map sets its own ring so all six towers appear. Content sets a starting rate from the towers' real throughput and the admin panel has a slider per monster kind, in monsters per minute (0 to 120), live, so Yassine tunes the flow himself while watching; the sim's headless runner prints kills per minute and the fire's hp every minute. Per minute, not per second: at these numbers one a second is already a flood, and a minute reads as a rate a person can picture.
 
+## 11d. On the phone (asked 3 Nov night)
+
+The same game, the web build, played in a phone browser in landscape, reachable from anywhere (not only the laptop's wifi). Controls on touch: a virtual stick bottom left moves the hero; two round buttons bottom right (Act, which is the right click: gather, load, unload, repair, on whatever he is near or facing; and Bow or Sword). The build bar folds into one button and opens as a drawer; tapping a thing in the drawer puts its ghost at the screen centre, one finger drags it, Place and Cancel buttons confirm; a belt or wall is drawn by dragging one finger from start to end; two fingers pinch to zoom and slide to pan; a long press on a building opens its panel. The admin panel works the same with the backquote replaced by a small gear. The web profile from limits.json applies (single thread, lower caps). Hosting: Cloudflare Pages (the account that hosts the travel page), project hollowtide, behind a simple passphrase gate page and noindex until the jam makes it public; `make web-deploy` builds and publishes; the URL goes to Yassine's phone.
+
 ## 12. Still open and deferred
 
 - The real name. Hollowtide is a placeholder and the folder follows the name.

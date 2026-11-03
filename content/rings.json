@@ -23,7 +23,7 @@
         {"night": 3, "perRift": [{"enemy": "runner", "count": 8}]},
         {"night": 4, "perRift": [{"enemy": "runner", "count": 22}]},
         {"night": 5, "perRift": [{"enemy": "runner", "count": 30}]},
-        {"night": 6, "perRift": [{"enemy": "runner", "count": 37}]}
+        {"night": 6, "perRift": [{"enemy": "runner", "count": 32}]}
       ]
     },
     "maps/first": {

@@ -40,3 +40,7 @@ Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.or
 | dawn.ogg | dawn, the night is survived (rising) | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |
 | won.ogg | the run is won (rising) | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |
 | lost.ogg | the run is lost (falling) | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |
+| building_hit.ogg | a building or wall takes a hit, a wood thud | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| crack.ogg | a belt piece or a wall breaks | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| ruin_loot.ogg | the hero loots a ruin | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| unit_made.ogg | a barracks makes a unit, a short flat call | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |

@@ -47,7 +47,19 @@
     "Died.rift_warden":        {"clip": "die_big.wav", "volume": 1.0, "pitch": 0.8},
     "Died.unit":               {"clip": "die_generic_2.ogg", "volume": 0.6},
     "WaveStarted.boss":        {"clip": "boss_roar.ogg", "volume": 1.0, "note": "when the wave holds a boss"},
-    "RiftClosed":              {"clip": "won.ogg", "volume": 0.8}
+    "RiftClosed":              {"clip": "won.ogg", "volume": 0.8},
+
+    "BuildingDamaged":         {"clip": "building_hit.ogg", "volume": 0.45, "pitchJitter": 0.15, "maxAtOnce": 2},
+    "BeltDestroyed":           {"clip": "crack.ogg", "volume": 0.5, "pitch": 1.2},
+    "WallDestroyed":           {"clip": "crack.ogg", "volume": 0.7, "pitch": 0.8},
+    "BeltIgnited":             {"clip": "shot_flame.ogg", "volume": 0.5, "pitch": 1.2},
+    "TowerFrozen":             {"clip": ["shot_frost_whoosh.wav", "shot_frost.ogg"], "volume": 0.7, "pitch": 0.8},
+    "SunburnStarted":          {"clip": "hearthfire_crackle.ogg", "volume": 0.3, "pitch": 1.6, "maxAtOnce": 1, "note": "a soft sizzle, once for the whole dawn burn, not per enemy"},
+    "RuinLooted":              {"clip": "ruin_loot.ogg", "volume": 0.8},
+    "SeasonChanged":           {"clip": "dawn.ogg", "volume": 0.9, "pitch": 0.75, "pitchJitter": 0},
+    "UnitMade":                {"clip": "unit_made.ogg", "volume": 0.6},
+    "HearthfireOut":           {"silent": true, "note": "silent on purpose: RunLost plays the lost jingle in the same tick, two sounds would blur"},
+    "WavePreview":             {"silent": true, "note": "silent on purpose: it fires at dusk, together with the dusk horn"}
   },
 
   "loops": {

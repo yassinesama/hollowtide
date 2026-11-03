@@ -112,6 +112,11 @@ def main():
             errors.append(f"{ename}: no damage")
         if e.get("behaviour") not in ("walker", "breaker"):
             errors.append(f"{ename}: behaviour must be walker or breaker")
+    # A tower with several feeds says which one it fires first; the list must name exactly its feeds.
+    for bname, b in buildings.items():
+        feeds = b.get("feeds", {}) if isinstance(b, dict) else {}
+        if len(feeds) > 1 and sorted(b.get("feedPriority", [])) != sorted(feeds):
+            errors.append(f"{bname}: feedPriority must list exactly its feeds {sorted(feeds)}")
     if not buildings["hearthfire"].get("healPerSecondByDay", 0) > 0:
         errors.append("hearthfire: no healPerSecondByDay")
     for wname, wall in buildings["walls"].items():

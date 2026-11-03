@@ -1,7 +1,7 @@
 {
   "arrow_tower": {
     "kind": "tower", "ring": 0, "cost": {"wood": 10, "stone": 10}, "hp": 200, "size": 2.0,
-    "hopperMax": 10, "range": 9.0, "minRange": 0.0, "hitsAir": true,
+    "hopperMax": 10, "range": 9.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "arrow"],
     "feeds": {
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},
@@ -10,7 +10,7 @@
   },
   "flame_tower": {
     "kind": "tower", "ring": 1, "cost": {"stone": 15, "iron": 10}, "hp": 220, "size": 2.0,
-    "hopperMax": 10, "range": 5.0, "minRange": 0.0, "hitsAir": false,
+    "hopperMax": 10, "range": 5.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
     "feeds": {
       "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "coneDegrees": 60},
       "fire_pot": {"projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "coneDegrees": 60}
@@ -18,7 +18,7 @@
   },
   "frost_tower": {
     "kind": "tower", "ring": 1, "cost": {"stone": 15, "lapis": 10}, "hp": 200, "size": 2.0,
-    "hopperMax": 10, "range": 7.0, "minRange": 0.0, "hitsAir": false,
+    "hopperMax": 10, "range": 7.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
     "feeds": {
       "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "splashRadius": 2.0},
       "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "splashRadius": 2.5}
@@ -26,7 +26,7 @@
   },
   "tesla_tower": {
     "kind": "tower", "ring": 2, "cost": {"stone": 20, "copper": 15}, "hp": 200, "size": 2.0,
-    "hopperMax": 10, "range": 8.0, "minRange": 0.0, "hitsAir": true,
+    "hopperMax": 10, "range": 8.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
       "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "chain": 6}
@@ -42,7 +42,7 @@
   },
   "catapult": {
     "kind": "tower", "ring": 2, "cost": {"wood": 30, "stone": 20, "iron": 10}, "hp": 250, "size": 2.5,
-    "hopperMax": 10, "range": 16.0, "minRange": 5.0, "hitsAir": false,
+    "hopperMax": 10, "range": 16.0, "minRange": 5.0, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
       "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 2.5},
       "fire_pot": {"projectile": "firePot", "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "splashRadius": 3.0},
@@ -96,13 +96,13 @@
   },
 
   "hearthfire": {
-    "kind": "hearthfire", "ring": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "size": 3.0, "accepts": ["wood"],
+    "kind": "hearthfire", "ring": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "size": 3.0,
     "levels": [
-      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "revealRadius": 20},
-      {"level": 2, "woodToReach": 30,  "unitCap": 10, "revealRadius": 23},
-      {"level": 3, "woodToReach": 60,  "unitCap": 15, "revealRadius": 26},
-      {"level": 4, "woodToReach": 120, "unitCap": 20, "revealRadius": 29},
-      {"level": 5, "woodToReach": 240, "unitCap": 25, "revealRadius": 32}
+      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "revealRadius": 20, "healPerSecondByDay": 2.75},
+      {"level": 2, "woodToReach": 30,  "unitCap": 10, "revealRadius": 26, "healPerSecondByDay": 3.44},
+      {"level": 3, "woodToReach": 60,  "unitCap": 15, "revealRadius": 32, "healPerSecondByDay": 4.13},
+      {"level": 4, "woodToReach": 120, "unitCap": 20, "revealRadius": 38, "healPerSecondByDay": 4.81},
+      {"level": 5, "woodToReach": 240, "unitCap": 25, "revealRadius": 44, "healPerSecondByDay": 5.5}
     ]
   },
   "outpost": {

@@ -67,6 +67,11 @@ PICKS = [
     ("dawn.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL10.ogg", JINGLES, "dawn, the night is survived (rising)"),
     ("won.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL02.ogg", JINGLES, "the run is won (rising)"),
     ("lost.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL04.ogg", JINGLES, "the run is lost (falling)"),
+    # Third batch: the events shift-world found without a sound.
+    ("building_hit.ogg", "kenney-rpg/files/OGG/doorClose_1.ogg", KENNEY_RPG, "a building or wall takes a hit, a wood thud"),
+    ("crack.ogg", "kenney-rpg/files/OGG/creak3.ogg", KENNEY_RPG, "a belt piece or a wall breaks"),
+    ("ruin_loot.ogg", "kenney-rpg/files/OGG/handleCoins.ogg", KENNEY_RPG, "the hero loots a ruin"),
+    ("unit_made.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL00.ogg", JINGLES, "a barracks makes a unit, a short flat call"),
 ]
 
 

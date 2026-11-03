@@ -45,7 +45,7 @@ The words in DESIGN.md section 4 became numbers like this: "dies to" means a wea
 - The rift mother resists small arms (physical at 0.25x, pierce at 0.5x) and takes 1.5x from rock and holy. 2500 hp. She spawns one runner every 3 seconds while walking.
 - Extra fields the sim needs for the specials: `targets` (the bat goes for extractors), `ignitesOnTouch` (fire elemental), `freezesTowerSeconds` (ice elemental, 10 s), `spawns` (boss), `boss`, `size` (for picking and drawing).
 
-Two lines in DESIGN.md disagree. The tower table says the tesla is useless against golems; the enemy table says golems die to catapult and tesla. I followed the enemy table, because the rule "every enemy has two answers" needs a second answer for the golem and nothing else fits. Asked shift-game-design to settle it.
+Golems die to catapult and tesla; DESIGN.md sections 3 and 4 agree on that since 2026-11-03.
 
 ## Waves
 
@@ -57,7 +57,9 @@ Winter (nights 4 to 6) moves the mix to husks, ice elementals, ghosts and golems
 
 ## The Hearthfire
 
-Five levels. Wood to reach each level: 30, 60, 120, 240 (doubling, so the fire is a steady wood sink). Each level gives 5 more unit room and pushes the light out by 3 metres.
+Five levels. `woodToReach` is a step, not a running total: it is what the Grow button takes from the pile to go from the level before to this one (the sim reads it that way, Sim.Commands.cs GrowHearthfire). So 30, 60, 120, 240, which is 450 wood from level 1 to 5 (doubling, so the fire is a steady wood sink). Each level gives 5 more unit room and pushes the light out by 6 metres: 20, 26, 32, 38, 44 m. At 3 m a level the review found the growth invisible; 6 m is about one tower range per two levels, and it reaches the second ring of nodes at level 4.
+
+The Hearthfire is the base storehouse: anything a belt or the hero brings joins the pile (no `accepts` list; the sim treats it as a storehouse).
 
 ## Seasons
 
@@ -79,7 +81,7 @@ Picture: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs
 - Rifts at 88 metres east and west. A runner (4 m/s) needs about 22 seconds straight to the keep, more around the lake.
 - Two ruins: south west (20 iron, 20 coal), north (20 copper, 10 silver, a taste of silver before the veins are reached).
 - Node amounts are small near the keep (250 to 400) so the near nodes run dry around day 4 and the factory has to creep outward, as DESIGN.md wants.
-- `startPile` is 40 wood and 20 stone (asked by shift-game-design): enough for a storehouse (20 wood) and a drill (10 wood, 5 stone) in the first minute, with 10 wood and 15 stone left for a first arrow tower once the hero chops a little.
+- `startPile` is 40 wood and 20 stone (asked by shift-game-design). The real opening, since the Hearthfire is the storehouse and the drill costs 15 wood: a lumber camp on the nearest woods (15) and a belt of about 12 m to the fire (6 wood at 0.5 a metre) leave 19 wood. One arrow tower (10 wood, 10 stone) right away; the fletcher (15) and the second tower (10 wood, 10 stone) come from the first minute of the camp plus the hero chopping by hand (1 s a wood). So both towers stand before dusk of day 1 without waiting.
 - The `id` on every node, rift, ruin and water polygon is extra to the contract, to let tests and logs name them.
 
 ## Tuning 2026-11-03, after the first headless run
@@ -183,6 +185,30 @@ With the bot feeding iron arrows, coal and lapis by belt, the full ring run fell
 Ring 0 is still won after all of this.
 
 Keep an eye on: the night 3 lesson is "put a frost tower on the boss's lane and keep it fed", because the damage comes from the runners she spawns, not from her. That only works if the dusk preview of night 3 shows the boss icon clearly (shift-ui's part). If playtests show players losing night 3 without understanding why, raise everySeconds again (8 to 10) before touching her hp.
+
+### Rules review of 2026-11-03 (docs/REVIEW-2026-11-03.md), the content items
+
+- Hearthfire accepts anything (accepts list dropped), see The Hearthfire above.
+- woodToReach is a step, see above.
+- Dusk 20 s to 30 s, so a dusk re-route or a hero run has time to land (the review's belt latency point).
+- Bats: a bat is a drill killer. One bat left alone must be able to kill one drill in one night. A night 3 bat spawns within the first 60 s and flies about 90 m at 5 m/s, so in the worst case it reaches a drill with about 40 s of a 120 s night left; 400 hp in 40 s needs 10 a second. Bat damage 4 to 10. Against units that is also a real threat (an archer in 6 s), which is fine for a flyer that only arrows and tesla can touch.
+- Hearthfire light 6 m a level, see above.
+- Review part 3 finding 2 (near woods dry on day 2) is closed by the 450 change above: near woods hold 1650, two camps finish them at dawn of day 4.
+- Status effect numbers (burn, slow, freeze, stun): waiting for shift-sim's field names, then every feed and enemy that applies them gets its numbers.
+- Stale note about golems and tesla removed.
+
+### Rules review, second batch (DESIGN.md section 11b)
+
+- `feedPriority` on every tower with more than one feed: when a hopper holds two kinds, the tower fires the first one in its list. The rule is "the refined item before the raw one", because the player spent a refiner and a second belt to make it and expects to see it used. Arrow tower: iron arrows, then fire arrows, then plain (iron arrows are the only answer to husks; fire arrows answer ice elementals but plain arrows still hit them). Flame tower: fire pots, then coal. Frost tower: frost crystal, then lapis. Tesla: silver, then copper. Catapult: ice pots, then fire pots, then stone (an ice pot freezes a whole pack and hurts husks, which shrug off fire; stone is the fallback that hits everything but ghosts). check.py fails if a list does not name exactly the tower's feeds.
+- Winter belts run at 0.8 (`beltSpeedScale`), so winter touches the factory half too: a belt carries 96 a minute instead of 120.
+- Hearthfire levels carry their own `healPerSecondByDay`, a quarter more per level: 2.75, 3.44, 4.13, 4.81, 5.5. A level 5 fire mends a full bar in a 90 s winter day. Light 6 m a level as above.
+- Ice elemental `freezeAuraRadius` 3: it freezes towers within 3 m as it walks past, since walkers rarely touch a tower beside the lane.
+- Ring 0 hand-gatherable quarry: waiting for shift-sim's field name.
+
+Headless after both review batches (and shift-sim's own changes in the same hour):
+- Ring 0 lost night 6 with 37 runners per rift (it was won before; the towers fired 456 shots against 508, the sim changed under it). Night 6 at ring 0 cut to 32 per rift: won again. Ring 0 is 4, 6, 8, 22, 30, 32 now.
+- Full rings: with dusk at 30 s night 3 ends with the fire at 11; the same content with dusk at 20 s ends night 3 at 500 and falls on night 5 as before. Nothing else differs between those two runs, so the 10 extra seconds of dusk change what the bot does (it grew the fire on a different schedule), not the balance. Dusk stays at 30 as the review asked; asked shift-sim to look at the bot's dusk routine.
+- Not the cause: winter belts at 0.8 (ring 0 lost the same with them at 1.0).
 
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 

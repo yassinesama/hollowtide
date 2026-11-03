@@ -5,7 +5,7 @@
     "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "fire": 1.5, "frost": 1.5}
   },
   "bat": {
-    "behaviour": "walker", "ring": 1, "hp": 20, "speed": 5.0, "size": 0.6, "damage": 4, "attacksPerSecond": 1.0,
+    "behaviour": "walker", "ring": 1, "hp": 20, "speed": 5.0, "size": 0.6, "damage": 10, "attacksPerSecond": 1.0,
     "flies": true, "ethereal": false, "armor": 0, "targets": "extractor",
     "resist": {}, "immune": ["rock", "frost"], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
   },
@@ -21,7 +21,7 @@
   },
   "ice_elemental": {
     "behaviour": "walker", "ring": 1, "hp": 80, "speed": 2.5, "size": 1.0, "damage": 8, "attacksPerSecond": 1.0,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "freezesTowerSeconds": 10,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "freezesTowerSeconds": 10, "freezeAuraRadius": 3.0,
     "resist": {}, "immune": ["frost"], "weakTo": {"fire": 2.0}
   },
   "ghost": {

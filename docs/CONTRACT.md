@@ -68,6 +68,7 @@ record HeroToggleWeapon() : Command;                                        // b
 record HeroCallUnits(float radius) : Command;                               // units within radius follow the hero
 record HeroReleaseUnits() : Command;
 record SetSpeed(int speed) : Command;                                       // 0 pause, 1, 2, 3
+record GrowHearthfire() : Command;                                         // spend the next level's wood from the pile; reason not_enough_wood or max_level
 record Restart(int seed) : Command;
 
 // Admin commands (asked by Yassine 3 Nov evening). Real commands in the sim, so a bot or a test can use them too.

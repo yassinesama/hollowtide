@@ -229,6 +229,8 @@ namespace Hollowtide.Game
                 var bd = st.Buildings.Items[s];
                 if (ignore.Contains(bd.Id)) continue;
                 if (Math.Abs(mid.x - bd.Pos.x) < bd.Half + 0.05f && Math.Abs(mid.y - bd.Pos.y) < bd.Half + 0.05f) return false;
+                // Every lattice point can become a corner, and a corner within link reach of a building would feed it (or take from it).
+                if (Math.Abs(b.x - bd.Pos.x) <= bd.Half + World.LinkTolerance + 0.05f && Math.Abs(b.y - bd.Pos.y) <= bd.Half + World.LinkTolerance + 0.05f) return false;
             }
             for (int s = 0; s < st.Walls.High; s++)
             {

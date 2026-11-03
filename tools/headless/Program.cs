@@ -108,6 +108,7 @@ namespace Hollowtide.Headless
                 if (!print) continue;
                 for (; logged < bot.Log.Count; logged++) Console.WriteLine("  bot " + bot.Log[logged]);
                 if (sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) PrintBosses(sim);
+                if (Environment.GetEnvironmentVariable("BELT_TRACE") == "1" && sim.TickCount == 20 * 1100) BeltTrace(sim);
                 for (int i = 0; i < events.Length; i++)
                 {
                     var e = events[i];
@@ -125,12 +126,13 @@ namespace Hollowtide.Headless
                         case EventType.WaveStarted: Console.WriteLine($"{when} wave of {e.Other} from rift {e.Id:x}"); break;
                         case EventType.HearthfireLevel: Console.WriteLine($"{when} Hearthfire reaches level {e.Other}"); break;
                         case EventType.HeroDied: Console.WriteLine($"{when} hero died"); break;
+                        case EventType.TowerFrozen: Console.WriteLine($"{when} {st.BuildingKindName(e.Kind)} frozen for {e.Amount:0} s at {e.Pos}"); break;
                         case EventType.HeroRespawned: Console.WriteLine($"{when} hero back at the fire"); break;
                         case EventType.BuildingDestroyed: Console.WriteLine($"{when} lost a {st.BuildingKindName(e.Kind)}"); break;
                         case EventType.WallDestroyed: Console.WriteLine($"{when} lost a {st.WallKindName(e.Kind)} wall at {e.Pos}"); break;
                         case EventType.HearthfireOut: Console.WriteLine($"{when} the Hearthfire went out"); break;
                         case EventType.RunWon: Console.WriteLine($"{when} RUN WON"); break;
-                        case EventType.RunLost: Console.WriteLine($"{when} RUN LOST"); break;
+                        case EventType.RunLost: Console.WriteLine($"{when} RUN LOST, at the fire: {EnemiesNear(st, st.Hearthfire.Pos, 6)}; on the way in (30 m): {EnemiesNear(st, st.Hearthfire.Pos, 30)}"); break;
                     }
                 }
             }
@@ -203,6 +205,35 @@ namespace Hollowtide.Headless
             return sb.Length == 0 ? "none" : sb.ToString().TrimEnd();
         }
 
+        /// <summary>Debug: every belt piece with its next link, items and whether it is stopped.</summary>
+        static void BeltTrace(Hollowtide.Game.Sim sim)
+        {
+            var w = sim.World;
+            for (int p = 0; p < w.BeltPieces.High; p++)
+            {
+                if (!w.BeltPieces.IsAlive(p)) continue;
+                var b = w.BeltPieces.Items[p];
+                Console.WriteLine($"  piece {b.From} to {b.To} next {b.NextType} items {b.ItemCount} stopped {b.Stopped}");
+            }
+            for (int s = 0; s < w.Splitters.High; s++)
+                if (w.Splitters.IsAlive(s)) Console.WriteLine($"  splitter {w.Splitters.Items[s].Pos} outs {w.Splitters.Items[s].OutCount} held {w.Splitters.Items[s].Held}");
+        }
+
+        static string EnemiesNear(State st, Vec2 p, float r)
+        {
+            var counts = new System.Collections.Generic.SortedDictionary<string, int>();
+            var e = st.Enemies;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || Vec2.Dist(new Vec2(e.X[s], e.Y[s]), p) > r) continue;
+                string k = st.EnemyKindName(e.Kind[s]);
+                counts[k] = counts.TryGetValue(k, out int n) ? n + 1 : 1;
+            }
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in counts) sb.Append(kv.Key).Append(' ').Append(kv.Value).Append(' ');
+            return sb.Length == 0 ? "none" : sb.ToString().TrimEnd();
+        }
+
         static string PileLine(State st)
         {
             var p = st.PileByItem;
@@ -222,6 +253,18 @@ namespace Hollowtide.Headless
                     string ammo = t.Ammo >= 0 ? st.ItemName(t.Ammo) : "nothing";
                     sb.Append($"{st.BuildingKindName(t.Kind).Replace("_tower", "")}@{t.Pos.x:0},{t.Pos.y:0} {(t.Wrecked ? "RUIN" : $"{t.FedPercent:0}% {ammo} x{t.StockTotal}")}; ");
                 }
+            for (int s2 = 0; s2 < b.High; s2++)
+            {
+                if (!b.IsAlive(s2)) continue;
+                var r = b.Items[s2];
+                var kind = st.BuildingKindOf(r);
+                if (kind.Role != BuildingRole.Refiner) continue;
+                sb.Append($"{kind.Name}@{r.Pos.x:0},{r.Pos.y:0} in");
+                for (int i = 0; i < r.Stock.Length; i++) if (r.Stock[i] > 0) sb.Append($" {st.ItemName(i)} {r.Stock[i]}");
+                sb.Append(" out");
+                for (int i = 0; i < r.Out.Length; i++) if (r.Out[i] > 0) sb.Append($" {st.ItemName(i)} {r.Out[i]}");
+                sb.Append($" ({r.Stall}); ");
+            }
             return sb.Length == 0 ? "none" : sb.ToString().TrimEnd();
         }
     }

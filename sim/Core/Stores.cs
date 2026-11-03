@@ -248,6 +248,8 @@ namespace Hollowtide.Core
         public Vec2 Min => new Vec2(Pos.x - Half, Pos.y - Half);
         public Vec2 Max => new Vec2(Pos.x + Half, Pos.y + Half);
         public int HopperItem => Ammo;
+        /// <summary>For a tower: the item its last shot used (-1 before the first). The UI shows it on the tower's counter.</summary>
+        public int LastShotItem;
     }
 
     /// <summary>A stretch of belt the enemies destroyed, waiting to be laid again.</summary>

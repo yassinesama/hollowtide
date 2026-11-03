@@ -134,8 +134,12 @@ namespace Hollowtide.Game
                 string before = lackingNoted;
                 BuildStep();
                 if (BossLane) BossLaneBuild();
-                MoveDryExtractors();
-                AddLumberCamp();
+                if (st0.Clock.Phase == Phase.Day)
+                {
+                    // Moving drills and laying long belts is building: by day only, never with the wave at the door.
+                    MoveDryExtractors();
+                    AddLumberCamp();
+                }
                 BeltCoalToEastFlame();
                 CoalToFletcherForGhosts();
                 if (lacking != lackingNoted) { lackingNoted = lacking; if (lacking != null) Log.Add($"t={st0.Clock.Tick / 20,4}s waiting for {lacking}"); }
@@ -270,9 +274,11 @@ namespace Hollowtide.Game
                         continue;
                     }
                     WaitNote(step, r.Reason);
-                    if (r.Reason.StartsWith("not_enough_")) { lacking = r.Reason.Substring("not_enough_".Length); return; }
+                    // Short of something: note it for the hero, but go on with the other lost pieces (a cheap belt must not wait behind a tower).
+                    if (r.Reason.StartsWith("not_enough_") && lacking == null) lacking = r.Reason.Substring("not_enough_".Length);
                 }
             }
+            if (lacking != null) return; // rebuilding comes before anything new
             // 2. Then the plan, in order.
             foreach (var g in groups)
             {

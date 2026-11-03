@@ -37,6 +37,27 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_tower_with_iron_and_fire_arrows_shoots_fire_at_a_ghost_and_iron_at_a_husk()
+        {
+            int Shoot(string enemyName)
+            {
+                var sim = Rich();
+                sim.Apply(new HeroMove(new Vec2(-60, 60)));
+                int t = TowerAt(sim, new Vec2(-20, -6));
+                sim.World.Buildings.TryResolve(t, out int ts);
+                var ev = new EventBuffer(64);
+                int iron = sim.State.ItemIndex("iron_arrow"), fire = sim.State.ItemIndex("fire_arrow");
+                for (int i = 0; i < 5; i++) { sim.World.Insert(ref sim.World.Buildings.items[ts], iron, ev); sim.World.Insert(ref sim.World.Buildings.items[ts], fire, ev); }
+                sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy(enemyName), new Vec2(-26, -6), -1);
+                G.Run(sim, 20 * 2);
+                return sim.State.Buildings.Items[ts].LastShotItem;
+            }
+            var t0 = G.New().State;
+            Assert.Equal("fire_arrow", t0.ItemName(Shoot("ghost")));   // ghosts shrug off pierce, burn
+            Assert.Equal("iron_arrow", t0.ItemName(Shoot("husk")));    // husks shrug off fire, iron arrows pierce their plate
+        }
+
+        [Fact]
         public void R2_a_belt_may_end_into_the_side_of_another_and_its_items_join()
         {
             var w = TinyGame.MakeWorld();

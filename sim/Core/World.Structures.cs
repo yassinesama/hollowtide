@@ -80,7 +80,7 @@ namespace Hollowtide.Core
                 Id = id, Kind = kind, Pos = pos, Rotation = rotation,
                 Hp = k.Hp, MaxHp = k.Hp, Half = k.Size * 0.5f,
                 Stock = new int[items], Out = new int[items],
-                Ammo = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
+                Ammo = -1, LastShotItem = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
                 RateScale = 1f, OutPieces = new int[4], NodeSlot = nodeSlot,
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,

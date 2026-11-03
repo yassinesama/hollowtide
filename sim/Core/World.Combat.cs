@@ -65,10 +65,14 @@ namespace Hollowtide.Core
                 int ammo = BestAmmo(b, k);
                 b.Ammo = ammo;
                 if (ammo < 0) { b.TargetId = 0; continue; }
-                var shot = k.FeedByItem[ammo];
                 int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule);
                 if (target < 0) { b.TargetId = 0; continue; }
                 b.TargetId = Enemies.IdOf(target);
+                // Of the ammo it holds, the one that hurts this enemy most (feed priority breaks ties).
+                ammo = AmmoFor(b, k, Enemies.kind[target]);
+                b.Ammo = ammo;
+                b.LastShotItem = ammo;
+                var shot = k.FeedByItem[ammo];
                 if (!InfiniteAmmo) { b.Stock[ammo]--; b.StockTotal--; }
                 Fire(shot, shot.Damage, b.Id, b.Pos, target, k.HitsAir, k.Range, events);
                 b.Cooldown += 1f / Math.Max(0.01f, shot.ShotsPerSecond);
@@ -99,6 +103,38 @@ namespace Hollowtide.Core
         }
 
         internal const int FedBuckets = 10;
+
+        /// <summary>
+        /// The ammo a tower fires at an enemy of this kind: among the items it holds, the one whose hit does the most damage to that kind
+        /// (weakness, resistance, immunity and armour applied, burn counted for its whole length). Ties go to the earlier item in the
+        /// feed priority. So a tower fed iron and fire arrows shoots iron into husks and fire into ghosts by itself.
+        /// </summary>
+        internal int AmmoFor(in Building b, BuildingKind k, int enemyKind)
+        {
+            var e = Tables.Enemies[enemyKind];
+            int best = -1, bestRank = int.MaxValue;
+            float bestDamage = -1f;
+            for (int i = 0; i < b.Stock.Length; i++)
+            {
+                if (b.Stock[i] <= 0 || k.FeedByItem[i] == null) continue;
+                float d = ExpectedDamage(k.FeedByItem[i], e);
+                int rank = System.Array.IndexOf(k.FeedPriority, i);
+                if (rank < 0) rank = 1000 + i;
+                if (d > bestDamage + 1e-4f || (Math.Abs(d - bestDamage) <= 1e-4f && rank < bestRank)) { best = i; bestDamage = d; bestRank = rank; }
+            }
+            return best;
+        }
+
+        /// <summary>What one shot of this kind does to an enemy of this kind, burn included.</summary>
+        static float ExpectedDamage(ShotKind s, EnemyKind e)
+        {
+            float mult = e.DamageMultiplier[(int)s.DamageKind];
+            float d = s.Damage * mult;
+            if (s.DamageKind == DamageKind.Physical && !s.ArmorPierce) d = Math.Max(0f, d - e.Armor);
+            if (s.Effect == OnHit.Burn && mult > 0)
+                d += (s.EffectAmount > 0 ? s.EffectAmount : s.Damage * 0.5f) * s.EffectSeconds * e.DamageMultiplier[(int)DamageKind.Fire];
+            return d;
+        }
 
         /// <summary>The ammo a tower fires now: the first item of its feed priority it holds, or -1.</summary>
         internal static int BestAmmo(in Building b, BuildingKind k)

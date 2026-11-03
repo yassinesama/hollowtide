@@ -123,6 +123,8 @@ namespace Hollowtide.UI
         static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
 
         public bool LoadMenuOpen => loadFrom != 0;
+        // Set each frame by HollowtideUI: false on touch, while a finger is down, or while the camera pans.
+        public bool AllowWalkClick = true;
         public void CloseLoadMenu() => loadFrom = 0;
 
         public void OpenLoadMenu(int storehouseId, Vector2 pos) { loadFrom = storehouseId; loadFromPos = pos; }
@@ -195,6 +197,9 @@ namespace Hollowtide.UI
                     if (hit.building.kind == "storehouse") { OpenLoadMenu(hit.id, hit.pos); return true; }
                     break;
             }
+            // Walking by click is for the mouse only: never from a finger (the stick walks the hero)
+            // and never at the end of a drag that panned the camera.
+            if (!AllowWalkClick) return false;
             var to = ground.Value;
             send(new HeroMove { pos = to }, null);
             MoveMarker = to; MoveMarkerAge = 0f;

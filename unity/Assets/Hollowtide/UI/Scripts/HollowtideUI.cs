@@ -53,6 +53,8 @@ namespace Hollowtide.UI
         // Where the stick points, x east and y north on the screen, length 0 to 1. shift-world walks the hero by it.
         public Vector2 StickDirection => touch != null ? touch.StickDirection : Vector2.zero;
         public void SendHero(UiCommand cmd) => Send(cmd, Game.State.hero.pos);
+        // Set by the bridge to CameraRig.Panning: while it is true, no click or touch walks the hero.
+        public System.Func<bool> CameraPanning;
 
         static bool WantsTouch()
         {
@@ -389,6 +391,7 @@ namespace Hollowtide.UI
             if (ended && Placement.Active) Placement.Cancel();
             bar.Active = Placement.Row;
 
+            hero.AllowWalkClick = !IsTouch && Input.touchCount == 0 && !(CameraPanning != null && CameraPanning());
             WatchUnload(s);
             hints.Refresh(s);
             DrawMarks(s);

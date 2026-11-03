@@ -247,6 +247,11 @@ Measured numbers a player can trust, to quote as written:
   - The boss comes from the east rift and walks straight over the frozen lake: 86 m in about 95 s. She reaches the fire with about 55 s of the 150 s winter night left. On night 3 (summer, lake open, 120 s night) she arrived with about 10 s left. So the night 6 boss is a much harder fight than the night 3 one with the same numbers, which is the review's point 8. Something to show Yassine, not to fix before he plays.
   - Two ghosts per rift against flame only: not measurable here, both flame towers were ruins. Read again from a clean night 6.
 
+Second read, shift-sim 077cb8f, content fingerprint 966dff38895f944e, `-- run --seed 1 --boss-lane`: hash c05c96092209aeeb after 27841 ticks, same as shift-sim's (the earlier night 5 against night 6 difference was a content commit landing between the two runs, not the sim).
+- At nightfall 6 the towers are not all full in this run: the east frost (18, 1) and east flame (14, 2) are still ruins, the west flame (-12, -4) is at 0 percent with 5 coal. Both arrow towers have iron arrows, the lane frost tower has lapis.
+- The fire goes from 500 to out in 41 s, while the boss is still more than 30 m away. Ghosts fit that timing: they walk through walls, 88 m at 3 m/s is about 29 s, two per rift at 10 a second each eat 500 hp in about 12 s once they arrive, and they are immune to every arrow. Their only ring 1 answer is flame, and no flame tower was firing. So night 6 is decided by the ghosts before the boss arrives, as long as the flame towers are not fed.
+- Not a clean night 6 yet (two ruins and a starved flame tower); the boss over the ice could not be read in this run because the fire was out first. Still no change to night 6.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

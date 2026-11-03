@@ -48,6 +48,7 @@ namespace Hollowtide.UI.Test
             if (ui == null) ui = new GameObject("HollowtideUI").AddComponent<HollowtideUI>();
             ui.worldCamera = cam;
             ui.IsSeen = seen;
+            ui.EnemyHealthBars = true;
             ui.Bind(game, catalog);
             ui.OnPlayAgain = () => Debug.Log("[fake game] play again pressed");
 

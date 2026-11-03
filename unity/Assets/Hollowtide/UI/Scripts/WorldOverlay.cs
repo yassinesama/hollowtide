@@ -165,6 +165,9 @@ namespace Hollowtide.UI
         // Is this ground spot (sim metres) seen by the player? Set by the bridge to the shared
         // test in World/Core, so a sign and the body under it never disagree. Null: all seen.
         public System.Func<Vector2, bool> IsSeen;
+        // Enemy health bars belong to the world renderer in the game (one call for the whole crowd).
+        // Only the UI test scene turns these on.
+        public bool EnemyBars;
 
         // Where a world spot lands on the canvas. False when it is in the fog or outside the
         // camera picture: every sign goes through here, so nothing in the fog ever shows.
@@ -295,8 +298,9 @@ namespace Hollowtide.UI
 
             foreach (var w in s.walls) HealthBar(Ghost.Ground((w.from + w.to) / 2f, 1.8f), w.hp, w.maxHp, 36f);
             for (int i = 0; i < s.unitCount; i++) HealthBar(Ghost.Ground(s.units[i].pos, 2.1f), s.units[i].hp, s.units[i].maxHp, 26f);
-            for (int i = 0; i < s.enemyCount; i++) HealthBar(Ghost.Ground(s.enemies[i].pos, 2.1f), s.enemies[i].hp, s.enemies[i].maxHp, 26f);
-            HealthBar(Ghost.Ground(s.hearthfire.pos, 3.4f), s.hearthfire.hp, s.hearthfire.maxHp, 70f);
+            if (EnemyBars) for (int i = 0; i < s.enemyCount; i++) HealthBar(Ghost.Ground(s.enemies[i].pos, 2.1f), s.enemies[i].hp, s.enemies[i].maxHp, 26f);
+            // Above the flame, which grows about a metre a level (4.5 m tall at level 5).
+            HealthBar(Ghost.Ground(s.hearthfire.pos, Mathf.Max(3.4f, s.hearthfire.level + 0.5f)), s.hearthfire.hp, s.hearthfire.maxHp, 70f);
 
             // Tonight's wave over each outpost that sees a rift, during dusk.
             if (s.clock.phase == UiPhase.Dusk)

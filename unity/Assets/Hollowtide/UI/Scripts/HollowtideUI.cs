@@ -28,6 +28,8 @@ namespace Hollowtide.UI
         // True while the hero is the one the player is driving (nothing else selected). The world
         // renderer reads it to show or hide the ring under the hero; the UI draws no ring itself.
         public bool HeroRingOn { get; private set; }
+        // Off in the game, where shift-world draws enemy bars; the test scene turns it on.
+        public bool EnemyHealthBars;
         // The sim's snapping, set by the bridge (Sim.SnapPoint and Sim.SnapBuilding). Null: the same rule built in.
         public System.Func<Vector2, Vector2> SnapPoint { set => PlacementTool.SnapPointRule = value; }
         public System.Func<Vector2, float, Vector2> SnapBuilding { set => PlacementTool.SnapBuildingRule = value; }
@@ -53,23 +55,55 @@ namespace Hollowtide.UI
             Game = game;
             Catalog = catalog ?? HollowtideCatalog.Create();
             if (canvas == null) Build();
-            // Start any build with "-uishot <file.png> [seconds] [admin]" to take one picture of the
-            // screen after a wait (default 8 s) and quit. "admin" opens the admin panel first.
+            // Start any build with "-uishot <file.png> [seconds] [steps...]" to take one picture of
+            // the screen after a wait (default 8 s) and quit. Steps set the scene first:
+            //   admin            open the admin panel
+            //   fire             select the Hearthfire
+            //   phase=Dusk       send DebugSetPhase (Day, Dusk, Night) through the game
+            //   tool=arrow_tower pick a bar button; the ghost sits at the screen spot below
+            //   at=0.62,0.5      where the scripted mouse is, as fractions of the screen
+            //   tip=tesla_tower  show that button's tooltip
+            //   select=forge     select the first building of that kind
             // This is how shift-ui checks the UI inside the real game without anyone clicking.
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
                 if (args[i] == "-uishot")
                 {
-                    float wait = i + 2 < args.Length && float.TryParse(args[i + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w) ? w : 8f;
-                    bool openAdmin = System.Array.IndexOf(args, "admin") > i;
-                    StartCoroutine(OneShot(args[i + 1], wait, openAdmin));
+                    float wait = 8f;
+                    var steps = new System.Collections.Generic.List<string>();
+                    for (int j = i + 2; j < args.Length && !args[j].StartsWith("-"); j++)
+                    {
+                        if (float.TryParse(args[j], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w)) wait = w;
+                        else steps.Add(args[j]);
+                    }
+                    StartCoroutine(OneShot(args[i + 1], wait, steps));
                 }
         }
 
-        System.Collections.IEnumerator OneShot(string path, float wait, bool openAdmin)
+        System.Collections.IEnumerator OneShot(string path, float wait, System.Collections.Generic.List<string> steps)
         {
-            if (openAdmin) admin.Toggle();
-            yield return new WaitForSecondsRealtime(wait);
+            // Let the game run a moment first, then set the scene, then wait and shoot.
+            yield return new WaitForSecondsRealtime(Mathf.Min(2f, wait / 2f));
+            Vector2 at = new Vector2(0.62f, 0.5f);
+            foreach (var st in steps)
+            {
+                var kv = st.Split('=');
+                string key = kv[0], val = kv.Length > 1 ? kv[1] : null;
+                if (key == "admin") admin.Toggle();
+                else if (key == "fire") selection.Select(Game.State.hearthfire.id, false);
+                else if (key == "phase") Send(new DebugSetPhase { phase = val });
+                else if (key == "tool") PickTool(val);
+                else if (key == "tip") ForceTooltip(val);
+                else if (key == "select") { var b = Game.State.buildings.Find(x => x.kind == val); if (b != null) selection.Select(b.id, false); }
+                else if (key == "at" && val != null)
+                {
+                    var xy = val.Split(',');
+                    at = new Vector2(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+            if (steps.Exists(x => x.StartsWith("tool=") || x.StartsWith("at=")))
+                ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * at.x, Screen.height * at.y) };
+            yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, wait - Mathf.Min(2f, wait / 2f)));
             ScreenCapture.CaptureScreenshot(path);
             Debug.Log("ui screenshot saved: " + path);
             yield return new WaitForSecondsRealtime(1f);
@@ -116,8 +150,6 @@ namespace Hollowtide.UI
             cursor = new CursorLabel(canvas);
             hints = new Hints(transform, bar.Root.sizeDelta.y + 150f);
         }
-
-        // ----- small public handles, used by the screenshot run and handy for the bridge -----
 
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
         public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
@@ -223,6 +255,7 @@ namespace Hollowtide.UI
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
             admin.Refresh(s, s.hearthfire.pos);
             overlay.IsSeen = IsSeen;
+            overlay.EnemyBars = EnemyHealthBars;
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }

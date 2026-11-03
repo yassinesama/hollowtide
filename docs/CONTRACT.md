@@ -65,6 +65,7 @@ record HeroGather(int nodeId) : Command;
 record HeroLoad(int storehouseId, string item) : Command;                   // up to hero.stackMax of one item
 record HeroUnload(int targetId) : Command;                                  // a tower, the Hearthfire, a barracks, a storehouse
 record HeroToggleWeapon() : Command;                                        // bow <-> sword
+record HeroSteer(Vec2 direction) : Command;                                 // the phone stick: walk that way while held, zero stops; any other hero command takes over. Our own people are stopped by walls (not gates) and by unfrozen water, never by buildings. State.Ring is the ring the run loaded (the map's maxRing if set).
 record HeroCallUnits(float radius) : Command;                               // units within radius follow the hero
 record HeroReleaseUnits() : Command;
 record SetSpeed(int speed) : Command;                                       // 0 pause, 1, 2, 3

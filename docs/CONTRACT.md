@@ -68,7 +68,21 @@ record HeroToggleWeapon() : Command;                                        // b
 record HeroCallUnits(float radius) : Command;                               // units within radius follow the hero
 record HeroReleaseUnits() : Command;
 record SetSpeed(int speed) : Command;                                       // 0 pause, 1, 2, 3
-record Restart(int seed) : Command;                                         // handled by the bridge, not the sim: a new Sim on the same map, UI back to day 1
+record Restart(int seed) : Command;
+
+// Admin commands (asked by Yassine 3 Nov evening). Real commands in the sim, so a bot or a test can use them too.
+// The UI shows them in an admin panel toggled with the backquote key, present in every build for the jam.
+record DebugSpawnEnemy(string kind, int riftIndex, int count) : Command;   // riftIndex -1 means every open rift; works day or night; one click = one unit per rift
+record DebugSpawnUnit(string kind, Vec2 pos, int count) : Command;         // our side
+record DebugGive(string item, int count) : Command;                        // into the pile
+record DebugSetPhase(string phase) : Command;                              // Day, Dusk, Night: jump now
+record DebugSetSeason(string season) : Command;                            // Summer, Winter
+record DebugSkipNight() : Command;                                         // kill every enemy and go to dawn
+record DebugFireImmortal(bool on) : Command;                               // the Hearthfire cannot go out
+record DebugRevealAll(bool on) : Command;                                  // no fog
+record DebugKillAllEnemies() : Command;
+record DebugHeroGodMode(bool on) : Command;
+record DebugFillHoppers() : Command;                                       // every tower full of its first feed                                         // handled by the bridge, not the sim: a new Sim on the same map, UI back to day 1
 ```
 
 `Apply` returns `Result(bool ok, string reason)`. Reasons are short stable strings the UI can show: `not_enough_wood`, `blocked`, `out_of_fog`, `not_a_node`, `night_no_build` (building is allowed at night in version 1, so this one is reserved), `stack_full`, `wrong_item`.

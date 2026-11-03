@@ -20,6 +20,25 @@ namespace Hollowtide.UI
         readonly RectTransform panel;
         public RectTransform Panel => panel;
         Text panelHint;
+        Button weaponButton, callButton, releaseButton;
+
+        // Phone: one line (name and health) plus the two carried rows, no keys, no buttons
+        // (Bow or Sword is the round button by the thumb).
+        public void Compact()
+        {
+            status.gameObject.SetActive(false);
+            panelHint.gameObject.SetActive(false);
+            weaponButton.gameObject.SetActive(false);
+            callButton.gameObject.SetActive(false);
+            releaseButton.gameObject.SetActive(false);
+            for (int i = 0; i < stack.Length; i++)
+                stack[i].rectTransform.anchoredPosition = new Vector2(12 + (i % 10) * 15, -34 - (i / 10) * 15);
+            stackCount.rectTransform.anchoredPosition += new Vector2(0, 20);
+            stackCount2.rectTransform.anchoredPosition += new Vector2(0, 20);
+            countY = -30f;
+            panel.sizeDelta = new Vector2(330, 70);
+        }
+        float countY = -50f;
         // Phone: the hint names the stick and the Act button instead of the mouse.
         public void TouchWords() => panelHint.text = "Stick to walk, Act to gather, load, unload or mend";
         readonly Text status, weaponText;
@@ -78,12 +97,15 @@ namespace Hollowtide.UI
             stackCount2 = UiKit.Label("stack count 2", t, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
             stackCount2.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -65), new Vector2(150, 20));
             var w = UiKit.Button("weapon", t, "Bow (Tab)", 13, () => send(new HeroToggleWeapon(), null));
+            weaponButton = w;
             w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(92, 28));
             // The one key map for every worker is docs/CONTRACT.md section 7a.
             weaponText = w.GetComponentInChildren<Text>();
             var call = UiKit.Button("call", t, "Call units (C)", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
+            callButton = call;
             call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(108, 12), new Vector2(110, 28));
             var rel = UiKit.Button("release", t, "Let go (X)", 13, () => send(new HeroReleaseUnits(), null));
+            releaseButton = rel;
             rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(222, 12), new Vector2(96, 28));
             var hint = UiKit.Label("hint", t, "Right click to walk, gather, load or unload", 12, UiKit.TextDim, TextAnchor.MiddleLeft);
             panelHint = hint;
@@ -214,8 +236,8 @@ namespace Hollowtide.UI
                 }
                 // The squares sit left; each row's count sits right after its last square.
                 float countX = 16 + Mathf.Min(hero.stackMax, 10) * 15;
-                stackCount.rectTransform.anchoredPosition = new Vector2(countX, -50);
-                stackCount2.rectTransform.anchoredPosition = new Vector2(countX, -65);
+                stackCount.rectTransform.anchoredPosition = new Vector2(countX, countY);
+                stackCount2.rectTransform.anchoredPosition = new Vector2(countX, countY - 15);
                 stackCount.text = Column(hero, 0);
                 stackCount2.text = Column(hero, 1);
                 weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (Tab)";

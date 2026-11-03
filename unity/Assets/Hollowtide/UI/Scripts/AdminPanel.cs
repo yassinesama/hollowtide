@@ -33,6 +33,7 @@ namespace Hollowtide.UI
 
         public bool Open => root.gameObject.activeSelf;
         public void Destroy() => Object.Destroy(root.gameObject);
+        public void TouchWords() { if (status.text.StartsWith("Key")) status.text = "Tap Admin to close"; }
         public void BelowStrip(float stripHeight) => root.offsetMax = new Vector2(root.offsetMax.x, -stripHeight - 6f);
         public void Toggle() => root.gameObject.SetActive(!Open);
 

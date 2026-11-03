@@ -50,6 +50,19 @@ namespace Hollowtide.UI
                 child.anchoredPosition += new Vector2(0, 16);
             }
             pileRow.anchoredPosition = new Vector2(0, -17);
+            // Full screen matters most on a phone: it takes the far right corner, under the thumb.
+            var fullRect = stripRect.Find("fullscreen") as RectTransform;
+            var adminRect = stripRect.Find("admin") as RectTransform;
+            if (fullRect != null && adminRect != null)
+            {
+                fullRect.anchoredPosition = new Vector2(-10, fullRect.anchoredPosition.y);
+                adminRect.anchoredPosition = new Vector2(-280, adminRect.anchoredPosition.y);
+                for (int i = 0; i < 4; i++)
+                {
+                    var sp = stripRect.Find("speed " + i) as RectTransform;
+                    if (sp != null) sp.anchoredPosition = new Vector2(-116 - (3 - i) * 40, sp.anchoredPosition.y);
+                }
+            }
             stripRect.sizeDelta = new Vector2(stripRect.sizeDelta.x, tall);
             return tall;
         }

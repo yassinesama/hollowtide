@@ -102,7 +102,7 @@ namespace Hollowtide.UI
                 admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                     cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith);
                 if (wasOpen) admin.Toggle();
-                if (IsTouch) admin.BelowStrip(stripHeight);
+                if (IsTouch) { admin.BelowStrip(stripHeight); admin.TouchWords(); }
             }
             if (IsTouch) bar.Root.anchoredPosition = new Vector2(0, 130);
         }
@@ -273,10 +273,12 @@ namespace Hollowtide.UI
                 stripHeight = stripH;
                 banners.BelowStrip(stripH);
                 admin.BelowStrip(stripH);
+                admin.TouchWords();
                 hero.Panel.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), hero.Panel.sizeDelta);
                 selection.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), selection.Root.sizeDelta);
                 bar.Root.anchoredPosition = new Vector2(0, 130);
                 hero.TouchWords();
+                hero.Compact();
                 hints.Touch = true;
                 Placement.ConfirmMode = true;
             }

@@ -207,7 +207,7 @@ Week 4 is polish, sound, itch page, README, trailer gif. Graphics and Audio are 
 
 ## 11b. Small rules settled after the review (3 Nov night, all assumed)
 
-- A tower with several accepted items shoots the best it has, by a fixed order in content (feedPriority); the belt of an unwanted item waits. Several belts may end in one building, and a belt may end into the side of another belt (a merge).
+- A tower with several accepted items keeps one hopper per item and, for each shot, fires the item that hurts the enemy it is aiming at the most (weakness, resistance and immunity applied); content's feedPriority only breaks ties (changed 3 Nov night from a fixed order, after iron arrows kept firing at ghosts while fire arrows sat unused). So feeding a tower two ammos is a real strategy: iron plus fire on one arrow tower covers husks and ghosts. The counter shows the ammo of the last shot. Several belts may end in one building, and a belt may end into the side of another belt (a merge).
 - Placing a wall or a building on an existing belt is refused (blocked), in both orders. A splitter sends everything to its free side when the other is blocked or full, and stops when both are. A dead-end belt shows a marker in the UI.
 - Buildings and belt points snap to an invisible 1 m grid; free placement in feel, gridded in fact.
 - The hero and units pass gates in any phase; walls block them; enemies never pass a gate, a closed gate is a 150 hp wall to them. Units standing in the cheapest path are obstacles with the same time-cost rule as walls (a blocking knight is a 200 hp wall piece).

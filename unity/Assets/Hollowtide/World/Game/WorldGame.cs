@@ -61,6 +61,7 @@ namespace Hollowtide.World
             var view2 = new Rect(view.x, view.y, view.width, view.height);   // ground x and z are sim x and y
 
             terrain.Show(cur);
+            ShowNodes(cur);
             fog.Show(cur);
             buildings.Show(cur);
             walls.Show(cur);
@@ -138,6 +139,7 @@ namespace Hollowtide.World
         void Build()
         {
             hearth = null;
+            nodeLooks.Clear();
             var content = ContentSource.LoadAll();
             woodIndex = -1;
             for (int i = 0; i < runner.Sim.ItemNames.Count; i++) if (runner.Sim.ItemNames[i] == "wood") woodIndex = i;
@@ -181,23 +183,14 @@ namespace Hollowtide.World
             buildings.KindNames = sim.BuildingNames;
             float Size(string kind) => (b[kind]?["size"] != null ? (float)b[kind]["size"] : 2f) * BuildingScale;
             void Model(string kind, string file, Color tint) { buildings.Makers[kind] = root => WorldKit.Model(root, "World/Hex/" + file, hexTex, tint, Size(kind)); }
-            Model("arrow_tower", "building_tower_base_blue", Color.white);
+            Model("arrow_tower", "building_tower_A_blue", Color.white);   // the proof scene's tower
             Model("catapult", "building_tower_catapult_blue", Color.white);
             Model("frost_tower", "building_tower_B_blue", Color.white);
             Model("flame_tower", "building_tower_B_red", Color.white);
             Model("holy_tower", "building_tower_B_yellow", Color.white);
             Model("tesla_tower", "building_tower_A_blue", new Color(1f, 0.62f, 0.35f));
-            // A drill on woods is the lumber camp (the lumber mill model); on any other node, the mine.
-            buildings.Makers["drill"] = root =>
-            {
-                string near = null; float best = 9f;
-                foreach (var n in sim.Map.Nodes)
-                {
-                    float d = (new Vector2(n.X, n.Y) - new Vector2(root.position.x, root.position.z)).sqrMagnitude;
-                    if (d < best) { best = d; near = n.Kind; }
-                }
-                return WorldKit.Model(root, "World/Hex/" + (near == "woods" ? "building_lumbermill_blue" : "building_mine_blue"), hexTex, Color.white, Size("drill"));
-            };
+            // The drill is the proof scene's mine on every node.
+            buildings.Makers["drill"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("drill"));
             Model("forge", "building_blacksmith_blue", Color.white);
             Model("fletcher", "building_archeryrange_blue", Color.white);
             Model("kiln", "building_windmill_blue", Color.white);
@@ -292,23 +285,55 @@ namespace Hollowtide.World
             _ => new Color(0.4f, 0.32f, 0.22f),
         };
 
+        // A node is a small cluster inside its real radius: three trees or three rocks about 2.5 m
+        // across, no disc. It thins as the node is used: 3 pieces above two thirds left, 2 above one
+        // third, 1 below, then a stump or gravel when dry. Purity (0.5, 1, 2) makes the cluster a
+        // little smaller or bigger.
+        sealed class NodeLook { public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
+        readonly List<NodeLook> nodeLooks = new List<NodeLook>();
+
         void DecorateNode(NodeView n, Transform root)
         {
             var rng = new System.Random(n.Id.GetHashCode());
-            // Woods fill their whole disc with trees; rock nodes get a few rocks.
             bool woods = n.Kind == "woods";
-            int count = woods ? Mathf.Clamp(Mathf.RoundToInt(n.Radius * n.Radius * 0.9f), 6, 30) : Mathf.Clamp(Mathf.RoundToInt(n.Radius * 1.2f), 2, 7);
-            for (int i = 0; i < count; i++)
+            float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
+            float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
+            var look = new NodeLook { Pieces = new GameObject[3] };
+            float turn = (float)rng.NextDouble() * Mathf.PI * 2;
+            for (int i = 0; i < 3; i++)
             {
-                // Even spread over the disc: square root of a random number for the distance.
-                float ang = (float)rng.NextDouble() * Mathf.PI * 2, dist = Mathf.Sqrt((float)rng.NextDouble()) * n.Radius * (woods ? 0.9f : 0.8f);
-                var spot = new GameObject("deco").transform;
+                float ang = turn + i * Mathf.PI * 2 / 3 + (float)(rng.NextDouble() - 0.5) * 0.5f;
+                var spot = new GameObject("piece " + i).transform;
                 spot.SetParent(root, false);
-                spot.position = root.position + new Vector3(Mathf.Cos(ang) * dist, 0, Mathf.Sin(ang) * dist);
+                spot.position = root.position + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * spread;
                 spot.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
-                if (n.Kind == "woods") WorldKit.Model(spot, rng.NextDouble() < 0.5 ? "World/Hex/trees_A_medium" : "World/Hex/trees_B_large", hexTex, Color.white, 2.6f);
-                else if (n.Kind == "quarry") WorldKit.Model(spot, "World/Hex/rock_single_D", hexTex, Color.white, 1.4f);
-                else WorldKit.Model(spot, "World/Hex/rock_single_E", hexTex, Color.Lerp(NodeColor(n.Kind), Color.white, 0.25f) * 1.4f, 1.2f);
+                if (woods) WorldKit.Model(spot, i == 1 ? "Hex/tree_single_B" : "Hex/tree_single_A", hexTex, Color.white, 1.5f * scale);
+                else if (n.Kind == "quarry") WorldKit.Model(spot, "World/Hex/rock_single_D", hexTex, Color.white, 1.0f * scale);
+                else WorldKit.Model(spot, "World/Hex/rock_single_E", hexTex, Color.Lerp(NodeColor(n.Kind), Color.white, 0.25f) * 1.4f, 0.9f * scale);
+                look.Pieces[i] = spot.gameObject;
+            }
+            var dry = new GameObject("dry").transform;
+            dry.SetParent(root, false);
+            dry.position = root.position;
+            if (woods) WorldKit.Model(dry, "World/Hex/trees_A_cut", hexTex, Color.white, 1.6f * scale);
+            else WorldKit.Model(dry, "World/Hex/rock_single_A", hexTex, new Color(0.6f, 0.58f, 0.55f), 0.6f * scale);
+            look.Dry = dry.gameObject;
+            look.Dry.SetActive(false);
+            nodeLooks.Add(look);
+        }
+
+        void ShowNodes(RenderSnapshot s)
+        {
+            int n = Mathf.Min(s.NodeCount, nodeLooks.Count);
+            for (int i = 0; i < n; i++)
+            {
+                float left = s.NodeLeft[i];
+                int want = left <= 0f ? 0 : left > 2f / 3f ? 3 : left > 1f / 3f ? 2 : 1;
+                var look = nodeLooks[i];
+                if (look.Shown == want) continue;
+                look.Shown = want;
+                for (int k = 0; k < 3; k++) look.Pieces[k].SetActive(k < want);
+                look.Dry.SetActive(want == 0);
             }
         }
 

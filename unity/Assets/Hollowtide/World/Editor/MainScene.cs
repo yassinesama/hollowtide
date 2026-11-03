@@ -151,7 +151,7 @@ namespace Hollowtide.World.Editor
             // layout ("level0 is corrupted" at launch): the editor laid the scene out with the old
             // script and the player was compiled from the new one. Refuse such a build.
             foreach (var f in Directory.GetFiles("Assets", "*.cs", SearchOption.AllDirectories))
-                if (File.GetLastWriteTime(f) > started.AddSeconds(-2))
+                if (!f.Replace('\\', '/').Contains("/Editor/") && File.GetLastWriteTime(f) > started.AddSeconds(-2))   // editor scripts never reach the app
                 {
                     Debug.LogError($"build refused: {f} changed at {File.GetLastWriteTime(f):HH:mm:ss} while the build ran; run it again");
                     EditorApplication.Exit(1);

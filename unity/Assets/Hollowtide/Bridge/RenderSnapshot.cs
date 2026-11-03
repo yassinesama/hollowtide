@@ -70,6 +70,9 @@ namespace Hollowtide.Bridge
         // Stretches of belt the enemies destroyed, waiting to be laid again.
         // The run's totals from the sim (enemiesKilled, itemsProduced, towersLost, ...).
         public readonly System.Collections.Generic.Dictionary<string, int> Stats = new System.Collections.Generic.Dictionary<string, int>();
+        // Each resource node's share left, 0 to 1, in the order of MapView.Nodes.
+        public int NodeCount;
+        public readonly float[] NodeLeft = new float[512];
         public int GapCount;
         public readonly float[] GapFromX = new float[512], GapFromY = new float[512], GapToX = new float[512], GapToY = new float[512];
 
@@ -142,6 +145,7 @@ namespace Hollowtide.Bridge
                 Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
             }
             Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
+            NodeCount = o.NodeCount; Array.Copy(o.NodeLeft, NodeLeft, o.NodeCount);
             GapCount = o.GapCount;
             Array.Copy(o.GapFromX, GapFromX, o.GapCount); Array.Copy(o.GapFromY, GapFromY, o.GapCount);
             Array.Copy(o.GapToX, GapToX, o.GapCount); Array.Copy(o.GapToY, GapToY, o.GapCount);

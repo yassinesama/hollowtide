@@ -256,6 +256,16 @@ namespace Hollowtide.Bridge
             int gc = Math.Min(gaps.Count, s.GapFromX.Length);
             for (int i = 0; i < gc; i++) { var g = gaps[i]; s.GapFromX[i] = g.From.x; s.GapFromY[i] = g.From.y; s.GapToX[i] = g.To.x; s.GapToY[i] = g.To.y; }
             s.GapCount = gc;
+            var ns = st.Nodes;
+            int nc = 0;
+            for (int slot = 0; slot < ns.High && nc < s.NodeLeft.Length; slot++)
+            {
+                if (!ns.IsAlive(slot)) continue;
+                ref readonly var n = ref ns.Get(slot);
+                if (n.Kind < 0) continue;
+                s.NodeLeft[nc++] = n.Initial > 0 ? Math.Max(0f, n.Remaining / n.Initial) : 1f;
+            }
+            s.NodeCount = nc;
             s.Stats.Clear(); foreach (var kv in st.Stats) s.Stats[kv.Key] = kv.Value;
             s.BeltSpeedScale = sim.World.BeltSpeedScale;
 

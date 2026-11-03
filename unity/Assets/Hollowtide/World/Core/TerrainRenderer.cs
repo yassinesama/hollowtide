@@ -64,11 +64,7 @@ namespace Hollowtide.World
             var root = new GameObject("node " + n.Id).transform;
             root.SetParent(transform, false);
             root.position = WorldKit.ToWorld(n.X, n.Y);
-            var c = NodeColor(n.Kind);
-            WorldKit.Box(root, root.position + Vector3.up * 0.03f, Quaternion.identity, new Vector3(n.Radius * 2, 0.03f, n.Radius * 2), WorldKit.Toon(c, null, 0f), PrimitiveType.Cylinder);
-            // Purity ring: thin for poor nodes, thick for rich ones.
-            float ring = 0.15f + 0.25f * n.Purity;
-            WorldKit.Box(root, root.position + Vector3.up * 0.02f, Quaternion.identity, new Vector3(n.Radius * 2 + ring * 2, 0.02f, n.Radius * 2 + ring * 2), WorldKit.Toon(Color.Lerp(c, Color.white, 0.45f), null, 0f), PrimitiveType.Cylinder);
+            // No disc and no halo: the game layer puts a small cluster of trees or rocks here.
             Decorate?.Invoke(n, root);
         }
 

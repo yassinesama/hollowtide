@@ -1,0 +1,107 @@
+{
+  "name": "Equilibrium",
+  "width": 160,
+  "height": 100,
+  "origin": "centre",
+  "maxRing": 3,
+  "hearthfire": {"pos": [0, 0]},
+  "startRevealRadius": 60,
+  "startPile": {"wood": 100, "stone": 100},
+  "riftsAlwaysVisible": true,
+  "nodes": [
+    {"id": "woods_w",      "kind": "woods",  "pos": [-26, 24],  "radius": 4.0, "amount": 1000000, "purity": 1.0},
+    {"id": "iron_w",       "kind": "iron",   "pos": [-14, 24],  "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "copper",       "kind": "copper", "pos": [0, 26],    "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "iron_e",       "kind": "iron",   "pos": [14, 24],   "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "woods_e",      "kind": "woods",  "pos": [26, 24],   "radius": 4.0, "amount": 1000000, "purity": 1.0},
+    {"id": "quarry_store", "kind": "quarry", "pos": [-38, 14],  "radius": 2.5, "amount": 1000000, "purity": 1.0},
+
+    {"id": "coal_kiln",    "kind": "coal",   "pos": [-22, -26], "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "lapis_w",      "kind": "lapis",  "pos": [-16, -26], "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "coal_w",       "kind": "coal",   "pos": [-8, -26],  "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "silver",       "kind": "silver", "pos": [0, -26],   "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "quarry_pot",   "kind": "quarry", "pos": [4, -26],   "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "coal_pot",     "kind": "coal",   "pos": [8, -22],   "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "coal_e",       "kind": "coal",   "pos": [12, -26],  "radius": 2.5, "amount": 1000000, "purity": 1.0},
+    {"id": "lapis_e",      "kind": "lapis",  "pos": [16, -26],  "radius": 2.5, "amount": 1000000, "purity": 1.0}
+  ],
+  "water": [],
+  "rifts": [
+    {"id": "rift_west", "pos": [-70, 0]},
+    {"id": "rift_east", "pos": [70, 0]}
+  ],
+  "ruins": [],
+
+  "prebuilt": {
+    "buildings": [
+      {"kind": "arrow_tower", "pos": [-12, 4],   "rotation": 0},
+      {"kind": "flame_tower", "pos": [-8, -3],   "rotation": 0},
+      {"kind": "frost_tower", "pos": [-16, -3],  "rotation": 0},
+      {"kind": "arrow_tower", "pos": [12, 4],    "rotation": 0},
+      {"kind": "flame_tower", "pos": [8, -3],    "rotation": 0},
+      {"kind": "frost_tower", "pos": [16, -3],   "rotation": 0},
+      {"kind": "tesla_tower", "pos": [0, 6],     "rotation": 0},
+      {"kind": "holy_tower",  "pos": [0, -5],    "rotation": 0},
+      {"kind": "catapult",    "pos": [4.25, -11.75], "rotation": 0},
+
+      {"kind": "drill",       "pos": [-26, 24],  "rotation": 0},
+      {"kind": "drill",       "pos": [-14, 24],  "rotation": 0},
+      {"kind": "drill",       "pos": [0, 26],    "rotation": 0},
+      {"kind": "drill",       "pos": [14, 24],   "rotation": 0},
+      {"kind": "drill",       "pos": [26, 24],   "rotation": 0},
+      {"kind": "drill",       "pos": [-38, 14],  "rotation": 0},
+      {"kind": "drill",       "pos": [-22, -26], "rotation": 0},
+      {"kind": "drill",       "pos": [-16, -26], "rotation": 0},
+      {"kind": "drill",       "pos": [-8, -26],  "rotation": 0},
+      {"kind": "drill",       "pos": [0, -26],   "rotation": 0},
+      {"kind": "drill",       "pos": [4, -26],   "rotation": 0},
+      {"kind": "drill",       "pos": [8, -22],   "rotation": 0},
+      {"kind": "drill",       "pos": [12, -26],  "rotation": 0},
+      {"kind": "drill",       "pos": [16, -26],  "rotation": 0},
+
+      {"kind": "forge",       "pos": [-14, 17],  "rotation": 0},
+      {"kind": "fletcher",    "pos": [-20, 12],  "rotation": 0},
+      {"kind": "forge",       "pos": [14, 17],   "rotation": 0},
+      {"kind": "fletcher",    "pos": [20, 12],   "rotation": 0},
+      {"kind": "storehouse",  "pos": [-29.5, 6.5], "rotation": 0},
+      {"kind": "kiln",        "pos": [-16, -14], "rotation": 0},
+      {"kind": "pot_maker",   "pos": [4, -18],   "rotation": 0}
+    ],
+    "splitters": [],
+    "belts": [
+      [[-26, 23], [-26, 12], [-21, 12]],
+      [[-14, 23], [-14, 18]],
+      [[-14, 16], [-14, 12], [-19, 12]],
+      [[-20, 11], [-20, 4], [-13, 4]],
+      [[-38, 13], [-38, 7], [-31, 7]],
+      [[0, 25], [0, 7]],
+      [[14, 23], [14, 18]],
+      [[14, 16], [14, 12], [19, 12]],
+      [[26, 23], [26, 12], [21, 12]],
+      [[20, 11], [20, 4], [13, 4]],
+
+      [[-16, -25], [-16, -15]],
+      [[-22, -25], [-22, -14], [-17, -14]],
+      [[-16, -13], [-16, -4]],
+      [[-8, -25], [-8, -4]],
+      [[0, -25], [0, -6]],
+      [[4, -25], [4, -19]],
+      [[7, -22], [7, -18], [5, -18]],
+      [[4, -17], [4, -13]],
+      [[12, -25], [12, -3], [9, -3]],
+      [[16, -25], [16, -4]]
+    ],
+    "walls": [
+      {"from": [-44, 3],  "to": [-44, 9],  "kind": "stone", "unbreakable": true},
+      {"from": [-44, -3], "to": [-44, -9], "kind": "stone", "unbreakable": true},
+      {"from": [44, 3],   "to": [44, 9],   "kind": "stone", "unbreakable": true},
+      {"from": [44, -3],  "to": [44, -9],  "kind": "stone", "unbreakable": true}
+    ]
+  },
+
+  "endless": {
+    "perMinute": 20,
+    "mix": {"runner": 6, "bat": 1, "fire_elemental": 1, "ice_elemental": 1, "ghost": 1, "husk": 1},
+    "breakerShare": 0.05
+  }
+}

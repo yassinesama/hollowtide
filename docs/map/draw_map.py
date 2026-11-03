@@ -36,6 +36,25 @@ NODE_WORDS = {
 }
 
 
+BUILDING_SIZE = {"storehouse": 3.0, "catapult": 2.5}
+
+# colour and the short label written on each prebuilt building
+BUILDING_LOOK = {
+    "arrow_tower": ("#2f6b2f", "ARR"),
+    "flame_tower": ("#b5361a", "FLM"),
+    "frost_tower": ("#2b6cb0", "FRS"),
+    "tesla_tower": ("#b7791f", "TSL"),
+    "holy_tower": ("#a08a2a", "HLY"),
+    "catapult": ("#6b4a2b", "CAT"),
+    "drill": ("#555555", "dr"),
+    "forge": ("#7a3b1f", "frg"),
+    "fletcher": ("#8a5a2b", "flt"),
+    "kiln": ("#3b5b8a", "kln"),
+    "pot_maker": ("#8a3b3b", "pot"),
+    "storehouse": ("#6b5a3a", "store"),
+}
+
+
 def to_px(m, pos):
     """Map metres (origin at the centre, y north) to SVG pixels (origin top left, y down)."""
     x, y = pos
@@ -81,22 +100,24 @@ def draw(m):
     for rift in m["rifts"]:
         rx, ry = rift["pos"]
         path = [rift["pos"]]
-        if rx > 0:  # the east rift has the lake in front of it
+        if rx > 0 and m.get("water"):  # the east rift has the lake in front of it (first map)
             path += [[56, 30], [26, 22]]
         path.append(m["hearthfire"]["pos"])
         pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in path))
         add(f'<polyline points="{pts}" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>')
     # Winter road for the east rift, straight over the ice.
     east = [r for r in m["rifts"] if r["pos"][0] > 0]
-    if east:
+    if east and m.get("water"):
         ax, ay = to_px(m, east[0]["pos"])
         add(f'<line x1="{ax}" y1="{ay}" x2="{cx}" y2="{cy}" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>')
 
-    # Start light around the keep.
+    # Start light around the keep (only when it is smaller than the map, otherwise it hides everything).
     r0 = m["startRevealRadius"] * SCALE
-    add(f'<circle cx="{cx}" cy="{cy}" r="{r0}" fill="#ffe9a8" fill-opacity="0.35" stroke="#f2b632" stroke-width="3"/>')
+    if m["startRevealRadius"] < min(m["width"], m["height"]) / 2:
+        add(f'<circle cx="{cx}" cy="{cy}" r="{r0}" fill="#ffe9a8" fill-opacity="0.35" stroke="#f2b632" stroke-width="3"/>')
 
-    # Nodes.
+    # Nodes, under anything built on them. An endless node (100000 or more) shows its kind only.
+    pre = m.get("prebuilt", {})
     for node in m["nodes"]:
         nx, ny = to_px(m, node["pos"])
         r = node["radius"] * SCALE
@@ -106,10 +127,32 @@ def draw(m):
         stroke = "#ffd400" if rich else "#111"
         sw = 4 if rich else 2
         add(f'<circle cx="{nx}" cy="{ny}" r="{r}" fill="{colour}" stroke="{stroke}" stroke-width="{sw}"/>')
-        pur = node.get("purity", 1.0)
-        pur_txt = f"{pur:g}x"
-        add(f'<text x="{nx}" y="{ny + 5}" font-size="13" fill="{text_colour}" text-anchor="middle" font-weight="bold">{pur_txt}</text>')
-        add(f'<text x="{nx}" y="{ny + r + 14}" font-size="11" fill="#10220a" text-anchor="middle">{esc(node["kind"])} {node["amount"]}</text>')
+        endless = node["amount"] >= 100000
+        if not pre:
+            add(f'<text x="{nx}" y="{ny + 5}" font-size="13" fill="{text_colour}" text-anchor="middle" font-weight="bold">{node.get("purity", 1.0):g}x</text>')
+        label = node["kind"] if endless else f'{node["kind"]} {node["amount"]}'
+        add(f'<text x="{nx}" y="{ny + r + 14}" font-size="11" fill="#10220a" text-anchor="middle">{esc(label)}</text>')
+
+    # Prebuilt pieces (the equilibrium map): belts under buildings, then walls, buildings and splitters.
+    for belt in pre.get("belts", []):
+        pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in belt))
+        add(f'<polyline points="{pts}" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>')
+        add(f'<polyline points="{pts}" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>')
+        hx, hy = to_px(m, belt[-1])
+        add(f'<circle cx="{hx}" cy="{hy}" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>')
+    for wall in pre.get("walls", []):
+        (ax, ay), (bx, by) = to_px(m, wall["from"]), to_px(m, wall["to"])
+        add(f'<line x1="{ax}" y1="{ay}" x2="{bx}" y2="{by}" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>')
+    for b in pre.get("buildings", []):
+        kind = b["kind"]
+        size = BUILDING_SIZE.get(kind, 2.0) * SCALE
+        bx, by = to_px(m, b["pos"])
+        fill, short = BUILDING_LOOK.get(kind, ("#999999", kind[:3]))
+        add(f'<rect x="{bx - size / 2}" y="{by - size / 2}" width="{size}" height="{size}" fill="{fill}" stroke="#111" stroke-width="2"/>')
+        add(f'<text x="{bx}" y="{by + 4}" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">{esc(short)}</text>')
+    for s in pre.get("splitters", []):
+        sx, sy = to_px(m, s["pos"])
+        add(f'<rect x="{sx - 6}" y="{sy - 6}" width="12" height="12" fill="#e8d27a" stroke="#111" stroke-width="2" transform="rotate(45 {sx} {sy})"/>')
 
     # Ruins.
     for ruin in m.get("ruins", []):
@@ -157,6 +200,21 @@ def draw(m):
         add(f'<text x="{lx}" y="{y}" font-size="13" fill="#333">{esc(text)}</text>')
         y += 24
 
+    # A prebuilt map gets a key to the building labels instead of the distance list.
+    if pre:
+        y += 6
+        add(f'<text x="{lx}" y="{y}" font-size="14" fill="#111" font-weight="bold">Buildings (all placed at the start)</text>')
+        y += 22
+        for kind, (fill, short) in BUILDING_LOOK.items():
+            add(f'<rect x="{lx}" y="{y - 12}" width="34" height="16" fill="{fill}" stroke="#111"/>')
+            add(f'<text x="{lx + 17}" y="{y}" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">{esc(short)}</text>')
+            add(f'<text x="{lx + 44}" y="{y}" font-size="13" fill="#333">{esc(kind.replace("_", " "))}</text>')
+            y += 21
+        add(f'<text x="{lx}" y="{y + 6}" font-size="13" fill="#333">grey bar: stone wall; dark line: belt</text>')
+        add(f'<text x="{lx}" y="{y + 24}" font-size="13" fill="#333">dot: the end it feeds; diamond: splitter</text>')
+        add("</svg>")
+        return "\n".join(out)
+
     # Distances from the keep, as a quick check of "near" and "far".
     y += 6
     add(f'<text x="{lx}" y="{y}" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>')
@@ -170,8 +228,11 @@ def draw(m):
 
 
 def main():
-    if len(sys.argv) != 3:
-        sys.exit("usage: draw_map.py <map.json> <out.svg>")
+    global SCALE
+    if len(sys.argv) not in (3, 4):
+        sys.exit("usage: draw_map.py <map.json> <out.svg> [pixels per metre, default 7]")
+    if len(sys.argv) == 4:
+        SCALE = float(sys.argv[3])
     with open(sys.argv[1]) as f:
         m = json.load(f)
     with open(sys.argv[2], "w") as f:

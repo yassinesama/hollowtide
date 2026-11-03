@@ -132,6 +132,28 @@ namespace Hollowtide.Bridge
             lock (commands) commands.Enqueue((command, done));
         }
 
+        // A question, not a command: could this be done now? On the sim thread it is answered between
+        // ticks (every millisecond or so, also while paused) and done runs on the main thread next
+        // frame. On the main thread it is answered at once.
+        readonly Queue<(object cmd, Action<bool, string> done)> checks = new Queue<(object, Action<bool, string>)>();
+        public void Check(object command, Action<bool, string> done)
+        {
+            if (!IsThreaded) { bool ok = Sim.Check(command, out var reason); done(ok, reason); return; }
+            lock (checks) checks.Enqueue((command, done));
+        }
+
+        void AnswerChecks()
+        {
+            lock (checks)
+                while (checks.Count > 0)
+                {
+                    var (cmd, done) = checks.Dequeue();
+                    bool ok; string reason;
+                    try { ok = Sim.Check(cmd, out reason); } catch (Exception e) { ok = false; reason = e.Message; }
+                    lock (results) results.Enqueue((done, ok, reason));
+                }
+        }
+
         // One tick: commands first, then the sim, then publish a snapshot. Same on both threads.
         void StepOnce()
         {
@@ -191,6 +213,7 @@ namespace Hollowtide.Bridge
                     steps++;
                 }
                 if (steps == Caps.TicksPerFrame) acc = Math.Min(acc, dt);  // fell behind: slow down, never spiral
+                AnswerChecks();
                 Thread.Sleep(1);
             }
         }

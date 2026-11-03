@@ -33,13 +33,58 @@ namespace Hollowtide.Bridge
 
         // An instant answer is only safe when the sim is not ticking on another thread (the web build).
         // On desktop the ghost stays neutral and the real answer comes with Send.
+        // The ghost's green or red. On the main thread (web) the sim answers at once. On the sim
+        // thread (desktop) the question is queued and answered between ticks; the answer is cached by
+        // the command's content (kind and snapped position), so the ghost turns green or red within a
+        // frame or two of the mouse settling. An answer older than half a second is asked again in the
+        // background while the old one is still shown. False only until the first answer arrives.
         public bool TryCheck(UiCommand command, out UiResult result)
         {
             result = default;
-            if (runner.IsThreaded || runner.Sim == null) return false;
-            bool ok = runner.Sim.Check(command, out var reason);
-            result = new UiResult { ok = ok, reason = reason };
+            if (runner.Sim == null || command == null) return false;
+            if (!runner.IsThreaded)
+            {
+                bool ok = runner.Sim.Check(command, out var reason);
+                result = new UiResult { ok = ok, reason = reason };
+                return true;
+            }
+            string key = KeyOf(command);
+            bool have = checkCache.TryGetValue(key, out var hit);
+            if ((!have || Time.unscaledTime - hit.at > 0.5f) && checkAsked.Add(key))
+            {
+                int run = runner.RunNumber;
+                runner.Check(command, (ok, reason) =>
+                {
+                    checkAsked.Remove(key);
+                    if (run != runner.RunNumber) return;
+                    if (checkCache.Count > 512) checkCache.Clear();
+                    checkCache[key] = (new UiResult { ok = ok, reason = reason }, Time.unscaledTime);
+                });
+            }
+            if (!have) return false;
+            result = hit.result;
             return true;
+        }
+        readonly Dictionary<string, (UiResult result, float at)> checkCache = new Dictionary<string, (UiResult, float)>();
+        readonly HashSet<string> checkAsked = new HashSet<string>();
+
+        // A command's content as text: its type and every public field (points rounded to centimetres).
+        static string KeyOf(object c)
+        {
+            var sb = new System.Text.StringBuilder(c.GetType().Name);
+            foreach (var f in c.GetType().GetFields())
+            {
+                sb.Append('|');
+                Append(sb, f.GetValue(c));
+            }
+            return sb.ToString();
+        }
+        static void Append(System.Text.StringBuilder sb, object v)
+        {
+            if (v is Vector2 p) sb.Append(Mathf.RoundToInt(p.x * 100)).Append(',').Append(Mathf.RoundToInt(p.y * 100));
+            else if (v is string str) sb.Append(str);
+            else if (v is System.Collections.IEnumerable list) { foreach (var x in list) { Append(sb, x); sb.Append(';'); } }
+            else sb.Append(v);
         }
 
         // Play again: a fresh run on the same map with a new seed, then the UI clears itself.

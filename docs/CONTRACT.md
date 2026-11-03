@@ -126,7 +126,8 @@ The files in content/ are the truth for shapes from 3 Nov on; the examples below
 11. `resist` is the share of damage REMOVED (0.25 means the enemy takes 75 percent). `immune` is a list of damage kinds that do 0. `weakTo` multiplies.
 12. Enemies may have `stationary` (never moves), `targets: "none"` (attacks nothing) and `guardsRift` (sits at its rift; killing it closes the rift). The rift warden is `rift_warden`, ring 2.
 13. Ring 0 exists: the arrow tower slice. A drill refuses a node whose item is above the ring (reason `unknown_kind`).
-14. maps carry `startPile` (for example `{"wood":40,"stone":20}`); the sim defaults to that when the field is missing.
+14. content/rings.json holds, per ring, a patch for each content file (ring 0 only numbers live there, ring 1 and up are the plain files). When the sim builds content for ring N it applies rings.json["N"] if present: objects merge key by key, anything else (a number, a list) is replaced whole. Reference: content/ring_view.py writes the merged view.
+15. maps carry `startPile` (for example `{"wood":40,"stone":20}`); the sim defaults to that when the field is missing.
 
 Settled with shift-sim on 3 Nov:
 - Events are one struct `SimEvent {Type, Id, Kind, Other, Amount, Pos}` in a fixed buffer, with one enum `Hollowtide.Game.EventType` for Core and Game events. Names come from State tables (`state.ItemName(i)`, `state.EnemyKindName(i)`), the screen never carries strings per event.

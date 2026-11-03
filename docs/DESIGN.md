@@ -47,6 +47,8 @@ Night. The tower defense half. The Hollow run from the active rifts to the Heart
 
 Losing. Monsters that reach a unit kill it. Monsters that reach the Hearthfire put it out: the run is over.
 
+Dawn (assumed, 3 Nov evening, raised by a headless run where the boss burned the fire out in daylight): the Hollow cannot stand sunlight. Anything of theirs still alive at dawn burns away over 5 seconds, boss included, and gives no loot. So a night can be survived by holding, not only by killing, and daylight is always safe to build in. Kingdom does the same with the Greed running home at dawn.
+
 ## 2. Resources and the belt
 
 Nodes on the map, each finite, so the factory must creep outward and every new node needs a wall and a tower:

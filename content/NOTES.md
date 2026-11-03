@@ -1,0 +1,86 @@
+# Why the content numbers are what they are
+
+JSON has no comments, so the reasons live here. Every number is a starting value (assumed, not measured). Balance runs through tools/headless in week 3 will move them; when a number moves, write the new value and the reason here under a dated line.
+
+Run the content check before every commit:
+
+```
+python3 -I /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/content/check.py /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/content
+```
+
+It checks that every item, enemy and unit named anywhere exists, that every map node purity is 0.5, 1 or 2, that the counter matrix of /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/DESIGN.md section 4 is literally true, and it prints the rates per minute. Once sim-tests exists, `dotnet test` also runs (the shape check shift-sim owns).
+
+## The one rule behind the rates: everything divides by 30
+
+Satisfactory's lesson (research/satisfactory/FACTORY.md): rates that divide cleanly let a beginner do the factory maths in their head. Here everything is 30 or 60 items per minute.
+
+- A drill on a normal node makes 60 a minute (one item a second). A poor node (0.5x) makes 30, a rich one (2x) makes 120.
+- A belt carries 120 a minute (speed 1.5 metres a second, one item every 0.75 metres). So one belt carries exactly two normal drills, or one rich drill.
+- A forge eats 30 ore and makes 30 iron. One drill feeds two forges.
+- A fletcher eats 30 wood and makes 60 arrows. One arrow tower at full fire eats 60 arrows. So one fletcher feeds one arrow tower, and one wood drill feeds two fletchers.
+- Iron arrows: 30 wood plus 30 iron makes 60 iron arrows. One forge plus half a wood drill feeds one arrow tower on iron arrows.
+- Fire arrows: 60 arrows plus 60 coal makes 60 fire arrows. One fletcher of arrows, one coal drill, a second fletcher, one tower.
+- Kiln and pot maker make 30 a minute; the towers that eat their output (frost on crystal, catapult on anything, flame on fire pots) fire 0.5 shots a second, which is 30 a minute. One refiner feeds one tower.
+- Copper and lapis and coal towers fire once a second: one drill feeds one tower.
+- Silver: one normal node gives 60, the tesla on silver eats 30 and the holy tower eats 30. So one silver node feeds exactly one of each, and the second node is the choice.
+
+Every tower: one item is one shot. A tower at night with nothing to shoot eats nothing. Hopper of 10 everywhere, so a hopper is ten seconds of fire at 1 shot a second.
+
+## Towers
+
+- Arrow tower fires 1 a second (the contract example said 1.5; 1 gives the clean 60 a minute).
+- Plain arrows are `physical`, iron arrows `pierce`, fire arrows `fire`. That is what makes "husks shrug plain arrows but die to iron arrows" true.
+- Catapult has a minimum range of 5 metres so it cannot defend itself; it wants a wall and an arrow tower in front.
+- Fire pots hit as `fire`, ice pots as `frost`, stone as `rock`. The first try had all three as rock and the check caught that fire elementals then did not care about ice pots.
+- The holy tower's `wallRepairPerSecond` is the "mends walls near it a little" line of DESIGN.md.
+
+## Enemies and the counter matrix
+
+The words in DESIGN.md section 4 became numbers like this: "dies to" means a weakness of at least 1.5x for that damage kind; "shrugs off" means immune (0x) or the tower cannot reach it (a ground only tower against a flyer). check.py prints the whole table.
+
+- Bats are immune to rock and frost on top of flying, so "shrugs catapult and frost" stays true even if a later tower hits air.
+- Husks are immune to physical and fire. So plain arrows tink off and flame does nothing, as written.
+- Ghosts are immune to physical, pierce, rock and lightning, weak to holy (2x) and fire (1.5x).
+- Golem one hit does 140, a stone wall piece has 400 hp, so three hits break it ("breaks any wall in three hits").
+- The rift mother resists small arms (physical at 0.25x, pierce at 0.5x) and takes 1.5x from rock and holy. 2500 hp. She spawns one runner every 3 seconds while walking.
+- Extra fields the sim needs for the specials: `targets` (the bat goes for extractors), `ignitesOnTouch` (fire elemental), `freezesTowerSeconds` (ice elemental, 10 s), `spawns` (boss), `boss`, `size` (for picking and drawing).
+
+Two lines in DESIGN.md disagree. The tower table says the tesla is useless against golems; the enemy table says golems die to catapult and tesla. I followed the enemy table, because the rule "every enemy has two answers" needs a second answer for the golem and nothing else fits. Asked shift-game-design to settle it.
+
+## Waves
+
+Counts are written out per night already grown (8, 10, 12, 14, 17, 20 runners, about 20 percent a night). `nightlyGrowth` is only for nights after the list, if an endless mode ever exists. Each count is per rift, so night 1 is 16 runners in total. `spawnOverSeconds` spreads a rift's wave over the first minute of the night. Boss on night 3 from the west rift (index 0) and night 6 from the east rift (index 1), so both lanes get one boss.
+
+The ring 1 enemy list is runners, bats, fire and ice elementals. Nights 3 to 6 also name husks, ghosts and the golem (rings 2 and 3); every enemy has a `ring` field, so a ring 1 build can drop rows above its ring.
+
+Winter (nights 4 to 6) moves the mix to husks, ice elementals, ghosts and golems as DESIGN.md section 8 says; runners stay as filler.
+
+## The Hearthfire
+
+Five levels. Wood to reach each level: 30, 60, 120, 240 (doubling, so the fire is a steady wood sink). Each level gives 5 more unit room and pushes the light out by 3 metres.
+
+## Seasons
+
+As in DESIGN.md: summer 2 minutes of day and 2 of night, winter 1 min 30 of day and 2 min 30 of night. Woods regrow 2 items a minute in summer and not at all in winter.
+
+## Hero
+
+Speed 6 metres a second: faster than every unit (the fastest is 3.5) and faster than every enemy (the bat is 5), so the hero can always reach the tower that runs dry. Fields beyond the contract list: `bowShotsPerSecond`, `swordHitsPerSecond`, the two damage kinds, `loadSecondsPerItem` (0.2 s, a full stack of 10 in two seconds) and `revealRadius` (10 m).
+
+## Map "First light" (content/maps/first.json)
+
+Picture: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/map/first.png (drawn by docs/map/draw_map.py from the JSON).
+
+- 200 by 140 metres. Positions are metres with the Hearthfire at (0, 0), x east, y north, so x runs from minus 100 to 100.
+- Inside the 20 metre start light: four woods, two quarries, one poor iron seam, one coal seam, one lapis vein on the lake side. That is everything ring 1 towers eat.
+- Halfway (40 to 55 m): a normal iron seam, copper west and copper south east, a rich quarry and a rich lapis vein on the north shore of the lake, a far woods.
+- Far, in the fog (70 m and more): both silver veins (one rich), a rich coal seam, a rich iron seam. Every rich node is out in the fog, so pushing out is worth it.
+- The lake sits between the keep and the east rift. In summer the east road bends north around it; in winter it freezes and the east road goes straight across, so a wall built on the north shore is suddenly beside the road instead of on it.
+- Rifts at 88 metres east and west. A runner (4 m/s) needs about 22 seconds straight to the keep, more around the lake.
+- Two ruins: south west (20 iron, 20 coal), north (20 copper, 10 silver, a taste of silver before the veins are reached).
+- Node amounts are small near the keep (250 to 400) so the near nodes run dry around day 4 and the factory has to creep outward, as DESIGN.md wants.
+- The `id` on every node, rift, ruin and water polygon is extra to the contract, to let tests and logs name them.
+
+## Decided 2026-11-03 by Yassine, relayed by shift-game-design
+
+Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

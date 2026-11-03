@@ -1,0 +1,120 @@
+{
+  "arrow_tower": {
+    "kind": "tower", "ring": 1, "cost": {"wood": 10, "stone": 10}, "hp": 200, "size": 2.0,
+    "hopperMax": 10, "range": 9.0, "minRange": 0.0, "hitsAir": true,
+    "feeds": {
+      "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
+      "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},
+      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0}
+    }
+  },
+  "flame_tower": {
+    "kind": "tower", "ring": 1, "cost": {"stone": 15, "iron": 10}, "hp": 220, "size": 2.0,
+    "hopperMax": 10, "range": 5.0, "minRange": 0.0, "hitsAir": false,
+    "feeds": {
+      "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "coneDegrees": 60},
+      "fire_pot": {"projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "coneDegrees": 60}
+    }
+  },
+  "frost_tower": {
+    "kind": "tower", "ring": 1, "cost": {"stone": 15, "lapis": 10}, "hp": 200, "size": 2.0,
+    "hopperMax": 10, "range": 7.0, "minRange": 0.0, "hitsAir": false,
+    "feeds": {
+      "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "splashRadius": 2.0},
+      "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "splashRadius": 2.5}
+    }
+  },
+  "tesla_tower": {
+    "kind": "tower", "ring": 2, "cost": {"stone": 20, "copper": 15}, "hp": 200, "size": 2.0,
+    "hopperMax": 10, "range": 8.0, "minRange": 0.0, "hitsAir": true,
+    "feeds": {
+      "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
+      "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "chain": 6}
+    }
+  },
+  "holy_tower": {
+    "kind": "tower", "ring": 3, "cost": {"stone": 20, "silver": 10}, "hp": 250, "size": 2.0,
+    "hopperMax": 10, "range": 6.0, "minRange": 0.0, "hitsAir": true,
+    "wallRepairPerSecond": 2.0,
+    "feeds": {
+      "silver": {"projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 6.0}
+    }
+  },
+  "catapult": {
+    "kind": "tower", "ring": 2, "cost": {"wood": 30, "stone": 20, "iron": 10}, "hp": 250, "size": 2.5,
+    "hopperMax": 10, "range": 16.0, "minRange": 5.0, "hitsAir": false,
+    "feeds": {
+      "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 2.5},
+      "fire_pot": {"projectile": "firePot", "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "splashRadius": 3.0},
+      "ice_pot":  {"projectile": "icePot",  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "splashRadius": 3.0}
+    }
+  },
+
+  "drill": {
+    "kind": "extractor", "ring": 1, "cost": {"wood": 10, "stone": 5}, "hp": 100, "size": 2.0,
+    "secondsPerItem": 1.0
+  },
+
+  "forge": {
+    "kind": "refiner", "ring": 1, "cost": {"stone": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
+    "recipes": [
+      {"in": {"iron_ore": 1}, "out": {"iron": 1}, "seconds": 2.0}
+    ]
+  },
+  "fletcher": {
+    "kind": "refiner", "ring": 1, "cost": {"wood": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
+    "recipes": [
+      {"in": {"wood": 1},              "out": {"arrow": 2},      "seconds": 2.0},
+      {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2}, "seconds": 2.0},
+      {"in": {"arrow": 1, "coal": 1},  "out": {"fire_arrow": 1}, "seconds": 1.0}
+    ]
+  },
+  "kiln": {
+    "kind": "refiner", "ring": 2, "cost": {"stone": 20, "iron": 5}, "hp": 150, "size": 2.0, "hopperMax": 10,
+    "recipes": [
+      {"in": {"lapis": 1, "coal": 1}, "out": {"frost_crystal": 1}, "seconds": 2.0}
+    ]
+  },
+  "pot_maker": {
+    "kind": "refiner", "ring": 2, "cost": {"stone": 20, "wood": 10}, "hp": 150, "size": 2.0, "hopperMax": 10,
+    "recipes": [
+      {"in": {"stone": 1, "coal": 1},  "out": {"fire_pot": 1}, "seconds": 2.0},
+      {"in": {"stone": 1, "lapis": 1}, "out": {"ice_pot": 1},  "seconds": 2.0}
+    ]
+  },
+
+  "storehouse": {
+    "kind": "storehouse", "ring": 1, "cost": {"wood": 20}, "hp": 300, "size": 3.0
+  },
+  "barracks": {
+    "kind": "barracks", "ring": 2, "cost": {"wood": 30, "stone": 20}, "hp": 300, "size": 3.0, "hopperMax": 20,
+    "recipes": [
+      {"in": {"wood": 5, "iron": 5},  "unit": "archer",     "seconds": 20},
+      {"in": {"iron": 5, "stone": 5}, "unit": "knight",     "seconds": 20},
+      {"in": {"coal": 10},            "unit": "pyromancer", "seconds": 20}
+    ]
+  },
+
+  "hearthfire": {
+    "kind": "hearthfire", "ring": 1, "cost": {}, "hp": 500, "size": 3.0, "accepts": ["wood"],
+    "levels": [
+      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "revealRadius": 20},
+      {"level": 2, "woodToReach": 30,  "unitCap": 10, "revealRadius": 23},
+      {"level": 3, "woodToReach": 60,  "unitCap": 15, "revealRadius": 26},
+      {"level": 4, "woodToReach": 120, "unitCap": 20, "revealRadius": 29},
+      {"level": 5, "woodToReach": 240, "unitCap": 25, "revealRadius": 32}
+    ]
+  },
+  "outpost": {
+    "kind": "outpost", "ring": 2, "cost": {"wood": 30, "stone": 20}, "hp": 250, "size": 3.0,
+    "revealRadius": 14, "seesRiftWithin": 14
+  },
+
+  "belt":     {"ring": 1, "costPerMetre": {"wood": 1}, "speed": 1.5, "spacing": 0.75},
+  "splitter": {"ring": 1, "cost": {"wood": 5, "iron": 2}},
+  "walls": {
+    "palisade": {"ring": 1, "costPerMetre": {"wood": 2},  "hp": 100, "burns": true},
+    "stone":    {"ring": 1, "costPerMetre": {"stone": 3}, "hp": 400, "burns": false},
+    "gate":     {"ring": 1, "cost": {"wood": 10},         "hp": 150, "burns": true, "width": 3.0}
+  }
+}

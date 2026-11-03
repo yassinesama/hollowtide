@@ -1,0 +1,19 @@
+{
+  "speed": 6.0,
+  "hp": 150,
+  "stackMax": 10,
+  "auraRadius": 6.0,
+  "auraSpeedBonus": 0.5,
+  "bowDamage": 10,
+  "bowRange": 9.0,
+  "bowShotsPerSecond": 1.0,
+  "bowDamageKind": "pierce",
+  "swordDamage": 25,
+  "swordRange": 1.8,
+  "swordHitsPerSecond": 1.2,
+  "swordDamageKind": "physical",
+  "gatherSecondsPerItem": 1.0,
+  "loadSecondsPerItem": 0.2,
+  "revealRadius": 10.0,
+  "respawnSeconds": 20
+}

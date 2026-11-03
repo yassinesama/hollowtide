@@ -1,0 +1,8 @@
+{
+  "daySeconds": 120, "duskSeconds": 20, "nightSeconds": 120, "nightsPerSeason": 3,
+  "order": ["summer", "winter"],
+  "seasons": {
+    "summer": {"dayScale": 1.0,  "nightScale": 1.0,  "woodsRegrow": true,  "woodsRegrowPerMinute": 2, "lakesFrozen": false, "unitSpeedScale": 1.0},
+    "winter": {"dayScale": 0.75, "nightScale": 1.25, "woodsRegrow": false, "woodsRegrowPerMinute": 0, "lakesFrozen": true,  "unitSpeedScale": 0.8}
+  }
+}

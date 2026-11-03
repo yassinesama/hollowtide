@@ -1,0 +1,43 @@
+{
+  "runner": {
+    "ring": 1, "hp": 30, "speed": 4.0, "size": 0.8, "damage": 5, "attacksPerSecond": 1.0,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "fire": 1.5, "frost": 1.5}
+  },
+  "bat": {
+    "ring": 1, "hp": 20, "speed": 5.0, "size": 0.6, "damage": 4, "attacksPerSecond": 1.0,
+    "flies": true, "ethereal": false, "armor": 0, "targets": "extractor",
+    "resist": {}, "immune": ["rock", "frost"], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
+  },
+  "fire_elemental": {
+    "ring": 1, "hp": 60, "speed": 2.5, "size": 1.0, "damage": 8, "attacksPerSecond": 1.0,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "ignitesOnTouch": true,
+    "resist": {}, "immune": ["fire"], "weakTo": {"frost": 2.0}
+  },
+  "husk": {
+    "ring": 2, "hp": 150, "speed": 1.5, "size": 1.1, "damage": 20, "attacksPerSecond": 0.5,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {}, "immune": ["physical", "fire"], "weakTo": {"pierce": 1.5, "lightning": 1.5, "rock": 1.5}
+  },
+  "ice_elemental": {
+    "ring": 1, "hp": 80, "speed": 2.5, "size": 1.0, "damage": 8, "attacksPerSecond": 1.0,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "freezesTowerSeconds": 10,
+    "resist": {}, "immune": ["frost"], "weakTo": {"fire": 2.0}
+  },
+  "ghost": {
+    "ring": 2, "hp": 70, "speed": 3.0, "size": 0.9, "damage": 10, "attacksPerSecond": 1.0,
+    "flies": false, "ethereal": true, "armor": 0, "targets": "hearthfire",
+    "resist": {}, "immune": ["physical", "pierce", "rock", "lightning"], "weakTo": {"holy": 2.0, "fire": 1.5}
+  },
+  "golem": {
+    "ring": 3, "hp": 600, "speed": 1.2, "size": 2.0, "damage": 140, "attacksPerSecond": 0.33,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {"holy": 0.5}, "immune": ["physical", "pierce", "fire", "frost"], "weakTo": {"rock": 2.0, "lightning": 1.5}
+  },
+  "rift_mother": {
+    "ring": 1, "boss": true, "hp": 2500, "speed": 0.8, "size": 3.0, "damage": 50, "attacksPerSecond": 0.5,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "spawns": {"enemy": "runner", "everySeconds": 3.0, "count": 1},
+    "resist": {"physical": 0.25, "pierce": 0.5}, "immune": [], "weakTo": {"rock": 1.5, "holy": 1.5}
+  }
+}

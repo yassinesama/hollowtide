@@ -1,0 +1,170 @@
+"""Check the Hollowtide content files for broken references and for the counter matrix in DESIGN.md section 4.
+
+Usage: python3 -I check.py <content folder>
+
+This is shift-content's own quick check, run before every commit. It does not replace the schema test
+that shift-sim keeps in sim-tests (dotnet test); it checks the game rules the schema cannot see:
+every item named anywhere exists, every enemy in a wave exists, every recipe makes a known thing,
+and for each enemy the towers DESIGN.md says it "dies to" really hurt it, and the ones it "shrugs off"
+really do nothing (immune or cannot reach it). It also prints the clean rates per minute.
+"""
+
+import json
+import os
+import sys
+
+DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "rock"}
+
+# DESIGN.md section 4, written as (tower, feed item) pairs. "dies" must do at least 1.5x damage
+# (a weakness), "shrugs" must do nothing (immune, or the tower cannot hit it at all).
+MATRIX = {
+    "runner": {
+        "dies": [("arrow_tower", "arrow"), ("frost_tower", "lapis"), ("flame_tower", "coal")],
+        "shrugs": [],
+    },
+    "bat": {
+        "dies": [("arrow_tower", "arrow"), ("tesla_tower", "copper")],
+        "shrugs": [("catapult", "stone"), ("frost_tower", "lapis")],
+    },
+    "fire_elemental": {
+        "dies": [("frost_tower", "lapis"), ("catapult", "ice_pot")],
+        "shrugs": [("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
+    },
+    "husk": {
+        "dies": [("tesla_tower", "copper"), ("catapult", "stone"), ("arrow_tower", "iron_arrow")],
+        "shrugs": [("arrow_tower", "arrow"), ("flame_tower", "coal")],
+    },
+    "ice_elemental": {
+        "dies": [("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
+        "shrugs": [("frost_tower", "lapis")],
+    },
+    "ghost": {
+        "dies": [("holy_tower", "silver"), ("flame_tower", "coal")],
+        "shrugs": [("arrow_tower", "arrow"), ("catapult", "stone"), ("tesla_tower", "copper")],
+    },
+    "golem": {
+        "dies": [("catapult", "stone"), ("tesla_tower", "copper")],
+        "shrugs": [("arrow_tower", "arrow"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
+    },
+    "rift_mother": {
+        "dies": [("catapult", "stone"), ("holy_tower", "silver")],
+        "shrugs": [],
+    },
+}
+
+
+def load(folder, name):
+    with open(os.path.join(folder, name)) as f:
+        return json.load(f)
+
+
+def multiplier(enemy, kind):
+    if kind in enemy["immune"]:
+        return 0.0
+    return enemy["resist"].get(kind, 1.0) * enemy["weakTo"].get(kind, 1.0)
+
+
+def main():
+    folder = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+    items = load(folder, "items.json")
+    buildings = load(folder, "buildings.json")
+    enemies = load(folder, "enemies.json")
+    units = load(folder, "units.json")
+    waves = load(folder, "waves.json")
+    load(folder, "seasons.json")
+    load(folder, "hero.json")
+    load(folder, "limits.json")
+    first = load(folder, os.path.join("maps", "first.json"))
+    errors = []
+
+    def need_item(name, where):
+        if name not in items:
+            errors.append(f"{where}: unknown item {name}")
+
+    for bname, b in buildings.items():
+        for k in b.get("cost", {}):
+            need_item(k, f"{bname} cost")
+        for k in b.get("costPerMetre", {}):
+            need_item(k, f"{bname} costPerMetre")
+        for item, feed in b.get("feeds", {}).items():
+            need_item(item, f"{bname} feed")
+            if feed["damageKind"] not in DAMAGE_KINDS:
+                errors.append(f"{bname} feed {item}: unknown damage kind {feed['damageKind']}")
+        for r in b.get("recipes", []):
+            for k in r["in"]:
+                need_item(k, f"{bname} recipe in")
+            for k in r.get("out", {}):
+                need_item(k, f"{bname} recipe out")
+            if "unit" in r and r["unit"] not in units:
+                errors.append(f"{bname}: unknown unit {r['unit']}")
+    for wname, wall in buildings["walls"].items():
+        for k in list(wall.get("cost", {})) + list(wall.get("costPerMetre", {})):
+            need_item(k, f"wall {wname}")
+
+    for ename, e in enemies.items():
+        for k in list(e["resist"]) + e["immune"] + list(e["weakTo"]):
+            if k not in DAMAGE_KINDS:
+                errors.append(f"{ename}: unknown damage kind {k}")
+        if "spawns" in e and e["spawns"]["enemy"] not in enemies:
+            errors.append(f"{ename}: spawns unknown enemy")
+
+    for night in waves["nights"]:
+        for row in night["perRift"]:
+            if row["enemy"] not in enemies:
+                errors.append(f"night {night['night']}: unknown enemy {row['enemy']}")
+        if "boss" in night and night["boss"] not in enemies:
+            errors.append(f"night {night['night']}: unknown boss")
+        if "bossRift" in night and not 0 <= night["bossRift"] < len(first["rifts"]):
+            errors.append(f"night {night['night']}: bossRift out of range")
+
+    node_items = {"woods": "wood", "quarry": "stone", "iron": "iron_ore", "coal": "coal",
+                  "copper": "copper", "lapis": "lapis", "silver": "silver"}
+    for n in first["nodes"]:
+        if n["kind"] not in node_items:
+            errors.append(f"map node {n['id']}: unknown kind {n['kind']}")
+        if n.get("purity") not in (0.5, 1.0, 2.0):
+            errors.append(f"map node {n['id']}: purity must be 0.5, 1 or 2")
+
+    # The counter matrix.
+    print("Counter matrix (damage multiplier, 0 means nothing happens):")
+    for ename, rows in MATRIX.items():
+        e = enemies[ename]
+        for verdict in ("dies", "shrugs"):
+            for tower, feed_item in rows[verdict]:
+                t = buildings[tower]
+                feed = t["feeds"][feed_item]
+                reach = t["hitsAir"] or not e["flies"]
+                m = multiplier(e, feed["damageKind"]) if reach else 0.0
+                ok = m >= 1.5 if verdict == "dies" else m == 0.0
+                if verdict == "dies" and ename == "rift_mother":
+                    ok = m >= 1.0
+                mark = "ok " if ok else "BAD"
+                print(f"  {mark} {ename:15s} {verdict:6s} {tower}+{feed_item}: x{m:g}{'' if reach else ' (cannot reach)'}")
+                if not ok:
+                    errors.append(f"matrix: {ename} {verdict} {tower}+{feed_item} gives x{m:g}")
+
+    # Clean rates, items per minute.
+    print("Rates per minute at normal purity:")
+    print(f"  drill makes {60 / buildings['drill']['secondsPerItem']:g}")
+    belt = buildings["belt"]
+    print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
+    for rname in ("forge", "fletcher", "kiln", "pot_maker"):
+        for r in buildings[rname]["recipes"]:
+            ins = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["in"].items())
+            outs = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["out"].items())
+            print(f"  {rname}: eats {ins}, makes {outs}")
+    for tname, t in buildings.items():
+        if t.get("kind") == "tower":
+            eats = ", ".join(f"{60 * f['shotsPerSecond']:g} {k}" for k, f in t["feeds"].items())
+            print(f"  {tname} at full fire eats {eats}")
+
+    if errors:
+        print(f"\n{len(errors)} problem(s):")
+        for e in errors:
+            print("  " + e)
+        sys.exit(1)
+    print("\nall content checks passed")
+
+
+if __name__ == "__main__":
+    main()

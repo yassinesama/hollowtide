@@ -116,6 +116,12 @@ A row in the normal files holds one value for every ring, so numbers that are fo
 
 Result, headless `--ring 0` on the merged view: won all six nights, 108 runners killed with 271 shots, no building lost, the Hearthfire never hit.
 
+### Second pass, same day
+
+- Ring 0 nights 4 to 6 now bite a little: 22, 30, 37 runners per rift, spawned over 30 s instead of 60 (ring 0 only, through rings.json; the sim has one spawn window per waves file, not per night). With only two towers affordable, 40 on night 6 was a loss and 34 was untouched; at 37 the towers' hoppers drop to 65 and 88 percent on night 6 and the run is still won. That is the lesson: feed rate matters.
+- Ring 0 ruins give wood and arrows (40 wood plus 60 arrows, 60 plus 60) instead of minerals nothing at ring 0 uses. rings.json patches maps under "maps/first".
+- Bats, all rings: 1, 2, 2, 3 per rift on nights 3 to 6 (was 2, 3, 3, 4), and drills 400 hp (was 250). In the full ring run the drills now fall only at the very end of night 3. The run still ends at dawn on day 4: night 3 (the rift mother plus husks) takes the fire from 485 to 79. The next lever is the husks or the boss on night 3, or a bot that builds iron arrows. "Bats prefer units and towers" needs a sim change (today `targets` only knows "extractor" or not).
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

@@ -6,12 +6,12 @@ rings.json holds, per ring, a patch per file ("buildings", "enemies", "waves", .
 sim must follow too: two objects merge key by key (deeper keys win from the patch), anything else (a number,
 a string, a list) is replaced whole. So a patch can change one tower's shots per second without repeating the
 tower, and a list of recipes or nights replaces the old list completely.
-A ring with no entry in rings.json gets the normal files unchanged. maps/ is copied as is.
+A ring with no entry in rings.json gets the normal files unchanged. A map is patched under the key
+"maps/<file name without .json>", for example "maps/first".
 """
 
 import json
 import os
-import shutil
 import sys
 
 
@@ -41,7 +41,19 @@ def main():
             with open(os.path.join(out, name), "w") as f:
                 json.dump(data, f, indent=1)
         elif name == "maps":
-            shutil.copytree(path, os.path.join(out, "maps"), dirs_exist_ok=True)
+            # A map is patched under the key "maps/<name>" (for example "maps/first"), same merge rule.
+            os.makedirs(os.path.join(out, "maps"), exist_ok=True)
+            for m in os.listdir(path):
+                if not m.endswith(".json"):
+                    continue
+                with open(os.path.join(path, m)) as f:
+                    data = json.load(f)
+                key = "maps/" + m[:-5]
+                if key in patches:
+                    data = merge(data, patches[key])
+                    print(f"{key}.json: ring {ring} overrides applied")
+                with open(os.path.join(out, "maps", m), "w") as f:
+                    json.dump(data, f, indent=1)
     print(f"wrote ring {ring} view to {out}")
 
 

@@ -51,7 +51,7 @@
   },
 
   "drill": {
-    "kind": "extractor", "ring": 0, "cost": {"wood": 15}, "hp": 250, "size": 2.0,
+    "kind": "extractor", "ring": 0, "cost": {"wood": 15}, "hp": 400, "size": 2.0,
     "secondsPerItem": 1.0
   },
 

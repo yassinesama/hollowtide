@@ -145,5 +145,10 @@ namespace Hollowtide.UI
         // Do it. The sim decides. The answer arrives a little later on the main thread
         // (the sim ticks on its own thread), so the UI never waits for it.
         void Send(UiCommand command, System.Action<UiResult> done);
+        // Play again: a new run on the same map with a new seed. done runs on the main thread
+        // once the new state is ready; the UI shows "Restarting" until then.
+        // The default body only says it is missing, so a game that has not wired it yet still
+        // compiles; the button then stays on "Restarting...".
+        void Restart(System.Action done) => UnityEngine.Debug.LogWarning("Restart is not wired in this IUiGame yet");
     }
 }

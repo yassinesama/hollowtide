@@ -39,9 +39,11 @@ namespace Hollowtide.UI
 
             // Width from the table: every button plus the gaps between groups.
             var groups = new List<string>();
-            foreach (var g in catalog.groups) if (catalog.rows.Exists(r => r.group == g)) groups.Add(g);
+            // Only the rows of the rings the game has opened; the others are absent, not greyed.
+            System.Predicate<BarRow> shown = r => r.ring <= catalog.maxRing;
+            foreach (var g in catalog.groups) if (catalog.rows.Exists(r => r.group == g && shown(r))) groups.Add(g);
             float width = 20f;
-            foreach (var g in groups) width += catalog.rows.FindAll(r => r.group == g).Count * (ButtonW + Gap) - Gap + GroupGap;
+            foreach (var g in groups) width += catalog.rows.FindAll(r => r.group == g && shown(r)).Count * (ButtonW + Gap) - Gap + GroupGap;
             width -= GroupGap;
             width += 20f;
 
@@ -52,7 +54,7 @@ namespace Hollowtide.UI
             float x = 10f;
             foreach (var g in groups)
             {
-                var rows = catalog.rows.FindAll(r => r.group == g);
+                var rows = catalog.rows.FindAll(r => r.group == g && shown(r));
                 float gw = rows.Count * (ButtonW + Gap) - Gap;
                 var gl = UiKit.Label("group " + g, bar.transform, g, 13, UiKit.Gold, TextAnchor.MiddleLeft, true);
                 gl.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x + 2, -3), new Vector2(gw, LabelH));

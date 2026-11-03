@@ -20,8 +20,11 @@ namespace Hollowtide.UI
 
         // Set by a script to drive the UI without a mouse (the screenshot run). Null means the real mouse.
         public UiInput? ScriptedInput;
-        // Called when the player presses Play again on an end screen.
+        // Called after a restart has finished, for anything outside the UI that wants to know.
         public System.Action OnPlayAgain;
+        // The one "is this spot seen" test (fog plus sight), shared with the world renderers.
+        // The bridge sets it; a sign over anything it says no to is never drawn. Null: all seen.
+        public System.Func<Vector2, bool> IsSeen;
 
         Canvas canvas;
         BuildBar bar;
@@ -74,7 +77,7 @@ namespace Hollowtide.UI
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); });
             hero = new HeroControls(transform, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             banners = new Banners(transform, Catalog);
-            banners.OnPlayAgain = () => OnPlayAgain?.Invoke();
+            banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
         }
 
@@ -85,6 +88,24 @@ namespace Hollowtide.UI
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();
+        public void PressPlayAgain() => PlayAgain();
+
+        // Play again: ask the game for a new run, show "Restarting" until it answers, then clear
+        // everything the UI remembers about the old run.
+        void PlayAgain()
+        {
+            banners.SetRestarting(true);
+            Game.Restart(() =>
+            {
+                Placement.Cancel();
+                selection.Clear();
+                hero.CloseLoadMenu();
+                seenPhase = (UiPhase)(-1);
+                speedBeforePause = 1;
+                banners.ResetRun();
+                OnPlayAgain?.Invoke();
+            });
+        }
 
         void PickRow(BarRow row)
         {
@@ -153,6 +174,7 @@ namespace Hollowtide.UI
             bar.Refresh(s);
             selection.Refresh(s);
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
+            overlay.IsSeen = IsSeen;
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }

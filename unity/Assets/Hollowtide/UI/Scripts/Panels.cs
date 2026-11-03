@@ -156,6 +156,20 @@ namespace Hollowtide.UI
         readonly Dictionary<string, int> waveTotal = new Dictionary<string, int>();
         readonly List<string> waveOrder = new List<string>();
         public System.Action OnPlayAgain;
+        Text againText;
+        Button againButton;
+        bool restarting;
+
+        // While a restart is under way the button says so and cannot be pressed twice.
+        public void SetRestarting(bool on)
+        {
+            restarting = on;
+            againButton.interactable = !on;
+            againText.text = on ? "Restarting..." : "Play again";
+        }
+
+        // Back to a fresh run: no banner left over from the old one.
+        public void ResetRun() { lastPhase = (UiPhase)(-1); shownAt = -10f; SetRestarting(false); }
 
         public Banners(Transform canvas, UiCatalog catalog)
         {
@@ -185,7 +199,9 @@ namespace Hollowtide.UI
             endStats = UiKit.Label("stats", panel.transform, "", 17, UiKit.Text, TextAnchor.UpperLeft);
             endStats.lineSpacing = 1.25f;
             endStats.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(260, 130));
-            var again = UiKit.Button("again", panel.transform, "Play again", 18, () => OnPlayAgain?.Invoke());
+            var again = UiKit.Button("again", panel.transform, "Play again", 18, () => { if (!restarting) OnPlayAgain?.Invoke(); });
+            againButton = again;
+            againText = again.GetComponentInChildren<Text>();
             again.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(180, 40));
             endRoot.gameObject.SetActive(false);
         }

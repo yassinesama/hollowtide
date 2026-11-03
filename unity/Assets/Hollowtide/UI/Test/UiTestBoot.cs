@@ -18,6 +18,8 @@ namespace Hollowtide.UI.Test
         void Awake()
         {
             var catalog = HollowtideCatalog.Create();
+            // UI_MAX_RING=0 shows the bar as the first playable has it.
+            if (int.TryParse(System.Environment.GetEnvironmentVariable("UI_MAX_RING"), out int ring)) catalog.maxRing = ring;
             game = new FakeGame(catalog);
 
             cam = new GameObject("Camera").AddComponent<Camera>();
@@ -36,12 +38,16 @@ namespace Hollowtide.UI.Test
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
 
+            // One "is this spot seen" test for the bodies and the signs, as the real game does with
+            // the shared test in World/Core. Here: everything south of y 32 is seen.
+            System.Func<Vector2, bool> seen = p => p.y < 32f;
             var world = new GameObject("TestWorld").AddComponent<TestWorldView>();
-            world.game = game; world.catalog = catalog;
+            world.game = game; world.catalog = catalog; world.IsSeen = seen;
 
             if (ui == null) ui = FindAnyObjectByType<HollowtideUI>();
             if (ui == null) ui = new GameObject("HollowtideUI").AddComponent<HollowtideUI>();
             ui.worldCamera = cam;
+            ui.IsSeen = seen;
             ui.Bind(game, catalog);
             ui.OnPlayAgain = () => Debug.Log("[fake game] play again pressed");
 
@@ -170,6 +176,9 @@ namespace Hollowtide.UI.Test
             // 9. Dusk: the banner and tonight's wave over the outpost.
             game.SetPhase(UiPhase.Dusk, 14f);
             focus = new Vector3(0, 0, 22);
+            // Two hurt runners: one in sight (body and bar), one in the fog north of y 32 (neither).
+            game.AddEnemy("runner", new Vector2(-8, 29), 12, 30);
+            game.AddEnemy("runner", new Vector2(8, 36), 12, 30);
             Mouse(new Vector2(-20, -14));
             yield return new WaitForSeconds(0.6f);
             yield return Shot(dir, "ui-09-dusk.png");
@@ -195,6 +204,13 @@ namespace Hollowtide.UI.Test
             game.State.result = UiRunResult.Won;
             game.State.hearthfire.lit = true;
             yield return Shot(dir, "ui-12-won.png");
+
+            // 13. and 14. Play again: the button waits, then a fresh run comes back.
+            ui.PressPlayAgain();
+            yield return Shot(dir, "ui-13-restarting.png");
+            yield return new WaitForSeconds(1.2f);
+            game.Frozen = true;
+            yield return Shot(dir, "ui-14-after-restart.png");
 
             yield return new WaitForSeconds(0.5f);
             Application.Quit();

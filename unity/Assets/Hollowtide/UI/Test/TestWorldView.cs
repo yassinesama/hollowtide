@@ -9,6 +9,7 @@ namespace Hollowtide.UI.Test
     {
         public FakeGame game;
         public UiCatalog catalog;
+        public System.Func<Vector2, bool> IsSeen;   // the same test the UI uses
         readonly Dictionary<int, GameObject> byId = new Dictionary<int, GameObject>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<GameObject> enemyPool = new List<GameObject>();
@@ -136,7 +137,7 @@ namespace Hollowtide.UI.Test
             while (pool.Count < count) { var go = Prim(PrimitiveType.Capsule, c, "actor"); go.transform.localScale = new Vector3(0.8f, 0.8f, 0.8f); pool.Add(go); }
             for (int i = 0; i < pool.Count; i++)
             {
-                bool on = i < count;
+                bool on = i < count && (IsSeen == null || IsSeen(a[i].pos));
                 if (pool[i].activeSelf != on) pool[i].SetActive(on);
                 if (on) pool[i].transform.position = Ghost.Ground(a[i].pos, 0.8f);
             }

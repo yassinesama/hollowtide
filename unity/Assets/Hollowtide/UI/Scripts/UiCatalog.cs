@@ -32,6 +32,7 @@ namespace Hollowtide.UI
         public bool hasTargetRule;   // towers: the target rule toggle when selected
         public bool hasRally;        // barracks: right click sets the rally flag when selected
         public float height = 2f;    // where the world counters sit above it
+        public int ring;             // the build ring it belongs to; rows above the catalog's maxRing are not shown at all
     }
 
     // Everything the UI needs to know about names and colours. The bridge can fill costs from
@@ -39,6 +40,8 @@ namespace Hollowtide.UI
     public class UiCatalog
     {
         public List<BarRow> rows = new List<BarRow>();
+        // Rows with a higher ring than this do not appear on the bar (the sim's MaxRing, set by the bridge).
+        public int maxRing = int.MaxValue;
         public List<string> groups = new List<string>();
         public List<string> pileOrder = new List<string>();
         public Dictionary<string, Color> itemColors = new Dictionary<string, Color>();
@@ -167,6 +170,11 @@ namespace Hollowtide.UI
 
             var dis = R("Tools", "dismantle", "Dismantle", "Click a building or a belt to take it down. You get the full cost back.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
+
+            // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
+            // overwrites these from content.
+            var first = new HashSet<string> { "belt", "splitter", "drill", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
+            foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }
     }

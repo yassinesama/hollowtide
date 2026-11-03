@@ -125,10 +125,16 @@ namespace Hollowtide.UI
         // A short text that rises and fades over the world, like "+10 wood".
         public void Float(string text, Vector2 simPos, Color color) => floaters.Add(new Floater { text = text, world = Ghost.Ground(simPos, 2.5f), color = color });
 
-        // Where a world spot lands on the canvas, false when outside the camera picture.
+        // Is this ground spot (sim metres) seen by the player? Set by the bridge to the shared
+        // test in World/Core, so a sign and the body under it never disagree. Null: all seen.
+        public System.Func<Vector2, bool> IsSeen;
+
+        // Where a world spot lands on the canvas. False when it is in the fog or outside the
+        // camera picture: every sign goes through here, so nothing in the fog ever shows.
         bool ToCanvas(Vector3 world, out Vector2 pos, float margin = 40f)
         {
             pos = default;
+            if (IsSeen != null && !IsSeen(new Vector2(world.x, world.z))) return false;
             var sp = cam.WorldToScreenPoint(world);
             if (sp.z <= 0f) return false;
             if (sp.x < -margin || sp.y < -margin || sp.x > Screen.width + margin || sp.y > Screen.height + margin) return false;

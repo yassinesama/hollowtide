@@ -10,7 +10,7 @@ namespace Hollowtide.UI.Test
     // None of these rules are the game's rules: they only exist to make the UI testable.
     public class FakeGame : IUiGame
     {
-        public UiState State { get; } = new UiState();
+        public UiState State { get; private set; } = new UiState();
         public float RevealRadius = 45f;
         readonly UiCatalog catalog;
         int nextId = 100;
@@ -25,6 +25,25 @@ namespace Hollowtide.UI.Test
         public FakeGame(UiCatalog catalog)
         {
             this.catalog = catalog;
+            Fill();
+        }
+
+        float restartDue = -1f;
+        System.Action restartDone;
+
+        // Like the real bridge, a restart takes a moment: a new state, then done.
+        public void Restart(System.Action done)
+        {
+            Debug.Log("[fake game] restart");
+            restartDue = Time.unscaledTime + 0.8f;
+            restartDone = done;
+        }
+
+        void Fill()
+        {
+            State = new UiState();
+            queue.Clear();
+            heroTarget = new Vector2(3, -3); gatherNode = null;
             var s = State;
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
             foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
@@ -109,6 +128,14 @@ namespace Hollowtide.UI.Test
         // Runs the commands whose time has come, in the order they were sent.
         public void Answer(bool all = false)
         {
+            if (restartDue > 0 && Time.unscaledTime >= restartDue)
+            {
+                restartDue = -1f;
+                Fill();
+                Frozen = false;
+                var d = restartDone; restartDone = null;
+                d?.Invoke();
+            }
             while (queue.Count > 0 && (all || queue[0].due <= Time.unscaledTime))
             {
                 var (_, c, done) = queue[0];

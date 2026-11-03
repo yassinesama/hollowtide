@@ -11,7 +11,7 @@ namespace Hollowtide.UI
     {
         const float H = 44f;
         readonly UiCatalog catalog;
-        readonly Text day, phase, timeLeft, seasonText, fireText;
+        readonly Text day, phase, timeLeft, seasonText, fireText, fullText;
         readonly Image seasonIcon, phaseBar, phaseBarBack, flame;
         readonly List<(string item, GameObject go, Text count)> pile = new List<(string, GameObject, Text)>();
         readonly RectTransform pileRow;
@@ -87,13 +87,20 @@ namespace Hollowtide.UI
                 speedFrames[i] = b.GetComponent<Image>();
             }
 
+            // Full screen, left of the speed buttons. On the web this asks the browser for the whole
+            // screen (it only allows that from a click), on the desktop it fills the screen.
+            // Edge panning only works when the game has the whole screen.
+            var full = UiKit.Button("fullscreen", t, "Full screen", 13, () => Screen.fullScreen = !Screen.fullScreen);
+            full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-174, 0), new Vector2(96, 30));
+            fullText = full.GetComponentInChildren<Text>();
+
             // Hearthfire, right of the pile.
             flame = UiKit.Image("flame", t, UiKit.Flame, UiKit.Circle);
-            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-330, 0), new Vector2(26, 30));
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-430, 0), new Vector2(26, 30));
             var core = UiKit.Image("core", flame.transform, new Color(1f, 0.92f, 0.5f), UiKit.Circle);
             core.rectTransform.Place(new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12, 14));
             fireText = UiKit.Label("fire", t, "Hearthfire 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
-            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-300, 0), new Vector2(130, 24));
+            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-400, 0), new Vector2(130, 24));
         }
 
         public void Refresh(UiState s, float phaseLength)
@@ -122,6 +129,8 @@ namespace Hollowtide.UI
             float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 6f);
             flame.rectTransform.localScale = hf.lit ? new Vector3(pulse, pulse, 1) : Vector3.one * 0.6f;
             flame.color = hf.lit ? UiKit.Flame : new Color(0.3f, 0.3f, 0.3f);
+
+            fullText.text = Screen.fullScreen ? "Window" : "Full screen";
 
             for (int i = 0; i < 4; i++)
             {

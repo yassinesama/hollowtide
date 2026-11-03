@@ -68,6 +68,8 @@ namespace Hollowtide.UI
             //   map=equilibrium  restart on that map first (the other steps run after it)
             //   carry=wood       give 20 to the pile and load them onto the hero from the Hearthfire
             //   rate=runner,60   set a monster kind's spawn rate a minute
+            //   worstwall        two seconds before the picture, select and hover the most damaged wall
+            //   mendworst        with worstwall: also send the hero's HeroUnload into it
             // This is how shift-ui checks the UI inside the real game without anyone clicking.
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
@@ -128,7 +130,25 @@ namespace Hollowtide.UI
             }
             if (steps.Exists(x => x.StartsWith("tool=") || x.StartsWith("at=")))
                 ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * at.x, Screen.height * at.y) };
-            yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, wait - Mathf.Min(2f, wait / 2f)));
+            float rest = Mathf.Max(0.5f, wait - Mathf.Min(2f, wait / 2f));
+            if (steps.Contains("worstwall"))
+            {
+                yield return new WaitForSecondsRealtime(Mathf.Max(0f, rest - 2f));
+                rest = 2f;
+                UiWall worst = null;
+                foreach (var w in Game.State.walls)
+                    if (!w.unbreakable && w.maxHp > 0 && (worst == null || w.hp / w.maxHp < worst.hp / worst.maxHp)) worst = w;
+                if (worst != null)
+                {
+                    selection.Select(worst.id, false);
+                    var mid = (worst.from + worst.to) / 2f;
+                    var sp = Cam.WorldToScreenPoint(Ghost.Ground(mid));
+                    ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) };
+                    Debug.Log("ui shot: worst wall " + worst.id + " " + worst.kind + " hp " + worst.hp + " of " + worst.maxHp);
+                    if (steps.Contains("mendworst")) Send(new HeroUnload { targetId = worst.id }, mid);
+                }
+            }
+            yield return new WaitForSecondsRealtime(rest);
             ScreenCapture.CaptureScreenshot(path);
             Debug.Log("ui screenshot saved: " + path);
             yield return new WaitForSecondsRealtime(1f);

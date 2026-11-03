@@ -11,6 +11,7 @@ namespace Hollowtide.UI
     public enum UiSeason { Summer, Winter }
     public enum UiTargetRule { Strongest, ClosestToHearthfire, Weakest }
     public enum UiRunResult { Playing, Won, Lost }
+    public enum UiWeapon { Bow, Sword }
 
     public class UiClock
     {
@@ -53,7 +54,21 @@ namespace Hollowtide.UI
     public struct UiWaveEntry { public string enemyKind; public int count; }
     public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>(); }
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
-    public class UiHearthfire { public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1; }
+    public class UiHearthfire { public int id; public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1; }
+
+    // The hero: where he is, his health, his weapon and the stack on his back.
+    public class UiHero
+    {
+        public Vector2 pos;
+        public float hp = 1, maxHp = 1;
+        public UiWeapon weapon;
+        public string stackItem;     // null when the back is empty
+        public int stackCount;
+        public int stackMax = 10;
+        public bool dead;
+        public float respawnIn;      // seconds until he is back at the Hearthfire
+        public bool leadingUnits;    // units are following him
+    }
 
     // Units and enemies can be thousands, so they are plain structs in a reused array:
     // the bridge writes count entries and nothing is allocated per frame.
@@ -71,6 +86,7 @@ namespace Hollowtide.UI
         public UiClock clock = new UiClock();
         public Dictionary<string, int> pile = new Dictionary<string, int>();
         public UiHearthfire hearthfire = new UiHearthfire();
+        public UiHero hero = new UiHero();
         public List<UiNode> nodes = new List<UiNode>();
         public List<UiBuilding> buildings = new List<UiBuilding>();
         public List<UiBelt> belts = new List<UiBelt>();
@@ -99,6 +115,13 @@ namespace Hollowtide.UI
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetSpeed : UiCommand { public int speed; }
+    public sealed class HeroMove : UiCommand { public Vector2 pos; }
+    public sealed class HeroGather : UiCommand { public int nodeId; }
+    public sealed class HeroLoad : UiCommand { public int storehouseId; public string item; }
+    public sealed class HeroUnload : UiCommand { public int targetId; }   // a tower, the Hearthfire, a barracks, a storehouse
+    public sealed class HeroToggleWeapon : UiCommand { }
+    public sealed class HeroCallUnits : UiCommand { public float radius; }
+    public sealed class HeroReleaseUnits : UiCommand { }
 
     public struct UiResult
     {
@@ -115,6 +138,7 @@ namespace Hollowtide.UI
     {
         UiState State { get; }
         // Would this command work right now? Answers at once from the last state, changes nothing.
+        // A reason of "unchecked" means the sim cannot tell cheaply: the ghost stays neutral.
         // Colours the ghost green or red. Return false when no answer is possible right now:
         // the ghost then stays neutral and the real answer comes with Send.
         bool TryCheck(UiCommand command, out UiResult result);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Hollowtide.UI
@@ -15,6 +16,8 @@ namespace Hollowtide.UI
         readonly List<(string item, GameObject go, Text count)> pile = new List<(string, GameObject, Text)>();
         readonly RectTransform pileRow;
         readonly Image[] speedFrames = new Image[4];
+        // The name of the pile item under the mouse, so the cursor label can say "coal".
+        public string HoveredItem { get; private set; }
 
         public TopStrip(Transform canvas, UiCatalog catalog, System.Action<int> onSpeed)
         {
@@ -62,6 +65,15 @@ namespace Hollowtide.UI
                 n.horizontalOverflow = HorizontalWrapMode.Wrap;
                 n.gameObject.AddComponent<LayoutElement>().minWidth = 22;
                 n.rectTransform.sizeDelta = new Vector2(30, 24);
+                var hit = cell.gameObject.AddComponent<Image>();
+                hit.color = new Color(0, 0, 0, 0); hit.raycastTarget = true;
+                var trig = cell.gameObject.AddComponent<EventTrigger>();
+                string name = catalog.ItemName(item);
+                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                enter.callback.AddListener(_ => HoveredItem = name);
+                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                exit.callback.AddListener(_ => { if (HoveredItem == name) HoveredItem = null; });
+                trig.triggers.Add(enter); trig.triggers.Add(exit);
                 pile.Add((item, cell.gameObject, n));
             }
 

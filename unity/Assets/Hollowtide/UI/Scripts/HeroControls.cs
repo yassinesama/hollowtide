@@ -1,0 +1,202 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // The hero's clicks and keys, and his panel bottom left (shown when nothing else is selected).
+    // Right click the ground: walk there. Right click a node: gather by hand. Right click a
+    // storehouse: pick what to load on his back (or L). Right click a tower, a barracks, a
+    // storehouse or the Hearthfire while carrying: unload into it. F switches bow and sword,
+    // C calls the units near him, X lets them go. Every action is a command; the sim decides.
+    public class HeroControls
+    {
+        public const KeyCode WeaponKey = KeyCode.F, CallKey = KeyCode.C, ReleaseKey = KeyCode.X, LoadKey = KeyCode.L;
+        public const float CallRadius = 8f;
+
+        readonly UiCatalog catalog;
+        readonly Canvas canvas;
+        readonly System.Action<UiCommand, Vector2?> send;
+        readonly RectTransform panel;
+        readonly Text status, weaponText;
+        readonly Image hpFill;
+        readonly Image[] stack = new Image[20];
+        readonly RectTransform loadMenu;
+        readonly Text loadTitle;
+        readonly List<(Button b, Image icon, Text text)> loadButtons = new List<(Button, Image, Text)>();
+        int loadFrom;              // storehouse id the menu is open for, 0 when closed
+        Vector2 loadFromPos;
+        public Vector2 MoveMarker { get; private set; }
+        public float MoveMarkerAge { get; private set; } = 99f;
+
+        public HeroControls(Transform parent, Canvas canvas, UiCatalog catalog, float bottom, System.Action<UiCommand, Vector2?> send)
+        {
+            this.catalog = catalog; this.canvas = canvas; this.send = send;
+            var p = UiKit.Framed("HeroPanel", parent, UiKit.Panel);
+            p.raycastTarget = true;
+            panel = p.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, bottom), new Vector2(330, 132));
+            var t = p.transform;
+            var title = UiKit.Label("title", t, "Hero", 18, UiKit.Gold, TextAnchor.UpperLeft, true);
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(80, 22));
+            var hpBack = UiKit.Image("hp", t, new Color(0, 0, 0, 0.7f));
+            hpBack.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(70, -14), new Vector2(120, 9));
+            hpFill = UiKit.Image("fill", hpBack.transform, UiKit.Good);
+            hpFill.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(1, 0), new Vector2(118, -2));
+            status = UiKit.Label("status", t, "", 14, UiKit.Text, TextAnchor.UpperLeft);
+            status.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -32), new Vector2(-24, 18));
+
+            // The stack on his back, one square per item, up to the backpack size.
+            for (int i = 0; i < stack.Length; i++)
+            {
+                stack[i] = UiKit.Image("stack " + i, t, Color.white);
+                stack[i].rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + i * 15, -56), new Vector2(12, 12));
+            }
+
+            var w = UiKit.Button("weapon", t, "Bow (F)", 13, () => send(new HeroToggleWeapon(), null));
+            w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(92, 28));
+            weaponText = w.GetComponentInChildren<Text>();
+            var call = UiKit.Button("call", t, "Call units (C)", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
+            call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(108, 12), new Vector2(110, 28));
+            var rel = UiKit.Button("release", t, "Let go (X)", 13, () => send(new HeroReleaseUnits(), null));
+            rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(222, 12), new Vector2(96, 28));
+            var hint = UiKit.Label("hint", t, "Right click to walk, gather, load or unload", 12, UiKit.TextDim, TextAnchor.MiddleLeft);
+            hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 44), new Vector2(-24, 16));
+
+            var lm = UiKit.Framed("LoadMenu", parent, UiKit.Panel);
+            lm.raycastTarget = true;
+            loadMenu = lm.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(200, 80));
+            loadTitle = UiKit.Label("title", lm.transform, "Load onto the hero", 13, UiKit.Gold, TextAnchor.UpperCenter, true);
+            loadTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(0, 16));
+            loadMenu.gameObject.SetActive(false);
+        }
+
+        static readonly Dictionary<string, string> NodeItem = new Dictionary<string, string> { { "woods", "wood" }, { "quarry", "stone" }, { "iron", "iron ore" } };
+        static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
+
+        public bool LoadMenuOpen => loadFrom != 0;
+        public void CloseLoadMenu() => loadFrom = 0;
+
+        public void OpenLoadMenu(int storehouseId, Vector2 pos) { loadFrom = storehouseId; loadFromPos = pos; }
+
+        // Right clicks, keys and the hint under the mouse. Returns true when it used the click.
+        public bool World(UiInput input, Vector2? ground, Picked hit, UiState s, ref string cursorText)
+        {
+            var hero = s.hero;
+            bool carrying = hero.stackItem != null && hero.stackCount > 0;
+            string load = carrying ? hero.stackCount + " " + catalog.ItemName(hero.stackItem) : null;
+
+            if (input.cancel) CloseLoadMenu();
+            if (input.weapon) send(new HeroToggleWeapon(), null);
+            if (input.call) send(new HeroCallUnits { radius = CallRadius }, null);
+            if (input.release) send(new HeroReleaseUnits(), null);
+            if (input.load)
+            {
+                if (hit.kind == Picked.Kind.Building && hit.building.kind == "storehouse") OpenLoadMenu(hit.id, hit.pos);
+                else
+                {
+                    UiBuilding near = null;
+                    foreach (var b in s.buildings)
+                        if (b.kind == "storehouse" && (near == null || (b.pos - hero.pos).sqrMagnitude < (near.pos - hero.pos).sqrMagnitude)) near = b;
+                    if (near != null) OpenLoadMenu(near.id, near.pos);
+                }
+            }
+
+            // The hint for what a right click would do here.
+            string hint = null;
+            switch (hit.kind)
+            {
+                case Picked.Kind.Node: hint = "Right click: gather " + Gives(hit.node); break;
+                case Picked.Kind.Hearthfire: hint = carrying ? "Right click: feed the Hearthfire " + load : "Hearthfire, level " + s.hearthfire.level; break;
+                case Picked.Kind.Building:
+                    if (hit.building.kind == "storehouse") hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
+                    else if (carrying && hit.building.hasHopper) hint = "Right click: unload " + load;
+                    break;
+            }
+            if (hint != null) cursorText = cursorText == null ? hint : cursorText + "\n" + hint;
+
+            if (!input.rightDown || ground == null || input.overUi) return false;
+            CloseLoadMenu();
+            switch (hit.kind)
+            {
+                case Picked.Kind.Node: send(new HeroGather { nodeId = hit.id }, hit.pos); return true;
+                case Picked.Kind.Hearthfire:
+                    if (carrying) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    break;
+                case Picked.Kind.Building:
+                    if (carrying && (hit.building.hasHopper || hit.building.kind == "storehouse")) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    if (hit.building.kind == "storehouse") { OpenLoadMenu(hit.id, hit.pos); return true; }
+                    break;
+            }
+            var to = ground.Value;
+            send(new HeroMove { pos = to }, null);
+            MoveMarker = to; MoveMarkerAge = 0f;
+            return true;
+        }
+
+        public void Refresh(UiState s, Camera cam, bool panelVisible)
+        {
+            MoveMarkerAge += Time.unscaledDeltaTime;
+            var hero = s.hero;
+            panel.gameObject.SetActive(panelVisible);
+            if (panelVisible)
+            {
+                float f = hero.maxHp > 0 ? Mathf.Clamp01(hero.hp / hero.maxHp) : 0f;
+                hpFill.rectTransform.sizeDelta = new Vector2(118 * f, -2);
+                hpFill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
+                if (hero.dead) status.text = "Down. Back at the Hearthfire in " + Mathf.CeilToInt(hero.respawnIn) + " s";
+                else if (hero.stackItem != null && hero.stackCount > 0) status.text = "Carrying " + hero.stackCount + " of " + hero.stackMax + " " + catalog.ItemName(hero.stackItem);
+                else status.text = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");
+                if (hero.leadingUnits && hero.stackCount > 0) status.text += ", units follow him";
+                status.color = hero.dead ? UiKit.Bad : UiKit.Text;
+                for (int i = 0; i < stack.Length; i++)
+                {
+                    bool slot = i < hero.stackMax;
+                    stack[i].enabled = slot;
+                    if (!slot) continue;
+                    bool full = i < hero.stackCount && hero.stackItem != null;
+                    stack[i].color = full ? catalog.ItemColor(hero.stackItem) : new Color(1, 1, 1, 0.12f);
+                }
+                weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (F)";
+            }
+
+            // The load menu: one button per item in the pile, next to the storehouse.
+            bool open = loadFrom != 0 && !hero.dead && s.buildings.Exists(b => b.id == loadFrom);
+            if (!open) loadFrom = 0;
+            loadMenu.gameObject.SetActive(open);
+            if (!open || cam == null) return;
+            var sp = cam.WorldToScreenPoint(Ghost.Ground(loadFromPos, 3.5f));
+            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            loadMenu.anchoredPosition = new Vector2(sp.x / k, sp.y / k);
+            int n = 0;
+            foreach (var item in catalog.pileOrder)
+            {
+                int have = s.Pile(item);
+                if (have <= 0) continue;
+                if (n == loadButtons.Count) loadButtons.Add(MakeLoadButton());
+                var (b, icon, text) = loadButtons[n];
+                b.gameObject.SetActive(true);
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * 112, -26 - (n / 3) * 32), new Vector2(108, 28));
+                icon.color = catalog.ItemColor(item);
+                text.text = catalog.ItemName(item) + "  " + have;
+                b.onClick.RemoveAllListeners();
+                string chosen = item; int from = loadFrom; var at = loadFromPos;
+                b.onClick.AddListener(() => { send(new HeroLoad { storehouseId = from, item = chosen }, at); CloseLoadMenu(); });
+                n++;
+            }
+            for (int i = n; i < loadButtons.Count; i++) loadButtons[i].b.gameObject.SetActive(false);
+            int rows = Mathf.Max(1, (n + 2) / 3);
+            loadMenu.sizeDelta = new Vector2(16 + 3 * 112, 32 + rows * 32);
+            loadTitle.text = n > 0 ? "Load onto the hero" : "The pile is empty";
+        }
+
+        (Button, Image, Text) MakeLoadButton()
+        {
+            var b = UiKit.Button("load", loadMenu, null, 13, null);
+            var icon = UiKit.Image("icon", b.transform, Color.white);
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(14, 14));
+            var text = UiKit.Label("n", b.transform, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
+            text.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(-26, 0));
+            return (b, icon, text);
+        }
+    }
+}

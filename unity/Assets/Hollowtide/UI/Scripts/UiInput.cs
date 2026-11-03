@@ -12,6 +12,7 @@ namespace Hollowtide.UI
         public bool rightDown;
         public bool cancel;          // Escape
         public bool rotate;          // R
+        public bool weapon, call, release, load;   // the hero keys, see HeroControls
         public bool overUi;          // the mouse is on a button or panel, the world must ignore clicks
 
         public static UiInput FromMouse()
@@ -26,6 +27,10 @@ namespace Hollowtide.UI
                 rightDown = Input.GetMouseButtonDown(1),
                 cancel = Input.GetKeyDown(KeyCode.Escape),
                 rotate = Input.GetKeyDown(KeyCode.R),
+                weapon = Input.GetKeyDown(HeroControls.WeaponKey),
+                call = Input.GetKeyDown(HeroControls.CallKey),
+                release = Input.GetKeyDown(HeroControls.ReleaseKey),
+                load = Input.GetKeyDown(HeroControls.LoadKey),
                 overUi = es != null && es.IsPointerOverGameObject(),
             };
         }

@@ -73,7 +73,15 @@ namespace Hollowtide.UI.Test
         void Mouse(Vector2 sim, bool down = false, bool held = false, bool up = false, bool right = false)
             => ui.ScriptedInput = new UiInput { mouse = ToScreen(sim), leftDown = down, leftHeld = held, leftUp = up, rightDown = right };
 
-        IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+        IEnumerator Frames(int n)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                yield return null;
+                // A click lasts one frame, like a real one; the button stays held.
+                if (ui.ScriptedInput.HasValue) { var inp = ui.ScriptedInput.Value; inp.leftDown = false; inp.rightDown = false; inp.leftUp = false; ui.ScriptedInput = inp; }
+            }
+        }
 
         IEnumerator Shot(string dir, string name)
         {
@@ -143,31 +151,50 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-06-dismantle.png");
             ui.Placement.Cancel();
 
-            // 7. Dusk: the banner and tonight's wave over the outpost.
+            // 7. The hero: the load menu over the storehouse.
+            var store = game.State.buildings.Find(x => x.kind == "storehouse");
+            ui.OpenLoadMenu(store.id, store.pos);
+            Mouse(new Vector2(-20, -14));
+            yield return Shot(dir, "ui-07-hero-load.png");
+
+            // 8. Carrying 10 coal, the mouse over the empty flame tower says what a right click does.
+            ui.CloseLoadMenu();
+            game.Send(new HeroLoad { storehouseId = store.id, item = "coal" }, null);
+            game.Answer(true);
+            game.Send(new HeroMove { pos = new Vector2(7, 11) }, null);
+            game.Answer(true);
+            game.State.hero.pos = new Vector2(7, 11);
+            Mouse(new Vector2(9, 14));
+            yield return Shot(dir, "ui-08-hero-carry.png");
+
+            // 9. Dusk: the banner and tonight's wave over the outpost.
             game.SetPhase(UiPhase.Dusk, 14f);
+            focus = new Vector3(0, 0, 22);
             Mouse(new Vector2(-20, -14));
             yield return new WaitForSeconds(0.6f);
-            yield return Shot(dir, "ui-07-dusk.png");
+            yield return Shot(dir, "ui-09-dusk.png");
 
-            // 8. Night: enemies, the empty flame tower alarm, a selected tower with its target rule,
+            // 10. Night: enemies, the empty flame tower alarm, a selected tower with its target rule,
             //    the mouse over the arrow tower saying how well it is fed.
+            focus = new Vector3(0, 0, 6);
             game.SetPhase(UiPhase.Night, 95f);
             for (int i = 0; i < 8; i++) game.AddEnemy(i % 4 == 0 ? "ice_elemental" : "runner", new Vector2(-6 + i * 2.2f, 24 + (i % 3)), 10 + i * 2.5f, 30);
             ui.Select(game.State.buildings.Find(b => b.kind == "frost_tower").id);
+            yield return Frames(2); // let the camera come back before aiming the mouse
             Mouse(new Vector2(2, 12));
             yield return new WaitForSeconds(3.8f);
-            yield return Shot(dir, "ui-08-night.png");
+            yield return Shot(dir, "ui-10-night.png");
 
-            // 9. and 10. The end screens.
+            // 11. and 12. The end screens.
             game.State.stats["enemiesKilled"] = 212; game.State.stats["itemsProduced"] = 1840; game.State.stats["towersLost"] = 3;
             game.State.clock.day = 5;
             game.State.result = UiRunResult.Lost;
             game.State.hearthfire.lit = false;
-            yield return Shot(dir, "ui-09-lost.png");
+            yield return Shot(dir, "ui-11-lost.png");
             game.State.clock.day = 6;
             game.State.result = UiRunResult.Won;
             game.State.hearthfire.lit = true;
-            yield return Shot(dir, "ui-10-won.png");
+            yield return Shot(dir, "ui-12-won.png");
 
             yield return new WaitForSeconds(0.5f);
             Application.Quit();

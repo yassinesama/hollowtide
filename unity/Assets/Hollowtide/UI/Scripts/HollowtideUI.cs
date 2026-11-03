@@ -30,6 +30,7 @@ namespace Hollowtide.UI
         SelectionPanel selection;
         CursorLabel cursor;
         Banners banners;
+        HeroControls hero;
         Ghost marks;
         UiPhase seenPhase = (UiPhase)(-1);
         float phaseLength = 1f;
@@ -70,6 +71,7 @@ namespace Hollowtide.UI
             selection = new SelectionPanel(transform, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); });
+            hero = new HeroControls(transform, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             banners = new Banners(transform, Catalog);
             banners.OnPlayAgain = () => OnPlayAgain?.Invoke();
             cursor = new CursorLabel(canvas);
@@ -80,6 +82,8 @@ namespace Hollowtide.UI
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
         public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
+        public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
+        public void CloseLoadMenu() => hero.CloseLoadMenu();
 
         void PickRow(BarRow row)
         {
@@ -142,30 +146,42 @@ namespace Hollowtide.UI
             top.Refresh(s, phaseLength);
             bar.Refresh(s);
             selection.Refresh(s);
+            hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
+            if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
         }
 
-        // No tool in hand: left click selects, right click moves a barracks rally flag,
-        // Escape clears, hovering a tower says how well it is fed.
+        // No tool in hand: left click selects, right click moves a barracks rally flag when one is
+        // selected and otherwise drives the hero, Escape clears, hovering a tower says how well it is fed.
         void WorldClicks(UiInput input, Vector2? ground, UiState s, ref string cursorText)
         {
-            if (input.cancel) selection.Clear();
-            if (ground == null || input.overUi) return;
-            var hit = Picked.At(s, ground.Value, Catalog, true);
+            if (input.cancel && !hero.LoadMenuOpen) selection.Clear();
+            var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
+            bool rallyClick = false;
+            if (selection.SelectedId != 0 && !selection.SelectedIsUnit)
+            {
+                var sb = s.buildings.Find(x => x.id == selection.SelectedId);
+                var sr = sb != null ? Catalog.Row(sb.kind) : null;
+                rallyClick = sr != null && sr.hasRally;
+            }
+            if (ground == null || input.overUi)
+            {
+                var none = default(Picked);
+                string ignore = null;
+                hero.World(new UiInput { weapon = input.weapon, call = input.call, release = input.release, cancel = input.cancel }, null, none, s, ref ignore);
+                return;
+            }
             if (input.leftDown)
             {
+                hero.CloseLoadMenu();
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
                 else if (hit.kind == Picked.Kind.Building) selection.Select(hit.id, false);
                 else selection.Clear();
             }
-            if (input.rightDown && selection.SelectedId != 0 && !selection.SelectedIsUnit)
-            {
-                var b = s.buildings.Find(x => x.id == selection.SelectedId);
-                var row = b != null ? Catalog.Row(b.kind) : null;
-                if (row != null && row.hasRally) Send(new SetRally { barracksId = b.id, pos = PlacementTool.SnapPoint(ground.Value) }, ground.Value);
-            }
+            if (input.rightDown && rallyClick)
+                Send(new SetRally { barracksId = selection.SelectedId, pos = PlacementTool.SnapPoint(ground.Value) }, ground.Value);
             if (hit.kind == Picked.Kind.Building)
             {
                 var row = Catalog.Row(hit.building.kind);
@@ -177,6 +193,9 @@ namespace Hollowtide.UI
                     if (row.kind == "catapult") cursorText = cursorText.Replace("Catapult tower", "Catapult");
                 }
             }
+            var heroInput = input;
+            if (rallyClick) heroInput.rightDown = false;
+            hero.World(heroInput, ground, hit, s, ref cursorText);
         }
 
         void DrawMarks(UiState s)
@@ -200,6 +219,13 @@ namespace Hollowtide.UI
                     }
                 }
             }
+            if (hero.MoveMarkerAge < 0.7f)
+            {
+                float k = 1f - hero.MoveMarkerAge / 0.7f;
+                marks.Square(hero.MoveMarker, 0.6f + 0.8f * k, new Color(0.4f, 1f, 0.4f, k));
+            }
+            if (!s.hero.dead && (s.hero.stackCount > 0 || selection.SelectedId == 0))
+                marks.Square(s.hero.pos, 1.3f, new Color(1f, 0.85f, 0.3f, 0.6f));
             marks.End();
         }
     }

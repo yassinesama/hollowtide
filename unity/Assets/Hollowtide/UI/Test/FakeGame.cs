@@ -14,6 +14,9 @@ namespace Hollowtide.UI.Test
         public float RevealRadius = 45f;
         readonly UiCatalog catalog;
         int nextId = 100;
+        Vector2 heroTarget = new Vector2(3, -3);
+        UiNode gatherNode;
+        float gatherTimer;
         float spawnTimer, shootTimer, refillTimer;
         public bool Frozen;   // the screenshot run stops the toy world so pictures are repeatable
 
@@ -25,7 +28,8 @@ namespace Hollowtide.UI.Test
             var s = State;
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
             foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
-            s.hearthfire = new UiHearthfire { pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
+            s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
+            s.hero = new UiHero { pos = new Vector2(3, -3), hp = 80, maxHp = 100, stackMax = 10 };
 
             Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("lapis", -17, -4, 2f);
 
@@ -129,6 +133,11 @@ namespace Hollowtide.UI.Test
                 case SetTargetRule t: return "SetTargetRule " + t.id + " " + t.rule;
                 case SetRally r: return "SetRally " + r.barracksId + " " + P(r.pos);
                 case SetSpeed s: return "SetSpeed " + s.speed;
+                case HeroMove m: return "HeroMove " + P(m.pos);
+                case HeroGather g: return "HeroGather node " + g.nodeId;
+                case HeroLoad l: return "HeroLoad " + l.item + " from " + l.storehouseId;
+                case HeroUnload u: return "HeroUnload into " + u.targetId;
+                case HeroCallUnits c2: return "HeroCallUnits radius " + c2.radius;
             }
             return c.GetType().Name;
         }
@@ -259,6 +268,69 @@ namespace Hollowtide.UI.Test
                 case SetSpeed sp:
                     if (commit) State.clock.speed = Mathf.Clamp(sp.speed, 0, 3);
                     return UiResult.Ok;
+                case HeroMove hm:
+                    if (State.hero.dead) return UiResult.No("hero_dead");
+                    if (commit) { heroTarget = hm.pos; gatherNode = null; }
+                    return UiResult.Ok;
+                case HeroGather hg:
+                {
+                    if (State.hero.dead) return UiResult.No("hero_dead");
+                    var n = State.nodes.Find(x => x.id == hg.nodeId);
+                    if (n == null) return UiResult.No("not_a_node");
+                    var item = n.kind == "woods" ? "wood" : n.kind == "quarry" ? "stone" : n.kind == "iron" ? "iron_ore" : n.kind;
+                    var h = State.hero;
+                    if (h.stackCount >= h.stackMax) return UiResult.No("stack_full");
+                    if (h.stackCount > 0 && h.stackItem != item) return UiResult.No("wrong_item");
+                    if (commit) { gatherNode = n; heroTarget = n.pos; }
+                    return UiResult.Ok;
+                }
+                case HeroLoad hl:
+                {
+                    var h = State.hero;
+                    if (h.dead) return UiResult.No("hero_dead");
+                    var b = State.buildings.Find(x => x.id == hl.storehouseId);
+                    if (b == null || b.kind != "storehouse") return UiResult.No("not_a_storehouse");
+                    if (h.stackCount >= h.stackMax) return UiResult.No("stack_full");
+                    if (h.stackCount > 0 && h.stackItem != hl.item) return UiResult.No("wrong_item");
+                    int take = Mathf.Min(h.stackMax - h.stackCount, State.Pile(hl.item));
+                    if (take <= 0) return UiResult.No("not_enough_" + hl.item);
+                    if (commit) { State.pile[hl.item] -= take; h.stackItem = hl.item; h.stackCount += take; h.pos = b.pos + new Vector2(2, -2); heroTarget = h.pos; }
+                    return UiResult.Ok;
+                }
+                case HeroUnload hu:
+                {
+                    var h = State.hero;
+                    if (h.dead) return UiResult.No("hero_dead");
+                    if (h.stackCount <= 0) return UiResult.No("stack_empty");
+                    if (hu.targetId == State.hearthfire.id)
+                    {
+                        if (h.stackItem != "wood") return UiResult.No("wrong_item");
+                        if (commit) { State.hearthfire.level++; h.stackCount = 0; h.stackItem = null; }
+                        return UiResult.Ok;
+                    }
+                    var b = State.buildings.Find(x => x.id == hu.targetId);
+                    if (b == null) return UiResult.No("no_target");
+                    if (b.kind == "storehouse") { if (commit) { State.pile[h.stackItem] = State.Pile(h.stackItem) + h.stackCount; h.stackCount = 0; h.stackItem = null; } return UiResult.Ok; }
+                    if (!b.hasHopper) return UiResult.No("wrong_item");
+                    if (b.hopper.count > 0 && b.hopper.item != null && b.hopper.item != h.stackItem) return UiResult.No("wrong_item");
+                    if (commit)
+                    {
+                        int put = Mathf.Min(h.stackCount, b.hopper.max - b.hopper.count);
+                        b.hopper.item = h.stackItem; b.hopper.count += put; h.stackCount -= put;
+                        if (h.stackCount == 0) h.stackItem = null;
+                        h.pos = b.pos + new Vector2(1.8f, -1.8f); heroTarget = h.pos;
+                    }
+                    return UiResult.Ok;
+                }
+                case HeroToggleWeapon _:
+                    if (commit) State.hero.weapon = State.hero.weapon == UiWeapon.Bow ? UiWeapon.Sword : UiWeapon.Bow;
+                    return UiResult.Ok;
+                case HeroCallUnits _:
+                    if (commit) State.hero.leadingUnits = true;
+                    return UiResult.Ok;
+                case HeroReleaseUnits _:
+                    if (commit) State.hero.leadingUnits = false;
+                    return UiResult.Ok;
             }
             return UiResult.No("unknown_kind");
         }
@@ -312,6 +384,19 @@ namespace Hollowtide.UI.Test
                     if (c.day > 6) { s.result = UiRunResult.Won; return; }
                     c.season = c.day > 3 ? UiSeason.Winter : UiSeason.Summer;
                     SetPhase(UiPhase.Day, DaySeconds);
+                }
+            }
+
+            var hero = s.hero;
+            hero.pos = Vector2.MoveTowards(hero.pos, heroTarget, 6f * dt);
+            if (gatherNode != null && (hero.pos - gatherNode.pos).magnitude <= gatherNode.radius + 0.5f)
+            {
+                gatherTimer -= dt;
+                if (gatherTimer <= 0)
+                {
+                    gatherTimer = 1f;
+                    var item = gatherNode.kind == "woods" ? "wood" : gatherNode.kind == "quarry" ? "stone" : gatherNode.kind == "iron" ? "iron_ore" : gatherNode.kind;
+                    if (hero.stackCount < hero.stackMax) { hero.stackItem = item; hero.stackCount++; } else gatherNode = null;
                 }
             }
 

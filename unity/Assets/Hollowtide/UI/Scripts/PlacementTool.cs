@@ -6,12 +6,13 @@ namespace Hollowtide.UI
     // What sits under the mouse on the ground, found from the state (no colliders needed).
     public struct Picked
     {
-        public enum Kind { None, Building, Belt, Wall, Unit }
+        public enum Kind { None, Building, Belt, Wall, Unit, Node, Hearthfire }
         public Kind kind;
         public int id;
         public Vector2 pos;
         public float size;
         public UiBuilding building;
+        public UiNode node;
         public Vector2 from, to;   // belts and walls
 
         public static Picked At(UiState s, Vector2 p, UiCatalog catalog, bool withUnits)
@@ -21,6 +22,8 @@ namespace Hollowtide.UI
                 for (int i = 0; i < s.unitCount; i++)
                     if ((s.units[i].pos - p).sqrMagnitude < 0.8f * 0.8f)
                         return new Picked { kind = Kind.Unit, id = s.units[i].id, pos = s.units[i].pos, size = 1f };
+            if ((s.hearthfire.pos - p).sqrMagnitude < 2.2f * 2.2f)
+                return new Picked { kind = Kind.Hearthfire, id = s.hearthfire.id, pos = s.hearthfire.pos, size = 4f };
             foreach (var b in s.buildings)
             {
                 var row = catalog.Row(b.kind);
@@ -39,6 +42,10 @@ namespace Hollowtide.UI
                 float d = DistToSegment(p, b.from, b.to);
                 if (d < bestD) { bestD = d; best = new Picked { kind = Kind.Belt, id = b.id, from = b.from, to = b.to, pos = (b.from + b.to) / 2f }; }
             }
+            if (best.kind != Kind.None) return best;
+            foreach (var n in s.nodes)
+                if ((n.pos - p).magnitude <= n.radius)
+                    return new Picked { kind = Kind.Node, id = n.id, pos = n.pos, size = n.radius * 2f, node = n };
             return best;
         }
 
@@ -98,6 +105,7 @@ namespace Hollowtide.UI
         static UiResult Ask(IUiGame game, UiCommand cmd, out bool known)
         {
             known = game.TryCheck(cmd, out var r);
+            if (known && r.reason == "unchecked") known = false;
             return known ? r : UiResult.Ok;
         }
 
@@ -293,7 +301,7 @@ namespace Hollowtide.UI
         {
             var state = game.State;
             var hit = Picked.At(state, g, catalog, false);
-            if (hit.kind == Picked.Kind.None) { CursorText = "Click a building, a belt or a wall"; CursorColor = UiKit.Text; return; }
+            if (hit.kind == Picked.Kind.None || hit.kind == Picked.Kind.Node || hit.kind == Picked.Kind.Hearthfire) { CursorText = "Click a building, a belt or a wall"; CursorColor = UiKit.Text; return; }
             var red = new Color(1f, 0.25f, 0.2f, 0.55f);
             if (hit.kind == Picked.Kind.Building) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
             else ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, red);

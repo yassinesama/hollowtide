@@ -95,7 +95,7 @@ namespace Hollowtide.UI
                 info.text = sb.ToString();
                 showRules = row != null && row.hasTargetRule;
                 rule = b.targetRule;
-                hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null ? row.hint : "";
+                hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null && !row.hasTargetRule ? row.hint : "";
                 dismantle.SetActive(true);
             }
             rulesBox.SetActive(showRules);
@@ -193,6 +193,8 @@ namespace Hollowtide.UI
         public void Refresh(UiState s)
         {
             var c = s.clock;
+            // The very first frame is not a change of phase: no banner when the game opens.
+            if ((int)lastPhase < 0) lastPhase = c.phase;
             if (c.phase != lastPhase) { lastPhase = c.phase; shownAt = Time.unscaledTime; }
             float age = Time.unscaledTime - shownAt;
             bool show = c.phase == UiPhase.Dusk || age < 3.5f;

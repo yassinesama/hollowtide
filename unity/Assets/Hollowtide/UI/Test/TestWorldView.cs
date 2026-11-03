@@ -14,6 +14,8 @@ namespace Hollowtide.UI.Test
         readonly List<GameObject> enemyPool = new List<GameObject>();
         readonly List<GameObject> unitPool = new List<GameObject>();
         Material baseMat;
+        GameObject hero;
+        readonly List<GameObject> heroStack = new List<GameObject>();
 
         static readonly Dictionary<string, Color> NodeColors = new Dictionary<string, Color>
         {
@@ -27,9 +29,17 @@ namespace Hollowtide.UI.Test
             go.name = name;
             Destroy(go.GetComponent<Collider>());
             var r = go.GetComponent<Renderer>();
-            if (baseMat == null) baseMat = r.sharedMaterial;
+            // The builder's toon shader (it lives in Resources, so it is always in the build).
+            // The primitives' default material is the old built in kind and draws pink under URP.
+            if (baseMat == null)
+            {
+                var toon = Shader.Find("Hollowtide/Toon");
+                baseMat = toon != null ? new Material(toon) : r.sharedMaterial;
+                Shader.SetGlobalColor("_HollowtideAmbient", new Color(0.45f, 0.45f, 0.5f));
+            }
             var m = new Material(baseMat);
             m.SetColor("_BaseColor", c); m.color = c;
+            if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", t == PrimitiveType.Cube && name != "ground" && name != "belt" ? 3f : 0f);
             r.sharedMaterial = m;
             go.transform.SetParent(transform, false);
             return go;
@@ -101,6 +111,21 @@ namespace Hollowtide.UI.Test
             var gone = new List<int>();
             foreach (var kv in byId) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
             foreach (var id in gone) { Destroy(byId[id]); byId.Remove(id); }
+
+            if (hero == null) { hero = Prim(PrimitiveType.Capsule, new Color(1f, 0.8f, 0.2f), "hero"); hero.transform.localScale = new Vector3(1f, 1.1f, 1f); }
+            hero.SetActive(!s.hero.dead);
+            hero.transform.position = Ghost.Ground(s.hero.pos, 1.1f);
+            while (heroStack.Count < s.hero.stackMax) { var c = Prim(PrimitiveType.Cube, Color.white, "stack"); c.transform.localScale = Vector3.one * 0.35f; heroStack.Add(c); }
+            for (int i = 0; i < heroStack.Count; i++)
+            {
+                bool on = !s.hero.dead && i < s.hero.stackCount && s.hero.stackItem != null;
+                if (heroStack[i].activeSelf != on) heroStack[i].SetActive(on);
+                if (!on) continue;
+                heroStack[i].transform.position = Ghost.Ground(s.hero.pos - new Vector2(0, 0.45f), 1.4f + i * 0.36f);
+                var m = heroStack[i].GetComponent<Renderer>().sharedMaterial;
+                var col = catalog.ItemColor(s.hero.stackItem);
+                m.SetColor("_BaseColor", col); m.color = col;
+            }
 
             Actors(s.enemies, s.enemyCount, enemyPool, new Color(0.85f, 0.2f, 0.2f));
             Actors(s.units, s.unitCount, unitPool, new Color(0.25f, 0.45f, 0.95f));

@@ -145,6 +145,12 @@ Yassine's rule: every building has hp, and the Hollow hit whatever is in reach o
 - Hearthfire `healPerSecondByDay` 2.75, in daylight only: a 2 minute summer day gives back 330 of 500 (about two thirds), a 90 second winter day 247. A bad night still costs the next one. Example: night 3 ends at 97, day 4 (winter) brings it to 344, not 500.
 - Every enemy has `behaviour` (Yassine). A walker goes around and only attacks what fully blocks its path: runner, bat, fire and ice elementals, ghost. A breaker smashes the nearest wall or building on its way: husk, golem, rift mother. The rift warden is a walker, since it stands still and smashes nothing. check.py fails on any other value.
 
+### Rerun after shift-sim 9f1323d (walkers and breakers, day heal, hand fed frost)
+
+- Ring 0: unchanged and won, all six nights; the sim now merges rings.json itself (same result with and without my merged copy). Fire 500 at every dawn, night 6 hoppers at 64 and 88 percent.
+- Full rings, boss lane bot: fire at dawn 500 (day 2), 485 (day 3), 472 (day 4), 396 (day 5); lost 52 s into night 5. Night 3 held: the boss broke the lane flame tower (breakers smash buildings) and fell to 36 hp before dawn burned her. Night 4 (first husks, breakers) smashed a frost tower, the storehouse, an arrow tower and four drills; the bot rebuilt one tower. Night 5 (32 per rift with ghosts, ice elementals, husks) found too few towers and no flame tower left.
+- Night 3 lapis: 30 lapis in the pile at dusk plus the 10 in the hopper; the hero refilled the lane frost tower five times between 560 s and 632 s, and every piece was spent on the runners and fire elementals ahead of the boss (fire elementals are weak to frost, so it was not wasted). By the time she came into reach (665 s) hopper and pile were both empty.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

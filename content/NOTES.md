@@ -265,6 +265,10 @@ The fire arrow recipe was arrows plus coal, which needed a second fletcher chain
 - The boss over the ice (from the run where the fire cannot go out): she starts at 88 m and is still at 22 m with all 450 hp 86 s into the 150 s night, so she reaches the fire with about 50 s of night left and nothing has touched her on the way. By then the towers in that run are already down.
 - Reading for later, not a proposal: night 6 is decided by three things arriving at once, a fire that starts at 397, ghosts that only flame and fire arrows hurt, and frost towers short of lapis. The boss and the golems come after the fire is already out.
 
+### Why the frost towers start night 6 short of lapis
+
+The node, not the belt. The near lapis vein (300 at (18, 6)) runs dry at 1216 s, the morning of day 6, after feeding one 53 m belt to the lane frost tower since 330 s and the east frost tower by hand. That is the intended push: the rich lapis (400, 2x) waits at (42, 31) on the north shore of the lake, about 50 m out. The bot sends the hero to look at it and then logs "no belt route from any lapis in sight", so it never gets there; that is a bot routing question for shift-sim, not a content one. The near drill also stood idle on nights 4, 5 and 6 ("waits: an enemy is near"), which is why the vein lasted until day 6 at all. No content change: 300 lapis lasting to the last morning is right for a mineral only two frost towers eat.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

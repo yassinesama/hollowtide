@@ -41,6 +41,7 @@ namespace Hollowtide.UI
         public bool hasRally;        // barracks: right click sets the rally flag when selected
         public float height = 2f;    // where the world counters sit above it
         public int ring;             // the build ring it belongs to; rows above the catalog's maxRing are not shown at all
+        public bool unbreakable;     // a wall that cannot fall: a small lock on its button
     }
 
     // Everything the UI needs to know about names and colours. The bridge can fill costs from
@@ -61,6 +62,8 @@ namespace Hollowtide.UI
         public Dictionary<string, int> rings = new Dictionary<string, int>();
         public List<string> enemyOrder = new List<string>();
         public List<string> unitKinds = new List<string>();
+        // The maps the admin panel can restart on: (id the bridge understands, button label).
+        public List<(string id, string label)> maps = new List<(string, string)>();
         // Boss enemies (content "boss": true): drawn first, bigger, with the word BOSS.
         public HashSet<string> bosses = new HashSet<string>();
         public bool IsBoss(string kind) => kind != null && bosses.Contains(kind);
@@ -134,6 +137,8 @@ namespace Hollowtide.UI
 
             c.unitKinds.AddRange(new[] { "archer", "knight", "pyromancer" });
             c.bosses.Add("rift_mother");
+            c.maps.Add(("first", "First light (the game)"));
+            c.maps.Add(("equilibrium", "Equilibrium world"));
             c.enemyNotes["rift_mother"] = "drops runners as she walks";
             // Words from content/NOTES.md "Lines for the UI tooltips", so they match the itch page.
             c.enemyNotes["ghost"] = "only fire and light hurt it";

@@ -26,10 +26,15 @@ namespace Hollowtide.UI
         bool fireImmortal, revealAll, godMode;
         readonly List<System.Action> refreshers = new List<System.Action>();
 
+        // One slider per monster kind: how many a minute keep spawning. Moving it sends
+        // DebugSetSpawnRate at most four times a second; when left alone it shows the sim's value.
+        class Rate { public string kind; public Slider slider; public Text label; public float pending = -1f; public float lastSent, lastTouched; }
+        readonly List<Rate> rates = new List<Rate>();
+
         public bool Open => root.gameObject.activeSelf;
         public void Toggle() => root.gameObject.SetActive(!Open);
 
-        public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send)
+        public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send, System.Action<string> restartOn)
         {
             this.catalog = catalog;
             this.send = send;
@@ -63,6 +68,13 @@ namespace Hollowtide.UI
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 30f;
 
+            // Maps: a new run on that map.
+            if (catalog.maps.Count > 0)
+            {
+                Header("Map: start a new run on");
+                foreach (var (id, label) in catalog.maps) { string m = id; Wide(label, () => restartOn(m)); }
+            }
+
             // Enemies.
             Header("Enemies: spawn at the rifts");
             riftRow = Row();
@@ -73,6 +85,25 @@ namespace Hollowtide.UI
                 string k = kind;
                 Wide("Spawn 1 " + Singular(catalog.EnemyName(kind)), () => send(new DebugSpawnEnemy { kind = k, riftIndex = riftChoice, count = 1 }));
             }
+
+            // Monsters per minute.
+            Header("Keep spawning (a minute)");
+            foreach (var kind in catalog.enemyOrder)
+            {
+                if (!catalog.Open(kind)) continue;
+                var r = new Rate { kind = kind };
+                var row = UiKit.Rect("rate " + kind, content);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 34;
+                r.label = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
+                r.label.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
+                r.slider = UiKit.Slider(row, 0f, 120f, v => { r.pending = Mathf.Round(v); r.lastTouched = Time.unscaledTime; });
+                r.slider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
+                rates.Add(r);
+            }
+            Wide("Stop all spawning", () =>
+            {
+                foreach (var r in rates) { r.pending = -1f; r.slider.SetValueWithoutNotify(0); r.lastTouched = Time.unscaledTime; send(new DebugSetSpawnRate { kind = r.kind, perMinute = 0 }); }
+            });
 
             // Units.
             bool anyUnit = false;
@@ -203,6 +234,20 @@ namespace Hollowtide.UI
             Highlight(allRifts, riftChoice == -1);
             foreach (var (i, f) in riftButtons) Highlight(f, riftChoice == i);
             foreach (var r in refreshers) r();
+            foreach (var r in rates)
+            {
+                if (r.pending >= 0 && Time.unscaledTime - r.lastSent > 0.25f)
+                {
+                    send(new DebugSetSpawnRate { kind = r.kind, perMinute = r.pending });
+                    r.lastSent = Time.unscaledTime; r.pending = -1f;
+                }
+                // Left alone for a second: follow the sim's live value.
+                float live = s.spawnRates.TryGetValue(r.kind, out var v) ? v : 0f;
+                bool touching = Time.unscaledTime - r.lastTouched < 1f;
+                if (!touching) r.slider.SetValueWithoutNotify(live);
+                var name = catalog.EnemyName(r.kind);
+                r.label.text = char.ToUpper(name[0]) + name.Substring(1) + ": " + Mathf.RoundToInt(touching ? r.slider.value : live) + " a minute";
+            }
         }
 
         static void Highlight(Image frame, bool on)

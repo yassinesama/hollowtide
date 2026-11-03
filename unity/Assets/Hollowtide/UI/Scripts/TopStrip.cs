@@ -11,7 +11,7 @@ namespace Hollowtide.UI
     {
         const float H = 44f;
         readonly UiCatalog catalog;
-        readonly Text day, phase, timeLeft, seasonText, fireText, fullText;
+        readonly Text day, phase, timeLeft, seasonText, fireText, fullText, mapText;
         readonly Image seasonIcon, phaseBar, phaseBarBack, flame;
         readonly List<(string item, GameObject go, Text count)> pile = new List<(string, GameObject, Text)>();
         readonly RectTransform pileRow;
@@ -62,6 +62,9 @@ namespace Hollowtide.UI
             seasonIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(218, 0), new Vector2(24, 24));
             seasonText = UiKit.Label("season", t, "Summer", 16, UiKit.Text, TextAnchor.MiddleLeft);
             seasonText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(248, 0), new Vector2(80, 24));
+
+            mapText = UiKit.Label("map", t, "", 13, UiKit.TextDim, TextAnchor.MiddleLeft);
+            mapText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(322, 0), new Vector2(170, 24));
 
             // Pile, centre. Built once from the catalog order, items with 0 are hidden.
             pileRow = UiKit.Rect("pile", t);
@@ -141,6 +144,7 @@ namespace Hollowtide.UI
             bool winter = c.season == UiSeason.Winter;
             seasonIcon.color = winter ? new Color(0.65f, 0.85f, 1f) : new Color(1f, 0.85f, 0.25f);
             seasonText.text = winter ? "Winter" : "Summer";
+            mapText.text = string.IsNullOrEmpty(s.mapName) ? "" : s.mapName;
 
             foreach (var (item, go, count) in pile)
             {

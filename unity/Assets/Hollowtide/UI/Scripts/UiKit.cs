@@ -160,6 +160,27 @@ namespace Hollowtide.UI
             bossTag.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(40, 14));
         }
 
+        // A plain horizontal slider in the house colours.
+        public static Slider Slider(Transform parent, float min, float max, System.Action<float> onChange)
+        {
+            var back = Image("slider", parent, new Color(0, 0, 0, 0.6f));
+            back.raycastTarget = true;
+            var fillArea = Rect("fill area", back.transform).Fill(2f);
+            var fill = Image("fill", fillArea, Flame);
+            fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(0, 1); fill.rectTransform.sizeDelta = Vector2.zero;
+            var handleArea = Rect("handle area", back.transform).Fill(0f);
+            handleArea.offsetMin = new Vector2(6, 0); handleArea.offsetMax = new Vector2(-6, 0);
+            var handle = Image("handle", handleArea, Gold, Circle);
+            handle.rectTransform.sizeDelta = new Vector2(14, 0);
+            handle.raycastTarget = true;
+            var s = back.gameObject.AddComponent<Slider>();
+            s.fillRect = fill.rectTransform; s.handleRect = handle.rectTransform; s.targetGraphic = handle;
+            s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+            s.minValue = min; s.maxValue = max; s.wholeNumbers = true;
+            s.onValueChanged.AddListener(v => onChange(v));
+            return s;
+        }
+
         public static string Clock(float seconds)
         {
             int s = Mathf.Max(0, Mathf.CeilToInt(seconds));

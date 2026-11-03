@@ -107,6 +107,14 @@ namespace Hollowtide.UI
             return true;
         }
 
+        // "Repair: bring wood, 1 wood mends 10", or that it is whole.
+        public static string WallRepairLine(UiWall w, UiCatalog catalog)
+        {
+            if (w.hp >= w.maxHp) return "Whole. Walls do not mend by themselves.";
+            string item = catalog.ItemName(w.repairItem);
+            return "Repair: bring " + item + ", 1 " + item + " mends " + Mathf.RoundToInt(w.hpPerItem);
+        }
+
         public static string FedText(UiBuilding b) => b.fedPercent < 0 ? "" : "fed " + Mathf.RoundToInt(b.fedPercent) + " percent";
 
         public void Refresh(UiState s)
@@ -155,6 +163,22 @@ namespace Hollowtide.UI
                 rule = u.targetRule; showRules = true;
                 hint.text = "Units stand where you drop them.";
                 dismantle.SetActive(false);
+            }
+            else if (s.walls.Exists(x => x.id == SelectedId))
+            {
+                // A wall piece: its health and how to mend it by hand.
+                var w = s.walls.Find(x => x.id == SelectedId);
+                var row = catalog.Row(w.kind);
+                title.text = row != null ? row.label : w.kind;
+                info.text = "Health " + Mathf.CeilToInt(w.hp) + " of " + Mathf.CeilToInt(w.maxHp);
+                hint.text = w.unbreakable ? "This wall cannot fall." : WallRepairLine(w, catalog);
+                if (w.unbreakable) info.text = "Cannot fall";
+                rulesBox.SetActive(false);
+                dismantle.SetActive(true);
+                dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
+                root.sizeDelta = new Vector2(330, 104);
+                root.gameObject.SetActive(true);
+                return;
             }
             else
             {
@@ -345,7 +369,9 @@ namespace Hollowtide.UI
                     big.text = "Dusk";
                     big.color = UiKit.Flame;
                     n = CollectWave(s);
-                    small.text = "Night falls in " + UiKit.Clock(c.secondsLeftInPhase) + ". You can still build at night." + (unseenRift && catalog.maxRing >= 1 ? " No outpost sees a rift." : "");
+                    if (s.endlessPerMinute > 0) n = 0;   // endless: a rate, not a list
+                    small.text = "Night falls in " + UiKit.Clock(c.secondsLeftInPhase) + ". You can still build at night." + (unseenRift && catalog.maxRing >= 1 && s.endlessPerMinute <= 0 ? " No outpost sees a rift." : "");
+                    if (s.endlessPerMinute > 0) tonightLine = "Endless: about " + Mathf.RoundToInt(s.endlessPerMinute) + " a minute";
                     if (tonightLine != null) small.text += "\n" + tonightLine;
                     if (bossName != null)
                     {

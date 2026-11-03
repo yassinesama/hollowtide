@@ -71,7 +71,14 @@ namespace Hollowtide.UI
         public int id; public Vector2 from, to;
         public bool deadEnd;   // the "to" end touches nothing: items will pile up there
     }
-    public class UiWall { public int id; public Vector2 from, to; public string kind; public float hp, maxHp; }
+    public class UiWall
+    {
+        public int id; public Vector2 from, to; public string kind; public float hp, maxHp;
+        // Walls only mend by hand: the hero unloads this item into the piece (HeroUnload with the wall id).
+        public string repairItem = "wood";
+        public bool unbreakable;     // cannot fall: no health to watch, nothing to mend
+        public float hpPerItem = 10f;
+    }
     public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; }
     public struct UiWaveEntry { public string enemyKind; public int count; }
     public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>(); }
@@ -94,9 +101,18 @@ namespace Hollowtide.UI
         public Vector2 pos;
         public float hp = 1, maxHp = 1;
         public UiWeapon weapon;
-        public string stackItem;     // null when the back is empty
+        // Two columns on his back, each one kind of item, up to stackMax each.
+        public string stackItem;     // first column, null when empty
         public int stackCount;
+        public string stackItem2;    // second column, null when empty
+        public int stackCount2;
         public int stackMax = 10;
+
+        public string ItemAt(int column) => column == 0 ? stackItem : stackItem2;
+        public int CountAt(int column) => column == 0 ? stackCount : stackCount2;
+        public bool Carrying => (stackItem != null && stackCount > 0) || (stackItem2 != null && stackCount2 > 0);
+        public int Total => (stackItem != null ? stackCount : 0) + (stackItem2 != null ? stackCount2 : 0);
+        public int Count(string item) => (item != null && item == stackItem ? stackCount : 0) + (item != null && item == stackItem2 ? stackCount2 : 0);
         public bool dead;
         public float respawnIn;      // seconds until he is back at the Hearthfire
         public bool leadingUnits;    // units are following him
@@ -134,6 +150,12 @@ namespace Hollowtide.UI
         public Dictionary<string, int> stats = new Dictionary<string, int>();
         public UiRunResult result;
         public bool allRiftsClosed;   // set with result Won when the win came from closing every rift
+        public string mapName;        // shown small next to the day, e.g. "First light"
+        // On an endless map there is no wave list: monsters keep coming at about this many a minute.
+        // 0 on a map with waves.
+        public float endlessPerMinute;
+        // Admin: how many of each monster kind keep spawning a minute right now (0 = none).
+        public Dictionary<string, float> spawnRates = new Dictionary<string, float>();
 
         public int Pile(string item) => item != null && pile.TryGetValue(item, out var n) ? n : 0;
     }
@@ -171,6 +193,7 @@ namespace Hollowtide.UI
     public sealed class DebugKillAllEnemies : UiCommand { }
     public sealed class DebugHeroGodMode : UiCommand { public bool on; }
     public sealed class DebugFillHoppers : UiCommand { }
+    public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
 
     public struct UiResult
     {
@@ -199,5 +222,7 @@ namespace Hollowtide.UI
         // The default body only says it is missing, so a game that has not wired it yet still
         // compiles; the button then stays on "Restarting...".
         void Restart(System.Action done) => UnityEngine.Debug.LogWarning("Restart is not wired in this IUiGame yet");
+        // A new run on another map (an id from the catalog's maps list). Defaults to a plain restart.
+        void RestartOnMap(string mapId, System.Action done) => Restart(done);
     }
 }

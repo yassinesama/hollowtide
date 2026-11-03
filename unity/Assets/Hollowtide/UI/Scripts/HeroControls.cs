@@ -21,7 +21,22 @@ namespace Hollowtide.UI
         readonly Text status, weaponText;
         readonly Image hpFill;
         readonly Image[] stack = new Image[20];
-        Text stackCount;
+        Text stackCount, stackCount2;
+
+        // What would go into a target, in words: "7 wood and 3 arrows". goes says which items it takes.
+        string Load(UiHero h, System.Func<string, bool> goes)
+        {
+            var parts = new List<string>();
+            for (int c = 0; c < 2; c++)
+            {
+                var item = h.ItemAt(c); int n = h.CountAt(c);
+                if (item != null && n > 0 && goes(item)) parts.Add(n + " " + catalog.ItemName(item));
+            }
+            return parts.Count == 0 ? null : string.Join(" and ", parts);
+        }
+
+        // A tower takes its feeds (or whatever its hopper holds); with no list, anything.
+        static bool Takes(UiBuilding b, string item) => b.accepts.Count == 0 || b.accepts.Contains(item) || b.hopper.item == item;
         readonly RectTransform loadMenu;
         readonly Text loadTitle;
         readonly List<(Button b, Image icon, Text text)> loadButtons = new List<(Button, Image, Text)>();
@@ -35,7 +50,7 @@ namespace Hollowtide.UI
             this.catalog = catalog; this.canvas = canvas; this.send = send;
             var p = UiKit.Framed("HeroPanel", parent, UiKit.Panel);
             p.raycastTarget = true;
-            panel = p.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, bottom), new Vector2(330, 132));
+            panel = p.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, bottom), new Vector2(330, 148));
             var t = p.transform;
             var title = UiKit.Label("title", t, "Hero", 18, UiKit.Gold, TextAnchor.UpperLeft, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(80, 22));
@@ -50,11 +65,14 @@ namespace Hollowtide.UI
             for (int i = 0; i < stack.Length; i++)
             {
                 stack[i] = UiKit.Image("stack " + i, t, Color.white);
-                stack[i].rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + i * 15, -56), new Vector2(12, 12));
+                // Two rows of ten: one row per column on his back.
+                stack[i].rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + (i % 10) * 15, -54 - (i / 10) * 15), new Vector2(12, 12));
             }
 
             stackCount = UiKit.Label("stack count", t, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
-            stackCount.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(170, -52), new Vector2(150, 20));
+            stackCount.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -50), new Vector2(150, 20));
+            stackCount2 = UiKit.Label("stack count 2", t, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
+            stackCount2.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -65), new Vector2(150, 20));
             var w = UiKit.Button("weapon", t, "Bow (Tab)", 13, () => send(new HeroToggleWeapon(), null));
             w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(92, 28));
             // The one key map for every worker is docs/CONTRACT.md section 7a.
@@ -86,8 +104,8 @@ namespace Hollowtide.UI
         public bool World(UiInput input, Vector2? ground, Picked hit, UiState s, ref string cursorText)
         {
             var hero = s.hero;
-            bool carrying = hero.stackItem != null && hero.stackCount > 0;
-            string load = carrying ? hero.stackCount + " " + catalog.ItemName(hero.stackItem) : null;
+            bool carrying = hero.Carrying;
+            string load = Load(hero, _ => true);
 
             if (input.cancel) CloseLoadMenu();
             if (input.weapon) send(new HeroToggleWeapon(), null);
@@ -113,8 +131,19 @@ namespace Hollowtide.UI
                 case Picked.Kind.Hearthfire: hint = carrying ? "Right click: put " + load + " in your pile" : "The Hearthfire keeps your pile. Click it to grow the fire"; break;
                 case Picked.Kind.Building:
                     if (hit.building.kind == "storehouse") hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
-                    else if (carrying && hit.building.hasHopper) hint = "Right click: unload " + load;
+                    else if (carrying && hit.building.hasHopper)
+                    {
+                        // Only the column the building takes goes in; say which.
+                        var into = Load(hero, item => Takes(hit.building, item));
+                        hint = into != null ? "Right click: unload " + into : "It takes none of what you carry";
+                    }
                     break;
+            }
+            if (hit.kind == Picked.Kind.Wall && carrying)
+            {
+                var w = s.walls.Find(x => x.id == hit.id);
+                var mend = w != null && w.hp < w.maxHp ? Load(hero, item => item == w.repairItem) : null;
+                if (mend != null) hint = "Right click: mend it with " + mend;
             }
             if (hint != null) cursorText = cursorText == null ? hint : cursorText + "\n" + hint;
 
@@ -126,8 +155,16 @@ namespace Hollowtide.UI
                 case Picked.Kind.Hearthfire:
                     if (carrying) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
                     break;
+                case Picked.Kind.Wall:
+                {
+                    // Mending: unload the matching stack into the damaged piece.
+                    var w = s.walls.Find(x => x.id == hit.id);
+                    if (w != null && w.hp < w.maxHp && hero.Count(w.repairItem) > 0) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    break;
+                }
                 case Picked.Kind.Building:
-                    if (carrying && (hit.building.hasHopper || hit.building.kind == "storehouse")) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    if (carrying && hit.building.kind == "storehouse") { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    if (carrying && hit.building.hasHopper && Load(hero, item => Takes(hit.building, item)) != null) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
                     if (hit.building.kind == "storehouse") { OpenLoadMenu(hit.id, hit.pos); return true; }
                     break;
             }
@@ -137,8 +174,16 @@ namespace Hollowtide.UI
             return true;
         }
 
+        // "7 wood" for a filled column, "0 / 10" for an empty one.
+        string Column(UiHero h, int c)
+        {
+            var item = h.ItemAt(c); int n = h.CountAt(c);
+            return item != null && n > 0 ? n + " / " + h.stackMax + " " + catalog.ItemName(item) : "0 / " + h.stackMax;
+        }
+
         public void Refresh(UiState s, Camera cam, bool panelVisible)
         {
+            string load = Load(s.hero, _ => true);
             MoveMarkerAge += Time.unscaledDeltaTime;
             var hero = s.hero;
             panel.gameObject.SetActive(panelVisible);
@@ -148,22 +193,26 @@ namespace Hollowtide.UI
                 hpFill.rectTransform.sizeDelta = new Vector2(118 * f, -2);
                 hpFill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
                 if (hero.dead) status.text = "Down. Back at the Hearthfire in " + Mathf.CeilToInt(hero.respawnIn) + " s";
-                else if (hero.stackItem != null && hero.stackCount > 0) status.text = "Carrying " + hero.stackCount + " of " + hero.stackMax + " " + catalog.ItemName(hero.stackItem);
+                else if (hero.Carrying) status.text = "Carrying " + load + (hero.leadingUnits ? ", units follow him" : "");
                 else status.text = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");
-                if (hero.leadingUnits && hero.stackCount > 0) status.text += ", units follow him";
                 status.color = hero.dead ? UiKit.Bad : UiKit.Text;
                 for (int i = 0; i < stack.Length; i++)
                 {
-                    bool slot = i < hero.stackMax;
+                    int col = i / 10, slotIndex = i % 10;
+                    bool slot = slotIndex < hero.stackMax;
                     stack[i].enabled = slot;
                     if (!slot) continue;
-                    bool full = i < hero.stackCount && hero.stackItem != null;
-                    if (full) UiIcons.Apply(stack[i], UiIcons.Group.Items, hero.stackItem, catalog.ItemColor(hero.stackItem));
+                    string item = hero.ItemAt(col);
+                    bool full = item != null && slotIndex < hero.CountAt(col);
+                    if (full) UiIcons.Apply(stack[i], UiIcons.Group.Items, item, catalog.ItemColor(item));
                     else { stack[i].sprite = UiKit.White; stack[i].color = new Color(1, 1, 1, 0.12f); }
                 }
-                // The squares sit left; the count sits right after the last square of the backpack.
-                stackCount.rectTransform.anchoredPosition = new Vector2(16 + Mathf.Min(hero.stackMax, stack.Length) * 15, -52);
-                stackCount.text = hero.stackCount + " / " + hero.stackMax + (hero.stackItem != null && hero.stackCount > 0 ? " " + catalog.ItemName(hero.stackItem) : "");
+                // The squares sit left; each row's count sits right after its last square.
+                float countX = 16 + Mathf.Min(hero.stackMax, 10) * 15;
+                stackCount.rectTransform.anchoredPosition = new Vector2(countX, -50);
+                stackCount2.rectTransform.anchoredPosition = new Vector2(countX, -65);
+                stackCount.text = Column(hero, 0);
+                stackCount2.text = Column(hero, 1);
                 weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (Tab)";
             }
 

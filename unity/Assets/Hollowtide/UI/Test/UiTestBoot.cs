@@ -179,6 +179,7 @@ namespace Hollowtide.UI.Test
             game.Send(new HeroMove { pos = new Vector2(7, 11) }, null);
             game.Answer(true);
             game.State.hero.pos = new Vector2(7, 11);
+            game.State.hero.stackItem2 = "arrow"; game.State.hero.stackCount2 = 3;   // a second column
             Mouse(new Vector2(9, 14));
             yield return Shot(dir, "ui-08-hero-carry.png");
 
@@ -195,13 +196,16 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-08c-ruin.png");
             ui.Select(0);
 
-            // 8e is the drill hover below. 8d. The mouse on a broken belt piece: dashed red and the repair hint.
+            // 8f: the damaged palisade selected, with how to mend it. 8e is the drill hover below. 8d. The mouse on a broken belt piece: dashed red and the repair hint.
             Mouse(new Vector2(-6, 4.5f));
             yield return Shot(dir, "ui-08d-belt-gap.png");
 
             // 8e. The mouse on the drill: why it is quiet; and the dead end belt post beside it.
             Mouse(new Vector2(13, -7));
             yield return Shot(dir, "ui-08e-quiet.png");
+            ui.Select(game.State.walls.Find(w => w.hp < w.maxHp).id);
+            yield return Shot(dir, "ui-08f-wall.png");
+            ui.Select(0);
 
             // 9. Dusk: the banner and tonight's wave over the outpost.
             game.SetPhase(UiPhase.Dusk, 30f);
@@ -243,13 +247,22 @@ namespace Hollowtide.UI.Test
             game.Frozen = true;
             yield return Shot(dir, "ui-14-after-restart.png");
 
-            // 15. The admin panel: give wood, spawn two runners at every rift, fire immortal on.
+            // 16 is the endless map, after 15. 15. The admin panel: give wood, spawn two runners at every rift, fire immortal on.
             ui.ToggleAdmin();
             yield return Frames(2);
             game.AnswerDelay = 0f;
             Press("100 wood"); Press("Spawn 1 runner"); Press("Spawn 1 runner"); Press("Fire cannot go out");
             yield return new WaitForSeconds(0.3f);
             yield return Shot(dir, "ui-15-admin.png");
+            ui.ToggleAdmin();
+
+            // 16. Restart on the endless map: map name on the strip, "Endless" at dusk.
+            ui.RestartWith("equilibrium");
+            yield return new WaitForSeconds(1.2f);
+            game.Frozen = true;
+            game.SetPhase(UiPhase.Dusk, 30f);
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot(dir, "ui-16-endless.png");
 
             yield return new WaitForSeconds(0.5f);
             Application.Quit();

@@ -32,6 +32,10 @@ namespace Hollowtide.UI.Test
         System.Action restartDone;
 
         // Like the real bridge, a restart takes a moment: a new state, then done.
+        string map = "first";
+
+        public void RestartOnMap(string mapId, System.Action done) { map = mapId; Restart(done); }
+
         public void Restart(System.Action done)
         {
             Debug.Log("[fake game] restart");
@@ -49,7 +53,10 @@ namespace Hollowtide.UI.Test
             foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
             s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
             FireNumbers();
+            s.mapName = map == "equilibrium" ? "Equilibrium world" : "First light";
+            s.endlessPerMinute = map == "equilibrium" ? 40 : 0;
             s.hero = new UiHero { pos = new Vector2(3, -3), hp = 80, maxHp = 100, stackMax = 10 };
+            s.spawnRates["runner"] = 30;
 
             Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("lapis", -17, -4, 2f);
 
@@ -115,7 +122,7 @@ namespace Hollowtide.UI.Test
 
         void Belt(params Vector2[] pts) { for (int i = 1; i < pts.Length; i++) State.belts.Add(new UiBelt { id = nextId++, from = pts[i - 1], to = pts[i] }); }
 
-        void Wall(string kind, Vector2 a, Vector2 b, float hp, float max) => State.walls.Add(new UiWall { id = nextId++, kind = kind, from = a, to = b, hp = hp, maxHp = max });
+        void Wall(string kind, Vector2 a, Vector2 b, float hp, float max) => State.walls.Add(new UiWall { id = nextId++, kind = kind, from = a, to = b, hp = hp, maxHp = max, repairItem = kind == "stone" ? "stone" : "wood", hpPerItem = 10 });
 
         void AddUnit(string kind, Vector2 p, float hp, float max)
         {
@@ -365,6 +372,19 @@ namespace Hollowtide.UI.Test
                         if (commit) { State.pile[h.stackItem] = State.Pile(h.stackItem) + h.stackCount; h.stackCount = 0; h.stackItem = null; }
                         return UiResult.Ok;
                     }
+                    var wall = State.walls.Find(x => x.id == hu.targetId);
+                    if (wall != null)
+                    {
+                        if (h.stackItem != wall.repairItem) return UiResult.No("wrong_item");
+                        if (commit)
+                        {
+                            int need = Mathf.CeilToInt((wall.maxHp - wall.hp) / wall.hpPerItem);
+                            int used = Mathf.Min(need, h.stackCount);
+                            wall.hp = Mathf.Min(wall.maxHp, wall.hp + used * wall.hpPerItem);
+                            h.stackCount -= used; if (h.stackCount == 0) h.stackItem = null;
+                        }
+                        return UiResult.Ok;
+                    }
                     var b = State.buildings.Find(x => x.id == hu.targetId);
                     if (b == null) return UiResult.No("no_target");
                     if (b.kind == "storehouse") { if (commit) { State.pile[h.stackItem] = State.Pile(h.stackItem) + h.stackCount; h.stackCount = 0; h.stackItem = null; } return UiResult.Ok; }
@@ -405,6 +425,9 @@ namespace Hollowtide.UI.Test
                     return UiResult.Ok;
                 case DebugFillHoppers _:
                     if (commit) foreach (var b in State.buildings) if (b.hasHopper) { b.hopper.count = b.hopper.max; if (b.hopper.item == null) b.hopper.item = "arrow"; }
+                    return UiResult.Ok;
+                case DebugSetSpawnRate dr:
+                    if (commit) State.spawnRates[dr.kind] = dr.perMinute;
                     return UiResult.Ok;
                 case DebugFireImmortal _:
                 case DebugRevealAll _:

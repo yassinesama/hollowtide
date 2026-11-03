@@ -48,7 +48,8 @@ namespace Hollowtide.UI
         float phaseLength = 1f;
         int speedBeforePause = 1;
         Hints hints;
-        string lastStackItem; int lastStackCount; int lastPileOfItem;
+        readonly System.Collections.Generic.Dictionary<string, int> lastCarry = new System.Collections.Generic.Dictionary<string, int>();
+        readonly System.Collections.Generic.Dictionary<string, int> lastPile = new System.Collections.Generic.Dictionary<string, int>();
 
         public void Bind(IUiGame game, UiCatalog catalog = null)
         {
@@ -144,7 +145,7 @@ namespace Hollowtide.UI
             hero = new HeroControls(transform, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(transform, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)));
+                cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith);
             banners = new Banners(transform, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
@@ -165,10 +166,13 @@ namespace Hollowtide.UI
 
         // Play again: ask the game for a new run, show "Restarting" until it answers, then clear
         // everything the UI remembers about the old run.
-        void PlayAgain()
+        void PlayAgain() => RestartWith(null);
+
+        // Play again (mapId null: same map) or the admin panel's map buttons.
+        public void RestartWith(string mapId)
         {
             banners.SetRestarting(true);
-            Game.Restart(() =>
+            System.Action done = () =>
             {
                 Placement.Cancel();
                 selection.Clear();
@@ -178,7 +182,8 @@ namespace Hollowtide.UI
                 banners.ResetRun();
                 admin.ResetRun();
                 OnPlayAgain?.Invoke();
-            });
+            };
+            if (mapId == null) Game.Restart(done); else Game.RestartOnMap(mapId, done);
         }
 
         void PickRow(BarRow row)
@@ -286,7 +291,7 @@ namespace Hollowtide.UI
             {
                 hero.CloseLoadMenu();
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
-                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire) selection.Select(hit.id, false);
+                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall) selection.Select(hit.id, false);
                 else selection.Clear();
             }
             if (hit.kind == Picked.Kind.Gap)
@@ -306,6 +311,15 @@ namespace Hollowtide.UI
             }
             if (input.rightDown && rallyClick)
                 Send(new SetRally { barracksId = selection.SelectedId, pos = PlacementTool.SnapPoint(ground.Value) }, ground.Value);
+            if (hit.kind == Picked.Kind.Wall)
+            {
+                var w = s.walls.Find(x => x.id == hit.id);
+                if (w != null && w.hp < w.maxHp && !w.unbreakable)
+                {
+                    var wr = Catalog.Row(w.kind);
+                    cursorText = (wr != null ? wr.label : w.kind) + ", " + Mathf.CeilToInt(w.hp) + " of " + Mathf.CeilToInt(w.maxHp) + "\n" + SelectionPanel.WallRepairLine(w, Catalog);
+                }
+            }
             if (hit.kind == Picked.Kind.Building)
             {
                 var row = Catalog.Row(hit.building.kind);
@@ -326,21 +340,27 @@ namespace Hollowtide.UI
             hero.World(heroInput, ground, hit, s, ref cursorText);
         }
 
-        // When the hero's stack goes down and the pile of that item goes up in the same frame,
-        // the hero just unloaded into the pile: float "+N wood" under that pile counter.
+        // When what the hero carries of an item goes down and the pile of that item goes up in the
+        // same frame, he just unloaded into the pile: float "+N wood" under that pile counter.
         void WatchUnload(UiState s)
         {
             var h = s.hero;
-            string item = h.stackCount > 0 ? h.stackItem : lastStackItem;
-            int pileNow = s.Pile(item);
-            if (item != null && item == lastStackItem && h.stackCount < lastStackCount)
+            foreach (var kv in lastCarry)
             {
-                int gain = Mathf.Min(lastStackCount - h.stackCount, pileNow - lastPileOfItem);
-                if (gain > 0) top.FloatGain(item, gain);
+                int now = h.Count(kv.Key);
+                if (now >= kv.Value) continue;
+                int pileBefore = lastPile.TryGetValue(kv.Key, out var p) ? p : 0;
+                int gain = Mathf.Min(kv.Value - now, s.Pile(kv.Key) - pileBefore);
+                if (gain > 0) top.FloatGain(kv.Key, gain);
             }
-            lastStackItem = h.stackCount > 0 ? h.stackItem : lastStackItem;
-            lastStackCount = h.stackCount;
-            lastPileOfItem = pileNow;
+            lastCarry.Clear(); lastPile.Clear();
+            for (int c = 0; c < 2; c++)
+            {
+                var item = h.ItemAt(c);
+                if (item == null || h.CountAt(c) <= 0) continue;
+                lastCarry[item] = h.Count(item);
+                lastPile[item] = s.Pile(item);
+            }
         }
 
         void DrawMarks(UiState s)

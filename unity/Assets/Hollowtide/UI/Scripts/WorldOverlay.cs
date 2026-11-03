@@ -296,7 +296,7 @@ namespace Hollowtide.UI
                 }
             }
 
-            foreach (var w in s.walls) HealthBar(Ghost.Ground((w.from + w.to) / 2f, 1.8f), w.hp, w.maxHp, 36f);
+            foreach (var w in s.walls) if (!w.unbreakable) HealthBar(Ghost.Ground((w.from + w.to) / 2f, 1.8f), w.hp, w.maxHp, 36f);
             for (int i = 0; i < s.unitCount; i++) HealthBar(Ghost.Ground(s.units[i].pos, 2.1f), s.units[i].hp, s.units[i].maxHp, 26f);
             if (EnemyBars) for (int i = 0; i < s.enemyCount; i++) HealthBar(Ghost.Ground(s.enemies[i].pos, 2.1f), s.enemies[i].hp, s.enemies[i].maxHp, 26f);
             // Above the flame, which grows about a metre a level (4.5 m tall at level 5).
@@ -307,11 +307,19 @@ namespace Hollowtide.UI
                 foreach (var o in s.outposts)
                     foreach (var r in s.rifts)
                     {
-                        if (!r.open || !r.visible || r.nextWave.Count == 0) continue;
+                        bool endless = s.endlessPerMinute > 0;
+                        if (!r.open || !r.visible || (r.nextWave.Count == 0 && !endless)) continue;
                         if ((r.pos - o.pos).magnitude > o.radius) continue;
                         if (!ToCanvas(Ghost.Ground(o.pos, 3.5f), out var wp, 120f)) continue;
                         var row = waves.Take();
                         row.rect.anchoredPosition = wp;
+                        row.title.text = endless ? "Endless: about " + Mathf.RoundToInt(s.endlessPerMinute) + " a minute" : "Tonight";
+                        if (endless)
+                        {
+                            for (int i = 0; i < row.icons.Length; i++) { row.icons[i].enabled = false; row.counts[i].enabled = false; row.rings[i].enabled = false; row.tags[i].enabled = false; }
+                            row.rect.sizeDelta = new Vector2(200, 22);
+                            continue;
+                        }
                         // The boss first, then the rest in the sim's order.
                         ordered.Clear();
                         foreach (var e in r.nextWave) if (catalog.IsBoss(e.enemyKind)) ordered.Add(e);

@@ -13,11 +13,12 @@ namespace Hollowtide.UI
             "Right click a tree to gather wood",
             "Bring it to the Hearthfire, it joins your pile",
             "Build a drill on the woods, then a belt",
+            "Walls do not mend by themselves: bring wood to a damaged piece",
         };
         const float Show = 7f, Fade = 1f;
 
         // Once per launch, not once per run: Play again does not repeat them.
-        static readonly bool[] shown = new bool[3];
+        static readonly bool[] shown = new bool[4];
         readonly Text text;
         readonly Image back;
         int current = -1;
@@ -47,13 +48,15 @@ namespace Hollowtide.UI
         {
             if (firstFrame < 0) firstFrame = Time.unscaledTime;
             var h = s.hero;
-            if (h.stackCount > 0) carried = true;
-            if (lastStack > 0 && h.stackCount == 0) emptied = true;
-            lastStack = h.stackCount;
+            if (h.Carrying) carried = true;
+            if (lastStack > 0 && h.Total == 0) emptied = true;
+            lastStack = h.Total;
 
             if (Time.unscaledTime - firstFrame > 1.5f) Start(0);
             if (carried && shown[0]) Start(1);
             if (shown[1] && (emptied || (hint2At > 0 && Time.unscaledTime - hint2At > 25f))) Start(2);
+            // Once, the first time any wall piece is hurt.
+            if (!shown[3] && shown[0]) foreach (var w in s.walls) if (w.hp < w.maxHp) { Start(3); break; }
 
             if (current < 0 || s.result != UiRunResult.Playing) { back.gameObject.SetActive(false); return; }
             float age = Time.unscaledTime - startedAt;

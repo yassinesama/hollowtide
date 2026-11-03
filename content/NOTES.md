@@ -182,6 +182,8 @@ With the bot feeding iron arrows, coal and lapis by belt, the full ring run fell
 
 Ring 0 is still won after all of this.
 
+Keep an eye on: the night 3 lesson is "put a frost tower on the boss's lane and keep it fed", because the damage comes from the runners she spawns, not from her. That only works if the dusk preview of night 3 shows the boss icon clearly (shift-ui's part). If playtests show players losing night 3 without understanding why, raise everySeconds again (8 to 10) before touching her hp.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

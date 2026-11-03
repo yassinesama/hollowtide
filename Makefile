@@ -67,6 +67,17 @@ ui-shots: unity-ui-mac
 unity-bridge-check:
 	$(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log
 
+# The Main scene (shift-world): the sim run drawn by World, with the UI prefab. Web on http://127.0.0.1:8767/
+MAIN_WEB_PORT ?= 8767
+main-web-build:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Web -logFile $(ULOGS)/build-main-web.log
+
+main-web-serve:
+	python3 -m http.server $(MAIN_WEB_PORT) --bind 127.0.0.1 --directory $(UPROJ)/build/web-main
+
+main-mac:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-main-mac.log
+
 # Build the web version into unity/build/web.
 unity-web-build:
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Web -logFile $(ULOGS)/build-web.log
@@ -97,3 +108,11 @@ sim-sync:
 sim-check:
 	$(DOTNET) test Hollowtide.sln
 	$(MAKE) sim-sync
+
+# Play the first map headless with the bot, twice, and compare the hashes. The sim without Unity.
+headless:
+	$(DOTNET) run -c Release --project tools/headless
+
+# The week one benchmark: 2000 runners, 3000 projectiles, 40 towers, prints ms per tick, p99, GC count, hash twice.
+bench:
+	$(DOTNET) run -c Release --project tools/headless -- bench

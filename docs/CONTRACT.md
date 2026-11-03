@@ -123,7 +123,10 @@ The files in content/ are the truth for shapes from 3 Nov on; the examples below
 8. Map positions in metres with the Hearthfire at (0,0), x from -width/2 to width/2. Nodes carry `purity` (0.5, 1, 2) and an `id`; water has `freezes`; rifts and ruins have ids; a ruin `reward` is an item map.
 9. Arrow tower fires 1 a second so one fletcher (60 arrows a minute) feeds exactly one tower.
 10. limits.json as above.
-11. maps carry `startPile` (for example `{"wood":40,"stone":20}`); the sim defaults to that when the field is missing.
+11. `resist` is the share of damage REMOVED (0.25 means the enemy takes 75 percent). `immune` is a list of damage kinds that do 0. `weakTo` multiplies.
+12. Enemies may have `stationary` (never moves), `targets: "none"` (attacks nothing) and `guardsRift` (sits at its rift; killing it closes the rift). The rift warden is `rift_warden`, ring 2.
+13. Ring 0 exists: the arrow tower slice. A drill refuses a node whose item is above the ring (reason `unknown_kind`).
+14. maps carry `startPile` (for example `{"wood":40,"stone":20}`); the sim defaults to that when the field is missing.
 
 Settled with shift-sim on 3 Nov:
 - Events are one struct `SimEvent {Type, Id, Kind, Other, Amount, Pos}` in a fixed buffer, with one enum `Hollowtide.Game.EventType` for Core and Game events. Names come from State tables (`state.ItemName(i)`, `state.EnemyKindName(i)`), the screen never carries strings per event.

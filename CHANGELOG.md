@@ -48,19 +48,15 @@
 ### Next
 
 - Integration note (shift-game-design, evening): all four workers reached M1 on day one, a week early. Sim Game layer is real (Sim.Create, Apply, Check, Tick, State, 46 tests, bench 0.2 to 0.4 ms per tick at 2000 runners and 3000 projectiles, 0 GC). First honest headless run with ring 1 content is LOST on night 3: bats fly straight to the drills and kill them, husks ignore plain arrows, and the 2500 hp rift mother has no answer in ring 1; a run with the fire kept alive plays all six nights with the lake frozen on day 4. That is a balance task for shift-content, not a sim bug. What broke on the way: a half written sim reached Unity live through a symlink and blocked every Unity build (fixed with make sim-sync, only when green), and a `git commit -a` by the design session swept up unfinished sim edits (rule now: stage by path only).
-- shift-content, late: ring 1 tuned (bats from night 3, drills 250 hp, rift mother 600 hp and slower, fewer husks); with `--ring 1` the bot now survives night 3 with the fire at 427 of 500 and loses on day 4 to its own starved tower. Ring 0 added (wood, arrows, runners, the arrow tower and what feeds it): the bot wins all six nights with two arrow towers, nothing lost. New enemy rift_warden. 53 picked models copied into unity/Assets/Hollowtide/Art/Models/ with LICENSES.md (KayKit plus the two Quaternius bats). New sheets docs/art/sheets/tesla.png (four tesla looks) and docs/art/sheets/levels.png (a floor and a flag per level).
+- Integration note, end of day (shift-game-design): the real game runs end to end. Ring 0 is won by the bot inside the Unity app (140 kills, 0 errors, 60 fps); the full game with the boss lane bot holds nights 1 to 5 and falls on night 6, the finale kept hard until Yassine plays it. Design moved a lot from Yassine's first play and the rules review: Hearthfire is the base storehouse with a Grow button and hp that mends by day, walkers and breakers, computed wall cost, dawn burns the Hollow, wrecks rebuild for half, dusk is 30 s with the three-move ammo shift, belts 0.5 a metre, the storehouse is a sink, 1 m snap, multi-input hoppers, side merges. Two more process rules from today's breakages: one Unity build at a time through a lock, and only the Mac app of Main is ever shown to him.
 
+- Yassine: tesla look (docs/art/sheets/tesla.png, E2 proposed), building levels look (docs/art/sheets/levels.png), the real name. Then play ring 0 in unity/build/mac/Hollowtide.app (make play) and say what feels wrong.
+- shift-world: the 11b items (hoppers list, snap helpers to the UI, ice buildable, belt speed from the season, the T join), the Hearthfire bar above the flame, then a fresh Mac build left closed.
+- shift-ui: check every panel inside the real Mac app, remove the yellow question marks near enemies and the selection square under the hero, boss-marked dusk preview once catalog.bosses arrives.
+- shift-sim: day 6 rebuild of wrecks, the west flame tower never fed on day 6, the bot's reaction to a ghost preview (fill flame towers, switch a fletcher to fire arrows); then balance reads stay with content.
+- shift-content: the clean night 6 read once the bot rebuilds on day 6; no change to night 6 until Yassine plays it. Later: the itch page text, the trailer shots.
+- Before shipping on itch: switch the Unity web build to compressed files (it is uncompressed now so the plain local server works), soften the two hard light rings in the Unity toon shader if they bother him, make the repo public.
 
-- shift-content: Yassine picks the tesla look (E1 to E4 in docs/art/sheets/tesla.png) and listens to the 25 sounds in unity/Assets/Hollowtide/Art/Audio/; commit the gltf .meta files once Unity makes them; raise the rift mother toward 2500 hp when the catapult and holy tower land.
-- Yassine reviews the page; then the ring 1 brief goes to the builder session.
-- Engine decided on 2026-11-03 after the side by side: Unity (6000.3.24f1, URP, C#, web build). The unity/ folder becomes the game; game/ (Godot) stays as the reference until he says to remove it.
-- Before shipping on itch: switch the Unity web build to compressed files (it is uncompressed now so the plain local server works), and soften the two hard light rings in the Unity toon shader if they bother him.
-
-- Pick the real name and rename the folder.
-
-- shift-ui: check the UI in Main against the bridge (UiGameBridge.cs) and report any empty field; ghost colours wait for the sim's read only Check.
-
-- shift-sim: wardens (no warden enemy in content yet, so rifts cannot be closed), the ice elemental's frozen tower and the fire elemental's burning belt are partly in; units walk in straight lines to their rally (no pathing round walls yet); enemies do not push apart in a crowd yet. Then balance runs with the headless bot for shift-content.
 ### Notes
 
 - shift-content: the content check caught a real miss on its first run: ice pots hit as rock, so fire elementals shrugged them off although DESIGN.md says they die to them. Fire pots now hit as fire and ice pots as frost.

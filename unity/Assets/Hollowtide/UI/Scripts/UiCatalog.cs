@@ -1,0 +1,173 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hollowtide.UI
+{
+    // How a bar button places its thing.
+    public enum PlaceMode
+    {
+        Point,      // click once: a building
+        Belt,       // click, drag, release: a belt line with 90 degree corners
+        Wall,       // click, drag, release: a wall line with 90 degree corners
+        Splitter,   // click once: a splitter
+        Gate,       // click once: a short wall piece of the gate kind
+        Dismantle,  // click a thing to take it down, the pile gets the full cost back
+    }
+
+    // One row of the build bar. A new building is a new row, never a new button by hand.
+    public class BarRow
+    {
+        public string kind;          // the sim name: arrow_tower, belt, palisade
+        public string label;         // what the button says
+        public string group;         // Belts, Gather, Refine, Store, Towers, Walls, Tools
+        public string hint;          // one line on the tooltip
+        public Dictionary<string, int> cost = new Dictionary<string, int>();
+        public bool costIsPerMetre;  // belts and walls cost so much per metre
+        public float size = 2f;      // footprint side in metres, for the ghost
+        public PlaceMode mode = PlaceMode.Point;
+        public Color icon = Color.gray;
+        public bool isTower;         // shows the empty hopper alarm at night and the fed percent
+        public bool showsHopper;     // towers and barracks show their hopper count
+        public bool showsPile;       // storehouses show the pile counter
+        public bool hasTargetRule;   // towers: the target rule toggle when selected
+        public bool hasRally;        // barracks: right click sets the rally flag when selected
+        public float height = 2f;    // where the world counters sit above it
+    }
+
+    // Everything the UI needs to know about names and colours. The bridge can fill costs from
+    // content/buildings.json; the default below has the contract's example numbers.
+    public class UiCatalog
+    {
+        public List<BarRow> rows = new List<BarRow>();
+        public List<string> groups = new List<string>();
+        public List<string> pileOrder = new List<string>();
+        public Dictionary<string, Color> itemColors = new Dictionary<string, Color>();
+        public Dictionary<string, string> itemNames = new Dictionary<string, string>();
+        public Dictionary<string, Color> enemyColors = new Dictionary<string, Color>();
+        public Dictionary<string, string> enemyNames = new Dictionary<string, string>();
+        public Dictionary<string, string> reasons = new Dictionary<string, string>();
+
+        public BarRow Row(string kind)
+        {
+            for (int i = 0; i < rows.Count; i++) if (rows[i].kind == kind) return rows[i];
+            return null;
+        }
+
+        public Color ItemColor(string item) => item != null && itemColors.TryGetValue(item, out var c) ? c : new Color(0.6f, 0.6f, 0.6f);
+        public string ItemName(string item) => item != null && itemNames.TryGetValue(item, out var n) ? n : (item ?? "").Replace('_', ' ');
+        public Color EnemyColor(string kind) => kind != null && enemyColors.TryGetValue(kind, out var c) ? c : new Color(0.8f, 0.2f, 0.2f);
+        public string EnemyName(string kind) => kind != null && enemyNames.TryGetValue(kind, out var n) ? n : (kind ?? "").Replace('_', ' ');
+
+        // Turns a sim reason like not_enough_wood into words a player reads.
+        public string ReasonText(string reason)
+        {
+            if (string.IsNullOrEmpty(reason)) return "";
+            if (reasons.TryGetValue(reason, out var t)) return t;
+            if (reason.StartsWith("not_enough_")) return "Not enough " + ItemName(reason.Substring("not_enough_".Length));
+            var s = reason.Replace('_', ' ');
+            return char.ToUpper(s[0]) + s.Substring(1);
+        }
+    }
+
+    // This game's bar contents and colours. Placeholder costs, shift-content owns the real ones.
+    public static class HollowtideCatalog
+    {
+        static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
+
+        public static UiCatalog Create()
+        {
+            var c = new UiCatalog();
+            void Item(string id, string name, string col, bool inPile = true) { c.itemColors[id] = Hex(col); c.itemNames[id] = name; if (inPile) c.pileOrder.Add(id); }
+            Item("wood", "wood", "#a0682f");
+            Item("stone", "stone", "#9ca3af");
+            Item("iron_ore", "iron ore", "#8b4a2b");
+            Item("iron", "iron", "#5b6b7d");
+            Item("coal", "coal", "#2a2a2e");
+            Item("copper", "copper", "#d9792b");
+            Item("lapis", "lapis", "#2f5fd0");
+            Item("silver", "silver", "#e5e7eb");
+            Item("arrow", "arrows", "#c9a25a");
+            Item("iron_arrow", "iron arrows", "#7f8fa3");
+            Item("fire_arrow", "fire arrows", "#ef5a2a");
+            Item("frost_crystal", "frost crystal", "#7fd8ff");
+            Item("fire_pot", "fire pots", "#c2410c");
+            Item("ice_pot", "ice pots", "#93c5fd");
+
+            void Enemy(string id, string name, string col) { c.enemyColors[id] = Hex(col); c.enemyNames[id] = name; }
+            Enemy("runner", "runners", "#e5e0d0");
+            Enemy("bat", "bats", "#6b4f8a");
+            Enemy("fire_elemental", "fire elementals", "#f97316");
+            Enemy("ice_elemental", "ice elementals", "#60a5fa");
+            Enemy("husk", "armoured husks", "#78716c");
+            Enemy("ghost", "ghosts", "#c4b5fd");
+            Enemy("golem", "golems", "#57534e");
+            Enemy("rift_mother", "the rift mother", "#be185d");
+
+            c.reasons["blocked"] = "Something is in the way";
+            c.reasons["out_of_fog"] = "You cannot see there yet";
+            c.reasons["not_a_node"] = "A drill must sit on a node";
+            c.reasons["night_no_build"] = "No building at night";
+            c.reasons["stack_full"] = "The hero's back is full";
+            c.reasons["wrong_item"] = "It does not take that";
+            c.reasons["too_short"] = "Drag further";
+            c.reasons["on_water"] = "Not on water";
+            c.reasons["bad_shape"] = "Lines run north, south, east or west only";
+            c.reasons["unknown_kind"] = "The game does not know this building";
+            c.reasons["not_removable"] = "This cannot be taken down";
+            c.reasons["hero_dead"] = "The hero is down, he comes back soon";
+            c.reasons["stack_empty"] = "The hero carries nothing";
+            c.reasons["not_a_storehouse"] = "Load from a storehouse";
+            c.reasons["no_target"] = "Nothing to aim at there";
+
+            c.groups.AddRange(new[] { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" });
+
+            BarRow R(string group, string kind, string label, string hint, string iconItem, params (string item, int n)[] cost)
+            {
+                var r = new BarRow { group = group, kind = kind, label = label, hint = hint, icon = c.ItemColor(iconItem) };
+                foreach (var (item, n) in cost) r.cost[item] = n;
+                c.rows.Add(r);
+                return r;
+            }
+
+            var belt = R("Belts", "belt", "Belt", "Carries items. Drag to draw, R swaps the corner.", "wood", ("wood", 1));
+            belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.size = 0.6f;
+            var split = R("Belts", "splitter", "Splitter", "One belt in, two out.", "iron", ("wood", 5), ("iron", 2));
+            split.mode = PlaceMode.Splitter; split.size = 1f; split.height = 1f;
+
+            R("Gather", "drill", "Drill", "Sits on a node and puts what it digs on a belt.", "iron_ore", ("wood", 10), ("stone", 5));
+
+            R("Refine", "forge", "Forge", "Iron ore in, iron out.", "iron", ("stone", 15));
+            R("Refine", "fletcher", "Fletcher", "Wood in, arrows out. Add iron or coal for better arrows.", "arrow", ("wood", 15));
+            R("Refine", "kiln", "Kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));
+            R("Refine", "pot_maker", "Pot maker", "Stone and coal make fire pots, stone and lapis ice pots.", "fire_pot", ("stone", 20), ("wood", 5));
+
+            var store = R("Store", "storehouse", "Storehouse", "Anything a belt brings in joins the pile.", "wood", ("wood", 20));
+            store.size = 3f; store.showsPile = true;
+            var barracks = R("Store", "barracks", "Barracks", "Feed it by belt and it makes units. Right click sets the rally flag.", "iron", ("wood", 30), ("stone", 20));
+            barracks.size = 3f; barracks.showsHopper = true; barracks.hasRally = true;
+
+            void Tower(string kind, string label, string hint, string iconItem, params (string, int)[] cost)
+            {
+                var t = R("Towers", kind, label, hint, iconItem, cost);
+                t.isTower = true; t.showsHopper = true; t.hasTargetRule = true; t.height = 4f;
+            }
+            Tower("arrow_tower", "Arrow", "Shoots arrows fed by belt. Hits flyers.", "arrow", ("wood", 10), ("stone", 10));
+            Tower("flame_tower", "Flame", "Eats coal, breathes a short cone of fire.", "coal", ("stone", 15), ("iron", 5));
+            Tower("frost_tower", "Frost", "Eats lapis, slows. Frost crystal freezes.", "lapis", ("stone", 15), ("iron", 5));
+            Tower("tesla_tower", "Tesla", "Eats copper, lightning jumps to 3 enemies.", "copper", ("stone", 20), ("iron", 10));
+            Tower("holy_tower", "Holy", "Eats silver, a pulse of light that hurts ghosts.", "silver", ("stone", 25), ("iron", 10));
+            Tower("catapult", "Catapult", "Throws stone or pots far, big slow splash.", "stone", ("wood", 25), ("iron", 10));
+
+            var pal = R("Walls", "palisade", "Palisade", "Cheap wooden wall. It burns.", "wood", ("wood", 2));
+            pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true; pal.size = 0.5f;
+            var stone = R("Walls", "stone", "Stone wall", "Strong wall. Drag to draw.", "stone", ("stone", 3));
+            stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true; stone.size = 0.6f;
+            var gate = R("Walls", "gate", "Gate", "Your people and belts pass, the Hollow do not.", "wood", ("wood", 10));
+            gate.mode = PlaceMode.Gate; gate.size = 3f; gate.height = 2f;
+
+            var dis = R("Tools", "dismantle", "Dismantle", "Click a building or a belt to take it down. You get the full cost back.", "wood");
+            dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
+            return c;
+        }
+    }
+}

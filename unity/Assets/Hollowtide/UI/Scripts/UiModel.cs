@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// What the UI reads and what it sends. The UI never talks to the sim directly: the bridge
+// (unity/Assets/Hollowtide/Bridge/, owned by shift-world) fills one UiState in place every frame
+// from sim.State, and turns the UI commands below into the sim's own Command records.
+// Positions are sim metres: x east, y north. The UI shows them on the Unity ground as (x, 0, y).
+namespace Hollowtide.UI
+{
+    public enum UiPhase { Day, Dusk, Night }
+    public enum UiSeason { Summer, Winter }
+    public enum UiTargetRule { Strongest, ClosestToHearthfire, Weakest }
+    public enum UiRunResult { Playing, Won, Lost }
+
+    public class UiClock
+    {
+        public int day = 1;
+        public UiPhase phase;
+        public float secondsLeftInPhase;
+        public UiSeason season;
+        public int speed = 1;   // 0 pause, 1, 2, 3
+    }
+
+    public class UiHopper
+    {
+        public string item;     // what is inside, null when empty
+        public int count;
+        public int max = 10;
+    }
+
+    // A building, a tower, a barracks, a storehouse, a splitter: anything placed with a size.
+    public class UiBuilding
+    {
+        public int id;
+        public string kind;
+        public Vector2 pos;
+        public int rotation;
+        public float hp, maxHp;
+        public UiHopper hopper = new UiHopper();
+        public bool hasHopper;
+        public float progress;
+        public UiTargetRule targetRule = UiTargetRule.ClosestToHearthfire;
+        public bool hasRally;
+        public Vector2 rally;
+        // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
+        // Negative when the sim does not say.
+        public float fedPercent = -1f;
+    }
+
+    public class UiBelt { public int id; public Vector2 from, to; }
+    public class UiWall { public int id; public Vector2 from, to; public string kind; public float hp, maxHp; }
+    public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; }
+    public struct UiWaveEntry { public string enemyKind; public int count; }
+    public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>(); }
+    public class UiOutpost { public int id; public Vector2 pos; public float radius; }
+    public class UiHearthfire { public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1; }
+
+    // Units and enemies can be thousands, so they are plain structs in a reused array:
+    // the bridge writes count entries and nothing is allocated per frame.
+    public struct UiActor
+    {
+        public int id;
+        public string kind;
+        public Vector2 pos;
+        public float hp, maxHp;
+        public UiTargetRule targetRule;
+    }
+
+    public class UiState
+    {
+        public UiClock clock = new UiClock();
+        public Dictionary<string, int> pile = new Dictionary<string, int>();
+        public UiHearthfire hearthfire = new UiHearthfire();
+        public List<UiNode> nodes = new List<UiNode>();
+        public List<UiBuilding> buildings = new List<UiBuilding>();
+        public List<UiBelt> belts = new List<UiBelt>();
+        public List<UiWall> walls = new List<UiWall>();
+        public List<UiRift> rifts = new List<UiRift>();
+        public List<UiOutpost> outposts = new List<UiOutpost>();
+        public UiActor[] units = new UiActor[256];
+        public int unitCount;
+        public UiActor[] enemies = new UiActor[4096];
+        public int enemyCount;
+        public Dictionary<string, int> stats = new Dictionary<string, int>();
+        public UiRunResult result;
+        public bool allRiftsClosed;   // set with result Won when the win came from closing every rift
+
+        public int Pile(string item) => item != null && pile.TryGetValue(item, out var n) ? n : 0;
+    }
+
+    // ----- commands, one per thing the player can do from the UI (contract section 4) -----
+
+    public abstract class UiCommand { }
+    public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; }
+    public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); }
+    public sealed class PlaceSplitter : UiCommand { public Vector2 pos; public int rotation; }
+    public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; }
+    public sealed class Remove : UiCommand { public int id; }   // dismantle, refunds the full cost
+    public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
+    public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
+    public sealed class SetSpeed : UiCommand { public int speed; }
+
+    public struct UiResult
+    {
+        public bool ok;
+        public string reason;   // short stable string from the sim, e.g. not_enough_wood, blocked
+        public Dictionary<string, int> refund;   // for Remove: what went back to the pile, may be null
+        public static UiResult Ok => new UiResult { ok = true };
+        public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
+    }
+
+    // The one door between the UI and the game. The bridge implements it over the real sim,
+    // the fake provider in UI/Test implements it with example data.
+    public interface IUiGame
+    {
+        UiState State { get; }
+        // Would this command work right now? Answers at once from the last state, changes nothing.
+        // Colours the ghost green or red. Return false when no answer is possible right now:
+        // the ghost then stays neutral and the real answer comes with Send.
+        bool TryCheck(UiCommand command, out UiResult result);
+        // Do it. The sim decides. The answer arrives a little later on the main thread
+        // (the sim ticks on its own thread), so the UI never waits for it.
+        void Send(UiCommand command, System.Action<UiResult> done);
+    }
+}

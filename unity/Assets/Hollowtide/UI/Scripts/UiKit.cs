@@ -1,0 +1,135 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // Small helpers that build uGUI pieces in code, plus the house colours.
+    // Warcraft 3 feel: dark stone panels, a thin gold edge, warm parchment text.
+    public static class UiKit
+    {
+        public static readonly Color Panel = new Color(0.11f, 0.09f, 0.07f, 0.92f);
+        public static readonly Color PanelLight = new Color(0.2f, 0.16f, 0.12f, 0.95f);
+        public static readonly Color Gold = new Color(0.8f, 0.63f, 0.28f, 1f);
+        public static readonly Color Text = new Color(0.96f, 0.9f, 0.76f, 1f);
+        public static readonly Color TextDim = new Color(0.66f, 0.6f, 0.5f, 1f);
+        public static readonly Color Bad = new Color(0.95f, 0.3f, 0.25f, 1f);
+        public static readonly Color Good = new Color(0.45f, 0.85f, 0.35f, 1f);
+        public static readonly Color Flame = new Color(1f, 0.55f, 0.15f, 1f);
+
+        static Font font;
+        public static Font Font => font != null ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+
+        static Sprite white;
+        // A plain white square, tinted by each Image.
+        public static Sprite White
+        {
+            get
+            {
+                if (white != null) return white;
+                var tex = new Texture2D(4, 4) { filterMode = FilterMode.Point };
+                var px = new Color[16];
+                for (int i = 0; i < 16; i++) px[i] = Color.white;
+                tex.SetPixels(px); tex.Apply();
+                return white = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+            }
+        }
+
+        static Sprite circle;
+        // A soft edged white disc, for flames, suns and alarm badges.
+        public static Sprite Circle
+        {
+            get
+            {
+                if (circle != null) return circle;
+                const int n = 64;
+                var tex = new Texture2D(n, n) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                var px = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
+                        px[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01((1f - d) * 12f));
+                    }
+                tex.SetPixels(px); tex.Apply();
+                return circle = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+            }
+        }
+
+        public static RectTransform Rect(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            go.layer = 5; // UI
+            return (RectTransform)go.transform;
+        }
+
+        // Anchors: min and max in 0..1 of the parent, then a pixel offset box.
+        public static RectTransform Place(this RectTransform r, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            r.anchorMin = anchorMin; r.anchorMax = anchorMax; r.pivot = pivot;
+            r.anchoredPosition = pos; r.sizeDelta = size;
+            return r;
+        }
+
+        public static RectTransform Fill(this RectTransform r, float inset = 0f)
+        {
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.pivot = new Vector2(0.5f, 0.5f);
+            r.offsetMin = new Vector2(inset, inset); r.offsetMax = new Vector2(-inset, -inset);
+            return r;
+        }
+
+        public static Image Image(string name, Transform parent, Color color, Sprite sprite = null)
+        {
+            var r = Rect(name, parent);
+            var img = r.gameObject.AddComponent<Image>();
+            img.sprite = sprite != null ? sprite : White;
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        // A dark panel with a gold edge. Returns the inner area.
+        public static Image Framed(string name, Transform parent, Color fill)
+        {
+            var edge = Image(name, parent, Gold);
+            var inner = Image("fill", edge.transform, fill);
+            inner.rectTransform.Fill(2f);
+            return edge;
+        }
+
+        public static Text Label(string name, Transform parent, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter, bool bold = false)
+        {
+            var r = Rect(name, parent);
+            var t = r.gameObject.AddComponent<Text>();
+            t.font = Font; t.fontSize = size; t.color = color; t.alignment = align; t.text = text;
+            t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            var sh = r.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0, 0, 0, 0.85f); sh.effectDistance = new Vector2(1.5f, -1.5f);
+            return t;
+        }
+
+        public static Button Button(string name, Transform parent, string text, int size, System.Action onClick)
+        {
+            var bg = Framed(name, parent, PanelLight);
+            bg.raycastTarget = true;
+            var b = bg.gameObject.AddComponent<Button>();
+            b.targetGraphic = bg;
+            var colors = b.colors;
+            colors.highlightedColor = new Color(1f, 0.95f, 0.7f);
+            colors.pressedColor = new Color(0.7f, 0.6f, 0.4f);
+            b.colors = colors;
+            if (onClick != null) b.onClick.AddListener(() => onClick());
+            if (text != null) Label("text", bg.transform, text, size, Text, TextAnchor.MiddleCenter, true).rectTransform.Fill();
+            return b;
+        }
+
+        public static string Clock(float seconds)
+        {
+            int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
+            return (s / 60) + ":" + (s % 60).ToString("00");
+        }
+    }
+}

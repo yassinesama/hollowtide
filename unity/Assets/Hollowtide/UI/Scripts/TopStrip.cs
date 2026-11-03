@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // The strip across the top: the clock (day, phase, time left, season), the pile as a row of
+    // mineral squares with counts, the Hearthfire level with a flame, and the speed buttons.
+    public class TopStrip
+    {
+        const float H = 44f;
+        readonly UiCatalog catalog;
+        readonly Text day, phase, timeLeft, seasonText, fireText;
+        readonly Image seasonIcon, phaseBar, phaseBarBack, flame;
+        readonly List<(string item, GameObject go, Text count)> pile = new List<(string, GameObject, Text)>();
+        readonly RectTransform pileRow;
+        readonly Image[] speedFrames = new Image[4];
+
+        public TopStrip(Transform canvas, UiCatalog catalog, System.Action<int> onSpeed)
+        {
+            this.catalog = catalog;
+            var strip = UiKit.Framed("TopStrip", canvas, UiKit.Panel);
+            strip.raycastTarget = true;
+            strip.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 2), new Vector2(-12, H));
+            var t = strip.transform;
+
+            // Clock, left.
+            day = UiKit.Label("day", t, "Day 1", 20, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            day.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(80, 30));
+            phase = UiKit.Label("phase", t, "Day", 18, UiKit.Text, TextAnchor.MiddleLeft, true);
+            phase.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(92, 4), new Vector2(70, 24));
+            timeLeft = UiKit.Label("time", t, "2:00", 18, UiKit.Text, TextAnchor.MiddleRight, true);
+            timeLeft.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(150, 4), new Vector2(54, 24));
+            phaseBarBack = UiKit.Image("phase bar back", t, new Color(0, 0, 0, 0.6f));
+            phaseBarBack.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(92, -13), new Vector2(112, 5));
+            phaseBar = UiKit.Image("phase bar", phaseBarBack.transform, UiKit.Gold);
+            phaseBar.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, new Vector2(112, 0));
+            seasonIcon = UiKit.Image("season icon", t, Color.yellow, UiKit.Circle);
+            seasonIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(218, 0), new Vector2(24, 24));
+            seasonText = UiKit.Label("season", t, "Summer", 16, UiKit.Text, TextAnchor.MiddleLeft);
+            seasonText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(248, 0), new Vector2(80, 24));
+
+            // Pile, centre. Built once from the catalog order, items with 0 are hidden.
+            pileRow = UiKit.Rect("pile", t);
+            pileRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(10, H - 8));
+            var layout = pileRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 14; layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childForceExpandWidth = false; layout.childControlWidth = true; layout.childControlHeight = true;
+            var fit = pileRow.gameObject.AddComponent<ContentSizeFitter>();
+            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            foreach (var item in catalog.pileOrder)
+            {
+                var cell = UiKit.Rect(item, pileRow);
+                var cl = cell.gameObject.AddComponent<HorizontalLayoutGroup>();
+                cl.spacing = 5; cl.childAlignment = TextAnchor.MiddleLeft; cl.childForceExpandWidth = false;
+                cl.childControlWidth = true; cl.childControlHeight = false;
+                var sq = UiKit.Image("icon", cell, catalog.ItemColor(item));
+                sq.gameObject.AddComponent<LayoutElement>().preferredWidth = 16;
+                sq.rectTransform.sizeDelta = new Vector2(16, 16);
+                sq.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+                var n = UiKit.Label("count", cell, "0", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
+                n.horizontalOverflow = HorizontalWrapMode.Wrap;
+                n.gameObject.AddComponent<LayoutElement>().minWidth = 22;
+                n.rectTransform.sizeDelta = new Vector2(30, 24);
+                pile.Add((item, cell.gameObject, n));
+            }
+
+            // Speed buttons, far right.
+            string[] names = { "||", "1x", "2x", "3x" };
+            for (int i = 0; i < 4; i++)
+            {
+                int speed = i;
+                var b = UiKit.Button("speed " + i, t, names[i], 15, () => onSpeed(speed));
+                b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10 - (3 - i) * 40, 0), new Vector2(36, 30));
+                speedFrames[i] = b.GetComponent<Image>();
+            }
+
+            // Hearthfire, right of the pile.
+            flame = UiKit.Image("flame", t, UiKit.Flame, UiKit.Circle);
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-330, 0), new Vector2(26, 30));
+            var core = UiKit.Image("core", flame.transform, new Color(1f, 0.92f, 0.5f), UiKit.Circle);
+            core.rectTransform.Place(new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12, 14));
+            fireText = UiKit.Label("fire", t, "Hearthfire 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
+            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-300, 0), new Vector2(130, 24));
+        }
+
+        public void Refresh(UiState s, float phaseLength)
+        {
+            var c = s.clock;
+            day.text = "Day " + c.day;
+            phase.text = c.phase.ToString();
+            phase.color = c.phase == UiPhase.Night ? new Color(0.6f, 0.7f, 1f) : c.phase == UiPhase.Dusk ? UiKit.Flame : UiKit.Text;
+            timeLeft.text = UiKit.Clock(c.secondsLeftInPhase);
+            float left = phaseLength > 0 ? Mathf.Clamp01(c.secondsLeftInPhase / phaseLength) : 0f;
+            phaseBar.rectTransform.sizeDelta = new Vector2(112 * left, 0);
+            phaseBar.color = phase.color;
+            bool winter = c.season == UiSeason.Winter;
+            seasonIcon.color = winter ? new Color(0.65f, 0.85f, 1f) : new Color(1f, 0.85f, 0.25f);
+            seasonText.text = winter ? "Winter" : "Summer";
+
+            foreach (var (item, go, count) in pile)
+            {
+                int n = s.Pile(item);
+                if (go.activeSelf != (n > 0)) go.SetActive(n > 0);
+                count.text = n.ToString();
+            }
+
+            var hf = s.hearthfire;
+            fireText.text = hf.lit ? "Hearthfire " + hf.level : "Hearthfire out";
+            float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 6f);
+            flame.rectTransform.localScale = hf.lit ? new Vector3(pulse, pulse, 1) : Vector3.one * 0.6f;
+            flame.color = hf.lit ? UiKit.Flame : new Color(0.3f, 0.3f, 0.3f);
+
+            for (int i = 0; i < 4; i++)
+            {
+                bool on = c.speed == i;
+                speedFrames[i].color = on ? Color.white : UiKit.Gold;
+                speedFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
+            }
+        }
+    }
+}

@@ -1,0 +1,245 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // Little signs over the world: hopper counters on towers and barracks, the pile counter on
+    // storehouses, health bars (only when damaged), tonight's wave over outposts at dusk, the loud
+    // alarm over a tower with an empty hopper at night, and short floating texts.
+    // Everything lives on the one UI canvas, in pools, and is only drawn when its spot is inside
+    // the camera picture. No canvas per thing.
+    public class WorldOverlay
+    {
+        const int MaxHealthBars = 300;
+        readonly UiCatalog catalog;
+        readonly RectTransform layer;
+        readonly Canvas canvas;
+
+        class Pool<T> where T : class
+        {
+            readonly List<T> items = new List<T>();
+            readonly System.Func<T> make;
+            readonly System.Func<T, GameObject> go;
+            int used;
+            public Pool(System.Func<T> make, System.Func<T, GameObject> go) { this.make = make; this.go = go; }
+            public void Begin() => used = 0;
+            public int Used => used;
+            public T Take()
+            {
+                if (used == items.Count) items.Add(make());
+                var t = items[used++];
+                var g = go(t);
+                if (!g.activeSelf) g.SetActive(true);
+                return t;
+            }
+            public void End() { for (int i = used; i < items.Count; i++) { var g = go(items[i]); if (g.activeSelf) g.SetActive(false); } }
+        }
+
+        class Counter { public RectTransform rect; public Image icon; public Text text; public Image back; }
+        class Bar { public RectTransform rect; public Image fill; }
+        class WaveRow { public RectTransform rect; public Image[] icons = new Image[5]; public Text[] counts = new Text[5]; public Text title; }
+        class Alarm { public RectTransform rect; public Image disc; }
+        class Floater { public string text; public Vector3 world; public float age; public Color color; }
+        class FloatLabel { public RectTransform rect; public Text text; }
+
+        readonly Pool<Counter> counters;
+        readonly Pool<Bar> bars;
+        readonly Pool<WaveRow> waves;
+        readonly Pool<Alarm> alarms;
+        readonly Pool<FloatLabel> floatLabels;
+        readonly List<Floater> floaters = new List<Floater>();
+        Camera cam;
+
+        public WorldOverlay(Canvas canvas, UiCatalog catalog)
+        {
+            this.canvas = canvas;
+            this.catalog = catalog;
+            layer = UiKit.Rect("WorldOverlay", canvas.transform);
+            layer.Fill();
+            layer.SetAsFirstSibling();
+            counters = new Pool<Counter>(MakeCounter, c => c.rect.gameObject);
+            bars = new Pool<Bar>(MakeBar, b => b.rect.gameObject);
+            waves = new Pool<WaveRow>(MakeWaveRow, w => w.rect.gameObject);
+            alarms = new Pool<Alarm>(MakeAlarm, a => a.rect.gameObject);
+            floatLabels = new Pool<FloatLabel>(MakeFloatLabel, f => f.rect.gameObject);
+        }
+
+        Counter MakeCounter()
+        {
+            var back = UiKit.Image("counter", layer, new Color(0.08f, 0.06f, 0.05f, 0.85f));
+            var c = new Counter { rect = back.rectTransform, back = back };
+            c.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(58, 20));
+            c.icon = UiKit.Image("icon", back.transform, Color.white);
+            c.icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(12, 12));
+            c.text = UiKit.Label("n", back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
+            c.text.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(-22, 0));
+            return c;
+        }
+
+        Bar MakeBar()
+        {
+            var back = UiKit.Image("health", layer, new Color(0, 0, 0, 0.8f));
+            var b = new Bar { rect = back.rectTransform };
+            b.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(40, 6));
+            b.fill = UiKit.Image("fill", back.transform, UiKit.Good);
+            b.fill.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(1, 0), new Vector2(38, -2));
+            return b;
+        }
+
+        WaveRow MakeWaveRow()
+        {
+            var back = UiKit.Framed("wave", layer, new Color(0.18f, 0.06f, 0.08f, 0.92f));
+            var w = new WaveRow { rect = back.rectTransform };
+            w.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(200, 46));
+            w.title = UiKit.Label("title", back.transform, "Tonight", 12, UiKit.Flame, TextAnchor.UpperCenter, true);
+            w.title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -3), new Vector2(0, 14));
+            for (int i = 0; i < w.icons.Length; i++)
+            {
+                w.icons[i] = UiKit.Image("enemy", back.transform, Color.white, UiKit.Circle);
+                w.icons[i].rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(8 + i * 44, 5), new Vector2(18, 18));
+                w.counts[i] = UiKit.Label("count", back.transform, "", 15, UiKit.Text, TextAnchor.MiddleLeft, true);
+                w.counts[i].rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(28 + i * 44, 4), new Vector2(26, 20));
+            }
+            return w;
+        }
+
+        Alarm MakeAlarm()
+        {
+            var disc = UiKit.Image("alarm", layer, UiKit.Bad, UiKit.Circle);
+            var a = new Alarm { rect = disc.rectTransform, disc = disc };
+            a.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(40, 40));
+            UiKit.Label("mark", disc.transform, "!", 30, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
+            var t = UiKit.Label("empty", disc.transform, "EMPTY", 13, UiKit.Bad, TextAnchor.MiddleCenter, true);
+            t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -1), new Vector2(80, 16));
+            return a;
+        }
+
+        FloatLabel MakeFloatLabel()
+        {
+            var t = UiKit.Label("float", layer, "", 17, UiKit.Text, TextAnchor.MiddleCenter, true);
+            t.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 24));
+            return new FloatLabel { rect = t.rectTransform, text = t };
+        }
+
+        // A short text that rises and fades over the world, like "+10 wood".
+        public void Float(string text, Vector2 simPos, Color color) => floaters.Add(new Floater { text = text, world = Ghost.Ground(simPos, 2.5f), color = color });
+
+        // Where a world spot lands on the canvas, false when outside the camera picture.
+        bool ToCanvas(Vector3 world, out Vector2 pos, float margin = 40f)
+        {
+            pos = default;
+            var sp = cam.WorldToScreenPoint(world);
+            if (sp.z <= 0f) return false;
+            if (sp.x < -margin || sp.y < -margin || sp.x > Screen.width + margin || sp.y > Screen.height + margin) return false;
+            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            pos = new Vector2(sp.x / k, sp.y / k);
+            return true;
+        }
+
+        void HealthBar(Vector3 world, float hp, float maxHp, float width)
+        {
+            if (maxHp <= 0 || hp >= maxHp || bars.Used >= MaxHealthBars) return;
+            if (!ToCanvas(world, out var p)) return;
+            var b = bars.Take();
+            b.rect.anchoredPosition = p;
+            b.rect.sizeDelta = new Vector2(width, 6);
+            float f = Mathf.Clamp01(hp / maxHp);
+            b.fill.rectTransform.sizeDelta = new Vector2((width - 2) * f, -2);
+            b.fill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
+        }
+
+        public void Refresh(UiState s, Camera camera)
+        {
+            cam = camera;
+            counters.Begin(); bars.Begin(); waves.Begin(); alarms.Begin(); floatLabels.Begin();
+            if (cam == null) { End(); return; }
+            bool night = s.clock.phase == UiPhase.Night;
+            int pileTotal = 0;
+            foreach (var kv in s.pile) pileTotal += kv.Value;
+
+            foreach (var b in s.buildings)
+            {
+                var row = catalog.Row(b.kind);
+                float height = row != null ? row.height : 2f;
+                float size = row != null ? row.size : 2f;
+                var top = Ghost.Ground(b.pos, height + 0.4f);
+                HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
+                if (row == null) continue;
+                bool empty = b.hasHopper && b.hopper.count <= 0;
+                if (row.isTower && night && empty)
+                {
+                    if (ToCanvas(top, out var ap))
+                    {
+                        var a = alarms.Take();
+                        float pulse = 1f + 0.18f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f));
+                        a.rect.anchoredPosition = ap + new Vector2(0, 10);
+                        a.rect.localScale = new Vector3(pulse, pulse, 1);
+                    }
+                    continue;
+                }
+                if ((row.showsHopper && b.hasHopper) || row.showsPile)
+                {
+                    if (!ToCanvas(top, out var cp)) continue;
+                    var c = counters.Take();
+                    c.rect.anchoredPosition = cp + new Vector2(0, 8);
+                    if (row.showsPile)
+                    {
+                        c.icon.color = UiKit.Gold;
+                        c.text.text = pileTotal.ToString();
+                        c.text.color = UiKit.Text;
+                    }
+                    else
+                    {
+                        c.icon.color = b.hopper.item != null ? catalog.ItemColor(b.hopper.item) : new Color(0.3f, 0.3f, 0.3f);
+                        c.text.text = b.hopper.count + "/" + b.hopper.max;
+                        c.text.color = b.hopper.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
+                    }
+                }
+            }
+
+            foreach (var w in s.walls) HealthBar(Ghost.Ground((w.from + w.to) / 2f, 1.8f), w.hp, w.maxHp, 36f);
+            for (int i = 0; i < s.unitCount; i++) HealthBar(Ghost.Ground(s.units[i].pos, 2.1f), s.units[i].hp, s.units[i].maxHp, 26f);
+            for (int i = 0; i < s.enemyCount; i++) HealthBar(Ghost.Ground(s.enemies[i].pos, 2.1f), s.enemies[i].hp, s.enemies[i].maxHp, 26f);
+            HealthBar(Ghost.Ground(s.hearthfire.pos, 3.4f), s.hearthfire.hp, s.hearthfire.maxHp, 70f);
+
+            // Tonight's wave over each outpost that sees a rift, during dusk.
+            if (s.clock.phase == UiPhase.Dusk)
+                foreach (var o in s.outposts)
+                    foreach (var r in s.rifts)
+                    {
+                        if (!r.open || !r.visible || r.nextWave.Count == 0) continue;
+                        if ((r.pos - o.pos).magnitude > o.radius) continue;
+                        if (!ToCanvas(Ghost.Ground(o.pos, 3.5f), out var wp, 120f)) continue;
+                        var row = waves.Take();
+                        row.rect.anchoredPosition = wp;
+                        int n = Mathf.Min(row.icons.Length, r.nextWave.Count);
+                        row.rect.sizeDelta = new Vector2(12 + n * 44, 46);
+                        for (int i = 0; i < row.icons.Length; i++)
+                        {
+                            bool on = i < n;
+                            row.icons[i].enabled = on; row.counts[i].enabled = on;
+                            if (!on) continue;
+                            row.icons[i].color = catalog.EnemyColor(r.nextWave[i].enemyKind);
+                            row.counts[i].text = r.nextWave[i].count.ToString();
+                        }
+                    }
+
+            for (int i = floaters.Count - 1; i >= 0; i--)
+            {
+                var f = floaters[i];
+                f.age += Time.unscaledDeltaTime;
+                if (f.age > 2f) { floaters.RemoveAt(i); continue; }
+                if (!ToCanvas(f.world + Vector3.up * f.age * 1.2f, out var fp)) continue;
+                var l = floatLabels.Take();
+                l.rect.anchoredPosition = fp;
+                l.text.text = f.text;
+                var col = f.color; col.a = Mathf.Clamp01(2f - f.age);
+                l.text.color = col;
+            }
+            End();
+        }
+
+        void End() { counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); }
+    }
+}

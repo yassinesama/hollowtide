@@ -1,0 +1,14 @@
+{
+    "name": "Hollowtide.UI.Test",
+    "rootNamespace": "Hollowtide.UI.Test",
+    "references": ["Hollowtide.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,206 @@
+using System.Text;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // The one entry point of the whole UI. Put the HollowtideUI prefab in a scene, then call
+    // Bind(game) once with something that gives the state and takes commands. Everything else
+    // (the bar, the top strip, placement, the world counters, selection, banners, end screens)
+    // is built from code under this object.
+    public class HollowtideUI : MonoBehaviour
+    {
+        [Tooltip("The camera that looks at the world. Empty means Camera.main.")]
+        public Camera worldCamera;
+
+        public IUiGame Game { get; private set; }
+        public UiCatalog Catalog { get; private set; }
+        public PlacementTool Placement { get; private set; }
+
+        // Set by a script to drive the UI without a mouse (the screenshot run). Null means the real mouse.
+        public UiInput? ScriptedInput;
+        // Called when the player presses Play again on an end screen.
+        public System.Action OnPlayAgain;
+
+        Canvas canvas;
+        BuildBar bar;
+        TopStrip top;
+        WorldOverlay overlay;
+        SelectionPanel selection;
+        CursorLabel cursor;
+        Banners banners;
+        Ghost marks;
+        UiPhase seenPhase = (UiPhase)(-1);
+        float phaseLength = 1f;
+
+        public void Bind(IUiGame game, UiCatalog catalog = null)
+        {
+            Game = game;
+            Catalog = catalog ?? HollowtideCatalog.Create();
+            if (canvas == null) Build();
+        }
+
+        void Build()
+        {
+            canvas = gameObject.GetComponent<Canvas>();
+            if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+            var scaler = gameObject.GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600, 900);
+            scaler.matchWidthOrHeight = 0.5f;
+            if (gameObject.GetComponent<GraphicRaycaster>() == null) gameObject.AddComponent<GraphicRaycaster>();
+            if (FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<EventSystem>();
+                es.AddComponent<StandaloneInputModule>();
+                es.transform.SetParent(transform, false);
+            }
+
+            marks = new Ghost("SelectionMarks");
+            Placement = new PlacementTool(Catalog);
+            Placement.OnApplied = Applied;
+            overlay = new WorldOverlay(canvas, Catalog);
+            top = new TopStrip(transform, Catalog, speed => Send(new SetSpeed { speed = speed }));
+            bar = new BuildBar(transform, Catalog, PickRow);
+            selection = new SelectionPanel(transform, Catalog, bar.Root.sizeDelta.y + 14f,
+                rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
+                () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); });
+            banners = new Banners(transform, Catalog);
+            banners.OnPlayAgain = () => OnPlayAgain?.Invoke();
+            cursor = new CursorLabel(canvas);
+        }
+
+        // ----- small public handles, used by the screenshot run and handy for the bridge -----
+
+        public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
+        public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
+        public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
+
+        void PickRow(BarRow row)
+        {
+            Placement.Pick(row);
+            selection.Clear();
+        }
+
+        // Sends without waiting; the answer floats over the spot when it comes back.
+        void Send(UiCommand cmd, Vector2? at = null)
+        {
+            Game.Send(cmd, r => { if (at.HasValue) Applied(cmd, r, at.Value); });
+        }
+
+        void Applied(UiCommand cmd, UiResult r, Vector2 at)
+        {
+            if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); return; }
+            if (cmd is Remove)
+            {
+                var sb = new StringBuilder();
+                if (r.refund != null) foreach (var kv in r.refund) { if (sb.Length > 0) sb.Append("  "); sb.Append('+').Append(kv.Value).Append(' ').Append(Catalog.ItemName(kv.Key)); }
+                overlay.Float(sb.Length > 0 ? sb.ToString() : "taken down", at, UiKit.Good);
+                if (selection.SelectedId != 0 && cmd is Remove rm && rm.id == selection.SelectedId) selection.Clear();
+            }
+        }
+
+        Camera Cam => worldCamera != null ? worldCamera : Camera.main;
+
+        Vector2? GroundUnder(Vector2 mouse)
+        {
+            var cam = Cam;
+            if (cam == null) return null;
+            var ray = cam.ScreenPointToRay(mouse);
+            var plane = new Plane(Vector3.up, Vector3.zero);
+            if (!plane.Raycast(ray, out float d)) return null;
+            var p = ray.GetPoint(d);
+            return new Vector2(p.x, p.z);
+        }
+
+        void Update()
+        {
+            if (Game == null || canvas == null) return;
+            var s = Game.State;
+            var input = ScriptedInput ?? UiInput.FromMouse();
+            var ground = GroundUnder(input.mouse);
+            bool ended = s.result != UiRunResult.Playing;
+
+            if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
+
+            string cursorText = null; Color cursorColor = UiKit.Text;
+            if (!ended && Placement.Active)
+            {
+                Placement.Update(input, ground, Game);
+                cursorText = Placement.CursorText; cursorColor = Placement.CursorColor;
+            }
+            else if (!ended) WorldClicks(input, ground, s, ref cursorText);
+            if (ended && Placement.Active) Placement.Cancel();
+            bar.Active = Placement.Row;
+
+            DrawMarks(s);
+            top.Refresh(s, phaseLength);
+            bar.Refresh(s);
+            selection.Refresh(s);
+            overlay.Refresh(s, Cam);
+            banners.Refresh(s);
+            cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
+        }
+
+        // No tool in hand: left click selects, right click moves a barracks rally flag,
+        // Escape clears, hovering a tower says how well it is fed.
+        void WorldClicks(UiInput input, Vector2? ground, UiState s, ref string cursorText)
+        {
+            if (input.cancel) selection.Clear();
+            if (ground == null || input.overUi) return;
+            var hit = Picked.At(s, ground.Value, Catalog, true);
+            if (input.leftDown)
+            {
+                if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
+                else if (hit.kind == Picked.Kind.Building) selection.Select(hit.id, false);
+                else selection.Clear();
+            }
+            if (input.rightDown && selection.SelectedId != 0 && !selection.SelectedIsUnit)
+            {
+                var b = s.buildings.Find(x => x.id == selection.SelectedId);
+                var row = b != null ? Catalog.Row(b.kind) : null;
+                if (row != null && row.hasRally) Send(new SetRally { barracksId = b.id, pos = PlacementTool.SnapPoint(ground.Value) }, ground.Value);
+            }
+            if (hit.kind == Picked.Kind.Building)
+            {
+                var row = Catalog.Row(hit.building.kind);
+                if (row != null && row.isTower)
+                {
+                    var b = hit.building;
+                    string fed = SelectionPanel.FedText(b);
+                    cursorText = row.label + " tower" + (fed.Length > 0 ? ", " + fed : "") + "\n" + b.hopper.count + " of " + b.hopper.max + " " + (b.hopper.item != null ? Catalog.ItemName(b.hopper.item) : "in the hopper");
+                    if (row.kind == "catapult") cursorText = cursorText.Replace("Catapult tower", "Catapult");
+                }
+            }
+        }
+
+        void DrawMarks(UiState s)
+        {
+            marks.Begin();
+            if (selection.SelectedId != 0)
+            {
+                if (selection.SelectedIsUnit)
+                {
+                    for (int i = 0; i < s.unitCount; i++)
+                        if (s.units[i].id == selection.SelectedId) marks.Square(s.units[i].pos, 1.2f, new Color(0.4f, 1f, 0.4f, 0.9f));
+                }
+                else
+                {
+                    var b = s.buildings.Find(x => x.id == selection.SelectedId);
+                    if (b != null)
+                    {
+                        var row = Catalog.Row(b.kind);
+                        marks.Square(b.pos, (row != null ? row.size : 2f) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
+                        if (b.hasRally) { marks.Bar(b.pos, b.rally, 0.08f, 0.05f, new Color(1f, 0.85f, 0.3f, 0.7f)); marks.Box(Ghost.Ground(b.rally, 0.9f), new Vector3(0.15f, 1.8f, 0.15f), 0, new Color(1f, 0.85f, 0.3f, 0.95f)); }
+                    }
+                }
+            }
+            marks.End();
+        }
+    }
+}

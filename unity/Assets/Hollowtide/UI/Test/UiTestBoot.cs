@@ -1,0 +1,176 @@
+using System.Collections;
+using UnityEngine;
+
+namespace Hollowtide.UI.Test
+{
+    // Starts the UI test scene: a high far camera, a sun, the fake game, coloured blocks for the
+    // world, and the HollowtideUI prefab bound to the fake game.
+    // Arrow keys pan, the wheel zooms, T skips to the next phase (day, dusk, night).
+    // Start the built app with -uishots to take the review screenshots and quit.
+    public class UiTestBoot : MonoBehaviour
+    {
+        public HollowtideUI ui;
+        FakeGame game;
+        Camera cam;
+        Vector3 focus = new Vector3(0, 0, 6);
+        float distance = 52f;
+
+        void Awake()
+        {
+            var catalog = HollowtideCatalog.Create();
+            game = new FakeGame(catalog);
+
+            cam = new GameObject("Camera").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.fieldOfView = 40f;
+            cam.farClipPlane = 400f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.05f, 0.06f, 0.08f);
+            PlaceCamera();
+
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.3f;
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(55f, 35f, 0);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
+
+            var world = new GameObject("TestWorld").AddComponent<TestWorldView>();
+            world.game = game; world.catalog = catalog;
+
+            if (ui == null) ui = FindAnyObjectByType<HollowtideUI>();
+            if (ui == null) ui = new GameObject("HollowtideUI").AddComponent<HollowtideUI>();
+            ui.worldCamera = cam;
+            ui.Bind(game, catalog);
+            ui.OnPlayAgain = () => Debug.Log("[fake game] play again pressed");
+
+            foreach (var arg in System.Environment.GetCommandLineArgs())
+                if (arg == "-uishots") StartCoroutine(Shots());
+        }
+
+        void PlaceCamera()
+        {
+            cam.transform.position = focus + new Vector3(0, Mathf.Sin(58f * Mathf.Deg2Rad), -Mathf.Cos(58f * Mathf.Deg2Rad)) * distance;
+            cam.transform.LookAt(focus);
+        }
+
+        void Update()
+        {
+            var move = new Vector3((Input.GetKey(KeyCode.RightArrow) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) ? 1 : 0), 0,
+                                   (Input.GetKey(KeyCode.UpArrow) ? 1 : 0) - (Input.GetKey(KeyCode.DownArrow) ? 1 : 0));
+            focus += move * Time.deltaTime * distance * 0.6f;
+            distance = Mathf.Clamp(distance - Input.mouseScrollDelta.y * 2f, 15f, 90f);
+            if (Input.GetKeyDown(KeyCode.T)) game.State.clock.secondsLeftInPhase = 0.01f;
+            PlaceCamera();
+            game.Tick(Time.deltaTime);
+        }
+
+        // ----- the scripted screenshot run -----
+
+        Vector2 ToScreen(Vector2 sim) { var p = cam.WorldToScreenPoint(Ghost.Ground(sim)); return new Vector2(p.x, p.y); }
+
+        void Mouse(Vector2 sim, bool down = false, bool held = false, bool up = false, bool right = false)
+            => ui.ScriptedInput = new UiInput { mouse = ToScreen(sim), leftDown = down, leftHeld = held, leftUp = up, rightDown = right };
+
+        IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+
+        IEnumerator Shot(string dir, string name)
+        {
+            yield return Frames(3);
+            var path = System.IO.Path.Combine(dir, name);
+            ScreenCapture.CaptureScreenshot(path);
+            Debug.Log("screenshot saved: " + path);
+            yield return Frames(3);
+        }
+
+        IEnumerator Shots()
+        {
+            var dir = System.Environment.GetEnvironmentVariable("UI_SHOTS_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", "UiShots"));
+            System.IO.Directory.CreateDirectory(dir);
+            game.Frozen = true;
+            game.AnswerDelay = 0f;
+            yield return new WaitForSeconds(1.5f);
+
+            // 1. Day, the bar, a tower the pile cannot pay for.
+            Mouse(new Vector2(-20, -14));
+            ui.ForceTooltip("tesla_tower");
+            yield return Shot(dir, "ui-01-day-bar.png");
+            ui.ForceTooltip(null);
+
+            // 2. A tower ghost where it fits.
+            ui.PickTool("arrow_tower");
+            Mouse(new Vector2(-2, 6));
+            yield return Shot(dir, "ui-02-ghost-green.png");
+
+            // 3. The same ghost on top of the quarry: red with the reason.
+            Mouse(new Vector2(9, 9));
+            yield return Shot(dir, "ui-03-ghost-red.png");
+
+            // 4. Place it, then draw a belt with a corner from the storehouse to it.
+            Mouse(new Vector2(-2, 6), down: true, held: true);
+            yield return Frames(2);
+            Mouse(new Vector2(-2, 6));
+            yield return Frames(3);
+            ui.PickTool("belt");
+            Mouse(new Vector2(-2.5f, -5.5f), down: true, held: true);
+            yield return Frames(2);
+            for (int i = 1; i <= 8; i++) { Mouse(Vector2.Lerp(new Vector2(-2.5f, -5.5f), new Vector2(-12f, 5f), i / 8f), held: true); yield return null; }
+            yield return Shot(dir, "ui-04-belt-drag.png");
+            Mouse(new Vector2(-12f, 5f), up: true);
+            yield return Frames(2);
+            Mouse(new Vector2(-12f, 5f));
+            yield return Frames(2);
+
+            // 5. A palisade dragged across the north.
+            ui.PickTool("palisade");
+            Mouse(new Vector2(-16, 22), down: true, held: true);
+            yield return Frames(2);
+            Mouse(new Vector2(16, 22), held: true);
+            yield return Shot(dir, "ui-05-wall-drag.png");
+            Mouse(new Vector2(16, 22), up: true);
+            yield return Frames(2);
+
+            // 6. Dismantle the forge: the refund floats up.
+            ui.PickTool("dismantle");
+            Mouse(new Vector2(13, -1));
+            yield return Frames(2);
+            Mouse(new Vector2(13, -1), down: true, held: true);
+            yield return Frames(2);
+            Mouse(new Vector2(13, -1));
+            yield return new WaitForSeconds(0.4f);
+            yield return Shot(dir, "ui-06-dismantle.png");
+            ui.Placement.Cancel();
+
+            // 7. Dusk: the banner and tonight's wave over the outpost.
+            game.SetPhase(UiPhase.Dusk, 14f);
+            Mouse(new Vector2(-20, -14));
+            yield return new WaitForSeconds(0.6f);
+            yield return Shot(dir, "ui-07-dusk.png");
+
+            // 8. Night: enemies, the empty flame tower alarm, a selected tower with its target rule,
+            //    the mouse over the arrow tower saying how well it is fed.
+            game.SetPhase(UiPhase.Night, 95f);
+            for (int i = 0; i < 8; i++) game.AddEnemy(i % 4 == 0 ? "ice_elemental" : "runner", new Vector2(-6 + i * 2.2f, 24 + (i % 3)), 10 + i * 2.5f, 30);
+            ui.Select(game.State.buildings.Find(b => b.kind == "frost_tower").id);
+            Mouse(new Vector2(2, 12));
+            yield return new WaitForSeconds(3.8f);
+            yield return Shot(dir, "ui-08-night.png");
+
+            // 9. and 10. The end screens.
+            game.State.stats["enemiesKilled"] = 212; game.State.stats["itemsProduced"] = 1840; game.State.stats["towersLost"] = 3;
+            game.State.clock.day = 5;
+            game.State.result = UiRunResult.Lost;
+            game.State.hearthfire.lit = false;
+            yield return Shot(dir, "ui-09-lost.png");
+            game.State.clock.day = 6;
+            game.State.result = UiRunResult.Won;
+            game.State.hearthfire.lit = true;
+            yield return Shot(dir, "ui-10-won.png");
+
+            yield return new WaitForSeconds(0.5f);
+            Application.Quit();
+        }
+    }
+}

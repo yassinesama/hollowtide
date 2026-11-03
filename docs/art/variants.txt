@@ -1,0 +1,14 @@
+# group | CODE label | (built by render_variants.py, no single model file)
+tesla | E1 copper roof | -
+tesla | E2 copper coil | -
+tesla | E3 roof and coil | -
+tesla | E4 open top coil | -
+levels | L1 arrow lvl 1 | -
+levels | L2 arrow lvl 2 | -
+levels | L3 arrow lvl 3 | -
+levels | S1 store lvl 1 | -
+levels | S2 store lvl 2 | -
+levels | S3 store lvl 3 | -
+levels | H1 fire lvl 1 | -
+levels | H2 fire lvl 2 | -
+levels | H3 fire lvl 3 | -

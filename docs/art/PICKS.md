@@ -2,7 +2,36 @@
 
 Every visual thing the game needs, and the free model I propose for it. All picks are CC0 (public domain: free for any use, no credit required, credit given anyway in LICENSES.md). Each code (T1, F3, N8) points at a tile on one of the picture sheets below, so an answer can be as short as "towers: option B, hero H2".
 
-Status of this page: proposals. The big ones (hero, towers, Hearthfire, bat) wait for Yassine. The small ones are my pick and change on request.
+Status of this page: decided on 2026-11-03 by Yassine (relayed by shift-game-design), except the tesla look. The picked models are copied into /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity/Assets/Hollowtide/Art/Models/ with LICENSES.md (by docs/art/import_models.py).
+
+## Answers
+
+- Towers: option B with one change. Arrow T8, flame T6 (red), frost T5 (blue), holy T7 (yellow tower B, not the church), catapult T9. A tower never changes its look with what it eats: each of the six types is picked on the bar and has its own list of accepted items; the feed only changes the shot, and a glow on top shows the current feed.
+- Hero: H2 the Barbarian, for now.
+- Hearthfire: a ring of rocks around a flame made in code.
+- Bats: the Quaternius bats, scaled down (Goleling green, Demon red; downloaded from Poly Pizza, CC0).
+- Levels (after ring 1): one more floor per level plus one flag per level, see levels.png below.
+
+## Still open: the tesla look
+
+The tesla tower now needs its own outline, since the yellow tower B went to the holy tower. All four use the tower A shape or the arrow tower base, with copper:
+
+![tesla](sheets/tesla.png)
+
+- E1: tower A with a copper roof. Simple, but from far it is just another roof colour.
+- E2: tower A with a copper coil and a glowing ball on top (made in code). Reads as "electric" at once.
+- E3: both, copper roof plus coil.
+- E4: the open top tower (the arrow tower's body) with a big coil. Risk: same body as the arrow tower.
+
+My pick: E2. The coil is the outline the eye catches, and the yellow roof keeps the tesla apart from the copper coloured catapult wood.
+
+## The level rule, drawn
+
+![levels](sheets/levels.png)
+
+- Towers (L1 to L3): one more floor per level, each floor a little narrower, and one red flag per level on the top. Level 3 is twice as tall as level 1, readable from the far camera.
+- Buildings that cannot stack, like the storehouse (S1 to S3): one flag per level on the roof, and more crates and barrels around it.
+- Hearthfire (H1 to H3): a wider ring with more rocks and a taller flame per level.
 
 ## The picture sheets
 

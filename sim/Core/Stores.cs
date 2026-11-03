@@ -243,6 +243,12 @@ namespace Hollowtide.Core
         public int HopperItem => Ammo;
     }
 
+    /// <summary>A stretch of belt the enemies destroyed, waiting to be laid again.</summary>
+    public struct BeltGap
+    {
+        public Vec2 From, To;
+    }
+
     public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3 }
 
     public struct BeltPiece

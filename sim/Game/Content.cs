@@ -589,11 +589,18 @@ namespace Hollowtide.Game
             items = i.ToArray(); counts = c.ToArray();
         }
 
+        /// <summary>A price, whole numbers or decimals (decimals make sense per metre).</summary>
         static Cost CostOf(Tables t, JToken token)
         {
-            if (!(token is JObject)) return Cost.Free;
-            ItemsOf(t, token, "cost", out var items, out var counts);
-            return new Cost(items, counts);
+            if (!(token is JObject o)) return Cost.Free;
+            var items = new List<int>(); var counts = new List<float>();
+            foreach (var p in o.Properties())
+            {
+                int it = t.Items.Find(p.Name);
+                if (it < 0) throw new ContentException("cost: unknown item " + p.Name);
+                items.Add(it); counts.Add((float)p.Value);
+            }
+            return new Cost(items.ToArray(), counts.ToArray());
         }
     }
 

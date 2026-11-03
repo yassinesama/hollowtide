@@ -581,26 +581,26 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// What a breaker goes for: of everything of ours within sight (buildings, walls, belt pieces, splitters), the one with the fewest
-        /// hit points left; ties go to the nearest, then the lower id. 0 when nothing is in sight.
+        /// What a breaker goes for, of everything of ours within sight: walls first, then buildings, then belt pieces and splitters last,
+        /// so a wall in front of a belt protects it. The nearest within that class; ties go to the lower id. 0 when nothing is in sight.
         /// </summary>
         int FindSmash(Vec2 pos, float sight)
         {
-            int best = 0;
-            float bestHp = float.MaxValue, bestD = float.MaxValue;
-            void Consider(int id, float hp, float d)
+            int best = 0, bestClass = int.MaxValue;
+            float bestD = float.MaxValue;
+            void Consider(int id, int cls, float d)
             {
                 if (d > sight) return;
-                if (hp < bestHp || (hp == bestHp && (d < bestD || (d == bestD && id < best)))) { best = id; bestHp = hp; bestD = d; }
+                if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
             }
-            for (int b = 0; b < Buildings.High; b++)
-                if (Working(b)) Consider(Buildings.items[b].Id, Buildings.items[b].Hp, RectGap(pos, Buildings.items[b]));
             for (int w = 0; w < Walls.High; w++)
-                if (Walls.IsAlive(w)) Consider(Walls.items[w].Id, Walls.items[w].Hp, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To));
+                if (Walls.IsAlive(w)) Consider(Walls.items[w].Id, 0, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To));
+            for (int b = 0; b < Buildings.High; b++)
+                if (Working(b)) Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]));
             for (int p = 0; p < BeltPieces.High; p++)
-                if (BeltPieces.IsAlive(p)) Consider(BeltPieces.items[p].Id, BeltPieces.items[p].Hp, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To));
+                if (BeltPieces.IsAlive(p)) Consider(BeltPieces.items[p].Id, 2, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To));
             for (int p = 0; p < Splitters.High; p++)
-                if (Splitters.IsAlive(p)) Consider(Splitters.items[p].Id, Splitters.items[p].Hp, Vec2.Dist(pos, Splitters.items[p].Pos));
+                if (Splitters.IsAlive(p)) Consider(Splitters.items[p].Id, 2, Vec2.Dist(pos, Splitters.items[p].Pos));
             return best;
         }
 
@@ -891,6 +891,7 @@ namespace Hollowtide.Core
                 if (!BeltPieces.IsAlive(p) || BeltPieces.items[p].Hp > 0) continue;
                 ref BeltPiece piece = ref BeltPieces.items[p];
                 events.Add(CoreEvents.BeltDestroyed, piece.Id, 0, 0, 0, new Vec2((piece.From.x + piece.To.x) * 0.5f, (piece.From.y + piece.To.y) * 0.5f));
+                beltGaps.Add(new BeltGap { From = piece.From, To = piece.To });
                 for (int it = piece.Head; it != -1;) { int nx = BeltItems.next[it]; BeltItems.slots.Free(it); it = nx; } // the items are lost
                 BeltPieces.slots.Free(p);
                 linksDirty = true;

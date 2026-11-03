@@ -182,6 +182,10 @@ namespace Hollowtide.Core
                     Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp,
                 };
                 ids[i] = id;
+                // A piece laid over a gap fills it.
+                for (int g = beltGaps.Count - 1; g >= 0; g--)
+                    if (DistPointSegment(beltGaps[g].From, points[i], points[i + 1]) < 0.05f && DistPointSegment(beltGaps[g].To, points[i], points[i + 1]) < 0.05f)
+                        beltGaps.RemoveAt(g);
             }
             linksDirty = true;
             return ids;

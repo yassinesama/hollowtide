@@ -40,21 +40,21 @@ namespace Hollowtide.Core
     /// <summary>How a tower or a unit picks between enemies in range.</summary>
     public enum TargetRule : byte { ClosestToGoal = 0, Strongest = 1, Weakest = 2 }
 
-    /// <summary>A price: parallel lists of item index and count.</summary>
+    /// <summary>
+    /// A price: parallel lists of item index and amount. Amounts may have decimals for prices per metre (0.5 wood a metre);
+    /// what is charged is always a whole number, rounded up: a 7 m belt at 0.5 a metre costs 4.
+    /// </summary>
     public sealed class Cost
     {
-        public static readonly Cost Free = new Cost(new int[0], new int[0]);
+        public static readonly Cost Free = new Cost(new int[0], new float[0]);
         public readonly int[] Items;
-        public readonly int[] Counts;
-        public Cost(int[] items, int[] counts) { Items = items; Counts = counts; }
+        public readonly float[] Counts;
+        public Cost(int[] items, float[] counts) { Items = items; Counts = counts; }
+        public Cost(int[] items, int[] counts) { Items = items; Counts = new float[counts.Length]; for (int i = 0; i < counts.Length; i++) Counts[i] = counts[i]; }
         public bool IsFree => Items.Length == 0;
 
-        public Cost Scaled(float factor)
-        {
-            var c = new int[Counts.Length];
-            for (int i = 0; i < c.Length; i++) c[i] = (int)Math.Ceiling(Counts[i] * factor - 1e-4);
-            return new Cost(Items, c);
-        }
+        /// <summary>The whole number charged for one item of this price at this scale (a length in metres, or 1).</summary>
+        public static int Charge(float count, float scale) => (int)Math.Ceiling(count * scale - 1e-4);
     }
 
     public sealed class EnemyKind

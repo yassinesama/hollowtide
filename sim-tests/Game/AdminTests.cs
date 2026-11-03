@@ -3,6 +3,7 @@ using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Hollowtide.Sim.Tests.Core;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace Hollowtide.Sim.Tests.Game
@@ -21,6 +22,25 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.DoesNotContain("silver", rewards);
             var full = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1);
             Assert.Contains("silver", full.State.Ruins.SelectMany(r => r.Reward.Keys));
+        }
+    }
+
+    public class DecimalCostTests
+    {
+        [Fact]
+        public void A_belt_at_half_a_wood_a_metre_costs_its_length_halved_rounded_up()
+        {
+            var cs = G.Content();
+            ((JObject)cs.Buildings["belt"])["costPerMetre"] = JObject.Parse("{\"wood\": 0.5}");
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), cs, 1);
+            int wood = sim.State.Pile["wood"];
+            var r = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-6, -10), new Vec2(1, -10) })); // 7 m
+            Assert.True(r.Ok, r.ToString());
+            Assert.Equal(wood - 4, sim.State.Pile["wood"]);
+            var rm = sim.Apply(new Remove(r.Id));
+            Assert.Equal(4, rm.Refund["wood"]);
+            Assert.Equal(wood, sim.State.Pile["wood"]);
+            Assert.Equal(0.5f, sim.Content.Tables.Belt.CostPerMetre.Counts[0]);
         }
     }
 

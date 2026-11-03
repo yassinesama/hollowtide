@@ -18,8 +18,15 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed partial class Bot
     {
-        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; }
-        internal sealed class Group { public string Name; public readonly List<PlanStep> Steps = new List<PlanStep>(); public bool Skipped; }
+        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; public int BlockedSeconds; }
+        internal sealed class Group
+        {
+            public string Name;
+            public readonly List<PlanStep> Steps = new List<PlanStep>();
+            public bool Skipped;
+            /// <summary>Built (and rebuilt) only when the pile holds at least this much wood: walls are a luxury, ammo is not.</summary>
+            public int MinWood;
+        }
 
         readonly Sim sim;
         readonly List<Group> groups = new List<Group>();
@@ -70,6 +77,7 @@ namespace Hollowtide.Game
                 walls.Add(new PlaceWall(d + V(3, -1), d + V(3, 3), "palisade"));
             }
             G("palisades", walls.ToArray());
+            groups[groups.Count - 1].MinWood = 100;
             G("iron",
                 new PlaceBuilding("forge", V(-3, -12), 0),
                 new PlaceBuilding("drill", V(-3, -17), 0),
@@ -115,12 +123,14 @@ namespace Hollowtide.Game
         /// <summary>One decision step. Call once per tick, before sim.Tick().</summary>
         public void Step()
         {
-            if (sim.State.Clock.Tick % SimTime.TicksPerSecond == 0)
+            var st0 = sim.State;
+            if (st0.Clock.Tick % SimTime.TicksPerSecond == 0)
             {
                 BuildStep();
                 if (BossLane) BossLaneBuild();
                 MoveDryExtractors();
                 AddLumberCamp();
+                if (st0.Clock.Phase == Phase.Day) GuardLaneBelts();
             }
             HeroStep();
         }
@@ -211,6 +221,7 @@ namespace Hollowtide.Game
                 foreach (var step in g.Steps)
                 {
                     if (!step.Done || Alive(step)) continue;
+                    if (!SafeToRebuild(step, g)) continue;
                     var r = Restore(step);
                     if (r.Ok) { Log.Add($"t={st.Clock.Tick / 20,4}s rebuilt the {Describe(step.Command)}"); continue; }
                     if (r.Reason.StartsWith("not_enough_")) { lacking = r.Reason.Substring("not_enough_".Length); return; }
@@ -224,6 +235,7 @@ namespace Hollowtide.Game
                 {
                     var step = g.Steps[i];
                     if (step.Done) continue;
+                    if (g.MinWood > 0 && st.PileByItem[st.ItemIndex("wood")] < g.MinWood) break; // a luxury group waits for spare wood
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
                     {
@@ -244,10 +256,55 @@ namespace Hollowtide.Game
                         Log.Add($"t={st.Clock.Tick / 20,4}s skipping the {g.Name} group: {Describe(step.Command)} is above this ring");
                         break;
                     }
-                    if (r.Reason.StartsWith("not_enough_")) lacking = r.Reason.Substring("not_enough_".Length);
-                    return; // wait for the pile, or for the spot to clear
+                    if (r.Reason.StartsWith("not_enough_"))
+                    {
+                        lacking = r.Reason.Substring("not_enough_".Length);
+                        return; // short of materials: wait, and gather what is missing
+                    }
+                    // Blocked here: only this group waits. After a minute of trying, give the group up.
+                    step.BlockedSeconds++;
+                    if (step.BlockedSeconds >= 60)
+                    {
+                        g.Skipped = true;
+                        Log.Add($"t={st.Clock.Tick / 20,4}s giving up the {g.Name} group: {Describe(step.Command)} stays {r.Reason}");
+                    }
+                    break;
                 }
             }
+        }
+
+        /// <summary>
+        /// A human does not rebuild under the enemy's nose: nothing comes back while an enemy is within 10 m of it,
+        /// and nothing at night unless the pile holds more than 100 wood. Luxury groups also wait for their wood.
+        /// </summary>
+        bool SafeToRebuild(PlanStep step, Group g)
+        {
+            var st = sim.State;
+            int wood = st.PileByItem[st.ItemIndex("wood")];
+            if (st.Clock.Phase == Phase.Night && wood <= 100) return false;
+            if (g.MinWood > 0 && wood < g.MinWood) return false;
+            switch (step.Command)
+            {
+                case PlaceBuilding b: return !EnemyNear(b.Pos, b.Pos, 10);
+                case PlaceSplitter sp: return !EnemyNear(sp.Pos, sp.Pos, 10);
+                case PlaceWall w: return !EnemyNear(w.From, w.To, 10);
+                case PlaceBelt belt:
+                    for (int i = 0; i + 1 < belt.Points.Count; i++) if (EnemyNear(belt.Points[i], belt.Points[i + 1], 10)) return false;
+                    return true;
+                default: return true;
+            }
+        }
+
+        bool EnemyNear(Vec2 a, Vec2 b, float r)
+        {
+            var e = sim.State.Enemies;
+            var t = sim.Content.Tables;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || t.Enemies[e.Kind[s]].Stationary) continue;
+                if (World.DistPointSegment(new Vec2(e.X[s], e.Y[s]), a, b) <= r) return true;
+            }
+            return false;
         }
 
         /// <summary>Puts a lost step back: Rebuild for a ruin, the plain command again for a wall or splitter, only the missing segments of a belt.</summary>

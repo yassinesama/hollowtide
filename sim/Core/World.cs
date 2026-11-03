@@ -73,6 +73,13 @@ namespace Hollowtide.Core
         /// <summary>A building that is there and not a ruin.</summary>
         internal bool Working(int slot) => Buildings.IsAlive(slot) && !Buildings.items[slot].Wrecked;
 
+        /// <summary>
+        /// Where a belt piece was destroyed: the screen can offer to lay that one segment again (PlaceBelt with From and To), which is
+        /// allowed end to end with the pieces on either side and costs only that segment. A gap goes away once a piece covers it.
+        /// </summary>
+        public IReadOnlyList<BeltGap> BeltGaps => beltGaps;
+        readonly List<BeltGap> beltGaps = new List<BeltGap>(256);
+
         /// <summary>Ids of the ruined buildings, oldest first.</summary>
         public IReadOnlyList<int> Wrecks => wrecks;
         readonly List<int> wrecks = new List<int>(256);
@@ -174,7 +181,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < c.Items.Length; i++) pile[c.Items[i]] += Need(c.Counts[i], scale);
         }
 
-        static int Need(int count, float scale) => scale == 1f ? count : (int)Math.Ceiling(count * scale - 1e-4);
+        static int Need(float count, float scale) => Cost.Charge(count, scale);
 
         // ----- nodes -----
 

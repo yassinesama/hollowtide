@@ -82,6 +82,8 @@ namespace Hollowtide.Game
         /// Offer Rebuild(id) for the normal cost or Remove(id) for the full refund. Not to be confused with Ruins, the loot spots of the map.
         /// </summary>
         public IReadOnlyList<int> Wrecks => sim.World.Wrecks;
+        /// <summary>Stretches of belt the enemies destroyed. Offer PlaceBelt([gap.From, gap.To]) to lay just that piece again.</summary>
+        public IReadOnlyList<BeltGap> BeltGaps => sim.World.BeltGaps;
         public IReadOnlyList<Ruin> Ruins => sim.ruins;
         public Fog Fog => sim.World.Fog;
         /// <summary>Terrain per path cell (0 ground, 1 water, 2 water that freezes), for drawing the lake.</summary>

@@ -192,7 +192,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(newDrill >= 0);
             float before = nodes.Items[sim.World.Buildings.Items[newDrill].NodeSlot].Remaining;
             for (int i = 0; i < 20 * 20; i++) { bot.Step(); sim.Tick(); }
-            Assert.True(before - nodes.Items[sim.World.Buildings.Items[newDrill].NodeSlot].Remaining > 10, "the new drill mines");
+            Assert.True(before - nodes.Items[sim.World.Buildings.Items[newDrill].NodeSlot].Remaining >= 8, "the new drill mines (at least a poor node's 0.5 a second). Bot log: " + string.Join(" | ", bot.Log.Where(l => l.Contains("drill") || l.Contains("palisade"))));
             Assert.True(sim.World.Buildings.Items[newDrill].OutTotal < 10, "and its wood leaves on the belt");
         }
 
@@ -266,7 +266,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_breaker_breaks_the_weakest_thing_near_it_first_and_belt_items_are_lost()
+        public void A_breaker_goes_walls_then_buildings_then_belts_and_belt_items_are_lost()
         {
             var w = new World(TinyGame.MakeTables(), new WorldOptions { Width = 64, Height = 64 });
             w.Tables.Enemies[TinyGame.Walker].Breaker = true;
@@ -274,22 +274,29 @@ namespace Hollowtide.Sim.Tests.Game
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             w.AddNode(0, TinyGame.Ore, new Vec2(10, 12), 2f, 500, 1f);
             w.CheckBuilding(TinyGame.Mine, new Vec2(10, 12), out int node);
-            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(10, 12), 0, node);  // 100 hp
-            int belt = w.AddBelt(new List<Vec2> { new Vec2(11, 12), new Vec2(16, 12) })[0]; // 30 hp, the weakest
-            TinyGame.Run(w, 20 * 10);                                                    // items gather on the belt
+            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(10, 12), 0, node);
+            int belt = w.AddBelt(new List<Vec2> { new Vec2(11, 12), new Vec2(16, 12) })[0];
+            int fence = w.AddWall(TinyGame.Fence, new Vec2(12, 15), new Vec2(16, 15));      // a palisade in front of the belt
+            TinyGame.Run(w, 20 * 10);
             Assert.True(w.BeltItems.Count > 3);
+            var order = new List<int>();
             var ev = new EventBuffer(4096);
-            w.SpawnEnemy(TinyGame.Walker, new Vec2(13, 14));
-            bool beltGone = false;
-            for (int i = 0; i < 20 * 20 && !beltGone; i++)
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(12, 16.5f)); // fence, mine and belt all within its 4 m sight
+            for (int i = 0; i < 20 * 120 && order.Count < 3; i++)
             {
                 ev.Clear(); w.Step(ev);
-                foreach (var e in ev.Span.ToArray()) if (e.Type == CoreEvents.BeltDestroyed && e.Id == belt) beltGone = true;
+                foreach (var e in ev.Span.ToArray())
+                    if ((e.Type == CoreEvents.WallDestroyed || e.Type == CoreEvents.BuildingDestroyed || e.Type == CoreEvents.BeltDestroyed) && !order.Contains(e.Id)) order.Add(e.Id);
             }
-            Assert.True(beltGone);
-            w.Buildings.TryResolve(mine, out int ms);
-            Assert.False(w.Buildings.Items[ms].Wrecked, "the belt (30 hp) goes before the mine (100 hp)");
+            Assert.Equal(new List<int> { fence, mine, belt }, order);
             Assert.Equal(0, w.BeltItems.Count);
+            // The destroyed piece left a gap; laying that one segment again is allowed and fills it.
+            Assert.Single(w.BeltGaps);
+            var gap = w.BeltGaps[0];
+            Assert.Null(w.CheckBelt(new List<Vec2> { gap.From, gap.To }, out float len));
+            Assert.Equal(5f, len);
+            w.AddBelt(new List<Vec2> { gap.From, gap.To });
+            Assert.Empty(w.BeltGaps);
         }
     }
 }

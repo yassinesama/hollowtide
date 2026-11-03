@@ -161,6 +161,12 @@ The plan was always "the near nodes run dry around day 4". At 300 wood a lumber 
 
 Headless after the change: ring 0 still won. Full rings with the boss lane bot lost 2:40 into night 5, but the pile already held only 2 wood at dawn of day 4: the bot spends wood on the fire (level 4) and on rebuilding faster than two camps bring it in, and it never walks to the far woods. That is shift-sim's bot lesson in progress.
 
+### Belts at half a wood per metre, near iron at 1x, night 4 husks at 2
+
+- Belts cost 0.5 wood per metre (the sim rounds the total up per placed belt): a 70 m belt to a far woods costs 35 wood, earned back by one camp in 35 s. Reaching out should be cheap; defending the line is the price. Towers keep their cost, because the ring 0 rule "20 starting stone is exactly two arrow towers" depends on it. Ring 0 headless: won, and the pile now ends day 5 with 670 wood.
+- With wood no longer short, night 4 was the wall: the fire went from 500 to 66. The husks (immune to plain arrows and fire) were answered by nothing, because iron arrows need iron and the only near iron was poor (0.5x, 30 a minute), so the pile held no iron after day 2. Now iron_near is 1x (60 a minute, enough for two forges and one tower on iron arrows) and night 4 has 2 husks per rift instead of 3. Night 4 now ends with the fire at 399 instead of 66.
+- Night 5 still falls at the same moment (1168 s). At dawn of day 5 four of six towers are empty, with 548 coal and 200 wood idle in the pile: the answers exist (flame against ice elementals, iron arrows against husks), but the bot does not route coal to flame towers or iron into iron arrows. I would not shrink the winter waves yet.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

@@ -5,7 +5,7 @@
     {"night": 1, "perRift": [{"enemy": "runner", "count": 8}]},
     {"night": 2, "perRift": [{"enemy": "runner", "count": 10}, {"enemy": "fire_elemental", "count": 2}]},
     {"night": 3, "perRift": [{"enemy": "runner", "count": 12}, {"enemy": "bat", "count": 1}, {"enemy": "fire_elemental", "count": 3}], "boss": "rift_mother", "bossRift": 0},
-    {"night": 4, "perRift": [{"enemy": "runner", "count": 14}, {"enemy": "ice_elemental", "count": 4}, {"enemy": "husk", "count": 3}, {"enemy": "bat", "count": 2}]},
+    {"night": 4, "perRift": [{"enemy": "runner", "count": 14}, {"enemy": "ice_elemental", "count": 4}, {"enemy": "husk", "count": 2}, {"enemy": "bat", "count": 2}]},
     {"night": 5, "perRift": [{"enemy": "runner", "count": 17}, {"enemy": "ice_elemental", "count": 5}, {"enemy": "husk", "count": 4}, {"enemy": "bat", "count": 2}]},
     {"night": 6, "perRift": [{"enemy": "runner", "count": 20}, {"enemy": "ice_elemental", "count": 6}, {"enemy": "husk", "count": 5}, {"enemy": "ghost", "count": 2}, {"enemy": "golem", "count": 2}, {"enemy": "bat", "count": 3}], "boss": "rift_mother", "bossRift": 1}
   ]

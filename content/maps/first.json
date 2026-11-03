@@ -13,7 +13,7 @@
     {"id": "woods_s",      "kind": "woods",  "pos": [7, -14],   "radius": 3.5, "amount": 450, "purity": 1.0},
     {"id": "quarry_e",     "kind": "quarry", "pos": [14, -4],   "radius": 2.5, "amount": 400, "purity": 1.0},
     {"id": "quarry_w",     "kind": "quarry", "pos": [-16, 2],   "radius": 2.5, "amount": 300, "purity": 0.5},
-    {"id": "iron_near",    "kind": "iron",   "pos": [-3, -17],  "radius": 2.5, "amount": 400, "purity": 0.5},
+    {"id": "iron_near",    "kind": "iron",   "pos": [-3, -17],  "radius": 2.5, "amount": 400, "purity": 1.0},
     {"id": "coal_near",    "kind": "coal",   "pos": [-15, 12],  "radius": 2.5, "amount": 400, "purity": 1.0},
     {"id": "lapis_shore",  "kind": "lapis",  "pos": [18, 6],    "radius": 2.5, "amount": 300, "purity": 1.0},
 

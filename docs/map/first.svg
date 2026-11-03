@@ -67,7 +67,7 @@
 <text x="588.0" y="481.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
 <text x="588.0" y="507.5" font-size="11" fill="#10220a" text-anchor="middle">quarry 300</text>
 <circle cx="679.0" cy="609.0" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
-<text x="679.0" y="614.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">0.5x</text>
+<text x="679.0" y="614.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
 <text x="679.0" y="640.5" font-size="11" fill="#10220a" text-anchor="middle">iron 400</text>
 <circle cx="595.0" cy="406.0" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
 <text x="595.0" y="411.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
@@ -158,7 +158,7 @@
 <text x="1420" y="681" font-size="12" fill="#333">   16 m  woods 1x</text>
 <text x="1420" y="696" font-size="12" fill="#333">   16 m  woods 1x</text>
 <text x="1420" y="711" font-size="12" fill="#333">   16 m  quarry 0.5x</text>
-<text x="1420" y="726" font-size="12" fill="#333">   17 m  iron 0.5x</text>
+<text x="1420" y="726" font-size="12" fill="#333">   17 m  iron 1x</text>
 <text x="1420" y="741" font-size="12" fill="#333">   19 m  lapis 1x</text>
 <text x="1420" y="756" font-size="12" fill="#333">   19 m  coal 1x</text>
 <text x="1420" y="771" font-size="12" fill="#333">   38 m  iron 1x</text>

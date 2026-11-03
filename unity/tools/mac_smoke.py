@@ -25,7 +25,8 @@ if not os.path.exists(binary):
     say("no app at " + binary)
     sys.exit(1)
 say(f"launching {app} hidden for {seconds:.0f}s")
-proc = subprocess.Popen([binary, "-batchmode", "-nographics", "-ApplePersistenceIgnoreState", "YES", "-logFile", log])
+extra = os.environ.get("SMOKE_ARGS", "").split()   # for example SMOKE_ARGS="-map maps/equilibrium.json"
+proc = subprocess.Popen([binary, "-batchmode", "-nographics", "-ApplePersistenceIgnoreState", "YES", "-logFile", log] + extra)
 try:
     proc.wait(timeout=seconds)
     early = True

@@ -134,10 +134,13 @@ namespace Hollowtide.World
         public int Count => count;
 
         public static int DrawnLastFrame;
+        static readonly bool Instancing = SystemInfo.supportsInstancing;
 
         public void Draw()
         {
             if (count == 0 || Mesh == null) return;
+            // No instancing (the hidden launch check has no graphics device): skip, never throw every frame.
+            if (!Instancing) return;
             DrawnLastFrame += count;
             // Bounds that cover the whole map: without them Unity may treat the batch as off screen.
             var rp = new RenderParams(Material) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000)) };

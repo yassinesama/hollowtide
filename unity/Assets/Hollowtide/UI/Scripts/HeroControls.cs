@@ -21,6 +21,7 @@ namespace Hollowtide.UI
         readonly Text status, weaponText;
         readonly Image hpFill;
         readonly Image[] stack = new Image[20];
+        Text stackCount;
         readonly RectTransform loadMenu;
         readonly Text loadTitle;
         readonly List<(Button b, Image icon, Text text)> loadButtons = new List<(Button, Image, Text)>();
@@ -52,6 +53,8 @@ namespace Hollowtide.UI
                 stack[i].rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + i * 15, -56), new Vector2(12, 12));
             }
 
+            stackCount = UiKit.Label("stack count", t, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
+            stackCount.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(170, -52), new Vector2(150, 20));
             var w = UiKit.Button("weapon", t, "Bow (Tab)", 13, () => send(new HeroToggleWeapon(), null));
             w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(92, 28));
             // The one key map for every worker is docs/CONTRACT.md section 7a.
@@ -107,7 +110,7 @@ namespace Hollowtide.UI
             switch (hit.kind)
             {
                 case Picked.Kind.Node: hint = "Right click: gather " + Gives(hit.node); break;
-                case Picked.Kind.Hearthfire: hint = carrying ? "Right click: feed the Hearthfire " + load : "Hearthfire, level " + s.hearthfire.level; break;
+                case Picked.Kind.Hearthfire: hint = carrying ? "Right click: put " + load + " in your pile" : "The Hearthfire keeps your pile. Click it to grow the fire"; break;
                 case Picked.Kind.Building:
                     if (hit.building.kind == "storehouse") hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
                     else if (carrying && hit.building.hasHopper) hint = "Right click: unload " + load;
@@ -157,6 +160,9 @@ namespace Hollowtide.UI
                     bool full = i < hero.stackCount && hero.stackItem != null;
                     stack[i].color = full ? catalog.ItemColor(hero.stackItem) : new Color(1, 1, 1, 0.12f);
                 }
+                // The squares sit left; the count sits right after the last square of the backpack.
+                stackCount.rectTransform.anchoredPosition = new Vector2(16 + Mathf.Min(hero.stackMax, stack.Length) * 15, -52);
+                stackCount.text = hero.stackCount + " / " + hero.stackMax + (hero.stackItem != null && hero.stackCount > 0 ? " " + catalog.ItemName(hero.stackItem) : "");
                 weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (Tab)";
             }
 

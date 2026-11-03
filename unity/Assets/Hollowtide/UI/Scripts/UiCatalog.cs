@@ -49,6 +49,12 @@ namespace Hollowtide.UI
         public Dictionary<string, Color> enemyColors = new Dictionary<string, Color>();
         public Dictionary<string, string> enemyNames = new Dictionary<string, string>();
         public Dictionary<string, string> reasons = new Dictionary<string, string>();
+        // The ring of each item, enemy and unit kind, for the admin panel. Missing means ring 0.
+        public Dictionary<string, int> rings = new Dictionary<string, int>();
+        public List<string> enemyOrder = new List<string>();
+        public List<string> unitKinds = new List<string>();
+        public int Ring(string kind) => kind != null && rings.TryGetValue(kind, out var r) ? r : 0;
+        public bool Open(string kind) => Ring(kind) <= maxRing;
 
         public BarRow Row(string kind)
         {
@@ -96,7 +102,7 @@ namespace Hollowtide.UI
             Item("fire_pot", "fire pots", "#c2410c");
             Item("ice_pot", "ice pots", "#93c5fd");
 
-            void Enemy(string id, string name, string col) { c.enemyColors[id] = Hex(col); c.enemyNames[id] = name; }
+            void Enemy(string id, string name, string col) { c.enemyColors[id] = Hex(col); c.enemyNames[id] = name; c.enemyOrder.Add(id); }
             Enemy("runner", "runners", "#e5e0d0");
             Enemy("bat", "bats", "#6b4f8a");
             Enemy("fire_elemental", "fire elementals", "#f97316");
@@ -105,6 +111,13 @@ namespace Hollowtide.UI
             Enemy("ghost", "ghosts", "#c4b5fd");
             Enemy("golem", "golems", "#57534e");
             Enemy("rift_mother", "the rift mother", "#be185d");
+
+            c.unitKinds.AddRange(new[] { "archer", "knight", "pyromancer" });
+            // Placeholder rings for the admin panel, the bridge overwrites them from content.
+            foreach (var k in new[] { "copper", "silver", "frost_crystal", "fire_pot", "ice_pot", "iron_arrow", "fire_arrow", "iron_ore", "iron", "coal", "lapis" }) c.rings[k] = 1;
+            foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "ghost", "golem", "rift_mother" }) c.rings[k] = 1;
+            foreach (var k in new[] { "archer", "knight" }) c.rings[k] = 2;
+            c.rings["pyromancer"] = 3;
 
             c.reasons["blocked"] = "Something is in the way";
             c.reasons["out_of_fog"] = "You cannot see there yet";

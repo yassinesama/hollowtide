@@ -21,10 +21,12 @@ namespace Hollowtide.UI
         readonly Text title, info, ruleLine, hint;
         readonly Image[] ruleFrames = new Image[3];
         readonly GameObject rulesBox, dismantle;
+        readonly Button grow;
+        readonly Text growText, growLine;
         public int SelectedId { get; private set; }
         public bool SelectedIsUnit { get; private set; }
 
-        public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle)
+        public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle, System.Action onGrow)
         {
             this.catalog = catalog;
             var panel = UiKit.Framed("Selection", canvas, UiKit.Panel);
@@ -55,6 +57,14 @@ namespace Hollowtide.UI
             var d = UiKit.Button("dismantle", t, "Dismantle", 13, () => onDismantle());
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
             dismantle = d.gameObject;
+
+            // The Hearthfire: grow it with wood from the pile.
+            growLine = UiKit.Label("grow line", t, "", 13, UiKit.Text, TextAnchor.UpperLeft);
+            growLine.horizontalOverflow = HorizontalWrapMode.Wrap;
+            growLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -56), new Vector2(-24, 36));
+            grow = UiKit.Button("grow", t, "Grow the fire", 14, () => onGrow());
+            grow.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(-24, 32));
+            growText = grow.GetComponentInChildren<Text>();
             root.gameObject.SetActive(false);
         }
 
@@ -68,6 +78,34 @@ namespace Hollowtide.UI
             if (SelectedId == 0) { root.gameObject.SetActive(false); return; }
             UiTargetRule rule = default;
             bool showRules = false;
+            bool isFire = !SelectedIsUnit && s.hearthfire.id != 0 && SelectedId == s.hearthfire.id;
+            grow.gameObject.SetActive(isFire);
+            growLine.gameObject.SetActive(isFire);
+            if (isFire)
+            {
+                var hf = s.hearthfire;
+                title.text = "Hearthfire, level " + hf.level;
+                info.text = "Room for " + hf.unitCap + " units, light reaches " + Mathf.RoundToInt(hf.lightRadius) + " m";
+                hint.text = "";
+                dismantle.SetActive(false);
+                rulesBox.SetActive(false);
+                if (hf.growWood <= 0)
+                {
+                    growLine.text = "The fire is as big as it gets.";
+                    growText.text = "Fully grown";
+                    grow.interactable = false;
+                }
+                else
+                {
+                    int have = s.Pile("wood");
+                    growLine.text = "Growing it gives room for " + (hf.nextUnitCap - hf.unitCap) + " more units and " + Mathf.RoundToInt(hf.nextLightRadius - hf.lightRadius) + " m more light.";
+                    growText.text = have >= hf.growWood ? "Grow the fire (" + hf.growWood + " wood)" : "Grow: you have " + have + " wood, need " + hf.growWood;
+                    grow.interactable = have >= hf.growWood;
+                }
+                root.sizeDelta = new Vector2(330, 140);
+                root.gameObject.SetActive(true);
+                return;
+            }
             if (SelectedIsUnit)
             {
                 int i = 0;

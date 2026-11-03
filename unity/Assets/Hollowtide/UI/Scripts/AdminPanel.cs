@@ -1,0 +1,214 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // The admin panel for playing around, in every jam build. The backquote key (under Escape)
+    // or the Admin button on the top strip opens and closes it. One scrolling column on the right:
+    // spawn enemies at the rifts, spawn units at the hero, give items, jump the clock and the
+    // season, skip the night, the three cheats, kill all enemies, fill every hopper.
+    // Every button is one admin command from CONTRACT.md section 4; the sim does the work.
+    public class AdminPanel
+    {
+        public const KeyCode ToggleKey = KeyCode.BackQuote;
+        const float Width = 300f, RowH = 28f;
+
+        readonly UiCatalog catalog;
+        readonly System.Action<UiCommand> send;
+        readonly RectTransform root, content;
+        readonly Text status;
+        int riftChoice = -1;   // -1 every open rift, else the rift's index in the state list
+        readonly List<(int index, Image frame)> riftButtons = new List<(int, Image)>();
+        Image allRifts;
+        RectTransform riftRow;
+        int riftCount = -1;
+        bool fireImmortal, revealAll, godMode;
+        readonly List<System.Action> refreshers = new List<System.Action>();
+
+        public bool Open => root.gameObject.activeSelf;
+        public void Toggle() => root.gameObject.SetActive(!Open);
+
+        public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send)
+        {
+            this.catalog = catalog;
+            this.send = send;
+            var panel = UiKit.Framed("AdminPanel", parent, UiKit.Panel);
+            panel.raycastTarget = true;
+            root = panel.rectTransform;
+            root.anchorMin = new Vector2(1, 0); root.anchorMax = new Vector2(1, 1); root.pivot = new Vector2(1, 0.5f);
+            root.offsetMin = new Vector2(-Width - 8, bottom); root.offsetMax = new Vector2(-8, -top);
+
+            var title = UiKit.Label("title", panel.transform, "Admin, for playing around", 16, UiKit.Gold, TextAnchor.UpperLeft, true);
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -8), new Vector2(-20, 20));
+            status = UiKit.Label("status", panel.transform, "Key ` opens and closes this", 12, UiKit.TextDim, TextAnchor.UpperLeft);
+            status.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -28), new Vector2(-20, 16));
+
+            // The scrolling column.
+            var view = UiKit.Image("view", panel.transform, new Color(0, 0, 0, 0.01f));
+            view.raycastTarget = true;
+            view.rectTransform.anchorMin = Vector2.zero; view.rectTransform.anchorMax = Vector2.one;
+            view.rectTransform.offsetMin = new Vector2(6, 6); view.rectTransform.offsetMax = new Vector2(-6, -48);
+            view.gameObject.AddComponent<RectMask2D>();
+            content = UiKit.Rect("content", view.transform);
+            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
+            content.anchoredPosition = Vector2.zero; content.sizeDelta = Vector2.zero;
+            var col = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            col.spacing = 4; col.padding = new RectOffset(4, 4, 2, 8);
+            col.childControlWidth = true; col.childControlHeight = true; col.childForceExpandWidth = true; col.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content; scroll.viewport = view.rectTransform;
+            scroll.horizontal = false; scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+
+            // Enemies.
+            Header("Enemies: spawn at the rifts");
+            riftRow = Row();
+            allRifts = SmallButton(riftRow, "All rifts", () => riftChoice = -1);
+            foreach (var kind in catalog.enemyOrder)
+            {
+                if (!catalog.Open(kind)) continue;
+                string k = kind;
+                Wide("Spawn 1 " + Singular(catalog.EnemyName(kind)), () => send(new DebugSpawnEnemy { kind = k, riftIndex = riftChoice, count = 1 }));
+            }
+
+            // Units.
+            bool anyUnit = false;
+            foreach (var kind in catalog.unitKinds) if (catalog.Open(kind)) anyUnit = true;
+            if (anyUnit)
+            {
+                Header("Units: spawn at the hero");
+                foreach (var kind in catalog.unitKinds)
+                {
+                    if (!catalog.Open(kind)) continue;
+                    string k = kind;
+                    Wide("Spawn 1 " + kind + " at the hero", () => send(new DebugSpawnUnit { kind = k, pos = state().hero.pos, count = 1 }));
+                }
+            }
+
+            // Items.
+            Header("Give 100 to the pile");
+            RectTransform itemRow = null; int inRow = 0;
+            foreach (var item in catalog.pileOrder)
+            {
+                if (!catalog.Open(item)) continue;
+                if (itemRow == null || inRow == 2) { itemRow = Row(); inRow = 0; }
+                string it = item;
+                SmallButton(itemRow, "100 " + catalog.ItemName(item), () => send(new DebugGive { item = it, count = 100 }));
+                inRow++;
+            }
+
+            // Time.
+            Header("Time");
+            var phases = Row();
+            foreach (var ph in new[] { "Day", "Dusk", "Night" }) { string p = ph; SmallButton(phases, p, () => send(new DebugSetPhase { phase = p })); }
+            var seasons = Row();
+            foreach (var se in new[] { "Summer", "Winter" }) { string x = se; SmallButton(seasons, x, () => send(new DebugSetSeason { season = x })); }
+            Wide("Skip the night (kill all, go to dawn)", () => send(new DebugSkipNight()));
+
+            // Cheats, shown as on or off.
+            Header("Cheats");
+            Toggle("Fire cannot go out", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
+            Toggle("Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
+            Toggle("Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
+
+            Header("Fight");
+            Wide("Kill all enemies", () => send(new DebugKillAllEnemies()));
+            Wide("Fill every tower hopper", () => send(new DebugFillHoppers()));
+
+            root.gameObject.SetActive(false);
+        }
+
+        static string Singular(string plural)
+        {
+            if (plural.StartsWith("the ")) plural = plural.Substring(4);
+            return plural.EndsWith("s") ? plural.Substring(0, plural.Length - 1) : plural;
+        }
+
+        static readonly Dictionary<string, string> Names = new Dictionary<string, string>
+        {
+            { "DebugSpawnEnemy", "Spawn enemy" }, { "DebugSpawnUnit", "Spawn unit" }, { "DebugGive", "Give" },
+            { "DebugSetPhase", "Jump the clock" }, { "DebugSetSeason", "Change the season" }, { "DebugSkipNight", "Skip the night" },
+            { "DebugFireImmortal", "Fire cannot go out" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
+            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugFillHoppers", "Fill hoppers" },
+        };
+
+        void Header(string text)
+        {
+            var t = UiKit.Label("header", content, text, 13, UiKit.Gold, TextAnchor.LowerLeft, true);
+            t.gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
+        }
+
+        RectTransform Row()
+        {
+            var r = UiKit.Rect("row", content);
+            r.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
+            var h = r.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 4; h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = true; h.childForceExpandHeight = true;
+            return r;
+        }
+
+        Image SmallButton(RectTransform row, string label, System.Action onClick)
+        {
+            var b = UiKit.Button(label, row, label, 12, onClick);
+            return b.GetComponent<Image>();
+        }
+
+        void Wide(string label, System.Action onClick) => SmallButton(Row(), label, onClick);
+
+        void Toggle(string label, System.Func<bool> get, System.Action<bool> set)
+        {
+            var b = UiKit.Button(label, Row(), label, 12, null);
+            var text = b.GetComponentInChildren<Text>();
+            var frame = b.GetComponent<Image>();
+            b.onClick.AddListener(() => set(!get()));
+            refreshers.Add(() =>
+            {
+                text.text = label + ": " + (get() ? "on" : "off");
+                frame.color = get() ? Color.white : UiKit.Gold;
+                frame.transform.GetChild(0).GetComponent<Image>().color = get() ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
+            });
+        }
+
+        // A new run starts with every cheat off.
+        public void ResetRun() { fireImmortal = revealAll = godMode = false; riftChoice = -1; }
+
+        public void ShowResult(UiCommand cmd, UiResult r)
+        {
+            string name = Names.TryGetValue(cmd.GetType().Name, out var n) ? n : cmd.GetType().Name;
+            status.text = r.ok ? name + ": done" : name + ": " + catalog.ReasonText(r.reason);
+            status.color = r.ok ? UiKit.Good : UiKit.Bad;
+        }
+
+        // Called every frame while open: rift buttons follow the map, toggles show on or off.
+        public void Refresh(UiState s, Vector2 hearthfire)
+        {
+            if (!Open) return;
+            if (s.rifts.Count != riftCount)
+            {
+                riftCount = s.rifts.Count;
+                foreach (var (_, f) in riftButtons) Object.Destroy(f.gameObject);
+                riftButtons.Clear();
+                for (int i = 0; i < s.rifts.Count; i++)
+                {
+                    int index = i;
+                    riftButtons.Add((i, SmallButton(riftRow, Direction(s.rifts[i].pos - hearthfire), () => riftChoice = index)));
+                }
+            }
+            Highlight(allRifts, riftChoice == -1);
+            foreach (var (i, f) in riftButtons) Highlight(f, riftChoice == i);
+            foreach (var r in refreshers) r();
+        }
+
+        static void Highlight(Image frame, bool on)
+        {
+            frame.color = on ? Color.white : UiKit.Gold;
+            frame.transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
+        }
+
+        // A rift is named by where it lies from the Hearthfire: west, east, north, south.
+        static string Direction(Vector2 d) => Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x < 0 ? "West" : "East") : (d.y < 0 ? "South" : "North");
+    }
+}

@@ -34,16 +34,40 @@ namespace Hollowtide.UI
         CursorLabel cursor;
         Banners banners;
         HeroControls hero;
+        AdminPanel admin;
         Ghost marks;
         UiPhase seenPhase = (UiPhase)(-1);
         float phaseLength = 1f;
         int speedBeforePause = 1;
+        Hints hints;
+        string lastStackItem; int lastStackCount; int lastPileOfItem;
 
         public void Bind(IUiGame game, UiCatalog catalog = null)
         {
             Game = game;
             Catalog = catalog ?? HollowtideCatalog.Create();
             if (canvas == null) Build();
+            // Start any build with "-uishot <file.png> [seconds] [admin]" to take one picture of the
+            // screen after a wait (default 8 s) and quit. "admin" opens the admin panel first.
+            // This is how shift-ui checks the UI inside the real game without anyone clicking.
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-uishot")
+                {
+                    float wait = i + 2 < args.Length && float.TryParse(args[i + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w) ? w : 8f;
+                    bool openAdmin = System.Array.IndexOf(args, "admin") > i;
+                    StartCoroutine(OneShot(args[i + 1], wait, openAdmin));
+                }
+        }
+
+        System.Collections.IEnumerator OneShot(string path, float wait, bool openAdmin)
+        {
+            if (openAdmin) admin.Toggle();
+            yield return new WaitForSecondsRealtime(wait);
+            ScreenCapture.CaptureScreenshot(path);
+            Debug.Log("ui screenshot saved: " + path);
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit();
         }
 
         void Build()
@@ -70,15 +94,19 @@ namespace Hollowtide.UI
             Placement = new PlacementTool(Catalog);
             Placement.OnApplied = Applied;
             overlay = new WorldOverlay(canvas, Catalog);
-            top = new TopStrip(transform, Catalog, speed => Send(new SetSpeed { speed = speed }));
+            top = new TopStrip(transform, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
             bar = new BuildBar(transform, Catalog, PickRow);
             selection = new SelectionPanel(transform, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
-                () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); });
+                () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
+                () => Send(new GrowHearthfire(), Game.State.hearthfire.pos));
             hero = new HeroControls(transform, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
+            admin = new AdminPanel(transform, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
+                cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)));
             banners = new Banners(transform, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
+            hints = new Hints(transform, bar.Root.sizeDelta.y + 150f);
         }
 
         // ----- small public handles, used by the screenshot run and handy for the bridge -----
@@ -89,6 +117,7 @@ namespace Hollowtide.UI
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();
         public void PressPlayAgain() => PlayAgain();
+        public void ToggleAdmin() => admin.Toggle();
 
         // Play again: ask the game for a new run, show "Restarting" until it answers, then clear
         // everything the UI remembers about the old run.
@@ -103,6 +132,7 @@ namespace Hollowtide.UI
                 seenPhase = (UiPhase)(-1);
                 speedBeforePause = 1;
                 banners.ResetRun();
+                admin.ResetRun();
                 OnPlayAgain?.Invoke();
             });
         }
@@ -122,6 +152,7 @@ namespace Hollowtide.UI
         void Applied(UiCommand cmd, UiResult r, Vector2 at)
         {
             if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); return; }
+            if (cmd is GrowHearthfire) { overlay.Float("The fire grows", at, UiKit.Flame); return; }
             if (cmd is Remove)
             {
                 var sb = new StringBuilder();
@@ -156,6 +187,7 @@ namespace Hollowtide.UI
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
             if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
             if (!ended && input.speedKey > 0) Send(new SetSpeed { speed = input.speedKey });
+            if (input.admin) admin.Toggle();
 
             if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
 
@@ -169,11 +201,14 @@ namespace Hollowtide.UI
             if (ended && Placement.Active) Placement.Cancel();
             bar.Active = Placement.Row;
 
+            WatchUnload(s);
+            hints.Refresh(s);
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             bar.Refresh(s);
             selection.Refresh(s);
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
+            admin.Refresh(s, s.hearthfire.pos);
             overlay.IsSeen = IsSeen;
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
@@ -205,7 +240,7 @@ namespace Hollowtide.UI
             {
                 hero.CloseLoadMenu();
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
-                else if (hit.kind == Picked.Kind.Building) selection.Select(hit.id, false);
+                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire) selection.Select(hit.id, false);
                 else selection.Clear();
             }
             if (input.rightDown && rallyClick)
@@ -224,6 +259,23 @@ namespace Hollowtide.UI
             var heroInput = input;
             if (rallyClick) heroInput.rightDown = false;
             hero.World(heroInput, ground, hit, s, ref cursorText);
+        }
+
+        // When the hero's stack goes down and the pile of that item goes up in the same frame,
+        // the hero just unloaded into the pile: float "+N wood" under that pile counter.
+        void WatchUnload(UiState s)
+        {
+            var h = s.hero;
+            string item = h.stackCount > 0 ? h.stackItem : lastStackItem;
+            int pileNow = s.Pile(item);
+            if (item != null && item == lastStackItem && h.stackCount < lastStackCount)
+            {
+                int gain = Mathf.Min(lastStackCount - h.stackCount, pileNow - lastPileOfItem);
+                if (gain > 0) top.FloatGain(item, gain);
+            }
+            lastStackItem = h.stackCount > 0 ? h.stackItem : lastStackItem;
+            lastStackCount = h.stackCount;
+            lastPileOfItem = pileNow;
         }
 
         void DrawMarks(UiState s)

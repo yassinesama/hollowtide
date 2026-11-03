@@ -183,7 +183,7 @@ namespace Hollowtide.UI
             }
             tipBody.text = sb.ToString();
             string m = Missing(tip.row, state, catalog, out int shortBy);
-            tipNeed.text = m != null ? "Needs " + shortBy + " more " + catalog.ItemName(m) : "";
+            tipNeed.text = m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + tip.row.cost[m] : "";
             float barLeft = -Root.sizeDelta.x / 2f;
             float x = barLeft + tip.rect.anchoredPosition.x + ButtonW / 2f;
             tooltip.anchoredPosition = new Vector2(Mathf.Clamp(x, barLeft + 150, -barLeft - 150), Root.sizeDelta.y + 14f);

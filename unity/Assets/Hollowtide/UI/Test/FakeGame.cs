@@ -48,6 +48,7 @@ namespace Hollowtide.UI.Test
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
             foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
             s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
+            FireNumbers();
             s.hero = new UiHero { pos = new Vector2(3, -3), hp = 80, maxHp = 100, stackMax = 10 };
 
             Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("lapis", -17, -4, 2f);
@@ -79,6 +80,15 @@ namespace Hollowtide.UI.Test
         }
 
         // ----- example data helpers -----
+
+        // Toy numbers: 5 units and 4 m of light per level, 40 wood a level more each time, top at 6.
+        void FireNumbers()
+        {
+            var hf = State.hearthfire;
+            hf.unitCap = hf.level * 5; hf.lightRadius = 10 + hf.level * 4;
+            hf.growWood = hf.level >= 6 ? 0 : hf.level * 40;
+            hf.nextUnitCap = (hf.level + 1) * 5; hf.nextLightRadius = 10 + (hf.level + 1) * 4;
+        }
 
         void Node(string kind, float x, float y, float r) => State.nodes.Add(new UiNode { id = nextId++, kind = kind, pos = new Vector2(x, y), radius = r, remaining = 200 });
 
@@ -331,8 +341,8 @@ namespace Hollowtide.UI.Test
                     if (h.stackCount <= 0) return UiResult.No("stack_empty");
                     if (hu.targetId == State.hearthfire.id)
                     {
-                        if (h.stackItem != "wood") return UiResult.No("wrong_item");
-                        if (commit) { State.hearthfire.level++; h.stackCount = 0; h.stackItem = null; }
+                        // The Hearthfire is the base storehouse: anything goes into the pile.
+                        if (commit) { State.pile[h.stackItem] = State.Pile(h.stackItem) + h.stackCount; h.stackCount = 0; h.stackItem = null; }
                         return UiResult.Ok;
                     }
                     var b = State.buildings.Find(x => x.id == hu.targetId);
@@ -347,6 +357,45 @@ namespace Hollowtide.UI.Test
                         if (h.stackCount == 0) h.stackItem = null;
                         h.pos = b.pos + new Vector2(1.8f, -1.8f); heroTarget = h.pos;
                     }
+                    return UiResult.Ok;
+                }
+                case DebugSpawnEnemy de:
+                    if (commit)
+                        for (int i = 0; i < State.rifts.Count; i++)
+                            if (de.riftIndex < 0 || de.riftIndex == i)
+                                for (int n = 0; n < de.count; n++) AddEnemy(de.kind, State.rifts[i].pos + new Vector2(Random.Range(-2f, 2f), Random.Range(-2f, 2f)), 30, 30);
+                    return UiResult.Ok;
+                case DebugSpawnUnit du:
+                    if (commit && State.unitCount < State.units.Length) AddUnit(du.kind, du.pos + new Vector2(1, 1), 30, 30);
+                    return UiResult.Ok;
+                case DebugGive dg:
+                    if (commit) State.pile[dg.item] = State.Pile(dg.item) + dg.count;
+                    return UiResult.Ok;
+                case DebugSetPhase dp:
+                    if (commit) SetPhase(dp.phase == "Night" ? UiPhase.Night : dp.phase == "Dusk" ? UiPhase.Dusk : UiPhase.Day, dp.phase == "Dusk" ? DuskSeconds : DaySeconds);
+                    return UiResult.Ok;
+                case DebugSetSeason ds:
+                    if (commit) State.clock.season = ds.season == "Winter" ? UiSeason.Winter : UiSeason.Summer;
+                    return UiResult.Ok;
+                case DebugSkipNight _:
+                    if (commit) { State.enemyCount = 0; State.clock.day++; SetPhase(UiPhase.Day, DaySeconds); }
+                    return UiResult.Ok;
+                case DebugKillAllEnemies _:
+                    if (commit) State.enemyCount = 0;
+                    return UiResult.Ok;
+                case DebugFillHoppers _:
+                    if (commit) foreach (var b in State.buildings) if (b.hasHopper) { b.hopper.count = b.hopper.max; if (b.hopper.item == null) b.hopper.item = "arrow"; }
+                    return UiResult.Ok;
+                case DebugFireImmortal _:
+                case DebugRevealAll _:
+                case DebugHeroGodMode _:
+                    return UiResult.Ok;
+                case GrowHearthfire _:
+                {
+                    var hf = State.hearthfire;
+                    if (hf.growWood <= 0) return UiResult.No("not_removable");
+                    if (State.Pile("wood") < hf.growWood) return UiResult.No("not_enough_wood");
+                    if (commit) { State.pile["wood"] -= hf.growWood; hf.level++; FireNumbers(); }
                     return UiResult.Ok;
                 }
                 case HeroToggleWeapon _:

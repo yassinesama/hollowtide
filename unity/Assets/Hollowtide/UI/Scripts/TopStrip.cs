@@ -19,11 +19,31 @@ namespace Hollowtide.UI
         // The name of the pile item under the mouse, so the cursor label can say "coal".
         public string HoveredItem { get; private set; }
 
-        public TopStrip(Transform canvas, UiCatalog catalog, System.Action<int> onSpeed)
+        // "+10 wood" under a pile counter when the hero brings something in, so the player sees
+        // where the carried items went. Gains close together add up on one label.
+        class Gain { public Text text; public int total; public float last; }
+        readonly Dictionary<string, Gain> gains = new Dictionary<string, Gain>();
+        readonly Transform stripRoot;
+
+        public void FloatGain(string item, int amount)
+        {
+            if (!gains.TryGetValue(item, out var g))
+            {
+                var t = UiKit.Label("gain " + item, stripRoot, "", 18, UiKit.Good, TextAnchor.UpperCenter, true);
+                t.rectTransform.sizeDelta = new Vector2(140, 22);
+                g = gains[item] = new Gain { text = t };
+            }
+            if (Time.unscaledTime - g.last > 1.5f) g.total = 0;
+            g.total += amount;
+            g.last = Time.unscaledTime;
+        }
+
+        public TopStrip(Transform canvas, UiCatalog catalog, System.Action<int> onSpeed, System.Action onAdmin)
         {
             this.catalog = catalog;
             var strip = UiKit.Framed("TopStrip", canvas, UiKit.Panel);
             strip.raycastTarget = true;
+            stripRoot = strip.transform;
             strip.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 2), new Vector2(-12, H));
             var t = strip.transform;
 
@@ -83,24 +103,28 @@ namespace Hollowtide.UI
             {
                 int speed = i;
                 var b = UiKit.Button("speed " + i, t, names[i], 15, () => onSpeed(speed));
-                b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10 - (3 - i) * 40, 0), new Vector2(36, 30));
+                b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-84 - (3 - i) * 40, 0), new Vector2(36, 30));
                 speedFrames[i] = b.GetComponent<Image>();
             }
+
+            // Admin, far right: opens the admin panel (same as the backquote key).
+            var admin = UiKit.Button("admin", t, "Admin", 13, () => onAdmin());
+            admin.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(64, 30));
 
             // Full screen, left of the speed buttons. On the web this asks the browser for the whole
             // screen (it only allows that from a click), on the desktop it fills the screen.
             // Edge panning only works when the game has the whole screen.
             var full = UiKit.Button("fullscreen", t, "Full screen", 13, () => Screen.fullScreen = !Screen.fullScreen);
-            full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-174, 0), new Vector2(96, 30));
+            full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(96, 30));
             fullText = full.GetComponentInChildren<Text>();
 
             // Hearthfire, right of the pile.
             flame = UiKit.Image("flame", t, UiKit.Flame, UiKit.Circle);
-            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-430, 0), new Vector2(26, 30));
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-504, 0), new Vector2(26, 30));
             var core = UiKit.Image("core", flame.transform, new Color(1f, 0.92f, 0.5f), UiKit.Circle);
             core.rectTransform.Place(new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12, 14));
             fireText = UiKit.Label("fire", t, "Hearthfire 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
-            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-400, 0), new Vector2(130, 24));
+            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-474, 0), new Vector2(130, 24));
         }
 
         public void Refresh(UiState s, float phaseLength)
@@ -122,6 +146,22 @@ namespace Hollowtide.UI
                 int n = s.Pile(item);
                 if (go.activeSelf != (n > 0)) go.SetActive(n > 0);
                 count.text = n.ToString();
+            }
+
+            foreach (var kv in gains)
+            {
+                var g = kv.Value;
+                float age = Time.unscaledTime - g.last;
+                bool on = age < 2f && g.total > 0;
+                g.text.enabled = on;
+                if (!on) continue;
+                var cell = pile.Find(p => p.item == kv.Key).go;
+                if (cell == null || !cell.activeSelf) { g.text.enabled = false; continue; }
+                g.text.rectTransform.position = cell.transform.position;
+                g.text.rectTransform.anchoredPosition += new Vector2(10, -30 - age * 8f);
+                g.text.text = "+" + g.total + " " + catalog.ItemName(kv.Key);
+                var col = UiKit.Good; col.a = Mathf.Clamp01(2f - age);
+                g.text.color = col;
             }
 
             var hf = s.hearthfire;

@@ -62,7 +62,7 @@ unity-ui-mac:
 # then take its screenshots into unity/build/ui-shots (named ui-*.png) and quit.
 ui-shots: unity-ui-mac
 	mkdir -p $(UPROJ)/build/ui-shots
-	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -uishots -logFile $(ULOGS)/ui-shots.log
+	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/Hollowtide -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -uishots -logFile $(ULOGS)/ui-shots.log
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
 unity-bridge-check:

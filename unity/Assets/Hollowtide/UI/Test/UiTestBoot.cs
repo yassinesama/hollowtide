@@ -98,6 +98,14 @@ namespace Hollowtide.UI.Test
             yield return Frames(3);
         }
 
+        // Presses a UI button by its name, as a click would.
+        void Press(string name)
+        {
+            foreach (var b in ui.GetComponentsInChildren<UnityEngine.UI.Button>())
+                if (b.name == name) { b.onClick.Invoke(); return; }
+            Debug.LogWarning("no button named " + name);
+        }
+
         IEnumerator Shots()
         {
             var dir = System.Environment.GetEnvironmentVariable("UI_SHOTS_DIR");
@@ -173,6 +181,14 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(9, 14));
             yield return Shot(dir, "ui-08-hero-carry.png");
 
+            // 8b. Unload the coal into the Hearthfire: "+10 coal" under the pile, then the fire panel.
+            game.Send(new HeroUnload { targetId = game.State.hearthfire.id }, null);
+            game.Answer(true);
+            yield return Frames(2);
+            ui.Select(game.State.hearthfire.id);
+            yield return Shot(dir, "ui-08b-fire-panel.png");
+            ui.Select(0);
+
             // 9. Dusk: the banner and tonight's wave over the outpost.
             game.SetPhase(UiPhase.Dusk, 14f);
             focus = new Vector3(0, 0, 22);
@@ -205,12 +221,20 @@ namespace Hollowtide.UI.Test
             game.State.hearthfire.lit = true;
             yield return Shot(dir, "ui-12-won.png");
 
-            // 13. and 14. Play again: the button waits, then a fresh run comes back.
+            // 15 comes after the restart below; 13. and 14. Play again: the button waits, then a fresh run comes back.
             ui.PressPlayAgain();
             yield return Shot(dir, "ui-13-restarting.png");
             yield return new WaitForSeconds(1.2f);
             game.Frozen = true;
             yield return Shot(dir, "ui-14-after-restart.png");
+
+            // 15. The admin panel: give wood, spawn two runners at every rift, fire immortal on.
+            ui.ToggleAdmin();
+            yield return Frames(2);
+            game.AnswerDelay = 0f;
+            Press("100 wood"); Press("Spawn 1 runner"); Press("Spawn 1 runner"); Press("Fire cannot go out");
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot(dir, "ui-15-admin.png");
 
             yield return new WaitForSeconds(0.5f);
             Application.Quit();

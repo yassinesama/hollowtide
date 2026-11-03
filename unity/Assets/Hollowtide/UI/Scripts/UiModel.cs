@@ -54,7 +54,17 @@ namespace Hollowtide.UI
     public struct UiWaveEntry { public string enemyKind; public int count; }
     public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>(); }
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
-    public class UiHearthfire { public int id; public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1; }
+    // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
+    // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
+    public class UiHearthfire
+    {
+        public int id; public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1;
+        public int unitCap;              // units it can hold now
+        public float lightRadius;        // metres of light around it now
+        public int growWood;             // wood to reach the next level, 0 when it is at the top
+        public int nextUnitCap;          // unit cap after growing
+        public float nextLightRadius;    // light after growing
+    }
 
     // The hero: where he is, his health, his weapon and the stack on his back.
     public class UiHero
@@ -122,6 +132,20 @@ namespace Hollowtide.UI
     public sealed class HeroToggleWeapon : UiCommand { }
     public sealed class HeroCallUnits : UiCommand { public float radius; }
     public sealed class HeroReleaseUnits : UiCommand { }
+    public sealed class GrowHearthfire : UiCommand { }   // spend wood from the pile, the fire goes up one level
+
+    // Admin commands (CONTRACT.md section 4): real sim commands, sent from the admin panel.
+    public sealed class DebugSpawnEnemy : UiCommand { public string kind; public int riftIndex = -1; public int count = 1; }   // riftIndex -1: every open rift
+    public sealed class DebugSpawnUnit : UiCommand { public string kind; public Vector2 pos; public int count = 1; }
+    public sealed class DebugGive : UiCommand { public string item; public int count; }
+    public sealed class DebugSetPhase : UiCommand { public string phase; }     // Day, Dusk, Night
+    public sealed class DebugSetSeason : UiCommand { public string season; }   // Summer, Winter
+    public sealed class DebugSkipNight : UiCommand { }
+    public sealed class DebugFireImmortal : UiCommand { public bool on; }
+    public sealed class DebugRevealAll : UiCommand { public bool on; }
+    public sealed class DebugKillAllEnemies : UiCommand { }
+    public sealed class DebugHeroGodMode : UiCommand { public bool on; }
+    public sealed class DebugFillHoppers : UiCommand { }
 
     public struct UiResult
     {

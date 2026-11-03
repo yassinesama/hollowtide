@@ -284,6 +284,11 @@ Night 4 read again with once-per-tower in the sim (fingerprint bc83b8d37715f9a0,
 - What else fell: the east frost tower to husks at 87 s, seven drills to bats, three palisade pieces.
 - The 2 to 1 cut is not needed. A level 5 fire mends 5.5 a second, so a 90 s winter day gives back about 495, enough to start night 5 full. The player feels the first winter night without being carried into the next one.
 
+### Stone at ring 0, rifts always visible at ring 0 (asked by shift-game-design after the UI check)
+
+- Stone is ring 0 in items.json: the arrow tower costs it, the start pile holds it, the hero hand-mines it, so the admin panel can offer it too. Consequence: a drill on the quarry is now allowed at ring 0, so the "20 starting stone buys exactly two arrow towers" limit no longer holds; a player who builds a quarry drill can buy as many towers as stone allows. Ring 0 headless still won.
+- `riftsAlwaysVisible`: false on the plain map, true for ring 0 through rings.json ("maps/first"). Ring 0 has no outposts, so without it the dusk banner said "No outpost sees a rift" every evening; now every rift's wave shows at dusk in the teaching ring.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

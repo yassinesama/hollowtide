@@ -1,6 +1,6 @@
 {
   "wood":          {"color": "#8a5a2b", "raw": true,  "ring": 0},
-  "stone":         {"color": "#9ca3af", "raw": true,  "ring": 1},
+  "stone":         {"color": "#9ca3af", "raw": true,  "ring": 0},
   "iron_ore":      {"color": "#7a4a2a", "raw": true,  "ring": 1},
   "coal":          {"color": "#1f2937", "raw": true,  "ring": 1},
   "lapis":         {"color": "#2563eb", "raw": true,  "ring": 1},

@@ -155,6 +155,12 @@ Yassine's rule: every building has hp, and the Hollow hit whatever is in reach o
 
 Ghosts left night 5 and come on night 6 only, 2 per rift. Their only ring 1 answer is flame, so they are the boss night's twist, not a night 5 wall. Night 5 keeps runners, ice elementals, husks and bats. Rerun with the boss lane bot: dawn fire 500, 485, 472, 396 as before, and night 5 now lasts 108 s instead of 52 before the fire goes out (188 killed, 21 buildings lost over the run). The bot still enters night 5 with only three fed towers after night 4's husks, so the next loss should be read after shift-sim's bot rebuilds everything at dawn and keeps a flame tower on each lane.
 
+### Near woods sized to run dry at the start of winter
+
+The plan was always "the near nodes run dry around day 4". At 300 wood a lumber camp (60 a minute) emptied a 1x woods in 5 minutes, on day 2, and two camps finished all four near woods (1100 wood) early on day 3. Now: woods_n, woods_ne and woods_s hold 450 each, and woods_sw (the poor 0.5x one) 300, so 1650 wood in the start light. One camp empties a 1x woods in 7.5 minutes; two camps working the three 1x woods and then the poor one finish about 13.5 minutes in, which is the start of day 4, the first winter day, when woods also stop growing back. So the season shift and the push outward land together. The far woods (600 rich at 50 m, 400 at 44 m) are the next step.
+
+Headless after the change: ring 0 still won. Full rings with the boss lane bot lost 2:40 into night 5, but the pile already held only 2 wood at dawn of day 4: the bot spends wood on the fire (level 4) and on rebuilding faster than two camps bring it in, and it never walks to the far woods. That is shift-sim's bot lesson in progress.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

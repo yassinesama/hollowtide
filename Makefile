@@ -76,8 +76,13 @@ main-web-build:
 main-web-serve:
 	python3 -m http.server $(MAIN_WEB_PORT) --bind 127.0.0.1 --directory $(UPROJ)/build/web-main
 
-main-mac:
-	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-main-mac.log
+# The game as a Mac app: Main with the real sim at ring 0, into unity/build/mac/Hollowtide.app
+mac:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
+
+# Open the game on screen.
+play:
+	open $(UPROJ)/build/mac/Hollowtide.app
 
 # Build the web version into unity/build/web.
 unity-web-build:

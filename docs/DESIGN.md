@@ -81,7 +81,7 @@ Buildings on the belt line:
 - Fletcher: wood to arrows; wood plus iron to iron arrows; arrows plus coal to fire arrows.
 - Kiln: lapis plus coal to frost crystal.
 - Pot maker: stone plus coal to fire pots; stone plus lapis to ice pots.
-- Storehouse: a belt input; anything that arrives joins the one global pile. Buildings, walls and towers are bought from that pile.
+- Storehouse: a belt input; anything that arrives joins the one global pile. Buildings, walls and towers are bought from that pile. The storehouse is a sink: nothing ever comes back out onto a belt (settled 3 Nov night). The factory puzzle is a belt from the right node to the right tower; the hero's hands are the only bridge from the pile to a tower, and they are the emergency, not the plan. The UI warns when a tower's mineral is flowing into a storehouse while that tower stands empty.
 - Barracks: a belt input; what arrives decides the unit (section 5).
 - Hearthfire: a belt input and the hero's hands; whatever arrives joins the pile (it is the base storehouse). Its level is bought from the pile with the Grow button.
 

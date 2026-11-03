@@ -108,7 +108,13 @@ namespace Hollowtide.UI
                 UiKit.Label("x", icon.transform, "X", 22, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
 
             var name = UiKit.Label("name", frame.transform, row.label, 13, UiKit.Text, TextAnchor.MiddleCenter, true);
-            name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(0, 16));
+            // Plain names can be long ("Lightning tower"): the text shrinks to fit the button.
+            name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            name.resizeTextForBestFit = true;
+            name.resizeTextMinSize = 8;
+            name.resizeTextMaxSize = 13;
+            name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(-4, 16));
 
             // Cost: a small coloured square per mineral and the number.
             int n = row.cost.Count;
@@ -154,7 +160,7 @@ namespace Hollowtide.UI
             tipTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -8), new Vector2(-20, 20));
             tipBody = UiKit.Label("body", tip.transform, "", 13, UiKit.Text, TextAnchor.UpperLeft);
             tipBody.horizontalOverflow = HorizontalWrapMode.Wrap;
-            tipBody.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -30), new Vector2(-20, 40));
+            tipBody.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -30), new Vector2(-62, 40));
             tipIcon = UiKit.Image("icon", tip.transform, Color.white);
             tipIcon.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -6), new Vector2(40, 40));
             tipNeed = UiKit.Label("need", tip.transform, "", 13, UiKit.Bad, TextAnchor.LowerLeft, true);
@@ -217,13 +223,16 @@ namespace Hollowtide.UI
             tipBody.text = sb.ToString();
             // Grow the tooltip with its text, so longer lines never spill out of the box.
             float bodyH = Mathf.Max(36f, tipBody.preferredHeight + 4f);
-            tipBody.rectTransform.sizeDelta = new Vector2(-20, bodyH);
+            tipBody.rectTransform.sizeDelta = new Vector2(-62, bodyH);   // clear of the picture in the corner
             tooltip.sizeDelta = new Vector2(300, 58 + bodyH);
             string m = Missing(tip.row, state, catalog, out int shortBy);
             tipNeed.text = m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : "";
+            // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
+            float k = Root.localScale.x;
             float barLeft = -Root.sizeDelta.x / 2f;
-            float x = barLeft + tip.rect.anchoredPosition.x + ButtonW / 2f;
-            tooltip.anchoredPosition = new Vector2(Mathf.Clamp(x, barLeft + 150, -barLeft - 150), Root.sizeDelta.y + 14f);
+            float x = (barLeft + tip.rect.anchoredPosition.x + ButtonW / 2f) * k;
+            float half = ((RectTransform)Root.parent).rect.width / 2f - 156f;
+            tooltip.anchoredPosition = new Vector2(Mathf.Clamp(x, -half, half), Root.anchoredPosition.y + Root.sizeDelta.y * k + 8f);
         }
     }
 }

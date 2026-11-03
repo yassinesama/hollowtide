@@ -12,7 +12,7 @@ namespace Hollowtide.UI
         static readonly (UiTargetRule rule, string name, string line)[] Rules =
         {
             (UiTargetRule.Strongest, "Strongest", "Shoots the enemy with the most health."),
-            (UiTargetRule.ClosestToHearthfire, "Furthest along", "Shoots the one nearest to your fire."),
+            (UiTargetRule.ClosestToHearthfire, "Furthest along", "Shoots the enemy closest to your fire."),
             (UiTargetRule.Weakest, "Weakest", "Finishes off the enemy with the least health."),
         };
 
@@ -59,7 +59,7 @@ namespace Hollowtide.UI
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-130, 30));
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var d = UiKit.Button("dismantle", t, "Dismantle", 13, () => onDismantle());
+            var d = UiKit.Button("dismantle", t, "Take down", 13, () => onDismantle());
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
             dismantle = d.gameObject;
             dismantleText = d.GetComponentInChildren<Text>();
@@ -126,7 +126,7 @@ namespace Hollowtide.UI
             bool isFire = !SelectedIsUnit && s.hearthfire.id != 0 && SelectedId == s.hearthfire.id;
             grow.gameObject.SetActive(isFire);
             rebuild.gameObject.SetActive(false);
-            dismantleText.text = "Dismantle";
+            dismantleText.text = "Take down";
             growLine.gameObject.SetActive(isFire);
             if (isFire)
             {
@@ -186,7 +186,7 @@ namespace Hollowtide.UI
                 var b = s.buildings.Find(x => x.id == SelectedId);
                 if (b == null) { SelectedId = 0; root.gameObject.SetActive(false); return; }
                 var row = catalog.Row(b.kind);
-                title.text = row != null ? (row.isTower ? row.label + " tower" : row.label) : b.kind;
+                title.text = row != null ? row.label : b.kind;
                 if (row != null && row.kind == "catapult") title.text = "Catapult";
                 if (b.wrecked)
                 {
@@ -229,7 +229,7 @@ namespace Hollowtide.UI
                 var check = Check?.Invoke(new Remove { id = b.id });
                 bool canTake = check == null || check.Value.ok;
                 dismantle.GetComponent<Button>().interactable = canTake;
-                dismantleText.text = canTake ? "Dismantle" : catalog.ReasonText(check.Value.reason);
+                dismantleText.text = canTake ? "Take down" : catalog.ReasonText(check.Value.reason);
                 var stall = catalog.StallText(b.stall);
                 if (stall != null) info.text += "\nQuiet: " + stall;
             }

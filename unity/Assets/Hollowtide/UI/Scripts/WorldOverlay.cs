@@ -153,7 +153,7 @@ namespace Hollowtide.UI
                     if (t.wrecked || !t.hasHopper || t.hopper.count > 0) continue;
                     var row = catalog.Row(t.kind);
                     if (row == null || !row.isTower || !t.accepts.Contains(item)) continue;
-                    string tower = row.kind == "catapult" ? "the catapult" : "the " + row.label.ToLower() + " tower";
+                    string tower = "the " + row.label.ToLower();
                     return catalog.ItemName(item) + " is going into the storehouse while " + tower + " is empty";
                 }
             return null;

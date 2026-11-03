@@ -177,19 +177,20 @@ namespace Hollowtide.UI
                 return r;
             }
 
-            var belt = R("Belts", "belt", "Belt", "Carries items. Drag to draw, R swaps the corner.", "wood", ("wood", 1));
+            var belt = R("Belts", "belt", "Belt", "Carries things. Drag to draw, R swaps the corner.", "wood", ("wood", 1));
             belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.size = 0.6f; belt.perMetre["wood"] = 0.5f;
-            var split = R("Belts", "splitter", "Splitter", "One belt in, two out.", "iron", ("wood", 5), ("iron", 2));
+            var split = R("Belts", "splitter", "Belt fork", "One belt in, two out.", "iron", ("wood", 5), ("iron", 2));
             split.mode = PlaceMode.Splitter; split.size = 1f; split.height = 1f;
 
-            R("Gather", "drill", "Drill", "Sits on a node and puts what it digs on a belt.", "iron_ore", ("wood", 10), ("stone", 5));
+            R("Gather", "drill", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
+            R("Gather", "drill", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
 
-            R("Refine", "forge", "Forge", "Iron ore in, iron out.", "iron", ("stone", 15));
-            R("Refine", "fletcher", "Fletcher", "Wood in, arrows out. Add iron or coal for better arrows.", "arrow", ("wood", 15));
-            R("Refine", "kiln", "Kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));
+            R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
+            R("Refine", "fletcher", "Arrow maker", "Wood in, arrows out. Add iron for iron arrows, coal for fire arrows.", "arrow", ("wood", 15));
+            R("Refine", "kiln", "Crystal kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));
             R("Refine", "pot_maker", "Pot maker", "Stone and coal make fire pots, stone and lapis ice pots.", "fire_pot", ("stone", 20), ("wood", 5));
 
-            var store = R("Store", "storehouse", "Storehouse", "Everything that arrives here is for building only: it joins the pile and never comes back out on a belt.", "wood", ("wood", 20));
+            var store = R("Store", "storehouse", "Storehouse", "Everything that arrives is yours to build with. It never comes back out on a belt.", "wood", ("wood", 20));
             store.size = 3f; store.showsPile = true;
             var barracks = R("Store", "barracks", "Barracks", "Feed it by belt and it makes units. Right click sets the rally flag.", "iron", ("wood", 30), ("stone", 20));
             barracks.size = 3f; barracks.showsHopper = true; barracks.hasRally = true;
@@ -199,23 +200,23 @@ namespace Hollowtide.UI
                 var t = R("Towers", kind, label, hint, iconItem, cost);
                 t.isTower = true; t.showsHopper = true; t.hasTargetRule = true; t.height = 4f;
             }
-            Tower("arrow_tower", "Arrow", "Shoots arrows fed by belt. Hits flyers. A runner dies to 2 plain arrows.", "arrow", ("wood", 10), ("stone", 10));
+            Tower("arrow_tower", "Arrow tower", "Shoots arrows. A runner dies to 2 plain arrows.", "arrow", ("wood", 10), ("stone", 10));
             c.Row("arrow_tower").ringHints.Add((1, "Iron arrows hurt husks, fire arrows hurt ghosts."));
-            Tower("flame_tower", "Flame", "Eats coal, breathes a short cone of fire.", "coal", ("stone", 15), ("iron", 5));
-            Tower("frost_tower", "Frost", "Eats lapis. Slows everything. Frost crystal freezes.", "lapis", ("stone", 15), ("iron", 5));
+            Tower("flame_tower", "Flame tower", "Burns everything close to it. Feed it coal.", "coal", ("stone", 15), ("iron", 5));
+            Tower("frost_tower", "Frost tower", "Slows and freezes. Feed it lapis, or frost crystal to freeze.", "lapis", ("stone", 15), ("iron", 5));
             c.Row("frost_tower").ringHints.Add((1, "Best against fire elementals and the boss's runners."));
-            Tower("tesla_tower", "Tesla", "Eats copper, lightning jumps to 3 enemies.", "copper", ("stone", 20), ("iron", 10));
-            Tower("holy_tower", "Holy", "Eats silver, a pulse of light that hurts ghosts.", "silver", ("stone", 25), ("iron", 10));
-            Tower("catapult", "Catapult", "Throws stone or pots far, big slow splash.", "stone", ("wood", 25), ("iron", 10));
+            Tower("tesla_tower", "Lightning tower", "Lightning that jumps between enemies. Feed it copper.", "copper", ("stone", 20), ("iron", 10));
+            Tower("holy_tower", "Light tower", "Hurts ghosts and mends walls near it. Feed it silver.", "silver", ("stone", 25), ("iron", 10));
+            Tower("catapult", "Catapult", "Throws big rocks far. Feed it stone, or pots of fire or ice.", "stone", ("wood", 25), ("iron", 10));
 
-            var pal = R("Walls", "palisade", "Palisade", "Cheap wooden wall. It burns.", "wood", ("wood", 2));
+            var pal = R("Walls", "palisade", "Wooden wall", "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "wood", ("wood", 2));
             pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true; pal.size = 0.5f;
-            var stone = R("Walls", "stone", "Stone wall", "Strong wall. Drag to draw.", "stone", ("stone", 3));
+            var stone = R("Walls", "stone", "Stone wall", "Strong. Monsters must break it or walk round. Mend it with stone.", "stone", ("stone", 3));
             stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true; stone.size = 0.6f;
-            var gate = R("Walls", "gate", "Gate", "Your people and belts pass, the Hollow do not.", "wood", ("wood", 10));
+            var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with wood.", "wood", ("wood", 10));
             gate.mode = PlaceMode.Gate; gate.size = 3f; gate.height = 2f;
 
-            var dis = R("Tools", "dismantle", "Dismantle", "Click a building or a belt to take it down. You get the full cost back.", "wood");
+            var dis = R("Tools", "dismantle", "Take down", "Removes a building. You get everything it cost back.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge

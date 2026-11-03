@@ -398,6 +398,13 @@ namespace Hollowtide.UI
             top.Refresh(s, phaseLength);
             bar.Refresh(s);
             touch?.Refresh(s, Placement, bar);
+            if (touch == null)
+            {
+                // The bar always fits the screen's width: with many rings open it shrinks a little.
+                float room = safeRoot.rect.width - 16f;
+                float k = Mathf.Min(1f, room / Mathf.Max(1f, bar.Root.sizeDelta.x));
+                bar.Root.localScale = new Vector3(k, k, 1);
+            }
             selection.Refresh(s);
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
             admin.Refresh(s, s.hearthfire.pos);
@@ -473,8 +480,7 @@ namespace Hollowtide.UI
                 {
                     var b = hit.building;
                     string fed = SelectionPanel.FedText(b);
-                    cursorText = row.label + " tower" + (fed.Length > 0 ? ", " + fed : "") + "\n" + b.hopper.count + " of " + b.hopper.max + " " + (b.hopper.item != null ? Catalog.ItemName(b.hopper.item) : "in the hopper");
-                    if (row.kind == "catapult") cursorText = cursorText.Replace("Catapult tower", "Catapult");
+                    cursorText = row.label + (fed.Length > 0 ? ", " + fed : "") + "\n" + b.hopper.count + " of " + b.hopper.max + " " + (b.hopper.item != null ? Catalog.ItemName(b.hopper.item) : "in the hopper");
                 }
                 if (quiet != null && !hit.building.wrecked)
                     cursorText = (cursorText ?? (row != null ? row.label : hit.building.kind)) + "\nQuiet: " + quiet;

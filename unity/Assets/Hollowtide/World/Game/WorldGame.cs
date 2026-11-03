@@ -1,0 +1,365 @@
+using System.Collections.Generic;
+using Hollowtide.Bridge;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // Hollowtide's side of the Main scene: which model each kind gets, the Hearthfire with its code
+    // flame, the hero with his stack, day, dusk, night and winter light, and the camera. Everything
+    // here reads the bridge's snapshots; nothing computes gameplay.
+    [DefaultExecutionOrder(-50)]
+    public sealed class WorldGame : MonoBehaviour
+    {
+        // Characters are drawn smaller than real so the buildings read as buildings from the high camera.
+        public float CrowdScale = 0.55f, HeroScale = 0.62f, BuildingScale = 1.35f;
+
+        SimRunner runner;
+        TerrainRenderer terrain;
+        FogRenderer fog;
+        BeltRenderer belts;
+        BuildingRenderer buildings;
+        WallRenderer walls;
+        CrowdRenderer crowd;
+        ProjectileRenderer shots;
+        BarLayer bars;
+        HitEffects hits;
+        CameraRig rig;
+        Light sun;
+        Material ground;
+        HeroLook hero;
+        HearthLook hearth;
+        Texture2D hexTex;
+        bool ready;
+        int builtRun;
+        float dayness = 1f, duskness, winter;
+
+        static readonly Color GrassSummer = new Color(0.3f, 0.5f, 0.2f), GrassWinter = new Color(0.82f, 0.86f, 0.9f);
+
+        void Update()
+        {
+            if (ready && runner.RunNumber != builtRun)
+            {
+                // A new run (Play again): throw the old models away and build again.
+                foreach (Transform child in transform) Destroy(child.gameObject);
+                if (sun != null) Destroy(sun.gameObject);
+                ready = false;
+            }
+            if (!ready)
+            {
+                runner = SimRunner.Instance;
+                if (runner == null || runner.Sim == null) return;
+                Build();
+                builtRun = runner.RunNumber;
+                ready = true;
+            }
+            var prev = runner.Prev;
+            var cur = runner.Cur;
+            float a = runner.Alpha;
+            var view = WorldKit.GroundRect(rig.Cam);
+            var view2 = new Rect(view.x, view.y, view.width, view.height);   // ground x and z are sim x and y
+
+            terrain.Show(cur);
+            fog.Show(cur);
+            buildings.Show(cur);
+            walls.Show(cur);
+            belts.Show(cur, a, view2);
+            crowd.Show(prev, cur, a, view2);
+            shots.Show(cur, a, view2);
+            bars.Show(prev, cur, a, view2, rig.Cam);
+            hero.Show(prev, cur, a, belts);
+            hearth?.Show(cur);
+            foreach (var e in runner.Events)
+                if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
+            Light(cur);
+            if (!logged && Time.time > 6f)
+            {
+                logged = true;
+                var c = rig.Cam.transform;
+                Debug.Log($"WorldGame camera: at {c.position}, looking {c.forward}, distance {rig.Distance:F1}, fov {rig.Cam.fieldOfView}, ortho {rig.Cam.orthographic}, rect {rig.Cam.rect}, view {view}, enemies drawn {crowd.Drawn}");
+            }
+        }
+
+        bool logged;
+
+        void Build()
+        {
+            hearth = null;
+            var content = ContentSource.LoadAll();
+            var sim = runner.Sim;
+            hexTex = ArtTable.Texture("hexagons_medieval");
+
+            // Camera and sun
+            var camGo = Camera.main != null ? Camera.main.gameObject : new GameObject("Main Camera") { tag = "MainCamera" };
+            var cam = camGo.GetComponent<Camera>() ?? camGo.AddComponent<Camera>();
+            cam.fieldOfView = 40f; cam.farClipPlane = 600f; cam.clearFlags = CameraClearFlags.SolidColor;
+            if (camGo.GetComponent<AudioListener>() == null) camGo.AddComponent<AudioListener>();
+            rig = camGo.GetComponent<CameraRig>() ?? camGo.AddComponent<CameraRig>();
+            rig.Bounds = new Rect(-sim.Map.Width / 2, -sim.Map.Height / 2, sim.Map.Width, sim.Map.Height);
+            rig.HeroFocus = () => WorldKit.ToWorld(runner.Cur.HeroX, runner.Cur.HeroY);
+            rig.HomeFocus = () => WorldKit.ToWorld(runner.Cur.HearthX, runner.Cur.HearthY);
+            rig.Jump(Vector3.zero, 46f);
+            ReadAddress(rig);
+            var sunGo = new GameObject("Sun");
+            sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Hard;
+
+            // Terrain and fog
+            ground = WorldKit.Toon(GrassSummer, null, 0f);
+            terrain = Add<TerrainRenderer>("terrain");
+            terrain.Ground = ground;
+            terrain.NodeColor = NodeColor;
+            terrain.Decorate = DecorateNode;
+            terrain.Build(sim.Map);
+            fog = Add<FogRenderer>("fog");
+
+            // Belts and their items
+            belts = Add<BeltRenderer>("belts");
+            var b = content.TryGetValue("buildings", out var bt) ? JObject.Parse(bt) : new JObject();
+            if (b["belt"]?["speed"] != null) belts.Speed = (float)b["belt"]["speed"];
+            var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
+            foreach (var name in sim.ItemNames) belts.Looks.Add(ItemLook(name, Hex((string)colors[name]?["color"], Color.grey)));
+
+            // Buildings
+            buildings = Add<BuildingRenderer>("buildings");
+            buildings.KindNames = sim.BuildingNames;
+            float Size(string kind) => (b[kind]?["size"] != null ? (float)b[kind]["size"] : 2f) * BuildingScale;
+            void Model(string kind, string file, Color tint) { buildings.Makers[kind] = root => WorldKit.Model(root, "World/Hex/" + file, hexTex, tint, Size(kind)); }
+            Model("arrow_tower", "building_tower_base_blue", Color.white);
+            Model("catapult", "building_tower_catapult_blue", Color.white);
+            Model("frost_tower", "building_tower_B_blue", Color.white);
+            Model("flame_tower", "building_tower_B_red", Color.white);
+            Model("holy_tower", "building_tower_B_yellow", Color.white);
+            Model("tesla_tower", "building_tower_A_blue", new Color(1f, 0.62f, 0.35f));
+            // A drill on woods is the lumber camp (the lumber mill model); on any other node, the mine.
+            buildings.Makers["drill"] = root =>
+            {
+                string near = null; float best = 9f;
+                foreach (var n in sim.Map.Nodes)
+                {
+                    float d = (new Vector2(n.X, n.Y) - new Vector2(root.position.x, root.position.z)).sqrMagnitude;
+                    if (d < best) { best = d; near = n.Kind; }
+                }
+                return WorldKit.Model(root, "World/Hex/" + (near == "woods" ? "building_lumbermill_blue" : "building_mine_blue"), hexTex, Color.white, Size("drill"));
+            };
+            Model("forge", "building_blacksmith_blue", Color.white);
+            Model("fletcher", "building_archeryrange_blue", Color.white);
+            Model("kiln", "building_windmill_blue", Color.white);
+            Model("pot_maker", "building_watermill_blue", Color.white);
+            Model("storehouse", "building_market_blue", Color.white);
+            Model("barracks", "building_barracks_blue", Color.white);
+            Model("outpost", "tent", Color.white);
+            buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
+            buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(2, 1.5f, 2), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
+
+            // Walls: the wood fence for the palisade, the stone wall, the gate piece
+            walls = Add<WallRenderer>("walls");
+            walls.KindNames = sim.WallNames;
+            walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/fence_wood_straight", hexTex, Color.white, 1.2f), PieceLength = 1.2f };
+            walls.Looks["stone"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/wall_straight", hexTex, Color.white, 1.6f), PieceLength = 1.6f };
+            walls.Looks["gate"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/fence_wood_straight_gate", hexTex, Color.white, 2f), PieceLength = 2f };
+
+            // Enemies: the KayKit skeletons baked into flipbooks (bats are a stand in until the Quaternius bat lands)
+            crowd = Add<CrowdRenderer>("enemies");
+            var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
+            foreach (var name in sim.EnemyNames) crowd.Looks.Add(EnemyLook(name, skel));
+
+            // Projectiles
+            shots = Add<ProjectileRenderer>("projectiles");
+            var arrowMesh = MeshOf("Props/arrow");
+            foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
+
+            bars = Add<BarLayer>("health bars");
+            hits = Add<HitEffects>("hits");
+            hero = new HeroLook(transform, HeroScale);
+
+            Debug.Log($"WorldGame: {sim.ItemNames.Count} item looks, {crowd.Looks.Count} enemy looks, {shots.Looks.Count} projectile looks");
+        }
+
+        T Add<T>(string name) where T : Component
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            return go.AddComponent<T>();
+        }
+
+        // In the browser the page address can set the camera, for hidden screenshots:
+        // index.html?at=10_-5&zoom=20 looks at sim point (10, -5) from 20 metres.
+        static void ReadAddress(CameraRig rig)
+        {
+            var url = Application.absoluteURL;
+            int q = url.IndexOf('?');
+            if (q < 0) return;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var pair in url.Substring(q + 1).Split('&'))
+            {
+                var kv = pair.Split('=');
+                if (kv.Length != 2) continue;
+                if (kv[0] == "nofog" && kv[1] == "1") FogRenderer.Off = true;
+                if (kv[0] == "zoom" && float.TryParse(kv[1], System.Globalization.NumberStyles.Float, inv, out var z)) rig.Jump(rig.Focus, z);
+                if (kv[0] == "at")
+                {
+                    var xy = kv[1].Split('_');
+                    if (xy.Length == 2 && float.TryParse(xy[0], System.Globalization.NumberStyles.Float, inv, out var x) && float.TryParse(xy[1], System.Globalization.NumberStyles.Float, inv, out var y))
+                        rig.Jump(new Vector3(x, 0, y), rig.Distance);
+                }
+            }
+        }
+
+        static Color Hex(string h, Color fallback) => h != null && ColorUtility.TryParseHtmlString(h, out var c) ? c : fallback;
+
+        static Color NodeColor(string kind) => kind switch
+        {
+            "woods" => new Color(0.24f, 0.36f, 0.16f),
+            "quarry" => new Color(0.5f, 0.5f, 0.48f),
+            "iron" => new Color(0.48f, 0.3f, 0.2f),
+            "coal" => new Color(0.18f, 0.18f, 0.2f),
+            "copper" => new Color(0.7f, 0.42f, 0.24f),
+            "lapis" => new Color(0.18f, 0.32f, 0.7f),
+            "silver" => new Color(0.75f, 0.77f, 0.8f),
+            _ => new Color(0.4f, 0.32f, 0.22f),
+        };
+
+        void DecorateNode(NodeView n, Transform root)
+        {
+            var rng = new System.Random(n.Id.GetHashCode());
+            int count = Mathf.Clamp(Mathf.RoundToInt(n.Radius * 1.2f), 2, 7);
+            for (int i = 0; i < count; i++)
+            {
+                float ang = (float)rng.NextDouble() * Mathf.PI * 2, dist = (float)rng.NextDouble() * n.Radius * 0.8f;
+                var spot = new GameObject("deco").transform;
+                spot.SetParent(root, false);
+                spot.position = root.position + new Vector3(Mathf.Cos(ang) * dist, 0, Mathf.Sin(ang) * dist);
+                spot.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
+                if (n.Kind == "woods") WorldKit.Model(spot, rng.NextDouble() < 0.5 ? "World/Hex/trees_A_medium" : "World/Hex/trees_B_large", hexTex, Color.white, 2.6f);
+                else if (n.Kind == "quarry") WorldKit.Model(spot, "World/Hex/rock_single_D", hexTex, Color.white, 1.4f);
+                else WorldKit.Model(spot, "World/Hex/rock_single_E", hexTex, Color.Lerp(NodeColor(n.Kind), Color.white, 0.25f) * 1.4f, 1.2f);
+            }
+        }
+
+        static BeltRenderer.ItemLook ItemLook(string name, Color c)
+        {
+            var look = new BeltRenderer.ItemLook { Material = WorldKit.Toon(c, null, 2.5f), Turn = Quaternion.identity };
+            if (name.Contains("arrow")) { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.28f, 0.16f, 0.62f); look.Lift = 0.08f; }
+            else if (name == "iron" || name == "silver") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.3f, 0.16f, 0.55f); look.Lift = 0.08f; }
+            else if (name == "wood") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cylinder); look.Scale = new Vector3(0.24f, 0.32f, 0.24f); look.Turn = Quaternion.Euler(0, 90, 90); look.Lift = 0.12f; }
+            else if (name.Contains("crystal") || name == "lapis") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.24f, 0.4f, 0.24f); look.Turn = Quaternion.Euler(0, 45, 15); look.Lift = 0.2f; look.Material.SetColor("_EmissionColor", c * 0.25f); }
+            else { look.Mesh = WorldKit.Primitive(PrimitiveType.Sphere); look.Scale = new Vector3(0.42f, 0.34f, 0.42f); look.Lift = 0.17f; }
+            return look;
+        }
+
+        CrowdRenderer.KindLook EnemyLook(string name, Texture skel)
+        {
+            const string atk = "1H_Melee_Attack_Chop", die = "Death_A";
+            float s = CrowdScale;
+            return name switch
+            {
+                "runner" => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, "Running_C", atk, die, s),
+                "husk" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, Color.white, Color.black, "Walking_D_Skeletons", atk, die, s * 1.1f),
+                "fire_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(1f, 0.45f, 0.3f), new Color(0.6f, 0.15f, 0.02f), "Walking_A", "Spellcast_Shoot", die, s),
+                "ice_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(0.5f, 0.75f, 1f), new Color(0.08f, 0.2f, 0.45f), "Walking_A", "Spellcast_Shoot", die, s),
+                "ghost" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.8f, 0.95f, 1f), new Color(0.2f, 0.25f, 0.3f), "Idle_B", atk, die, s, 0.3f),
+                "bat" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, "Running_C", atk, die, s * 0.6f, 2.2f),
+                "golem" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, "Walking_D_Skeletons", atk, die, s * 1.8f),
+                "rift_mother" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.75f, 0.35f, 0.75f), new Color(0.2f, 0.02f, 0.2f), "Walking_D_Skeletons", atk, die, s * 2.3f),
+                _ => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, "Walking_A", atk, die, s),
+            };
+        }
+
+        static ProjectileRenderer.Look ShotLook(string name, Mesh arrow)
+        {
+            Color c = name switch
+            {
+                "arrow" => new Color(0.85f, 0.7f, 0.45f), "ironArrow" => new Color(0.55f, 0.6f, 0.7f), "fireArrow" => new Color(1f, 0.45f, 0.1f),
+                "flame" => new Color(1f, 0.5f, 0.1f), "frost" => new Color(0.6f, 0.9f, 1f), "arc" => new Color(1f, 0.95f, 0.4f),
+                "holyPulse" => new Color(1f, 1f, 0.8f), "rock" => new Color(0.55f, 0.53f, 0.5f), "firePot" => new Color(0.8f, 0.2f, 0.1f),
+                "icePot" => new Color(0.2f, 0.6f, 0.75f), _ => Color.white,
+            };
+            if (name.Contains("rrow") && arrow != null)
+                return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f };
+            float size = name == "rock" || name.Contains("Pot") ? 0.5f : 0.35f;
+            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f };
+        }
+
+        static Mesh MeshOf(string path)
+        {
+            var p = Resources.Load<GameObject>(path);
+            if (p == null) return null;
+            var mf = p.GetComponentInChildren<MeshFilter>();
+            if (mf != null) return mf.sharedMesh;
+            var sk = p.GetComponentInChildren<SkinnedMeshRenderer>();
+            return sk != null ? sk.sharedMesh : null;
+        }
+
+        // Day, dusk, night and winter: sun colour and angle, ambient, sky and grass, eased over time.
+        void Light(RenderSnapshot s)
+        {
+            float dt = Time.deltaTime;
+            dayness = Mathf.MoveTowards(dayness, s.Phase == 0 ? 1f : s.Phase == 1 ? 0.55f : 0f, dt / 3f);
+            duskness = Mathf.MoveTowards(duskness, s.Phase == 1 ? 1f : 0f, dt / 3f);
+            winter = Mathf.MoveTowards(winter, s.Season == 1 ? 1f : 0f, dt / 4f);
+            var daySun = new Color(1f, 0.95f, 0.85f);
+            var duskSun = new Color(1f, 0.6f, 0.35f);
+            var nightSun = new Color(0.45f, 0.55f, 1f);
+            var sunCol = Color.Lerp(Color.Lerp(nightSun, daySun, dayness), duskSun, duskness * 0.8f);
+            sun.color = sunCol;
+            sun.intensity = Mathf.Lerp(0.75f, 1.3f, dayness);
+            sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(25f, 55f, dayness), 35f + 70f * (1 - dayness), 0);
+            var amb = Color.Lerp(new Color(0.17f, 0.21f, 0.4f), new Color(0.36f, 0.4f, 0.47f), dayness);
+            Shader.SetGlobalColor("_HollowtideAmbient", amb);
+            rig.Cam.backgroundColor = Color.Lerp(new Color(0.04f, 0.05f, 0.12f), new Color(0.45f, 0.65f, 0.9f), dayness);
+            ground.SetColor("_BaseColor", Color.Lerp(GrassSummer, GrassWinter, winter) * Mathf.Lerp(0.75f, 1f, dayness));
+        }
+
+        // The Hearthfire: a ring of rocks round a flame made in code; bigger flame per level.
+        sealed class HearthLook
+        {
+            readonly Transform root;
+            readonly List<Transform> flames = new List<Transform>();
+            readonly Light light;
+
+            public HearthLook(Transform root, Texture hexTex)
+            {
+                this.root = root;
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = i * Mathf.PI * 2 / 9;
+                    var r = new GameObject("rock").transform;
+                    r.SetParent(root, false);
+                    r.position = root.position + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 1.6f;
+                    r.rotation = Quaternion.Euler(0, i * 40, 0);
+                    WorldKit.Model(r, "World/Hex/rock_single_A", hexTex, Color.white, 0.8f);
+                }
+                var logs = new GameObject("logs").transform;
+                logs.SetParent(root, false);
+                logs.position = root.position;
+                WorldKit.Model(logs, "World/Hex/resource_lumber", hexTex, new Color(0.7f, 0.55f, 0.45f), 1.5f);
+                Color[] cols = { new Color(1f, 0.35f, 0.05f, 0.85f), new Color(1f, 0.6f, 0.1f, 0.85f), new Color(1f, 0.9f, 0.45f, 0.9f) };
+                foreach (var c in cols)
+                    flames.Add(WorldKit.Box(root, root.position, Quaternion.identity, Vector3.one, WorldKit.Flat(c), PrimitiveType.Sphere).transform);
+                var lg = new GameObject("light").transform;
+                lg.SetParent(root, false);
+                lg.position = root.position + Vector3.up * 2f;
+                light = lg.gameObject.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, 0.6f, 0.25f);
+            }
+
+            public void Show(RenderSnapshot s)
+            {
+                float t = Time.time;
+                float size = s.HearthLit ? 0.8f + 0.25f * Mathf.Max(1, s.HearthLevel) : 0.05f;
+                for (int i = 0; i < flames.Count; i++)
+                {
+                    float flick = 1f + Mathf.Sin(t * (9f + i * 3f) + i) * 0.08f;
+                    float sc = size * (1f - i * 0.25f) * flick;
+                    flames[i].localScale = new Vector3(sc, sc * 1.3f, sc);
+                    flames[i].position = root.position + Vector3.up * (0.4f + sc * 0.5f + i * size * 0.35f);
+                }
+                light.intensity = s.HearthLit ? 2f + s.HearthLevel * 0.5f + Mathf.Sin(t * 11f) * 0.25f : 0f;
+                light.range = 7f + s.HearthLevel * 2f;
+            }
+        }
+    }
+}

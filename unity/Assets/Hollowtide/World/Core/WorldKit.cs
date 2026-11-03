@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hollowtide.World
+{
+    // Small shared helpers for every renderer: materials, positions, models, primitive meshes, and the
+    // camera's patch of ground for culling.
+    public static class WorldKit
+    {
+        static Shader toon, flat;
+        static readonly Dictionary<PrimitiveType, Mesh> prims = new Dictionary<PrimitiveType, Mesh>();
+
+        // Sim metres (x east, y north) to Unity (x, height, z).
+        public static Vector3 ToWorld(float x, float y, float h = 0f) => new Vector3(x, h, y);
+
+        // Sim facing in degrees (0 east, counter clockwise) to a Unity rotation for a model facing +Z.
+        public static Quaternion Facing(float degrees) => Quaternion.Euler(0f, 90f - degrees, 0f);
+
+        public static Material Toon(Color c, Texture tex = null, float outline = 4f, Color glow = default)
+        {
+            if (toon == null) toon = Resources.Load<Shader>("World/WorldToon");
+            var m = new Material(toon) { enableInstancing = true };
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_OutlineWidth", outline);
+            m.SetColor("_EmissionColor", glow);
+            return m;
+        }
+
+        public static Material Flat(Color c)
+        {
+            if (flat == null) flat = Resources.Load<Shader>("World/WorldFlat");
+            var m = new Material(flat) { enableInstancing = true };
+            m.SetColor("_BaseColor", c);
+            return m;
+        }
+
+        public static Mesh Primitive(PrimitiveType t)
+        {
+            if (prims.TryGetValue(t, out var m)) return m;
+            var go = GameObject.CreatePrimitive(t);
+            m = go.GetComponent<MeshFilter>().sharedMesh;
+            Object.Destroy(go);
+            prims[t] = m;
+            return m;
+        }
+
+        public static GameObject Box(Transform parent, Vector3 pos, Quaternion rot, Vector3 size, Material m, PrimitiveType shape = PrimitiveType.Cube)
+        {
+            var go = new GameObject(shape.ToString());
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(pos, rot);
+            go.transform.localScale = size;
+            go.AddComponent<MeshFilter>().sharedMesh = Primitive(shape);
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+            return go;
+        }
+
+        // Instantiates a model from Resources, retextured with the toon look, scaled so its ground
+        // footprint is "footprint" metres (or its height when byHeight), sitting on the parent's origin.
+        public static GameObject Model(Transform parent, string path, Texture tex, Color tint, float size, bool byHeight = false, float outline = 3f)
+        {
+            // shift-content's picked art first (by file name), then anything in a Resources folder.
+            var prefab = ArtTable.Model(path.Substring(path.LastIndexOf('/') + 1)) ?? Resources.Load<GameObject>(path);
+            if (prefab == null) { Debug.LogWarning("missing model " + path); return new GameObject("missing " + path); }
+            var go = Object.Instantiate(prefab, parent, false);
+            var mat = Toon(tint, tex, outline);
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                r.sharedMaterials = mats;
+            }
+            var b = Bounds(go.transform);
+            float measure = byHeight ? b.size.y : Mathf.Max(b.size.x, b.size.z);
+            if (measure > 0.0001f) go.transform.localScale *= size / measure;
+            b = Bounds(go.transform);
+            var p = parent != null ? parent.position : Vector3.zero;
+            go.transform.position += new Vector3(p.x - b.center.x, p.y - b.min.y, p.z - b.center.z);
+            return go;
+        }
+
+        public static Bounds Bounds(Transform t)
+        {
+            var rs = t.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return new Bounds(t.position, Vector3.zero);
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        // The rectangle of ground (x and z) the camera sees, a little enlarged, for culling.
+        public static Rect GroundRect(Camera cam, float margin = 4f)
+        {
+            if (cam == null) return new Rect(-1e6f, -1e6f, 2e6f, 2e6f);
+            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
+            var ground = new Plane(Vector3.up, Vector3.zero);
+            for (int i = 0; i < 4; i++)
+            {
+                var ray = cam.ViewportPointToRay(new Vector3(i % 2, i / 2, 0));
+                Vector3 p = ground.Raycast(ray, out var d) && d < 400f ? ray.GetPoint(d) : ray.GetPoint(400f);
+                minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
+                minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z);
+            }
+            return new Rect(minX - margin, minZ - margin, maxX - minX + 2 * margin, maxZ - minZ + 2 * margin);
+        }
+    }
+
+    // Collects matrices for one mesh and material and draws them in batches of 1023, the most one
+    // instanced call can take. Reused every frame, nothing allocated after the first frames.
+    public sealed class InstancedBatch
+    {
+        public Mesh Mesh;
+        public Material Material;
+        public bool Shadows;
+        readonly List<Matrix4x4[]> chunks = new List<Matrix4x4[]>();
+        int count;
+
+        public InstancedBatch(Mesh mesh, Material material, bool shadows) { Mesh = mesh; Material = material; Shadows = shadows; }
+
+        public void Clear() => count = 0;
+
+        public void Add(in Matrix4x4 m)
+        {
+            int c = count / 1023, i = count % 1023;
+            if (c == chunks.Count) chunks.Add(new Matrix4x4[1023]);
+            chunks[c][i] = m;
+            count++;
+        }
+
+        public int Count => count;
+
+        public void Draw()
+        {
+            if (count == 0 || Mesh == null) return;
+            var rp = new RenderParams(Material) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true };
+            for (int c = 0; c * 1023 < count; c++)
+                Graphics.RenderMeshInstanced(rp, Mesh, 0, chunks[c], Mathf.Min(1023, count - c * 1023));
+        }
+    }
+}

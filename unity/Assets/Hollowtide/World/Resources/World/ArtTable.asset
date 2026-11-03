@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff38e74d9c9244eea814980771743743, type: 3}
+  m_Name: ArtTable
+  m_EditorClassIdentifier: Hollowtide.World::Hollowtide.World.ArtTable
+  ModelNames:
+  - chest
+  - rubble_large
+  - arch
+  - bone_A
+  - crypt
+  - grave_A_destroyed
+  - post_skull
+  - ribcage
+  - tree_dead_large
+  - tree_pine_yellow_large
+  - barrel
+  - bucket_arrows
+  - building_archeryrange_blue
+  - building_barracks_blue
+  - building_blacksmith_blue
+  - building_destroyed
+  - building_home_A_blue
+  - building_lumbermill_blue
+  - building_market_blue
+  - building_mine_blue
+  - building_scaffolding
+  - building_tavern_blue
+  - building_tower_A_yellow
+  - building_tower_B_blue
+  - building_tower_B_red
+  - building_tower_B_yellow
+  - building_tower_base_blue
+  - building_tower_catapult_blue
+  - crate_A_big
+  - crate_A_small
+  - crate_long_A
+  - fence_wood_straight
+  - fence_wood_straight_gate
+  - flag_red
+  - mountain_A
+  - mountain_C
+  - projectile_catapult
+  - resource_lumber
+  - resource_stone
+  - rock_single_A
+  - rock_single_D
+  - rock_single_E
+  - sack
+  - tent
+  - trees_A_cut
+  - trees_A_medium
+  - trees_B_large
+  - wall_straight
+  - wall_straight_gate
+  - waterlily_A
+  - waterplant_A
+  Models:
+  - {fileID: -3175522730760737897, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
+  - {fileID: -873618719359055413, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
+  - {fileID: 269739549682438202, guid: 178172fd6d12143828886c1a912ce60b, type: 3}
+  - {fileID: 5547991892149040688, guid: f55d31f733cd1428fabe7c06d7ace8b3, type: 3}
+  - {fileID: 5790050868430648254, guid: 4202dfd6564ee41fc82793697fcd8e85, type: 3}
+  - {fileID: 7266820699886054731, guid: e3654d6f027e14f4c88850cce06baed0, type: 3}
+  - {fileID: 8435299587245331442, guid: 51ced7124d7f04b3fbd68dc5a28b2ab1, type: 3}
+  - {fileID: 5584540812614492892, guid: 6440ce6000d5f467ba4c4f8ae9fae5d1, type: 3}
+  - {fileID: -6150744174610075920, guid: 0b0299e1252794b62b81821c0ec43fee, type: 3}
+  - {fileID: 609655117144178063, guid: 1598897e3fc29491d829675ca277bcad, type: 3}
+  - {fileID: -4450649491492818884, guid: 3ce2f7653a3a140a495b91fa6467d7b1, type: 3}
+  - {fileID: -3700055358442121362, guid: bedcd29089799444a93dbdefbac84a12, type: 3}
+  - {fileID: 608459550610351285, guid: 262487ca302824611a53ea54413e7c97, type: 3}
+  - {fileID: -123426056479545473, guid: 625e1636ec3f34a84bb1c1c4b9535049, type: 3}
+  - {fileID: 4230103447477458903, guid: dfa2193ec698a4c86a40561441d7c55c, type: 3}
+  - {fileID: 7528711994138330211, guid: 3b4337bda58294be9babb212402e9a80, type: 3}
+  - {fileID: -9196415592417074750, guid: fdb4df52c12ab4ad7abae704f4af27f3, type: 3}
+  - {fileID: 3398695763246975446, guid: 7b59eee8a2bdb4b33927ea29bcedb017, type: 3}
+  - {fileID: 449616684771463582, guid: b509fb21c911e4cf795de9636332b8d2, type: 3}
+  - {fileID: -684057184437126457, guid: 8aa1c2c0fc6e641968e5c3663d5da37c, type: 3}
+  - {fileID: -5800586460496694101, guid: c09c6e103400e42daa4ada032c287bc4, type: 3}
+  - {fileID: 4117176535844979319, guid: 9a7f93ae3cbe34c38a5ab59e0540ec39, type: 3}
+  - {fileID: 288539373487225615, guid: a1a77228c8beb45778126bfa0a2577a7, type: 3}
+  - {fileID: 148706642226353122, guid: 01f15f9d60eda4ed494c8458f1c1ac80, type: 3}
+  - {fileID: 464064635426524788, guid: d200e3f1bee6346fe800c0109855afb1, type: 3}
+  - {fileID: -5630047199999685382, guid: 3484188bc77444da08c69beb439e471a, type: 3}
+  - {fileID: -9023500513541876085, guid: 92ba8b04f985b4fa8a739d19e5b62004, type: 3}
+  - {fileID: -1263617846926350276, guid: 02b232dc0250c4bcb93ef2b0e5450cb1, type: 3}
+  - {fileID: -732845393674309755, guid: 55f404b23c4114cc791ecf0705891a4e, type: 3}
+  - {fileID: -7701195276062935673, guid: d7336e493afbd441b90c13c9db74dcc0, type: 3}
+  - {fileID: -4777739539070439229, guid: 38849545d5e4c45d5a84ef051658fb56, type: 3}
+  - {fileID: -3630733701361598219, guid: 99eec56b1208d4ccf9a99edb9077012e, type: 3}
+  - {fileID: 1062296495688960331, guid: 4d85f81c6f469480e96ae1d1e42d2d82, type: 3}
+  - {fileID: -8989263031579333043, guid: d4b95c0171ac04513aa0a8656e83eb1e, type: 3}
+  - {fileID: -2322976063908676488, guid: 8ab194f18c6db4192bad8b5875018811, type: 3}
+  - {fileID: 530171026142961406, guid: d8d8f56417e3e4119affbad6be523921, type: 3}
+  - {fileID: -399627667758686181, guid: ad0a111b84c664e4dbecffdbca9b9ecf, type: 3}
+  - {fileID: -6041511048394242074, guid: c8a045f8486df4b65b75fbbeb1c00692, type: 3}
+  - {fileID: 7643896751800039238, guid: 500a41d0a94274a0ebee4259025f359a, type: 3}
+  - {fileID: 3738514829280977986, guid: e20fd4f33c41a4505b39887154b1a225, type: 3}
+  - {fileID: 2296835142694735113, guid: d2f510adaabbc4d8ebe5550a69141240, type: 3}
+  - {fileID: -1871475397039266156, guid: 1a88f91b3c4bf4b9fa390cb9dff35a89, type: 3}
+  - {fileID: 1047446658023800588, guid: fb721f27e192740d1a610d642ee7dddb, type: 3}
+  - {fileID: 2985118454024182385, guid: 9507f5d04085441baaa986ca18627eeb, type: 3}
+  - {fileID: 49140559329932075, guid: c1b5b520fc41e4c8296396ffd604798c, type: 3}
+  - {fileID: -8807144360083789344, guid: 354e9608cec144900a13b7e8a9dba23c, type: 3}
+  - {fileID: 3715021514794436064, guid: 382e131c13dc14f4fb2e37b085b6269c, type: 3}
+  - {fileID: 782745557826400759, guid: 10272ef14eb5c4be6959d03d0a3d9f15, type: 3}
+  - {fileID: 5341411939616423873, guid: ca9357c2cd49143e7aa89fc184485042, type: 3}
+  - {fileID: 3477994285578460650, guid: 5d1c81343312e47828ab508ba225b6e5, type: 3}
+  - {fileID: 3674941571650558426, guid: 26a65e34ef72444728411191122d69c2, type: 3}
+  TextureNames:
+  - chest
+  - rubble_large
+  - halloweenbits_texture
+  - hexagons_medieval
+  Textures:
+  - {fileID: -5896859550113696748, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
+  - {fileID: -5896859550113696748, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
+  - {fileID: 2800000, guid: 66ee8933058754bb99747ef20dd020c2, type: 3}
+  - {fileID: 2800000, guid: d03638de7d9534cf2b05bd620bfe5fe3, type: 3}

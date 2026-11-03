@@ -17,6 +17,9 @@ namespace Hollowtide.Bridge
         // Advances 1/20 of a second. Events go into the list (cleared by the runner before each tick).
         void Tick(List<WorldEvent> events);
 
+        // Would this command work now? Only safe between ticks (the web, or a paused desktop run).
+        bool Check(object command, out string reason);
+
         // Copies what the screen needs into the snapshot. Called on the sim thread right after Tick.
         void Fill(RenderSnapshot s);
 
@@ -26,6 +29,7 @@ namespace Hollowtide.Bridge
         IReadOnlyList<string> EnemyNames { get; }
         IReadOnlyList<string> UnitNames { get; }
         IReadOnlyList<string> ProjectileNames { get; }
+        IReadOnlyList<string> WallNames { get; }
 
         // The map as loaded, for the terrain: nodes, water, rifts. Does not change during a run.
         MapView Map { get; }
@@ -51,6 +55,7 @@ namespace Hollowtide.Bridge
 
     public sealed class NodeView
     {
+        public int SimId;
         public string Id, Kind;
         public float X, Y, Radius, Purity;
         public int Amount;

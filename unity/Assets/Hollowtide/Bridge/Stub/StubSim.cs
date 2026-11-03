@@ -24,6 +24,7 @@ namespace Hollowtide.Bridge.Stub
         public IReadOnlyList<string> EnemyNames => enemies;
         public IReadOnlyList<string> UnitNames => units;
         public IReadOnlyList<string> ProjectileNames => projectiles;
+        public IReadOnlyList<string> WallNames { get; } = new List<string> { "palisade", "stone", "gate" };
         public MapView Map { get; } = new MapView();
 
         Caps caps;
@@ -193,6 +194,8 @@ namespace Hollowtide.Bridge.Stub
 
         // The stub takes the UI's placement commands so the UI can be tried against something that
         // moves: no costs, no overlap rules, just enough to see the thing appear.
+        public bool Check(object command, out string reason) { reason = "unchecked"; return true; }
+
         public bool Apply(object command, out string reason)
         {
             reason = "";

@@ -25,6 +25,11 @@ def main() -> None:
         page = browser.new_page(viewport={"width": 1600, "height": 900})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
+        # Console lines worth reading: errors, exceptions, and lines a scene prints on purpose.
+        import os
+        pattern = os.environ.get("CONSOLE", "Exception|Error|error|WorldGame|MainBoot|sim started")
+        import re
+        page.on("console", lambda m: re.search(pattern, m.text) and log("console: " + m.text[:300]))
         start = time.time()
         log(f"opening {url}")
         page.goto(url, wait_until="load")

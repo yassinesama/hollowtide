@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using G = Hollowtide.Game;
+using U = Hollowtide.UI;
+
+namespace Hollowtide.Bridge
+{
+    // The adapter over shift-sim's real sim (namespace Hollowtide.Game). It turns the UI's commands
+    // into the sim's command records, the sim's events into WorldEvents, and copies State into the
+    // render snapshot after each tick. This is the only Bridge file that knows the sim's API.
+    public sealed class RealSim : ISimSource
+    {
+        public int MaxRing = 0;
+        G.Sim sim;
+        readonly List<string> items = new List<string>(), buildings = new List<string>(), enemies = new List<string>(), units = new List<string>(), projectiles = new List<string>();
+        public IReadOnlyList<string> ItemNames => items;
+        public IReadOnlyList<string> BuildingNames => buildings;
+        public IReadOnlyList<string> EnemyNames => enemies;
+        public IReadOnlyList<string> UnitNames => units;
+        public IReadOnlyList<string> ProjectileNames => projectiles;
+        readonly List<string> walls = new List<string>();
+        public IReadOnlyList<string> WallNames => walls;
+        int wallSig = int.MinValue, wallVersion;
+        public MapView Map { get; } = new MapView();
+        public G.Sim Sim => sim;
+
+        int beltSig = int.MinValue, beltVersion, buildingSig = int.MinValue, buildingVersion;
+
+        public void Create(IReadOnlyDictionary<string, string> content, string map, ulong seed, Caps caps)
+        {
+            var files = new Dictionary<string, string>();
+            foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
+            if (!content.TryGetValue(map, out var mapText)) throw new Exception("map not found in content: " + map);
+            var mapData = MapData.FromJson(mapText);
+            bool web = caps.TicksPerFrame <= 2;
+            sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop" });
+            var st = sim.State;
+
+            for (int i = 0; i < st.ItemCount; i++) items.Add(st.ItemName(i));
+            for (int i = 0; i < 256; i++) { var n = st.BuildingKindName(i); if (n == null) break; buildings.Add(n); }
+            for (int i = 0; i < 256; i++) { var n = st.EnemyKindName(i); if (n == null) break; enemies.Add(n); }
+            for (int i = 0; i < 256; i++) { var n = st.UnitKindName(i); if (n == null) break; units.Add(n); }
+            for (int i = 0; i < 64; i++) { var n = st.WallKindName(i); if (n == null) break; walls.Add(n); }
+            for (int i = 0; i < 256; i++) { string n; try { n = st.ProjectileName(i); } catch { n = null; } if (n == null) break; projectiles.Add(n); }
+
+            Map.Name = mapData.Name; Map.Width = mapData.Width; Map.Height = mapData.Height;
+            var nodes = st.Nodes;
+            for (int slot = 0; slot < nodes.High; slot++)
+            {
+                if (!nodes.IsAlive(slot)) continue;
+                ref readonly var n = ref nodes.Get(slot);
+                if (n.Kind < 0) continue;
+                Map.Nodes.Add(new NodeView { SimId = n.Id, Id = "node" + n.Id, Kind = st.NodeKindName(n.Kind), X = n.Pos.x, Y = n.Pos.y, Radius = n.Radius, Purity = n.Purity, Amount = (int)n.Remaining });
+            }
+            foreach (var w in mapData.Water)
+            {
+                var wv = new WaterView { Id = w.Name, Freezes = w.Freezes };
+                foreach (var p in w.Polygon) wv.Polygon.Add((p.x, p.y));
+                Map.Water.Add(wv);
+            }
+            foreach (var r in st.Rifts) Map.Rifts.Add((r.Name, r.Pos.x, r.Pos.y));
+            foreach (var r in st.Ruins) Map.Ruins.Add((r.Name, r.Pos.x, r.Pos.y));
+        }
+
+        static Vec2 V(UnityEngine.Vector2 v) => new Vec2(v.x, v.y);
+
+        static G.TargetRule Rule(U.UiTargetRule r) => r switch
+        {
+            U.UiTargetRule.Strongest => G.TargetRule.Strongest,
+            U.UiTargetRule.Weakest => G.TargetRule.Weakest,
+            _ => G.TargetRule.ClosestToHearthfire,
+        };
+
+        // UI command to sim command. A sim command passed directly also works (tests, scripted openings).
+        static Command ToSim(object c)
+        {
+            switch (c)
+            {
+                case Command g: return g;
+                case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation);
+                case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts); }
+                case U.PlaceSplitter b: return new G.PlaceSplitter(V(b.pos), b.rotation);
+                case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
+                case U.Remove r: return new G.Remove(r.id);
+                case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
+                case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
+                case U.SetSpeed s: return new G.SetSpeed(s.speed);
+                case U.HeroMove m: return new G.HeroMove(V(m.pos));
+                case U.HeroGather g: return new G.HeroGather(g.nodeId);
+                case U.HeroLoad l: return new G.HeroLoad(l.storehouseId, l.item);
+                case U.HeroUnload u: return new G.HeroUnload(u.targetId);
+                case U.HeroToggleWeapon _: return new G.HeroToggleWeapon();
+                case U.HeroCallUnits h: return new G.HeroCallUnits(h.radius);
+                case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
+                default: return null;
+            }
+        }
+
+        public bool Apply(object command, out string reason)
+        {
+            var c = ToSim(command);
+            if (c == null) { reason = "unknown_command"; return false; }
+            var r = sim.Apply(c);
+            reason = r.Reason;
+            return r.Ok;
+        }
+
+        public bool Check(object command, out string reason)
+        {
+            var c = ToSim(command);
+            if (c == null) { reason = "unknown_command"; return false; }
+            var r = sim.Check(c);
+            reason = r.Reason;
+            return r.Ok;
+        }
+
+        public void Tick(List<WorldEvent> events)
+        {
+            var span = sim.Tick();
+            for (int i = 0; i < span.Length; i++)
+            {
+                var e = span[i];
+                events.Add(new WorldEvent { Type = e.Type, Id = e.Id, Kind = e.Kind, Other = e.Other, Amount = e.Amount, X = e.Pos.x, Y = e.Pos.y });
+            }
+        }
+
+        public void Fill(RenderSnapshot s)
+        {
+            var st = sim.State;
+            var clock = st.Clock;
+            s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase;
+            s.Season = (byte)clock.SeasonIndex; s.Speed = clock.Speed; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
+
+            var pile = st.PileByItem;
+            for (int i = 0; i < s.Pile.Length; i++) s.Pile[i] = i < pile.Length ? pile[i] : 0;
+
+            var h = st.Hearthfire;
+            s.HearthId = h.Id; s.HearthX = h.Pos.x; s.HearthY = h.Pos.y; s.HearthLevel = h.Level; s.HearthLit = h.Lit;
+
+            var hero = st.Hero;
+            s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0;
+            s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
+            s.HeroState = (byte)hero.State; s.AuraRadius = hero.AuraRadius; s.HeroRespawnIn = hero.RespawnIn;
+
+            // Enemies by slot
+            var en = st.Enemies;
+            var me = s.Enemies;
+            int high = Math.Min(en.High, me.Capacity);
+            me.High = high;
+            var ek = en.Kind; var ex = en.X; var ey = en.Y; var ehp = en.Hp; var emax = en.MaxHp; var ef = en.Facing; var es = en.State; var eb = en.EffectBits;
+            for (int i = 0; i < high; i++)
+            {
+                bool alive = en.IsAlive(i);
+                me.Alive[i] = alive;
+                if (!alive) continue;
+                me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
+                me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
+            }
+
+            // Units by slot, the hero (a special unit) left out: he has his own look
+            var un = st.Units;
+            var mu = s.Units;
+            high = Math.Min(un.High, mu.Capacity);
+            mu.High = high;
+            var special = un.Special;
+            bool leading = false;
+            for (int i = 0; i < high; i++)
+            {
+                bool alive = un.IsAlive(i) && !special[i];
+                mu.Alive[i] = alive;
+                if (!alive) continue;
+                mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
+                mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
+                if (un.Following[i]) leading = true;
+            }
+            s.HeroLeading = leading;
+
+            // Projectiles
+            var pr = st.Projectiles;
+            int pc = 0;
+            for (int i = 0; i < pr.High && pc < s.ProjX.Length; i++)
+            {
+                if (!pr.IsAlive(i)) continue;
+                float vx = pr.VX[i], vy = pr.VY[i], len = (float)Math.Sqrt(vx * vx + vy * vy);
+                s.ProjX[pc] = pr.X[i]; s.ProjY[pc] = pr.Y[i]; s.ProjDirX[pc] = len > 0 ? vx / len : 1; s.ProjDirY[pc] = len > 0 ? vy / len : 0; s.ProjKind[pc] = pr.Kind[i];
+                pc++;
+            }
+            s.ProjectileCount = pc;
+
+            // Belt pieces and the items on them
+            var belts = st.Belts;
+            int sig = belts.Count * 7919;
+            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) sig = sig * 31 + belts.Get(i).Id;
+            if (sig != beltSig) { beltSig = sig; beltVersion++; }
+            if (s.BeltVersion != beltVersion)
+            {
+                int b = 0;
+                for (int i = 0; i < belts.High && b < s.BeltFromX.Length; i++)
+                {
+                    if (!belts.IsAlive(i)) continue;
+                    ref readonly var p = ref belts.Get(i);
+                    s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y; b++;
+                }
+                s.BeltCount = b; s.BeltVersion = beltVersion;
+            }
+            var bi = st.BeltItems;
+            int ic = 0;
+            var piece = bi.Piece; var item = bi.Item;
+            for (int i = 0; i < bi.High && ic < s.ItemX.Length; i++)
+            {
+                if (!bi.IsAlive(i)) continue;
+                var pos = st.BeltItemPosition(i);
+                ref readonly var p = ref belts.Get(piece[i]);
+                float dx = p.To.x - p.From.x, dy = p.To.y - p.From.y, len = (float)Math.Sqrt(dx * dx + dy * dy);
+                s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i];
+                ic++;
+            }
+            s.BeltItemCount = ic;
+
+            // Walls
+            var ws = st.Walls;
+            int wc = 0, wsig = ws.Count * 7;
+            for (int i = 0; i < ws.High && wc < s.WallFromX.Length; i++)
+            {
+                if (!ws.IsAlive(i)) continue;
+                ref readonly var w = ref ws.Get(i);
+                wsig = wsig * 31 + w.Id;
+                s.WallFromX[wc] = w.From.x; s.WallFromY[wc] = w.From.y; s.WallToX[wc] = w.To.x; s.WallToY[wc] = w.To.y;
+                s.WallKind[wc] = w.Kind; s.WallHp01[wc] = w.MaxHp > 0 ? w.Hp / w.MaxHp : 1;
+                wc++;
+            }
+            if (wsig != wallSig) { wallSig = wsig; wallVersion++; }
+            s.WallCount = wc; s.WallVersion = wallVersion;
+
+            // Buildings
+            var bs = st.Buildings;
+            int bc = 0, bsig = bs.Count * 104729;
+            for (int i = 0; i < bs.High && bc < s.BuildingId.Length; i++)
+            {
+                if (!bs.IsAlive(i)) continue;
+                ref readonly var b = ref bs.Get(i);
+                bsig = bsig * 31 + b.Id;
+                bool tower = st.IsTower(b);
+                s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
+                s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
+                s.BuildingHopper[bc] = tower ? b.StockTotal : 0; s.BuildingHopperMax[bc] = tower ? st.BuildingKindOf(b).HopperMax : 0;
+                s.BuildingHopperItem[bc] = tower ? b.Ammo : -1; s.BuildingProgress[bc] = b.Progress; s.BuildingFed[bc] = tower ? b.FedPercent : -1;
+                bc++;
+            }
+            if (bsig != buildingSig) { buildingSig = bsig; buildingVersion++; }
+            s.BuildingCount = bc; s.BuildingVersion = buildingVersion;
+
+            // Fog
+            var fog = st.Fog;
+            if (s.FogVersion != fog.Version + 1 || s.Fog.Length != fog.Width * fog.Height)
+            {
+                s.FogVersion = fog.Version + 1; s.FogWidth = fog.Width; s.FogHeight = fog.Height; s.FogCell = fog.CellSize; s.FogOriginX = fog.Origin.x; s.FogOriginY = fog.Origin.y;
+                if (s.Fog.Length != fog.Width * fog.Height) s.Fog = new byte[fog.Width * fog.Height];
+                fog.Revealed.CopyTo(s.Fog);
+            }
+        }
+    }
+}

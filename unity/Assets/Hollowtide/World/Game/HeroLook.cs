@@ -1,0 +1,101 @@
+using System.Collections.Generic;
+using Hollowtide.Bridge;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // The hero on screen (pick H2, the Barbarian): one real animated model, placed between the last
+    // two ticks, walking or standing as the snapshot says, the axe out with the sword and away with
+    // the bow, a column of carried items on his back that sways as he walks, and the aura ring on
+    // the ground at night (towers inside fire faster).
+    public sealed class HeroLook
+    {
+        static readonly string[] Extras = { "Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug" };
+        readonly Transform root, model;
+        readonly Animation anim;
+        readonly GameObject axe;
+        readonly Transform aura;
+        readonly Material auraMat;
+        readonly float scale;
+        readonly List<InstancedBatch> stackBatches = new List<InstancedBatch>();
+        string playing = "";
+        float phase, sway, lean;
+
+        public HeroLook(Transform parent, float scale)
+        {
+            this.scale = scale;
+            root = new GameObject("hero").transform;
+            root.SetParent(parent, false);
+            var tex = Resources.Load<Texture2D>("Characters/barbarian_texture");
+            var go = WorldKit.Model(root, "Characters/Barbarian", tex, Color.white, 2.4f * scale, true);
+            model = go.transform;
+            anim = go.GetComponentInChildren<Animation>();
+            foreach (var n in new[] { "Idle", "Walking_A", "Running_A", "Interact" })
+                if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                foreach (var e in Extras) if (t.name == e) t.gameObject.SetActive(false);
+                if (t.name == "1H_Axe") axe = t.gameObject;
+            }
+            auraMat = WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f));
+            aura = WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, Vector3.one, auraMat, PrimitiveType.Cylinder).transform;
+        }
+
+        void Play(string clip, float speed = 1f)
+        {
+            if (anim == null || clip == playing || anim[clip] == null) return;
+            playing = clip;
+            anim[clip].speed = speed;
+            anim.CrossFade(clip, 0.2f);
+        }
+
+        public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha, BeltRenderer looks)
+        {
+            float x = Mathf.Lerp(prev.HeroX, cur.HeroX, alpha), y = Mathf.Lerp(prev.HeroY, cur.HeroY, alpha);
+            bool dead = cur.HeroState == 6;
+            root.gameObject.SetActive(!dead);
+            if (dead) return;
+            root.position = WorldKit.ToWorld(x, y);
+            bool walking = cur.HeroState == 1 && (Mathf.Abs(cur.HeroX - prev.HeroX) + Mathf.Abs(cur.HeroY - prev.HeroY)) > 0.0001f;
+            if (walking) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha)), 0.3f);
+            bool loaded = cur.HeroStackCount > 0;
+            Play(walking ? (loaded ? "Walking_A" : "Running_A") : cur.HeroState == 3 || cur.HeroState == 4 ? "Interact" : "Idle", walking && loaded ? 1.3f : 1f);
+            if (axe != null) axe.SetActive(cur.HeroWeapon == 1);
+
+            // Lean forward under a load, and sway the column with the steps.
+            float dt = Time.deltaTime;
+            lean = Mathf.Lerp(lean, loaded && walking ? 4f + cur.HeroStackCount * 0.8f : 0f, 1f - Mathf.Exp(-6f * dt));
+            model.localRotation = Quaternion.Euler(lean, 0, 0);
+            sway = Mathf.Lerp(sway, walking ? 1f : 0.15f, 1f - Mathf.Exp(-5f * dt));
+            phase += dt * (walking ? 9f : 2f);
+            DrawStack(cur, looks);
+
+            // The aura ring, shown at dusk and night when where he stands matters.
+            float show = cur.Phase == 0 ? 0f : 0.18f;
+            var c = auraMat.GetColor("_BaseColor");
+            c.a = Mathf.MoveTowards(c.a, show, dt * 0.5f);
+            auraMat.SetColor("_BaseColor", c);
+            aura.localScale = new Vector3(cur.AuraRadius * 2, 0.01f, cur.AuraRadius * 2);
+        }
+
+        void DrawStack(RenderSnapshot cur, BeltRenderer looks)
+        {
+            int k = cur.HeroStackItem;
+            if (cur.HeroStackCount <= 0 || k < 0 || k >= looks.Looks.Count) return;
+            while (stackBatches.Count < looks.Looks.Count) { var l = looks.Looks[stackBatches.Count]; stackBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
+            var look = looks.Looks[k];
+            var b = stackBatches[k];
+            b.Clear();
+            var fwd = root.forward;
+            var right = root.right;
+            var basePos = root.position + Vector3.up * (1.25f * scale / 0.62f) - fwd * 0.4f;
+            float step = Mathf.Max(0.2f, look.Scale.y + 0.06f);
+            for (int i = 0; i < cur.HeroStackCount; i++)
+            {
+                var p = basePos + Vector3.up * (i * step) + right * (Mathf.Sin(phase) * 0.025f * sway * i) - fwd * (lean * 0.004f * i);
+                b.Add(Matrix4x4.TRS(p, root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale));
+            }
+            b.Draw();
+        }
+    }
+}

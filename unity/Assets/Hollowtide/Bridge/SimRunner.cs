@@ -66,18 +66,49 @@ namespace Hollowtide.Bridge
         public List<WorldEvent> Events => frameEvents;
 
         public event Action Started;
+        // Goes up by one for every new run (Restart), so the World knows to rebuild its models.
+        public int RunNumber { get; private set; }
+        Func<ISimSource> make;
 
         // Starts a run. The default source is the stub sim until the real one is wired.
-        public void Begin(ISimSource source = null)
+        public void Begin(ISimSource source = null) => Begin(source == null ? (Func<ISimSource>)null : () => source);
+
+        // Starts a run from a maker, so Restart can make a fresh sim of the same kind.
+        public void Begin(Func<ISimSource> maker)
+        {
+            make = maker ?? (() => new Stub.StubSim());
+            StartRun();
+        }
+
+        // A new run on the same map with a new seed: stop the sim thread, make a new sim and fresh
+        // snapshots, start again, then call done (on the main thread, since Restart is called there).
+        public void Restart(ulong seed, Action done)
+        {
+            running = false;
+            thread?.Join(500);
+            thread = null;
+            lock (commands) commands.Clear();
+            lock (gate) pendingEvents.Clear();
+            Seed = seed;
+            ticksDone = 0;
+            accumulator = 0;
+            StartRun();
+            done?.Invoke();
+        }
+
+        void StartRun()
         {
             Instance = this;
+            RunNumber++;
+            var source = make();
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             IsThreaded = Threaded && !web;
             Caps = Caps.Default(web);
-            Sim = source ?? new Stub.StubSim();
+            Sim = source;
             var content = ContentSource.LoadAll();
             Sim.Create(content, MapName, Seed, Caps);
             buffers = new RenderSnapshot[4];
+            pubPrev = 0; pubCur = 1; readPrev = 0; readCur = 1;
             for (int i = 0; i < 4; i++) buffers[i] = new RenderSnapshot(Caps);
             Sim.Fill(buffers[0]);
             buffers[1].CopyFrom(buffers[0]);

@@ -1,0 +1,242 @@
+using System;
+using Hollowtide.Core;
+
+namespace Hollowtide.Game
+{
+    // The hero: a special Core unit (so he walks, shoots and can be hit like any unit) plus this game's extras:
+    // a stack of items on his back, hand gathering, loading from a storehouse, unloading into a building,
+    // a bow and a sword, an aura that speeds nearby towers, fog reveal, ruins, and respawn at the Hearthfire.
+    public sealed partial class Sim
+    {
+        enum HeroTask : byte { None, Move, Gather, Load, Unload }
+
+        internal int heroUnitId;
+        internal int heroStackItem = -1;
+        internal int heroStackCount;
+        internal int heroRespawnTicks;
+        internal Weapon weapon = Weapon.Bow;
+        HeroTask task;
+        Vec2 taskPos;
+        int taskTarget;   // node slot, storehouse id or target id
+        int taskItem;
+        float taskTimer;
+        internal HeroState heroState = HeroState.Idle;
+        internal Vec2 heroPos;
+        internal float heroFacing;
+
+        const float ReachMargin = 1.2f;
+
+        void SpawnHero(Vec2 at)
+        {
+            heroUnitId = World.SpawnUnit(Content.HeroUnitKind, at, at, special: true);
+            heroPos = at;
+            ApplyWeapon();
+            task = HeroTask.None;
+            heroState = HeroState.Idle;
+        }
+
+        bool HeroSlot(out int slot) => World.Units.TryResolve(heroUnitId, out slot);
+
+        internal bool HeroAlive => heroRespawnTicks <= 0 && HeroSlot(out _);
+
+        void ApplyWeapon()
+        {
+            if (!HeroSlot(out int s)) return;
+            var h = Content.Hero;
+            var u = World.Units;
+            if (weapon == Weapon.Bow) { u.shot[s] = World.RegisterShot(Content.BowShot); u.range[s] = h.BowRange; u.hitsAir[s] = true; }
+            else { u.shot[s] = World.RegisterShot(Content.SwordShot); u.range[s] = h.SwordRange; u.hitsAir[s] = false; }
+        }
+
+        void Order(Vec2 p)
+        {
+            if (!HeroSlot(out int s)) return;
+            World.Units.orderX[s] = p.x;
+            World.Units.orderY[s] = p.y;
+        }
+
+        void StopWalking()
+        {
+            if (!HeroSlot(out int s)) return;
+            World.Units.orderX[s] = World.Units.x[s];
+            World.Units.orderY[s] = World.Units.y[s];
+        }
+
+        /// <summary>Where to stand to work on a thing of this radius: on its edge, on the hero's side.</summary>
+        Vec2 Approach(Vec2 centre, float radius)
+        {
+            var d = heroPos - centre;
+            if (d.LengthSq < 0.01f) d = new Vec2(0, -1);
+            return centre + d.Normalized * (radius + 0.6f);
+        }
+
+        void HeroBeforeStep()
+        {
+            var h = Content.Hero;
+            if (heroRespawnTicks > 0)
+            {
+                heroRespawnTicks--;
+                if (heroRespawnTicks == 0)
+                {
+                    SpawnHero(Map.Hearthfire + new Vec2(0, -3));
+                    events.Add((int)EventType.HeroRespawned, heroUnitId, 0, 0, 0, heroPos);
+                }
+                else return;
+            }
+            if (!HeroSlot(out int s)) return;
+            var u = World.Units;
+            heroPos = new Vec2(u.x[s], u.y[s]);
+            float dt = SimTime.Dt;
+
+            switch (task)
+            {
+                case HeroTask.Move:
+                    if (Vec2.Dist(heroPos, taskPos) <= 0.3f) task = HeroTask.None;
+                    break;
+
+                case HeroTask.Gather:
+                    {
+                        var nodes = World.Nodes;
+                        if (!nodes.IsAlive(taskTarget)) { task = HeroTask.None; break; }
+                        ref Node n = ref nodes.items[taskTarget];
+                        if (Vec2.Dist(heroPos, n.Pos) > n.Radius + ReachMargin) { Order(taskPos); break; }
+                        StopWalking();
+                        bool sameItem = heroStackCount == 0 || heroStackItem == n.Item;
+                        if (!sameItem || heroStackCount >= h.StackMax || n.Remaining < 1f) { task = HeroTask.None; break; }
+                        taskTimer += dt;
+                        if (taskTimer >= h.GatherSecondsPerItem)
+                        {
+                            taskTimer -= h.GatherSecondsPerItem;
+                            n.Remaining -= 1f;
+                            heroStackItem = n.Item;
+                            heroStackCount++;
+                            World.Stats.ItemsProduced++;
+                            events.Add((int)EventType.HeroLoaded, heroUnitId, n.Item, n.Id, 1, heroPos);
+                        }
+                        break;
+                    }
+
+                case HeroTask.Load:
+                    {
+                        if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; break; }
+                        ref readonly Building b = ref World.Buildings.Get(bs);
+                        if (!InReach(b)) { Order(taskPos); break; }
+                        StopWalking();
+                        if (heroStackCount >= h.StackMax || World.PileOf(taskItem) <= 0 || (heroStackCount > 0 && heroStackItem != taskItem)) { task = HeroTask.None; break; }
+                        taskTimer += dt;
+                        if (taskTimer >= h.LoadSecondsPerItem)
+                        {
+                            taskTimer -= h.LoadSecondsPerItem;
+                            World.AddToPile(taskItem, -1);
+                            heroStackItem = taskItem;
+                            heroStackCount++;
+                            events.Add((int)EventType.HeroLoaded, heroUnitId, taskItem, taskTarget, 1, heroPos);
+                        }
+                        break;
+                    }
+
+                case HeroTask.Unload:
+                    {
+                        if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; break; }
+                        ref Building b = ref World.Buildings.items[bs];
+                        if (!InReach(b)) { Order(taskPos); break; }
+                        StopWalking();
+                        if (heroStackCount <= 0 || !World.Accepts(b, heroStackItem)) { task = HeroTask.None; break; }
+                        taskTimer += dt;
+                        if (taskTimer >= h.LoadSecondsPerItem)
+                        {
+                            taskTimer -= h.LoadSecondsPerItem;
+                            int item = heroStackItem;
+                            if (World.Insert(ref b, item, events))
+                            {
+                                heroStackCount--;
+                                if (heroStackCount == 0) heroStackItem = -1;
+                                events.Add((int)EventType.HeroUnloaded, heroUnitId, item, b.Id, 1, heroPos);
+                            }
+                        }
+                        break;
+                    }
+            }
+
+            // Followers walk with him, in a loose ring behind.
+            int k = 0;
+            for (int us = 0; us < u.High; us++)
+            {
+                if (!u.IsAlive(us) || u.special[us] || !u.following[us]) continue;
+                float a = k * 2.3999632f; // golden angle spreads them out
+                float r = 2f + 0.4f * (k / 6);
+                u.orderX[us] = heroPos.x + (float)Math.Cos(a) * r;
+                u.orderY[us] = heroPos.y + (float)Math.Sin(a) * r;
+                k++;
+            }
+        }
+
+        bool InReach(in Building b)
+            => Math.Abs(heroPos.x - b.Pos.x) <= b.Half + ReachMargin && Math.Abs(heroPos.y - b.Pos.y) <= b.Half + ReachMargin;
+
+        void HeroAfterStep()
+        {
+            var h = Content.Hero;
+            if (heroRespawnTicks > 0) { heroState = HeroState.Dead; return; }
+            if (!HeroSlot(out int s))
+            {
+                // He fell this tick.
+                heroRespawnTicks = Math.Max(1, (int)Math.Round(h.RespawnSeconds * SimTime.TicksPerSecond));
+                heroStackCount = 0;
+                heroStackItem = -1;
+                task = HeroTask.None;
+                heroState = HeroState.Dead;
+                events.Add((int)EventType.HeroDied, heroUnitId, 0, 0, 0, heroPos);
+                ClearAura();
+                return;
+            }
+            var u = World.Units;
+            heroPos = new Vec2(u.x[s], u.y[s]);
+            heroFacing = u.facing[s];
+
+            switch (task)
+            {
+                case HeroTask.Gather: heroState = u.state[s] == (byte)UnitState.Walking ? HeroState.Walking : HeroState.Gathering; break;
+                case HeroTask.Load: heroState = u.state[s] == (byte)UnitState.Walking ? HeroState.Walking : HeroState.Loading; break;
+                case HeroTask.Unload: heroState = u.state[s] == (byte)UnitState.Walking ? HeroState.Walking : HeroState.Unloading; break;
+                default:
+                    heroState = u.state[s] == (byte)UnitState.Walking ? HeroState.Walking : u.state[s] == (byte)UnitState.Attacking ? HeroState.Shooting : HeroState.Idle;
+                    break;
+            }
+
+            World.Fog.Reveal(heroPos, h.RevealRadius);
+
+            // Ruins give their reward once, to the first visit.
+            for (int i = 0; i < ruins.Count; i++)
+            {
+                var r = ruins[i];
+                if (r.Looted || Vec2.DistSq(r.Pos, heroPos) > 2.5f * 2.5f) continue;
+                r.Looted = true;
+                foreach (var kv in r.Reward)
+                {
+                    int item = Content.Tables.Items.Find(kv.Key);
+                    if (item >= 0) World.AddToPile(item, kv.Value);
+                }
+                events.Add((int)EventType.RuinLooted, r.Id, 0, 0, 0, r.Pos);
+            }
+
+            // Aura: towers near him fire faster.
+            float r2 = h.AuraRadius * h.AuraRadius;
+            float boosted = 1f + h.AuraSpeedBonus;
+            var b = World.Buildings;
+            for (int bs = 0; bs < b.High; bs++)
+            {
+                if (!b.IsAlive(bs)) continue;
+                ref Building bd = ref b.items[bs];
+                if (Content.Tables.Buildings[bd.Kind].Role != BuildingRole.Tower) continue;
+                bd.RateScale = Vec2.DistSq(bd.Pos, heroPos) <= r2 ? boosted : 1f;
+            }
+        }
+
+        void ClearAura()
+        {
+            var b = World.Buildings;
+            for (int bs = 0; bs < b.High; bs++) if (b.IsAlive(bs)) b.items[bs].RateScale = 1f;
+        }
+    }
+}

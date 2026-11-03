@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using Hollowtide.Core;
+
+namespace Hollowtide.Game
+{
+    // Apply and Check share one path: Check runs every rule and stops before changing anything.
+    public sealed partial class Sim
+    {
+        /// <summary>Does the command now. The answer says ok or the short reason it was refused.</summary>
+        public Result Apply(Command command) => Run(command, apply: true);
+
+        /// <summary>The answer Apply would give, without changing anything (for the placement ghost).</summary>
+        public Result Check(Command command) => Run(command, apply: false);
+
+        Result Run(Command command, bool apply)
+        {
+            if (outcome != Outcome.Running) return Result.Fail(Reasons.RunOver);
+            switch (command)
+            {
+                case PlaceBuilding c: return DoPlaceBuilding(c, apply);
+                case PlaceBelt c: return DoPlaceBelt(c, apply);
+                case PlaceSplitter c: return DoPlaceSplitter(c, apply);
+                case PlaceWall c: return DoPlaceWall(c, apply);
+                case Remove c: return DoRemove(c, apply);
+                case SetTargetRule c: return DoSetTargetRule(c, apply);
+                case SetRally c: return DoSetRally(c, apply);
+                case HeroMove c: return DoHeroMove(c, apply);
+                case HeroGather c: return DoHeroGather(c, apply);
+                case HeroLoad c: return DoHeroLoad(c, apply);
+                case HeroUnload c: return DoHeroUnload(c, apply);
+                case HeroToggleWeapon _:
+                    if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+                    if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
+                    return Result.Success;
+                case HeroCallUnits c: return DoCallUnits(c, apply);
+                case HeroReleaseUnits _:
+                    if (apply)
+                    {
+                        var u = World.Units;
+                        for (int s = 0; s < u.High; s++)
+                            if (u.IsAlive(s) && u.following[s]) { u.following[s] = false; u.orderX[s] = u.x[s]; u.orderY[s] = u.y[s]; }
+                    }
+                    return Result.Success;
+                case SetSpeed c:
+                    if (c.Speed < 0 || c.Speed > 3) return Result.Fail(Reasons.BadShape);
+                    if (apply) speed = c.Speed;
+                    return Result.Success;
+                default:
+                    return Result.Fail(Reasons.UnknownKind);
+            }
+        }
+
+        Result DoPlaceBuilding(PlaceBuilding c, bool apply)
+        {
+            var t = Content.Tables;
+            int kind = t.FindBuilding(c.Kind);
+            if (kind < 0 || kind == Content.HearthfireKind) return Result.Fail(Reasons.UnknownKind);
+            var k = t.Buildings[kind];
+            string why = World.CheckBuilding(kind, c.Pos, out int nodeSlot);
+            if (why != null) return Result.Fail(why);
+            why = World.MissingReason(k.Cost);
+            if (why != null) return Result.Fail(why);
+            if (!apply) return Result.Success;
+            World.Pay(k.Cost);
+            int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
+            events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
+            if (kind == Content.OutpostKind) World.Fog.Reveal(c.Pos, Content.OutpostReveal);
+            return Result.Made(id);
+        }
+
+        Result DoPlaceBelt(PlaceBelt c, bool apply)
+        {
+            string why = World.CheckBelt(c.Points, out float length);
+            if (why != null) return Result.Fail(why);
+            why = World.MissingReason(Content.Tables.Belt.CostPerMetre, length);
+            if (why != null) return Result.Fail(why);
+            if (!apply) return Result.Success;
+            World.Pay(Content.Tables.Belt.CostPerMetre, length);
+            var ids = World.AddBelt(c.Points);
+            return Result.Made(ids[0]);
+        }
+
+        Result DoPlaceSplitter(PlaceSplitter c, bool apply)
+        {
+            string why = World.CheckSplitter(c.Pos);
+            if (why != null) return Result.Fail(why);
+            why = World.MissingReason(Content.Tables.Belt.SplitterCost);
+            if (why != null) return Result.Fail(why);
+            if (!apply) return Result.Success;
+            World.Pay(Content.Tables.Belt.SplitterCost);
+            return Result.Made(World.AddSplitter(c.Pos, Rotation(c.Rotation)));
+        }
+
+        Result DoPlaceWall(PlaceWall c, bool apply)
+        {
+            int kind = Content.Tables.FindWall(c.Kind);
+            if (kind < 0) return Result.Fail(Reasons.UnknownKind);
+            string why = World.CheckWall(kind, c.From, c.To);
+            if (why != null) return Result.Fail(why);
+            var cost = World.WallCost(kind, c.From, c.To, out float scale);
+            why = World.MissingReason(cost, scale);
+            if (why != null) return Result.Fail(why);
+            if (!apply) return Result.Success;
+            World.Pay(cost, scale);
+            return Result.Made(World.AddWall(kind, c.From, c.To));
+        }
+
+        Result DoRemove(Remove c, bool apply)
+        {
+            int kind = Ids.Kind(c.Id);
+            bool exists = kind switch
+            {
+                Ids.KindBuilding => World.Buildings.TryResolve(c.Id, out _),
+                Ids.KindBelt => World.BeltPieces.TryResolve(c.Id, out _),
+                Ids.KindSplitter => World.Splitters.TryResolve(c.Id, out _),
+                Ids.KindWall => World.Walls.TryResolve(c.Id, out _),
+                _ => false,
+            };
+            if (!exists) return Result.Fail(kind == Ids.KindEnemy || kind == Ids.KindUnit ? Reasons.NotRemovable : Reasons.NoTarget);
+            if (kind == Ids.KindBuilding && World.Buildings.TryResolve(c.Id, out int bs) && World.Buildings.items[bs].Protected) return Result.Fail(Reasons.NotRemovable);
+            if (!apply) return Result.Success;
+            var before = World.Pile.ToArray();
+            string why = World.Remove(c.Id, true, events);
+            if (why != null) return Result.Fail(why);
+            var refund = new Dictionary<string, int>();
+            var after = World.Pile;
+            for (int i = 0; i < after.Length; i++)
+                if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            return new Result(true, null, refund);
+        }
+
+        Result DoSetTargetRule(SetTargetRule c, bool apply)
+        {
+            var rule = (Hollowtide.Core.TargetRule)(byte)c.Rule;
+            if (World.Buildings.TryResolve(c.Id, out int bs))
+            {
+                if (Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Tower) return Result.Fail(Reasons.NoTarget);
+                if (apply) World.Buildings.items[bs].Rule = rule;
+                return Result.Success;
+            }
+            if (World.Units.TryResolve(c.Id, out int us))
+            {
+                if (apply) World.Units.rule[us] = (byte)rule;
+                return Result.Success;
+            }
+            return Result.Fail(Reasons.NoTarget);
+        }
+
+        Result DoSetRally(SetRally c, bool apply)
+        {
+            if (!World.Buildings.TryResolve(c.BarracksId, out int bs) || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Barracks)
+                return Result.Fail(Reasons.NoTarget);
+            if (!World.Grid.InMap(c.Pos)) return Result.Fail(Reasons.Blocked);
+            if (apply) World.Buildings.items[bs].Rally = c.Pos;
+            return Result.Success;
+        }
+
+        Result DoHeroMove(HeroMove c, bool apply)
+        {
+            if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (!World.Grid.InMap(c.Pos)) return Result.Fail(Reasons.Blocked);
+            if (!apply) return Result.Success;
+            task = HeroTask.Move;
+            taskPos = c.Pos;
+            Order(c.Pos);
+            return Result.Success;
+        }
+
+        Result DoHeroGather(HeroGather c, bool apply)
+        {
+            if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (!World.Nodes.TryResolve(c.NodeId, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NotANode);
+            ref readonly Node n = ref World.Nodes.Get(ns);
+            if (heroStackCount > 0 && heroStackItem != n.Item) return Result.Fail(Reasons.WrongItem);
+            if (heroStackCount >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
+            if (!apply) return Result.Success;
+            task = HeroTask.Gather;
+            taskTarget = ns;
+            taskTimer = 0;
+            taskPos = Approach(n.Pos, n.Radius);
+            Order(taskPos);
+            return Result.Success;
+        }
+
+        Result DoHeroLoad(HeroLoad c, bool apply)
+        {
+            if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (!World.Buildings.TryResolve(c.StorehouseId, out int bs) || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Storehouse)
+                return Result.Fail(Reasons.NotAStorehouse);
+            int item = Content.Tables.Items.Find(c.Item);
+            if (item < 0) return Result.Fail(Reasons.UnknownKind);
+            if (heroStackCount > 0 && heroStackItem != item) return Result.Fail(Reasons.WrongItem);
+            if (heroStackCount >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
+            if (World.PileOf(item) <= 0) return Result.Fail("not_enough_" + c.Item);
+            if (!apply) return Result.Success;
+            ref readonly Building b = ref World.Buildings.Get(bs);
+            task = HeroTask.Load;
+            taskTarget = b.Id;
+            taskItem = item;
+            taskTimer = 0;
+            taskPos = Approach(b.Pos, b.Half);
+            Order(taskPos);
+            return Result.Success;
+        }
+
+        Result DoHeroUnload(HeroUnload c, bool apply)
+        {
+            if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (!World.Buildings.TryResolve(c.TargetId, out int bs)) return Result.Fail(Reasons.NoTarget);
+            if (heroStackCount <= 0) return Result.Fail(Reasons.StackEmpty);
+            ref readonly Building b = ref World.Buildings.Get(bs);
+            var role = Content.Tables.Buildings[b.Kind].Role;
+            bool takesKind = role switch
+            {
+                BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[heroStackItem] != null,
+                BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, heroStackItem),
+                BuildingRole.Storehouse => true,
+                BuildingRole.Sink => World.Accepts(b, heroStackItem),
+                _ => false,
+            };
+            if (!takesKind) return Result.Fail(Reasons.WrongItem);
+            if (!apply) return Result.Success;
+            task = HeroTask.Unload;
+            taskTarget = b.Id;
+            taskTimer = 0;
+            taskPos = Approach(b.Pos, b.Half);
+            Order(taskPos);
+            return Result.Success;
+        }
+
+        bool RecipesUse(int kind, int item)
+        {
+            foreach (var r in Content.Tables.Buildings[kind].Recipes) if (r.Uses(item)) return true;
+            return false;
+        }
+
+        Result DoCallUnits(HeroCallUnits c, bool apply)
+        {
+            if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (!apply) return Result.Success;
+            var u = World.Units;
+            float r2 = c.Radius * c.Radius;
+            for (int s = 0; s < u.High; s++)
+                if (u.IsAlive(s) && !u.special[s] && Vec2.DistSq(new Vec2(u.x[s], u.y[s]), heroPos) <= r2) u.following[s] = true;
+            return Result.Success;
+        }
+
+        static int Rotation(int r) => ((r % 360) + 360) % 360 / 90 * 90;
+    }
+}

@@ -1,0 +1,345 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    static class G
+    {
+        public static ContentSet Content() => ContentSet.FromDirectory(Fixtures.ContentDir);
+        public static MapData Map() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
+
+        public static Hollowtide.Game.Sim New(ulong seed = 1, SimOptions o = null, Action<GameContent> tweak = null)
+        {
+            var gc = GameContent.Build(Content(), o?.MaxRing ?? 3, o?.Profile ?? "desktop");
+            tweak?.Invoke(gc);
+            return Hollowtide.Game.Sim.Create(Map(), gc, seed, o);
+        }
+
+        public static List<SimEvent> Run(Hollowtide.Game.Sim sim, int ticks)
+        {
+            var all = new List<SimEvent>();
+            for (int i = 0; i < ticks; i++) all.AddRange(sim.Tick().ToArray());
+            return all;
+        }
+
+        public static int NodeId(Hollowtide.Game.Sim sim, string name)
+        {
+            int i = sim.Map.Nodes.FindIndex(n => n.Name == name);
+            var nodes = sim.State.Nodes;
+            int seen = 0;
+            for (int s = 0; s < nodes.High; s++)
+            {
+                if (!nodes.IsAlive(s) || nodes.Items[s].Kind < 0) continue;
+                if (seen++ == i) return nodes.Items[s].Id;
+            }
+            throw new Exception("node not found " + name);
+        }
+
+        public static Vec2 NodePos(Hollowtide.Game.Sim sim, string name) => sim.Map.Nodes.First(n => n.Name == name).Pos;
+    }
+
+    public class ContentSchemaTests
+    {
+        [Fact]
+        public void Every_content_file_loads_into_tables()
+        {
+            var gc = GameContent.Build(G.Content());
+            var t = gc.Tables;
+            Assert.True(t.Items.Count >= 10);
+            Assert.True(gc.HearthfireKind >= 0);
+            Assert.True(gc.HearthfireLevels.Count >= 1);
+            Assert.True(gc.Calendar.Seasons.Count >= 1);
+            Assert.True(gc.Waves.Nights.Count >= 1);
+            Assert.Equal(6, gc.Calendar.TotalNights);
+            foreach (var b in t.Buildings)
+            {
+                Assert.True(b.Hp > 0, b.Name + " hp");
+                Assert.True(b.Size > 0, b.Name + " size");
+                if (b.Role == BuildingRole.Tower)
+                {
+                    Assert.True(b.FeedByItem.Any(f => f != null), b.Name + " has no feeds");
+                    Assert.True(b.Range > 0, b.Name + " range");
+                }
+                if (b.Role == BuildingRole.Refiner) Assert.True(b.Recipes.Length > 0, b.Name + " has no recipes");
+            }
+            foreach (var e in t.Enemies) { Assert.True(e.Hp > 0, e.Name); Assert.True(e.Speed > 0, e.Name); }
+            Assert.True(t.Belt.Speed > 0 && t.Belt.Spacing > 0);
+            Assert.Contains(t.Walls, w => w.Name == "palisade");
+        }
+
+        [Fact]
+        public void Every_named_thing_in_every_file_exists()
+        {
+            // Building the content throws ContentException on an unknown item, enemy, damage kind or effect.
+            var ex = Record.Exception(() => GameContent.Build(G.Content(), 3));
+            Assert.Null(ex);
+            var ring1 = Record.Exception(() => GameContent.Build(G.Content(), 1, "web"));
+            Assert.Null(ring1);
+        }
+
+        [Fact]
+        public void The_first_map_loads_with_nodes_rifts_water_and_a_start_pile()
+        {
+            var m = G.Map();
+            Assert.True(m.Nodes.Count > 5);
+            Assert.Equal(2, m.Rifts.Count);
+            Assert.True(m.Water.Count >= 1 && m.Water[0].Polygon.Length >= 3);
+            Assert.True(m.StartPile.ContainsKey("wood"));
+            var gc = GameContent.Build(G.Content());
+            foreach (var n in m.Nodes) Assert.True(gc.NodeItem.ContainsKey(n.Kind), "node kind " + n.Kind);
+            foreach (var n in m.Nodes) Assert.Contains(n.Purity, new[] { 0.5f, 1f, 2f });
+        }
+
+        [Fact]
+        public void Damage_tables_match_the_design_matrix()
+        {
+            var t = GameContent.Build(G.Content()).Tables;
+            float M(string enemy, DamageKind k) => t.Enemies[t.FindEnemy(enemy)].DamageMultiplier[(int)k];
+            Assert.Equal(0f, M("husk", DamageKind.Physical));   // plain arrows tink off
+            Assert.True(M("husk", DamageKind.Pierce) > 1f);     // iron arrows pierce
+            Assert.Equal(0f, M("fire_elemental", DamageKind.Fire));
+            Assert.True(M("fire_elemental", DamageKind.Frost) > 1f);
+            Assert.Equal(0f, M("ghost", DamageKind.Physical));
+            Assert.True(M("ghost", DamageKind.Holy) > 1f);
+            Assert.True(M("runner", DamageKind.Physical) > 1f);
+        }
+    }
+
+    public class SimStartTests
+    {
+        [Fact]
+        public void A_new_run_starts_on_day_one_with_the_start_pile_and_a_lit_fire()
+        {
+            var sim = G.New();
+            var st = sim.State;
+            Assert.Equal(1, st.Clock.Day);
+            Assert.Equal(Phase.Day, st.Clock.Phase);
+            Assert.Equal("summer", st.Clock.Season);
+            Assert.Equal(40, st.Pile["wood"]);
+            Assert.True(st.Hearthfire.Lit);
+            Assert.Equal(1, st.Hearthfire.Level);
+            Assert.Equal(5, st.Hearthfire.UnitCap);
+            Assert.Equal(Outcome.Running, st.Outcome);
+            Assert.True(st.Fog.IsRevealed(new Vec2(0, 0)));
+            Assert.False(st.Fog.IsRevealed(new Vec2(88, 6)));
+            Assert.True(st.Hero.Hp > 0);
+            Assert.Equal(2, st.Rifts.Count);
+        }
+
+        [Fact]
+        public void Day_then_dusk_then_night_then_the_next_day()
+        {
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 3; });
+            var ev = G.Run(sim, 20 * 2 + 2);
+            Assert.Equal(Phase.Dusk, sim.State.Clock.Phase);
+            ev = G.Run(sim, 20 * 1 + 2);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Contains(ev, e => e.Type == (int)EventType.WaveStarted && e.Other == 8);
+        }
+    }
+
+    public class CommandTests
+    {
+        [Fact]
+        public void Placing_takes_the_cost_and_says_why_when_it_cannot()
+        {
+            var sim = G.New();
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
+            Assert.True(r.Ok, r.ToString());
+            Assert.Equal(30, sim.State.Pile["wood"]);
+            Assert.Equal(10, sim.State.Pile["stone"]);
+            Assert.Equal("blocked", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.5f, -6), 0)).Reason);
+            Assert.Equal("out_of_fog", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
+            Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("castle", new Vec2(-6, -3), 0)).Reason);
+            Assert.Equal("not_a_node", sim.Apply(new PlaceBuilding("drill", new Vec2(-4, -4), 0)).Reason);
+            Assert.Equal("not_enough_stone", sim.Apply(new PlaceBuilding("flame_tower", new Vec2(-6, -4), 0)).Reason); // stone 10 left, it costs 15
+            Assert.Equal("bad_shape", sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(0, 5), new Vec2(3, 8) })).Reason);
+        }
+
+        [Fact]
+        public void Check_answers_like_apply_and_changes_nothing()
+        {
+            var sim = G.New();
+            ulong before = sim.Hash();
+            var c = sim.Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
+            Assert.True(c.Ok);
+            Assert.Equal(before, sim.Hash());
+            Assert.Equal(40, sim.State.Pile["wood"]);
+            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
+        }
+
+        [Fact]
+        public void Remove_gives_back_the_full_cost_and_says_what()
+        {
+            var sim = G.New();
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
+            var rm = sim.Apply(new Remove(r.Id));
+            Assert.True(rm.Ok);
+            Assert.Equal(10, rm.Refund["wood"]);
+            Assert.Equal(10, rm.Refund["stone"]);
+            Assert.Equal(40, sim.State.Pile["wood"]);
+            Assert.Equal("not_removable", sim.Apply(new Remove(sim.State.Hearthfire.Id)).Reason);
+            Assert.Equal("no_target", sim.Apply(new Remove(r.Id)).Reason);
+        }
+    }
+
+    public class HeroTests
+    {
+        [Fact]
+        public void Hero_gathers_wood_by_hand_and_feeds_the_fire_to_level_two()
+        {
+            var sim = G.New();
+            int woods = G.NodeId(sim, "woods_n");
+            for (int trip = 0; trip < 3; trip++)
+            {
+                Assert.True(sim.Apply(new HeroGather(woods)).Ok);
+                G.Run(sim, 20 * 14);
+                Assert.Equal(10, sim.State.Hero.StackCount);
+                Assert.Equal("wood", sim.State.ItemName(sim.State.Hero.StackItem));
+                Assert.True(sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Ok);
+                G.Run(sim, 20 * 6);
+                Assert.Equal(0, sim.State.Hero.StackCount);
+            }
+            Assert.Equal(2, sim.State.Hearthfire.Level);
+            Assert.Equal(10, sim.State.Hearthfire.UnitCap);
+        }
+
+        [Fact]
+        public void Hero_loads_from_a_storehouse_and_feeds_a_tower_by_hand()
+        {
+            var sim = G.New();
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
+            Assert.True(store.Ok && tower.Ok);
+            Assert.Equal("not_enough_arrow", sim.Apply(new HeroLoad(store.Id, "arrow")).Reason);
+            sim.World.AddToPile(sim.State.ItemIndex("arrow"), 12);
+            Assert.True(sim.Apply(new HeroLoad(store.Id, "arrow")).Ok);
+            G.Run(sim, 20 * 5);
+            Assert.Equal(10, sim.State.Hero.StackCount);
+            Assert.Equal(2, sim.State.Pile["arrow"]);
+            Assert.Equal("stack_full", sim.Apply(new HeroLoad(store.Id, "arrow")).Reason);
+            Assert.Equal("wrong_item", sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Reason);
+            Assert.True(sim.Apply(new HeroUnload(tower.Id)).Ok);
+            G.Run(sim, 20 * 6);
+            sim.State.Buildings.TryResolve(tower.Id, out int ts);
+            Assert.Equal(10, sim.State.Buildings.Items[ts].StockTotal);
+            Assert.Equal(0, sim.State.Hero.StackCount);
+        }
+
+        [Fact]
+        public void Hero_reveals_the_fog_where_he_walks()
+        {
+            var sim = G.New();
+            Assert.False(sim.State.Fog.IsRevealed(new Vec2(40, 0)));
+            sim.Apply(new HeroMove(new Vec2(40, 0)));
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.State.Fog.IsRevealed(new Vec2(40, 0)));
+        }
+
+        [Fact]
+        public void Hero_dies_and_comes_back_at_the_fire()
+        {
+            var sim = G.New();
+            sim.World.Units.TryResolve(sim.State.Hero.Id, out int us);
+            sim.World.Units.hp[us] = 0;
+            var ev = G.Run(sim, 2);
+            Assert.Contains(ev, e => e.Type == (int)EventType.HeroDied);
+            Assert.Equal(HeroState.Dead, sim.State.Hero.State);
+            Assert.Equal("hero_dead", sim.Apply(new HeroMove(new Vec2(1, 1))).Reason);
+            ev = G.Run(sim, 20 * 20);
+            Assert.Contains(ev, e => e.Type == (int)EventType.HeroRespawned);
+            Assert.True(sim.State.Hero.Hp > 0);
+        }
+
+        [Fact]
+        public void The_aura_speeds_up_towers_near_the_hero()
+        {
+            var sim = G.New();
+            var near = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
+            G.Run(sim, 2);
+            sim.World.Buildings.TryResolve(near.Id, out int s);
+            Assert.True(sim.World.Buildings.Items[s].RateScale > 1.4f);
+            sim.Apply(new HeroMove(new Vec2(-15, -15)));
+            G.Run(sim, 20 * 6);
+            Assert.Equal(1f, sim.World.Buildings.Items[s].RateScale);
+        }
+    }
+
+    public class SeasonTests
+    {
+        [Fact]
+        public void Winter_freezes_the_lake_and_opens_a_shorter_road_from_the_east()
+        {
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; c.Calendar.NightSeconds = 0.5f; c.Waves.Nights.Clear(); });
+            G.Run(sim, 2);
+            int east = sim.World.Grid.CellOf(new Vec2(80, 0));
+            int summer = sim.World.Flow.Distance[east];
+            var ev = G.Run(sim, 3 * 30 + 10); // three days of 1.5 s each, then into day four
+            Assert.Contains(ev, e => e.Type == (int)EventType.SeasonChanged);
+            Assert.Equal("winter", sim.State.Clock.Season);
+            Assert.True(sim.State.LakesFrozen);
+            G.Run(sim, 2);
+            int winter = sim.World.Flow.Distance[east];
+            Assert.True(winter < summer, $"winter road {winter} should be shorter than summer road {summer}");
+        }
+
+        [Fact]
+        public void A_run_with_no_enemies_is_won_at_dawn_after_the_last_night()
+        {
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; c.Calendar.NightSeconds = 0.5f; c.Waves.Nights.Clear(); });
+            var ev = G.Run(sim, 20 * 12);
+            Assert.Equal(Outcome.Won, sim.State.Outcome);
+            Assert.Contains(ev, e => e.Type == (int)EventType.RunWon);
+            Assert.Equal(6, sim.State.Clock.Day);
+        }
+
+        [Fact]
+        public void An_undefended_fire_goes_out_and_the_run_is_lost()
+        {
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; });
+            sim.Apply(new HeroMove(new Vec2(-60, 60))); // out of the way: on his own he holds night one with the bow
+            var ev = G.Run(sim, 20 * 120);
+            Assert.Equal(Outcome.Lost, sim.State.Outcome);
+            Assert.Contains(ev, e => e.Type == (int)EventType.HearthfireOut);
+            Assert.False(sim.State.Hearthfire.Lit);
+        }
+    }
+
+    public class DeterminismTests
+    {
+        static ulong Play(ulong seed)
+        {
+            var sim = G.New(seed, tweak: c => { c.Calendar.DaySeconds = 5; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 20; });
+            sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, -2), 0));
+            sim.Apply(new HeroGather(G.NodeId(sim, "woods_n")));
+            G.Run(sim, 20 * 30);
+            return sim.Hash();
+        }
+
+        [Fact]
+        public void Same_seed_same_hash_different_seed_different_hash()
+        {
+            Assert.Equal(Play(5), Play(5));
+            Assert.NotEqual(Play(5), Play(6));
+        }
+
+        [Fact]
+        public void A_night_tick_allocates_nothing()
+        {
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; });
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, -2), 0));
+            sim.World.AddToPile(sim.State.ItemIndex("arrow"), 10);
+            G.Run(sim, 20 * 5); // into the night, waves started
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) sim.Tick();
+            long after = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(sim.State.Enemies.Count > 0);
+            Assert.Equal(0, after - before);
+        }
+    }
+}

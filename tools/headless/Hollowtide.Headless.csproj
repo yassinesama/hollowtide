@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The headless runner: plays a full run with a simple bot, proves determinism, and benchmarks the tick. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Hollowtide.Headless</AssemblyName>
+    <RootNamespace>Hollowtide.Headless</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../sim/Core/Hollowtide.Core.csproj" />
+    <ProjectReference Include="../../sim/Game/Hollowtide.Game.csproj" />
+  </ItemGroup>
+</Project>

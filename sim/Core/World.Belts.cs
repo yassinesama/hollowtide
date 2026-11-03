@@ -233,6 +233,15 @@ namespace Hollowtide.Core
             return true;
         }
 
+        /// <summary>Puts an item on a belt piece directly (tools and tests). False when the piece is full there or the store is full.</summary>
+        internal bool SeedBeltItem(int pieceId, int item, float dist)
+        {
+            if (!BeltPieces.TryResolve(pieceId, out int slot)) return false;
+            ref readonly BeltPiece p = ref BeltPieces.items[slot];
+            if (p.ItemCount > 0 && BeltItems.dist[p.Tail] - Tables.Belt.Spacing < dist - 1e-4f) return false;
+            return AppendItem(slot, item, dist);
+        }
+
         /// <summary>Removes the front item of a piece from its queue (does not free it).</summary>
         void PopHead(ref BeltPiece p)
         {

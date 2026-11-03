@@ -1,0 +1,527 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Hollowtide.Core;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Game
+{
+    /// <summary>
+    /// The raw content files, read but not yet turned into tables. Load from a folder (dotnet, desktop) or from
+    /// strings (Unity on the web, where files come as TextAssets). Then Sim.Create turns them into Core tables.
+    /// </summary>
+    public sealed class ContentSet
+    {
+        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits" };
+
+        public JObject Items, Buildings, Enemies, Units, Waves, Seasons, Hero, Limits;
+
+        /// <summary>Reads content/*.json from a folder.</summary>
+        public static ContentSet FromDirectory(string dir)
+        {
+            var files = new Dictionary<string, string>();
+            foreach (var name in FileNames)
+            {
+                string path = Path.Combine(dir, name + ".json");
+                if (File.Exists(path)) files[name] = File.ReadAllText(path);
+            }
+            return FromJson(files);
+        }
+
+        /// <summary>From file name (without .json) to its text. units and limits may be missing.</summary>
+        public static ContentSet FromJson(IDictionary<string, string> files)
+        {
+            JObject Get(string n, bool required)
+            {
+                if (files.TryGetValue(n, out var text)) return JObject.Parse(text);
+                if (required) throw new ContentException(n + ".json is missing");
+                return new JObject();
+            }
+            return new ContentSet
+            {
+                Items = Get("items", true), Buildings = Get("buildings", true), Enemies = Get("enemies", true),
+                Units = Get("units", false), Waves = Get("waves", true), Seasons = Get("seasons", true),
+                Hero = Get("hero", true), Limits = Get("limits", false),
+            };
+        }
+    }
+
+    public sealed class ContentException : Exception
+    {
+        public ContentException(string message) : base(message) { }
+    }
+
+    public sealed class MapNode { public string Name; public string Kind; public Vec2 Pos; public float Radius; public float Amount; public float Purity = 1; }
+    public sealed class MapWater { public string Name; public Vec2[] Polygon; public bool Freezes; }
+    public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); }
+
+    /// <summary>A map file. Positions are metres with the Hearthfire at the map centre (0, 0).</summary>
+    public sealed class MapData
+    {
+        public string Name = "map";
+        public float Width = 200, Height = 140;
+        public Vec2 Hearthfire;
+        public float StartRevealRadius = 20;
+        public readonly List<MapNode> Nodes = new List<MapNode>();
+        public readonly List<MapWater> Water = new List<MapWater>();
+        public readonly List<MapMarker> Rifts = new List<MapMarker>();
+        public readonly List<MapMarker> Ruins = new List<MapMarker>();
+        /// <summary>Items in the pile at the start. Default wood 40, stone 20 when the file has none.</summary>
+        public Dictionary<string, int> StartPile = new Dictionary<string, int> { { "wood", 40 }, { "stone", 20 } };
+        /// <summary>Lower left corner: the map is centred on (0, 0).</summary>
+        public Vec2 Origin => new Vec2(-Width / 2, -Height / 2);
+
+        public static MapData FromFile(string path) => FromJson(File.ReadAllText(path));
+
+        public static MapData FromJson(string text)
+        {
+            var j = JObject.Parse(text);
+            var m = new MapData
+            {
+                Name = (string)j["name"] ?? "map",
+                Width = J.F(j, "width", 200),
+                Height = J.F(j, "height", 140),
+                Hearthfire = J.V(j["hearthfire"]?["pos"]),
+                StartRevealRadius = J.F(j, "startRevealRadius", 20),
+            };
+            if (j["nodes"] is JArray nodes)
+                foreach (JObject n in nodes)
+                    m.Nodes.Add(new MapNode
+                    {
+                        Name = (string)n["id"], Kind = J.S(n, "kind"), Pos = J.V(n["pos"]),
+                        Radius = J.F(n, "radius", 2.5f), Amount = J.F(n, "amount", 100), Purity = J.F(n, "purity", 1),
+                    });
+            if (j["water"] is JArray water)
+                foreach (JObject w in water)
+                {
+                    var poly = (JArray)w["polygon"];
+                    var pts = new Vec2[poly.Count];
+                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    m.Water.Add(new MapWater { Name = (string)w["id"], Polygon = pts, Freezes = J.B(w, "freezes", false) });
+                }
+            if (j["rifts"] is JArray rifts)
+                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = J.V(r["pos"]) });
+            if (j["ruins"] is JArray ruins)
+                foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = J.V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
+            if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
+            return m;
+        }
+    }
+
+    // ----- the game layer's own settings, read from content -----
+
+    public sealed class SeasonConfig
+    {
+        public string Name;
+        public float DayScale = 1, NightScale = 1, UnitSpeedScale = 1, WoodsRegrowPerMinute;
+        public bool WoodsRegrow, LakesFrozen;
+    }
+
+    public sealed class CalendarConfig
+    {
+        public float DaySeconds = 120, DuskSeconds = 20, NightSeconds = 120;
+        public int NightsPerSeason = 3;
+        public readonly List<SeasonConfig> Seasons = new List<SeasonConfig>();
+        public int TotalNights => NightsPerSeason * Math.Max(1, Seasons.Count);
+    }
+
+    public sealed class WaveEntry { public int Enemy; public int Count; }
+
+    public sealed class NightWaves
+    {
+        public int Night;
+        public readonly List<WaveEntry> PerRift = new List<WaveEntry>();
+        public int Boss = -1;
+        public int BossRift;
+    }
+
+    public sealed class WavesConfig
+    {
+        public float NightlyGrowth = 1.2f;
+        public float SpawnOverSeconds = 60;
+        public readonly List<NightWaves> Nights = new List<NightWaves>();
+    }
+
+    public sealed class HeroConfig
+    {
+        public float Speed = 6, Hp = 150, AuraRadius = 6, AuraSpeedBonus = 0.5f;
+        public int StackMax = 10;
+        public float BowDamage = 10, BowRange = 9, BowShotsPerSecond = 1;
+        public DamageKind BowDamageKind = DamageKind.Pierce;
+        public float SwordDamage = 25, SwordRange = 1.8f, SwordHitsPerSecond = 1.2f;
+        public DamageKind SwordDamageKind = DamageKind.Physical;
+        public float GatherSecondsPerItem = 1, LoadSecondsPerItem = 0.2f, RevealRadius = 10, RespawnSeconds = 20;
+    }
+
+    public sealed class HearthfireLevel { public int Level; public int WoodToReach; public int UnitCap; public float RevealRadius; }
+
+    /// <summary>Everything Sim.Create needs, built from a ContentSet: Core tables plus this game's settings.</summary>
+    public sealed class GameContent
+    {
+        public Tables Tables;
+        public CalendarConfig Calendar = new CalendarConfig();
+        public WavesConfig Waves = new WavesConfig();
+        public HeroConfig Hero = new HeroConfig();
+        public readonly List<HearthfireLevel> HearthfireLevels = new List<HearthfireLevel>();
+        public int HearthfireKind = -1, OutpostKind = -1;
+        public float OutpostReveal = 14, OutpostSeesRiftWithin = 14;
+        public int HeroUnitKind = -1;
+        public ShotKind BowShot, SwordShot;
+        public int Wood = -1;
+        /// <summary>Which item each node kind gives: woods to wood, quarry to stone and so on.</summary>
+        public readonly Dictionary<string, int> NodeItem = new Dictionary<string, int>();
+        public int WoodsNodeKind = -1;
+        public int TicksPerFrameCap = 4;
+
+        /// <summary>The fixed meaning of node kinds in this game. A node kind that is itself an item name gives that item.</summary>
+        static readonly Dictionary<string, string> NodeKindToItem = new Dictionary<string, string>
+        {
+            { "woods", "wood" }, { "quarry", "stone" }, { "iron", "iron_ore" }, { "coal", "coal" },
+            { "copper", "copper" }, { "lapis", "lapis" }, { "silver", "silver" },
+        };
+
+        /// <summary>Default flight speeds per projectile, metres per second. 0 lands at once.</summary>
+        static readonly Dictionary<string, float> ProjectileSpeeds = new Dictionary<string, float>
+        {
+            { "arrow", 24 }, { "ironArrow", 24 }, { "fireArrow", 24 }, { "frost", 16 }, { "rock", 12 },
+            { "firePot", 12 }, { "icePot", 12 }, { "flame", 0 }, { "arc", 0 }, { "holyPulse", 0 },
+        };
+
+        /// <summary>Builds the tables. maxRing drops buildings, enemies and units of later rings (1 for a ring one build). profile picks the limits block.</summary>
+        public static GameContent Build(ContentSet c, int maxRing = 3, string profile = "desktop")
+        {
+            var g = new GameContent();
+            var t = new Tables();
+            g.Tables = t;
+
+            foreach (var p in c.Items.Properties()) t.Items.Add(p.Name);
+            g.Wood = t.Items.Find("wood");
+            foreach (var kv in NodeKindToItem)
+            {
+                int item = t.Items.Find(kv.Value);
+                if (item < 0) continue;
+                t.NodeKinds.Add(kv.Key);
+                g.NodeItem[kv.Key] = item;
+            }
+            g.WoodsNodeKind = t.NodeKinds.Find("woods");
+
+            // Limits first: they size everything.
+            var lim = new Limits();
+            if (c.Limits[profile] is JObject lp)
+            {
+                lim.MaxEnemies = J.I(lp, "maxEnemies", lim.MaxEnemies);
+                lim.MaxProjectiles = J.I(lp, "maxProjectiles", lim.MaxProjectiles);
+                lim.MaxBeltItems = J.I(lp, "maxBeltItems", lim.MaxBeltItems);
+                lim.MaxUnits = J.I(lp, "maxUnits", lim.MaxUnits);
+                g.TicksPerFrameCap = J.I(lp, "ticksPerFrameCap", g.TicksPerFrameCap);
+            }
+            t.Limits = lim;
+
+            // Enemies (before buildings so spawns can refer to them; two passes for spawns).
+            foreach (var p in c.Enemies.Properties())
+            {
+                var e = (JObject)p.Value;
+                if (J.I(e, "ring", 1) > maxRing) continue;
+                var k = new EnemyKind
+                {
+                    Name = p.Name, Hp = J.F(e, "hp", 10), Speed = J.F(e, "speed", 3), Damage = J.F(e, "damage", 1),
+                    AttacksPerSecond = J.F(e, "attacksPerSecond", 1), Armor = J.F(e, "armor", 0),
+                    Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false),
+                    Stationary = J.B(e, "stationary", false), TargetsExtractors = J.S(e, "targets") == "extractor",
+                    IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
+                    Boss = J.B(e, "boss", false),
+                };
+                for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
+                if (e["weakTo"] is JObject weak) foreach (var w in weak.Properties()) k.DamageMultiplier[(int)Damage(w.Name, p.Name)] *= (float)w.Value;
+                if (e["resist"] is JObject res) foreach (var r in res.Properties()) k.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
+                if (e["immune"] is JArray imm) foreach (var i in imm) k.DamageMultiplier[(int)Damage((string)i, p.Name)] = 0f;
+                t.Enemies.Add(k);
+            }
+            foreach (var p in c.Enemies.Properties())
+            {
+                int ki = t.FindEnemy(p.Name);
+                if (ki < 0 || !(p.Value["spawns"] is JObject sp)) continue;
+                var k = t.Enemies[ki];
+                k.SpawnsKind = t.FindEnemy(J.S(sp, "enemy"));
+                k.SpawnEverySeconds = J.F(sp, "everySeconds", 3);
+                k.SpawnsCount = J.I(sp, "count", 1);
+            }
+
+            // Units.
+            foreach (var p in c.Units.Properties())
+            {
+                var u = (JObject)p.Value;
+                if (J.I(u, "ring", 1) > maxRing) continue;
+                var shot = new ShotKind
+                {
+                    Projectile = u["projectile"] == null || u["projectile"].Type == JTokenType.Null ? -1 : t.Projectiles.Add((string)u["projectile"]),
+                    Damage = J.F(u, "damage", 5), ShotsPerSecond = J.F(u, "attacksPerSecond", 1),
+                    DamageKind = Damage(J.S(u, "damageKind") ?? "physical", p.Name), Effect = Effect(J.S(u, "effect"), out bool pierce),
+                    EffectSeconds = J.F(u, "effectSeconds", 2), ConeDegrees = J.F(u, "coneDegrees", 0),
+                };
+                shot.ArmorPierce = pierce;
+                if (shot.Projectile >= 0) shot.ProjectileSpeed = Speed(t.Projectiles[shot.Projectile], u);
+                t.Units.Add(new UnitKind
+                {
+                    Name = p.Name, Hp = J.F(u, "hp", 50), Speed = J.F(u, "speed", 3), Range = J.F(u, "range", 6),
+                    Radius = J.F(u, "size", 0.8f) * 0.5f, HitsAir = J.B(u, "hitsAir", false), Blocks = J.B(u, "blocks", false), Shot = shot,
+                });
+            }
+
+            // The hero is a special unit; its two weapons are shots built from hero.json.
+            var h = c.Hero;
+            g.Hero = new HeroConfig
+            {
+                Speed = J.F(h, "speed", 6), Hp = J.F(h, "hp", 150), StackMax = J.I(h, "stackMax", 10),
+                AuraRadius = J.F(h, "auraRadius", 6), AuraSpeedBonus = J.F(h, "auraSpeedBonus", 0.5f),
+                BowDamage = J.F(h, "bowDamage", 10), BowRange = J.F(h, "bowRange", 9), BowShotsPerSecond = J.F(h, "bowShotsPerSecond", 1),
+                BowDamageKind = Damage(J.S(h, "bowDamageKind") ?? "pierce", "hero"),
+                SwordDamage = J.F(h, "swordDamage", 25), SwordRange = J.F(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f),
+                SwordDamageKind = Damage(J.S(h, "swordDamageKind") ?? "physical", "hero"),
+                GatherSecondsPerItem = J.F(h, "gatherSecondsPerItem", 1), LoadSecondsPerItem = J.F(h, "loadSecondsPerItem", 0.2f),
+                RevealRadius = J.F(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20),
+            };
+            int arrow = t.Projectiles.Add("arrow");
+            g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = 24 };
+            g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind };
+            g.HeroUnitKind = t.Units.Count;
+            t.Units.Add(new UnitKind { Name = "hero", Hp = g.Hero.Hp, Speed = g.Hero.Speed, Range = g.Hero.BowRange, HitsAir = true, Shot = g.BowShot });
+
+            // Buildings, belts, walls.
+            foreach (var p in c.Buildings.Properties())
+            {
+                var b = p.Value as JObject;
+                if (b == null) continue;
+                if (p.Name == "belt")
+                {
+                    t.Belt.CostPerMetre = CostOf(t, b["costPerMetre"]);
+                    t.Belt.Speed = J.F(b, "speed", 1.5f);
+                    t.Belt.Spacing = J.F(b, "spacing", 0.75f);
+                    continue;
+                }
+                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); continue; }
+                if (p.Name == "walls")
+                {
+                    foreach (var w in b.Properties())
+                    {
+                        var wo = (JObject)w.Value;
+                        if (J.I(wo, "ring", 1) > maxRing) continue;
+                        bool gate = w.Name == "gate";
+                        t.Walls.Add(new WallKind
+                        {
+                            Name = w.Name, Hp = J.F(wo, "hp", 100), CostPerMetre = CostOf(t, wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
+                            Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
+                        });
+                    }
+                    continue;
+                }
+                if (J.I(b, "ring", 1) > maxRing) continue;
+                string kind = J.S(b, "kind");
+                var bk = new BuildingKind
+                {
+                    Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "size", 2),
+                    HopperMax = J.I(b, "hopperMax", 10), Range = J.F(b, "range", 8), MinRange = J.F(b, "minRange", 0),
+                    HitsAir = J.B(b, "hitsAir", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
+                    SecondsPerItem = J.F(b, "secondsPerItem", 1),
+                };
+                bk.InputCap = bk.HopperMax;
+                switch (kind)
+                {
+                    case "tower":
+                        bk.Role = BuildingRole.Tower;
+                        bk.FeedByItem = new ShotKind[t.Items.Count];
+                        if (b["feeds"] is JObject feeds)
+                            foreach (var f in feeds.Properties())
+                            {
+                                int item = t.Items.Find(f.Name);
+                                if (item < 0) throw new ContentException($"{p.Name} feeds on unknown item {f.Name}");
+                                bk.FeedByItem[item] = Feed(t, (JObject)f.Value, p.Name);
+                            }
+                        break;
+                    case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name); break;
+                    case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name); break;
+                    case "extractor": bk.Role = BuildingRole.Extractor; break;
+                    case "storehouse": bk.Role = BuildingRole.Storehouse; break;
+                    case "outpost":
+                        bk.Role = BuildingRole.Storehouse;
+                        g.OutpostReveal = J.F(b, "revealRadius", 14);
+                        g.OutpostSeesRiftWithin = J.F(b, "seesRiftWithin", 14);
+                        break;
+                    case "hearthfire":
+                        bk.Role = BuildingRole.Sink;
+                        bk.Removable = false;
+                        var acc = new List<int>();
+                        if (b["accepts"] is JArray a) foreach (var x in a) { int it = t.Items.Find((string)x); if (it >= 0) acc.Add(it); }
+                        bk.Accepts = acc.ToArray();
+                        if (b["levels"] is JArray levels)
+                            foreach (JObject l in levels)
+                                g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = J.F(l, "revealRadius", 20) });
+                        break;
+                    default: bk.Role = BuildingRole.Plain; break;
+                }
+                int idx = t.Buildings.Count;
+                t.Buildings.Add(bk);
+                if (kind == "hearthfire") g.HearthfireKind = idx;
+                if (kind == "outpost") g.OutpostKind = idx;
+            }
+            if (g.HearthfireKind < 0) throw new ContentException("buildings.json has no hearthfire");
+            if (g.HearthfireLevels.Count == 0) g.HearthfireLevels.Add(new HearthfireLevel { Level = 1, UnitCap = 5, RevealRadius = 20 });
+
+            // Seasons.
+            var s = c.Seasons;
+            g.Calendar = new CalendarConfig
+            {
+                DaySeconds = J.F(s, "daySeconds", 120), DuskSeconds = J.F(s, "duskSeconds", 20), NightSeconds = J.F(s, "nightSeconds", 120),
+                NightsPerSeason = J.I(s, "nightsPerSeason", 3),
+            };
+            var seasonsObj = s["seasons"] as JObject ?? new JObject();
+            var order = new List<string>();
+            if (s["order"] is JArray ord) foreach (var o in ord) order.Add((string)o);
+            else foreach (var p in seasonsObj.Properties()) order.Add(p.Name);
+            foreach (var name in order)
+            {
+                var so = seasonsObj[name] as JObject ?? throw new ContentException("season " + name + " is listed in order but missing");
+                g.Calendar.Seasons.Add(new SeasonConfig
+                {
+                    Name = name, DayScale = J.F(so, "dayScale", 1), NightScale = J.F(so, "nightScale", 1), UnitSpeedScale = J.F(so, "unitSpeedScale", 1),
+                    WoodsRegrow = J.B(so, "woodsRegrow", false), WoodsRegrowPerMinute = J.F(so, "woodsRegrowPerMinute", 0), LakesFrozen = J.B(so, "lakesFrozen", false),
+                });
+            }
+            if (g.Calendar.Seasons.Count == 0) g.Calendar.Seasons.Add(new SeasonConfig { Name = "summer" });
+
+            // Waves.
+            var wv = c.Waves;
+            g.Waves.NightlyGrowth = J.F(wv, "nightlyGrowth", 1.2f);
+            g.Waves.SpawnOverSeconds = J.F(wv, "spawnOverSeconds", 60);
+            if (wv["nights"] is JArray nights)
+                foreach (JObject n in nights)
+                {
+                    var nw = new NightWaves { Night = J.I(n, "night", g.Waves.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0) };
+                    if (n["perRift"] is JArray pr)
+                        foreach (JObject e in pr)
+                        {
+                            string en = J.S(e, "enemy");
+                            int ek = t.FindEnemy(en);
+                            if (ek < 0)
+                            {
+                                if (c.Enemies[en] == null) throw new ContentException($"waves.json names unknown enemy {en}");
+                                continue; // a later ring than this build
+                            }
+                            nw.PerRift.Add(new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0) });
+                        }
+                    string boss = J.S(n, "boss");
+                    if (boss != null) nw.Boss = t.FindEnemy(boss);
+                    g.Waves.Nights.Add(nw);
+                }
+
+            t.Seal();
+            return g;
+        }
+
+        static DamageKind Damage(string name, string where)
+        {
+            if (!DamageKinds.TryParse(name, out var k)) throw new ContentException($"{where}: unknown damage kind {name}");
+            return k;
+        }
+
+        static OnHit Effect(string name, out bool pierce)
+        {
+            pierce = false;
+            switch (name)
+            {
+                case null: return OnHit.None;
+                case "burn": return OnHit.Burn;
+                case "slow": return OnHit.Slow;
+                case "freeze": return OnHit.Freeze;
+                case "stun": return OnHit.Stun;
+                case "pierce": pierce = true; return OnHit.None;
+                default: throw new ContentException("unknown effect " + name);
+            }
+        }
+
+        static float Speed(string projectile, JObject source)
+        {
+            if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"];
+            return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f;
+        }
+
+        static ShotKind Feed(Tables t, JObject f, string where)
+        {
+            string proj = J.S(f, "projectile");
+            var s = new ShotKind
+            {
+                Projectile = proj == null ? -1 : t.Projectiles.Add(proj),
+                Damage = J.F(f, "damage", 1), ShotsPerSecond = J.F(f, "shotsPerSecond", 1),
+                DamageKind = Damage(J.S(f, "damageKind") ?? "physical", where),
+                Effect = Effect(J.S(f, "effect"), out bool pierce),
+                EffectSeconds = J.F(f, "effectSeconds", 2), Splash = J.F(f, "splashRadius", 0),
+                ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0),
+            };
+            s.ArmorPierce = pierce;
+            s.ProjectileSpeed = proj == null ? 0 : Speed(proj, f);
+            return s;
+        }
+
+        static Recipe[] Recipes(Tables t, JToken token, string where)
+        {
+            var list = new List<Recipe>();
+            if (token is JArray arr)
+                foreach (JObject r in arr)
+                {
+                    var rec = new Recipe { Seconds = J.F(r, "seconds", 1) };
+                    ItemsOf(t, r["in"], where, out rec.In, out rec.InCount);
+                    ItemsOf(t, r["out"], where, out rec.Out, out rec.OutCount);
+                    string unit = J.S(r, "unit");
+                    if (unit != null)
+                    {
+                        rec.UnitKind = t.FindUnit(unit);
+                        if (rec.UnitKind < 0) continue; // a unit of a later ring
+                    }
+                    list.Add(rec);
+                }
+            return list.ToArray();
+        }
+
+        static void ItemsOf(Tables t, JToken token, string where, out int[] items, out int[] counts)
+        {
+            var i = new List<int>(); var c = new List<int>();
+            if (token is JObject o)
+                foreach (var p in o.Properties())
+                {
+                    int it = t.Items.Find(p.Name);
+                    if (it < 0) throw new ContentException($"{where}: unknown item {p.Name}");
+                    i.Add(it); c.Add((int)p.Value);
+                }
+            items = i.ToArray(); counts = c.ToArray();
+        }
+
+        static Cost CostOf(Tables t, JToken token)
+        {
+            if (!(token is JObject)) return Cost.Free;
+            ItemsOf(t, token, "cost", out var items, out var counts);
+            return new Cost(items, counts);
+        }
+    }
+
+    /// <summary>Small readers that turn missing JSON fields into defaults.</summary>
+    static class J
+    {
+        public static float F(JObject o, string k, float def) => o[k] == null || o[k].Type == JTokenType.Null ? def : (float)o[k];
+        public static int I(JObject o, string k, int def) => o[k] == null || o[k].Type == JTokenType.Null ? def : (int)o[k];
+        public static bool B(JObject o, string k, bool def) => o[k] == null || o[k].Type == JTokenType.Null ? def : (bool)o[k];
+        public static string S(JObject o, string k) => o[k] == null || o[k].Type == JTokenType.Null ? null : (string)o[k];
+        public static Vec2 V(JToken t)
+        {
+            if (t is JArray a && a.Count >= 2) return new Vec2((float)a[0], (float)a[1]);
+            if (t is JObject o) return new Vec2(F(o, "x", 0), F(o, "y", 0));
+            return Vec2.Zero;
+        }
+        public static Dictionary<string, int> ItemMap(JToken t)
+        {
+            var d = new Dictionary<string, int>();
+            if (t is JObject o) foreach (var p in o.Properties()) d[p.Name] = (int)p.Value;
+            return d;
+        }
+    }
+}

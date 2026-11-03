@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using Hollowtide.Core;
+
+namespace Hollowtide.Game
+{
+    public sealed class Clock
+    {
+        public int Tick;
+        /// <summary>Day number, 1 to the last night. Night n belongs to day n.</summary>
+        public int Day;
+        public Phase Phase;
+        public float SecondsLeftInPhase;
+        public int SeasonIndex;
+        public string Season;
+        public int Speed;
+        public int TotalNights;
+    }
+
+    public sealed class HearthfireView
+    {
+        public int Id;
+        public Vec2 Pos;
+        public int Level;
+        public int MaxLevel;
+        public int UnitCap;
+        public bool Lit;
+        /// <summary>Hit points of the ring around it. At 0 it goes out and the run is lost.</summary>
+        public float Hp, MaxHp;
+        /// <summary>Wood fed toward the next level, and how much that level asks for (0 at the top).</summary>
+        public int WoodFed, WoodToNext;
+        public float RevealRadius;
+    }
+
+    public sealed class HeroView
+    {
+        /// <summary>His unit id in State.Units (changes after each respawn).</summary>
+        public int Id;
+        public Vec2 Pos;
+        public float Facing;
+        public float Hp, MaxHp;
+        public Weapon Weapon;
+        /// <summary>Item index on his back, or -1. Name: State.ItemName(StackItem).</summary>
+        public int StackItem;
+        public int StackCount;
+        public int StackMax;
+        public HeroState State;
+        public float RespawnIn;
+        public float AuraRadius;
+        public float RevealRadius;
+    }
+
+    /// <summary>
+    /// What the screen reads. A read-only view over the sim's live arrays, valid until the next Tick(); it allocates nothing.
+    /// Lists of moving things are the Core stores: loop slot 0 to High, skip slots where IsAlive is false.
+    /// </summary>
+    public sealed class State
+    {
+        readonly Sim sim;
+        readonly Tables t;
+
+        public readonly Clock Clock = new Clock();
+        public readonly HearthfireView Hearthfire = new HearthfireView();
+        public readonly HeroView Hero = new HeroView();
+        public Outcome Outcome { get; private set; }
+
+        public EnemyStore Enemies => sim.World.Enemies;
+        public ProjectileStore Projectiles => sim.World.Projectiles;
+        /// <summary>Includes the hero (Special is true for him); skip special units in a plain unit list.</summary>
+        public UnitStore Units => sim.World.Units;
+        public StructStore<Building> Buildings => sim.World.Buildings;
+        public StructStore<BeltPiece> Belts => sim.World.BeltPieces;
+        /// <summary>Every item on every belt. Position on the map: State.BeltItemPosition(slot).</summary>
+        public BeltItemStore BeltItems => sim.World.BeltItems;
+        public StructStore<Splitter> Splitters => sim.World.Splitters;
+        public StructStore<Wall> Walls => sim.World.Walls;
+        /// <summary>Resource nodes. Slots with Kind -1 are other map markers: skip them.</summary>
+        public StructStore<Node> Nodes => sim.World.Nodes;
+        public IReadOnlyList<Rift> Rifts => sim.rifts;
+        public IReadOnlyList<Ruin> Ruins => sim.ruins;
+        public Fog Fog => sim.World.Fog;
+        /// <summary>Terrain per path cell (0 ground, 1 water, 2 water that freezes), for drawing the lake.</summary>
+        public Grid Grid => sim.World.Grid;
+        public bool LakesFrozen => sim.World.LakesFrozen;
+
+        /// <summary>The pile as counts per item index (fast). Names: ItemName(i).</summary>
+        public ReadOnlySpan<int> PileByItem => sim.World.Pile;
+
+        readonly Dictionary<string, int> pile = new Dictionary<string, int>();
+        readonly Dictionary<string, int> stats = new Dictionary<string, int>();
+
+        /// <summary>The pile by item name, refreshed when read (once per frame is plenty).</summary>
+        public Dictionary<string, int> Pile
+        {
+            get
+            {
+                var p = sim.World.Pile;
+                for (int i = 0; i < p.Length; i++) pile[t.Items[i]] = p[i];
+                return pile;
+            }
+        }
+
+        /// <summary>Counters for the end screen, refreshed when read.</summary>
+        public Dictionary<string, int> Stats
+        {
+            get
+            {
+                var s = sim.World.Stats;
+                stats["enemiesKilled"] = s.EnemiesKilled;
+                stats["itemsProduced"] = s.ItemsProduced;
+                stats["towersLost"] = s.BuildingsLost;
+                stats["wallsLost"] = s.WallsLost;
+                stats["unitsLost"] = s.UnitsLost;
+                stats["shotsFired"] = s.ShotsFired;
+                stats["spawnsDelayed"] = s.SpawnsDelayed;
+                stats["projectilesSkipped"] = s.ProjectilesSkipped;
+                return stats;
+            }
+        }
+
+        internal State(Sim sim)
+        {
+            this.sim = sim;
+            t = sim.Content.Tables;
+        }
+
+        // ----- names for the ints in the stores and events -----
+
+        public string ItemName(int i) => t.Items[i];
+        public string ProjectileName(int i) => t.Projectiles[i];
+        public string NodeKindName(int i) => t.NodeKinds[i];
+        public string EnemyKindName(int i) => i >= 0 && i < t.Enemies.Count ? t.Enemies[i].Name : null;
+        public string UnitKindName(int i) => i >= 0 && i < t.Units.Count ? t.Units[i].Name : null;
+        public string BuildingKindName(int i) => i >= 0 && i < t.Buildings.Count ? t.Buildings[i].Name : null;
+        public string WallKindName(int i) => i >= 0 && i < t.Walls.Count ? t.Walls[i].Name : null;
+        public string SeasonName(int i) => sim.Content.Calendar.Seasons[i].Name;
+        public string DamageKindName(int i) => DamageKinds.Name((DamageKind)i);
+        public int ItemIndex(string name) => t.Items.Find(name);
+        public int BuildingKindIndex(string name) => t.FindBuilding(name);
+        public int ItemCount => t.Items.Count;
+
+        public bool IsTower(in Building b) => t.Buildings[b.Kind].Role == BuildingRole.Tower;
+        public BuildingKind BuildingKindOf(in Building b) => t.Buildings[b.Kind];
+        /// <summary>The items this building takes from a belt or the hero's hands.</summary>
+        public bool AcceptsItem(in Building b, int item) => sim.World.Accepts(b, item);
+
+        public Vec2 BeltItemPosition(int slot) => sim.World.BeltItemPosition(slot);
+
+        /// <summary>The kind of thing an id points at (Ids.KindEnemy, Ids.KindBuilding...).</summary>
+        public int KindOfId(int id) => Ids.Kind(id);
+
+        internal void Refresh()
+        {
+            var c = Clock;
+            c.Tick = sim.World.Tick;
+            c.Day = sim.day;
+            c.Phase = sim.phase;
+            c.SecondsLeftInPhase = sim.phaseTicksLeft * SimTime.Dt;
+            c.SeasonIndex = sim.seasonIndex;
+            c.Season = sim.Season.Name;
+            c.Speed = sim.speed;
+            c.TotalNights = sim.Content.Calendar.TotalNights;
+            Outcome = sim.outcome;
+
+            var h = Hearthfire;
+            ref readonly Building hf = ref sim.World.Goal;
+            var levels = sim.Content.HearthfireLevels;
+            h.Id = hf.Id;
+            h.Pos = hf.Pos;
+            h.Level = sim.hearthfireLevel;
+            h.MaxLevel = levels.Count;
+            h.UnitCap = sim.UnitCap;
+            h.Lit = sim.lit;
+            h.Hp = hf.Hp;
+            h.MaxHp = hf.MaxHp;
+            h.WoodFed = sim.Content.Wood >= 0 ? hf.Stock[sim.Content.Wood] : 0;
+            h.WoodToNext = sim.hearthfireLevel < levels.Count ? levels[sim.hearthfireLevel].WoodToReach : 0;
+            h.RevealRadius = sim.HearthfireRevealRadius;
+
+            var he = Hero;
+            var cfg = sim.Content.Hero;
+            he.Id = sim.heroUnitId;
+            he.Pos = sim.heroPos;
+            he.Facing = sim.heroFacing;
+            he.MaxHp = cfg.Hp;
+            he.Hp = sim.World.Units.TryResolve(sim.heroUnitId, out int us) ? sim.World.Units.hp[us] : 0;
+            he.Weapon = sim.weapon;
+            he.StackItem = sim.heroStackItem;
+            he.StackCount = sim.heroStackCount;
+            he.StackMax = cfg.StackMax;
+            he.State = sim.heroState;
+            he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;
+            he.AuraRadius = cfg.AuraRadius;
+            he.RevealRadius = cfg.RevealRadius;
+        }
+    }
+}

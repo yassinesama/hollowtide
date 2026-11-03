@@ -80,8 +80,8 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// Keeps ten one second buckets per tower: items delivered against shots the tower could have fired.
-        /// FedPercent is their ratio over the last ten seconds (100 means the belt keeps up with full fire).
+        /// Keeps ten one second buckets per tower: items delivered against shots the tower could have fired while its hopper had room.
+        /// FedPercent is their ratio over the last ten seconds: 100 means the belt keeps up with full fire (or the hopper stayed full), 0 means starving.
         /// </summary>
         void TrackFed(ref Building b, BuildingKind k)
         {
@@ -93,10 +93,12 @@ namespace Hollowtide.Core
             if (Tick % SimTime.TicksPerSecond == 0) { b.FedDelivered[bucket] = 0; b.FedPossible[bucket] = 0; }
             b.FedDelivered[bucket] += b.ArrivedThisTick;
             b.ArrivedThisTick = 0;
-            b.FedPossible[bucket] += sps * SimTime.Dt;
+            // A full hopper asks for nothing, so time spent full does not count against the belt.
+            if (b.StockTotal < k.HopperMax) b.FedPossible[bucket] += sps * SimTime.Dt;
             float d = 0, p = 0;
             for (int i = 0; i < FedBuckets; i++) { d += b.FedDelivered[i]; p += b.FedPossible[i]; }
-            b.FedPercent = p <= 0 ? 0 : Math.Min(100f, 100f * d / p);
+            if (p <= 0) b.FedPercent = b.StockTotal > 0 ? 100f : 0f;
+            else b.FedPercent = Math.Min(100f, 100f * d / p);
         }
 
         internal const int FedBuckets = 10;

@@ -1,0 +1,135 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using Hollowtide.Core;
+using Hollowtide.Game;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// Usage (from the repo root):
+    ///   dotnet run -c Release --project tools/headless              play a full run twice with the bot, print phases, compare hashes
+    ///   dotnet run -c Release --project tools/headless -- run --seed 7 --ring 1
+    ///   dotnet run -c Release --project tools/headless -- bench    2000 runners, 40 towers, belts, 1200 timed ticks
+    /// Exit code 0 when everything held, 1 when determinism or the benchmark budget failed.
+    /// </summary>
+    public static class Program
+    {
+        public static int Main(string[] args)
+        {
+            string mode = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "run";
+            ulong seed = 1;
+            int ring = 3;
+            string content = null;
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--seed" && i + 1 < args.Length) seed = ulong.Parse(args[++i]);
+                else if (args[i] == "--ring" && i + 1 < args.Length) ring = int.Parse(args[++i]);
+                else if (args[i] == "--content" && i + 1 < args.Length) content = args[++i];
+            }
+            content = content ?? FindContent();
+            try
+            {
+                return mode == "bench" ? Bench.Run(content, seed) : PlayTwice(content, seed, ring);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("FAILED: " + e);
+                return 1;
+            }
+        }
+
+        static string FindContent()
+        {
+            var d = new DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !File.Exists(Path.Combine(d.FullName, "content", "buildings.json"))) d = d.Parent;
+            if (d == null) throw new FileNotFoundException("content/ not found above " + AppContext.BaseDirectory);
+            return Path.Combine(d.FullName, "content");
+        }
+
+        static int PlayTwice(string content, ulong seed, int ring)
+        {
+            Console.WriteLine($"Hollowtide headless run, seed {seed}, ring {ring}, content {content}");
+            Console.WriteLine("== the honest run: the bot plays until it wins or the fire goes out ==");
+            int honest = PlayTwiceWith(content, seed, ring, fireCannotGoOut: false);
+            Console.WriteLine();
+            Console.WriteLine("== the full run: same bot, the fire cannot go out, so all six nights play ==");
+            int full = PlayTwiceWith(content, seed, ring, fireCannotGoOut: true);
+            return honest == 0 && full == 0 ? 0 : 1;
+        }
+
+        static int PlayTwiceWith(string content, ulong seed, int ring, bool fireCannotGoOut)
+        {
+            var sw = Stopwatch.StartNew();
+            var (hash1, ticks1) = Play(content, seed, ring, print: true, fireCannotGoOut);
+            double ms = sw.Elapsed.TotalMilliseconds;
+            var (hash2, ticks2) = Play(content, seed, ring, print: false, fireCannotGoOut);
+            Console.WriteLine($"run 1 hash {hash1:x16} after {ticks1} ticks ({ticks1 / 20 / 60} min {ticks1 / 20 % 60} s of game) in {ms:0} ms");
+            Console.WriteLine($"run 2 hash {hash2:x16} after {ticks2} ticks");
+            bool same = hash1 == hash2 && ticks1 == ticks2;
+            Console.WriteLine(same ? "DETERMINISTIC: the two runs match" : "NOT DETERMINISTIC: the two runs differ");
+            return same ? 0 : 1;
+        }
+
+        static (ulong hash, int ticks) Play(string content, ulong seed, int ring, bool print, bool fireCannotGoOut)
+        {
+            var map = MapData.FromFile(Path.Combine(content, "maps", "first.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), seed, new SimOptions { MaxRing = ring, FireCannotGoOut = fireCannotGoOut });
+            var bot = new Bot(sim);
+            int logged = 0;
+            int maxTicks = 20 * 60 * 40; // a safety stop far beyond six days
+            while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
+            {
+                bot.Tick();
+                var events = sim.Tick();
+                if (!print) continue;
+                for (; logged < bot.Log.Count; logged++) Console.WriteLine("  bot " + bot.Log[logged]);
+                for (int i = 0; i < events.Length; i++)
+                {
+                    var e = events[i];
+                    var st = sim.State;
+                    string when = $"t={st.Clock.Tick / 20,4}s day {st.Clock.Day}";
+                    switch ((EventType)e.Type)
+                    {
+                        case EventType.PhaseChanged:
+                            Console.WriteLine($"{when} {(Phase)e.Kind,-5} {st.Clock.Season,-6} pile {PileLine(st)} | fire level {st.Hearthfire.Level} hp {st.Hearthfire.Hp:0} | enemies alive {st.Enemies.Count} killed {st.Stats["enemiesKilled"]} | towers fed {FedLine(st)}");
+                            break;
+                        case EventType.SeasonChanged: Console.WriteLine($"{when} season turns to {st.SeasonName(e.Kind)}, lakes frozen {st.LakesFrozen}"); break;
+                        case EventType.WaveStarted: Console.WriteLine($"{when} wave of {e.Other} from rift {e.Id:x}"); break;
+                        case EventType.HearthfireLevel: Console.WriteLine($"{when} Hearthfire reaches level {e.Other}"); break;
+                        case EventType.HeroDied: Console.WriteLine($"{when} hero died"); break;
+                        case EventType.HeroRespawned: Console.WriteLine($"{when} hero back at the fire"); break;
+                        case EventType.BuildingDestroyed: Console.WriteLine($"{when} lost a {st.BuildingKindName(e.Kind)}"); break;
+                        case EventType.WallDestroyed: Console.WriteLine($"{when} lost a wall"); break;
+                        case EventType.HearthfireOut: Console.WriteLine($"{when} the Hearthfire went out"); break;
+                        case EventType.RunWon: Console.WriteLine($"{when} RUN WON"); break;
+                        case EventType.RunLost: Console.WriteLine($"{when} RUN LOST"); break;
+                    }
+                }
+            }
+            if (print)
+            {
+                var st = sim.State;
+                Console.WriteLine($"end: {st.Outcome} on day {st.Clock.Day}, killed {st.Stats["enemiesKilled"]}, alive {st.Enemies.Count}, shots {st.Stats["shotsFired"]}, items made {st.Stats["itemsProduced"]}, buildings lost {st.Stats["towersLost"]}, spawns delayed {st.Stats["spawnsDelayed"]}, flow field refreshes {sim.World.Flow.Refreshes}");
+            }
+            return (sim.Hash(), sim.TickCount);
+        }
+
+        static string PileLine(State st)
+        {
+            var p = st.PileByItem;
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < p.Length; i++) if (p[i] != 0) sb.Append(st.ItemName(i)).Append(' ').Append(p[i]).Append(' ');
+            return sb.Length == 0 ? "empty" : sb.ToString().TrimEnd();
+        }
+
+        static string FedLine(State st)
+        {
+            var sb = new System.Text.StringBuilder();
+            var b = st.Buildings;
+            for (int s = 0; s < b.High; s++)
+                if (b.IsAlive(s) && st.IsTower(b.Items[s])) sb.Append($"{b.Items[s].FedPercent:0}% (hopper {b.Items[s].StockTotal}) ");
+            return sb.Length == 0 ? "none" : sb.ToString().TrimEnd();
+        }
+    }
+}

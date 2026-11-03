@@ -34,6 +34,18 @@ namespace Hollowtide.Game
                     if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
                     return Result.Success;
                 case HeroCallUnits c: return DoCallUnits(c, apply);
+                case GrowHearthfire _:
+                    {
+                        int need = WoodToNextLevel;
+                        if (need <= 0) return Result.Fail(Reasons.MaxLevel);
+                        if (Content.Wood < 0 || World.PileOf(Content.Wood) < need) return Result.Fail("not_enough_wood");
+                        if (!apply) return Result.Success;
+                        World.AddToPile(Content.Wood, -need);
+                        hearthfireLevel++;
+                        ApplyHearthfireLevel(silent: false);
+                        State.Refresh();
+                        return Result.Success;
+                    }
                 case HeroReleaseUnits _:
                     if (apply)
                     {
@@ -47,7 +59,7 @@ namespace Hollowtide.Game
                     if (apply) speed = c.Speed;
                     return Result.Success;
                 default:
-                    return Result.Fail(Reasons.UnknownKind);
+                    return RunAdmin(command, apply);
             }
         }
 

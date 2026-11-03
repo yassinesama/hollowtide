@@ -28,9 +28,19 @@ namespace Hollowtide.Headless
         string lacking;
         public readonly List<string> Log = new List<string>();
 
-        public Bot(Hollowtide.Game.Sim sim)
+        /// <summary>
+        /// On the day before a boss night, add the tower kind the boss lane lacks next to it (frost on the west lane, flame on the east)
+        /// and have the hero keep its hopper full by hand from the pile through dusk and the night.
+        /// </summary>
+        public bool BossLane;
+        int laneTowerId;
+        string lastFeedProblem;
+        string laneAmmo;
+
+        public Bot(Hollowtide.Game.Sim sim, bool bossLane = false)
         {
             this.sim = sim;
+            BossLane = bossLane;
             G("wood",
                 new PlaceBuilding("drill", V(-8, 11), 0),
                 new PlaceBelt(L(V(-8, 10), V(-8, 6))),
@@ -92,8 +102,68 @@ namespace Hollowtide.Headless
 
         public void Tick()
         {
-            if (sim.State.Clock.Tick % SimTime.TicksPerSecond == 0) BuildStep();
+            if (sim.State.Clock.Tick % SimTime.TicksPerSecond == 0)
+            {
+                BuildStep();
+                if (BossLane) BossLaneBuild();
+            }
             HeroStep();
+        }
+
+        /// <summary>Tonight's boss rift index, or -1 when tonight has no boss.</summary>
+        int BossRiftTonight() => BossRiftOn(sim.State.Clock.Day);
+
+        /// <summary>The boss rift of tonight or, failing that, of tomorrow night: the lane tower goes up a day early so the hero can stock its ammo.</summary>
+        int BossRiftSoon() { int r = BossRiftOn(sim.State.Clock.Day); return r >= 0 ? r : BossRiftOn(sim.State.Clock.Day + 1); }
+
+        int BossRiftOn(int night)
+        {
+            foreach (var n in sim.Content.Waves.Nights) if (n.Night == night && n.Boss >= 0) return n.BossRift;
+            return -1;
+        }
+
+        void BossLaneBuild()
+        {
+            var st = sim.State;
+            int rift = BossRiftSoon();
+            if (rift < 0 || rift >= st.Rifts.Count || storehouseId == 0) return;
+            if (laneTowerId != 0 && st.Buildings.TryResolve(laneTowerId, out int ls) && st.BuildingKindName(st.Buildings.Items[ls].Kind) == (st.Rifts[rift].Pos.x < 0 ? "frost_tower" : "flame_tower")) return;
+            bool west = st.Rifts[rift].Pos.x < 0;
+            string kind = west ? "frost_tower" : "flame_tower";
+            var pos = west ? V(-7, -4) : V(14, 2);
+            var r = sim.Apply(new PlaceBuilding(kind, pos, 0));
+            if (r.Ok)
+            {
+                laneTowerId = r.Id;
+                laneAmmo = west ? "lapis" : "coal";
+                sim.Apply(new SetTargetRule(r.Id, Hollowtide.Game.TargetRule.Strongest)); // save the shots for the big one
+                Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: built {kind} at {pos}, the hero will feed it {laneAmmo}");
+            }
+            else if (r.Reason.StartsWith("not_enough_") && lacking == null) lacking = r.Reason.Substring("not_enough_".Length);
+        }
+
+        /// <summary>The hero keeps the boss lane tower fed. True when he is busy with it.</summary>
+        bool FeedLaneTower()
+        {
+            var st = sim.State;
+            var h = st.Hero;
+            if (laneTowerId == 0 || laneAmmo == null || !st.Buildings.TryResolve(laneTowerId, out int ls)) return false;
+            if (BossRiftTonight() < 0) return false;
+            int ammo = st.ItemIndex(laneAmmo);
+            int hopper = st.Buildings.Items[ls].StockTotal;
+            if (h.StackCount > 0 && h.StackItem == ammo)
+            {
+                if (hopper < 10) { sim.Apply(new HeroUnload(laneTowerId)); return true; }
+                return false;
+            }
+            if (hopper < 6 && st.PileByItem[ammo] > 0)
+            {
+                if (h.StackCount > 0) { sim.Apply(new HeroUnload(storehouseId)); return true; }
+                var r = sim.Apply(new HeroLoad(storehouseId, laneAmmo));
+                if (!r.Ok && lastFeedProblem != r.Reason) { lastFeedProblem = r.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: cannot load {laneAmmo}: {r.Reason}"); }
+                return r.Ok;
+            }
+            return false;
         }
 
         void BuildStep()
@@ -154,9 +224,15 @@ namespace Hollowtide.Headless
             if (heroCooldown > 0) { heroCooldown--; return; }
             heroCooldown = 10; // think twice a second
 
+            if (h.State == HeroState.Loading || h.State == HeroState.Unloading) return; // let busy hands finish
+            if (BossLane && st.Clock.Phase != Phase.Day && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking) && FeedLaneTower()) return;
+            if (BossLane && st.Clock.Phase == Phase.Day && laneAmmo != null && BossRiftSoon() >= 0 && st.PileByItem[st.ItemIndex(laneAmmo)] < 30 && lacking == null)
+                lacking = laneAmmo; // stock up on the lane tower's ammo before dusk
+
             if (st.Clock.Phase == Phase.Night)
             {
                 int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
+                if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
                 if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
                 if (towerId != 0 && st.Buildings.TryResolve(towerId, out int ts))
                 {
@@ -180,12 +256,10 @@ namespace Hollowtide.Headless
                 foreach (var r in st.Ruins)
                     if (!r.Looted) { sim.Apply(new HeroMove(r.Pos)); return; }
 
-            // The plan is done and the pile has spare wood: carry it to the fire.
+            // The plan is done and the pile has spare wood: grow the fire with it.
             int wood = st.ItemIndex("wood");
-            if (PlanDone && storehouseId != 0 && st.PileByItem[wood] >= 40 && st.Hearthfire.Level < st.Hearthfire.MaxLevel)
-            {
-                if (sim.Apply(new HeroLoad(storehouseId, "wood")).Ok) return;
-            }
+            if (PlanDone && st.Hearthfire.WoodToNext > 0 && st.PileByItem[wood] >= st.Hearthfire.WoodToNext + 10 && sim.Apply(new GrowHearthfire()).Ok)
+                Log.Add($"t={st.Clock.Tick / 20,4}s grew the Hearthfire to level {st.Hearthfire.Level}");
 
             // Gather what the next build lacks; otherwise wood for the fire.
             string node = lacking switch

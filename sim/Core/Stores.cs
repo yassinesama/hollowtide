@@ -21,6 +21,12 @@ namespace Hollowtide.Core
         internal readonly int[] targetId;
         /// <summary>A free number per enemy the game layer may use (a marker for guards and the like).</summary>
         internal readonly int[] tag;
+        /// <summary>What it is heading for when it does not go for the goal (a building or unit id), and when to look again.</summary>
+        /// <summary>Seconds left before light kills it, and whether that has started.</summary>
+        internal readonly float[] doomLeft;
+        internal readonly bool[] doomed;
+        internal readonly int[] chaseId;
+        internal readonly float[] retargetIn;
 
         public EnemyStore(int capacity)
         {
@@ -33,6 +39,10 @@ namespace Hollowtide.Core
             state = new byte[capacity]; effects = new byte[capacity];
             targetId = new int[capacity];
             tag = new int[capacity];
+            chaseId = new int[capacity];
+            doomLeft = new float[capacity];
+            doomed = new bool[capacity];
+            retargetIn = new float[capacity];
         }
 
         public int High => slots.High;
@@ -109,6 +119,8 @@ namespace Hollowtide.Core
         internal readonly bool[] special;
         internal readonly int[] targetId;
         internal readonly int[] madeBy;
+        /// <summary>Takes no damage (an admin switch).</summary>
+        internal readonly bool[] invulnerable;
 
         public UnitStore(int capacity)
         {
@@ -124,6 +136,7 @@ namespace Hollowtide.Core
             special = new bool[capacity];
             targetId = new int[capacity];
             madeBy = new int[capacity];
+            invulnerable = new bool[capacity];
         }
 
         public int High => slots.High;

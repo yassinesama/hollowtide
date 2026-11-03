@@ -238,6 +238,7 @@ namespace Hollowtide.Core
         public const int UnitMade = 8;           // Id unit, Kind unit kind, Other the building that made it
         public const int WallDestroyed = 9;      // Id wall, Pos
         public const int BeltIgnited = 10;       // Id belt piece, Other the enemy that lit it, Pos
+        public const int LightBurnStarted = 11;  // Id enemy, Kind enemy kind, Pos: daylight will kill it within LightKillSeconds
     }
 
     /// <summary>A fixed size list of events. When it is full, extra events are dropped: they are only for sound and effects.</summary>
@@ -250,6 +251,16 @@ namespace Hollowtide.Core
         public EventBuffer(int capacity) { items = new SimEvent[Math.Max(16, capacity)]; }
 
         public void Clear() { Count = 0; Dropped = 0; }
+
+        /// <summary>Removes the first n events and keeps the rest in order (events added after the last read). Allocates nothing.</summary>
+        public void DropFirst(int n)
+        {
+            if (n >= Count) { Clear(); return; }
+            if (n <= 0) return;
+            Array.Copy(items, n, items, 0, Count - n);
+            Count -= n;
+            Dropped = 0;
+        }
 
         public void Add(int type, int id, int kind, int other, float amount, Vec2 pos)
         {

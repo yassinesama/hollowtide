@@ -362,6 +362,20 @@ namespace Hollowtide.Core
 
                 // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
                 byte fx = 0;
+                if (Daylight && !e.doomed[s] && !k.Stationary)
+                {
+                    e.doomed[s] = true;
+                    e.doomLeft[s] = LightKillSeconds;
+                    events.Add(CoreEvents.LightBurnStarted, e.IdOf(s), e.kind[s], 0, LightKillSeconds, new Vec2(e.x[s], e.y[s]));
+                }
+                if (e.doomLeft[s] > 0)
+                {
+                    e.doomLeft[s] -= dt;
+                    e.hp[s] -= e.maxHp[s] / LightKillSeconds * dt; // ignores resistances and the benchmark's immortality: the light always wins
+                    if (e.doomLeft[s] <= 0) e.hp[s] = 0;
+                    fx |= (byte)Effects.Burning;
+                    if (e.hp[s] <= 0) { e.effects[s] = fx; continue; }
+                }
                 if (e.burnLeft[s] > 0)
                 {
                     e.burnLeft[s] -= dt;
@@ -402,7 +416,7 @@ namespace Hollowtide.Core
                     e.facing[s] = new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y).AngleDegrees;
                     if (e.attackCooldown[s] <= 0)
                     {
-                        Units.hp[victim] -= k.Damage;
+                        if (!Units.invulnerable[victim]) Units.hp[victim] -= k.Damage;
                         events.Add(CoreEvents.Hit, Units.IdOf(victim), (int)DamageKind.Physical, e.IdOf(s), k.Damage, new Vec2(Units.x[victim], Units.y[victim]));
                         e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                     }
@@ -413,14 +427,28 @@ namespace Hollowtide.Core
                 float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? 0.5f : 1f);
                 float step = speed * dt;
 
-                // 2. Where to? Flyers may go for the nearest extractor; everyone else for the goal.
+                // 2. Where to? The goal, or the nearest thing of the kind it hunts (looked up again once a second).
                 Vec2 dest = GoalPos;
                 int destBuilding = goalSlot;
                 float destHalf = goalHalf;
-                if (k.Flies && k.TargetsExtractors)
+                bool chasing = false;
+                if (k.Targets != EnemyTarget.Goal && k.Targets != EnemyTarget.Nothing)
                 {
-                    int ex = NearestExtractor(pos);
-                    if (ex >= 0) { destBuilding = ex; dest = Buildings.items[ex].Pos; destHalf = Buildings.items[ex].Half; }
+                    e.retargetIn[s] -= dt;
+                    if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
+                    {
+                        e.chaseId[s] = FindChase(k.Targets, pos);
+                        e.retargetIn[s] = 1f;
+                    }
+                    int cid = e.chaseId[s];
+                    if (cid != 0 && Buildings.TryResolve(cid, out int cb))
+                    {
+                        destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = cb != goalSlot;
+                    }
+                    else if (cid != 0 && Units.TryResolve(cid, out int cu))
+                    {
+                        destBuilding = -1; dest = new Vec2(Units.x[cu], Units.y[cu]); destHalf = 0; chasing = true;
+                    }
                 }
 
                 // 3. Close enough to the destination building: hit it.
@@ -436,10 +464,17 @@ namespace Hollowtide.Core
 
                 // 4. Walk.
                 Vec2 dir;
-                if (k.Flies || k.Ethereal || goalSlot < 0 || (k.Flies && destBuilding != goalSlot))
+                if (k.Flies || k.Ethereal || goalSlot < 0 || chasing)
                 {
                     dir = (dest - pos).Normalized;
-                    e.goalDistance[s] = Vec2.Dist(pos, dest) * (FlowField.StraightCost / cell);
+                    e.goalDistance[s] = Vec2.Dist(pos, GoalPos) * (FlowField.StraightCost / cell);
+                    if (chasing && !k.Flies && !k.Ethereal)
+                    {
+                        // A walker off the main road still cannot pass through walls: break what is right ahead.
+                        int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius));
+                        int bl = Grid.blocker[ahead];
+                        if (bl != 0 && bl != GoalId && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
+                    }
                 }
                 else
                 {
@@ -587,16 +622,30 @@ namespace Hollowtide.Core
             return best;
         }
 
-        int NearestExtractor(Vec2 pos)
+        bool ChaseAlive(int id) => id != 0 && (Buildings.TryResolve(id, out _) || Units.TryResolve(id, out _));
+
+        /// <summary>The id of the nearest thing of the hunted sort, or 0 (then it goes for the goal).</summary>
+        int FindChase(EnemyTarget t, Vec2 pos)
         {
-            int best = -1;
+            int best = 0;
             float bestD = float.MaxValue;
+            if (t == EnemyTarget.Units)
+            {
+                for (int s = 0; s < Units.High; s++)
+                {
+                    if (!Units.IsAlive(s) || Units.hp[s] <= 0) continue;
+                    float d2 = Vec2.DistSq(pos, new Vec2(Units.x[s], Units.y[s]));
+                    if (d2 < bestD) { bestD = d2; best = Units.IdOf(s); }
+                }
+                return best;
+            }
             for (int s = 0; s < Buildings.High; s++)
             {
                 if (!Buildings.IsAlive(s)) continue;
-                if (Tables.Buildings[Buildings.items[s].Kind].Role != BuildingRole.Extractor) continue;
-                float d2 = Vec2.DistSq(pos, Buildings.items[s].Pos);
-                if (d2 < bestD) { bestD = d2; best = s; }
+                ref readonly Building b = ref Buildings.items[s];
+                if (t == EnemyTarget.Extractors && Tables.Buildings[b.Kind].Role != BuildingRole.Extractor) continue;
+                float d2 = Vec2.DistSq(pos, b.Pos);
+                if (d2 < bestD) { bestD = d2; best = b.Id; }
             }
             return best;
         }

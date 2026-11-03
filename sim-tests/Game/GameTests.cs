@@ -205,8 +205,29 @@ namespace Hollowtide.Sim.Tests.Game
                 G.Run(sim, 20 * 6);
                 Assert.Equal(0, sim.State.Hero.StackCount);
             }
+            Assert.Equal(1, sim.State.Hearthfire.Level);                  // the fire is the base: wood joins the pile
+            Assert.Equal(70, sim.State.Pile["wood"]);                      // 40 to start plus 30 carried
+            Assert.True(sim.Apply(new GrowHearthfire()).Ok);
             Assert.Equal(2, sim.State.Hearthfire.Level);
             Assert.Equal(10, sim.State.Hearthfire.UnitCap);
+            Assert.Equal(40, sim.State.Pile["wood"]);
+            Assert.Equal("not_enough_wood", sim.Apply(new GrowHearthfire()).Reason);  // level 3 asks 60
+        }
+
+        [Fact]
+        public void The_fire_stops_growing_at_its_top_level_and_takes_any_item_into_the_pile()
+        {
+            var sim = G.New();
+            sim.Apply(new DebugGive("wood", 1000));
+            while (sim.Apply(new GrowHearthfire()).Ok) { }
+            Assert.Equal(sim.State.Hearthfire.MaxLevel, sim.State.Hearthfire.Level);
+            Assert.Equal("max_level", sim.Apply(new GrowHearthfire()).Reason);
+            sim.Apply(new HeroGather(G.NodeId(sim, "quarry_e")));
+            G.Run(sim, 20 * 16);
+            int stone = sim.State.Pile["stone"];
+            Assert.True(sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Ok);
+            G.Run(sim, 20 * 6);
+            Assert.Equal(stone + 10, sim.State.Pile["stone"]);
         }
 
         [Fact]
@@ -223,7 +244,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(10, sim.State.Hero.StackCount);
             Assert.Equal(2, sim.State.Pile["arrow"]);
             Assert.Equal("stack_full", sim.Apply(new HeroLoad(store.Id, "arrow")).Reason);
-            Assert.Equal("wrong_item", sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Reason);
+            Assert.True(sim.Check(new HeroUnload(sim.State.Hearthfire.Id)).Ok); // the fire takes anything into the pile
             Assert.True(sim.Apply(new HeroUnload(tower.Id)).Ok);
             G.Run(sim, 20 * 6);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);

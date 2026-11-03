@@ -67,7 +67,13 @@ namespace Hollowtide.Core
         /// <summary>Lakes are frozen: freezing water is walkable. Setting it refreshes the flow field.</summary>
         public bool LakesFrozen { get => lakesFrozen; set { if (lakesFrozen != value) { lakesFrozen = value; flowDirty = true; structureVersion++; } } }
         bool lakesFrozen;
-        /// <summary>Multiplies every unit's walking speed (cold weather).</summary>
+        /// <summary>
+        /// While true, every walking enemy (guards that stand still are spared) starts burning in the light and dies within LightKillSeconds,
+        /// whatever its resistances. Enemies born while it is on burn too.
+        /// </summary>
+        public bool Daylight;
+        public float LightKillSeconds = 5f;
+                /// <summary>Multiplies every unit's walking speed (cold weather).</summary>
         public float UnitSpeedScale = 1f;
         /// <summary>A barracks stops making units at this many (special units do not count).</summary>
         public int UnitCap = 5;
@@ -287,7 +293,10 @@ namespace Hollowtide.Core
             jobTimer[j] = 0f;
         }
 
-        /// <summary>Enemies still waiting to come out.</summary>
+        /// <summary>Forgets every enemy still waiting to come out.</summary>
+        public void ClearSpawnJobs() { jobCount = 0; }
+
+                /// <summary>Enemies still waiting to come out.</summary>
         public int PendingSpawns
         {
             get { int n = 0; for (int j = 0; j < jobCount; j++) n += jobLeft[j]; return n; }
@@ -339,6 +348,10 @@ namespace Hollowtide.Core
             e.effects[s] = 0;
             e.targetId[s] = 0;
             e.tag[s] = tag;
+            e.chaseId[s] = 0;
+            e.doomLeft[s] = 0;
+            e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
+            e.retargetIn[s] = 0;
             return id;
         }
 
@@ -364,6 +377,7 @@ namespace Hollowtide.Core
             u.special[s] = special;
             u.targetId[s] = 0;
             u.madeBy[s] = 0;
+            u.invulnerable[s] = false;
             return id;
         }
 

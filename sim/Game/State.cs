@@ -27,7 +27,7 @@ namespace Hollowtide.Game
         public bool Lit;
         /// <summary>Hit points of the ring around it. At 0 it goes out and the run is lost.</summary>
         public float Hp, MaxHp;
-        /// <summary>Wood fed toward the next level, and how much that level asks for (0 at the top).</summary>
+        /// <summary>Wood in the pile toward the next level (capped at what it asks), and how much GrowHearthfire spends for it (0 at the top).</summary>
         public int WoodFed, WoodToNext;
         public float RevealRadius;
     }
@@ -173,8 +173,8 @@ namespace Hollowtide.Game
             h.Lit = sim.lit;
             h.Hp = hf.Hp;
             h.MaxHp = hf.MaxHp;
-            h.WoodFed = sim.Content.Wood >= 0 ? hf.Stock[sim.Content.Wood] : 0;
-            h.WoodToNext = sim.hearthfireLevel < levels.Count ? levels[sim.hearthfireLevel].WoodToReach : 0;
+            h.WoodFed = sim.Content.Wood >= 0 ? Math.Min(sim.World.PileOf(sim.Content.Wood), sim.WoodToNextLevel) : 0;
+            h.WoodToNext = sim.WoodToNextLevel;
             h.RevealRadius = sim.HearthfireRevealRadius;
 
             var he = Hero;

@@ -27,6 +27,16 @@ namespace Hollowtide.Core
     /// <summary>What a hit adds on top of its damage.</summary>
     public enum OnHit : byte { None, Burn, Slow, Freeze, Stun }
 
+    /// <summary>What an enemy goes for.</summary>
+    public enum EnemyTarget : byte
+    {
+        Goal = 0,         // the building every enemy walks to
+        Extractors = 1,   // the nearest extractor
+        Units = 2,        // the nearest unit (the player's own character included)
+        AnyBuilding = 3,  // the nearest building of any kind
+        Nothing = 4,      // attacks nothing (a guard that only has to be killed)
+    }
+
     /// <summary>How a tower or a unit picks between enemies in range.</summary>
     public enum TargetRule : byte { ClosestToGoal = 0, Strongest = 1, Weakest = 2 }
 
@@ -61,10 +71,9 @@ namespace Hollowtide.Core
         public int SpawnsKind = -1;
         public float SpawnEverySeconds = 0;
         public int SpawnsCount = 1;
-        /// <summary>Flies straight to the nearest extractor instead of the goal (and to the goal when none is left).</summary>
-        public bool TargetsExtractors;
-        /// <summary>Never attacks anything (a guard that only has to be killed).</summary>
-        public bool AttacksNothing;
+        /// <summary>What it goes for. When nothing of that sort is left, it goes for the goal.</summary>
+        public EnemyTarget Targets = EnemyTarget.Goal;
+        public bool AttacksNothing => Targets == EnemyTarget.Nothing;
         /// <summary>Walls that burn take fire damage over time while this enemy hits them.</summary>
         public bool IgnitesOnTouch;
         /// <summary>A tower this enemy hits stops shooting for this many seconds.</summary>

@@ -1,0 +1,151 @@
+using System;
+using Hollowtide.Core;
+
+namespace Hollowtide.Game
+{
+    // The admin panel's commands. Real commands, recorded and replayed like any other, so a run with admin clicks stays deterministic.
+    public sealed partial class Sim
+    {
+        bool heroGodMode;
+        byte[] fogBeforeReveal;
+
+        Result RunAdmin(Command command, bool apply)
+        {
+            var t = Content.Tables;
+            switch (command)
+            {
+                case DebugSpawnEnemy c:
+                    {
+                        int k = t.FindEnemy(c.Kind);
+                        if (k < 0) return Result.Fail(Reasons.UnknownKind);
+                        if (c.Count < 1) return Result.Fail(Reasons.BadShape);
+                        if (c.RiftIndex < -1 || c.RiftIndex >= rifts.Count) return Result.Fail(Reasons.NoTarget);
+                        if (c.RiftIndex >= 0 && !rifts[c.RiftIndex].Open) return Result.Fail(Reasons.NoTarget);
+                        if (!apply) return Result.Success;
+                        for (int i = 0; i < rifts.Count; i++)
+                        {
+                            if (!rifts[i].Open || (c.RiftIndex >= 0 && c.RiftIndex != i)) continue;
+                            World.AddSpawnJob(rifts[i].Pos, k, c.Count, 0, -(i + 1)); // negative tag: spared by daylight, so admin spawns work by day
+                        }
+                        return Result.Success;
+                    }
+                case DebugSpawnUnit c:
+                    {
+                        int k = t.FindUnit(c.Kind);
+                        if (k < 0 || k == Content.HeroUnitKind) return Result.Fail(Reasons.UnknownKind);
+                        if (c.Count < 1) return Result.Fail(Reasons.BadShape);
+                        if (!World.Grid.InMap(c.Pos)) return Result.Fail(Reasons.Blocked);
+                        if (!apply) return Result.Success;
+                        int made = 0;
+                        for (int i = 0; i < c.Count; i++)
+                        {
+                            float a = i * 2.3999632f, r = i == 0 ? 0 : 0.8f + 0.3f * (i / 6);
+                            var p = c.Pos + new Vec2((float)Math.Cos(a) * r, (float)Math.Sin(a) * r);
+                            if (World.SpawnUnit(k, p, p) != 0) made++;
+                        }
+                        return made > 0 ? Result.Success : Result.Fail("full");
+                    }
+                case DebugGive c:
+                    {
+                        int item = t.Items.Find(c.Item);
+                        if (item < 0) return Result.Fail(Reasons.UnknownKind);
+                        if (apply) World.AddToPile(item, Math.Max(-World.PileOf(item), c.Count));
+                        return Result.Success;
+                    }
+                case DebugSetPhase c:
+                    {
+                        if (!Enum.TryParse(c.Phase, true, out Phase p)) return Result.Fail(Reasons.UnknownKind);
+                        if (!apply) return Result.Success;
+                        SetPhase(p);
+                        if (p == Phase.Dusk) PreviewWaves();
+                        if (p == Phase.Night) StartNight();
+                        State.Refresh();
+                        return Result.Success;
+                    }
+                case DebugSetSeason c:
+                    {
+                        int found = -1;
+                        for (int i = 0; i < Content.Calendar.Seasons.Count; i++)
+                            if (string.Equals(Content.Calendar.Seasons[i].Name, c.Season, StringComparison.OrdinalIgnoreCase)) found = i;
+                        if (found < 0) return Result.Fail(Reasons.UnknownKind);
+                        if (!apply) return Result.Success;
+                        if (found != seasonIndex) { seasonIndex = found; ApplySeason(silent: false); }
+                        State.Refresh();
+                        return Result.Success;
+                    }
+                case DebugSkipNight _:
+                    if (!apply) return Result.Success;
+                    World.ClearSpawnJobs();
+                    KillEnemies(includeGuards: false);
+                    if (phase != Phase.Night) SetPhase(Phase.Night);
+                    EndNight();
+                    State.Refresh();
+                    return Result.Success;
+                case DebugFireImmortal c:
+                    if (apply) fireImmortal = c.On;
+                    return Result.Success;
+                case DebugRevealAll c:
+                    if (!apply) return Result.Success;
+                    if (c.On && fogBeforeReveal == null)
+                    {
+                        fogBeforeReveal = (byte[])World.Fog.revealed.Clone();
+                        World.Fog.RevealAll();
+                        World.Options.PlaceOnlyInRevealed = false;
+                    }
+                    else if (!c.On && fogBeforeReveal != null)
+                    {
+                        // Put back what had been seen, plus anything seen since through the usual eyes.
+                        Array.Copy(fogBeforeReveal, World.Fog.revealed, fogBeforeReveal.Length);
+                        fogBeforeReveal = null;
+                        World.Fog.Reveal(Map.Hearthfire, HearthfireRevealRadius);
+                        World.Fog.Reveal(heroPos, Content.Hero.RevealRadius);
+                        World.Options.PlaceOnlyInRevealed = !options.IgnoreFog;
+                    }
+                    return Result.Success;
+                case DebugKillAllEnemies _:
+                    if (apply) KillEnemies(includeGuards: false);
+                    return Result.Success;
+                case DebugHeroGodMode c:
+                    if (!apply) return Result.Success;
+                    heroGodMode = c.On;
+                    if (HeroSlot(out int hs)) { World.Units.invulnerable[hs] = c.On; if (c.On) World.Units.hp[hs] = World.Units.maxHp[hs]; }
+                    return Result.Success;
+                case DebugFillHoppers _:
+                    {
+                        if (!apply) return Result.Success;
+                        var b = World.Buildings;
+                        for (int s = 0; s < b.High; s++)
+                        {
+                            if (!b.IsAlive(s)) continue;
+                            ref Building bd = ref b.items[s];
+                            var k = t.Buildings[bd.Kind];
+                            if (k.Role != BuildingRole.Tower) continue;
+                            int feed = -1;
+                            for (int i = 0; i < k.FeedByItem.Length && feed < 0; i++) if (k.FeedByItem[i] != null) feed = i;
+                            if (feed < 0) continue;
+                            int room = k.HopperMax - bd.StockTotal;
+                            if (room <= 0) continue;
+                            bd.Stock[feed] += room;
+                            bd.StockTotal += room;
+                            bd.Ammo = feed;
+                        }
+                        return Result.Success;
+                    }
+                default:
+                    return Result.Fail(Reasons.UnknownKind);
+            }
+        }
+
+        /// <summary>Kills every enemy now (they die in the next tick's sweep, with the usual Died event). Rift guards only when asked.</summary>
+        void KillEnemies(bool includeGuards)
+        {
+            var e = World.Enemies;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s)) continue;
+                if (!includeGuards && e.kind[s] == Content.RiftGuardKind) continue;
+                e.hp[s] = 0;
+            }
+        }
+    }
+}

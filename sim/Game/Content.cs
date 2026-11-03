@@ -36,7 +36,7 @@ namespace Hollowtide.Game
             };
         }
 
-        static JToken Merge(JToken baseToken, JToken patch)
+        internal static JToken Merge(JToken baseToken, JToken patch)
         {
             if (baseToken is JObject b && patch is JObject p)
             {
@@ -102,14 +102,28 @@ namespace Hollowtide.Game
         public Dictionary<string, int> StartPile = new Dictionary<string, int> { { "wood", 40 }, { "stone", 20 } };
         /// <summary>Lower left corner: the map is centred on (0, 0).</summary>
         public Vec2 Origin => new Vec2(-Width / 2, -Height / 2);
+        /// <summary>The name rings.json uses for this map's patch, like maps/first.</summary>
+        public string Key = "maps/first";
+        /// <summary>The file as read, kept so a ring patch can be laid on top.</summary>
+        public JObject Raw;
 
-        public static MapData FromFile(string path) => FromJson(File.ReadAllText(path));
+        /// <summary>key is the name rings.json patches it under; from a file it is maps/ plus the file name.</summary>
+        public static MapData FromFile(string path) => FromJson(File.ReadAllText(path), "maps/" + Path.GetFileNameWithoutExtension(path));
 
-        public static MapData FromJson(string text)
+        public static MapData FromJson(string text, string key = "maps/first") => FromJObject(JObject.Parse(text), key);
+
+        /// <summary>This map with one ring's patch laid on top (same merge rule as the content files). Itself when the ring has none.</summary>
+        public MapData WithRingPatch(JObject ringPatch)
         {
-            var j = JObject.Parse(text);
+            if (ringPatch == null || Raw == null || !(ringPatch[Key] is JObject p)) return this;
+            return FromJObject((JObject)ContentSet.Merge(Raw, p), Key);
+        }
+
+        static MapData FromJObject(JObject j, string key)
+        {
             var m = new MapData
             {
+                Key = key, Raw = j,
                 Name = (string)j["name"] ?? "map",
                 Width = J.F(j, "width", 200),
                 Height = J.F(j, "height", 140),
@@ -209,6 +223,8 @@ namespace Hollowtide.Game
         /// <summary>Per item: true when its ring is inside this build. Items above it exist by name only.</summary>
         public bool[] ItemAllowed;
         public int MaxRing = 3;
+        /// <summary>rings.json for the ring this content was built for (null when none): the sim lays its map part on the map.</summary>
+        public JObject RingPatch;
         /// <summary>The enemy kind marked guardsRift: one sits on each rift and its death closes that rift. -1 when none at this ring.</summary>
         public int RiftGuardKind = -1;
 
@@ -229,8 +245,8 @@ namespace Hollowtide.Game
         /// <summary>Builds the tables. maxRing drops buildings, enemies and units of later rings (1 for a ring one build). profile picks the limits block.</summary>
         public static GameContent Build(ContentSet c, int maxRing = 3, string profile = "desktop")
         {
+            var g = new GameContent { MaxRing = maxRing, RingPatch = c.Rings[maxRing.ToString(CultureInfo.InvariantCulture)] as JObject };
             c = c.ForRing(maxRing);
-            var g = new GameContent { MaxRing = maxRing };
             var t = new Tables();
             g.Tables = t;
 
@@ -271,9 +287,9 @@ namespace Hollowtide.Game
                     Name = p.Name, Hp = J.F(e, "hp", 10), Speed = J.F(e, "speed", 3), Damage = J.F(e, "damage", 1),
                     AttacksPerSecond = J.F(e, "attacksPerSecond", 1), Armor = J.F(e, "armor", 0),
                     Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false),
-                    Stationary = J.B(e, "stationary", false), TargetsExtractors = J.S(e, "targets") == "extractor",
+                    Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
-                    Boss = J.B(e, "boss", false), AttacksNothing = J.S(e, "targets") == "none",
+                    Boss = J.B(e, "boss", false),
                 };
                 if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
@@ -395,11 +411,9 @@ namespace Hollowtide.Game
                         g.OutpostSeesRiftWithin = J.F(b, "seesRiftWithin", 14);
                         break;
                     case "hearthfire":
-                        bk.Role = BuildingRole.Sink;
+                        // The base: whatever a belt or the hero brings joins the pile, like a storehouse. Growing it is a command.
+                        bk.Role = BuildingRole.Storehouse;
                         bk.Removable = false;
-                        var acc = new List<int>();
-                        if (b["accepts"] is JArray a) foreach (var x in a) { int it = t.Items.Find((string)x); if (it >= 0) acc.Add(it); }
-                        bk.Accepts = acc.ToArray();
                         if (b["levels"] is JArray levels)
                             foreach (JObject l in levels)
                                 g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = J.F(l, "revealRadius", 20) });
@@ -471,6 +485,19 @@ namespace Hollowtide.Game
         {
             if (!DamageKinds.TryParse(name, out var k)) throw new ContentException($"{where}: unknown damage kind {name}");
             return k;
+        }
+
+        static EnemyTarget Target(string name, string where)
+        {
+            switch (name)
+            {
+                case null: case "hearthfire": return EnemyTarget.Goal;
+                case "extractor": return EnemyTarget.Extractors;
+                case "units": return EnemyTarget.Units;
+                case "nearest_building": return EnemyTarget.AnyBuilding;
+                case "none": return EnemyTarget.Nothing;
+                default: throw new ContentException($"{where}: unknown targets value {name} (hearthfire, extractor, units, nearest_building, none)");
+            }
         }
 
         static OnHit Effect(string name, out bool pierce)

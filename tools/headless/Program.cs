@@ -15,6 +15,8 @@ namespace Hollowtide.Headless
     /// </summary>
     public static class Program
     {
+        static bool bossLane;
+
         public static int Main(string[] args)
         {
             string mode = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "run";
@@ -23,6 +25,7 @@ namespace Hollowtide.Headless
             string content = null;
             for (int i = 0; i < args.Length; i++)
             {
+                if (args[i] == "--boss-lane") bossLane = true;
                 if (args[i] == "--seed" && i + 1 < args.Length) seed = ulong.Parse(args[++i]);
                 else if (args[i] == "--ring" && i + 1 < args.Length) ring = int.Parse(args[++i]);
                 else if (args[i] == "--content" && i + 1 < args.Length) content = args[++i];
@@ -49,7 +52,7 @@ namespace Hollowtide.Headless
 
         static int PlayTwice(string content, ulong seed, int ring)
         {
-            Console.WriteLine($"Hollowtide headless run, seed {seed}, ring {ring}, content {content}");
+            Console.WriteLine($"Hollowtide headless run, seed {seed}, ring {ring}, boss lane {(bossLane ? "on" : "off")}, content {content}");
             Console.WriteLine("== the honest run: the bot plays until it wins or the fire goes out ==");
             int honest = PlayTwiceWith(content, seed, ring, fireCannotGoOut: false);
             Console.WriteLine();
@@ -75,7 +78,7 @@ namespace Hollowtide.Headless
         {
             var map = MapData.FromFile(Path.Combine(content, "maps", "first.json"));
             var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), seed, new SimOptions { MaxRing = ring, FireCannotGoOut = fireCannotGoOut });
-            var bot = new Bot(sim);
+            var bot = new Bot(sim, bossLane);
             int logged = 0;
             int maxTicks = 20 * 60 * 40; // a safety stop far beyond six days
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
@@ -84,6 +87,7 @@ namespace Hollowtide.Headless
                 var events = sim.Tick();
                 if (!print) continue;
                 for (; logged < bot.Log.Count; logged++) Console.WriteLine("  bot " + bot.Log[logged]);
+                if (sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) PrintBosses(sim);
                 for (int i = 0; i < events.Length; i++)
                 {
                     var e = events[i];
@@ -113,6 +117,34 @@ namespace Hollowtide.Headless
                 Console.WriteLine($"end: {st.Outcome} on day {st.Clock.Day}, killed {st.Stats["enemiesKilled"]}, alive {st.Enemies.Count}, shots {st.Stats["shotsFired"]}, items made {st.Stats["itemsProduced"]}, buildings lost {st.Stats["towersLost"]}, spawns delayed {st.Stats["spawnsDelayed"]}, flow field refreshes {sim.World.Flow.Refreshes}");
             }
             return (sim.Hash(), sim.TickCount);
+        }
+
+        /// <summary>One line per living boss every 5 seconds: where it is, its hit points, what hurts it.</summary>
+        static void PrintBosses(Hollowtide.Game.Sim sim)
+        {
+            var st = sim.State;
+            var e = st.Enemies;
+            var t = sim.Content.Tables;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || !t.Enemies[e.Kind[s]].Boss) continue;
+                var pos = new Vec2(e.X[s], e.Y[s]);
+                Console.WriteLine($"t={st.Clock.Tick / 20,4}s day {st.Clock.Day} boss {st.EnemyKindName(e.Kind[s])} hp {e.Hp[s]:0} of {e.MaxHp[s]:0} at {pos}, {Vec2.Dist(pos, st.Hearthfire.Pos):0} m from the fire, towers in reach {TowersReaching(st, pos)}");
+            }
+        }
+
+        static string TowersReaching(State st, Vec2 p)
+        {
+            var sb = new System.Text.StringBuilder();
+            var b = st.Buildings;
+            for (int s = 0; s < b.High; s++)
+            {
+                if (!b.IsAlive(s) || !st.IsTower(b.Items[s])) continue;
+                var k = st.BuildingKindOf(b.Items[s]);
+                float d = Vec2.Dist(b.Items[s].Pos, p);
+                if (d <= k.Range && d >= k.MinRange) sb.Append(k.Name).Append(" (hopper ").Append(b.Items[s].StockTotal).Append(") ");
+            }
+            return sb.Length == 0 ? "none" : sb.ToString().TrimEnd();
         }
 
         static string PileLine(State st)

@@ -23,10 +23,34 @@ namespace Hollowtide.Game
     /// <summary>Into a tower, the Hearthfire, a barracks, a refiner or a storehouse.</summary>
     public record HeroUnload(int TargetId) : Command;
     public record HeroToggleWeapon() : Command;
+    /// <summary>Spends the next level's wood from the pile: more unit room and more light. Reasons not_enough_wood, max_level.</summary>
+    public record GrowHearthfire() : Command;
     public record HeroCallUnits(float Radius) : Command;
     public record HeroReleaseUnits() : Command;
     /// <summary>0 pause, 1, 2, 3. Stored for the screen; Tick() always advances one tick.</summary>
     public record SetSpeed(int Speed) : Command;
+
+    // Admin commands (CONTRACT.md section 4): real commands so the admin panel, a bot or a test can use them. They respect the ring.
+    /// <summary>riftIndex -1 means every open rift. count per rift. Works day or night.</summary>
+    public record DebugSpawnEnemy(string Kind, int RiftIndex, int Count) : Command;
+    public record DebugSpawnUnit(string Kind, Vec2 Pos, int Count) : Command;
+    /// <summary>Into the pile.</summary>
+    public record DebugGive(string Item, int Count) : Command;
+    /// <summary>Day, Dusk or Night: jump there now.</summary>
+    public record DebugSetPhase(string Phase) : Command;
+    /// <summary>A season name from seasons.json (Summer, Winter), any case.</summary>
+    public record DebugSetSeason(string Season) : Command;
+    /// <summary>Kill every enemy and go to the next dawn.</summary>
+    public record DebugSkipNight() : Command;
+    /// <summary>The Hearthfire cannot go out.</summary>
+    public record DebugFireImmortal(bool On) : Command;
+    /// <summary>No fog while on; off puts back what had been seen before.</summary>
+    public record DebugRevealAll(bool On) : Command;
+    /// <summary>Kills every enemy except the rift guards.</summary>
+    public record DebugKillAllEnemies() : Command;
+    public record DebugHeroGodMode(bool On) : Command;
+    /// <summary>Every tower full of its first feed.</summary>
+    public record DebugFillHoppers() : Command;
 
     /// <summary>How a tower or unit picks its target. Same numbers as the Core rule.</summary>
     public enum TargetRule : byte { ClosestToHearthfire = 0, Strongest = 1, Weakest = 2 }
@@ -70,6 +94,7 @@ namespace Hollowtide.Game
         public const string NoTarget = "no_target";
         public const string RunOver = "run_over";
         public const string Unchecked = "unchecked";
+        public const string MaxLevel = "max_level";
     }
 
     /// <summary>Every event type, Core and Game, in one list. SimEvent.Type holds these numbers.</summary>
@@ -85,6 +110,7 @@ namespace Hollowtide.Game
         UnitMade = CoreEvents.UnitMade,
         WallDestroyed = CoreEvents.WallDestroyed,
         BeltIgnited = CoreEvents.BeltIgnited,  // Id belt piece
+        SunburnStarted = CoreEvents.LightBurnStarted,  // Id enemy, Kind enemy kind: it dies within 5 s
 
         HeroLoaded = 101,          // Kind item
         HeroUnloaded = 102,        // Kind item, Other target id

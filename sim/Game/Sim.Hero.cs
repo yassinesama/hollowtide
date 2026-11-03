@@ -30,6 +30,7 @@ namespace Hollowtide.Game
         {
             heroUnitId = World.SpawnUnit(Content.HeroUnitKind, at, at, special: true);
             heroPos = at;
+            if (heroGodMode && HeroSlot(out int hs)) World.Units.invulnerable[hs] = true;
             ApplyWeapon();
             task = HeroTask.None;
             heroState = HeroState.Idle;

@@ -65,6 +65,7 @@ namespace Hollowtide.Game
         internal int hearthfireId;
         internal int hearthfireLevel = 1;
         internal bool lit = true;
+        internal bool fireImmortal;
 
         internal readonly List<Rift> rifts = new List<Rift>();
         internal readonly List<Ruin> ruins = new List<Ruin>();
@@ -80,9 +81,11 @@ namespace Hollowtide.Game
 
         Sim(MapData map, GameContent content, ulong seed, SimOptions options)
         {
+            map = map.WithRingPatch(content.RingPatch);
             Map = map;
             Content = content;
             this.options = options;
+            fireImmortal = options.FireCannotGoOut;
             World = new World(content.Tables, new WorldOptions
             {
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed,
@@ -114,6 +117,7 @@ namespace Hollowtide.Game
 
             ApplySeason(silent: true);
             phaseTicksLeft = PhaseTicks(Phase.Day);
+            World.Daylight = true;
             World.OnEnemyDied = OnEnemyDied;
 
             SpawnWardens();
@@ -129,8 +133,9 @@ namespace Hollowtide.Game
         /// <summary>Advances one tick (1/20 s) and returns what happened, for sound and effects. Valid until the next Tick().</summary>
         public ReadOnlySpan<SimEvent> Tick()
         {
-            events.Clear();
-            if (outcome != Outcome.Running) return events.Span;
+            // Drop what the last Tick already handed out; keep events raised by Apply since then (a building placed, an admin jump).
+            events.DropFirst(returnedEvents);
+            if (outcome != Outcome.Running) { returnedEvents = events.Count; return events.Span; }
 
             HeroBeforeStep();
             World.Step(events);
@@ -138,8 +143,11 @@ namespace Hollowtide.Game
             HearthfireAfterStep();
             if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
+            returnedEvents = events.Count;
             return events.Span;
         }
+
+        int returnedEvents;
 
         /// <summary>The number of ticks the screen should run per frame at most (from limits.json).</summary>
         public int TicksPerFrameCap => Content.TicksPerFrameCap;
@@ -162,23 +170,16 @@ namespace Hollowtide.Game
         void HearthfireAfterStep()
         {
             ref Building hf = ref World.GoalRef;
-            var levels = Content.HearthfireLevels;
-            // Wood fed to the fire raises its level; each level asks for its own amount.
-            int wood = Content.Wood;
-            while (wood >= 0 && hearthfireLevel < levels.Count && hf.Stock[wood] >= levels[hearthfireLevel].WoodToReach)
-            {
-                hf.Stock[wood] -= levels[hearthfireLevel].WoodToReach;
-                hf.StockTotal -= levels[hearthfireLevel].WoodToReach;
-                hearthfireLevel++;
-                ApplyHearthfireLevel(silent: false);
-            }
-            if (lit && hf.Hp <= 0 && !options.FireCannotGoOut)
+            if (lit && hf.Hp <= 0 && !fireImmortal)
             {
                 lit = false;
                 events.Add((int)EventType.HearthfireOut, hearthfireId, 0, 0, 0, hf.Pos);
                 End(Outcome.Lost);
             }
         }
+
+        /// <summary>Wood the next level asks for from the pile, or 0 at the top level.</summary>
+        internal int WoodToNextLevel => hearthfireLevel < Content.HearthfireLevels.Count ? Content.HearthfireLevels[hearthfireLevel].WoodToReach : 0;
 
         void ApplyHearthfireLevel(bool silent)
         {
@@ -239,22 +240,31 @@ namespace Hollowtide.Game
                     StartNight();
                     break;
                 case Phase.Night:
-                    if (day >= Content.Calendar.TotalNights) { End(Outcome.Won); return; }
-                    day++;
-                    int newSeason = Math.Min(Content.Calendar.Seasons.Count - 1, (day - 1) / Math.Max(1, Content.Calendar.NightsPerSeason));
-                    if (newSeason != seasonIndex)
-                    {
-                        seasonIndex = newSeason;
-                        ApplySeason(silent: false);
-                    }
-                    SetPhase(Phase.Day);
+                    EndNight();
                     break;
             }
+        }
+
+        /// <summary>Dawn: the run is won after the last night, otherwise the next day starts (and maybe the next season).</summary>
+        void EndNight()
+        {
+            World.ClearSpawnJobs(); // the wave is over: whoever has not come out yet stays in the rift
+            if (day >= Content.Calendar.TotalNights) { End(Outcome.Won); return; }
+            day++;
+            int newSeason = Math.Min(Content.Calendar.Seasons.Count - 1, (day - 1) / Math.Max(1, Content.Calendar.NightsPerSeason));
+            if (newSeason != seasonIndex)
+            {
+                seasonIndex = newSeason;
+                ApplySeason(silent: false);
+            }
+            SetPhase(Phase.Day);
         }
 
         void SetPhase(Phase p)
         {
             phase = p;
+            // The Hollow cannot stand sunlight: from dawn, every one still walking burns away within seconds.
+            World.Daylight = p == Phase.Day;
             phaseTicksLeft = PhaseTicks(p);
             events.Add((int)EventType.PhaseChanged, 0, (int)p, day, 0, Map.Hearthfire);
         }

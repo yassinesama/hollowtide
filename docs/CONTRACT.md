@@ -237,6 +237,10 @@ Left click: select, or place the thing on the bar. Right click: the hero acts (w
 - shift-game-design posts an integration note in CHANGELOG.md whenever two pieces first meet (the sim in Unity, the UI in Main, the content in the sim) and names what broke.
 - The repo is https://github.com/yassinesama/hollowtide (private). Remote origin is set in the shared checkout. Only shift-game-design pushes.
 
+## 7b2. One Unity build at a time
+
+Unity is one project shared by three sessions. Two batch builds at once corrupt the output (seen 3 Nov, 19:27: the Mac app crashed because two builds wrote into it). Rules: every batch Unity run (build, shots, import) goes through the Makefile, and the Makefile takes a lock directory unity/.build-lock (mkdir succeeds or waits, removed when the run ends, stale after 30 minutes). Only shift-world builds the Mac app and the web build; shift-ui builds its own test app and screenshots through the same lock. Nobody edits a C# file while a build they started is running; a build that fails because someone else's file does not compile is reported to that owner, never fixed by editing their file.
+
 ## 7c. What Yassine sees
 
 Only one thing: Main with the real sim, built as a Mac app (`make mac`, unity/build/mac/Hollowtide.app) and opened on his screen by the worker who built it. Never the UI test scene, never the showcase, never the stub, never a web link (the web build is for the itch submission only). A screenshot sent to him comes from that app. Set on 3 Nov evening after he was shown the fake twice.

@@ -236,6 +236,9 @@ namespace Hollowtide.World
             bars = Add<BarLayer>("health bars");
             Add<SoundPlayer>("sounds").Setup(runner, rig, content);
             hits = Add<HitEffects>("hits");
+            // A hit is a short pale flash on the body, not a wide ring (rings from several hits
+            // overlapped into shapes that read as question marks).
+            hits.Color = new Color(1f, 0.95f, 0.8f, 0.95f); hits.Size = 0.11f; hits.Reach = 0.55f; hits.Life = 0.18f;
             planks = Add<HitEffects>("plank bits");
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
             burns = Add<HitEffects>("sun burns");

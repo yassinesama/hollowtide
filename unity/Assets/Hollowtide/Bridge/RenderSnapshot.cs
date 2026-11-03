@@ -57,6 +57,10 @@ namespace Hollowtide.Bridge
         public int BeltVersion;
         public int BeltCount;
         public readonly float[] BeltFromX, BeltFromY, BeltToX, BeltToY;
+        // DeadEnd: the "to" end touches nothing. Merge: the end joins the side of another piece (a T).
+        public readonly bool[] BeltDeadEnd, BeltMerge;
+        // The season's belt speed (1 normal, 0.8 in winter).
+        public float BeltSpeedScale = 1f;
 
         public int WallVersion;
         public int WallCount;
@@ -74,7 +78,11 @@ namespace Hollowtide.Bridge
         public readonly int[] BuildingId, BuildingKind, BuildingRotation, BuildingHopper, BuildingHopperMax, BuildingHopperItem;
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
         public readonly bool[] BuildingWrecked;
-        public readonly byte[] BuildingStall;   // 0 none, 1 node empty, 2 no input, 3 output full, 4 frozen
+        public readonly byte[] BuildingStall;
+        public readonly int[] BuildingLastShot;   // a tower's last shot's item, -1 before the first
+        // Up to MaxHoppers hoppers per building: building i uses slots i*MaxHoppers onward, HopperN[i] of them.
+        public const int MaxHoppers = 4;
+        public readonly int[] HopperItem, HopperCount, HopperN;   // 0 none, 1 node empty, 2 no input, 3 output full, 4 frozen
 
         // Fog: one byte per cell, 0 dark and 1 revealed.
         public int FogVersion;
@@ -93,11 +101,13 @@ namespace Hollowtide.Bridge
             ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
             ItemKind = new int[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltMerge = new bool[caps.BeltPieces];
+            HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingLastShot = new int[caps.Buildings];
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
         }
@@ -128,6 +138,7 @@ namespace Hollowtide.Bridge
             {
                 BeltVersion = o.BeltVersion; BeltCount = o.BeltCount;
                 Array.Copy(o.BeltFromX, BeltFromX, o.BeltCount); Array.Copy(o.BeltFromY, BeltFromY, o.BeltCount);
+                Array.Copy(o.BeltDeadEnd, BeltDeadEnd, o.BeltCount); Array.Copy(o.BeltMerge, BeltMerge, o.BeltCount);
                 Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
             }
             Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
@@ -146,7 +157,9 @@ namespace Hollowtide.Bridge
             Array.Copy(o.BuildingX, BuildingX, n); Array.Copy(o.BuildingY, BuildingY, n);
             Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
             Array.Copy(o.BuildingHopperItem, BuildingHopperItem, n); Array.Copy(o.BuildingFed, BuildingFed, n);
-            Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n);
+            Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n); Array.Copy(o.BuildingLastShot, BuildingLastShot, n);
+            Array.Copy(o.HopperN, HopperN, n); Array.Copy(o.HopperItem, HopperItem, n * MaxHoppers); Array.Copy(o.HopperCount, HopperCount, n * MaxHoppers);
+            BeltSpeedScale = o.BeltSpeedScale;
             if (FogVersion != o.FogVersion || Fog.Length != o.Fog.Length)
             {
                 FogVersion = o.FogVersion; FogWidth = o.FogWidth; FogHeight = o.FogHeight;

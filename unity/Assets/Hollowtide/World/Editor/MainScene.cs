@@ -113,7 +113,21 @@ namespace Hollowtide.World.Editor
             MacBuild();
         }
 
-        static void MacBuild() => Build(BuildTarget.StandaloneOSX, "build/mac/Hollowtide.app");
+        // The app is built into an empty staging folder, then swapped in whole: never written over an
+        // older app (an app rebuilt in place crashed at launch with "level0 is corrupted").
+        static void MacBuild()
+        {
+            const string staging = "build/mac-staging/Hollowtide.app", final = "build/mac/Hollowtide.app";
+            FileUtil.DeleteFileOrDirectory("build/mac-staging");
+            Build(BuildTarget.StandaloneOSX, staging);
+            var level0 = Path.Combine(staging, "Contents/Resources/Data/level0");
+            if (!File.Exists(level0) || new FileInfo(level0).Length == 0) { Debug.LogError("mac build: level0 missing or empty, the old app is kept"); EditorApplication.Exit(1); return; }
+            FileUtil.DeleteFileOrDirectory(final);
+            Directory.CreateDirectory("build/mac");
+            Directory.Move(staging, final);
+            FileUtil.DeleteFileOrDirectory("build/mac-staging");
+            Debug.Log($"mac build: swapped in {final}, level0 {new FileInfo(Path.Combine(final, "Contents/Resources/Data/level0")).Length} bytes");
+        }
 
         static void Build(BuildTarget target, string output, BuildOptions extra = BuildOptions.None)
         {
@@ -123,10 +137,25 @@ namespace Hollowtide.World.Editor
             PlayerSettings.productName = "Hollowtide";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hollowtide.game");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
+            // The player's table of field layouts (TypeDb) is cached in Library/BuildPlayerData and
+            // shared with shift-ui's UI test build, which compiles other scripts. A stale table writes
+            // the scene with the wrong field sizes and the app says "level0 is corrupted" at launch
+            // (seen in a binary2text dump: every component the wrong length). Start from a fresh one.
+            FileUtil.DeleteFileOrDirectory("Library/BuildPlayerData");
+            var started = System.DateTime.Now;
             var report = UnityEditor.BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = output, target = target, options = BuildOptions.CleanBuildCache | extra });
             var s = report.summary;
             Debug.Log($"build {s.result}: {output}, {s.totalSize / 1_000_000} MB, {s.totalTime.TotalSeconds:F0}s, {s.totalErrors} errors");
             if (s.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+            // A script saved while the build ran makes the app read its scene with the wrong field
+            // layout ("level0 is corrupted" at launch): the editor laid the scene out with the old
+            // script and the player was compiled from the new one. Refuse such a build.
+            foreach (var f in Directory.GetFiles("Assets", "*.cs", SearchOption.AllDirectories))
+                if (File.GetLastWriteTime(f) > started.AddSeconds(-2))
+                {
+                    Debug.LogError($"build refused: {f} changed at {File.GetLastWriteTime(f):HH:mm:ss} while the build ran; run it again");
+                    EditorApplication.Exit(1);
+                }
         }
     }
 }

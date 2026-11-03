@@ -29,6 +29,9 @@ namespace Hollowtide.Bridge
         public IReadOnlyList<string> ProjectileNames => projectiles;
         readonly List<string> walls = new List<string>();
         public IReadOnlyList<string> WallNames => walls;
+        // The sim's snapping, for the UI's ghost, so a preview lands exactly where the build will.
+        public static UnityEngine.Vector2 SnapPoint(UnityEngine.Vector2 p) { var v = G.Sim.SnapPoint(new Vec2(p.x, p.y)); return new UnityEngine.Vector2(v.x, v.y); }
+        public static UnityEngine.Vector2 SnapBuilding(UnityEngine.Vector2 p, float size) { var v = G.Sim.SnapBuilding(new Vec2(p.x, p.y), size); return new UnityEngine.Vector2(v.x, v.y); }
         public string EventName(int type) => ((G.EventType)type).ToString();
         int wallSig = int.MinValue, wallVersion;
         public MapView Map { get; } = new MapView();
@@ -220,7 +223,7 @@ namespace Hollowtide.Bridge
             // Belt pieces and the items on them
             var belts = st.Belts;
             int sig = belts.Count * 7919;
-            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) sig = sig * 31 + belts.Get(i).Id;
+            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) { ref readonly var bp = ref belts.Get(i); sig = sig * 31 + bp.Id * 5 + (int)bp.NextType; }
             if (sig != beltSig) { beltSig = sig; beltVersion++; }
             if (s.BeltVersion != beltVersion)
             {
@@ -229,7 +232,8 @@ namespace Hollowtide.Bridge
                 {
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
-                    s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y; b++;
+                    s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
+                    s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; s.BeltMerge[b] = p.NextType == Hollowtide.Core.BeltNext.Merge; b++;
                 }
                 s.BeltCount = b; s.BeltVersion = beltVersion;
             }
@@ -253,6 +257,7 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < gc; i++) { var g = gaps[i]; s.GapFromX[i] = g.From.x; s.GapFromY[i] = g.From.y; s.GapToX[i] = g.To.x; s.GapToY[i] = g.To.y; }
             s.GapCount = gc;
             s.Stats.Clear(); foreach (var kv in st.Stats) s.Stats[kv.Key] = kv.Value;
+            s.BeltSpeedScale = sim.World.BeltSpeedScale;
 
             // Walls
             var ws = st.Walls;
@@ -279,6 +284,16 @@ namespace Hollowtide.Bridge
                 bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0);
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStall[bc] = (byte)b.Stall;
+                s.BuildingLastShot[bc] = b.LastShotItem;
+                // Hoppers: one per item inside (the ammo first for a tower), up to four.
+                int hn = 0, hb = bc * RenderSnapshot.MaxHoppers;
+                if (b.Stock != null)
+                {
+                    if (b.Ammo >= 0 && b.Ammo < b.Stock.Length && b.Stock[b.Ammo] > 0) { s.HopperItem[hb] = b.Ammo; s.HopperCount[hb] = b.Stock[b.Ammo]; hn = 1; }
+                    for (int k = 0; k < b.Stock.Length && hn < RenderSnapshot.MaxHoppers; k++)
+                        if (k != b.Ammo && b.Stock[k] > 0) { s.HopperItem[hb + hn] = k; s.HopperCount[hb + hn] = b.Stock[k]; hn++; }
+                }
+                s.HopperN[bc] = hn;
                 bool tower = st.IsTower(b);
                 s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
                 s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;

@@ -44,6 +44,9 @@ namespace Hollowtide.World
             {
                 // One test for "is this spot seen", shared by the world renderers and every UI sign.
                 hud.IsSeen = p => UiGameBridge.Visible(runner.Cur, p.x, p.y);
+                hud.SnapPoint = RealSim.SnapPoint;
+                hud.SnapBuilding = RealSim.SnapBuilding;
+                HeroLook.RingOn = () => hud.HeroRingOn;
                 hud.Bind(ui, UiGameBridge.MakeCatalog(ContentSource.LoadAll(), MaxRing));
             }
             else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");

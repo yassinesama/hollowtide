@@ -115,6 +115,16 @@ namespace Hollowtide.Bridge
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
                 b.stall = StallNames[Math.Min(s.BuildingStall[i], (byte)4)];
+                b.lastAmmo = Name(names, s.BuildingLastShot[i]);
+                int hn = s.HopperN[i], hb = i * RenderSnapshot.MaxHoppers;
+                while (b.moreHoppers.Count < Math.Max(0, hn - 1)) b.moreHoppers.Add(new UiHopper());
+                if (b.moreHoppers.Count > Math.Max(0, hn - 1)) b.moreHoppers.RemoveRange(Math.Max(0, hn - 1), b.moreHoppers.Count - Math.Max(0, hn - 1));
+                for (int hi = 1; hi < hn; hi++)
+                {
+                    var mh = b.moreHoppers[hi - 1];
+                    mh.item = Name(names, s.HopperItem[hb + hi]); mh.count = s.HopperCount[hb + hi]; mh.max = s.BuildingHopperMax[i] > 0 ? s.BuildingHopperMax[i] : 10;
+                }
+                if (hn > 0) { b.hasHopper = true; b.hopper.item = Name(names, s.HopperItem[hb]); b.hopper.count = s.HopperCount[hb]; }
                 b.accepts.Clear();
                 if (b.kind != null && Feeds().TryGetValue(b.kind, out var eats)) b.accepts.AddRange(eats);
                 b.arriving.Clear();
@@ -131,6 +141,7 @@ namespace Hollowtide.Bridge
                 st.belts[i].id = i + 1;
                 st.belts[i].from = new Vector2(s.BeltFromX[i], s.BeltFromY[i]);
                 st.belts[i].to = new Vector2(s.BeltToX[i], s.BeltToY[i]);
+                st.belts[i].deadEnd = s.BeltDeadEnd[i];
             }
 
             // Only what the fog shows reaches the UI, so no health bar, alarm or name can appear over a
@@ -177,7 +188,8 @@ namespace Hollowtide.Bridge
             return s.Fog[cy * s.FogWidth + cx] != 0;
         }
 
-        static readonly string[] StallNames = { "none", "node_empty", "no_input", "output_full", "frozen" };
+        // The UI's words for the sim's stall reasons; null when it works.
+        static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen" };
         const float ArrivingSeconds = 5f;
         readonly Dictionary<int, List<(string, float)>> arrived = new Dictionary<int, List<(string, float)>>();
 
@@ -226,7 +238,16 @@ namespace Hollowtide.Bridge
                 if (content.TryGetValue(file, out var ft))
                     foreach (var p in JObject.Parse(ft).Properties())
                         c.rings[p.Name] = p.Value is JObject o && o["ring"] != null ? (int)o["ring"] : 0;
-            if (content.TryGetValue("enemies", out var et)) { c.enemyOrder.Clear(); foreach (var p in JObject.Parse(et).Properties()) c.enemyOrder.Add(p.Name); }
+            if (content.TryGetValue("enemies", out var et))
+            {
+                c.enemyOrder.Clear();
+                c.bosses.Clear();
+                foreach (var p in JObject.Parse(et).Properties())
+                {
+                    c.enemyOrder.Add(p.Name);
+                    if (p.Value is JObject eo && (bool?)eo["boss"] == true) c.bosses.Add(p.Name);
+                }
+            }
             if (content.TryGetValue("units", out var ut)) { c.unitKinds.Clear(); foreach (var p in JObject.Parse(ut).Properties()) c.unitKinds.Add(p.Name); }
             if (!content.TryGetValue("buildings", out var text)) return c;
             var b = JObject.Parse(text);

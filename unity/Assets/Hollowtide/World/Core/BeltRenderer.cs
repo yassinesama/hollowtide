@@ -21,19 +21,22 @@ namespace Hollowtide.World
         readonly List<Material> moving = new List<Material>();
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         Texture2D stripes;
+        float stripePhase;
 
         public struct ItemLook { public Mesh Mesh; public Material Material; public Vector3 Scale; public float Lift; public Quaternion Turn; }
 
         public void Show(RenderSnapshot cur, float alpha, Rect view)
         {
             if (cur.BeltVersion != version) Rebuild(cur);
-            float offset = -(Time.time * Speed * 2f) % 1f;
-            foreach (var m in moving) m.SetTextureOffset("_BaseMap", new Vector2(0f, offset));
+            // The stripes move at the sim's belt speed for the season (slower in winter); the phase
+            // adds up so a speed change does not make them jump.
+            stripePhase = Mathf.Repeat(stripePhase - Time.deltaTime * Speed * cur.BeltSpeedScale * 2f, 1f);
+            foreach (var m in moving) m.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
 
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
             foreach (var b in batches) b.Clear();
             // Items move on between ticks along their direction, so they glide instead of stepping.
-            float ahead = Speed * alpha * 0.05f;
+            float ahead = Speed * cur.BeltSpeedScale * alpha * 0.05f;
             for (int i = 0; i < cur.BeltItemCount; i++)
             {
                 int k = cur.ItemKind[i];
@@ -72,6 +75,15 @@ namespace Hollowtide.World
                 // Shorten by half a width where another piece meets this one (a corner square sits there).
                 if (Shared(ends, s.BeltFromX[i], s.BeltFromY[i])) a += dir * Width * 0.5f;
                 if (Shared(ends, s.BeltToX[i], s.BeltToY[i])) b -= dir * Width * 0.5f;
+                // A merge into the side of another piece (a T): stop at that piece's edge and put a
+                // joint square on it, so the two read as joined.
+                else if (s.BeltMerge[i])
+                {
+                    var joint = WorldKit.ToWorld(s.BeltToX[i], s.BeltToY[i]);
+                    b -= dir * Width * 0.5f;
+                    WorldKit.Box(pieces, joint + Vector3.up * (Top / 2f), Quaternion.LookRotation(dir), new Vector3(Width, Top, Width), frameMat);
+                    WorldKit.Box(pieces, joint + Vector3.up * (Top + 0.01f), Quaternion.LookRotation(dir), new Vector3(Width - 0.16f, 0.02f, Width - 0.16f), cornerMat);
+                }
                 float len = Vector3.Distance(a, b);
                 if (len < 0.01f) continue;
                 var mid = (a + b) / 2f;

@@ -56,8 +56,13 @@ namespace Hollowtide.World
             anim.CrossFade(clip, 0.2f);
         }
 
+        // Set by MainBoot to shift-ui's HeroRingOn: the ring shows while nothing else is selected.
+        public static System.Func<bool> RingOn;
+
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha, BeltRenderer looks)
         {
+            bool ring = RingOn == null || RingOn();
+            if (marker.gameObject.activeSelf != ring) marker.gameObject.SetActive(ring);
             float x = Mathf.Lerp(prev.HeroX, cur.HeroX, alpha), y = Mathf.Lerp(prev.HeroY, cur.HeroY, alpha);
             bool dead = cur.HeroState == 6;
             root.gameObject.SetActive(!dead);

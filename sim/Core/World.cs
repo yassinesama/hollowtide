@@ -404,7 +404,7 @@ namespace Hollowtide.Core
             e.hp[s] = k.Hp; e.maxHp[s] = k.Hp;
             e.facing[s] = 0;
             e.attackCooldown[s] = 0; e.spawnCooldown[s] = k.SpawnEverySeconds;
-            e.burnLeft[s] = 0; e.burnDps[s] = 0; e.slowLeft[s] = 0; e.freezeLeft[s] = 0; e.stunLeft[s] = 0;
+            e.burnLeft[s] = 0; e.burnDps[s] = 0; e.slowLeft[s] = 0; e.slowFactor[s] = 1f; e.freezeLeft[s] = 0; e.stunLeft[s] = 0;
             e.goalDistance[s] = float.MaxValue;
             e.state[s] = k.Stationary ? (byte)EnemyState.Idle : (byte)EnemyState.Walking;
             e.effects[s] = 0;

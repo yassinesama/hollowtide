@@ -81,6 +81,8 @@ namespace Hollowtide.Core
         public bool Breaker;
         /// <summary>Walls that burn take fire damage over time while this enemy hits them.</summary>
         public bool IgnitesOnTouch;
+        /// <summary>Damage per second a wall that burns takes once this enemy has set it alight.</summary>
+        public float BurnPerSecondOnBuildings = 10f;
         /// <summary>A tower this enemy hits stops shooting for this many seconds.</summary>
         public float FreezesTowerSeconds;
         public bool Boss;
@@ -97,6 +99,8 @@ namespace Hollowtide.Core
         public DamageKind DamageKind = DamageKind.Physical;
         public OnHit Effect = OnHit.None;
         public float EffectSeconds = 2;
+        /// <summary>Burn: damage per second (0 means half the hit's damage). Slow: the speed factor while slowed (0 means 0.5).</summary>
+        public float EffectAmount;
         /// <summary>Ignores armour.</summary>
         public bool ArmorPierce;
         /// <summary>Radius of the splash around the impact, 0 for single target.</summary>

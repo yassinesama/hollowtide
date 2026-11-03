@@ -15,7 +15,7 @@ namespace Hollowtide.Core
         internal readonly int[] kind;
         internal readonly float[] x, y, hp, maxHp, facing;
         internal readonly float[] attackCooldown, spawnCooldown;
-        internal readonly float[] burnLeft, burnDps, slowLeft, freezeLeft, stunLeft;
+        internal readonly float[] burnLeft, burnDps, slowLeft, slowFactor, freezeLeft, stunLeft;
         internal readonly float[] goalDistance;
         internal readonly byte[] state, effects;
         internal readonly int[] targetId;
@@ -36,7 +36,7 @@ namespace Hollowtide.Core
             kind = new int[capacity];
             x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity];
             attackCooldown = new float[capacity]; spawnCooldown = new float[capacity];
-            burnLeft = new float[capacity]; burnDps = new float[capacity]; slowLeft = new float[capacity]; freezeLeft = new float[capacity]; stunLeft = new float[capacity];
+            burnLeft = new float[capacity]; burnDps = new float[capacity]; slowLeft = new float[capacity]; slowFactor = new float[capacity]; freezeLeft = new float[capacity]; stunLeft = new float[capacity];
             goalDistance = new float[capacity];
             state = new byte[capacity]; effects = new byte[capacity];
             targetId = new int[capacity];
@@ -287,6 +287,7 @@ namespace Hollowtide.Core
         public Vec2 From, To;
         public float Hp, MaxHp;
         public float BurnLeft;
+        public float BurnDps;
     }
 
     /// <summary>A resource node on the map (a wood, a quarry, a seam).</summary>

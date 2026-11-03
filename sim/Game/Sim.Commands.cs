@@ -40,10 +40,11 @@ namespace Hollowtide.Game
                         if (why != null) return Result.Fail(why);
                         World.Buildings.TryResolve(c.Id, out int rs);
                         var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
-                        why = World.MissingReason(cost);
+                        // Rebuilding a ruin on the spot costs half the building's price (rounded up).
+                        why = World.MissingReason(cost, 0.5f);
                         if (why != null) return Result.Fail(why);
                         if (!apply) return Result.Success;
-                        World.Pay(cost);
+                        World.Pay(cost, 0.5f);
                         World.Rebuild(c.Id);
                         events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
                         return Result.Made(c.Id);

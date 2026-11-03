@@ -299,7 +299,8 @@ namespace Hollowtide.Core
                         if (b.Protected) return "not_removable";
                         if (refund)
                         {
-                            Refund(Tables.Buildings[b.Kind].Cost);
+                            // An intact building gives everything back; clearing a ruin gives back half its cost (rounded up).
+                            Refund(Tables.Buildings[b.Kind].Cost, b.Wrecked ? 0.5f : 1f);
                             for (int i = 0; i < b.Stock.Length; i++) pile[i] += b.Stock[i] + b.Out[i];
                         }
                         if (b.Wrecked) wrecks.Remove(b.Id);

@@ -239,9 +239,15 @@ namespace Hollowtide.Core
             {
                 case OnHit.Burn:
                     Enemies.burnLeft[s] = Math.Max(Enemies.burnLeft[s], sec);
-                    Enemies.burnDps[s] = Math.Max(Enemies.burnDps[s], damage * 0.5f);
+                    Enemies.burnDps[s] = Math.Max(Enemies.burnDps[s], shot.EffectAmount > 0 ? shot.EffectAmount : damage * 0.5f);
                     break;
-                case OnHit.Slow: Enemies.slowLeft[s] = Math.Max(Enemies.slowLeft[s], sec); break;
+                case OnHit.Slow:
+                    {
+                        float f = shot.EffectAmount > 0 ? shot.EffectAmount : 0.5f;
+                        if (Enemies.slowLeft[s] <= 0 || f < Enemies.slowFactor[s]) Enemies.slowFactor[s] = f; // the strongest slow wins
+                        Enemies.slowLeft[s] = Math.Max(Enemies.slowLeft[s], sec);
+                        break;
+                    }
                 case OnHit.Freeze: Enemies.freezeLeft[s] = Math.Max(Enemies.freezeLeft[s], sec); break;
                 case OnHit.Stun: Enemies.stunLeft[s] = Math.Max(Enemies.stunLeft[s], sec); break;
             }
@@ -420,7 +426,7 @@ namespace Hollowtide.Core
                 if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
                 // An icy walker freezes every tower it brushes past, without stopping.
-                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(pos, reach, k.FreezesTowerSeconds, e.IdOf(s), events);
+                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(pos, FreezeAuraMetres, k.FreezesTowerSeconds, e.IdOf(s), events);
 
                 // 1. A unit within reach: fight it.
                 int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
@@ -439,7 +445,7 @@ namespace Hollowtide.Core
                 }
                 if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
-                float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? 0.5f : 1f);
+                float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
                 float step = speed * dt;
 
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
@@ -587,6 +593,9 @@ namespace Hollowtide.Core
 
         /// <summary>How far a breaker looks for something to smash, in metres: as it walks, that sweeps a corridor this wide on each side of its path.</summary>
         public float BreakerSight = 4f;
+
+        /// <summary>An icy walker freezes every tower whose footprint is within this many metres of it as it passes.</summary>
+        public float FreezeAuraMetres = 3f;
 
         void FreezeTowersNear(Vec2 pos, float reach, float seconds, int enemyId, EventBuffer events)
         {
@@ -804,7 +813,7 @@ namespace Hollowtide.Core
                 Enemies.targetId[s] = blockerId;
                 if (Enemies.attackCooldown[s] > 0) return;
                 w.Hp -= k.Damage;
-                if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) w.BurnLeft = Math.Max(w.BurnLeft, 5f);
+                if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
                 events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, mid);
@@ -874,7 +883,7 @@ namespace Hollowtide.Core
             {
                 if (!Walls.IsAlive(s)) continue;
                 ref Wall w = ref Walls.items[s];
-                if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= 10f * dt; }
+                if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= w.BurnDps * dt; if (w.BurnLeft <= 0) w.BurnDps = 0; }
             }
         }
 

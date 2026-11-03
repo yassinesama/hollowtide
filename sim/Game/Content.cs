@@ -293,6 +293,7 @@ namespace Hollowtide.Game
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
                     Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),
+                    BurnPerSecondOnBuildings = J.F(e, "burnPerSecondOnBuildings", 10),
                 };
                 if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
@@ -325,6 +326,7 @@ namespace Hollowtide.Game
                 };
                 shot.ArmorPierce = pierce;
                 if (shot.Projectile >= 0) shot.ProjectileSpeed = Speed(t.Projectiles[shot.Projectile], u);
+                ReadEffectNumbers(shot, u);
                 t.Units.Add(new UnitKind
                 {
                     Name = p.Name, Hp = J.F(u, "hp", 50), Speed = J.F(u, "speed", 3), Range = J.F(u, "range", 6),
@@ -550,7 +552,24 @@ namespace Hollowtide.Game
             };
             s.ArmorPierce = pierce;
             s.ProjectileSpeed = proj == null ? 0 : Speed(proj, f);
+            ReadEffectNumbers(s, f);
             return s;
+        }
+
+        /// <summary>
+        /// The effect's own numbers, when content gives them: burnDamagePerSecond, burnSeconds, slowFactor (0.6 means 60 percent speed),
+        /// slowSeconds, freezeSeconds, stunSeconds. Missing ones fall back to effectSeconds, half the hit's damage per second for a burn,
+        /// and 0.5 for a slow.
+        /// </summary>
+        static void ReadEffectNumbers(ShotKind s, JObject f)
+        {
+            switch (s.Effect)
+            {
+                case OnHit.Burn: s.EffectAmount = J.F(f, "burnDamagePerSecond", 0); s.EffectSeconds = J.F(f, "burnSeconds", s.EffectSeconds); break;
+                case OnHit.Slow: s.EffectAmount = J.F(f, "slowFactor", 0); s.EffectSeconds = J.F(f, "slowSeconds", s.EffectSeconds); break;
+                case OnHit.Freeze: s.EffectSeconds = J.F(f, "freezeSeconds", s.EffectSeconds); break;
+                case OnHit.Stun: s.EffectSeconds = J.F(f, "stunSeconds", s.EffectSeconds); break;
+            }
         }
 
         static Recipe[] Recipes(Tables t, JToken token, string where, bool[] itemAllowed)

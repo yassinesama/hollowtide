@@ -234,7 +234,7 @@ namespace Hollowtide.Sim.Tests.Game
 
             int wood = sim.State.Pile["wood"];
             Assert.True(sim.Apply(new Rebuild(tower)).Ok);
-            Assert.Equal(wood - 10, sim.State.Pile["wood"]);                   // the normal cost
+            Assert.Equal(wood - 5, sim.State.Pile["wood"]);                    // half the cost (10 wood, 10 stone)
             Assert.False(sim.State.Buildings.Items[ts].Wrecked);
             Assert.Equal(200f, sim.State.Buildings.Items[ts].Hp);
             Assert.DoesNotContain(tower, sim.State.Wrecks);
@@ -242,15 +242,15 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Dismantling_a_ruin_refunds_the_full_cost()
+        public void Clearing_a_ruin_refunds_half_its_cost()
         {
             var (sim, tower) = TowerUnderAttack();
             G.Run(sim, 20 * 30);
             int wood = sim.State.Pile["wood"], stone = sim.State.Pile["stone"];
             var r = sim.Apply(new Remove(tower));
             Assert.True(r.Ok);
-            Assert.Equal(wood + 10, sim.State.Pile["wood"]);
-            Assert.Equal(stone + 10, sim.State.Pile["stone"]);
+            Assert.Equal(wood + 5, sim.State.Pile["wood"]);
+            Assert.Equal(stone + 5, sim.State.Pile["stone"]);
             Assert.Empty(sim.State.Wrecks);
         }
 

@@ -13,9 +13,9 @@ namespace Hollowtide.Game
     public record PlaceSplitter(Vec2 Pos, int Rotation) : Command;
     /// <summary>kind: palisade, stone or gate.</summary>
     public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command;
-    /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds the full cost.</summary>
+    /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost.</summary>
     public record Remove(int Id) : Command;
-    /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for its normal cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
+    /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
     public record Rebuild(int Id) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
     public record SetRally(int BarracksId, Vec2 Pos) : Command;

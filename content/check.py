@@ -113,6 +113,13 @@ def main():
             errors.append(f"{ename}: no damage")
         if e.get("behaviour") not in ("walker", "breaker"):
             errors.append(f"{ename}: behaviour must be walker or breaker")
+    # Every building and wall has a plain name and a one line "what" for the bar and the tooltip.
+    for bname, b in list(buildings.items()) + [(f"wall {k}", w) for k, w in buildings["walls"].items()]:
+        if bname == "walls":
+            continue
+        for field in ("displayName", "what"):
+            if not b.get(field):
+                errors.append(f"{bname}: no {field}")
     # Every status effect carries its own numbers (shift-sim's field names), so nothing rests on a hidden default.
     need = {"burn": ["burnDamagePerSecond", "burnSeconds"], "slow": ["slowFactor", "slowSeconds"],
             "freeze": ["freezeSeconds"], "stun": ["stunSeconds"]}

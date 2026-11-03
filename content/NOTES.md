@@ -233,6 +233,31 @@ Headless: ring 0 won. Full rings with the boss lane: night 3 now ends with the f
 
 ### Lines for the UI tooltips and the itch page
 
+Plain names, as Yassine asked ("I understand nothing of the names"). Every row in buildings.json carries `displayName` and `what`; the ids stay as they are. The bar shows the name, the tooltip shows the what:
+
+- Lumber camp: Put it on trees. Makes wood.
+- Mine: Put it on rocks. Makes stone, iron, coal, copper, lapis or silver. (Lumber camp and Mine are one building, the drill, listed twice on the bar through `barEntries`; the sim picks the look by the node it stands on.)
+- Belt: Carries things.
+- Belt fork: One belt in, two out.
+- Arrow maker: Wood in, arrows out. Add iron for iron arrows, coal for fire arrows.
+- Iron forge: Iron ore in, iron out.
+- Crystal kiln: Lapis and coal in, frost crystal out.
+- Pot maker: Stone and coal in, fire pots out. Stone and lapis in, ice pots out.
+- Storehouse: Everything that arrives is yours to build with.
+- Barracks: Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.
+- Hearthfire: Your fire. If monsters put it out, the run is over. Feed it wood to grow it.
+- Outpost: A small camp out in the dark. Lights a circle and shows what a nearby rift sends tonight.
+- Arrow tower: Shoots arrows. Plain arrows for runners, iron arrows for husks, fire arrows for ghosts.
+- Flame tower: Burns everything close to it. Feed it coal.
+- Frost tower: Slows and freezes. Feed it lapis, or frost crystal to freeze.
+- Lightning tower: Lightning that jumps between enemies. Feed it copper.
+- Light tower: Hurts ghosts and mends walls near it. Feed it silver.
+- Catapult: Throws big rocks far. Feed it stone, or pots of fire or ice.
+- Wooden wall: Cheap. Burns. Monsters must break it or walk round. Mend it with wood.
+- Stone wall: Strong. Monsters must break it or walk round. Mend it with stone.
+- Gate: Your people pass, monsters do not. Mend it with wood.
+- Take down: Removes a building. You get everything it cost back. (content/words.json, with the three target rules: Strongest, Furthest along, Weakest.)
+
 Measured numbers a player can trust, to quote as written:
 - Flame tower on coal against an ice elemental: 2 shots. Its fire weakness doubles both the hit (10 to 20) and the burn (4 a second for 3 s, 12 to 24), so each shot does 44 to an 80 hp elemental.
 - Arrow tower at ring 0: a runner dies to exactly 2 plain arrows.

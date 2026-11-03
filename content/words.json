@@ -1,0 +1,8 @@
+{
+  "dismantle": {"displayName": "Take down", "what": "Removes a building. You get everything it cost back."},
+  "targetRule": {
+    "Strongest":           {"displayName": "Strongest", "what": "Shoots the enemy with the most health."},
+    "ClosestToHearthfire": {"displayName": "Furthest along", "what": "Shoots the enemy closest to your fire."},
+    "Weakest":             {"displayName": "Weakest", "what": "Shoots the enemy with the least health."}
+  }
+}

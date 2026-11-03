@@ -277,6 +277,22 @@ namespace Hollowtide.Game
         Result DoHeroUnload(HeroUnload c, bool apply)
         {
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (World.Walls.TryResolve(c.TargetId, out int wsl))
+            {
+                // Mending a wall by hand: only its own material, and only while it is damaged.
+                if (heroStackCount <= 0) return Result.Fail(Reasons.StackEmpty);
+                ref readonly Wall w = ref World.Walls.Get(wsl);
+                if (Content.Tables.Walls[w.Kind].RepairItem != heroStackItem) return Result.Fail(Reasons.WrongItem);
+                if (w.Hp >= w.MaxHp) return Result.Fail(Reasons.NotDamaged);
+                if (!apply) return Result.Success;
+                task = HeroTask.Unload;
+                taskTarget = w.Id;
+                taskTimer = 0;
+                var mid = (w.From + w.To) * 0.5f;
+                taskPos = Approach(mid, 0.5f);
+                Order(taskPos);
+                return Result.Success;
+            }
             if (!World.Buildings.TryResolve(c.TargetId, out int bs)) return Result.Fail(Reasons.NoTarget);
             if (heroStackCount <= 0) return Result.Fail(Reasons.StackEmpty);
             ref readonly Building b = ref World.Buildings.Get(bs);

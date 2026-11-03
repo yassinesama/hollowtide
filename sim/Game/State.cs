@@ -120,6 +120,7 @@ namespace Hollowtide.Game
             stats["nightsSurvived"] = sim.nightsSurvived;
             stats["wreckedRebuilt"] = s.WrecksRebuilt;
             stats["spawnsDelayed"] = s.SpawnsDelayed;
+            stats["endlessSpawned"] = sim.endlessSpawned;
             stats["projectilesSkipped"] = s.ProjectilesSkipped;
         }
 

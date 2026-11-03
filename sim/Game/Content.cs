@@ -87,6 +87,24 @@ namespace Hollowtide.Game
     public sealed class MapWater { public string Name; public Vec2[] Polygon; public bool Freezes; }
     public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); }
 
+    /// <summary>Things standing on the map from tick 0, for free (an equilibrium or showcase map).</summary>
+    public sealed class Prebuilt
+    {
+        public readonly List<(string kind, Vec2 pos, int rotation)> Buildings = new List<(string, Vec2, int)>();
+        public readonly List<(Vec2 pos, int rotation)> Splitters = new List<(Vec2, int)>();
+        public readonly List<List<Vec2>> Belts = new List<List<Vec2>>();
+        public readonly List<(Vec2 from, Vec2 to, string kind, bool unbreakable)> Walls = new List<(Vec2, Vec2, string, bool)>();
+    }
+
+    /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
+    public sealed class EndlessWaves
+    {
+        public float PerMinute = 30;
+        public readonly List<(string enemy, float weight)> Mix = new List<(string, float)>();
+        /// <summary>Share of spawns drawn from the breaker kinds of the mix (by their weights); the rest come from the walkers.</summary>
+        public float BreakerShare;
+    }
+
     /// <summary>A map file. Positions are metres with the Hearthfire at the map centre (0, 0).</summary>
     public sealed class MapData
     {
@@ -96,6 +114,10 @@ namespace Hollowtide.Game
         public float StartRevealRadius = 20;
         /// <summary>Every rift counts as seen for the dusk preview, no outpost needed (a gentle first map).</summary>
         public bool RiftsAlwaysVisible;
+        /// <summary>The ring this map loads, overriding the build's (-1: the build decides).</summary>
+        public int MaxRing = -1;
+        public Prebuilt Prebuilt;
+        public EndlessWaves Endless;
         public readonly List<MapNode> Nodes = new List<MapNode>();
         public readonly List<MapWater> Water = new List<MapWater>();
         public readonly List<MapMarker> Rifts = new List<MapMarker>();
@@ -132,6 +154,7 @@ namespace Hollowtide.Game
                 Hearthfire = J.V(j["hearthfire"]?["pos"]),
                 StartRevealRadius = J.F(j, "startRevealRadius", 20),
                 RiftsAlwaysVisible = J.B(j, "riftsAlwaysVisible", false),
+                MaxRing = J.I(j, "maxRing", -1),
             };
             if (j["nodes"] is JArray nodes)
                 foreach (JObject n in nodes)
@@ -153,6 +176,28 @@ namespace Hollowtide.Game
             if (j["ruins"] is JArray ruins)
                 foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = J.V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
             if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
+            if (j["prebuilt"] is JObject pb)
+            {
+                var p = new Prebuilt();
+                if (pb["buildings"] is JArray bs) foreach (JObject b in bs) p.Buildings.Add((J.S(b, "kind"), J.V(b["pos"]), J.I(b, "rotation", 0)));
+                if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((J.V(sx["pos"]), J.I(sx, "rotation", 0)));
+                if (pb["belts"] is JArray bl)
+                    foreach (var line in bl)
+                    {
+                        var pts = new List<Vec2>();
+                        var arr = line is JObject lo ? lo["points"] as JArray : line as JArray;
+                        if (arr != null) foreach (var pt in arr) pts.Add(J.V(pt));
+                        p.Belts.Add(pts);
+                    }
+                if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((J.V(w["from"]), J.V(w["to"]), J.S(w, "kind"), J.B(w, "unbreakable", false)));
+                m.Prebuilt = p;
+            }
+            if (j["endless"] is JObject en)
+            {
+                var e = new EndlessWaves { PerMinute = J.F(en, "perMinute", 30), BreakerShare = J.F(en, "breakerShare", 0) };
+                if (en["mix"] is JObject mix) foreach (var kv in mix.Properties()) e.Mix.Add((kv.Name, (float)kv.Value));
+                m.Endless = e;
+            }
             return m;
         }
     }
@@ -383,7 +428,11 @@ namespace Hollowtide.Game
                         {
                             Name = w.Name, Hp = J.F(wo, "hp", 100), CostPerMetre = CostOf(t, wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
+                            RepairPerItem = J.F(wo, "repairPerItem", 10),
                         });
+                        // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
+                        var wk = t.Walls[t.Walls.Count - 1];
+                        wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerMetre.Items.Length > 0 ? wk.CostPerMetre.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
                     }
                     continue;
                 }

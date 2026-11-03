@@ -864,6 +864,7 @@ namespace Hollowtide.Core
                 Enemies.targetId[s] = blockerId;
                 if (Enemies.attackCooldown[s] > 0) return;
                 w.Hp -= k.Damage;
+                if (w.Unbreakable && w.Hp < 1f) w.Hp = 1f;
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
@@ -945,7 +946,7 @@ namespace Hollowtide.Core
             {
                 if (!Walls.IsAlive(s)) continue;
                 ref Wall w = ref Walls.items[s];
-                if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= w.BurnDps * dt; if (w.BurnLeft <= 0) w.BurnDps = 0; }
+                if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= w.BurnDps * dt; if (w.BurnLeft <= 0) w.BurnDps = 0; if (w.Unbreakable && w.Hp < 1f) w.Hp = 1f; }
             }
         }
 

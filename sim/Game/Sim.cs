@@ -73,6 +73,8 @@ namespace Hollowtide.Game
         public static Sim Create(MapData map, ContentSet content, ulong seed, SimOptions options = null)
         {
             options = options ?? new SimOptions();
+            if (map.MaxRing >= 0)
+                options = new SimOptions { MaxRing = map.MaxRing, Profile = options.Profile, IgnoreFog = options.IgnoreFog, FireCannotGoOut = options.FireCannotGoOut };
             return new Sim(map, GameContent.Build(content, options.MaxRing, options.Profile), seed, options);
         }
 
@@ -117,9 +119,10 @@ namespace Hollowtide.Game
 
             ApplySeason(silent: true);
             phaseTicksLeft = PhaseTicks(Phase.Day);
-            World.Daylight = true;
+            World.Daylight = Map.Endless == null;
             World.OnEnemyDied = OnEnemyDied;
 
+            PlacePrebuilt();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
             State = new State(this);
@@ -141,6 +144,7 @@ namespace Hollowtide.Game
             World.Step(events);
             HeroAfterStep();
             HearthfireAfterStep();
+            if (Map.Endless != null) EndlessStep();
             if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
             returnedEvents = events.Count;
@@ -162,6 +166,7 @@ namespace Hollowtide.Game
             h.Add(heroUnitId); h.Add(heroStackItem); h.Add(heroStackCount); h.Add(heroRespawnTicks); h.Add((int)weapon);
             foreach (var r in rifts) h.Add(r.Open);
             foreach (var r in ruins) h.Add(r.Looted);
+            h.Add(endlessSpawned);
             return h.Value;
         }
 
@@ -254,9 +259,12 @@ namespace Hollowtide.Game
         {
             nightsSurvived++;
             World.ClearSpawnJobs(); // the wave is over: whoever has not come out yet stays in the rift
-            if (day >= Content.Calendar.TotalNights) { End(Outcome.Won); return; }
+            if (day >= Content.Calendar.TotalNights && Map.Endless == null) { End(Outcome.Won); return; }
             day++;
-            int newSeason = Math.Min(Content.Calendar.Seasons.Count - 1, (day - 1) / Math.Max(1, Content.Calendar.NightsPerSeason));
+            int perSeason = Math.Max(1, Content.Calendar.NightsPerSeason);
+            int newSeason = Map.Endless != null
+                ? ((day - 1) / perSeason) % Content.Calendar.Seasons.Count                 // endless: the seasons keep turning
+                : Math.Min(Content.Calendar.Seasons.Count - 1, (day - 1) / perSeason);
             if (newSeason != seasonIndex)
             {
                 seasonIndex = newSeason;
@@ -269,7 +277,7 @@ namespace Hollowtide.Game
         {
             phase = p;
             // The Hollow cannot stand sunlight: from dawn, every one still walking burns away within seconds.
-            World.Daylight = p == Phase.Day;
+            World.Daylight = p == Phase.Day && Map.Endless == null;
             phaseTicksLeft = PhaseTicks(p);
             events.Add((int)EventType.PhaseChanged, 0, (int)p, day, 0, Map.Hearthfire);
         }
@@ -337,8 +345,73 @@ namespace Hollowtide.Game
 
         readonly List<WaveEntry> waveScratch = new List<WaveEntry>();
 
+        // ----- the endless map -----
+
+        float endlessTimer;
+        int endlessRift;
+        internal int endlessSpawned;
+        int[] endlessKinds;
+        float[] endlessWeights;
+        bool[] endlessBreaker;
+
+        /// <summary>One enemy every 60 / perMinute seconds, round robin over the open rifts, day and night.</summary>
+        void EndlessStep()
+        {
+            var en = Map.Endless;
+            if (en.PerMinute <= 0 || en.Mix.Count == 0) return;
+            if (endlessKinds == null)
+            {
+                var kinds = new List<int>(); var weights = new List<float>(); var breakers = new List<bool>();
+                foreach (var (name, weight) in en.Mix)
+                {
+                    int k = Content.Tables.FindEnemy(name);
+                    if (k < 0 || weight <= 0) continue; // a kind above this map's ring
+                    kinds.Add(k); weights.Add(weight); breakers.Add(Content.Tables.Enemies[k].Breaker);
+                }
+                endlessKinds = kinds.ToArray(); endlessWeights = weights.ToArray(); endlessBreaker = breakers.ToArray();
+            }
+            if (endlessKinds.Length == 0) return;
+            endlessTimer += SimTime.Dt;
+            float every = 60f / en.PerMinute;
+            while (endlessTimer >= every)
+            {
+                endlessTimer -= every;
+                int rift = -1;
+                for (int tries = 0; tries < rifts.Count; tries++)
+                {
+                    int r = (endlessRift + tries) % rifts.Count;
+                    if (rifts[r].Open) { rift = r; endlessRift = r + 1; break; }
+                }
+                if (rift < 0) return;
+                int kind = PickEndlessKind(en.BreakerShare);
+                float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 2f);
+                var pos = rifts[rift].Pos + new Vec2((float)Math.Cos(a) * d, (float)Math.Sin(a) * d);
+                if (World.SpawnEnemy(kind, pos, rift + 1) != 0) endlessSpawned++;
+                else World.Stats.SpawnsDelayed++;
+            }
+        }
+
+        int PickEndlessKind(float breakerShare)
+        {
+            bool anyBreaker = false, anyWalker = false;
+            for (int i = 0; i < endlessKinds.Length; i++) { if (endlessBreaker[i]) anyBreaker = true; else anyWalker = true; }
+            bool wantBreaker = anyBreaker && (!anyWalker || World.Rng.NextFloat() < breakerShare);
+            float total = 0;
+            for (int i = 0; i < endlessKinds.Length; i++) if (endlessBreaker[i] == wantBreaker) total += endlessWeights[i];
+            float pick = World.Rng.NextFloat() * total;
+            for (int i = 0; i < endlessKinds.Length; i++)
+            {
+                if (endlessBreaker[i] != wantBreaker) continue;
+                pick -= endlessWeights[i];
+                if (pick <= 0) return endlessKinds[i];
+            }
+            for (int i = endlessKinds.Length - 1; i >= 0; i--) if (endlessBreaker[i] == wantBreaker) return endlessKinds[i];
+            return endlessKinds[0];
+        }
+
         void StartNight()
         {
+            if (Map.Endless != null) return; // the endless map has no nightly waves
             WaveFor(day, waveScratch, out int boss, out int bossRift);
             // Every closed rift makes the open ones send half as many again (two rifts, one closed: the other sends 1.5 times).
             int closed = 0;
@@ -361,6 +434,56 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>Places the map's prebuilt list for free with the normal rules (snap, no overlap). Fails naming the entry that cannot go.</summary>
+        void PlacePrebuilt()
+        {
+            var p = Map.Prebuilt;
+            if (p == null) return;
+            var t = Content.Tables;
+            bool fogRule = World.Options.PlaceOnlyInRevealed;
+            World.Options.PlaceOnlyInRevealed = false;
+            try
+            {
+                for (int i = 0; i < p.Buildings.Count; i++)
+                {
+                    var (kind, pos0, rot) = p.Buildings[i];
+                    int k = t.FindBuilding(kind);
+                    if (k < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown kind at this ring");
+                    var pos = SnapBuilding(pos0, t.Buildings[k].Size);
+                    string why = World.CheckBuilding(k, pos, out int node);
+                    if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
+                    World.AddBuilding(k, pos, Rotation(rot), node);
+                }
+                for (int i = 0; i < p.Splitters.Count; i++)
+                {
+                    var pos = SnapPoint(p.Splitters[i].pos);
+                    string why = World.CheckSplitter(pos);
+                    if (why != null) throw new ContentException($"prebuilt splitters[{i}] at {pos}: {why}");
+                    World.AddSplitter(pos, Rotation(p.Splitters[i].rotation));
+                }
+                for (int i = 0; i < p.Belts.Count; i++)
+                {
+                    var pts = new List<Vec2>();
+                    foreach (var q in p.Belts[i]) pts.Add(SnapPoint(q));
+                    string why = World.CheckBelt(pts, out _);
+                    if (why != null) throw new ContentException($"prebuilt belts[{i}] from {(pts.Count > 0 ? pts[0].ToString() : "nowhere")}: {why}");
+                    World.AddBelt(pts);
+                }
+                for (int i = 0; i < p.Walls.Count; i++)
+                {
+                    var (from, to, kind, unbreakable) = p.Walls[i];
+                    int k = t.FindWall(kind);
+                    if (k < 0) throw new ContentException($"prebuilt walls[{i}] {kind}: unknown kind at this ring");
+                    string why = World.CheckWall(k, from, to);
+                    if (why != null) throw new ContentException($"prebuilt walls[{i}] {kind} from {from} to {to}: {why}");
+                    int id = World.AddWall(k, from, to);
+                    World.Walls.TryResolve(id, out int ws);
+                    World.Walls.items[ws].Unbreakable = unbreakable;
+                }
+            }
+            finally { World.Options.PlaceOnlyInRevealed = fogRule; }
+        }
+
         /// <summary>One guard (the enemy kind marked guardsRift in content) sits on each rift. Killing it closes that rift for good.</summary>
         void SpawnWardens()
         {
@@ -379,7 +502,7 @@ namespace Hollowtide.Game
                 events.Add((int)EventType.RiftClosed, r.Id, 0, 0, 0, r.Pos);
                 bool allClosed = true;
                 foreach (var o in rifts) if (o.Open) allClosed = false;
-                if (allClosed) End(Outcome.Won);
+                if (allClosed && Map.Endless == null) End(Outcome.Won);
             }
         }
     }

@@ -303,6 +303,8 @@ namespace Hollowtide.Core
         public float Hp, MaxHp;
         public float BurnLeft;
         public float BurnDps;
+        /// <summary>Takes hits but never drops below 1 hit point (a lane wall on a showcase map).</summary>
+        public bool Unbreakable;
     }
 
     /// <summary>A resource node on the map (a wood, a quarry, a seam).</summary>

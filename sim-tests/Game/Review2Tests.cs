@@ -272,6 +272,42 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_hero_mends_a_palisade_with_wood_and_keeps_what_is_left()
+        {
+            var sim = Rich();
+            var wall = sim.Apply(new PlaceWall(new Vec2(-6, -12), new Vec2(2, -12), "palisade"));
+            Assert.True(wall.Ok, wall.ToString());
+            sim.World.Walls.TryResolve(wall.Id, out int ws);
+            float max = sim.World.Walls.Items[ws].MaxHp;
+            sim.World.Walls.items[ws].Hp = max / 2;
+            float perItem = sim.Content.Tables.Walls[sim.Content.Tables.FindWall("palisade")].RepairPerItem;
+            int needed = (int)System.Math.Ceiling(max / 2 / perItem);
+            Assert.True(sim.Apply(new HeroGather(G.NodeId(sim, "woods_n"))).Ok);
+            G.Run(sim, 20 * 14);
+            Assert.Equal(10, sim.State.Hero.StackCount);
+            var ev = new List<SimEvent>();
+            Assert.True(sim.Apply(new HeroUnload(wall.Id)).Ok);
+            for (int i = 0; i < 20 * 8; i++) ev.AddRange(sim.Tick().ToArray());
+            Assert.Equal(max, sim.World.Walls.Items[ws].Hp);
+            Assert.Equal(10 - needed, sim.State.Hero.StackCount);
+            Assert.Contains(ev, e => e.Type == (int)EventType.WallRepaired && e.Id == wall.Id);
+            Assert.Equal("not_damaged", sim.Apply(new HeroUnload(wall.Id)).Reason);
+        }
+
+        [Fact]
+        public void A_stone_wall_takes_stone_not_wood()
+        {
+            var sim = Rich();
+            var wall = sim.Apply(new PlaceWall(new Vec2(-6, -12), new Vec2(2, -12), "stone"));
+            Assert.True(wall.Ok, wall.ToString());
+            sim.World.Walls.TryResolve(wall.Id, out int ws);
+            sim.World.Walls.items[ws].Hp = 10;
+            sim.Apply(new HeroGather(G.NodeId(sim, "woods_n")));
+            G.Run(sim, 20 * 14);
+            Assert.Equal("wrong_item", sim.Apply(new HeroUnload(wall.Id)).Reason);
+        }
+
+        [Fact]
         public void Stats_count_a_killed_runner_and_keep_the_same_dictionary()
         {
             var sim = G.New();

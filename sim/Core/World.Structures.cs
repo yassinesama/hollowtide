@@ -275,6 +275,18 @@ namespace Hollowtide.Core
             return k.CostPerMetre;
         }
 
+        /// <summary>Hand repair: one item onto a damaged wall. Returns the hit points mended, 0 when it does not take it (wrong item, already whole).</summary>
+        public float RepairWall(int wallId, int item)
+        {
+            if (!Walls.TryResolve(wallId, out int s)) return 0;
+            ref Wall w = ref Walls.items[s];
+            var k = Tables.Walls[w.Kind];
+            if (item != k.RepairItem || w.Hp >= w.MaxHp) return 0;
+            float before = w.Hp;
+            w.Hp = Math.Min(w.MaxHp, w.Hp + k.RepairPerItem);
+            return w.Hp - before;
+        }
+
         public int AddWall(int kind, Vec2 from, Vec2 to)
         {
             WallShape(kind, from, to, out var a, out var b);

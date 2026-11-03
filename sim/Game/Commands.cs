@@ -99,6 +99,7 @@ namespace Hollowtide.Game
         public const string MaxLevel = "max_level";
         public const string NotARuin = "not_a_ruin";
         public const string UnderAttack = "under_attack";
+        public const string NotDamaged = "not_damaged";
     }
 
     /// <summary>Every event type, Core and Game, in one list. SimEvent.Type holds these numbers.</summary>
@@ -133,6 +134,7 @@ namespace Hollowtide.Game
         RunWon = 112,
         RunLost = 113,
         RuinLooted = 114,          // Id ruin
+        WallRepaired = 115,        // Id wall, Amount hit points mended
     }
 
     public enum Phase : byte { Day = 0, Dusk = 1, Night = 2 }

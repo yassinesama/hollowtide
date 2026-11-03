@@ -138,6 +138,24 @@ namespace Hollowtide.Game
 
                 case HeroTask.Unload:
                     {
+                        if (World.Walls.TryResolve(taskTarget, out int wsl))
+                        {
+                            ref readonly Wall w = ref World.Walls.Get(wsl);
+                            if (World.DistPointSegment(heroPos, w.From, w.To) > ReachMargin + 0.6f) { Order(taskPos); break; }
+                            StopWalking();
+                            if (heroStackCount <= 0) { task = HeroTask.None; break; }
+                            taskTimer += dt;
+                            if (taskTimer >= h.LoadSecondsPerItem)
+                            {
+                                taskTimer -= h.LoadSecondsPerItem;
+                                float mended = World.RepairWall(w.Id, heroStackItem);
+                                if (mended <= 0) { task = HeroTask.None; break; } // whole again, or not its material: the rest stays on his back
+                                heroStackCount--;
+                                if (heroStackCount == 0) heroStackItem = -1;
+                                events.Add((int)EventType.WallRepaired, w.Id, w.Kind, heroUnitId, mended, (w.From + w.To) * 0.5f);
+                            }
+                            break;
+                        }
                         if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; break; }
                         ref Building b = ref World.Buildings.items[bs];
                         if (!InReach(b)) { Order(taskPos); break; }

@@ -53,11 +53,18 @@ namespace Hollowtide.Game
         string lastFeedProblem;
         string laneAmmo;
 
-        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true)
+        /// <summary>
+        /// False on a prebuilt map (the equilibrium map): the bot places nothing and the hero only mends walls and stands by a lane.
+        /// </summary>
+        public readonly bool BuildPlan = true;
+
+        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true)
         {
             this.sim = sim;
             BossLane = bossLane;
             FeedByHand = feedByHand;
+            BuildPlan = buildPlan;
+            if (!buildPlan) return;
             G("wood",
                 new PlaceBuilding("drill", V(-8, 11), 0),
                 new PlaceBelt(L(V(-8, 10), V(-8, 6))),
@@ -128,6 +135,7 @@ namespace Hollowtide.Game
         /// <summary>One decision step. Call once per tick, before sim.Tick().</summary>
         public void Step()
         {
+            if (!BuildPlan) { MendStep(); return; }
             var st0 = sim.State;
             if (st0.Clock.Tick % SimTime.TicksPerSecond == 0)
             {
@@ -168,6 +176,56 @@ namespace Hollowtide.Game
             foreach (var kv in handFed)
                 if (st.Buildings.TryResolve(kv.Key, out _) && st.PileByItem[st.ItemIndex(kv.Value)] < 30) return kv.Value;
             return null;
+        }
+
+        // ----- a prebuilt map: the hero keeps the walls standing -----
+
+        int mendCooldown;
+        int mendWallId;
+
+        /// <summary>
+        /// The hero mends the most damaged wall below 70 percent with its own material from the pile (loaded at the Hearthfire, which
+        /// counts as a storehouse), and stands by the fire otherwise.
+        /// </summary>
+        void MendStep()
+        {
+            var st = sim.State;
+            var h = st.Hero;
+            if (h.State == HeroState.Dead) return;
+            if (mendCooldown > 0) { mendCooldown--; return; }
+            mendCooldown = 10;
+            if (h.State == HeroState.Loading || h.State == HeroState.Unloading || h.State == HeroState.Walking) return;
+
+            // Carrying: put it on the wall being mended, or back on the pile if that wall is whole again.
+            if (h.StackCount > 0)
+            {
+                if (mendWallId != 0 && sim.Apply(new HeroUnload(mendWallId)).Ok) return;
+                sim.Apply(new HeroUnload(st.Hearthfire.Id));
+                mendWallId = 0;
+                return;
+            }
+            int worst = 0;
+            float worstShare = 0.7f;
+            var w = st.Walls;
+            for (int s = 0; s < w.High; s++)
+            {
+                if (!w.IsAlive(s)) continue;
+                float share = w.Items[s].Hp / w.Items[s].MaxHp;
+                if (share < worstShare) { worstShare = share; worst = w.Items[s].Id; }
+            }
+            if (worst != 0)
+            {
+                st.Walls.TryResolve(worst, out int ws);
+                var kind = sim.Content.Tables.Walls[w.Items[ws].Kind];
+                if (kind.RepairItem >= 0 && st.PileByItem[kind.RepairItem] > 0
+                    && sim.Apply(new HeroLoad(st.Hearthfire.Id, st.ItemName(kind.RepairItem))).Ok)
+                {
+                    mendWallId = worst;
+                    return;
+                }
+            }
+            var home = st.Hearthfire.Pos + new Vec2(0, -3);
+            if (Vec2.Dist(h.Pos, home) > 2) sim.Apply(new HeroMove(home));
         }
 
         /// <summary>Tonight's boss rift index, or -1 when tonight has no boss.</summary>

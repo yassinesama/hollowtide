@@ -1,0 +1,106 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // DESIGN.md section 11c: the equilibrium map. A small one is written here so the rules are tested before content's map lands.
+    public class EquilibriumTests
+    {
+        /// <summary>The first map plus a prebuilt arrow chain, an unbreakable lane wall, the endless block and a ring override.</summary>
+        static JObject MapJson(int perMinute = 60)
+        {
+            var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
+            j["maxRing"] = 3;
+            j["prebuilt"] = JObject.Parse(@"{
+                ""buildings"": [
+                    {""kind"": ""drill"", ""pos"": [-8, 11]},
+                    {""kind"": ""fletcher"", ""pos"": [-8, 4]},
+                    {""kind"": ""arrow_tower"", ""pos"": [-8, -3]}
+                ],
+                ""belts"": [ [[-8, 10], [-8, 5]], [[-8, 3], [-8, -2]] ],
+                ""walls"": [ {""from"": [-30, -16], ""to"": [-30, 10], ""kind"": ""stone"", ""unbreakable"": true} ]
+            }");
+            j["endless"] = JObject.Parse($@"{{ ""perMinute"": {perMinute}, ""mix"": {{""runner"": 3, ""husk"": 1}}, ""breakerShare"": 0.25 }}");
+            return j;
+        }
+
+        static Hollowtide.Game.Sim Make(JObject map, SimOptions o = null) => Hollowtide.Game.Sim.Create(MapData.FromJson(map.ToString()), G.Content(), 1, o);
+
+        [Fact]
+        public void The_prebuilt_list_stands_at_tick_zero_for_free_and_feeds_the_tower()
+        {
+            var sim = Make(MapJson());
+            int towers = Enumerable.Range(0, sim.State.Buildings.High).Count(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
+            Assert.Equal(1, towers);
+            Assert.Equal(2, sim.State.Belts.Count);
+            Assert.Equal(40, sim.State.Pile["wood"]); // nothing was charged
+            G.Run(sim, 20 * 30);
+            var tower = Enumerable.Range(0, sim.State.Buildings.High).First(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
+            Assert.True(sim.State.Buildings.Items[tower].StockTotal > 0, "arrows reach the prebuilt tower");
+        }
+
+        [Fact]
+        public void A_prebuilt_entry_that_cannot_go_is_named()
+        {
+            var j = MapJson();
+            ((JArray)j["prebuilt"]["buildings"]).Add(JObject.Parse(@"{""kind"": ""arrow_tower"", ""pos"": [-8, -3]}"));
+            var ex = Assert.Throws<ContentException>(() => Make(j));
+            Assert.Contains("prebuilt buildings[3] arrow_tower", ex.Message);
+            Assert.Contains("blocked", ex.Message);
+        }
+
+        [Fact]
+        public void Endless_spawns_come_evenly_day_and_night_across_the_rifts_and_never_burn()
+        {
+            var sim = Make(MapJson(60));
+            sim.Apply(new HeroMove(new Vec2(-60, 60)));
+            var ev = G.Run(sim, 20 * 60); // one minute of day
+            Assert.InRange(sim.State.Stats["endlessSpawned"], 58, 61);
+            Assert.DoesNotContain(ev, e => e.Type == (int)EventType.SunburnStarted);
+            Assert.DoesNotContain(ev, e => e.Type == (int)EventType.WaveStarted);
+            // Both rifts get their share.
+            var nearRifts = sim.State.Rifts.Select(r => Enumerable.Range(0, sim.State.Enemies.High).Count(s => sim.State.Enemies.IsAlive(s) && sim.State.Enemies.X[s] * r.Pos.x > 0)).ToList();
+            Assert.All(nearRifts, n => Assert.True(n > 5));
+        }
+
+        [Fact]
+        public void There_is_no_win_on_an_endless_map_and_the_seasons_keep_turning()
+        {
+            var j = MapJson(1);
+            var gc = GameContent.Build(G.Content(), 3);
+            gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 0.5f;
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), gc, 1, new SimOptions { FireCannotGoOut = true });
+            G.Run(sim, 30 * 7 + 10); // a day is 1.5 s (30 ticks): into day 8
+            Assert.Equal(Outcome.Running, sim.State.Outcome);  // the sixth night passed without a win
+            Assert.Equal(8, sim.State.Clock.Day);
+            Assert.Equal("summer", sim.State.Clock.Season);    // summer 1 to 3, winter 4 to 6, summer again from 7
+        }
+
+        [Fact]
+        public void An_unbreakable_wall_takes_hits_but_never_falls()
+        {
+            var sim = Make(MapJson(120));
+            sim.Apply(new HeroMove(new Vec2(-60, 60)));
+            sim.Apply(new DebugFireImmortal(true));
+            G.Run(sim, 20 * 90);
+            var w = sim.State.Walls;
+            int slot = Enumerable.Range(0, w.High).First(s => w.IsAlive(s));
+            Assert.True(w.Items[slot].Unbreakable);
+            Assert.True(w.Items[slot].Hp >= 1f);
+            Assert.Equal(0, sim.State.Stats["wallsLost"]);
+        }
+
+        [Fact]
+        public void The_map_sets_its_own_ring()
+        {
+            var j = MapJson();
+            var sim = Make(j, new SimOptions { MaxRing = 0 }); // the build says ring 0, the map says 3
+            Assert.True(sim.Content.Tables.FindBuilding("tesla_tower") >= 0);
+        }
+    }
+}

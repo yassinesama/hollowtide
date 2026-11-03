@@ -176,18 +176,9 @@ namespace Hollowtide.Core
         bool solidMode;
         int ignoreId;
 
-        bool gatesSolid;
-
         bool Walkable(int cell, bool lakesFrozen)
         {
-            if (solidMode)
-            {
-                if (!gatesSolid) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
-                byte st = grid.terrain[cell];
-                if (st == Grid.Water || (st == Grid.FreezingWater && !lakesFrozen)) return false;
-                int b = grid.blocker[cell];
-                return b == 0 || b == ignoreId;
-            }
+            if (solidMode) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
             byte t = grid.terrain[cell];
             return t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen);
         }

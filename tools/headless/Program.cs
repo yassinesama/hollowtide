@@ -16,6 +16,8 @@ namespace Hollowtide.Headless
     public static class Program
     {
         static bool bossLane, stoneBox;
+        static string mapFile;
+        static int minutes = 10;
 
         public static int Main(string[] args)
         {
@@ -27,6 +29,8 @@ namespace Hollowtide.Headless
             {
                 if (args[i] == "--boss-lane") bossLane = true;
                 if (args[i] == "--stone-box") stoneBox = true;
+                if (args[i] == "--map" && i + 1 < args.Length) mapFile = args[++i];
+                if (args[i] == "--minutes" && i + 1 < args.Length) minutes = int.Parse(args[++i]);
                 if (args[i] == "--seed" && i + 1 < args.Length) seed = ulong.Parse(args[++i]);
                 else if (args[i] == "--ring" && i + 1 < args.Length) ring = int.Parse(args[++i]);
                 else if (args[i] == "--content" && i + 1 < args.Length) content = args[++i];
@@ -34,7 +38,9 @@ namespace Hollowtide.Headless
             content = content ?? FindContent();
             try
             {
-                return mode == "bench" ? Bench.Run(content, seed) : PlayTwice(content, seed, ring);
+                if (mode == "bench") return Bench.Run(content, seed);
+                if (mapFile != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
+                return PlayTwice(content, seed, ring);
             }
             catch (Exception e)
             {

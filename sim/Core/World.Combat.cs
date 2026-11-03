@@ -55,6 +55,7 @@ namespace Hollowtide.Core
                 var k = Tables.Buildings[b.Kind];
                 if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt);
                 if (k.Role != BuildingRole.Tower) continue;
+                TrackFed(ref b, k);
                 if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; continue; }
                 if (b.Cooldown > 0) b.Cooldown -= dt * b.RateScale;
                 if (b.Cooldown > 0) continue;
@@ -77,6 +78,28 @@ namespace Hollowtide.Core
                 b.Cooldown += 1f / Math.Max(0.01f, shot.ShotsPerSecond);
             }
         }
+
+        /// <summary>
+        /// Keeps ten one second buckets per tower: items delivered against shots the tower could have fired.
+        /// FedPercent is their ratio over the last ten seconds (100 means the belt keeps up with full fire).
+        /// </summary>
+        void TrackFed(ref Building b, BuildingKind k)
+        {
+            float sps = 0;
+            var feed = b.Ammo >= 0 ? k.FeedByItem[b.Ammo] : null;
+            if (feed == null) for (int i = 0; i < k.FeedByItem.Length && feed == null; i++) feed = k.FeedByItem[i];
+            if (feed != null) sps = feed.ShotsPerSecond * b.RateScale;
+            int bucket = (Tick / SimTime.TicksPerSecond) % FedBuckets;
+            if (Tick % SimTime.TicksPerSecond == 0) { b.FedDelivered[bucket] = 0; b.FedPossible[bucket] = 0; }
+            b.FedDelivered[bucket] += b.ArrivedThisTick;
+            b.ArrivedThisTick = 0;
+            b.FedPossible[bucket] += sps * SimTime.Dt;
+            float d = 0, p = 0;
+            for (int i = 0; i < FedBuckets; i++) { d += b.FedDelivered[i]; p += b.FedPossible[i]; }
+            b.FedPercent = p <= 0 ? 0 : Math.Min(100f, 100f * d / p);
+        }
+
+        internal const int FedBuckets = 10;
 
         void RepairWalls(Vec2 pos, float range, float amount)
         {
@@ -105,8 +128,9 @@ namespace Hollowtide.Core
                 ConeHit(shot, damage, from, tp, range, hitsAir, events);
                 return;
             }
-            if (shot.Projectile < 0)
+            if (shot.Projectile < 0 || shot.ProjectileSpeed <= 0)
             {
+                // Melee, a lightning arc or a pulse: no travel time.
                 Land(shot, damage, targetSlot, tp, hitsAir, events);
                 return;
             }

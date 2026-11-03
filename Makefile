@@ -54,6 +54,15 @@ unity-run:
 unity-shots:
 	SHOTS_DIR=$(CURDIR)/game/docs/screenshots $(UPROJ)/build/mac/CastShowcase.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -shots -logFile $(ULOGS)/shots.log
 
+# Build the UI test scene (the UI with a fake game) as a Mac app into unity/build/ui-mac.
+unity-ui-mac:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.UI.Editor.UiBuild.Mac -logFile $(ULOGS)/ui-build-mac.log
+
+# Build the UI test scene, then take the twelve UI screenshots into docs/screenshots/ui (named ui-*.png) and quit.
+ui-shots: unity-ui-mac
+	mkdir -p $(CURDIR)/docs/screenshots/ui
+	UI_SHOTS_DIR=$(CURDIR)/docs/screenshots/ui $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -uishots -logFile $(ULOGS)/ui-shots.log
+
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
 unity-bridge-check:
 	$(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log

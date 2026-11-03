@@ -212,6 +212,11 @@ namespace Hollowtide.Core
         /// <summary>Cannot be destroyed by damage (the goal: its hit points stop at 0 and the game layer decides).</summary>
         public bool Protected;
         public int TargetId;
+        /// <summary>For a tower: 0 to 100, items delivered against shots it could fire, over the last 10 seconds.</summary>
+        public float FedPercent;
+        internal float[] FedDelivered;
+        internal float[] FedPossible;
+        internal int ArrivedThisTick;
 
         public Vec2 Min => new Vec2(Pos.x - Half, Pos.y - Half);
         public Vec2 Max => new Vec2(Pos.x + Half, Pos.y + Half);

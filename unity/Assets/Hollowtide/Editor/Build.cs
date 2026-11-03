@@ -61,6 +61,8 @@ namespace Hollowtide.Editor
             var importer = (ModelImporter)assetImporter;
             importer.animationType = assetPath.Contains("/Characters/") ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
             importer.importAnimation = assetPath.Contains("/Characters/");
+            // The Main scene bakes character animation frames into combined meshes, which needs readable meshes.
+            importer.isReadable = assetPath.Contains("/Characters/") || assetPath.Contains("/Props/");
         }
     }
 }

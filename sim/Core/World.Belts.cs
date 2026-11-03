@@ -124,7 +124,7 @@ namespace Hollowtide.Core
             {
                 b.Stock[item]++;
                 b.StockTotal++;
-                if (role == BuildingRole.Tower) b.Ammo = item;
+                if (role == BuildingRole.Tower) { b.Ammo = item; b.ArrivedThisTick++; }
             }
             events.Add(CoreEvents.ItemArrived, b.Id, item, 0, 1, b.Pos);
             return true;

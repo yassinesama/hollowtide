@@ -90,6 +90,7 @@ namespace Hollowtide.Core
         public float ChainRange = 3f;
         /// <summary>When above 0, the shot is a cone: everything in range inside this angle is hit at once, no projectile flies.</summary>
         public float ConeDegrees;
+        /// <summary>Metres per second. 0 means the hit lands at once (a lightning arc, a pulse).</summary>
         public float ProjectileSpeed = 18f;
     }
 

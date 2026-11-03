@@ -82,6 +82,7 @@ namespace Hollowtide.Core
                 Stock = new int[items], Out = new int[items],
                 Ammo = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
                 RateScale = 1f, OutPieces = new int[4], NodeSlot = nodeSlot,
+                FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,
             };
             if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;

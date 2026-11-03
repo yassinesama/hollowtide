@@ -75,13 +75,16 @@ web-shot:
 docs-serve:
 	python3 -m http.server 8790 --bind 127.0.0.1 --directory $(CURDIR)/docs
 
+# dotnet is not on PATH on this Mac.
+DOTNET ?= /Users/yassineboujida/.dotnet/dotnet
+
 # Copy the pure sim source into the Unity project. Run it only when `dotnet test` is green, so a half written
 # sim never breaks the Unity build. The copy is gitignored; the truth is sim/.
 sim-sync:
 	mkdir -p unity/Assets/Hollowtide/Bridge/Sim
-	rsync -a --delete --exclude bin --exclude obj --exclude "*.csproj" --exclude "*.meta" sim/Core sim/Game unity/Assets/Hollowtide/Bridge/Sim/
+	rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" sim/Core sim/Game unity/Assets/Hollowtide/Bridge/Sim/
 
 # Build and test the sim, then copy it into Unity. The one command shift-sim runs before saying a step is done.
 sim-check:
-	dotnet test sim-tests
+	$(DOTNET) test Hollowtide.sln
 	$(MAKE) sim-sync

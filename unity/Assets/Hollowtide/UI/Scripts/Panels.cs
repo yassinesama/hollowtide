@@ -18,6 +18,7 @@ namespace Hollowtide.UI
 
         readonly UiCatalog catalog;
         readonly RectTransform root;
+        public RectTransform Root => root;
         readonly Text title, info, ruleLine, hint;
         readonly Image[] ruleFrames = new Image[3];
         readonly GameObject rulesBox, dismantle;
@@ -294,6 +295,8 @@ namespace Hollowtide.UI
         readonly Dictionary<string, int> waveTotal = new Dictionary<string, int>();
         readonly List<string> waveOrder = new List<string>();
         public System.Action OnPlayAgain;
+        // Under a taller top strip (the phone's two rows).
+        public void BelowStrip(float stripHeight) => banner.anchoredPosition = new Vector2(0, -stripHeight - 12f);
         Text againText;
         Button againButton;
         bool restarting;

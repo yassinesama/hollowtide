@@ -38,12 +38,29 @@ namespace Hollowtide.UI
             g.last = Time.unscaledTime;
         }
 
+        RectTransform stripRect;
+
+        // Phone width: the pile gets its own second line, everything else moves to the first.
+        public float UseTwoRows()
+        {
+            const float tall = 76f;
+            foreach (RectTransform child in stripRect)
+            {
+                if (child == pileRow || child.name == "fill") continue;
+                child.anchoredPosition += new Vector2(0, 16);
+            }
+            pileRow.anchoredPosition = new Vector2(0, -17);
+            stripRect.sizeDelta = new Vector2(stripRect.sizeDelta.x, tall);
+            return tall;
+        }
+
         public TopStrip(Transform canvas, UiCatalog catalog, System.Action<int> onSpeed, System.Action onAdmin)
         {
             this.catalog = catalog;
             var strip = UiKit.Framed("TopStrip", canvas, UiKit.Panel);
             strip.raycastTarget = true;
             stripRoot = strip.transform;
+            stripRect = strip.rectTransform;
             strip.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 2), new Vector2(-12, H));
             var t = strip.transform;
 

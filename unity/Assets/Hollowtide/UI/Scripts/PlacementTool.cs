@@ -106,7 +106,15 @@ namespace Hollowtide.UI
             Row = row; Dragging = false;
         }
 
-        public void Cancel() { Row = null; Dragging = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+
+        // Touch screens: nothing is built on the tap itself. A line stays drawn after the finger
+        // lifts, a building ghost stays where it was dragged, and the Place button calls Confirm.
+        public bool ConfirmMode;
+        bool linePending, confirmRequested;
+        public void Confirm() => confirmRequested = true;
+        // Is there a line or a ghost waiting for Place?
+        public bool WaitingForPlace => Row != null && (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall ? linePending : true);
 
         // Asks the game at once if it can; known is false when the game cannot say yet.
         static UiResult Ask(IUiGame game, UiCommand cmd, out bool known)
@@ -195,13 +203,26 @@ namespace Hollowtide.UI
             bool isLine = Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall;
             if (isLine)
             {
-                if (input.leftDown && !input.overUi) { Dragging = true; dragStart = p; }
+                if (input.leftDown && !input.overUi) { Dragging = true; dragStart = p; linePending = false; }
+                if (!Dragging && linePending)
+                {
+                    // Touch: the line the finger drew waits for Place, drawn from the kept points.
+                    var held = CheckAll(game, out bool sure0);
+                    var c0 = !sure0 ? PlainGhost : held.ok ? GreenGhost : RedGhost;
+                    float h0 = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
+                    for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h0, c0);
+                    CursorText = held.ok ? LineCostText(Length(pts)) + ". Tap Place" : catalog.ReasonText(held.reason);
+                    CursorColor = held.ok ? UiKit.Text : UiKit.Bad;
+                    if (confirmRequested) { confirmRequested = false; linePending = false; ApplyAll(game, pts[pts.Count - 1]); }
+                    ghost.End();
+                    return;
+                }
                 if (!Dragging)
                 {
                     // Before the drag: a small square shows where the line will start.
                     var row = Row;
                     ghost.Box(Ghost.Ground(p, 0.15f), new Vector3(row.size + 0.2f, 0.3f, row.size + 0.2f), 0, GreenGhost);
-                    CursorText = "Click and drag to draw a " + row.label.ToLower();
+                    CursorText = (ConfirmMode ? "Drag a finger to draw a " : "Click and drag to draw a ") + row.label.ToLower();
                     CursorColor = UiKit.Text;
                     ghost.End();
                     return;
@@ -218,7 +239,7 @@ namespace Hollowtide.UI
                 if (input.leftUp || !input.leftHeld)
                 {
                     Dragging = false;
-                    if (len >= Snap) ApplyAll(game, p);
+                    if (len >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
                 }
                 ghost.End();
                 return;
@@ -230,7 +251,9 @@ namespace Hollowtide.UI
             DrawPointGhost(p, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
             CursorText = check.ok ? Row.label : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
-            if (input.leftDown && !input.overUi)
+            bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
+            confirmRequested = false;
+            if (place)
             {
                 if (cmd is PlaceWall gw) { var g = new Pending { line = true, size = 0.6f, height = 1.6f }; g.pts.Add(gw.from); g.pts.Add(gw.to); SendNow(game, cmd, p, g); }
                 else SendNow(game, cmd, p, new Pending { a = p, size = Row.size, height = Row.height * 0.6f });
@@ -330,10 +353,9 @@ namespace Hollowtide.UI
             string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : hit.kind == Picked.Kind.Belt ? "belt" : "wall";
             CursorText = check.ok ? "Take down the " + name.ToLower() : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
-            if (input.leftDown && !input.overUi)
-            {
-                SendNow(game, new Remove { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
-            }
+            bool take = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
+            confirmRequested = false;
+            if (take) SendNow(game, new Remove { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
         }
     }
 }

@@ -52,8 +52,9 @@ namespace Hollowtide.UI.Test
             ui.Bind(game, catalog);
             ui.OnPlayAgain = () => Debug.Log("[fake game] play again pressed");
 
+            bool touchRun = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-touch") >= 0;
             foreach (var arg in System.Environment.GetCommandLineArgs())
-                if (arg == "-uishots") StartCoroutine(Shots());
+                if (arg == "-uishots") StartCoroutine(touchRun ? TouchShots() : Shots());
         }
 
         void PlaceCamera()
@@ -105,6 +106,46 @@ namespace Hollowtide.UI.Test
             foreach (var b in ui.GetComponentsInChildren<UnityEngine.UI.Button>())
                 if (b.name == name) { b.onClick.Invoke(); return; }
             Debug.LogWarning("no button named " + name);
+        }
+
+        // The phone layout: start with "-touch -uishots" at an iPhone landscape size, "-safeinset 0.05" fakes the notch.
+        IEnumerator TouchShots()
+        {
+            var dir = System.Environment.GetEnvironmentVariable("UI_SHOTS_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", "UiShots"));
+            System.IO.Directory.CreateDirectory(dir);
+            game.Frozen = true; game.AnswerDelay = 0f;
+            game.State.hero.pos = new Vector2(1.5f, -2.5f);   // next to the Hearthfire, so Act has a target
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot(dir, "touch-01-layout.png");
+
+            Press("build");
+            yield return Frames(2);
+            yield return Shot(dir, "touch-02-drawer.png");
+
+            ui.PickTool("arrow_tower");
+            ui.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * 0.6f, Screen.height * 0.55f) };
+            yield return Frames(3);
+            yield return Shot(dir, "touch-03-ghost.png");
+            ui.Placement.Cancel();
+
+            ui.PickTool("belt");
+            Mouse(new Vector2(-2, -5), down: true, held: true);
+            yield return Frames(2);
+            for (int i = 1; i <= 6; i++) { Mouse(Vector2.Lerp(new Vector2(-2, -5), new Vector2(-12, 4), i / 6f), held: true); yield return null; }
+            Mouse(new Vector2(-12, 4), up: true);
+            yield return Frames(2);
+            Mouse(new Vector2(-12, 4));
+            yield return Frames(2);
+            yield return Shot(dir, "touch-04-belt-waits.png");
+            ui.Placement.Cancel();
+
+            ui.ScriptedInput = null;
+            game.State.hero.stackItem = "wood"; game.State.hero.stackCount = 6;
+            yield return Frames(3);
+            yield return Shot(dir, "touch-05-act-carrying.png");
+            yield return new WaitForSeconds(0.3f);
+            Application.Quit();
         }
 
         IEnumerator Shots()

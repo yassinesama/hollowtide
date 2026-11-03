@@ -33,6 +33,13 @@ namespace Hollowtide.UI
         public RectTransform Root { get; private set; }
         public BarRow Active { get; set; }
 
+        // Removes the bar and its tooltip, so a new one can be built (the ring changed).
+        public void Destroy()
+        {
+            Object.Destroy(Root.gameObject);
+            Object.Destroy(tooltip.gameObject);
+        }
+
         public BuildBar(Transform canvas, UiCatalog catalog, System.Action<BarRow> onPick)
         {
             this.catalog = catalog;

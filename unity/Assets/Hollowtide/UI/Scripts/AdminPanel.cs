@@ -32,6 +32,8 @@ namespace Hollowtide.UI
         readonly List<Rate> rates = new List<Rate>();
 
         public bool Open => root.gameObject.activeSelf;
+        public void Destroy() => Object.Destroy(root.gameObject);
+        public void BelowStrip(float stripHeight) => root.offsetMax = new Vector2(root.offsetMax.x, -stripHeight - 6f);
         public void Toggle() => root.gameObject.SetActive(!Open);
 
         public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send, System.Action<string> restartOn)

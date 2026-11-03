@@ -18,6 +18,10 @@ namespace Hollowtide.UI
         readonly Canvas canvas;
         readonly System.Action<UiCommand, Vector2?> send;
         readonly RectTransform panel;
+        public RectTransform Panel => panel;
+        Text panelHint;
+        // Phone: the hint names the stick and the Act button instead of the mouse.
+        public void TouchWords() => panelHint.text = "Stick to walk, Act to gather, load, unload or mend";
         readonly Text status, weaponText;
         readonly Image hpFill;
         readonly Image[] stack = new Image[20];
@@ -82,6 +86,7 @@ namespace Hollowtide.UI
             var rel = UiKit.Button("release", t, "Let go (X)", 13, () => send(new HeroReleaseUnits(), null));
             rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(222, 12), new Vector2(96, 28));
             var hint = UiKit.Label("hint", t, "Right click to walk, gather, load or unload", 12, UiKit.TextDim, TextAnchor.MiddleLeft);
+            panelHint = hint;
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 44), new Vector2(-24, 16));
 
             var lm = UiKit.Framed("LoadMenu", parent, UiKit.Panel);

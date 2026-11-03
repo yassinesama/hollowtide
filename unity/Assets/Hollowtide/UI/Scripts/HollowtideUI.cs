@@ -42,6 +42,70 @@ namespace Hollowtide.UI
         CursorLabel cursor;
         Banners banners;
         HeroControls hero;
+        TouchLayout touch;
+        RectTransform safeRoot;
+        int builtRing = int.MinValue;
+        float stripHeight = 44f;
+
+        // The phone layout is on (see TouchLayout). ForceTouch turns it on for testing.
+        public bool ForceTouch;
+        public bool IsTouch { get; private set; }
+        // Where the stick points, x east and y north on the screen, length 0 to 1. shift-world walks the hero by it.
+        public Vector2 StickDirection => touch != null ? touch.StickDirection : Vector2.zero;
+        public void SendHero(UiCommand cmd) => Send(cmd, Game.State.hero.pos);
+
+        static bool WantsTouch()
+        {
+            foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-touch") return true;
+            var url = Application.absoluteURL ?? "";
+            if (url.Contains("touch=1")) return true;
+            if (Application.isMobilePlatform) return true;
+            return Input.touchSupported && !Input.mousePresent;
+        }
+
+        // Keeps every panel inside the screen's safe area (notches, rounded corners).
+        // "-safeinset 0.06" fakes a notch of 6 percent on each side, for testing on a Mac.
+        void FitSafeArea()
+        {
+            var r = Screen.safeArea;
+            float fake = SafeInset;
+            if (fake > 0) r = new Rect(Screen.width * fake, 0, Screen.width * (1 - 2 * fake), Screen.height);
+            if (Screen.width <= 0 || Screen.height <= 0) return;
+            safeRoot.anchorMin = new Vector2(r.xMin / Screen.width, r.yMin / Screen.height);
+            safeRoot.anchorMax = new Vector2(r.xMax / Screen.width, r.yMax / Screen.height);
+            safeRoot.offsetMin = safeRoot.offsetMax = Vector2.zero;
+        }
+        static float safeInset = -1f;
+        static float SafeInset
+        {
+            get
+            {
+                if (safeInset >= 0) return safeInset;
+                safeInset = 0f;
+                var args = System.Environment.GetCommandLineArgs();
+                for (int i = 0; i < args.Length - 1; i++)
+                    if (args[i] == "-safeinset") float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out safeInset);
+                return safeInset;
+            }
+        }
+
+        // The bar and the admin panel list only the open rings; rebuild them when the ring changes.
+        void RebuildForRing()
+        {
+            builtRing = Catalog.maxRing;
+            if (bar != null) { Placement.Cancel(); bar.Destroy(); }
+            bar = new BuildBar(safeRoot, Catalog, PickRow);
+            if (admin != null)
+            {
+                bool wasOpen = admin.Open;
+                admin.Destroy();
+                admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
+                    cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith);
+                if (wasOpen) admin.Toggle();
+                if (IsTouch) admin.BelowStrip(stripHeight);
+            }
+            if (IsTouch) bar.Root.anchoredPosition = new Vector2(0, 130);
+        }
         AdminPanel admin;
         Ghost marks;
         UiPhase seenPhase = (UiPhase)(-1);
@@ -179,21 +243,43 @@ namespace Hollowtide.UI
             Placement = new PlacementTool(Catalog);
             Placement.OnApplied = Applied;
             overlay = new WorldOverlay(canvas, Catalog);
-            top = new TopStrip(transform, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
-            bar = new BuildBar(transform, Catalog, PickRow);
-            selection = new SelectionPanel(transform, Catalog, bar.Root.sizeDelta.y + 14f,
+            IsTouch = ForceTouch || WantsTouch();
+            // Phone: a smaller reference makes every panel bigger, so even the small buttons
+            // (28 units) come out near 60 pixels on a 3x landscape iPhone.
+            if (IsTouch) scaler.referenceResolution = new Vector2(1100, 620);
+            safeRoot = UiKit.Rect("Safe", transform).Fill();
+            top = new TopStrip(safeRoot, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
+            bar = new BuildBar(safeRoot, Catalog, PickRow);
+            builtRing = Catalog.maxRing;
+            selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
-            hero = new HeroControls(transform, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
+            hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
-            admin = new AdminPanel(transform, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
+            admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith);
-            banners = new Banners(transform, Catalog);
+            banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
-            hints = new Hints(transform, bar.Root.sizeDelta.y + 150f);
+            hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 150f);
+            if (IsTouch)
+            {
+                // Phone: the stick and Act own the bottom corners, so the hero and selection
+                // panels move to the top left, the bar becomes a drawer above the Build button.
+                touch = new TouchLayout(safeRoot, Catalog, this);
+                float stripH = top.UseTwoRows();
+                stripHeight = stripH;
+                banners.BelowStrip(stripH);
+                admin.BelowStrip(stripH);
+                hero.Panel.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), hero.Panel.sizeDelta);
+                selection.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), selection.Root.sizeDelta);
+                bar.Root.anchoredPosition = new Vector2(0, 130);
+                hero.TouchWords();
+                hints.Touch = true;
+                Placement.ConfirmMode = true;
+            }
         }
 
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
@@ -232,6 +318,7 @@ namespace Hollowtide.UI
 
         void PickRow(BarRow row)
         {
+            touch?.Close();
             Placement.Pick(row);
             selection.Clear();
         }
@@ -273,7 +360,12 @@ namespace Hollowtide.UI
         {
             if (Game == null || canvas == null) return;
             var s = Game.State;
+            FitSafeArea();
+            if (Catalog.maxRing != builtRing) RebuildForRing();
             var input = ScriptedInput ?? UiInput.FromMouse();
+            if (touch != null && ScriptedInput == null)
+                input = touch.Shape(input, s, Placement, id => selection.Select(id, s.units != null && System.Array.Exists(s.units, u => u.id == id && id != 0)),
+                    p => { var g = GroundUnder(p); return g == null ? default : Picked.At(s, g.Value, Catalog, true); });
             var ground = GroundUnder(input.mouse);
             bool ended = s.result != UiRunResult.Playing;
 
@@ -300,6 +392,7 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             bar.Refresh(s);
+            touch?.Refresh(s, Placement, bar);
             selection.Refresh(s);
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
             admin.Refresh(s, s.hearthfire.pos);

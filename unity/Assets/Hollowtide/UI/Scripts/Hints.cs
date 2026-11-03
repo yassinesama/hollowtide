@@ -8,6 +8,15 @@ namespace Hollowtide.UI
     // (or 25 seconds after hint 2, whichever comes first).
     public class Hints
     {
+        static readonly string[] TouchLines =
+        {
+            "Walk to a tree with the stick, then press Act",
+            "Bring it to the Hearthfire and press Act: it joins your pile",
+            "Tap Build, pick a drill, drag it onto the woods, tap Place",
+            "Walls do not mend by themselves: bring wood and press Act next to the piece",
+        };
+        public bool Touch;
+
         static readonly string[] Lines =
         {
             "Right click a tree to gather wood",
@@ -63,7 +72,7 @@ namespace Hollowtide.UI
             if (age > Show + Fade) { current = -1; back.gameObject.SetActive(false); return; }
             float a = age > Show ? 1f - (age - Show) / Fade : Mathf.Clamp01(age / 0.3f);
             back.gameObject.SetActive(true);
-            text.text = Lines[current];
+            text.text = Touch ? TouchLines[current] : Lines[current];
             var c = UiKit.Text; c.a = a; text.color = c;
             back.color = new Color(0.08f, 0.06f, 0.05f, 0.85f * a);
         }

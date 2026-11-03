@@ -225,6 +225,8 @@ namespace Hollowtide.Game
         public int MaxRing = 3;
         /// <summary>rings.json for the ring this content was built for (null when none): the sim lays its map part on the map.</summary>
         public JObject RingPatch;
+        /// <summary>Hit points the Hearthfire gets back per second during the Day phase, never above its maximum.</summary>
+        public float HearthfireHealPerSecondByDay;
         /// <summary>The enemy kind marked guardsRift: one sits on each rift and its death closes that rift. -1 when none at this ring.</summary>
         public int RiftGuardKind = -1;
 
@@ -289,7 +291,7 @@ namespace Hollowtide.Game
                     Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false),
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
-                    Boss = J.B(e, "boss", false),
+                    Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),
                 };
                 if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
@@ -359,9 +361,10 @@ namespace Hollowtide.Game
                     t.Belt.CostPerMetre = CostOf(t, b["costPerMetre"]);
                     t.Belt.Speed = J.F(b, "speed", 1.5f);
                     t.Belt.Spacing = J.F(b, "spacing", 0.75f);
+                    t.Belt.PieceHp = J.F(b, "hp", 30);
                     continue;
                 }
-                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
+                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
                 if (p.Name == "walls")
                 {
                     foreach (var w in b.Properties())
@@ -414,6 +417,7 @@ namespace Hollowtide.Game
                         // The base: whatever a belt or the hero brings joins the pile, like a storehouse. Growing it is a command.
                         bk.Role = BuildingRole.Storehouse;
                         bk.Removable = false;
+                        g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
                         if (b["levels"] is JArray levels)
                             foreach (JObject l in levels)
                                 g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = J.F(l, "revealRadius", 20) });
@@ -485,6 +489,16 @@ namespace Hollowtide.Game
         {
             if (!DamageKinds.TryParse(name, out var k)) throw new ContentException($"{where}: unknown damage kind {name}");
             return k;
+        }
+
+        static bool Behaviour(string name, string where)
+        {
+            switch (name)
+            {
+                case null: case "walker": return false;
+                case "breaker": return true;
+                default: throw new ContentException($"{where}: unknown behaviour {name} (walker, breaker)");
+            }
         }
 
         static EnemyTarget Target(string name, string where)

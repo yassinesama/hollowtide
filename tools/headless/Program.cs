@@ -83,7 +83,7 @@ namespace Hollowtide.Headless
             int maxTicks = 20 * 60 * 40; // a safety stop far beyond six days
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
-                bot.Tick();
+                bot.Step();
                 var events = sim.Tick();
                 if (!print) continue;
                 for (; logged < bot.Log.Count; logged++) Console.WriteLine("  bot " + bot.Log[logged]);

@@ -176,14 +176,36 @@ namespace Hollowtide.Core
         bool solidMode;
         int ignoreId;
 
+        bool gatesSolid;
+
         bool Walkable(int cell, bool lakesFrozen)
         {
-            if (solidMode) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
+            if (solidMode)
+            {
+                if (!gatesSolid) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
+                byte st = grid.terrain[cell];
+                if (st == Grid.Water || (st == Grid.FreezingWater && !lakesFrozen)) return false;
+                int b = grid.blocker[cell];
+                return b == 0 || b == ignoreId;
+            }
             byte t = grid.terrain[cell];
             return t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen);
         }
 
         /// <summary>
+        /// A field toward the goal where every wall, gate and building is solid: the road for walkers who go round.
+        /// Cells with no route at all stay Unreachable, which tells a walker it must break through.
+        /// </summary>
+        public void BuildAllSolid(Vec2 goalMin, Vec2 goalMax, int goalId, bool lakesFrozen)
+        {
+            solidMode = true;
+            gatesSolid = true;
+            Build(goalMin, goalMax, goalId, lakesFrozen);
+            solidMode = false;
+            gatesSolid = false;
+        }
+
+                /// <summary>
         /// A field for your own units toward one cell: walls and buildings are solid (they never break them), gates are open.
         /// </summary>
         public void BuildForUnits(int goalCell, bool lakesFrozen)

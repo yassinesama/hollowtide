@@ -26,6 +26,8 @@ namespace Hollowtide.Core
         internal readonly float[] doomLeft;
         internal readonly bool[] doomed;
         internal readonly int[] chaseId;
+        /// <summary>For a breaker: the wall or building it is going to smash, or 0.</summary>
+        internal readonly int[] smashId;
         internal readonly float[] retargetIn;
 
         public EnemyStore(int capacity)
@@ -40,6 +42,7 @@ namespace Hollowtide.Core
             targetId = new int[capacity];
             tag = new int[capacity];
             chaseId = new int[capacity];
+            smashId = new int[capacity];
             doomLeft = new float[capacity];
             doomed = new bool[capacity];
             retargetIn = new float[capacity];
@@ -251,6 +254,7 @@ namespace Hollowtide.Core
         public bool Stopped;
         /// <summary>Seconds left on fire. A burning piece stops moving its items until the fire is out.</summary>
         public float BurnLeft;
+        public float Hp, MaxHp;
     }
 
     public struct Splitter
@@ -263,6 +267,7 @@ namespace Hollowtide.Core
         public int[] Outs;
         public int OutCount;
         public int RoundRobin;
+        public float Hp, MaxHp;
     }
 
     public struct Wall

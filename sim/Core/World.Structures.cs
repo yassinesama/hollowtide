@@ -179,6 +179,7 @@ namespace Hollowtide.Core
                 {
                     Id = id, From = points[i], To = points[i + 1], Length = Vec2.Dist(points[i], points[i + 1]),
                     Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
+                    Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp,
                 };
                 ids[i] = id;
             }
@@ -205,7 +206,7 @@ namespace Hollowtide.Core
         public int AddSplitter(Vec2 pos, int rotation)
         {
             if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
-            Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4] };
+            Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp };
             linksDirty = true;
             return id;
         }

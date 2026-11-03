@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using Hollowtide.Core;
-using Hollowtide.Game;
 
-namespace Hollowtide.Headless
+namespace Hollowtide.Game
 {
     /// <summary>
+    /// A simple computer player for the first map, used by tools/headless and by the app for playtesting (call Step() once per tick, before Tick()).
     /// A simple player for the first map. It only reads State and sends commands, like the screen would, so two runs with the same seed match.
     /// It builds in groups, in order; a group whose first piece is above the build's ring (unknown_kind) is skipped for good:
     ///   1. wood: a drill on the north woods into a storehouse, so the pile grows
@@ -18,14 +18,15 @@ namespace Hollowtide.Headless
     /// </summary>
     public sealed class Bot
     {
-        sealed class Step { public Command Command; public int Id; public bool Done; }
-        sealed class Group { public string Name; public readonly List<Step> Steps = new List<Step>(); public bool Skipped; }
+        sealed class PlanStep { public Command Command; public int Id; public bool Done; }
+        sealed class Group { public string Name; public readonly List<PlanStep> Steps = new List<PlanStep>(); public bool Skipped; }
 
-        readonly Hollowtide.Game.Sim sim;
+        readonly Sim sim;
         readonly List<Group> groups = new List<Group>();
         int storehouseId, westTowerId, eastTowerId;
         int heroCooldown;
         string lacking;
+        /// <summary>What the bot did, one line per decision, oldest first. The caller may clear it.</summary>
         public readonly List<string> Log = new List<string>();
 
         /// <summary>
@@ -33,14 +34,17 @@ namespace Hollowtide.Headless
         /// and have the hero keep its hopper full by hand from the pile through dusk and the night.
         /// </summary>
         public bool BossLane;
+        /// <summary>When false, the hero never carries ammo to a tower by hand (the boss lane tower then only gets its first hopper).</summary>
+        public bool FeedByHand = true;
         int laneTowerId;
         string lastFeedProblem;
         string laneAmmo;
 
-        public Bot(Hollowtide.Game.Sim sim, bool bossLane = false)
+        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true)
         {
             this.sim = sim;
             BossLane = bossLane;
+            FeedByHand = feedByHand;
             G("wood",
                 new PlaceBuilding("drill", V(-8, 11), 0),
                 new PlaceBelt(L(V(-8, 10), V(-8, 6))),
@@ -80,7 +84,7 @@ namespace Hollowtide.Headless
         void G(string name, params Command[] cmds)
         {
             var g = new Group { Name = name };
-            foreach (var c in cmds) g.Steps.Add(new Step { Command = c });
+            foreach (var c in cmds) g.Steps.Add(new PlanStep { Command = c });
             groups.Add(g);
         }
 
@@ -100,7 +104,8 @@ namespace Hollowtide.Headless
             }
         }
 
-        public void Tick()
+        /// <summary>One decision step. Call once per tick, before sim.Tick().</summary>
+        public void Step()
         {
             if (sim.State.Clock.Tick % SimTime.TicksPerSecond == 0)
             {
@@ -136,7 +141,7 @@ namespace Hollowtide.Headless
             {
                 laneTowerId = r.Id;
                 laneAmmo = west ? "lapis" : "coal";
-                sim.Apply(new SetTargetRule(r.Id, Hollowtide.Game.TargetRule.Strongest)); // save the shots for the big one
+                sim.Apply(new SetTargetRule(r.Id, TargetRule.Strongest)); // save the shots for the big one
                 Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: built {kind} at {pos}, the hero will feed it {laneAmmo}");
             }
             else if (r.Reason.StartsWith("not_enough_") && lacking == null) lacking = r.Reason.Substring("not_enough_".Length);
@@ -147,13 +152,19 @@ namespace Hollowtide.Headless
         {
             var st = sim.State;
             var h = st.Hero;
-            if (laneTowerId == 0 || laneAmmo == null || !st.Buildings.TryResolve(laneTowerId, out int ls)) return false;
+            if (!FeedByHand || laneTowerId == 0 || laneAmmo == null || !st.Buildings.TryResolve(laneTowerId, out int ls)) return false;
             if (BossRiftTonight() < 0) return false;
             int ammo = st.ItemIndex(laneAmmo);
             int hopper = st.Buildings.Items[ls].StockTotal;
             if (h.StackCount > 0 && h.StackItem == ammo)
             {
-                if (hopper < 10) { sim.Apply(new HeroUnload(laneTowerId)); return true; }
+                if (hopper < 10)
+                {
+                    var r = sim.Apply(new HeroUnload(laneTowerId));
+                    if (!r.Ok && lastFeedProblem != r.Reason) { lastFeedProblem = r.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: cannot unload {laneAmmo}: {r.Reason}"); }
+                    else if (r.Ok && h.State != HeroState.Walking) Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: hero feeds the {laneAmmo} tower (hopper {hopper}, carrying {h.StackCount})");
+                    return r.Ok;
+                }
                 return false;
             }
             if (hopper < 6 && st.PileByItem[ammo] > 0)
@@ -204,7 +215,7 @@ namespace Hollowtide.Headless
             }
         }
 
-        bool Alive(Step s)
+        bool Alive(PlanStep s)
         {
             var st = sim.State;
             switch (Ids.Kind(s.Id))

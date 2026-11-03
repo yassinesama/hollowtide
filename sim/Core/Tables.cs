@@ -74,6 +74,11 @@ namespace Hollowtide.Core
         /// <summary>What it goes for. When nothing of that sort is left, it goes for the goal.</summary>
         public EnemyTarget Targets = EnemyTarget.Goal;
         public bool AttacksNothing => Targets == EnemyTarget.Nothing;
+        /// <summary>
+        /// A breaker walks to the nearest wall or building it sees on its way and smashes it, then goes on.
+        /// A walker (false) goes round, and only breaks something when there is no route at all.
+        /// </summary>
+        public bool Breaker;
         /// <summary>Walls that burn take fire damage over time while this enemy hits them.</summary>
         public bool IgnitesOnTouch;
         /// <summary>A tower this enemy hits stops shooting for this many seconds.</summary>
@@ -187,6 +192,8 @@ namespace Hollowtide.Core
         public Cost CostPerMetre = Cost.Free;
         public float Speed = 2f;
         public float Spacing = 0.6f;
+        public float PieceHp = 30f;
+        public float SplitterHp = 60f;
         public Cost SplitterCost = Cost.Free;
     }
 

@@ -170,6 +170,8 @@ namespace Hollowtide.Game
         void HearthfireAfterStep()
         {
             ref Building hf = ref World.GoalRef;
+            if (phase == Phase.Day && lit && hf.Hp < hf.MaxHp)
+                hf.Hp = Math.Min(hf.MaxHp, hf.Hp + Content.HearthfireHealPerSecondByDay * SimTime.Dt);
             if (lit && hf.Hp <= 0 && !fireImmortal)
             {
                 lit = false;

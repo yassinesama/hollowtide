@@ -427,6 +427,39 @@ namespace Hollowtide.Core
                 float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? 0.5f : 1f);
                 float step = speed * dt;
 
+                // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
+                if (k.Breaker && !k.Flies && !k.Ethereal)
+                {
+                    if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = FindSmash(pos, BreakerSight);
+                    int sid = e.smashId[s];
+                    if (sid != 0)
+                    {
+                        Vec2 at;
+                        float gap;
+                        if (Buildings.TryResolve(sid, out int sb))
+                        {
+                            ref Building tb = ref Buildings.items[sb];
+                            gap = RectGap(pos, tb);
+                            at = tb.Pos;
+                            if (gap <= reach) { AttackBuilding(s, k, ref tb, events); continue; }
+                        }
+                        else
+                        {
+                            Walls.TryResolve(sid, out int ws);
+                            ref readonly Wall tw = ref Walls.items[ws];
+                            at = ClosestOnSegment(pos, tw.From, tw.To);
+                            gap = Vec2.Dist(pos, at);
+                            if (gap <= reach + 0.3f) { AttackBlocker(s, k, sid, events); continue; }
+                        }
+                        var sdir = (at - pos).Normalized;
+                        int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius));
+                        int abl = Grid.blocker[ahead];
+                        if (abl != 0 && abl != GoalId && abl != sid) { AttackBlocker(s, k, abl, events); continue; }
+                        MoveEnemy(s, k, pos, sdir, step, events);
+                        continue;
+                    }
+                }
+
                 // 2. Where to? The goal, or the nearest thing of the kind it hunts (looked up again once a second).
                 Vec2 dest = GoalPos;
                 int destBuilding = goalSlot;
@@ -476,8 +509,17 @@ namespace Hollowtide.Core
                         if (bl != 0 && bl != GoalId && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
                     }
                 }
+                else if (!k.Breaker && FlowAround.dist[Grid.CellOf(pos)] != FlowField.Unreachable)
+                {
+                    // A walker goes round: the road where every wall and building is solid. It never hits anything on the way.
+                    int c = Grid.CellOf(pos);
+                    e.goalDistance[s] = FlowAround.dist[c];
+                    dir = BlendedDirection(FlowAround, pos, c);
+                    if (dir.LengthSq < 1e-6f) dir = (dest - pos).Normalized;
+                }
                 else
                 {
+                    // A breaker, or a walker with no way round: the cheapest road, breaking whatever stands on it.
                     int c = Grid.CellOf(pos);
                     int distHere = Flow.dist[c];
                     int next = Flow.NextCell(c);
@@ -502,17 +544,65 @@ namespace Hollowtide.Core
                         }
                         else
                         {
-                            dir = BlendedDirection(pos, c);
+                            dir = BlendedDirection(Flow, pos, c);
                         }
                     }
                 }
-                e.x[s] = pos.x + dir.x * step;
-                e.y[s] = pos.y + dir.y * step;
-                if (k.IgnitesOnTouch) IgniteBelts(new Vec2(e.x[s], e.y[s]), k.Radius + 0.4f, e.IdOf(s), events);
-                if (dir.LengthSq > 0) e.facing[s] = dir.AngleDegrees;
-                e.state[s] = (byte)EnemyState.Walking;
-                e.targetId[s] = 0;
+                MoveEnemy(s, k, pos, dir, step, events);
             }
+        }
+
+        void MoveEnemy(int s, EnemyKind k, Vec2 pos, Vec2 dir, float step, EventBuffer events)
+        {
+            var e = Enemies;
+            e.x[s] = pos.x + dir.x * step;
+            e.y[s] = pos.y + dir.y * step;
+            if (k.IgnitesOnTouch) IgniteBelts(new Vec2(e.x[s], e.y[s]), k.Radius + 0.4f, e.IdOf(s), events);
+            if (dir.LengthSq > 0) e.facing[s] = dir.AngleDegrees;
+            e.state[s] = (byte)EnemyState.Walking;
+            e.targetId[s] = 0;
+        }
+
+        /// <summary>How far a breaker looks for something to smash, in metres: as it walks, that sweeps a corridor this wide on each side of its path.</summary>
+        public float BreakerSight = 4f;
+
+        bool SmashAlive(int id) => id != 0 && (Buildings.TryResolve(id, out _) || Walls.TryResolve(id, out _));
+
+        /// <summary>The nearest wall or building within sight, or 0. The goal counts: it is a building too.</summary>
+        int FindSmash(Vec2 pos, float sight)
+        {
+            int best = 0;
+            float bestD = sight;
+            for (int b = 0; b < Buildings.High; b++)
+            {
+                if (!Buildings.IsAlive(b)) continue;
+                float d = RectGap(pos, Buildings.items[b]);
+                if (d < bestD) { bestD = d; best = Buildings.items[b].Id; }
+            }
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                float d = DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To);
+                if (d < bestD) { bestD = d; best = Walls.items[w].Id; }
+            }
+            return best;
+        }
+
+        /// <summary>Distance from a point to the edge of a building's footprint (0 inside).</summary>
+        static float RectGap(Vec2 p, in Building b)
+        {
+            float dx = Math.Max(0f, Math.Abs(p.x - b.Pos.x) - b.Half), dy = Math.Max(0f, Math.Abs(p.y - b.Pos.y) - b.Half);
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        static Vec2 ClosestOnSegment(Vec2 p, Vec2 a, Vec2 b)
+        {
+            var ab = b - a;
+            float l2 = ab.LengthSq;
+            if (l2 < 1e-8f) return a;
+            float t = ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / l2;
+            t = t < 0 ? 0 : (t > 1 ? 1 : t);
+            return new Vec2(a.x + ab.x * t, a.y + ab.y * t);
         }
 
         /// <summary>Enemies push apart so a crowd spreads out instead of piling on one spot. Each looks at a few neighbours in its own square.</summary>
@@ -578,7 +668,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>The flow directions of the four cells around a spot, mixed by distance, so walkers curve instead of zigzag.</summary>
-        Vec2 BlendedDirection(Vec2 pos, int ownCell)
+        Vec2 BlendedDirection(FlowField field, Vec2 pos, int ownCell)
         {
             float fx = (pos.x - Grid.Origin.x) / Grid.CellSize - 0.5f, fy = (pos.y - Grid.Origin.y) / Grid.CellSize - 0.5f;
             int x0 = (int)Math.Floor(fx), y0 = (int)Math.Floor(fy);
@@ -590,7 +680,7 @@ namespace Hollowtide.Core
                     int cx = x0 + i, cy = y0 + j;
                     if (cx < 0 || cy < 0 || cx >= Grid.Width || cy >= Grid.Height) continue;
                     int c = cy * Grid.Width + cx;
-                    byte d = Flow.dir[c];
+                    byte d = field.dir[c];
                     if (d == FlowField.NoDirection) continue;
                     if (Grid.blocker[c] != 0 && Grid.blocker[c] != GoalId) continue;
                     float w = (i == 0 ? 1 - tx : tx) * (j == 0 ? 1 - ty : ty);
@@ -599,7 +689,7 @@ namespace Hollowtide.Core
             var v = new Vec2(sx, sy);
             if (v.LengthSq < 1e-6f)
             {
-                byte d = Flow.dir[ownCell];
+                byte d = field.dir[ownCell];
                 if (d == FlowField.NoDirection) return Vec2.Zero;
                 return new Vec2(FlowField.DirX[d], FlowField.DirY[d]);
             }

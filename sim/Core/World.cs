@@ -39,6 +39,8 @@ namespace Hollowtide.Core
         public readonly Tables Tables;
         public readonly Grid Grid;
         public readonly FlowField Flow;
+        /// <summary>The road round every wall and building, for walkers. Unreachable where everything is walled in.</summary>
+        public readonly FlowField FlowAround;
         public readonly Fog Fog;
         public readonly Rng Rng;
         public readonly WorldStats Stats = new WorldStats();
@@ -96,6 +98,7 @@ namespace Hollowtide.Core
             Rng = new Rng(options.Seed);
             Grid = new Grid(options.Origin, options.Width, options.Height, options.PathCellSize);
             Flow = new FlowField(Grid);
+            FlowAround = new FlowField(Grid);
             Fog = new Fog(options.Origin, options.Width, options.Height, options.FogCellSize);
             Enemies = new EnemyStore(lim.MaxEnemies);
             Projectiles = new ProjectileStore(lim.MaxProjectiles);
@@ -212,6 +215,7 @@ namespace Hollowtide.Core
             if (goalSlot < 0) return;
             ref readonly Building g = ref Buildings.items[goalSlot];
             Flow.Build(g.Min, g.Max, g.Id, lakesFrozen);
+            FlowAround.BuildAllSolid(g.Min, g.Max, g.Id, lakesFrozen);
         }
 
         /// <summary>Marks the flow field for a refresh at the start of the next tick.</summary>
@@ -349,6 +353,7 @@ namespace Hollowtide.Core
             e.targetId[s] = 0;
             e.tag[s] = tag;
             e.chaseId[s] = 0;
+            e.smashId[s] = 0;
             e.doomLeft[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.retargetIn[s] = 0;

@@ -224,6 +224,13 @@ Headless after both review batches (and shift-sim's own changes in the same hour
 
 Headless: ring 0 won. Full rings with the boss lane: night 3 now ends with the fire at 470 (the bot's dusk issue looks fixed on shift-sim's side), lost about 75 s into night 4.
 
+### Night 4 read with burn and slow in play
+
+- Where it breaks: not night 4 itself. At 165 s the bot gives up its iron line ("belt stays blocked") and never makes iron again, so both arrow towers shoot plain arrows all run and the husks of night 4 meet nothing that hurts them. The pile also holds 1 to 5 wood from day 3 on, because the bot rebuilt belts 18 times during day 4. The east flame tower (14, 2) stays at "0% coal x5" the whole run (it never gets fed).
+- Night 4 timeline: fire 500 at nightfall. Bats kill drills from 48 s, then husks (breakers) take the east frost tower at 61 s, a flame tower at 88 s and an arrow tower at 94 s; the fire goes out at 105 s.
+- Burn against ice elementals: better than before. A coal flame shot hits 10, doubled to 20 by their fire weakness, then burns 4 a second for 3 s, also doubled, 24 more: 44 a shot instead of 20, so an 80 hp ice elemental dies in 2 shots instead of 4.
+- The one cut I tried (1 husk per rift on night 4) lost sooner (923 s against 947), so husks are not the lever and I reverted it. No content change from this pass; the next fix is the bot's blocked iron belt and its belt rebuilding.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

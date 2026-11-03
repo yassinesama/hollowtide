@@ -158,7 +158,8 @@ namespace Hollowtide.UI
                     stack[i].enabled = slot;
                     if (!slot) continue;
                     bool full = i < hero.stackCount && hero.stackItem != null;
-                    stack[i].color = full ? catalog.ItemColor(hero.stackItem) : new Color(1, 1, 1, 0.12f);
+                    if (full) UiIcons.Apply(stack[i], UiIcons.Group.Items, hero.stackItem, catalog.ItemColor(hero.stackItem));
+                    else { stack[i].sprite = UiKit.White; stack[i].color = new Color(1, 1, 1, 0.12f); }
                 }
                 // The squares sit left; the count sits right after the last square of the backpack.
                 stackCount.rectTransform.anchoredPosition = new Vector2(16 + Mathf.Min(hero.stackMax, stack.Length) * 15, -52);
@@ -183,7 +184,7 @@ namespace Hollowtide.UI
                 var (b, icon, text) = loadButtons[n];
                 b.gameObject.SetActive(true);
                 b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * 112, -26 - (n / 3) * 32), new Vector2(108, 28));
-                icon.color = catalog.ItemColor(item);
+                UiIcons.Apply(icon, UiIcons.Group.Items, item, catalog.ItemColor(item));
                 text.text = catalog.ItemName(item) + "  " + have;
                 b.onClick.RemoveAllListeners();
                 string chosen = item; int from = loadFrom; var at = loadFromPos;
@@ -200,7 +201,7 @@ namespace Hollowtide.UI
         {
             var b = UiKit.Button("load", loadMenu, null, 13, null);
             var icon = UiKit.Image("icon", b.transform, Color.white);
-            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(14, 14));
+            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(18, 18));
             var text = UiKit.Label("n", b.transform, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
             text.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(-26, 0));
             return (b, icon, text);

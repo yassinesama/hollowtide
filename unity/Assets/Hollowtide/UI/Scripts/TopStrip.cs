@@ -78,9 +78,10 @@ namespace Hollowtide.UI
                 cl.spacing = 5; cl.childAlignment = TextAnchor.MiddleLeft; cl.childForceExpandWidth = false;
                 cl.childControlWidth = true; cl.childControlHeight = false;
                 var sq = UiKit.Image("icon", cell, catalog.ItemColor(item));
-                sq.gameObject.AddComponent<LayoutElement>().preferredWidth = 16;
-                sq.rectTransform.sizeDelta = new Vector2(16, 16);
+                sq.gameObject.AddComponent<LayoutElement>().preferredWidth = 22;
+                sq.rectTransform.sizeDelta = new Vector2(22, 22);
                 sq.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+                UiIcons.Apply(sq, UiIcons.Group.Items, item, catalog.ItemColor(item));
                 var n = UiKit.Label("count", cell, "0", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
                 n.horizontalOverflow = HorizontalWrapMode.Wrap;
                 n.gameObject.AddComponent<LayoutElement>().minWidth = 22;

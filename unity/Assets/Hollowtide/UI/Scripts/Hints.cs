@@ -32,6 +32,8 @@ namespace Hollowtide.UI
             text = UiKit.Label("text", back.transform, "", 20, UiKit.Text, TextAnchor.MiddleCenter, true);
             text.rectTransform.Fill();
             back.gameObject.SetActive(false);
+            // Under every panel and menu, just above the world signs: a hint never covers a button.
+            back.transform.SetSiblingIndex(1);
         }
 
         void Start(int i)

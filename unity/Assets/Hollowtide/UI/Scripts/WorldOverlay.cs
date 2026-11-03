@@ -75,14 +75,14 @@ namespace Hollowtide.UI
             var c = new Counter { rect = back.rectTransform, back = back };
             c.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(58, 20));
             c.icon = UiKit.Image("icon", back.transform, Color.white);
-            c.icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(12, 12));
+            c.icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(3, 0), new Vector2(15, 15));
             c.text = UiKit.Label("n", back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
             c.text.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(38, 0));
             // The second hopper of a two input building, side by side.
             for (int i = 0; i < 2; i++)
             {
                 c.icons2[i] = UiKit.Image("icon" + (i + 2), back.transform, Color.white);
-                c.icons2[i].rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62 + i * 58, 0), new Vector2(12, 12));
+                c.icons2[i].rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(61 + i * 58, 0), new Vector2(15, 15));
                 c.texts2[i] = UiKit.Label("n" + (i + 2), back.transform, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
                 c.texts2[i].rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(78 + i * 58, 0), new Vector2(38, 0));
             }
@@ -225,7 +225,7 @@ namespace Hollowtide.UI
                     rc.rect.anchoredPosition = rp;
                     rc.rect.sizeDelta = new Vector2(58, 20);
                     for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
-                    rc.icon.color = new Color(0.45f, 0.42f, 0.4f);
+                    UiIcons.Apply(rc.icon, UiIcons.Group.Buildings, "ruin", new Color(0.45f, 0.42f, 0.4f));
                     rc.text.text = "ruin";
                     rc.text.color = UiKit.TextDim;
                     continue;
@@ -260,7 +260,7 @@ namespace Hollowtide.UI
                         c.icons2[k].enabled = on; c.texts2[k].enabled = on;
                         if (!on) continue;
                         var h2 = b.moreHoppers[k];
-                        c.icons2[k].color = h2.item != null ? catalog.ItemColor(h2.item) : new Color(0.3f, 0.3f, 0.3f);
+                        UiIcons.Apply(c.icons2[k], UiIcons.Group.Items, h2.item, h2.item != null ? catalog.ItemColor(h2.item) : new Color(0.3f, 0.3f, 0.3f));
                         c.texts2[k].text = h2.count + "/" + h2.max;
                         c.texts2[k].color = h2.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
                     }
@@ -277,13 +277,13 @@ namespace Hollowtide.UI
                     }
                     if (row.showsPile)
                     {
-                        c.icon.color = UiKit.Gold;
+                        UiIcons.Apply(c.icon, UiIcons.Group.Buildings, "storehouse", UiKit.Gold);
                         c.text.text = pileTotal.ToString();
                         c.text.color = UiKit.Text;
                     }
                     else
                     {
-                        c.icon.color = b.hopper.item != null ? catalog.ItemColor(b.hopper.item) : new Color(0.3f, 0.3f, 0.3f);
+                        UiIcons.Apply(c.icon, UiIcons.Group.Items, b.hopper.item, b.hopper.item != null ? catalog.ItemColor(b.hopper.item) : new Color(0.3f, 0.3f, 0.3f));
                         c.text.text = b.hopper.count + "/" + b.hopper.max;
                         c.text.color = b.hopper.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
                     }
@@ -325,7 +325,7 @@ namespace Hollowtide.UI
                             row.icons[i].enabled = on; row.counts[i].enabled = on;
                             if (!on) { row.rings[i].enabled = false; row.tags[i].enabled = false; continue; }
                             var e = ordered[i];
-                            x += UiKit.WaveIcon(row.icons[i], row.rings[i], row.counts[i], row.tags[i], catalog.EnemyColor(e.enemyKind), e.count, catalog.IsBoss(e.enemyKind), x, 5f);
+                            x += UiKit.WaveIcon(row.icons[i], row.rings[i], row.counts[i], row.tags[i], catalog.EnemyColor(e.enemyKind), e.count, catalog.IsBoss(e.enemyKind), x, 5f, e.enemyKind);
                         }
                         row.rect.sizeDelta = new Vector2(x, anyBoss ? 66 : 46);
                     }

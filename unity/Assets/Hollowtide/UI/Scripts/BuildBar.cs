@@ -28,6 +28,7 @@ namespace Hollowtide.UI
         readonly System.Action<BarRow> onPick;
         RectTransform tooltip;
         Text tipTitle, tipBody, tipNeed;
+        Image tipIcon;
         Slot hovered, forcedTip;
         public RectTransform Root { get; private set; }
         public BarRow Active { get; set; }
@@ -82,9 +83,10 @@ namespace Hollowtide.UI
             button.onClick.AddListener(() => onPick(row));
 
             var icon = UiKit.Image("icon", frame.transform, row.icon);
-            icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -7), new Vector2(28, 28));
+            icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -5), new Vector2(32, 32));
             var iconEdge = icon.gameObject.AddComponent<Outline>();
             iconEdge.effectColor = new Color(0, 0, 0, 0.8f);
+            if (row.mode != PlaceMode.Dismantle) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
             if (row.mode == PlaceMode.Dismantle)
                 UiKit.Label("x", icon.transform, "X", 22, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
 
@@ -100,7 +102,8 @@ namespace Hollowtide.UI
             foreach (var kv in row.cost)
             {
                 var sq = UiKit.Image("cost " + kv.Key, frame.transform, catalog.ItemColor(kv.Key));
-                sq.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(startX + i * pairW + 2, 13), new Vector2(9, 9));
+                sq.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(startX + i * pairW, 13), new Vector2(12, 12));
+                UiIcons.Apply(sq, UiIcons.Group.Items, kv.Key, catalog.ItemColor(kv.Key));
                 var num = UiKit.Label("n", frame.transform, row.costIsPerMetre ? Rate(row, kv.Key) + "/m" : kv.Value.ToString(), 11, UiKit.Text, TextAnchor.MiddleLeft);
                 num.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(startX + i * pairW + 13, 13), new Vector2(24, 14));
                 s.costItems[i] = kv.Key; s.costNumbers[i] = num;
@@ -135,6 +138,8 @@ namespace Hollowtide.UI
             tipBody = UiKit.Label("body", tip.transform, "", 13, UiKit.Text, TextAnchor.UpperLeft);
             tipBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             tipBody.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -30), new Vector2(-20, 40));
+            tipIcon = UiKit.Image("icon", tip.transform, Color.white);
+            tipIcon.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -6), new Vector2(40, 40));
             tipNeed = UiKit.Label("need", tip.transform, "", 13, UiKit.Bad, TextAnchor.LowerLeft, true);
             tipNeed.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(10, 8), new Vector2(-20, 18));
             tooltip.gameObject.SetActive(false);
@@ -179,6 +184,10 @@ namespace Hollowtide.UI
             tooltip.gameObject.SetActive(tip != null);
             if (tip == null) return;
             tipTitle.text = tip.row.label;
+            // The model's picture in the corner; nothing when there is no picture yet.
+            var pic = tip.row.mode == PlaceMode.Dismantle ? null : UiIcons.Get(UiIcons.Group.Buildings, tip.row.kind);
+            tipIcon.enabled = pic != null;
+            if (pic != null) { tipIcon.sprite = pic; tipIcon.preserveAspect = true; }
             var sb = new StringBuilder(tip.row.hint);
             foreach (var (ring, line) in tip.row.ringHints) if (ring <= catalog.maxRing) sb.Append(' ').Append(line);
             if (tip.row.cost.Count > 0)

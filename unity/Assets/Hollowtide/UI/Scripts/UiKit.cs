@@ -128,10 +128,10 @@ namespace Hollowtide.UI
 
         // One enemy in a wave row: a coloured disc and a count. A boss gets a bigger disc, a red
         // ring and the word BOSS over it. Returns the width it took, so the next one follows.
-        public static float WaveIcon(Image icon, Image ring, Text count, Text bossTag, Color color, int n, bool boss, float x, float y)
+        public static float WaveIcon(Image icon, Image ring, Text count, Text bossTag, Color color, int n, bool boss, float x, float y, string kind = null)
         {
             float d = boss ? 30f : 20f;
-            icon.color = color;
+            UiIcons.Apply(icon, UiIcons.Group.Enemies, kind, color, Circle);
             icon.rectTransform.anchoredPosition = new Vector2(x, y);
             icon.rectTransform.sizeDelta = new Vector2(d, d);
             ring.enabled = boss; bossTag.enabled = boss;

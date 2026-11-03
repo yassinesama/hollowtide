@@ -96,7 +96,10 @@ namespace Hollowtide.UI
                 if (!catalog.Open(item)) continue;
                 if (itemRow == null || inRow == 2) { itemRow = Row(); inRow = 0; }
                 string it = item;
-                SmallButton(itemRow, "100 " + catalog.ItemName(item), () => send(new DebugGive { item = it, count = 100 }));
+                var give = SmallButton(itemRow, "100 " + catalog.ItemName(item), () => send(new DebugGive { item = it, count = 100 }));
+                var gi = UiKit.Image("icon", give.transform, catalog.ItemColor(item));
+                gi.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(18, 18));
+                UiIcons.Apply(gi, UiIcons.Group.Items, item, catalog.ItemColor(item));
                 inRow++;
             }
 

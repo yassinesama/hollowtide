@@ -376,7 +376,7 @@ namespace Hollowtide.UI
                         icons[i].enabled = on; counts[i].enabled = on;
                         if (!on) { rings[i].enabled = false; tags[i].enabled = false; continue; }
                         var k = waveOrder[i];
-                        x += UiKit.WaveIcon(icons[i], rings[i], counts[i], tags[i], catalog.EnemyColor(k), waveTotal[k], catalog.IsBoss(k), x, 8f);
+                        x += UiKit.WaveIcon(icons[i], rings[i], counts[i], tags[i], catalog.EnemyColor(k), waveTotal[k], catalog.IsBoss(k), x, 8f, k);
                     }
                     if (pass == 0) rowW = x;
                 }

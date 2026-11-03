@@ -84,7 +84,8 @@ record DebugFireImmortal(bool on) : Command;                               // th
 record DebugRevealAll(bool on) : Command;                                  // no fog
 record DebugKillAllEnemies() : Command;
 record DebugHeroGodMode(bool on) : Command;
-record DebugFillHoppers() : Command;                                       // every tower full of its first feed                                         // handled by the bridge, not the sim: a new Sim on the same map, UI back to day 1
+record DebugFillHoppers() : Command;                                       // every tower full of its first feed
+record DebugSetSpawnRate(string kind, float perMinute) : Command;          // endless flow of that kind, live, 0 stops it; works on any map (on the first map it adds to the nightly waves)                                         // handled by the bridge, not the sim: a new Sim on the same map, UI back to day 1
 ```
 
 `Apply` returns `Result(bool ok, string reason)`. Reasons are short stable strings the UI can show: `not_enough_wood`, `blocked`, `out_of_fog`, `not_a_node`, `night_no_build` (building is allowed at night in version 1, so this one is reserved), `stack_full`, `wrong_item`.

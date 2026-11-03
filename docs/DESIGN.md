@@ -142,7 +142,7 @@ Small, always present, never the whole game.
 - Walks faster than every unit. Boots upgrade later.
 - Reveals fog around himself. Only he and outposts reveal.
 - Hand gathering: click a tree or a rock, he walks there and swings, the item goes on his back. This is the first five minutes before any extractor exists.
-- The emergency hand: walk to a storehouse, items fly one by one onto his back into a column up to 10 high, one kind at a time; walk to a tower or the Hearthfire and they fly off the top into it with a tick. Backpack upgrade to 20 later.
+- The emergency hand: walk to a storehouse, items fly one by one onto his back into a column up to 10 high; walk to a tower or the Hearthfire and they fly off the top into it with a tick. He carries up to two columns of two different things at once (said 3 Nov night), side by side on his back, 10 each; unloading takes from the column the target accepts. Backpack upgrade to 20 per column later.
 - Bow and sword: one key shifts him. Bow auto-shoots like a unit; sword is short range and hits harder.
 - Aura: towers within about 6 metres fire 50 percent faster. Where he stands is the night's decision.
 - Dies and comes back at the Hearthfire 20 seconds later. The night goes on without him.
@@ -227,7 +227,7 @@ Week 4 is polish, sound, itch page, README, trailer gif. Graphics and Audio are 
 
 A second map, built up from the start, for watching the machine run and for the trailer: nodes with drills pumping, belts carrying and refiners transforming, every tower kind fed and firing at monsters that never stop coming. Tuned at equilibrium: if the towers can kill about 30 monsters a minute, about 30 a minute come, so the towers are never at ease and never overwhelmed. Some walls stand on the lanes and take hits from the odd breaker without ever falling. Day and night still cycle (the light, the music, the ambience) but the monsters come day and night in this world. It opens from the admin panel ("Equilibrium world") and from `make play-equilibrium`; it is not the jam's run, it has no win or loss unless the fire goes out.
 
-Pieces: the map carries a prebuilt list (buildings, belts, splitters, walls) the sim places at tick 0 for free, and an "endless" block (monsters per minute, the mix, breaker share) instead of nightly waves; the map sets its own ring so all six towers appear. Content tunes the rate from the towers' real throughput; the sim's headless runner prints kills per minute and the fire's hp every minute so the tuning is measured.
+Pieces: the map carries a prebuilt list (buildings, belts, splitters, walls) the sim places at tick 0 for free, and an "endless" block (monsters per minute, the mix, breaker share) instead of nightly waves; the map sets its own ring so all six towers appear. Content sets a starting rate from the towers' real throughput and the admin panel has a slider per monster kind, in monsters per minute (0 to 120), live, so Yassine tunes the flow himself while watching; the sim's headless runner prints kills per minute and the fire's hp every minute. Per minute, not per second: at these numbers one a second is already a flood, and a minute reads as a rate a person can picture.
 
 ## 12. Still open and deferred
 

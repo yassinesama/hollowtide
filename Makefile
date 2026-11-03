@@ -101,6 +101,11 @@ playtest-admin:
 play:
 	$(LOCKED) open $(UPROJ)/build/mac/Hollowtide.app
 
+# The game on a phone: web build, then the door page and upload to Cloudflare Pages (project hollowtide).
+# The passphrase lives in ~/.config/hollowtide/door. Check before upload: game/tools/phone_shot.py.
+web-deploy: main-web-build
+	$(LOCKED) python3 -I game/tools/web_deploy.py
+
 # The equilibrium world: prebuilt, endless, for watching the machine run.
 play-equilibrium:
 	$(LOCKED) open $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES

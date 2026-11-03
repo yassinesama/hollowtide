@@ -39,8 +39,9 @@ MATRIX = {
         "shrugs": [("frost_tower", "lapis")],
     },
     "ghost": {
-        "dies": [("holy_tower", "silver"), ("flame_tower", "coal")],
-        "shrugs": [("arrow_tower", "arrow"), ("catapult", "stone"), ("tesla_tower", "copper")],
+        # Only fire and light hurt a ghost; fire arrows are the ring 1 answer next to the flame tower.
+        "dies": [("holy_tower", "silver"), ("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
+        "shrugs": [("arrow_tower", "arrow"), ("arrow_tower", "iron_arrow"), ("catapult", "stone"), ("tesla_tower", "copper")],
     },
     "golem": {
         "dies": [("catapult", "stone"), ("tesla_tower", "copper")],

@@ -237,6 +237,7 @@ Measured numbers a player can trust, to quote as written:
 - Flame tower on coal against an ice elemental: 2 shots. Its fire weakness doubles both the hit (10 to 20) and the burn (4 a second for 3 s, 12 to 24), so each shot does 44 to an 80 hp elemental.
 - Arrow tower at ring 0: a runner dies to exactly 2 plain arrows.
 - Iron arrows are the only arrow that hurts a husk; plain and fire arrows bounce off.
+- Ghost: "only fire and light hurt it". Immune to physical, pierce, rock and lightning; weak to fire (1.5x) and holy (2x). In ring 1 that gives two answers: the flame tower, and fire arrows in an arrow tower. A fire arrow does 12 on the hit and 13.5 of burn, about 25, so a 70 hp ghost falls to 3 fire arrows; plain and iron arrows do nothing.
 
 ### Night 6 read after shift-sim 4a93797 (no change proposed, night 6 is kept for Yassine)
 

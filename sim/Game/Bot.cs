@@ -18,7 +18,7 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed partial class Bot
     {
-        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; public int BlockedSeconds; }
+        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; public int BlockedSeconds; public bool Abandoned; public int LostDay; public int LostToday; }
         internal sealed class Group
         {
             public string Name;
@@ -60,7 +60,7 @@ namespace Hollowtide.Game
             G("wood",
                 new PlaceBuilding("drill", V(-8, 11), 0),
                 new PlaceBelt(L(V(-8, 10), V(-8, 6))),
-                new PlaceBuilding("storehouse", V(-8, 4.5f), 0));
+                new PlaceBuilding("storehouse", V(-7.5f, 4.5f), 0));   // 3 m: centred on a half metre so its edges sit on whole metres
             G("arrows",
                 new PlaceBuilding("drill", V(9, 13), 0),
                 new PlaceBelt(L(V(9, 12), V(9, 8))),
@@ -85,8 +85,8 @@ namespace Hollowtide.Game
                 new PlaceBelt(L(V(-3, -16), V(-3, -13))),
                 new PlaceBelt(L(V(-2, -12), V(2, -12))),
                 new PlaceSplitter(V(2, -12), 0),
-                new PlaceBelt(L(V(2, -12), V(6, -12), V(6, 6.5f), V(8, 6.5f))),   // half the iron into the fletcher: iron arrows
-                new PlaceBelt(L(V(2, -12), V(2, -6), V(1, -6), V(1, -1.5f))));    // half into the fire, so the pile has iron to rebuild with
+                new PlaceBelt(L(V(2, -12), V(9, -12), V(9, 6))),                  // half the iron into the fletcher (its bottom edge): iron arrows
+                new PlaceBelt(L(V(2, -12), V(2, -6), V(1, -6), V(1, -2))));       // half into the fire, so the pile has iron to rebuild with
             G("frost",
                 new PlaceBuilding("frost_tower", V(18, 1), 0),
                 new PlaceBuilding("drill", V(18, 6), 0),
@@ -97,7 +97,7 @@ namespace Hollowtide.Game
                 new PlaceBelt(L(V(-15, 11), V(-15, 4))),
                 new PlaceSplitter(V(-15, 4), 0),
                 new PlaceBelt(L(V(-15, 4), V(-15, -4), V(-13, -4))),         // coal to the west flame tower
-                new PlaceBelt(L(V(-15, 4), V(-9.7f, 4))),                    // coal into the storehouse, for hand feeding in an emergency
+                new PlaceBelt(L(V(-15, 4), V(-9, 4))),                       // coal into the storehouse (its west edge), for hand feeding in an emergency
                 new PlaceBuilding("flame_tower", V(14, 2), 0));               // east lane, fed by hand from the pile
         }
 
@@ -118,7 +118,7 @@ namespace Hollowtide.Game
                 foreach (var g in groups)
                 {
                     if (g.Skipped) continue;
-                    foreach (var s in g.Steps) if (!s.Done) return false;
+                    foreach (var s in g.Steps) if (!s.Done && !s.Abandoned) return false;
                 }
                 return true;
             }
@@ -238,8 +238,13 @@ namespace Hollowtide.Game
                 if (g.Skipped) continue;
                 foreach (var step in g.Steps)
                 {
-                    if (!step.Done || Alive(step)) continue;
+                    if (!step.Done || step.Abandoned || Alive(step)) continue;
                     if (!SafeToRebuild(step, g)) continue;
+                    // Something keeps breaking it: after three losses in one day it waits for tomorrow instead of eating the wood.
+                    if (step.LostDay != st.Clock.Day) { step.LostDay = st.Clock.Day; step.LostToday = 0; }
+                    if (step.LostToday >= 3) continue;
+                    step.LostToday++;
+                    if (step.LostToday == 3) Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} was lost three times today: not again until tomorrow");
                     var r = Restore(step);
                     if (r.Ok) { Log.Add($"t={st.Clock.Tick / 20,4}s rebuilt the {Describe(step.Command)}"); continue; }
                     if (r.Reason.StartsWith("not_enough_")) { lacking = r.Reason.Substring("not_enough_".Length); return; }
@@ -252,7 +257,7 @@ namespace Hollowtide.Game
                 for (int i = 0; i < g.Steps.Count; i++)
                 {
                     var step = g.Steps[i];
-                    if (step.Done) continue;
+                    if (step.Done || step.Abandoned) continue;
                     if (g.MinWood > 0 && st.PileByItem[st.ItemIndex("wood")] < g.MinWood) break; // a luxury group waits for spare wood
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
@@ -279,12 +284,12 @@ namespace Hollowtide.Game
                         lacking = r.Reason.Substring("not_enough_".Length);
                         return; // short of materials: wait, and gather what is missing
                     }
-                    // Blocked here: only this group waits. After a minute of trying, give the group up.
+                    // Blocked here: only this group waits. After a minute of trying, this one step is dropped and the group goes on.
                     step.BlockedSeconds++;
                     if (step.BlockedSeconds >= 60)
                     {
-                        g.Skipped = true;
-                        Log.Add($"t={st.Clock.Tick / 20,4}s giving up the {g.Name} group: {Describe(step.Command)} stays {r.Reason}");
+                        step.Abandoned = true;
+                        Log.Add($"t={st.Clock.Tick / 20,4}s dropping the {Describe(step.Command)} from the {g.Name} group: it stays {r.Reason}");
                     }
                     break;
                 }
@@ -393,7 +398,8 @@ namespace Hollowtide.Game
             if (FeedByHand && st.Clock.Phase == Phase.Day && lacking == null && HandAmmoShort() is string shortAmmo)
                 lacking = shortAmmo; // stock up before dusk on what the hand-fed towers eat
 
-            if (st.Clock.Phase == Phase.Night)
+            // Dusk and night: feed the hand-fed towers (above), then stand by the busier lane's tower. No gathering, no scouting, no growing.
+            if (st.Clock.Phase != Phase.Day)
             {
                 int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
                 if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;

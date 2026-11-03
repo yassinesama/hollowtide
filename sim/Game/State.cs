@@ -96,33 +96,31 @@ namespace Hollowtide.Game
         readonly Dictionary<string, int> pile = new Dictionary<string, int>();
         readonly Dictionary<string, int> stats = new Dictionary<string, int>();
 
-        /// <summary>The pile by item name, refreshed when read (once per frame is plenty).</summary>
-        public Dictionary<string, int> Pile
-        {
-            get
-            {
-                var p = sim.World.Pile;
-                for (int i = 0; i < p.Length; i++) pile[t.Items[i]] = p[i];
-                return pile;
-            }
-        }
+        /// <summary>The pile by item name. The same dictionary all run long, refreshed every tick and on every read (keeping a reference is fine).</summary>
+        public Dictionary<string, int> Pile { get { RefreshCounts(); return pile; } }
 
-        /// <summary>Counters for the end screen, refreshed when read.</summary>
-        public Dictionary<string, int> Stats
+        /// <summary>
+        /// Counters for the end screen, the same dictionary all run long, refreshed every tick and on every read: enemiesKilled, itemsProduced, towersLost,
+        /// buildingsLost, wallsLost, unitsLost, shotsFired, nightsSurvived, wreckedRebuilt, spawnsDelayed, projectilesSkipped.
+        /// </summary>
+        public Dictionary<string, int> Stats { get { RefreshCounts(); return stats; } }
+
+        void RefreshCounts()
         {
-            get
-            {
-                var s = sim.World.Stats;
-                stats["enemiesKilled"] = s.EnemiesKilled;
-                stats["itemsProduced"] = s.ItemsProduced;
-                stats["towersLost"] = s.BuildingsLost;
-                stats["wallsLost"] = s.WallsLost;
-                stats["unitsLost"] = s.UnitsLost;
-                stats["shotsFired"] = s.ShotsFired;
-                stats["spawnsDelayed"] = s.SpawnsDelayed;
-                stats["projectilesSkipped"] = s.ProjectilesSkipped;
-                return stats;
-            }
+            var p = sim.World.Pile;
+            for (int i = 0; i < p.Length; i++) pile[t.Items[i]] = p[i];
+            var s = sim.World.Stats;
+            stats["enemiesKilled"] = s.EnemiesKilled;
+            stats["itemsProduced"] = s.ItemsProduced;
+            stats["towersLost"] = s.TowersLost;
+            stats["buildingsLost"] = s.BuildingsLost;
+            stats["wallsLost"] = s.WallsLost;
+            stats["unitsLost"] = s.UnitsLost;
+            stats["shotsFired"] = s.ShotsFired;
+            stats["nightsSurvived"] = sim.nightsSurvived;
+            stats["wreckedRebuilt"] = s.WrecksRebuilt;
+            stats["spawnsDelayed"] = s.SpawnsDelayed;
+            stats["projectilesSkipped"] = s.ProjectilesSkipped;
         }
 
         internal State(Sim sim)
@@ -158,6 +156,7 @@ namespace Hollowtide.Game
 
         internal void Refresh()
         {
+            RefreshCounts();
             var c = Clock;
             c.Tick = sim.World.Tick;
             c.Day = sim.day;

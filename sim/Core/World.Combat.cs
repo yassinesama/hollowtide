@@ -56,19 +56,15 @@ namespace Hollowtide.Core
                 if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt);
                 if (k.Role != BuildingRole.Tower) continue;
                 TrackFed(ref b, k);
-                if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; continue; }
+                if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; b.Stall = StallReason.Frozen; continue; }
+                b.Stall = BestAmmo(b, k) < 0 ? StallReason.NoInput : StallReason.None;
                 if (b.Cooldown > 0) b.Cooldown -= dt * b.RateScale;
                 if (b.Cooldown > 0) continue;
                 b.Cooldown = 0;
 
-                int ammo = b.Ammo;
-                if (ammo < 0 || b.Stock[ammo] == 0)
-                {
-                    ammo = -1;
-                    for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0 && k.FeedByItem[i] != null) { ammo = i; break; }
-                    b.Ammo = ammo;
-                    if (ammo < 0) { b.TargetId = 0; continue; }
-                }
+                int ammo = BestAmmo(b, k);
+                b.Ammo = ammo;
+                if (ammo < 0) { b.TargetId = 0; continue; }
                 var shot = k.FeedByItem[ammo];
                 int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule);
                 if (target < 0) { b.TargetId = 0; continue; }
@@ -94,7 +90,8 @@ namespace Hollowtide.Core
             b.FedDelivered[bucket] += b.ArrivedThisTick;
             b.ArrivedThisTick = 0;
             // A full hopper asks for nothing, so time spent full does not count against the belt.
-            if (b.StockTotal < k.HopperMax) b.FedPossible[bucket] += sps * SimTime.Dt;
+            int fedItem = b.Ammo >= 0 ? b.Ammo : (k.FeedPriority.Length > 0 ? k.FeedPriority[0] : -1);
+            if (fedItem < 0 || b.Stock[fedItem] < k.HopperMax) b.FedPossible[bucket] += sps * SimTime.Dt;
             float d = 0, p = 0;
             for (int i = 0; i < FedBuckets; i++) { d += b.FedDelivered[i]; p += b.FedPossible[i]; }
             if (p <= 0) b.FedPercent = b.StockTotal > 0 ? 100f : 0f;
@@ -102,6 +99,14 @@ namespace Hollowtide.Core
         }
 
         internal const int FedBuckets = 10;
+
+        /// <summary>The ammo a tower fires now: the first item of its feed priority it holds, or -1.</summary>
+        internal static int BestAmmo(in Building b, BuildingKind k)
+        {
+            for (int i = 0; i < k.FeedPriority.Length; i++) { int it = k.FeedPriority[i]; if (b.Stock[it] > 0) return it; }
+            for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0 && k.FeedByItem[i] != null) return i;
+            return -1;
+        }
 
         void RepairWalls(Vec2 pos, float range, float amount)
         {
@@ -818,6 +823,16 @@ namespace Hollowtide.Core
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
                 events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, mid);
             }
+            else if (Ids.Kind(blockerId) == Ids.KindUnit)
+            {
+                if (!Units.TryResolve(blockerId, out int us)) return;
+                Enemies.state[s] = (byte)EnemyState.Attacking;
+                Enemies.targetId[s] = blockerId;
+                if (Enemies.attackCooldown[s] > 0) return;
+                if (!Units.invulnerable[us]) Units.hp[us] -= k.Damage;
+                Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+                events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, new Vec2(Units.x[us], Units.y[us]));
+            }
             else if (Ids.Kind(blockerId) == Ids.KindBuilding)
             {
                 if (!Buildings.TryResolve(blockerId, out int bs)) return;
@@ -834,6 +849,7 @@ namespace Hollowtide.Core
             if (Enemies.attackCooldown[s] > 0) return;
             b.Hp -= k.Damage;
             b.PendingDamage += k.Damage;
+            b.LastHitTick = Tick;
             if (b.Protected && b.Hp < 0) b.Hp = 0;
             if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower) b.FrozenLeft = Math.Max(b.FrozenLeft, k.FreezesTowerSeconds);
             Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);

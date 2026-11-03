@@ -248,8 +248,11 @@ namespace Hollowtide.Game
         }
 
         /// <summary>Dawn: the run is won after the last night, otherwise the next day starts (and maybe the next season).</summary>
+        internal int nightsSurvived;
+
         void EndNight()
         {
+            nightsSurvived++;
             World.ClearSpawnJobs(); // the wave is over: whoever has not come out yet stays in the rift
             if (day >= Content.Calendar.TotalNights) { End(Outcome.Won); return; }
             day++;
@@ -275,6 +278,7 @@ namespace Hollowtide.Game
         {
             World.LakesFrozen = Season.LakesFrozen;
             World.UnitSpeedScale = Season.UnitSpeedScale;
+            World.BeltSpeedScale = Season.BeltSpeedScale;
             if (!silent) events.Add((int)EventType.SeasonChanged, 0, seasonIndex, day, 0, Map.Hearthfire);
         }
 
@@ -314,6 +318,9 @@ namespace Hollowtide.Game
                 r.NextWave.Clear();
                 if (!r.Visible) continue;
                 WaveFor(day, r.NextWave, out _, out _);
+                int closedNow = 0;
+                foreach (var r0 in rifts) if (!r0.Open) closedNow++;
+                if (closedNow > 0) foreach (var w in r.NextWave) w.Count = (int)Math.Round(w.Count * (1 + 0.5 * closedNow));
                 events.Add((int)EventType.WavePreview, r.Id, 0, 0, 0, r.Pos);
             }
         }
@@ -333,6 +340,11 @@ namespace Hollowtide.Game
         void StartNight()
         {
             WaveFor(day, waveScratch, out int boss, out int bossRift);
+            // Every closed rift makes the open ones send half as many again (two rifts, one closed: the other sends 1.5 times).
+            int closed = 0;
+            foreach (var r0 in rifts) if (!r0.Open) closed++;
+            if (closed > 0)
+                for (int i = 0; i < waveScratch.Count; i++) waveScratch[i].Count = (int)Math.Round(waveScratch[i].Count * (1 + 0.5 * closed));
             float over = Content.Waves.SpawnOverSeconds;
             for (int i = 0; i < rifts.Count; i++)
             {

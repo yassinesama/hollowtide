@@ -8,7 +8,7 @@ namespace Hollowtide.Core
     public sealed partial class World
     {
         /// <summary>How close a belt end must be to a building edge, a splitter or another belt start to connect.</summary>
-        public const float LinkTolerance = 0.35f;
+        public const float LinkTolerance = 0.55f; // belts sit on whole metres; this reaches an edge on a half metre (a map building not on the grid)
 
         // ----- buildings -----
 
@@ -52,7 +52,7 @@ namespace Hollowtide.Core
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (Grid.terrain[c] != Grid.Ground) return "blocked";
+                    if (!Buildable(c)) return "blocked";
                     int bl = Grid.blocker[c];
                     if (bl != 0 && Ids.Kind(bl) == Ids.KindWall) return "blocked";
                 }
@@ -138,7 +138,7 @@ namespace Hollowtide.Core
                 if (!Grid.InMap(p)) return "blocked";
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
                 int c = Grid.CellOf(p);
-                if (Grid.terrain[c] != Grid.Ground) return "blocked";
+                if (!Buildable(c)) return "blocked";
                 int bl = Grid.blocker[c];
                 if (bl != 0 && Ids.Kind(bl) == Ids.KindWall && Walls.TryResolve(bl, out int ws) && !Tables.Walls[Walls.items[ws].Kind].BeltsCross)
                 {
@@ -158,12 +158,15 @@ namespace Hollowtide.Core
                     }
                 }
             }
-            // Crossing another belt is not allowed; touching end to end is.
+            // Crossing another belt is not allowed; touching end to end is, and so is ending into the side of one (a merge) or having one end into ours.
             for (int s = 0; s < BeltPieces.High; s++)
             {
                 if (!BeltPieces.IsAlive(s)) continue;
                 ref readonly BeltPiece q = ref BeltPieces.items[s];
-                if (AxisSegmentsClash(a, b, q.From, q.To)) return "blocked";
+                if (!AxisSegmentsClash(a, b, q.From, q.To)) continue;
+                bool mergeIn = endMayTouch && TouchesOnlyAt(a, b, q.From, q.To, b);
+                bool mergedInto = TouchesOnlyAt(a, b, q.From, q.To, q.To);
+                if (!mergeIn && !mergedInto) return "blocked";
             }
             return null;
         }
@@ -195,7 +198,7 @@ namespace Hollowtide.Core
         {
             if (!Grid.InMap(pos)) return "blocked";
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
-            if (Grid.TerrainAt(pos) != Grid.Ground) return "blocked";
+            if (!Buildable(Grid.CellOf(pos))) return "blocked";
             for (int s = 0; s < Splitters.High; s++)
                 if (Splitters.IsAlive(s) && Vec2.DistSq(Splitters.items[s].Pos, pos) < 0.5f) return "blocked";
             for (int s = 0; s < Buildings.High; s++)
@@ -243,7 +246,7 @@ namespace Hollowtide.Core
                 var p = new Vec2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 if (!Grid.InMap(p)) return "blocked";
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-                if (Grid.TerrainAt(p) != Grid.Ground) return "blocked";
+                if (!Buildable(Grid.CellOf(p))) return "blocked";
                 for (int s = 0; s < Buildings.High; s++)
                 {
                     if (!Buildings.IsAlive(s)) continue;
@@ -364,6 +367,7 @@ namespace Hollowtide.Core
             b.StockTotal = 0; b.OutTotal = 0; b.Ammo = -1; b.Recipe = -1; b.Progress = 0; b.Cooldown = 0; b.FrozenLeft = 0; b.TargetId = 0;
             b.PendingDamage = 0; b.ExtractCarry = 0; b.FedPercent = 0;
             Stats.BuildingsLost++;
+            if (Tables.Buildings[b.Kind].Role == BuildingRole.Tower) Stats.TowersLost++;
             wrecks.Add(b.Id);
             events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, 0, 0, b.Pos);
             StructureChanged();
@@ -388,6 +392,7 @@ namespace Hollowtide.Core
             Array.Clear(b.FedDelivered, 0, b.FedDelivered.Length);
             Array.Clear(b.FedPossible, 0, b.FedPossible.Length);
             wrecks.Remove(id);
+            Stats.WrecksRebuilt++;
             StructureChanged();
         }
 
@@ -421,9 +426,47 @@ namespace Hollowtide.Core
                 ref readonly Wall w = ref Walls.items[s];
                 Grid.StampSegment(w.From, w.To, w.Id, (int)(w.MaxHp * perHp), Tables.Walls[w.Kind].BeltsCross);
             }
+            // Blocking units standing still (a knight holding a gap) are obstacles too, worth their hit points.
+            for (int i = 0; i < blockingCount; i++)
+            {
+                int c = blockingCells[i];
+                if (Grid.blocker[c] == 0) { Grid.blocker[c] = blockingIds[i]; Grid.blockerCost[c] = blockingHp[i]; }
+            }
             flowDirty = true;
             linksDirty = true;
             structureVersion++;
+        }
+
+        // The blocking units as they stood at the last check, sorted by unit slot.
+        int[] blockingCells, blockingIds, blockingHp, scratchCells;
+        int blockingCount;
+
+        /// <summary>Once a second: if a blocking unit has stopped, moved or died since the last check, the obstacles are stamped again.</summary>
+        void CheckBlockingUnits()
+        {
+            if (blockingCells == null)
+            {
+                int cap = Units.Capacity;
+                blockingCells = new int[cap]; blockingIds = new int[cap]; blockingHp = new int[cap]; scratchCells = new int[cap];
+            }
+            int n = 0;
+            bool changed = false;
+            for (int s = 0; s < Units.High; s++)
+            {
+                if (!Units.IsAlive(s) || Units.special[s] || !Tables.Units[Units.kind[s]].Blocks) continue;
+                if (Units.state[s] == (byte)UnitState.Walking) continue;
+                int c = Grid.CellOf(Units.x[s], Units.y[s]);
+                if (n >= blockingCount || blockingCells[n] != c || blockingIds[n] != Units.IdOf(s)) changed = true;
+                scratchCells[n] = c;
+                blockingIds[n] = Units.IdOf(s);
+                blockingHp[n] = (int)Units.hp[s];
+                n++;
+            }
+            if (n != blockingCount) changed = true;
+            if (!changed) return;
+            Array.Copy(scratchCells, blockingCells, n);
+            blockingCount = n;
+            StructureChanged();
         }
 
         /// <summary>Works out what every belt end feeds into and which belts leave each building and splitter.</summary>
@@ -458,6 +501,14 @@ namespace Hollowtide.Core
                     if (q == p || !BeltPieces.IsAlive(q)) continue;
                     if (Vec2.DistSq(BeltPieces.items[q].From, end) <= 0.05f * 0.05f) { piece.NextType = BeltNext.Piece; piece.NextSlot = q; }
                 }
+                // Ending into the side of another piece: a merge, its items join that belt where they touch.
+                for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
+                {
+                    if (q == p || !BeltPieces.IsAlive(q)) continue;
+                    ref readonly BeltPiece other = ref BeltPieces.items[q];
+                    if (DistPointSegment(end, other.From, other.To) > 0.05f || Vec2.DistSq(other.To, end) <= 0.05f * 0.05f) continue;
+                    piece.NextType = BeltNext.Merge; piece.NextSlot = q; piece.MergeDist = Vec2.Dist(other.From, end);
+                }
 
                 // Which building or splitter does this piece start from?
                 bool startTaken = false;
@@ -485,6 +536,9 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>Ground, or a lake while it is frozen: in winter the ice is ground and what is built on it stays.</summary>
+        bool Buildable(int cell) => Grid.terrain[cell] == Grid.Ground || (Grid.terrain[cell] == Grid.FreezingWater && lakesFrozen);
+
         bool TakesInput(int kind)
         {
             var r = Tables.Buildings[kind].Role;
@@ -510,6 +564,16 @@ namespace Hollowtide.Core
             float x = Math.Max(min.x, Math.Min(c.x, max.x)), y = Math.Max(min.y, Math.Min(c.y, max.y));
             float dx = c.x - x, dy = c.y - y;
             return dx * dx + dy * dy < r * r;
+        }
+
+        /// <summary>True when two belt segments meet in one single point and that point is p.</summary>
+        static bool TouchesOnlyAt(Vec2 a, Vec2 b, Vec2 c, Vec2 d, Vec2 p)
+        {
+            if (DistPointSegment(p, a, b) > 0.05f || DistPointSegment(p, c, d) > 0.05f) return false;
+            // Not along a stretch: the two are not on the same line, or only their ends meet.
+            bool firstHorizontal = Math.Abs(a.y - b.y) < 0.01f, secondHorizontal = Math.Abs(c.y - d.y) < 0.01f;
+            if (firstHorizontal != secondHorizontal) return true;
+            return !AxisSegmentsClash(a, b, c, d) || (Vec2.DistSq(p, a) < 0.01f || Vec2.DistSq(p, b) < 0.01f) && (Vec2.DistSq(p, c) < 0.01f || Vec2.DistSq(p, d) < 0.01f);
         }
 
         public static float DistPointSegment(Vec2 p, Vec2 a, Vec2 b)

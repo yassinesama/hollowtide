@@ -194,6 +194,9 @@ namespace Hollowtide.Core
     // The few things that rarely change: plain structs with public fields. The screen reads them through
     // ReadOnlySpan, the sim changes them through ref.
 
+    /// <summary>Why a building is not working right now, for the screen.</summary>
+    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4 }
+
     public struct Building
     {
         public int Id;
@@ -235,6 +238,10 @@ namespace Hollowtide.Core
         internal int ArrivedThisTick;
         /// <summary>Destroyed by enemies: a ruin on the spot. It does nothing until rebuilt (Rebuild) or dismantled for the full refund (Remove).</summary>
         public bool Wrecked;
+        /// <summary>Why it is idle: none, node_empty, no_input, output_full, frozen.</summary>
+        public StallReason Stall;
+        /// <summary>The tick an enemy last hit it (0 never). Dismantling is refused for 3 seconds after.</summary>
+        public int LastHitTick;
         internal float PendingDamage;
         internal int LastDamageEventTick;
 
@@ -249,7 +256,7 @@ namespace Hollowtide.Core
         public Vec2 From, To;
     }
 
-    public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3 }
+    public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3, Merge = 4 }
 
     public struct BeltPiece
     {
@@ -260,6 +267,8 @@ namespace Hollowtide.Core
         public int Head, Tail, ItemCount;
         public BeltNext NextType;
         public int NextSlot;
+        /// <summary>For a merge: how far along the other piece this piece's end joins it, in metres.</summary>
+        public float MergeDist;
         /// <summary>True when the front item is waiting because nothing takes it.</summary>
         public bool Stopped;
         /// <summary>Seconds left on fire. A burning piece stops moving its items until the fire is out.</summary>

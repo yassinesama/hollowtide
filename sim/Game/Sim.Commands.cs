@@ -13,8 +13,42 @@ namespace Hollowtide.Game
         /// <summary>The answer Apply would give, without changing anything (for the placement ghost).</summary>
         public Result Check(Command command) => Run(command, apply: false);
 
+        /// <summary>
+        /// The invisible 1 m grid: a building's lower left corner lands on whole metres (so a 2 m building is centred on a whole metre and a
+        /// 3 m one on a half), belt points and splitters on whole metres. Check and Apply snap the same way, and so does the UI's ghost.
+        /// </summary>
+        public static Vec2 SnapBuilding(Vec2 p, float size)
+        {
+            float half = size * 0.5f;
+            return new Vec2((float)Math.Floor(p.x - half + 0.5f) + half, (float)Math.Floor(p.y - half + 0.5f) + half);
+        }
+
+        public static Vec2 SnapPoint(Vec2 p) => new Vec2((float)Math.Floor(p.x + 0.5f), (float)Math.Floor(p.y + 0.5f));
+
+        Command Snap(Command c)
+        {
+            switch (c)
+            {
+                case PlaceBuilding b:
+                    {
+                        int k = Content.Tables.FindBuilding(b.Kind);
+                        return k < 0 ? c : b with { Pos = SnapBuilding(b.Pos, Content.Tables.Buildings[k].Size) };
+                    }
+                case PlaceBelt b:
+                    {
+                        if (b.Points == null) return c;
+                        var pts = new List<Vec2>(b.Points.Count);
+                        foreach (var p in b.Points) pts.Add(SnapPoint(p));
+                        return new PlaceBelt(pts);
+                    }
+                case PlaceSplitter sp: return sp with { Pos = SnapPoint(sp.Pos) };
+                default: return c;
+            }
+        }
+
         Result Run(Command command, bool apply)
         {
+            command = Snap(command);
             if (outcome != Outcome.Running) return Result.Fail(Reasons.RunOver);
             switch (command)
             {
@@ -149,7 +183,12 @@ namespace Hollowtide.Game
                 _ => false,
             };
             if (!exists) return Result.Fail(kind == Ids.KindEnemy || kind == Ids.KindUnit ? Reasons.NotRemovable : Reasons.NoTarget);
-            if (kind == Ids.KindBuilding && World.Buildings.TryResolve(c.Id, out int bs) && World.Buildings.items[bs].Protected) return Result.Fail(Reasons.NotRemovable);
+            if (kind == Ids.KindBuilding && World.Buildings.TryResolve(c.Id, out int bs))
+            {
+                ref readonly Building rb = ref World.Buildings.items[bs];
+                if (rb.Protected) return Result.Fail(Reasons.NotRemovable);
+                if (rb.LastHitTick > 0 && World.Tick - rb.LastHitTick < 3 * SimTime.TicksPerSecond) return Result.Fail(Reasons.UnderAttack);
+            }
             if (!apply) return Result.Success;
             var before = World.Pile.ToArray();
             string why = World.Remove(c.Id, true, events);

@@ -20,7 +20,8 @@ namespace Hollowtide.Core
                         {
                             if (b.NodeSlot < 0) break;
                             ref Node n = ref Nodes.items[b.NodeSlot];
-                            if (n.Remaining < 1f || b.OutTotal >= k.OutputCap) break;
+                            b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
+                            if (b.Stall != StallReason.None) break;
                             b.ExtractCarry += dt * n.Purity / Math.Max(0.01f, k.SecondsPerItem);
                             b.Progress = b.ExtractCarry;
                             while (b.ExtractCarry >= 1f && n.Remaining >= 1f && b.OutTotal < k.OutputCap)
@@ -59,15 +60,16 @@ namespace Hollowtide.Core
                     b.Progress = 0;
                     break;
                 }
-                if (b.Recipe < 0) return;
+                if (b.Recipe < 0) { b.Stall = StallReason.NoInput; return; }
             }
+            b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];
             b.Progress += SimTime.Dt / Math.Max(0.01f, cur.Seconds);
             if (b.Progress < 1f) return;
             b.Progress = 1f;
             if (cur.UnitKind >= 0)
             {
-                if (OrdinaryUnitCount >= UnitCap) return; // wait for room
+                if (OrdinaryUnitCount >= UnitCap) { b.Stall = StallReason.OutputFull; return; } // wait for room
                 int id = SpawnUnit(cur.UnitKind, b.Pos, b.Rally);
                 if (id == 0) return;
                 Units.TryResolve(id, out int us);
@@ -78,7 +80,7 @@ namespace Hollowtide.Core
             {
                 int outCount = 0;
                 for (int i = 0; i < cur.OutCount.Length; i++) outCount += cur.OutCount[i];
-                if (b.OutTotal + outCount > k.OutputCap) return; // wait until the output belt takes some
+                if (b.OutTotal + outCount > k.OutputCap) { b.Stall = StallReason.OutputFull; return; } // wait until the output belt takes some
                 for (int i = 0; i < cur.Out.Length; i++)
                 {
                     b.Out[cur.Out[i]] += cur.OutCount[i];
@@ -99,7 +101,8 @@ namespace Hollowtide.Core
             switch (k.Role)
             {
                 case BuildingRole.Tower:
-                    return k.FeedByItem[item] != null && b.StockTotal < k.HopperMax;
+                    // One hopper per ammo kind, each up to hopperMax: the belt of an item whose hopper is full waits.
+                    return k.FeedByItem[item] != null && b.Stock[item] < k.HopperMax;
                 case BuildingRole.Refiner:
                 case BuildingRole.Barracks:
                     for (int r = 0; r < k.Recipes.Length; r++)
@@ -125,7 +128,7 @@ namespace Hollowtide.Core
             {
                 b.Stock[item]++;
                 b.StockTotal++;
-                if (role == BuildingRole.Tower) { b.Ammo = item; b.ArrivedThisTick++; }
+                if (role == BuildingRole.Tower) { b.ArrivedThisTick++; b.Ammo = BestAmmo(b, Tables.Buildings[b.Kind]); }
             }
             events.Add(CoreEvents.ItemArrived, b.Id, item, 0, 1, b.Pos);
             return true;
@@ -181,7 +184,7 @@ namespace Hollowtide.Core
                     continue;
                 }
                 if (piece.ItemCount == 0) { piece.Stopped = false; continue; }
-                float step = piece.Speed * dt;
+                float step = piece.Speed * BeltSpeedScale * dt;
                 float limit = piece.Length;
                 int it = piece.Head;
                 bool front = true;
@@ -300,9 +303,41 @@ namespace Hollowtide.Core
                         next.ItemCount++;
                         return true;
                     }
+                case BeltNext.Merge:
+                    {
+                        int q = piece.NextSlot;
+                        if (!BeltPieces.IsAlive(q)) return false;
+                        if (!CanInsertAt(q, piece.MergeDist)) return false;
+                        PopHead(ref piece);
+                        InsertAt(q, it, piece.MergeDist);
+                        return true;
+                    }
                 default:
                     return false;
             }
+        }
+
+        /// <summary>Is there room on a piece at this distance (spacing to the items ahead and behind)?</summary>
+        bool CanInsertAt(int pieceSlot, float d)
+        {
+            float spacing = Tables.Belt.Spacing;
+            for (int it = BeltPieces.items[pieceSlot].Head; it != -1; it = BeltItems.next[it])
+                if (Math.Abs(BeltItems.dist[it] - d) < spacing) return false;
+            return true;
+        }
+
+        /// <summary>Puts an item into a piece's queue at a distance, keeping the queue ordered front first.</summary>
+        void InsertAt(int pieceSlot, int item, float d)
+        {
+            ref BeltPiece p = ref BeltPieces.items[pieceSlot];
+            BeltItems.piece[item] = pieceSlot;
+            BeltItems.dist[item] = d;
+            int prev = -1, cur = p.Head;
+            while (cur != -1 && BeltItems.dist[cur] > d) { prev = cur; cur = BeltItems.next[cur]; }
+            BeltItems.next[item] = cur;
+            if (prev == -1) p.Head = item; else BeltItems.next[prev] = item;
+            if (cur == -1) p.Tail = item;
+            p.ItemCount++;
         }
 
         /// <summary>Where a belt item is on the map right now.</summary>

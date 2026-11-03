@@ -1,0 +1,268 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Hollowtide.Sim.Tests.Core;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // DESIGN.md section 11b, the second batch from the rules review: one test per rule, in the order given.
+    public class Review2Tests
+    {
+        static Hollowtide.Game.Sim Rich(SimOptions o = null)
+        {
+            var sim = G.New(o: o ?? new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone", "iron", "coal", "lapis", "arrow", "iron_arrow", "fire_arrow" }) sim.Apply(new DebugGive(item, 300));
+            return sim;
+        }
+
+        static int TowerAt(Hollowtide.Game.Sim sim, Vec2 p) => sim.Apply(new PlaceBuilding("arrow_tower", p, 0)).Id;
+
+        [Fact]
+        public void R1_a_tower_shoots_the_best_ammo_it_holds_and_each_ammo_has_its_own_hopper()
+        {
+            var sim = Rich();
+            int t = TowerAt(sim, new Vec2(6, -6));
+            sim.World.Buildings.TryResolve(t, out int ts);
+            ref var b = ref sim.World.Buildings.items[ts];
+            var ev = new EventBuffer(64);
+            int arrow = sim.State.ItemIndex("arrow"), iron = sim.State.ItemIndex("iron_arrow");
+            for (int i = 0; i < 10; i++) Assert.True(sim.World.Insert(ref b, arrow, ev));
+            Assert.False(sim.World.Insert(ref b, arrow, ev), "the arrow hopper is full: that belt waits");
+            Assert.True(sim.World.Insert(ref b, iron, ev), "but iron arrows have their own hopper");
+            var k = sim.Content.Tables.Buildings[b.Kind];
+            int best = World.BestAmmo(b, k);
+            Assert.Equal(k.FeedPriority[0] == iron || System.Array.IndexOf(k.FeedPriority, iron) < System.Array.IndexOf(k.FeedPriority, arrow) ? iron : arrow, best);
+        }
+
+        [Fact]
+        public void R2_a_belt_may_end_into_the_side_of_another_and_its_items_join()
+        {
+            var w = TinyGame.MakeWorld();
+            w.AddNode(0, TinyGame.Ore, new Vec2(10, 20), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 20), out int n1);
+            w.AddBuilding(TinyGame.Mine, new Vec2(10, 20), 0, n1);
+            int store = w.AddBuilding(TinyGame.Store, new Vec2(30, 20), 0, -1);
+            w.AddBelt(new List<Vec2> { new Vec2(11, 20), new Vec2(29, 20) });
+            w.AddNode(0, TinyGame.Ore, new Vec2(20, 30), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(20, 30), out int n2);
+            w.AddBuilding(TinyGame.Mine, new Vec2(20, 30), 0, n2);
+            var side = new List<Vec2> { new Vec2(20, 29), new Vec2(20, 20) };   // ends on the middle of the first belt
+            Assert.Null(w.CheckBelt(side, out _));
+            w.AddBelt(side);
+            Assert.Equal("blocked", w.CheckBelt(new List<Vec2> { new Vec2(15, 25), new Vec2(15, 15) }, out _)); // crossing is still refused
+            TinyGame.Run(w, 20 * 60);
+            Assert.True(w.Pile[TinyGame.Ore] > 70, $"both mines reach the store: {w.Pile[TinyGame.Ore]}");
+        }
+
+        [Fact]
+        public void R3_a_wall_or_building_on_a_belt_is_refused_and_a_belt_over_them_too()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-10, -10), new Vec2(-2, -10) })).Ok);
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-6, -10), 0)).Reason);
+            Assert.Equal("blocked", sim.Check(new PlaceWall(new Vec2(-6, -14), new Vec2(-6, -6), "palisade")).Reason);
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(4, -14), new Vec2(4, -6), "palisade")).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(10, -10), 0)).Ok);
+            Assert.Equal("blocked", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(2, -10), new Vec2(6, -10) })).Reason);
+            Assert.Equal("blocked", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(10, -13), new Vec2(10, -7) })).Reason); // straight through the tower
+        }
+
+        [Fact]
+        public void R4_a_splitter_sends_everything_to_the_free_side()
+        {
+            var w = TinyGame.MakeWorld();
+            w.AddNode(0, TinyGame.Ore, new Vec2(10, 50), 2f, 1000, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 50), out int node);
+            w.AddBuilding(TinyGame.Mine, new Vec2(10, 50), 0, node);
+            int store = w.AddBuilding(TinyGame.Store, new Vec2(30, 56), 0, -1);
+            w.AddBelt(new List<Vec2> { new Vec2(11, 50), new Vec2(20, 50) });
+            w.AddSplitter(new Vec2(20, 50), 0);
+            w.AddBelt(new List<Vec2> { new Vec2(20, 50), new Vec2(20, 56), new Vec2(29, 56) }); // to the store
+            w.AddBelt(new List<Vec2> { new Vec2(20, 50), new Vec2(20, 44) });                    // a dead end that fills
+            TinyGame.Run(w, 20 * 60);
+            // After the dead end is full, everything goes to the store: about one ore a second for the minute, minus the dead end's share.
+            Assert.True(w.Pile[TinyGame.Ore] > 40, $"{w.Pile[TinyGame.Ore]} reached the store");
+        }
+
+        [Fact]
+        public void R5_buildings_belts_and_splitters_snap_to_the_metre_grid()
+        {
+            var sim = Rich();
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.3f, -5.8f), 0));
+            sim.State.Buildings.TryResolve(r.Id, out int s);
+            Assert.Equal(new Vec2(6, -6), sim.State.Buildings.Items[s].Pos);
+            var st = sim.Apply(new PlaceBuilding("storehouse", new Vec2(12.3f, -9.8f), 0));
+            Assert.True(st.Ok, st.ToString());
+            sim.State.Buildings.TryResolve(st.Id, out int ss);
+            Assert.Equal(new Vec2(12.5f, -9.5f), sim.State.Buildings.Items[ss].Pos); // 3 m: its edges on whole metres
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(10.2f, 10.4f), new Vec2(14.6f, 10.4f) }));
+            Assert.True(belt.Ok, belt.ToString());
+            sim.State.Belts.TryResolve(belt.Id, out int bs);
+            Assert.Equal(new Vec2(10, 10), sim.State.Belts.Items[bs].From);
+            Assert.Equal(new Vec2(15, 10), sim.State.Belts.Items[bs].To);
+        }
+
+        [Fact]
+        public void R6_our_people_pass_gates_enemies_never_do()
+        {
+            var t = TinyGame.MakeTables();
+            t.Walls.Add(new WallKind { Name = "gate", Hp = 150, BeltsCross = true, FixedLength = 4 });
+            var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
+            // A closed box round the goal whose only opening is a gate.
+            w.AddWall(TinyGame.Fence, new Vec2(26, 26), new Vec2(38, 26));
+            w.AddWall(TinyGame.Fence, new Vec2(38, 26), new Vec2(38, 38));
+            w.AddWall(TinyGame.Fence, new Vec2(38, 38), new Vec2(26, 38));
+            w.AddWall(TinyGame.Fence, new Vec2(26, 38), new Vec2(26, 34));
+            w.AddWall(TinyGame.Fence, new Vec2(26, 30), new Vec2(26, 26));
+            int gate = w.AddWall(1, new Vec2(26, 30), new Vec2(26, 34));
+            int u = w.SpawnUnit(TinyGame.Guard, new Vec2(10, 32), new Vec2(30, 32));
+            TinyGame.Run(w, 20 * 10);
+            w.Units.TryResolve(u, out int us);
+            Assert.True(Vec2.Dist(new Vec2(w.Units.X[us], w.Units.Y[us]), new Vec2(30, 32)) < 0.5f, "the guard walks in through the gate");
+            w.Units.hp[us] = 0;
+            TinyGame.Run(w, 1);
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(10, 32));
+            TinyGame.Run(w, 20 * 20);
+            Assert.True(w.Walls.Count < 6 || w.Walls.Items.ToArray().Any(x => x.Id != 0 && x.Hp < x.MaxHp), "the enemy has to break something: the gate is a wall to it");
+        }
+
+        [Fact]
+        public void R7_a_knight_standing_in_the_road_is_an_obstacle_worth_its_hit_points()
+        {
+            var sim = G.New();
+            sim.Apply(new HeroMove(new Vec2(-60, 60)));
+            int knight = sim.Content.Tables.FindUnit("knight");
+            Assert.True(knight >= 0);
+            var spot = new Vec2(-20, -3);
+            sim.Apply(new DebugSpawnUnit("knight", spot, 1));
+            G.Run(sim, 20 * 2); // the check runs once a second
+            int cell = sim.World.Grid.CellOf(spot);
+            Assert.Equal(Ids.KindUnit, Ids.Kind(sim.World.Grid.BlockerAt(cell)));
+        }
+
+        [Fact]
+        public void R8_when_the_hero_dies_his_stack_goes_back_to_the_pile()
+        {
+            var sim = G.New();
+            sim.Apply(new HeroGather(G.NodeId(sim, "woods_n")));
+            G.Run(sim, 20 * 14);
+            Assert.Equal(10, sim.State.Hero.StackCount);
+            int wood = sim.State.Pile["wood"];
+            sim.World.Units.TryResolve(sim.State.Hero.Id, out int hs);
+            sim.World.Units.hp[hs] = 0;
+            G.Run(sim, 2);
+            Assert.Equal(wood + 10, sim.State.Pile["wood"]);
+        }
+
+        [Fact]
+        public void R9_unloading_into_a_part_full_hopper_fills_what_fits_and_keeps_the_rest()
+        {
+            var sim = Rich();
+            int t = TowerAt(sim, new Vec2(4, -6));
+            sim.World.Buildings.TryResolve(t, out int ts);
+            var ev = new EventBuffer(64);
+            int arrow = sim.State.ItemIndex("arrow");
+            for (int i = 0; i < 6; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], arrow, ev);
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));
+            Assert.True(sim.Apply(new HeroLoad(store.Id, "arrow")).Ok);
+            G.Run(sim, 20 * 5);
+            Assert.Equal(10, sim.State.Hero.StackCount);
+            Assert.True(sim.Apply(new HeroUnload(t)).Ok);
+            G.Run(sim, 20 * 5);
+            Assert.Equal(10, sim.State.Buildings.Items[ts].Stock[arrow]);
+            Assert.Equal(6, sim.State.Hero.StackCount); // 4 fitted, 6 stay on his back
+        }
+
+        [Fact]
+        public void R10_buildings_say_why_they_stall()
+        {
+            var sim = Rich();
+            int t = TowerAt(sim, new Vec2(6, -6));
+            var f = sim.Apply(new PlaceBuilding("fletcher", new Vec2(-6, -6), 0));
+            G.Run(sim, 2);
+            sim.State.Buildings.TryResolve(t, out int ts);
+            sim.State.Buildings.TryResolve(f.Id, out int fs);
+            Assert.Equal(StallReason.NoInput, sim.State.Buildings.Items[ts].Stall);
+            Assert.Equal(StallReason.NoInput, sim.State.Buildings.Items[fs].Stall);
+            sim.World.Buildings.items[ts].FrozenLeft = 5;
+            G.Run(sim, 2);
+            Assert.Equal(StallReason.Frozen, sim.State.Buildings.Items[ts].Stall);
+        }
+
+        [Fact]
+        public void R12_closing_a_rift_makes_the_other_send_half_as_many_again()
+        {
+            var sim = G.New();
+            var expected = new List<WaveEntry>();
+            sim.WaveFor(1, expected, out _, out _);
+            int perRift = expected.Sum(w => w.Count);
+            sim.World.Enemies.TryResolve(sim.State.Rifts[0].WardenId, out int ws);
+            sim.World.Enemies.hp[ws] = 0;
+            G.Run(sim, 2);
+            sim.Apply(new DebugSetPhase("Night"));
+            var ev = G.Run(sim, 2);
+            var started = ev.Where(e => e.Type == (int)EventType.WaveStarted).ToList();
+            Assert.Single(started);
+            Assert.InRange(started[0].Other, (int)(perRift * 1.5) - expected.Count, (int)(perRift * 1.5) + expected.Count);
+        }
+
+        [Fact]
+        public void R13_in_winter_the_ice_is_ground_and_belts_run_slower()
+        {
+            var sim = Rich();
+            var onIce = new Vec2(40, 0);
+            Assert.Equal(Grid.FreezingWater, sim.World.Grid.TerrainAt(onIce));
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", onIce, 0)).Reason);
+            sim.Apply(new DebugSetSeason("winter"));
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", onIce, 0));
+            Assert.True(r.Ok, r.ToString());
+            float scale = sim.Content.Calendar.Seasons.First(s => s.Name == "winter").BeltSpeedScale;
+            Assert.Equal(scale, sim.World.BeltSpeedScale);
+        }
+
+        [Fact]
+        public void R14_a_night_ends_early_once_the_wave_is_spent_and_dead()
+        {
+            var sim = G.New();
+            sim.Apply(new DebugSetPhase("Night"));
+            G.Run(sim, 2);
+            sim.World.ClearSpawnJobs();
+            sim.Apply(new DebugKillAllEnemies());
+            G.Run(sim, 20 * 2);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.Equal(2, sim.State.Clock.Day);
+        }
+
+        [Fact]
+        public void R15_a_building_under_attack_cannot_be_dismantled_for_three_seconds()
+        {
+            var sim = Rich();
+            int t = TowerAt(sim, new Vec2(6, -6));
+            G.Run(sim, 5);
+            sim.World.Buildings.TryResolve(t, out int ts);
+            sim.World.Buildings.items[ts].LastHitTick = sim.World.Tick;
+            Assert.Equal("under_attack", sim.Check(new Remove(t)).Reason);
+            G.Run(sim, 20 * 3 + 1);
+            Assert.True(sim.Check(new Remove(t)).Ok);
+        }
+
+        [Fact]
+        public void Stats_count_a_killed_runner_and_keep_the_same_dictionary()
+        {
+            var sim = G.New();
+            var stats = sim.State.Stats;    // kept from the start, as a screen might
+            foreach (var key in new[] { "enemiesKilled", "itemsProduced", "towersLost", "buildingsLost", "nightsSurvived", "wreckedRebuilt" })
+                Assert.True(stats.ContainsKey(key), key);
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            int id = sim.World.SpawnEnemy(runner, new Vec2(-10, -10), -1);
+            sim.World.Enemies.TryResolve(id, out int s);
+            sim.World.Enemies.hp[s] = 0;
+            G.Run(sim, 2);
+            Assert.Equal(1, stats["enemiesKilled"]);
+        }
+    }
+}

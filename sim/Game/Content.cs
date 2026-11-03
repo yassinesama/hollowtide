@@ -159,7 +159,7 @@ namespace Hollowtide.Game
     public sealed class SeasonConfig
     {
         public string Name;
-        public float DayScale = 1, NightScale = 1, UnitSpeedScale = 1, WoodsRegrowPerMinute;
+        public float DayScale = 1, NightScale = 1, UnitSpeedScale = 1, WoodsRegrowPerMinute, BeltSpeedScale = 1;
         public bool WoodsRegrow, LakesFrozen;
     }
 
@@ -398,6 +398,9 @@ namespace Hollowtide.Game
                     case "tower":
                         bk.Role = BuildingRole.Tower;
                         bk.FeedByItem = new ShotKind[t.Items.Count];
+                        var priority = new List<int>();
+                        if (b["feedPriority"] is JArray fp)
+                            foreach (var x in fp) { int it = t.Items.Find((string)x); if (it >= 0) priority.Add(it); }
                         if (b["feeds"] is JObject feeds)
                             foreach (var f in feeds.Properties())
                             {
@@ -406,6 +409,16 @@ namespace Hollowtide.Game
                                 if (!itemAllowed[item]) continue;
                                 bk.FeedByItem[item] = Feed(t, (JObject)f.Value, p.Name);
                             }
+                        // feedPriority from content, best first; without it, the feeds in the order they are written (the last is the best,
+                        // since content lists plain arrows, then iron, then fire).
+                        if (priority.Count == 0 && b["feeds"] is JObject fo)
+                        {
+                            var names = new List<string>();
+                            foreach (var f in fo.Properties()) names.Add(f.Name);
+                            for (int i = names.Count - 1; i >= 0; i--) { int it = t.Items.Find(names[i]); if (it >= 0 && bk.FeedByItem[it] != null) priority.Add(it); }
+                        }
+                        priority.RemoveAll(it => bk.FeedByItem[it] == null);
+                        bk.FeedPriority = priority.ToArray();
                         break;
                     case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
                     case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
@@ -454,7 +467,7 @@ namespace Hollowtide.Game
                 g.Calendar.Seasons.Add(new SeasonConfig
                 {
                     Name = name, DayScale = J.F(so, "dayScale", 1), NightScale = J.F(so, "nightScale", 1), UnitSpeedScale = J.F(so, "unitSpeedScale", 1),
-                    WoodsRegrow = J.B(so, "woodsRegrow", false), WoodsRegrowPerMinute = J.F(so, "woodsRegrowPerMinute", 0), LakesFrozen = J.B(so, "lakesFrozen", false),
+                    WoodsRegrow = J.B(so, "woodsRegrow", false), WoodsRegrowPerMinute = J.F(so, "woodsRegrowPerMinute", 0), LakesFrozen = J.B(so, "lakesFrozen", false), BeltSpeedScale = J.F(so, "beltSpeedScale", 1),
                 });
             }
             if (g.Calendar.Seasons.Count == 0) g.Calendar.Seasons.Add(new SeasonConfig { Name = "summer" });

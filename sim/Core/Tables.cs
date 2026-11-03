@@ -167,6 +167,8 @@ namespace Hollowtide.Core
         public float WallRepairPerSecond;
         /// <summary>Indexed by item: what this tower shoots when fed that item, or null.</summary>
         public ShotKind[] FeedByItem;
+        /// <summary>Items in the order the tower prefers to shoot them: it always fires the first one it holds. Empty means item order.</summary>
+        public int[] FeedPriority = new int[0];
         // Refiner and barracks
         public Recipe[] Recipes = new Recipe[0];
         public int InputCap = 10;

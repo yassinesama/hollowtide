@@ -23,6 +23,8 @@ namespace Hollowtide.Core
         public int UnitsLost;
         public int ItemsProduced;
         public int BuildingsLost;
+        public int TowersLost;
+        public int WrecksRebuilt;
         public int WallsLost;
         public int SpawnsDelayed;
         public int ProjectilesSkipped;
@@ -94,7 +96,9 @@ namespace Hollowtide.Core
         /// </summary>
         public bool Daylight;
         public float LightKillSeconds = 5f;
-                /// <summary>Multiplies every unit's walking speed (cold weather).</summary>
+                /// <summary>Multiplies every belt's speed (cold weather).</summary>
+        public float BeltSpeedScale = 1f;
+        /// <summary>Multiplies every unit's walking speed (cold weather).</summary>
         public float UnitSpeedScale = 1f;
         /// <summary>A barracks stops making units at this many (special units do not count).</summary>
         public int UnitCap = 5;
@@ -207,6 +211,7 @@ namespace Hollowtide.Core
         /// <summary>Advances the world by one tick. Events go into the buffer. Allocates nothing.</summary>
         public void Step(EventBuffer events)
         {
+            if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (linksDirty) Relink();
             if (flowDirty) RefreshFlow();
 

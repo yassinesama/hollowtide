@@ -203,6 +203,7 @@ namespace Hollowtide.Game
             {
                 // He fell this tick.
                 heroRespawnTicks = Math.Max(1, (int)Math.Round(h.RespawnSeconds * SimTime.TicksPerSecond));
+                if (heroStackCount > 0 && heroStackItem >= 0) World.AddToPile(heroStackItem, heroStackCount); // what he carried goes back to the pile
                 heroStackCount = 0;
                 heroStackItem = -1;
                 task = HeroTask.None;

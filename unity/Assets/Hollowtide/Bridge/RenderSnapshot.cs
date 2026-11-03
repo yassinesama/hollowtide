@@ -80,6 +80,10 @@ namespace Hollowtide.Bridge
         // Each resource node's share left, 0 to 1, in the order of MapView.Nodes.
         public int NodeCount;
         public readonly float[] NodeLeft = new float[512];
+        // Splitters: where each one stands and its turn; Version changes when one is added or removed.
+        public int SplitterCount, SplitterVersion;
+        public readonly int[] SplitterId = new int[1024], SplitterRotation = new int[1024];
+        public readonly float[] SplitterX = new float[1024], SplitterY = new float[1024];
         public int GapCount;
         public readonly float[] GapFromX = new float[512], GapFromY = new float[512], GapToX = new float[512], GapToY = new float[512];
 
@@ -155,6 +159,9 @@ namespace Hollowtide.Bridge
             }
             Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
             NodeCount = o.NodeCount; Array.Copy(o.NodeLeft, NodeLeft, o.NodeCount);
+            SplitterCount = o.SplitterCount; SplitterVersion = o.SplitterVersion;
+            Array.Copy(o.SplitterId, SplitterId, o.SplitterCount); Array.Copy(o.SplitterRotation, SplitterRotation, o.SplitterCount);
+            Array.Copy(o.SplitterX, SplitterX, o.SplitterCount); Array.Copy(o.SplitterY, SplitterY, o.SplitterCount);
             GapCount = o.GapCount;
             Array.Copy(o.GapFromX, GapFromX, o.GapCount); Array.Copy(o.GapFromY, GapFromY, o.GapCount);
             Array.Copy(o.GapToX, GapToX, o.GapCount); Array.Copy(o.GapToY, GapToY, o.GapCount);

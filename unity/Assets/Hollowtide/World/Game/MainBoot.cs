@@ -50,11 +50,7 @@ namespace Hollowtide.World
                 runner.MapName = map;
             }
             var allContent = ContentSource.LoadAll();
-            if (allContent.TryGetValue(runner.MapName, out var mapText))
-            {
-                var ring = Newtonsoft.Json.Linq.JObject.Parse(mapText)["maxRing"];
-                if (ring != null) MaxRing = (int)ring;
-            }
+            MaxRing = UiGameBridge.MapRing(runner.MapName, MaxRing);
             runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; }
             ui = new UiGameBridge(runner);
@@ -66,7 +62,8 @@ namespace Hollowtide.World
                 hud.SnapPoint = RealSim.SnapPoint;
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;
-                hud.Bind(ui, UiGameBridge.MakeCatalog(allContent, MaxRing));
+                ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
+                hud.Bind(ui, ui.Catalog);
             }
             else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");
             // After the UI bridge exists: the admin playtest sends its commands through it.

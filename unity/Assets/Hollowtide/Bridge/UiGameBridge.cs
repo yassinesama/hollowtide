@@ -92,7 +92,20 @@ namespace Hollowtide.Bridge
         public void RestartOnMap(string mapId, Action done)
         {
             runner.MapName = "maps/" + mapId;
+            int ring = MapRing(runner.MapName, Catalog != null ? Catalog.maxRing : 0);
+            if (Catalog != null) Catalog.maxRing = ring;
             Restart(done);
+        }
+
+        // The catalog the UI was bound with; a map change sets its maxRing to the new map's own ring.
+        public UiCatalog Catalog;
+
+        // A map's own ring (its "maxRing"), or the fallback when the map does not set one.
+        public static int MapRing(string mapName, int fallback)
+        {
+            var content = ContentSource.LoadAll();
+            if (content.TryGetValue(mapName, out var text) && JObject.Parse(text)["maxRing"] is JToken r && r.Type == JTokenType.Integer) return (int)r;
+            return fallback;
         }
 
         public void Restart(Action done)

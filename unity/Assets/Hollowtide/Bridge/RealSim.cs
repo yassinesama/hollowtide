@@ -263,6 +263,16 @@ namespace Hollowtide.Bridge
             int gc = Math.Min(gaps.Count, s.GapFromX.Length);
             for (int i = 0; i < gc; i++) { var g = gaps[i]; s.GapFromX[i] = g.From.x; s.GapFromY[i] = g.From.y; s.GapToX[i] = g.To.x; s.GapToY[i] = g.To.y; }
             s.GapCount = gc;
+            var sp = st.Splitters;
+            int sc = 0, ssig = sp.Count * 13;
+            for (int i = 0; i < sp.High && sc < s.SplitterX.Length; i++)
+            {
+                if (!sp.IsAlive(i)) continue;
+                ref readonly var x = ref sp.Get(i);
+                ssig = ssig * 31 + x.Id;
+                s.SplitterId[sc] = x.Id; s.SplitterX[sc] = x.Pos.x; s.SplitterY[sc] = x.Pos.y; s.SplitterRotation[sc] = x.Rotation; sc++;
+            }
+            s.SplitterCount = sc; s.SplitterVersion = ssig;
             var ns = st.Nodes;
             int nc = 0;
             for (int slot = 0; slot < ns.High && nc < s.NodeLeft.Length; slot++)

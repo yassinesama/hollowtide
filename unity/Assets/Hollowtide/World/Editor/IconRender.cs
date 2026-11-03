@@ -228,12 +228,11 @@ namespace Hollowtide.World.Editor
             return r.gameObject;
         }
 
-        // A splitter: a square hub with one belt stub in and three out.
+        // A splitter: the small crate (P4) with one belt stub in and three out, as in the world.
         static GameObject Splitter(Transform r)
         {
             var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
-            var hub = WorldKit.Toon(new Color(0.42f, 0.5f, 0.62f), null, 0f);
-            WorldKit.Box(r, r.position + Vector3.up * 0.2f, Quaternion.identity, new Vector3(1.2f, 0.4f, 1.2f), hub);
+            WorldKit.Model(r, "World/Hex/crate_A_small", ArtTable.Texture("hexagons_medieval"), Color.white, 1.1f);
             foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
                 WorldKit.Box(r, r.position + dir * 1.0f + Vector3.up * 0.12f, Quaternion.LookRotation(dir), new Vector3(0.9f, 0.25f, 0.8f), frame);
             return r.gameObject;

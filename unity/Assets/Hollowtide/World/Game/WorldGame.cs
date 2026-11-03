@@ -62,6 +62,7 @@ namespace Hollowtide.World
 
             terrain.Show(cur);
             ShowNodes(cur);
+            ShowSplitters(cur);
             fog.Show(cur);
             buildings.Show(cur);
             walls.Show(cur);
@@ -208,6 +209,36 @@ namespace Hollowtide.World
                 string k = kind, f = file; var t = tint;
                 buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, t, Size(k));
             }
+            // The outpost: the tent with a fence round it and a red flag (PICKS.md).
+            buildings.Makers["outpost"] = root =>
+            {
+                var tent = WorldKit.Model(root, "World/Hex/tent", hexTex, Color.white, Size("outpost") * 0.6f);
+                for (int i = 0; i < 4; i++)
+                {
+                    var side = new GameObject("fence").transform;
+                    side.SetParent(root, false);
+                    float a = i * 90f;
+                    side.position = root.position + Quaternion.Euler(0, a, 0) * Vector3.forward * Size("outpost") * 0.45f;
+                    side.rotation = Quaternion.Euler(0, a + 90f, 0);
+                    WorldKit.Model(side, "World/Hex/fence_wood_straight", hexTex, Color.white, Size("outpost") * 0.8f);
+                }
+                var flag = new GameObject("flag").transform;
+                flag.SetParent(root, false);
+                flag.position = root.position + new Vector3(Size("outpost") * 0.35f, 0, Size("outpost") * 0.35f);
+                WorldKit.Model(flag, "World/Hex/flag_red", hexTex, Color.white, 1.8f, true);
+                return tent;
+            };
+            // A drill on woods is the lumber camp: the lumber mill. On any other node, the mine.
+            buildings.Makers["drill"] = root =>
+            {
+                string near = null; float best = 9f;
+                foreach (var n in sim.Map.Nodes)
+                {
+                    float d = (new Vector2(n.X, n.Y) - new Vector2(root.position.x, root.position.z)).sqrMagnitude;
+                    if (d < best) { best = d; near = n.Kind; }
+                }
+                return WorldKit.Model(root, "World/Hex/" + (near == "woods" ? "building_lumbermill_blue" : "building_mine_blue"), hexTex, Color.white, Size("drill"));
+            };
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f);
@@ -334,6 +365,30 @@ namespace Hollowtide.World
             nodeLooks.Add(look);
         }
 
+        // Splitters: the small crate (P4) on the belt with a belt stub at each opening, like the bar icon.
+        Transform splitterRoot;
+        int splitterVersion = int.MinValue;
+        void ShowSplitters(RenderSnapshot s)
+        {
+            if (s.SplitterVersion == splitterVersion && splitterRoot != null) return;
+            splitterVersion = s.SplitterVersion;
+            if (splitterRoot != null) Destroy(splitterRoot.gameObject);
+            splitterRoot = new GameObject("splitters").transform;
+            splitterRoot.SetParent(transform, false);
+            var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
+            for (int i = 0; i < s.SplitterCount; i++)
+            {
+                var at = WorldKit.ToWorld(s.SplitterX[i], s.SplitterY[i]);
+                var turn = Quaternion.Euler(0, -s.SplitterRotation[i], 0);
+                var crate = new GameObject("splitter").transform;
+                crate.SetParent(splitterRoot, false);
+                crate.position = at; crate.rotation = turn;
+                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 1.1f);
+                foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+                    WorldKit.Box(splitterRoot, at + turn * dir * 0.7f + Vector3.up * 0.15f, turn * Quaternion.LookRotation(dir), new Vector3(0.9f, 0.3f, 0.35f), frame);
+            }
+        }
+
         void ShowNodes(RenderSnapshot s)
         {
             int n = Mathf.Min(s.NodeCount, nodeLooks.Count);
@@ -353,17 +408,18 @@ namespace Hollowtide.World
         // (Hollowtide > Render icons), so a model change shows in both.
         public static readonly (string kind, string file, Color tint)[] BuildingModels =
         {
-            ("arrow_tower", "building_tower_A_blue", Color.white),   // the proof scene's tower
+            // Exactly docs/art/PICKS.md "File names for shift-world" (Yassine's option B).
+            ("arrow_tower", "building_tower_base_blue", Color.white),
             ("catapult", "building_tower_catapult_blue", Color.white),
             ("frost_tower", "building_tower_B_blue", Color.white),
             ("flame_tower", "building_tower_B_red", Color.white),
             ("holy_tower", "building_tower_B_yellow", Color.white),
-            ("tesla_tower", "building_tower_A_blue", new Color(1f, 0.62f, 0.35f)),
-            ("drill", "building_mine_blue", Color.white),             // the proof scene's mine, on every node
+            ("tesla_tower", "building_tower_A_yellow", Color.white),
+            ("drill", "building_mine_blue", Color.white),             // on woods the lumber mill instead, see Build
             ("forge", "building_blacksmith_blue", Color.white),
             ("fletcher", "building_archeryrange_blue", Color.white),
-            ("kiln", "building_tavern_blue", Color.white),            // the windmill model is not in the art set
-            ("pot_maker", "building_home_A_blue", Color.white),       // the watermill model is not in the art set
+            ("kiln", "building_home_A_blue", Color.white),
+            ("pot_maker", "building_tavern_blue", Color.white),
             ("storehouse", "building_market_blue", Color.white),
             ("barracks", "building_barracks_blue", Color.white),
             ("outpost", "tent", Color.white),

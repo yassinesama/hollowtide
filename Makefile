@@ -80,6 +80,11 @@ main-web-serve:
 	python3 -m http.server $(MAIN_WEB_PORT) --bind 127.0.0.1 --directory $(UPROJ)/build/web-main
 
 # The game as a Mac app: Main with the real sim at ring 0, into unity/build/mac/Hollowtide.app
+# Pictures of the real models for the UI bar (UI/Resources/Icons); run again when a model changes.
+icons:
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.IconRender.All -logFile $(ULOGS)/icons.log
+	grep "icons:" $(ULOGS)/icons.log
+
 mac:
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
 	$(LOCKED) python3 -I unity/tools/mac_smoke.py
@@ -87,7 +92,7 @@ mac:
 # Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
 # log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
 playtest:
-	$(LOCKED) python3 -I game/tools/playtest.py bot 3 12 15
+	MAP=$(MAP) $(LOCKED) python3 -I game/tools/playtest.py bot 3 12 15
 
 playtest-admin:
 	$(LOCKED) python3 -I game/tools/playtest.py admin
@@ -95,6 +100,10 @@ playtest-admin:
 # Open the game on screen.
 play:
 	$(LOCKED) open $(UPROJ)/build/mac/Hollowtide.app
+
+# The equilibrium world: prebuilt, endless, for watching the machine run.
+play-equilibrium:
+	$(LOCKED) open $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
 
 # Build the web version into unity/build/web.
 unity-web-build:

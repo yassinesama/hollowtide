@@ -99,6 +99,16 @@ def main():
                 need_item(k, f"{bname} recipe out")
             if "unit" in r and r["unit"] not in units:
                 errors.append(f"{bname}: unknown unit {r['unit']}")
+    # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.
+    for bname, b in buildings.items():
+        if bname != "walls" and not b.get("hp", 0) > 0:
+            errors.append(f"{bname}: no hp")
+    for wname, wall in buildings["walls"].items():
+        if not wall.get("hp", 0) > 0:
+            errors.append(f"wall {wname}: no hp")
+    for ename, e in enemies.items():
+        if "damage" not in e:
+            errors.append(f"{ename}: no damage")
     for wname, wall in buildings["walls"].items():
         for k in list(wall.get("cost", {})) + list(wall.get("costPerMetre", {})):
             need_item(k, f"wall {wname}")

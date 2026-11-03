@@ -136,6 +136,10 @@ shift-sim's `-- run --boss-lane` puts an arrow and a frost tower on her lane and
 
 After that the full ring run falls on night 5, carrying the 97 into day 4 and 92 into day 5: the fire never heals. Proposed to shift-game-design: the fire mends during the day (or when fed wood), so one close night does not doom the run.
 
+### Everything can be hit
+
+Yassine's rule: every building has hp, and the Hollow hit whatever is in reach on their way to the fire. Belt pieces now have 40 hp and splitters 60 (a runner at 5 a second cuts a belt piece in 8 seconds). Every other row already had hp: towers 200 to 250, drill 400, refiners 150, storehouse and barracks 300, outpost 250, Hearthfire 500, palisade 100, stone wall 400, gate 150. Enemies keep one `damage` number for units, buildings and walls alike; no separate building damage, since the golem's 140 already gives "breaks a wall in three hits". check.py now fails if any building, wall or enemy lacks these numbers.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

@@ -110,8 +110,8 @@
     "revealRadius": 14, "seesRiftWithin": 14
   },
 
-  "belt":     {"ring": 0, "costPerMetre": {"wood": 1}, "speed": 1.5, "spacing": 0.75},
-  "splitter": {"ring": 0, "cost": {"wood": 8}},
+  "belt":     {"ring": 0, "costPerMetre": {"wood": 1}, "speed": 1.5, "spacing": 0.75, "hp": 40},
+  "splitter": {"ring": 0, "cost": {"wood": 8}, "hp": 60},
   "walls": {
     "palisade": {"ring": 0, "costPerMetre": {"wood": 2},  "hp": 100, "burns": true},
     "stone":    {"ring": 1, "costPerMetre": {"stone": 3}, "hp": 400, "burns": false},

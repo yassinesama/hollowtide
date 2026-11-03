@@ -54,6 +54,10 @@ unity-run:
 unity-shots:
 	SHOTS_DIR=$(CURDIR)/game/docs/screenshots $(UPROJ)/build/mac/CastShowcase.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -shots -logFile $(ULOGS)/shots.log
 
+# Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
+unity-bridge-check:
+	$(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log
+
 # Build the web version into unity/build/web.
 unity-web-build:
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Web -logFile $(ULOGS)/build-web.log
@@ -70,3 +74,14 @@ web-shot:
 # Serve the design review pages on http://127.0.0.1:8790/review/
 docs-serve:
 	python3 -m http.server 8790 --bind 127.0.0.1 --directory $(CURDIR)/docs
+
+# Copy the pure sim source into the Unity project. Run it only when `dotnet test` is green, so a half written
+# sim never breaks the Unity build. The copy is gitignored; the truth is sim/.
+sim-sync:
+	mkdir -p unity/Assets/Hollowtide/Bridge/Sim
+	rsync -a --delete --exclude bin --exclude obj --exclude "*.csproj" --exclude "*.meta" sim/Core sim/Game unity/Assets/Hollowtide/Bridge/Sim/
+
+# Build and test the sim, then copy it into Unity. The one command shift-sim runs before saying a step is done.
+sim-check:
+	dotnet test sim-tests
+	$(MAKE) sim-sync

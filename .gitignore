@@ -35,3 +35,6 @@ sim/**/*.meta
 
 # Content copied into the Unity build by an editor script, the truth is content/
 unity/Assets/Hollowtide/Bridge/Resources/Content/
+
+# The sim copy inside Unity, written by make sim-sync when the tests are green; the truth is sim/
+unity/Assets/Hollowtide/Bridge/Sim/

@@ -23,7 +23,9 @@ Unity scenes are merge poison. The Main scene belongs to shift-world alone. shif
 - Hollowtide.Sim: a plain C# class library (netstandard2.1 so Unity and dotnet both load it). It references nothing from UnityEngine, ever. It is built and tested from the command line with dotnet (sim-tests/, xunit) and also compiled by Unity from source through an asmdef that forbids UnityEngine.
 - Unity (world, UI, bridge) references Hollowtide.Sim and talks to it through two doors only: `sim.Apply(command)` in, `sim.State` out, plus the events `sim.Tick()` returns. Nothing in Unity computes gameplay. If the screen needs a number the sim does not expose, it asks for it to be added to State, it does not compute it.
 
-How Unity sees the sim (settled 3 Nov): a folder link (symlink) at unity/Assets/Hollowtide/Bridge/Sim points at sim/Core and sim/Game, so Unity compiles the same source through shift-sim's asmdefs. Unity's .meta files inside sim/ are gitignored (`sim/**/*.meta` in the root .gitignore). JSON: sim/Core has no JSON at all; sim/Game reads content with Newtonsoft.Json (the NuGet package under dotnet, Unity's com.unity.nuget.newtonsoft-json inside Unity, same assembly name, so the asmdef reference is the same). Content in the build: an editor script copies content/**/*.json into unity/Assets/Hollowtide/Bridge/Resources/Content/ before each build (gitignored, the truth stays in content/). Commands from the UI go through one `ISender.Send(object command, Action<bool, string> callback)`; the callback runs on the main thread, because on desktop the sim ticks on its own thread.
+How Unity sees the sim (settled 3 Nov, amended the same evening after a half written sim broke every Unity build): Unity compiles a COPY of sim/Core and sim/Game at unity/Assets/Hollowtide/Bridge/Sim/, written by `make sim-sync` (rsync, gitignored). shift-sim runs `make sim-check` (dotnet test, then the copy) before saying a step is done, and never syncs red. So shift-sim can have a broken tree for an hour without stopping shift-ui or shift-world. A fresh clone runs `make sim-sync` once before opening Unity. The earlier symlink is gone.
+
+Every Unity folder has its own asmdef (Hollowtide.UI, Hollowtide.World, Hollowtide.Bridge, plus Editor and Test ones), so a broken file blocks only its own folder, never Assembly-CSharp for everyone. JSON: sim/Core has no JSON at all; sim/Game reads content with Newtonsoft.Json (the NuGet package under dotnet, Unity's com.unity.nuget.newtonsoft-json inside Unity, same assembly name, so the asmdef reference is the same). Content in the build: an editor script copies content/**/*.json into unity/Assets/Hollowtide/Bridge/Resources/Content/ before each build (gitignored, the truth stays in content/). Commands from the UI go through one `ISender.Send(object command, Action<bool, string> callback)`; the callback runs on the main thread, because on desktop the sim ticks on its own thread.
 
 Determinism: one thread, fixed tick, seeded random, no iteration over Dictionary order for anything that affects outcome (use lists sorted by id). Same seed plus same command list gives the same run. The headless runner proves it by playing a recorded run twice and comparing the final state hash.
 
@@ -124,6 +126,13 @@ Settled with shift-sim on 3 Nov:
 - Events are one struct `SimEvent {Type, Id, Kind, Other, Amount, Pos}` in a fixed buffer, with one enum `Hollowtide.Game.EventType` for Core and Game events. Names come from State tables (`state.ItemName(i)`, `state.EnemyKindName(i)`), the screen never carries strings per event.
 - Belt polylines are axis aligned (each segment straight north, south, east or west) or Apply returns `bad_shape`. Further reasons: `unknown_kind`, `not_removable`, `hero_dead`, `stack_empty`, `not_a_storehouse`, `no_target`.
 - State has `outcome` (Running, Won, Lost).
+
+Settled with shift-ui on 3 Nov:
+- `sim.Check(command)` returns the same `Result` that `Apply` would, without changing anything, callable on the current snapshot, so the placement ghost can go green or red while the mouse moves. If a check is too costly for a command kind, it returns `ok` with reason `unchecked` and the real answer comes from Apply.
+- `Result` carries an optional `refund` (item to count) on a successful Remove, so the UI can show what came back.
+- Building state carries `fedPercent` (0 to 100: shots the belt delivers against shots the tower could fire, over the last 10 seconds).
+- Building costs for the bar come from content/buildings.json through a catalog the bridge fills; the UI never hardcodes a cost.
+- All player input is shift-ui's, hero included: click the ground to move him, click a node to gather, keys to load, unload, toggle bow and sword, call and release units. shift-world's proof scenes keep their own input only as art review tools, never in Main.
 
 items.json
 ```json

@@ -7,6 +7,9 @@ namespace Hollowtide.Sim.Tests.Game
 {
     public class ExpeditionTests
     {
+        readonly Xunit.Abstractions.ITestOutputHelper output;
+        public ExpeditionTests(Xunit.Abstractions.ITestOutputHelper output) { this.output = output; }
+
         [Fact]
         public void The_hero_leads_his_units_to_a_rift_kills_the_warden_and_the_rift_closes()
         {
@@ -27,10 +30,10 @@ namespace Hollowtide.Sim.Tests.Game
             // The units walked with him: they are near the rift, not at home.
             int near = Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && !u.Special[s] && Vec2.Dist(new Vec2(u.X[s], u.Y[s]), west.Pos) < 15);
             Assert.True(near >= 3, $"only {near} units came along");
-            // The archers close in to half their range (4 m), inside the warden's slam: the fight costs some of them, not all.
-            // How many is balance (warden hp against archer damage), so shift-content tunes it; this only checks the rule.
+            // The archers close in to half their range (4 m), inside the warden's slam: the fight costs one or two of them (shift-content's target).
             int lost = 6 - Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && !u.Special[s]);
-            Assert.InRange(lost, 1, 5);
+            output.WriteLine($"archers lost to the warden: {lost} of 6");
+            Assert.True(lost >= 1 && lost <= 2, $"archers lost to the warden: {lost} of 6 (shift-content wants 1 or 2)");
 
             Assert.True(sim.Apply(new HeroReleaseUnits()).Ok);
             Assert.Equal(0, Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && u.Following[s]));

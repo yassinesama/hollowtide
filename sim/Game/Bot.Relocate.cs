@@ -281,6 +281,29 @@ namespace Hollowtide.Game
             Log.Add($"t={st.Clock.Tick / 20,4}s coal belt of {len:0} m from the coal splitter to the east flame tower");
         }
 
+        /// <summary>Once, a second belt from a drill on the boss lane tower's ammo straight to that tower. A drill feeds its belts in turn.</summary>
+        void BeltToLaneTower()
+        {
+            var st = sim.State;
+            if (laneBeltTried || laneTowerId == 0 || laneAmmo == null || !st.Buildings.TryResolve(laneTowerId, out _)) return;
+            int ammo = st.ItemIndex(laneAmmo);
+            for (int s = 0; s < st.Buildings.High; s++)
+            {
+                if (!st.Buildings.IsAlive(s)) continue;
+                var d = st.Buildings.Items[s];
+                if (d.Wrecked || d.NodeSlot < 0 || st.Nodes.Items[d.NodeSlot].Item != ammo) continue;
+                laneBeltTried = true;
+                var path = RouteBelt(d.Pos, d.Half, Vec2.Zero, new HashSet<int>(), laneTowerId);
+                if (path == null) { Log.Add($"t={st.Clock.Tick / 20,4}s no belt route for {laneAmmo} to the boss lane tower: the hero feeds it by hand"); return; }
+                var r = sim.Apply(new PlaceBelt(path));
+                if (!r.Ok) { laneBeltTried = !r.Reason.StartsWith("not_enough_"); return; }
+                float len = 0;
+                for (int k = 0; k + 1 < path.Count; k++) len += Vec2.Dist(path[k], path[k + 1]);
+                Log.Add($"t={st.Clock.Tick / 20,4}s {laneAmmo} belt of {len:0} m from the drill at {d.Pos} to the boss lane tower");
+                return;
+            }
+        }
+
         // ----- a third lumber camp -----
 
         bool thirdCampDone;

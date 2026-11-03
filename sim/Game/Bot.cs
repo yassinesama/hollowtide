@@ -44,6 +44,7 @@ namespace Hollowtide.Game
         /// <summary>When false, the hero never carries ammo to a tower by hand (the boss lane tower then only gets its first hopper).</summary>
         public bool FeedByHand = true;
         int laneTowerId;
+        bool laneBeltTried;
         /// <summary>Wood the bot always keeps in the pile for rebuilding before it grows the fire.</summary>
         public int WoodReserve = 60;
         /// <summary>Towers the hero feeds by hand from the pile, with their ammo (the east flame tower, the boss lane tower).</summary>
@@ -134,9 +135,19 @@ namespace Hollowtide.Game
                 MoveDryExtractors();
                 AddLumberCamp();
                 BeltCoalToEastFlame();
+                if (BossLane) BeltToLaneTower();
                 if (st0.Clock.Phase == Phase.Day) GuardLaneBelts();
             }
             HeroStep();
+        }
+
+        /// <summary>An ammo a hand-fed tower eats and the pile holds less than 30 of, or null.</summary>
+        string HandAmmoShort()
+        {
+            var st = sim.State;
+            foreach (var kv in handFed)
+                if (st.Buildings.TryResolve(kv.Key, out _) && st.PileByItem[st.ItemIndex(kv.Value)] < 30) return kv.Value;
+            return null;
         }
 
         /// <summary>Tonight's boss rift index, or -1 when tonight has no boss.</summary>
@@ -169,6 +180,8 @@ namespace Hollowtide.Game
             {
                 laneTowerId = r.Id;
                 laneAmmo = west ? "lapis" : "coal";
+                handFed[r.Id] = laneAmmo;    // fed every night, not only on the boss night
+                laneBeltTried = false;
                 sim.Apply(new SetTargetRule(r.Id, TargetRule.Strongest)); // save the shots for the big one
                 Log.Add($"t={st.Clock.Tick / 20,4}s boss lane: built {kind} at {pos}, the hero will feed it {laneAmmo}");
             }
@@ -197,7 +210,7 @@ namespace Hollowtide.Game
                 int rank = ammoName == "coal" && hopper == 0 ? -1 : hopper; // an empty flame tower comes before anything else
                 if (rank < bestHopper) { bestHopper = rank; bestId = id; bestAmmo = ammoName; }
             }
-            if (BossRiftTonight() >= 0) Consider(laneTowerId, laneAmmo);
+            // (the boss lane tower is among the hand-fed towers once built)
             foreach (var kv in handFed) Consider(kv.Key, kv.Value);
             if (bestId == 0) return false;
 
@@ -377,8 +390,8 @@ namespace Hollowtide.Game
 
             if (h.State == HeroState.Loading || h.State == HeroState.Unloading) return; // let busy hands finish
             if (FeedByHand && st.Clock.Phase != Phase.Day && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking) && FeedLaneTower()) return;
-            if (BossLane && st.Clock.Phase == Phase.Day && laneAmmo != null && BossRiftSoon() >= 0 && st.PileByItem[st.ItemIndex(laneAmmo)] < 30 && lacking == null)
-                lacking = laneAmmo; // stock up on the lane tower's ammo before dusk
+            if (FeedByHand && st.Clock.Phase == Phase.Day && lacking == null && HandAmmoShort() is string shortAmmo)
+                lacking = shortAmmo; // stock up before dusk on what the hand-fed towers eat
 
             if (st.Clock.Phase == Phase.Night)
             {

@@ -130,6 +130,12 @@ I tried making her arrive mid-night (0.9 m/s), and then a weaker, faster boss (4
 
 Answered by shift-game-design (assumed, Yassine may overrule): the Hollow cannot stand sunlight. Anything alive at dawn burns away in 5 seconds, boss included, and leaves no loot. So a night is also survived by holding until dawn, and a boss that arrives late is no longer a loss in daylight. The rift mother stays at 600 hp and 0.6 m/s until shift-sim's boss lane bot and the boss hp print (every 5 s) land; tune her then.
 
+### The rift mother, tuned with the boss lane bot
+
+shift-sim's `-- run --boss-lane` puts an arrow and a frost tower on her lane and prints her hp every 5 s. At 600 hp and 0.6 m/s she came into reach only for her last 12 m, just before dawn, and burned away at sunrise with 294 hp left: no fight at all. At 0.8 m/s she arrives about 30 s before dawn and the fight happens in the night. Tries at 0.8 m/s: 600 hp, the fire goes out with her at 103; 500 hp, the fire goes out with her at 3; **450 hp, she dies and the fire ends the night at 97 of 500**. That is a near miss for a bot whose lane frost tower stayed empty all night (the hero never got lapis into it). A player who feeds the frost tower wins it with room to spare. Set: 450 hp, 0.8 m/s.
+
+After that the full ring run falls on night 5, carrying the 97 into day 4 and 92 into day 5: the fire never heals. Proposed to shift-game-design: the fire mends during the day (or when fed wood), so one close night does not doom the run.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

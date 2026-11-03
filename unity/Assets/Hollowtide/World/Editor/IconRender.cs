@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Hollowtide.Bridge;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hollowtide.World.Editor
+{
+    // Pictures of the real models for the UI: every building, wall, belt piece, splitter and item,
+    // drawn once with the game's camera angle and toon material into 128 px PNGs with a transparent
+    // background. shift-ui loads them by name from UI/Resources/Icons/Buildings/<kind>.png and
+    // UI/Resources/Icons/Items/<item>.png. Run it again (make icons) whenever a model changes.
+    public static class IconRender
+    {
+        const int Size = 128, Supersample = 2;
+        const string Root = "Assets/Hollowtide/UI/Resources/Icons";
+
+        [MenuItem("Hollowtide/Render icons")]
+        public static void All()
+        {
+            var content = ContentSource.LoadAll();
+            var hexTex = ArtTable.Texture("hexagons_medieval");
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var stage = new GameObject("icon stage").transform;
+            var cam = MakeCamera();
+            var sun = new GameObject("sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(50, -30, 0);
+            sun.intensity = 1.2f;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.6f);
+
+            int made = 0;
+            var buildings = Path.Combine(Root, "Buildings");
+            var items = Path.Combine(Root, "Items");
+            Directory.CreateDirectory(buildings);
+            Directory.CreateDirectory(items);
+
+            foreach (var (kind, file, tint) in WorldGame.BuildingModels)
+                made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WorldKit.Model(r, "World/Hex/" + file, hexTex, tint, 2.4f));
+            foreach (var (kind, file, _) in WorldGame.WallModels)
+                made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WallRow(r, file, hexTex));
+            made += Shoot(cam, stage, Path.Combine(buildings, "belt.png"), Belt);
+            made += Shoot(cam, stage, Path.Combine(buildings, "splitter.png"), Splitter);
+
+            var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
+            foreach (var p in colors.Properties())
+            {
+                var c = WorldGame.Hex((string)p.Value["color"], Color.grey);
+                string item = p.Name;
+                made += Shoot(cam, stage, Path.Combine(items, item + ".png"), r => Item(r, item, c, hexTex));
+            }
+
+            UnityEngine.Object.DestroyImmediate(cam.gameObject);
+            AssetDatabase.Refresh();
+            Debug.Log($"icons: {made} pictures written under {Root}");
+        }
+
+        static Camera MakeCamera()
+        {
+            var cam = new GameObject("icon camera").AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0, 0, 0, 0);
+            cam.nearClipPlane = 0.1f; cam.farClipPlane = 200f;
+            // The game camera looks down at about 47 degrees; a small turn shows two sides of a building.
+            cam.transform.rotation = Quaternion.Euler(47f, -30f, 0f);
+            cam.enabled = false;
+            return cam;
+        }
+
+        static int Shoot(Camera cam, Transform stage, string path, Func<Transform, GameObject> make)
+        {
+            var root = new GameObject("subject").transform;
+            root.SetParent(stage, false);
+            make(root);
+            var b = WorldKit.Bounds(root);
+            if (b.size == Vector3.zero) { UnityEngine.Object.DestroyImmediate(root.gameObject); Debug.LogWarning("icons: nothing drawn for " + path); return 0; }
+            // Frame the subject: fit its bounding sphere with a little margin.
+            float radius = b.extents.magnitude;
+            cam.orthographicSize = radius * 1.05f;
+            cam.transform.position = b.center - cam.transform.forward * (radius * 4f + 5f);
+
+            int px = Size * Supersample;
+            var rt = RenderTexture.GetTemporary(px, px, 24, RenderTextureFormat.ARGB32);
+            rt.antiAliasing = 4;
+            cam.targetTexture = rt;
+            var request = new RenderPipeline.StandardRequest { destination = rt };
+            if (RenderPipeline.SupportsRenderRequest(cam, request)) RenderPipeline.SubmitRenderRequest(cam, request);
+            else cam.Render();
+
+            var big = new Texture2D(px, px, TextureFormat.RGBA32, false);
+            var was = RenderTexture.active;
+            RenderTexture.active = rt;
+            big.ReadPixels(new Rect(0, 0, px, px), 0, 0);
+            big.Apply();
+            RenderTexture.active = was;
+            cam.targetTexture = null;
+            RenderTexture.ReleaseTemporary(rt);
+
+            var small = Downsample(big, Supersample);
+            File.WriteAllBytes(path, small.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(big);
+            UnityEngine.Object.DestroyImmediate(small);
+            UnityEngine.Object.DestroyImmediate(root.gameObject);
+            return 1;
+        }
+
+        // Box filter, so the edges stay smooth at 128 px.
+        static Texture2D Downsample(Texture2D src, int k)
+        {
+            int w = src.width / k, h = src.height / k;
+            var dst = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var s = src.GetPixels();
+            var d = new Color[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    Color sum = Color.clear;
+                    for (int j = 0; j < k; j++)
+                        for (int i = 0; i < k; i++) sum += s[(y * k + j) * src.width + x * k + i];
+                    sum /= k * k;
+                    // Colour weighted by coverage, so the transparent edge does not go dark.
+                    if (sum.a > 0.001f) { sum.r /= sum.a; sum.g /= sum.a; sum.b /= sum.a; }
+                    d[y * w + x] = new Color(Mathf.Clamp01(sum.r), Mathf.Clamp01(sum.g), Mathf.Clamp01(sum.b), sum.a);
+                }
+            dst.SetPixels(d);
+            dst.Apply();
+            return dst;
+        }
+
+        // Three wall pieces in a row, like a short stretch on the map.
+        static GameObject WallRow(Transform r, string file, Texture tex)
+        {
+            for (int i = -1; i <= 1; i++)
+            {
+                var spot = new GameObject("piece").transform;
+                spot.SetParent(r, false);
+                spot.localPosition = new Vector3(i * 1.2f, 0, 0);
+                WorldKit.Model(spot, "World/Hex/" + file, tex, Color.white, 1.2f);
+            }
+            return r.gameObject;
+        }
+
+        // A short belt piece with three logs on it, built the way the belt renderer builds one.
+        static GameObject Belt(Transform r)
+        {
+            var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
+            var rail = WorldKit.Toon(new Color(0.42f, 0.37f, 0.3f), null, 0f);
+            var top = WorldKit.Toon(new Color(0.36f, 0.34f, 0.31f), null, 0f);
+            float w = 0.9f, len = 3f, h = 0.25f;
+            WorldKit.Box(r, r.position + Vector3.up * h / 2, Quaternion.identity, new Vector3(w, h, len), frame);
+            foreach (var side in new[] { -1f, 1f })
+                WorldKit.Box(r, r.position + new Vector3(side * (w / 2 - 0.04f), h + 0.02f, 0), Quaternion.identity, new Vector3(0.08f, 0.1f, len), rail);
+            WorldKit.Box(r, r.position + Vector3.up * (h + 0.005f), Quaternion.identity, new Vector3(w - 0.16f, 0.01f, len), top);
+            var wood = WorldGame.ItemLook("wood", new Color(0.6f, 0.42f, 0.25f));
+            for (int i = -1; i <= 1; i++)
+            {
+                var go = new GameObject("log");
+                go.transform.SetParent(r, false);
+                go.transform.localPosition = new Vector3(0, h + wood.Lift, i * 0.9f);
+                go.transform.localRotation = wood.Turn;
+                go.transform.localScale = wood.Scale;
+                go.AddComponent<MeshFilter>().sharedMesh = wood.Mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = wood.Material;
+            }
+            return r.gameObject;
+        }
+
+        // A splitter: a square hub with one belt stub in and three out.
+        static GameObject Splitter(Transform r)
+        {
+            var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
+            var hub = WorldKit.Toon(new Color(0.42f, 0.5f, 0.62f), null, 0f);
+            WorldKit.Box(r, r.position + Vector3.up * 0.2f, Quaternion.identity, new Vector3(1.2f, 0.4f, 1.2f), hub);
+            foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+                WorldKit.Box(r, r.position + dir * 1.0f + Vector3.up * 0.12f, Quaternion.LookRotation(dir), new Vector3(0.9f, 0.25f, 0.8f), frame);
+            return r.gameObject;
+        }
+
+        // An item: the art model where there is one, otherwise the belt look in the item's colour.
+        static GameObject Item(Transform r, string item, Color c, Texture tex)
+        {
+            switch (item)
+            {
+                case "wood": return WorldKit.Model(r, "World/Hex/resource_lumber", tex, Color.white, 1.2f);
+                case "stone": return WorldKit.Model(r, "World/Hex/resource_stone", tex, Color.white, 1.2f);
+                case "arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
+                case "iron_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
+                case "fire_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
+            }
+            if (item.EndsWith("_ore") || item == "coal" || item == "lapis" || item == "copper" || item == "silver")
+                return WorldKit.Model(r, "World/Hex/rock_single_E", tex, Color.Lerp(c, Color.white, 0.2f) * 1.3f, 1.0f);
+            var look = WorldGame.ItemLook(item, c);
+            var go = new GameObject("item");
+            go.transform.SetParent(r, false);
+            go.transform.localRotation = look.Turn;
+            go.transform.localScale = look.Scale * 2f;
+            go.AddComponent<MeshFilter>().sharedMesh = look.Mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = look.Material;
+            return go;
+        }
+    }
+}

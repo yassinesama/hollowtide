@@ -182,22 +182,11 @@ namespace Hollowtide.World
             buildings = Add<BuildingRenderer>("buildings");
             buildings.KindNames = sim.BuildingNames;
             float Size(string kind) => (b[kind]?["size"] != null ? (float)b[kind]["size"] : 2f) * BuildingScale;
-            void Model(string kind, string file, Color tint) { buildings.Makers[kind] = root => WorldKit.Model(root, "World/Hex/" + file, hexTex, tint, Size(kind)); }
-            Model("arrow_tower", "building_tower_A_blue", Color.white);   // the proof scene's tower
-            Model("catapult", "building_tower_catapult_blue", Color.white);
-            Model("frost_tower", "building_tower_B_blue", Color.white);
-            Model("flame_tower", "building_tower_B_red", Color.white);
-            Model("holy_tower", "building_tower_B_yellow", Color.white);
-            Model("tesla_tower", "building_tower_A_blue", new Color(1f, 0.62f, 0.35f));
-            // The drill is the proof scene's mine on every node.
-            buildings.Makers["drill"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("drill"));
-            Model("forge", "building_blacksmith_blue", Color.white);
-            Model("fletcher", "building_archeryrange_blue", Color.white);
-            Model("kiln", "building_windmill_blue", Color.white);
-            Model("pot_maker", "building_watermill_blue", Color.white);
-            Model("storehouse", "building_market_blue", Color.white);
-            Model("barracks", "building_barracks_blue", Color.white);
-            Model("outpost", "tent", Color.white);
+            foreach (var (kind, file, tint) in BuildingModels)
+            {
+                string k = kind, f = file; var t = tint;
+                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, t, Size(k));
+            }
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f);
@@ -206,9 +195,11 @@ namespace Hollowtide.World
             // Walls: the wood fence for the palisade, the stone wall, the gate piece
             walls = Add<WallRenderer>("walls");
             walls.KindNames = sim.WallNames;
-            walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/fence_wood_straight", hexTex, Color.white, 1.2f), PieceLength = 1.2f };
-            walls.Looks["stone"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/wall_straight", hexTex, Color.white, 1.6f), PieceLength = 1.6f };
-            walls.Looks["gate"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/fence_wood_straight_gate", hexTex, Color.white, 2f), PieceLength = 2f };
+            foreach (var (kind, file, length) in WallModels)
+            {
+                string f = file; float len = length;
+                walls.Looks[kind] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/" + f, hexTex, Color.white, len), PieceLength = len };
+            }
 
             // Any building or wall kind with no model is a bug: say so at start, then show a plain block.
             foreach (var kind in sim.BuildingNames)
@@ -271,7 +262,7 @@ namespace Hollowtide.World
             }
         }
 
-        static Color Hex(string h, Color fallback) => h != null && ColorUtility.TryParseHtmlString(h, out var c) ? c : fallback;
+        public static Color Hex(string h, Color fallback) => h != null && ColorUtility.TryParseHtmlString(h, out var c) ? c : fallback;
 
         static Color NodeColor(string kind) => kind switch
         {
@@ -337,7 +328,33 @@ namespace Hollowtide.World
             }
         }
 
-        static BeltRenderer.ItemLook ItemLook(string name, Color c)
+        // Which model each building and wall kind uses. One table for the game and the bar icons
+        // (Hollowtide > Render icons), so a model change shows in both.
+        public static readonly (string kind, string file, Color tint)[] BuildingModels =
+        {
+            ("arrow_tower", "building_tower_A_blue", Color.white),   // the proof scene's tower
+            ("catapult", "building_tower_catapult_blue", Color.white),
+            ("frost_tower", "building_tower_B_blue", Color.white),
+            ("flame_tower", "building_tower_B_red", Color.white),
+            ("holy_tower", "building_tower_B_yellow", Color.white),
+            ("tesla_tower", "building_tower_A_blue", new Color(1f, 0.62f, 0.35f)),
+            ("drill", "building_mine_blue", Color.white),             // the proof scene's mine, on every node
+            ("forge", "building_blacksmith_blue", Color.white),
+            ("fletcher", "building_archeryrange_blue", Color.white),
+            ("kiln", "building_tavern_blue", Color.white),            // the windmill model is not in the art set
+            ("pot_maker", "building_home_A_blue", Color.white),       // the watermill model is not in the art set
+            ("storehouse", "building_market_blue", Color.white),
+            ("barracks", "building_barracks_blue", Color.white),
+            ("outpost", "tent", Color.white),
+        };
+        public static readonly (string kind, string file, float length)[] WallModels =
+        {
+            ("palisade", "fence_wood_straight", 1.2f),
+            ("stone", "wall_straight", 1.6f),
+            ("gate", "fence_wood_straight_gate", 2f),
+        };
+
+        public static BeltRenderer.ItemLook ItemLook(string name, Color c)
         {
             var look = new BeltRenderer.ItemLook { Material = WorldKit.Toon(c, null, 2.5f), Turn = Quaternion.identity };
             if (name.Contains("arrow")) { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.28f, 0.16f, 0.62f); look.Lift = 0.08f; }

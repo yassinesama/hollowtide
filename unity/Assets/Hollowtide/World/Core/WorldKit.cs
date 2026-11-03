@@ -62,7 +62,9 @@ namespace Hollowtide.World
         public static GameObject Model(Transform parent, string path, Texture tex, Color tint, float size, bool byHeight = false, float outline = 3f)
         {
             // shift-content's picked art first (by file name), then anything in a Resources folder.
-            var prefab = ArtTable.Model(path.Substring(path.LastIndexOf('/') + 1)) ?? Resources.Load<GameObject>(path);
+            // Last, the proof scene's full hexagon set (Resources/HexFull), where the proof's tower lives.
+            string file = path.Substring(path.LastIndexOf('/') + 1);
+            var prefab = ArtTable.Model(file) ?? Resources.Load<GameObject>(path) ?? Resources.Load<GameObject>("HexFull/" + file);
             if (prefab == null) { Debug.LogWarning("missing model " + path); return new GameObject("missing " + path); }
             var go = Object.Instantiate(prefab, parent, false);
             var mat = Toon(tint, tex, outline);

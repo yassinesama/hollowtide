@@ -180,6 +180,7 @@ namespace Hollowtide.UI
             if (tip == null) return;
             tipTitle.text = tip.row.label;
             var sb = new StringBuilder(tip.row.hint);
+            foreach (var (ring, line) in tip.row.ringHints) if (ring <= catalog.maxRing) sb.Append(' ').Append(line);
             if (tip.row.cost.Count > 0)
             {
                 sb.Append("\nCost: ");
@@ -188,6 +189,10 @@ namespace Hollowtide.UI
                 if (tip.row.costIsPerMetre) sb.Append(" per metre");
             }
             tipBody.text = sb.ToString();
+            // Grow the tooltip with its text, so longer lines never spill out of the box.
+            float bodyH = Mathf.Max(36f, tipBody.preferredHeight + 4f);
+            tipBody.rectTransform.sizeDelta = new Vector2(-20, bodyH);
+            tooltip.sizeDelta = new Vector2(300, 58 + bodyH);
             string m = Missing(tip.row, state, catalog, out int shortBy);
             tipNeed.text = m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : "";
             float barLeft = -Root.sizeDelta.x / 2f;

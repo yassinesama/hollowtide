@@ -21,6 +21,8 @@ namespace Hollowtide.UI
         public string label;         // what the button says
         public string group;         // Belts, Gather, Refine, Store, Towers, Walls, Tools
         public string hint;          // one line on the tooltip
+        // Extra tooltip lines that only make sense once a ring is open (the items they name exist).
+        public List<(int ring, string line)> ringHints = new List<(int, string)>();
         public Dictionary<string, int> cost = new Dictionary<string, int>();
         public bool costIsPerMetre;  // belts and walls cost so much per metre
         // Per metre prices can have decimals (belt 0.5 wood a metre). Filled for belts and walls.
@@ -133,7 +135,9 @@ namespace Hollowtide.UI
             c.unitKinds.AddRange(new[] { "archer", "knight", "pyromancer" });
             c.bosses.Add("rift_mother");
             c.enemyNotes["rift_mother"] = "drops runners as she walks";
-            c.enemyNotes["ghost"] = "cannot be hurt by the hero";
+            // Words from content/NOTES.md "Lines for the UI tooltips", so they match the itch page.
+            c.enemyNotes["ghost"] = "only fire and light hurt it";
+            c.enemyNotes["husk"] = "only iron arrows hurt it";
             c.reasons["under_attack"] = "Under attack";
             // Placeholder rings for the admin panel, the bridge overwrites them from content.
             foreach (var k in new[] { "copper", "silver", "frost_crystal", "fire_pot", "ice_pot", "iron_arrow", "fire_arrow", "iron_ore", "iron", "coal", "lapis" }) c.rings[k] = 1;
@@ -190,9 +194,11 @@ namespace Hollowtide.UI
                 var t = R("Towers", kind, label, hint, iconItem, cost);
                 t.isTower = true; t.showsHopper = true; t.hasTargetRule = true; t.height = 4f;
             }
-            Tower("arrow_tower", "Arrow", "Shoots arrows fed by belt. Hits flyers.", "arrow", ("wood", 10), ("stone", 10));
+            Tower("arrow_tower", "Arrow", "Shoots arrows fed by belt. Hits flyers. A runner dies to 2 plain arrows.", "arrow", ("wood", 10), ("stone", 10));
+            c.Row("arrow_tower").ringHints.Add((1, "Iron arrows hurt husks, fire arrows hurt ghosts."));
             Tower("flame_tower", "Flame", "Eats coal, breathes a short cone of fire.", "coal", ("stone", 15), ("iron", 5));
-            Tower("frost_tower", "Frost", "Eats lapis. Slows everything, best against fire elementals and the boss's runners. Frost crystal freezes.", "lapis", ("stone", 15), ("iron", 5));
+            Tower("frost_tower", "Frost", "Eats lapis. Slows everything. Frost crystal freezes.", "lapis", ("stone", 15), ("iron", 5));
+            c.Row("frost_tower").ringHints.Add((1, "Best against fire elementals and the boss's runners."));
             Tower("tesla_tower", "Tesla", "Eats copper, lightning jumps to 3 enemies.", "copper", ("stone", 20), ("iron", 10));
             Tower("holy_tower", "Holy", "Eats silver, a pulse of light that hurts ghosts.", "silver", ("stone", 25), ("iron", 10));
             Tower("catapult", "Catapult", "Throws stone or pots far, big slow splash.", "stone", ("wood", 25), ("iron", 10));

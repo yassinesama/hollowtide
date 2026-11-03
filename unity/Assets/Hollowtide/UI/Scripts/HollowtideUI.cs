@@ -25,6 +25,9 @@ namespace Hollowtide.UI
         // The one "is this spot seen" test (fog plus sight), shared with the world renderers.
         // The bridge sets it; a sign over anything it says no to is never drawn. Null: all seen.
         public System.Func<Vector2, bool> IsSeen;
+        // True while the hero is the one the player is driving (nothing else selected). The world
+        // renderer reads it to show or hide the ring under the hero; the UI draws no ring itself.
+        public bool HeroRingOn { get; private set; }
         // The sim's snapping, set by the bridge (Sim.SnapPoint and Sim.SnapBuilding). Null: the same rule built in.
         public System.Func<Vector2, Vector2> SnapPoint { set => PlacementTool.SnapPointRule = value; }
         public System.Func<Vector2, float, Vector2> SnapBuilding { set => PlacementTool.SnapBuildingRule = value; }
@@ -354,8 +357,8 @@ namespace Hollowtide.UI
                 float k = 1f - hero.MoveMarkerAge / 0.7f;
                 marks.Square(hero.MoveMarker, 0.6f + 0.8f * k, new Color(0.4f, 1f, 0.4f, k));
             }
-            if (!s.hero.dead && (s.hero.stackCount > 0 || selection.SelectedId == 0))
-                marks.Square(s.hero.pos, 1.3f, new Color(1f, 0.85f, 0.3f, 0.6f));
+            // The hero's ground ring belongs to the world renderer; the UI only says when it is on.
+            HeroRingOn = !s.hero.dead && selection.SelectedId == 0;
             marks.End();
         }
     }

@@ -242,8 +242,8 @@ namespace Hollowtide.Game
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
             if (!World.Nodes.TryResolve(c.NodeId, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NotANode);
             ref readonly Node n = ref World.Nodes.Get(ns);
-            if (heroStackCount > 0 && heroStackItem != n.Item) return Result.Fail(Reasons.WrongItem);
-            if (heroStackCount >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
+            int gs = SlotFor(n.Item);
+            if (gs < 0 || slotCount[gs] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
             if (!apply) return Result.Success;
             task = HeroTask.Gather;
             taskTarget = ns;
@@ -260,8 +260,8 @@ namespace Hollowtide.Game
                 return Result.Fail(Reasons.NotAStorehouse);
             int item = Content.Tables.Items.Find(c.Item);
             if (item < 0) return Result.Fail(Reasons.UnknownKind);
-            if (heroStackCount > 0 && heroStackItem != item) return Result.Fail(Reasons.WrongItem);
-            if (heroStackCount >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
+            int ls = SlotFor(item);
+            if (ls < 0 || slotCount[ls] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
             if (World.PileOf(item) <= 0) return Result.Fail("not_enough_" + c.Item);
             if (!apply) return Result.Success;
             ref readonly Building b = ref World.Buildings.Get(bs);
@@ -280,9 +280,9 @@ namespace Hollowtide.Game
             if (World.Walls.TryResolve(c.TargetId, out int wsl))
             {
                 // Mending a wall by hand: only its own material, and only while it is damaged.
-                if (heroStackCount <= 0) return Result.Fail(Reasons.StackEmpty);
+                if (Carried <= 0) return Result.Fail(Reasons.StackEmpty);
                 ref readonly Wall w = ref World.Walls.Get(wsl);
-                if (Content.Tables.Walls[w.Kind].RepairItem != heroStackItem) return Result.Fail(Reasons.WrongItem);
+                if (SlotHolding(Content.Tables.Walls[w.Kind].RepairItem) < 0) return Result.Fail(Reasons.WrongItem);
                 if (w.Hp >= w.MaxHp) return Result.Fail(Reasons.NotDamaged);
                 if (!apply) return Result.Success;
                 task = HeroTask.Unload;
@@ -294,17 +294,23 @@ namespace Hollowtide.Game
                 return Result.Success;
             }
             if (!World.Buildings.TryResolve(c.TargetId, out int bs)) return Result.Fail(Reasons.NoTarget);
-            if (heroStackCount <= 0) return Result.Fail(Reasons.StackEmpty);
+            if (Carried <= 0) return Result.Fail(Reasons.StackEmpty);
             ref readonly Building b = ref World.Buildings.Get(bs);
             var role = Content.Tables.Buildings[b.Kind].Role;
-            bool takesKind = role switch
+            bool takesKind = false;
+            for (int si = 0; si < 2; si++)
             {
-                BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[heroStackItem] != null,
-                BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, heroStackItem),
-                BuildingRole.Storehouse => true,
-                BuildingRole.Sink => World.Accepts(b, heroStackItem),
-                _ => false,
-            };
+                if (slotCount[si] <= 0) continue;
+                int it = slotItem[si];
+                takesKind |= role switch
+                {
+                    BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[it] != null,
+                    BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, it),
+                    BuildingRole.Storehouse => true,
+                    BuildingRole.Sink => World.Accepts(b, it),
+                    _ => false,
+                };
+            }
             if (!takesKind) return Result.Fail(Reasons.WrongItem);
             if (!apply) return Result.Success;
             task = HeroTask.Unload;

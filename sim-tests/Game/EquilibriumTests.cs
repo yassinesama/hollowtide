@@ -102,5 +102,59 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Make(j, new SimOptions { MaxRing = 0 }); // the build says ring 0, the map says 3
             Assert.True(sim.Content.Tables.FindBuilding("tesla_tower") >= 0);
         }
+    
+        [Fact]
+        public void The_endless_block_becomes_starting_rates_split_by_weight_and_breaker_share()
+        {
+            var sim = Make(MapJson(60)); // runner 3, husk 1 (a breaker), breakerShare 0.25
+            Assert.Equal(45f, sim.State.SpawnRate("runner"), 3);
+            Assert.Equal(15f, sim.State.SpawnRate("husk"), 3);
+        }
+
+        [Fact]
+        public void A_spawn_rate_slider_sets_one_kind_live_day_and_night()
+        {
+            var sim = G.New();
+            sim.Apply(new HeroMove(new Vec2(-60, 60)));
+            Assert.Equal("unknown_kind", sim.Apply(new DebugSetSpawnRate("dragon", 10)).Reason);
+            Assert.Equal("bad_shape", sim.Apply(new DebugSetSpawnRate("runner", 121)).Reason);
+            Assert.True(sim.Apply(new DebugSetSpawnRate("bat", 30)).Ok);
+            Assert.Equal(30f, sim.State.SpawnRate("bat"));
+            var ev = G.Run(sim, 20 * 60); // a minute of day
+            int bat = sim.Content.Tables.FindEnemy("bat");
+            Assert.InRange(sim.State.Stats["endlessSpawned"], 29, 31);
+            Assert.DoesNotContain(ev, e => e.Type == (int)EventType.SunburnStarted && e.Kind == bat); // rate spawns come by day too
+            sim.Apply(new DebugSetSpawnRate("bat", 0));
+            int before = sim.State.Stats["endlessSpawned"];
+            G.Run(sim, 20 * 10);
+            Assert.Equal(before, sim.State.Stats["endlessSpawned"]);
+        }
+    }
+
+    public class TwoColumnTests
+    {
+        [Fact]
+        public void The_hero_carries_two_kinds_and_each_target_takes_the_one_it_accepts()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone", "iron", "arrow", "coal" }) sim.Apply(new DebugGive(item, 100));
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));
+            Assert.True(sim.Apply(new HeroLoad(store.Id, "arrow")).Ok);
+            G.Run(sim, 20 * 4);
+            Assert.True(sim.Apply(new HeroLoad(store.Id, "coal")).Ok);
+            G.Run(sim, 20 * 4);
+            var h = sim.State.Hero;
+            Assert.Equal(new[] { "arrow", "coal" }, h.StackItems.Select(i => sim.State.ItemName(i)));
+            Assert.Equal(new[] { 10, 10 }, h.StackCounts);
+            Assert.Equal("stack_full", sim.Apply(new HeroLoad(store.Id, "wood")).Reason); // both columns hold other items
+
+            var flame = sim.Apply(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0));
+            Assert.True(flame.Ok, flame.ToString());
+            Assert.True(sim.Apply(new HeroUnload(flame.Id)).Ok);   // a flame tower takes the coal column
+            G.Run(sim, 20 * 4);
+            Assert.Equal(0, sim.State.Hero.StackCounts[1]);
+            Assert.Equal(10, sim.State.Hero.StackCounts[0]);         // the arrows stay on his back
+            Assert.Equal("wrong_item", sim.Apply(new HeroUnload(flame.Id)).Reason);
+        }
     }
 }

@@ -11,8 +11,30 @@ namespace Hollowtide.Game
         enum HeroTask : byte { None, Move, Gather, Load, Unload }
 
         internal int heroUnitId;
-        internal int heroStackItem = -1;
-        internal int heroStackCount;
+        /// <summary>Two columns on his back, each one kind of item, up to stackMax each.</summary>
+        internal readonly int[] slotItem = { -1, -1 };
+        internal readonly int[] slotCount = new int[2];
+
+        /// <summary>The slot already holding this item, else an empty slot, else -1.</summary>
+        int SlotFor(int item)
+        {
+            for (int i = 0; i < 2; i++) if (slotCount[i] > 0 && slotItem[i] == item) return i;
+            for (int i = 0; i < 2; i++) if (slotCount[i] == 0) return i;
+            return -1;
+        }
+
+        /// <summary>The slot holding this item, or -1.</summary>
+        int SlotHolding(int item)
+        {
+            for (int i = 0; i < 2; i++) if (slotCount[i] > 0 && slotItem[i] == item) return i;
+            return -1;
+        }
+
+        int Carried => slotCount[0] + slotCount[1];
+
+        void AddToSlot(int slot, int item) { slotItem[slot] = item; slotCount[slot]++; }
+
+        void TakeFromSlot(int slot) { slotCount[slot]--; if (slotCount[slot] == 0) slotItem[slot] = -1; }
         internal int heroRespawnTicks;
         internal Weapon weapon = Weapon.Bow;
         HeroTask task;
@@ -102,15 +124,14 @@ namespace Hollowtide.Game
                         ref Node n = ref nodes.items[taskTarget];
                         if (Vec2.Dist(heroPos, n.Pos) > n.Radius + ReachMargin) { Order(taskPos); break; }
                         StopWalking();
-                        bool sameItem = heroStackCount == 0 || heroStackItem == n.Item;
-                        if (!sameItem || heroStackCount >= h.StackMax || n.Remaining < 1f) { task = HeroTask.None; break; }
+                        int gs = SlotFor(n.Item);
+                        if (gs < 0 || slotCount[gs] >= h.StackMax || n.Remaining < 1f) { task = HeroTask.None; break; }
                         taskTimer += dt;
                         if (taskTimer >= h.GatherSecondsPerItem)
                         {
                             taskTimer -= h.GatherSecondsPerItem;
                             n.Remaining -= 1f;
-                            heroStackItem = n.Item;
-                            heroStackCount++;
+                            AddToSlot(gs, n.Item);
                             World.Stats.ItemsProduced++;
                             events.Add((int)EventType.HeroLoaded, heroUnitId, n.Item, n.Id, 1, heroPos);
                         }
@@ -123,14 +144,14 @@ namespace Hollowtide.Game
                         ref readonly Building b = ref World.Buildings.Get(bs);
                         if (!InReach(b)) { Order(taskPos); break; }
                         StopWalking();
-                        if (heroStackCount >= h.StackMax || World.PileOf(taskItem) <= 0 || (heroStackCount > 0 && heroStackItem != taskItem)) { task = HeroTask.None; break; }
+                        int ls = SlotFor(taskItem);
+                        if (ls < 0 || slotCount[ls] >= h.StackMax || World.PileOf(taskItem) <= 0) { task = HeroTask.None; break; }
                         taskTimer += dt;
                         if (taskTimer >= h.LoadSecondsPerItem)
                         {
                             taskTimer -= h.LoadSecondsPerItem;
                             World.AddToPile(taskItem, -1);
-                            heroStackItem = taskItem;
-                            heroStackCount++;
+                            AddToSlot(ls, taskItem);
                             events.Add((int)EventType.HeroLoaded, heroUnitId, taskItem, taskTarget, 1, heroPos);
                         }
                         break;
@@ -143,15 +164,15 @@ namespace Hollowtide.Game
                             ref readonly Wall w = ref World.Walls.Get(wsl);
                             if (World.DistPointSegment(heroPos, w.From, w.To) > ReachMargin + 0.6f) { Order(taskPos); break; }
                             StopWalking();
-                            if (heroStackCount <= 0) { task = HeroTask.None; break; }
+                            int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
+                            if (rs < 0) { task = HeroTask.None; break; }
                             taskTimer += dt;
                             if (taskTimer >= h.LoadSecondsPerItem)
                             {
                                 taskTimer -= h.LoadSecondsPerItem;
-                                float mended = World.RepairWall(w.Id, heroStackItem);
-                                if (mended <= 0) { task = HeroTask.None; break; } // whole again, or not its material: the rest stays on his back
-                                heroStackCount--;
-                                if (heroStackCount == 0) heroStackItem = -1;
+                                float mended = World.RepairWall(w.Id, slotItem[rs]);
+                                if (mended <= 0) { task = HeroTask.None; break; } // whole again: the rest stays on his back
+                                TakeFromSlot(rs);
                                 events.Add((int)EventType.WallRepaired, w.Id, w.Kind, heroUnitId, mended, (w.From + w.To) * 0.5f);
                             }
                             break;
@@ -160,16 +181,18 @@ namespace Hollowtide.Game
                         ref Building b = ref World.Buildings.items[bs];
                         if (!InReach(b)) { Order(taskPos); break; }
                         StopWalking();
-                        if (heroStackCount <= 0 || !World.Accepts(b, heroStackItem)) { task = HeroTask.None; break; }
+                        // Whichever column the target takes now; then the other, if it takes that too.
+                        int us = -1;
+                        for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && World.Accepts(b, slotItem[i])) us = i;
+                        if (us < 0) { task = HeroTask.None; break; }
                         taskTimer += dt;
                         if (taskTimer >= h.LoadSecondsPerItem)
                         {
                             taskTimer -= h.LoadSecondsPerItem;
-                            int item = heroStackItem;
+                            int item = slotItem[us];
                             if (World.Insert(ref b, item, events))
                             {
-                                heroStackCount--;
-                                if (heroStackCount == 0) heroStackItem = -1;
+                                TakeFromSlot(us);
                                 events.Add((int)EventType.HeroUnloaded, heroUnitId, item, b.Id, 1, heroPos);
                             }
                         }
@@ -221,9 +244,11 @@ namespace Hollowtide.Game
             {
                 // He fell this tick.
                 heroRespawnTicks = Math.Max(1, (int)Math.Round(h.RespawnSeconds * SimTime.TicksPerSecond));
-                if (heroStackCount > 0 && heroStackItem >= 0) World.AddToPile(heroStackItem, heroStackCount); // what he carried goes back to the pile
-                heroStackCount = 0;
-                heroStackItem = -1;
+                for (int i = 0; i < 2; i++)
+                {
+                    if (slotCount[i] > 0 && slotItem[i] >= 0) World.AddToPile(slotItem[i], slotCount[i]); // what he carried goes back to the pile
+                    slotCount[i] = 0; slotItem[i] = -1;
+                }
                 task = HeroTask.None;
                 heroState = HeroState.Dead;
                 events.Add((int)EventType.HeroDied, heroUnitId, 0, 0, 0, heroPos);

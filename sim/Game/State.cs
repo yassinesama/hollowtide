@@ -40,9 +40,13 @@ namespace Hollowtide.Game
         public float Facing;
         public float Hp, MaxHp;
         public Weapon Weapon;
-        /// <summary>Item index on his back, or -1. Name: State.ItemName(StackItem).</summary>
+        /// <summary>The two columns on his back: item index (or -1) and count, each up to StackMax.</summary>
+        public readonly int[] StackItems = { -1, -1 };
+        public readonly int[] StackCounts = new int[2];
+        /// <summary>The first column in use (kept for screens written for one column): item index or -1, and its count.</summary>
         public int StackItem;
         public int StackCount;
+        /// <summary>How many items one column holds.</summary>
         public int StackMax;
         public HeroState State;
         public float RespawnIn;
@@ -82,6 +86,10 @@ namespace Hollowtide.Game
         /// Offer Rebuild(id) for the normal cost or Remove(id) for the full refund. Not to be confused with Ruins, the loot spots of the map.
         /// </summary>
         public IReadOnlyList<int> Wrecks => sim.World.Wrecks;
+        /// <summary>The live spawn rate of each enemy kind, enemies a minute, indexed like EnemyKindName. Changed by DebugSetSpawnRate.</summary>
+        public ReadOnlySpan<float> SpawnRates => sim.spawnRates;
+        /// <summary>The live spawn rate of one kind by name (0 when unknown).</summary>
+        public float SpawnRate(string kind) { int k = t.FindEnemy(kind); return k < 0 ? 0 : sim.spawnRates[k]; }
         /// <summary>Stretches of belt the enemies destroyed. Offer PlaceBelt([gap.From, gap.To]) to lay just that piece again.</summary>
         public IReadOnlyList<BeltGap> BeltGaps => sim.World.BeltGaps;
         public IReadOnlyList<Ruin> Ruins => sim.ruins;
@@ -120,7 +128,7 @@ namespace Hollowtide.Game
             stats["nightsSurvived"] = sim.nightsSurvived;
             stats["wreckedRebuilt"] = s.WrecksRebuilt;
             stats["spawnsDelayed"] = s.SpawnsDelayed;
-            stats["endlessSpawned"] = sim.endlessSpawned;
+            stats["endlessSpawned"] = sim.rateSpawned;   // spawned by the live rates (the endless block and the sliders)
             stats["projectilesSkipped"] = s.ProjectilesSkipped;
         }
 
@@ -192,8 +200,10 @@ namespace Hollowtide.Game
             he.MaxHp = cfg.Hp;
             he.Hp = sim.World.Units.TryResolve(sim.heroUnitId, out int us) ? sim.World.Units.hp[us] : 0;
             he.Weapon = sim.weapon;
-            he.StackItem = sim.heroStackItem;
-            he.StackCount = sim.heroStackCount;
+            for (int i = 0; i < 2; i++) { he.StackItems[i] = sim.slotItem[i]; he.StackCounts[i] = sim.slotCount[i]; }
+            int first = sim.slotCount[0] > 0 ? 0 : (sim.slotCount[1] > 0 ? 1 : 0);
+            he.StackItem = sim.slotItem[first];
+            he.StackCount = sim.slotCount[first];
             he.StackMax = cfg.StackMax;
             he.State = sim.heroState;
             he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;

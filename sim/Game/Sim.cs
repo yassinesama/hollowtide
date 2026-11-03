@@ -123,6 +123,7 @@ namespace Hollowtide.Game
             World.OnEnemyDied = OnEnemyDied;
 
             PlacePrebuilt();
+            InitSpawnRates();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
             State = new State(this);
@@ -144,7 +145,7 @@ namespace Hollowtide.Game
             World.Step(events);
             HeroAfterStep();
             HearthfireAfterStep();
-            if (Map.Endless != null) EndlessStep();
+            RateStep();
             if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
             returnedEvents = events.Count;
@@ -163,10 +164,10 @@ namespace Hollowtide.Game
             World.AddToHash(ref h);
             h.Add(day); h.Add((int)phase); h.Add(phaseTicksLeft); h.Add(seasonIndex); h.Add((int)outcome);
             h.Add(hearthfireLevel); h.Add(lit);
-            h.Add(heroUnitId); h.Add(heroStackItem); h.Add(heroStackCount); h.Add(heroRespawnTicks); h.Add((int)weapon);
+            h.Add(heroUnitId); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon);
             foreach (var r in rifts) h.Add(r.Open);
             foreach (var r in ruins) h.Add(r.Looted);
-            h.Add(endlessSpawned);
+            h.Add(rateSpawned);
             return h.Value;
         }
 
@@ -345,68 +346,66 @@ namespace Hollowtide.Game
 
         readonly List<WaveEntry> waveScratch = new List<WaveEntry>();
 
-        // ----- the endless map -----
+        // ----- live spawn rates (the endless map's block, the admin sliders) -----
 
-        float endlessTimer;
-        int endlessRift;
-        internal int endlessSpawned;
-        int[] endlessKinds;
-        float[] endlessWeights;
-        bool[] endlessBreaker;
+        /// <summary>Enemies a minute per enemy kind, spawned evenly over time and round robin over the open rifts, day and night.</summary>
+        internal float[] spawnRates;
+        float[] rateTimers;
+        int rateRift;
+        internal int rateSpawned;
 
-        /// <summary>One enemy every 60 / perMinute seconds, round robin over the open rifts, day and night.</summary>
-        void EndlessStep()
+        void InitSpawnRates()
         {
+            int n = Content.Tables.Enemies.Count;
+            spawnRates = new float[n];
+            rateTimers = new float[n];
             var en = Map.Endless;
-            if (en.PerMinute <= 0 || en.Mix.Count == 0) return;
-            if (endlessKinds == null)
+            if (en == null || en.PerMinute <= 0) return;
+            // The endless block as starting rates: breakerShare of perMinute to the breakers in the mix, the rest to the walkers, each by weight.
+            float wBreak = 0, wWalk = 0;
+            foreach (var (name, weight) in en.Mix)
             {
-                var kinds = new List<int>(); var weights = new List<float>(); var breakers = new List<bool>();
-                foreach (var (name, weight) in en.Mix)
-                {
-                    int k = Content.Tables.FindEnemy(name);
-                    if (k < 0 || weight <= 0) continue; // a kind above this map's ring
-                    kinds.Add(k); weights.Add(weight); breakers.Add(Content.Tables.Enemies[k].Breaker);
-                }
-                endlessKinds = kinds.ToArray(); endlessWeights = weights.ToArray(); endlessBreaker = breakers.ToArray();
+                int k = Content.Tables.FindEnemy(name);
+                if (k < 0 || weight <= 0) continue;
+                if (Content.Tables.Enemies[k].Breaker) wBreak += weight; else wWalk += weight;
             }
-            if (endlessKinds.Length == 0) return;
-            endlessTimer += SimTime.Dt;
-            float every = 60f / en.PerMinute;
-            while (endlessTimer >= every)
+            float breakShare = wBreak <= 0 ? 0 : (wWalk <= 0 ? 1 : en.BreakerShare);
+            foreach (var (name, weight) in en.Mix)
             {
-                endlessTimer -= every;
-                int rift = -1;
-                for (int tries = 0; tries < rifts.Count; tries++)
-                {
-                    int r = (endlessRift + tries) % rifts.Count;
-                    if (rifts[r].Open) { rift = r; endlessRift = r + 1; break; }
-                }
-                if (rift < 0) return;
-                int kind = PickEndlessKind(en.BreakerShare);
-                float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 2f);
-                var pos = rifts[rift].Pos + new Vec2((float)Math.Cos(a) * d, (float)Math.Sin(a) * d);
-                if (World.SpawnEnemy(kind, pos, rift + 1) != 0) endlessSpawned++;
-                else World.Stats.SpawnsDelayed++;
+                int k = Content.Tables.FindEnemy(name);
+                if (k < 0 || weight <= 0) continue;
+                bool br = Content.Tables.Enemies[k].Breaker;
+                float groupShare = br ? breakShare : 1 - breakShare;
+                float groupWeight = br ? wBreak : wWalk;
+                spawnRates[k] += en.PerMinute * groupShare * weight / groupWeight;
             }
         }
 
-        int PickEndlessKind(float breakerShare)
+        void RateStep()
         {
-            bool anyBreaker = false, anyWalker = false;
-            for (int i = 0; i < endlessKinds.Length; i++) { if (endlessBreaker[i]) anyBreaker = true; else anyWalker = true; }
-            bool wantBreaker = anyBreaker && (!anyWalker || World.Rng.NextFloat() < breakerShare);
-            float total = 0;
-            for (int i = 0; i < endlessKinds.Length; i++) if (endlessBreaker[i] == wantBreaker) total += endlessWeights[i];
-            float pick = World.Rng.NextFloat() * total;
-            for (int i = 0; i < endlessKinds.Length; i++)
+            for (int k = 0; k < spawnRates.Length; k++)
             {
-                if (endlessBreaker[i] != wantBreaker) continue;
-                pick -= endlessWeights[i];
-                if (pick <= 0) return endlessKinds[i];
+                float rate = spawnRates[k];
+                if (rate <= 0) continue;
+                rateTimers[k] += SimTime.Dt;
+                float every = 60f / rate;
+                while (rateTimers[k] >= every)
+                {
+                    rateTimers[k] -= every;
+                    int rift = -1;
+                    for (int tries = 0; tries < rifts.Count; tries++)
+                    {
+                        int r = (rateRift + tries) % rifts.Count;
+                        if (rifts[r].Open) { rift = r; rateRift = r + 1; break; }
+                    }
+                    if (rift < 0) return;
+                    float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 2f);
+                    var pos = rifts[rift].Pos + new Vec2((float)Math.Cos(a) * d, (float)Math.Sin(a) * d);
+                    // A negative tag spares it from daylight: rate spawns come day and night.
+                    if (World.SpawnEnemy(k, pos, -(rift + 1)) != 0) rateSpawned++;
+                    else World.Stats.SpawnsDelayed++;
+                }
             }
-            for (int i = endlessKinds.Length - 1; i >= 0; i--) if (endlessBreaker[i] == wantBreaker) return endlessKinds[i];
-            return endlessKinds[0];
         }
 
         void StartNight()

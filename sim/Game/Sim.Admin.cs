@@ -130,6 +130,15 @@ namespace Hollowtide.Game
                         }
                         return Result.Success;
                     }
+                case DebugSetSpawnRate c:
+                    {
+                        int k = t.FindEnemy(c.Kind);
+                        if (k < 0) return Result.Fail(Reasons.UnknownKind);
+                        if (c.PerMinute < 0 || c.PerMinute > 120 || float.IsNaN(c.PerMinute)) return Result.Fail(Reasons.BadShape);
+                        if (!apply) return Result.Success;
+                        spawnRates[k] = c.PerMinute;
+                        return Result.Success;
+                    }
                 default:
                     return Result.Fail(Reasons.UnknownKind);
             }

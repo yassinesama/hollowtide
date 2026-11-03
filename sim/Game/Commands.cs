@@ -53,6 +53,8 @@ namespace Hollowtide.Game
     public record DebugHeroGodMode(bool On) : Command;
     /// <summary>Every tower full of its first feed.</summary>
     public record DebugFillHoppers() : Command;
+    /// <summary>Enemies a minute of one kind, 0 to 120, evenly over time and across the open rifts, day and night, on top of the map's own waves.</summary>
+    public record DebugSetSpawnRate(string Kind, float PerMinute) : Command;
 
     /// <summary>How a tower or unit picks its target. Same numbers as the Core rule.</summary>
     public enum TargetRule : byte { ClosestToHearthfire = 0, Strongest = 1, Weakest = 2 }

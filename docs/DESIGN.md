@@ -181,6 +181,8 @@ Two rules: content is data not code (a new tower is a row in towers.json with it
 
 ## 11. Jam scope in three rings
 
+Ring 0, the first thing Yassine plays (asked 3 Nov evening): one tower type and its feed chain, nothing else. Woods, lumber camp, belt and splitter, fletcher (wood to arrows), storehouse, arrow tower, palisade, the Hearthfire, the hero, runners for three nights. He never sees a fake or a stub again: every link is Main with the real sim.
+
 Ring 1, must ship (weeks 1 and 2): one map, day/dusk/night, Hearthfire, hero with hand gathering and the stack, extractor, belt (straight, corner, splitter), forge, fletcher, storehouse, the bottom bar, arrow tower and flame tower and frost tower, palisade and stone wall, runners, bats, fire and ice elementals, 6 nights with summer and winter and the frozen lake, one boss night. Complete and on theme by itself.
 
 Ring 2, should ship (week 3): barracks with archers and knights, target rules, outposts that show waves, tesla and catapult, husks and ghosts, kiln and pot maker, one rift with a warden and the expedition to close it, the aura.

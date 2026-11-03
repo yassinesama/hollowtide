@@ -68,6 +68,7 @@ record HeroToggleWeapon() : Command;                                        // b
 record HeroCallUnits(float radius) : Command;                               // units within radius follow the hero
 record HeroReleaseUnits() : Command;
 record SetSpeed(int speed) : Command;                                       // 0 pause, 1, 2, 3
+record Restart(int seed) : Command;                                         // handled by the bridge, not the sim: a new Sim on the same map, UI back to day 1
 ```
 
 `Apply` returns `Result(bool ok, string reason)`. Reasons are short stable strings the UI can show: `not_enough_wood`, `blocked`, `out_of_fog`, `not_a_node`, `night_no_build` (building is allowed at night in version 1, so this one is reserved), `stack_full`, `wrong_item`.

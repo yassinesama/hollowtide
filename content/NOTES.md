@@ -171,6 +171,17 @@ Headless after the change: ring 0 still won. Full rings with the boss lane bot l
 
 The warden now targets units, stays put, and reaches 4 m (`range`, which the sim does not read for enemies yet). It slams once every 15 s for 60, which kills an archer (60 hp) per slam. Six archers deal 48 a second, so its 1500 hp lasts about 31 s, about two slams: the expedition wins and loses one or two archers, as asked. If the archers stand at their full 8 m range they are out of its 4 m reach and lose nobody; then the reach or the archers' stand-off distance has to change, which is a sim question.
 
+### Winter trimmed against a bot that feeds every tower (shift-sim 44fea3b)
+
+With the bot feeding iron arrows, coal and lapis by belt, the full ring run fell about 83 s into night 4. The headless lines showed why: night 3 took the fire from 500 to 115 although the boss never reached it (the runners she spawns and the fillers did it), and night 4 started at 363 after the day heal. Cuts:
+- Rift mother: one runner every 8 s instead of 5. Night 3 now ends with the fire at 426.
+- Night 4: runners 14 to 12, ice elementals 4 to 2 per rift (each one freezes a tower for 10 s on touch). Night 4 now holds, fire 492 at dawn.
+- Night 5: runners 17 to 15, ice elementals 5 to 3, husks 4 to 3 per rift. Night 5 now holds, fire 314 at dawn.
+- Night 6, the last boss night, is untouched and is where the run now falls (1344 s). The finale should be the hardest night; tune it only after a human has played up to it.
+- Rift warden: one 60 damage slam every 20 s (was every 15 s). shift-sim's expedition test lost 3 of 6 archers at every 15 s, and 0 at 40 damage (two 40 slams kill nobody with 60 hp); every 20 s gives one or two slams in the roughly 31 s fight.
+
+Ring 0 is still won after all of this.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

@@ -37,11 +37,11 @@
   "rift_mother": {
     "behaviour": "breaker", "ring": 1, "boss": true, "hp": 450, "speed": 0.8, "size": 3.0, "damage": 50, "attacksPerSecond": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
-    "spawns": {"enemy": "runner", "everySeconds": 5.0, "count": 1},
+    "spawns": {"enemy": "runner", "everySeconds": 8.0, "count": 1},
     "resist": {"physical": 0.5, "pierce": 0.25}, "immune": [], "weakTo": {"rock": 1.5, "holy": 1.5}
   },
   "rift_warden": {
-    "behaviour": "walker", "ring": 2, "hp": 1500, "speed": 2.0, "size": 2.0, "damage": 60, "attacksPerSecond": 0.07, "range": 4.0,
+    "behaviour": "walker", "ring": 2, "hp": 1500, "speed": 2.0, "size": 2.0, "damage": 60, "attacksPerSecond": 0.05, "range": 4.0,
     "flies": false, "ethereal": false, "armor": 0, "targets": "units", "stationary": true, "guardsRift": true,
     "resist": {}, "immune": [], "weakTo": {}
   }

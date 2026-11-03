@@ -61,7 +61,7 @@ Dawn (assumed, 3 Nov evening, raised by a headless run where the boss burned the
 
 ## 2. Resources and the belt
 
-Nodes on the map, each finite, so the factory must creep outward and every new node needs a wall and a tower:
+Nodes on the map, each finite, so the factory must creep outward; from night 3 the bats hunt drills, so a far node needs a tower, and a node on a lane needs a wall:
 
 | Node | Gives | Where |
 |---|---|---|
@@ -172,7 +172,7 @@ Summer is nights 1 to 3, winter nights 4 to 6. Night 3 and night 6 are boss nigh
 | Lakes | water, enemies walk around | frozen, enemies walk across: a new lane opens |
 | Units and hero | normal | 20 percent slower off the belts |
 | Enemy mix | runners, bats, fire elementals | husks, ice elementals, ghosts, golems |
-| Light | long days | short days, the Hearthfire circle matters more |
+| Belts | normal | 20 percent slower |
 
 The frozen lake is the visible season shift: the wall you built on the shore is suddenly on the wrong side.
 
@@ -204,6 +204,23 @@ Ring 2, should ship (week 3): barracks with archers and knights, target rules, o
 Ring 3, if time (early week 4): second rift, holy tower and silver, golem, pyromancer, generated map, backpack and boots upgrades.
 
 Week 4 is polish, sound, itch page, README, trailer gif. Graphics and Audio are voted separately.
+
+## 11b. Small rules settled after the review (3 Nov night, all assumed)
+
+- A tower with several accepted items shoots the best it has, by a fixed order in content (feedPriority); the belt of an unwanted item waits. Several belts may end in one building, and a belt may end into the side of another belt (a merge).
+- Placing a wall or a building on an existing belt is refused (blocked), in both orders. A splitter sends everything to its free side when the other is blocked or full, and stops when both are. A dead-end belt shows a marker in the UI.
+- Buildings and belt points snap to an invisible 1 m grid; free placement in feel, gridded in fact.
+- The hero and units pass gates in any phase; walls block them; enemies never pass a gate, a closed gate is a 150 hp wall to them. Units standing in the cheapest path are obstacles with the same time-cost rule as walls (a blocking knight is a 200 hp wall piece).
+- The hero dies carrying: the stack goes back to the pile. Unloading into a part-full hopper fills what fits and keeps the rest; unload takes the same time per item as load.
+- A building shows why it is quiet on hover: node empty, no input, output full, frozen.
+- The ice elemental freezes every tower within 3 m as it passes (an aura), not only what it touches.
+- When a rift is closed, the remaining rift's waves grow by half, so closing a rift is relief, not half a game.
+- Ice is ground in winter: you can build on the frozen lake and what you build stays. Belts run 20 percent slower in winter.
+- A night ends when the spawn list is spent and nothing of theirs is alive, or at dawn.
+- No dismantle while a building is under attack (reason under_attack), so a dying tower cannot be refunded mid-fight.
+- The target rule "closest to the Hearthfire" is labelled "furthest along" in the UI, the tower defense word. The dusk banner says you can still build at night.
+- At ring 0 the hero can hand-mine the quarry for stone, so a third arrow tower is the reward for walking.
+- Each Hearthfire level also raises the day heal by a quarter and pushes the light out about 6 m, so growing it is felt from level 2.
 
 ## 12. Still open and deferred
 

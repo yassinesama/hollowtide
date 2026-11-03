@@ -47,7 +47,8 @@ MATRIX = {
         "shrugs": [("arrow_tower", "arrow"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
     },
     "rift_mother": {
-        "dies": [("catapult", "stone"), ("holy_tower", "silver")],
+        # catapult and holy are the real answers; flame and frost must still hurt her fully, since a ring 1 build has nothing else.
+        "dies": [("catapult", "stone"), ("holy_tower", "silver"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
         "shrugs": [],
     },
 }
@@ -59,9 +60,10 @@ def load(folder, name):
 
 
 def multiplier(enemy, kind):
+    """Damage taken per point dealt. resist is the share removed (0.25 takes 75 percent), the way the sim reads it."""
     if kind in enemy["immune"]:
         return 0.0
-    return enemy["resist"].get(kind, 1.0) * enemy["weakTo"].get(kind, 1.0)
+    return max(0.0, 1.0 - enemy["resist"].get(kind, 0.0)) * enemy["weakTo"].get(kind, 1.0)
 
 
 def main():

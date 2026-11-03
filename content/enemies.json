@@ -35,9 +35,14 @@
     "resist": {"holy": 0.5}, "immune": ["physical", "pierce", "fire", "frost"], "weakTo": {"rock": 2.0, "lightning": 1.5}
   },
   "rift_mother": {
-    "ring": 1, "boss": true, "hp": 2500, "speed": 0.8, "size": 3.0, "damage": 50, "attacksPerSecond": 0.5,
+    "ring": 1, "boss": true, "hp": 600, "speed": 0.6, "size": 3.0, "damage": 50, "attacksPerSecond": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
-    "spawns": {"enemy": "runner", "everySeconds": 3.0, "count": 1},
-    "resist": {"physical": 0.25, "pierce": 0.5}, "immune": [], "weakTo": {"rock": 1.5, "holy": 1.5}
+    "spawns": {"enemy": "runner", "everySeconds": 5.0, "count": 1},
+    "resist": {"physical": 0.5, "pierce": 0.25}, "immune": [], "weakTo": {"rock": 1.5, "holy": 1.5}
+  },
+  "rift_warden": {
+    "ring": 2, "hp": 1500, "speed": 2.0, "size": 2.0, "damage": 25, "attacksPerSecond": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "none", "stationary": true, "guardsRift": true,
+    "resist": {}, "immune": [], "weakTo": {}
   }
 }

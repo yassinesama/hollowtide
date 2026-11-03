@@ -82,6 +82,19 @@ Picture: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs
 - `startPile` is 40 wood and 20 stone (asked by shift-game-design): enough for a storehouse (20 wood) and a drill (10 wood, 5 stone) in the first minute, with 10 wood and 15 stone left for a first arrow tower once the hero chops a little.
 - The `id` on every node, rift, ruin and water polygon is extra to the contract, to let tests and logs name them.
 
+## Tuning 2026-11-03, after the first headless run
+
+The first honest run with the sim's bot (`make headless`, ring 3) was lost on night 3: bats flew to the two drills on night 2 and killed them, and the 2500 hp rift mother had no answer with arrow, flame and frost only. Changes:
+
+- **resist now means the share of damage removed**, the way the sim reads it (resist 0.25 = takes 75 percent). I had written it the other way round. The rift mother's numbers were flipped to keep the intent: physical 0.5 removed (takes half), pierce 0.25 removed. The golem's holy 0.5 is the same either way. check.py uses the sim's meaning now.
+- **Bats first come on night 3** (2 per rift), not night 2, so the first two nights teach the ground lane before anything flies.
+- **Drill hp 100 to 250**, so two bats need about 30 seconds to kill one: enough time to see it and walk an arrow tower or the hero over.
+- **Rift mother 2500 to 600 hp, speed 0.8 to 0.6, one runner every 5 s instead of 3.** A ring 1 build only has arrow, flame and frost; she takes full damage from flame and frost and half from plain arrows. Slower means longer under fire. When the catapult and the holy tower land (ring 2 and 3), raise her back toward 2500; check.py already proves catapult and holy hurt her 1.5x.
+- **Husks on night 3 cut from 4 to 2 per rift** (they only appear in a ring 2 build anyway, which drops them in ring 1). Winter husk counts lowered by one each night.
+- **New enemy rift_warden** (ring 2): 1500 hp, stationary, targets nothing, guards its rift; killing it closes the rift. No weakness on purpose: the expedition (hero plus called units) is the answer, not a tower.
+
+Result with `--ring 1`: nights 1 and 2 clean, night 3 with the boss survived with the fire at 427 of 500. The bot then loses on the morning of day 4 to two leftover enemies, with one of its two towers starved and its drills not rebuilt. The bot only ever builds two plain arrow towers and leaves 200+ wood unspent, so the remaining loss is the bot, not the numbers: a human line of arrow, flame and frost covering the drills should hold. Asked shift-sim for a bot that spends the pile on a flame and a frost tower to prove it.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

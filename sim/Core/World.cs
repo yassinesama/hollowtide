@@ -65,7 +65,7 @@ namespace Hollowtide.Core
 
         // Settings the game layer changes between ticks.
         /// <summary>Lakes are frozen: freezing water is walkable. Setting it refreshes the flow field.</summary>
-        public bool LakesFrozen { get => lakesFrozen; set { if (lakesFrozen != value) { lakesFrozen = value; flowDirty = true; } } }
+        public bool LakesFrozen { get => lakesFrozen; set { if (lakesFrozen != value) { lakesFrozen = value; flowDirty = true; structureVersion++; } } }
         bool lakesFrozen;
         /// <summary>Multiplies every unit's walking speed (cold weather).</summary>
         public float UnitSpeedScale = 1f;
@@ -192,6 +192,7 @@ namespace Hollowtide.Core
             StepTowers(events);
             StepUnits(events);
             StepEnemies(events);
+            if (CrowdSpacing) SpaceOutEnemies();
             StepProjectiles(events);
             StepWalls();
             SweepDead(events);

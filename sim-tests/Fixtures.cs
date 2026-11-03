@@ -1,6 +1,9 @@
 using System;
 using System.IO;
 
+// Tests run one at a time: the "allocates nothing" checks count bytes per thread and must not see another test's work.
+[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
+
 namespace Hollowtide.Sim.Tests
 {
     public static class Fixtures

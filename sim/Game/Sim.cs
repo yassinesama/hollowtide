@@ -116,6 +116,7 @@ namespace Hollowtide.Game
             phaseTicksLeft = PhaseTicks(Phase.Day);
             World.OnEnemyDied = OnEnemyDied;
 
+            SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
             State = new State(this);
             State.Refresh();
@@ -334,6 +335,15 @@ namespace Hollowtide.Game
                 if (boss >= 0 && bossRift == i) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1); total++; }
                 events.Add((int)EventType.WaveStarted, r.Id, 0, total, 0, r.Pos);
             }
+        }
+
+        /// <summary>One guard (the enemy kind marked guardsRift in content) sits on each rift. Killing it closes that rift for good.</summary>
+        void SpawnWardens()
+        {
+            int k = Content.RiftGuardKind;
+            if (k < 0) return;
+            for (int i = 0; i < rifts.Count; i++)
+                rifts[i].WardenId = World.SpawnEnemy(k, rifts[i].Pos, i + 1);
         }
 
         void OnEnemyDied(int id, int kind, int tag)

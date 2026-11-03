@@ -173,6 +173,12 @@ namespace Hollowtide.Core
             {
                 if (!BeltPieces.IsAlive(p)) continue;
                 ref BeltPiece piece = ref BeltPieces.items[p];
+                if (piece.BurnLeft > 0)
+                {
+                    piece.BurnLeft -= dt;
+                    piece.Stopped = piece.ItemCount > 0;
+                    continue;
+                }
                 if (piece.ItemCount == 0) { piece.Stopped = false; continue; }
                 float step = piece.Speed * dt;
                 float limit = piece.Length;

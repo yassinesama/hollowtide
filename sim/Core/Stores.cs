@@ -236,6 +236,8 @@ namespace Hollowtide.Core
         public int NextSlot;
         /// <summary>True when the front item is waiting because nothing takes it.</summary>
         public bool Stopped;
+        /// <summary>Seconds left on fire. A burning piece stops moving its items until the fire is out.</summary>
+        public float BurnLeft;
     }
 
     public struct Splitter

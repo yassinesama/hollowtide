@@ -63,6 +63,8 @@ namespace Hollowtide.Core
         public int SpawnsCount = 1;
         /// <summary>Flies straight to the nearest extractor instead of the goal (and to the goal when none is left).</summary>
         public bool TargetsExtractors;
+        /// <summary>Never attacks anything (a guard that only has to be killed).</summary>
+        public bool AttacksNothing;
         /// <summary>Walls that burn take fire damage over time while this enemy hits them.</summary>
         public bool IgnitesOnTouch;
         /// <summary>A tower this enemy hits stops shooting for this many seconds.</summary>

@@ -84,6 +84,7 @@ namespace Hollowtide.Game
         ItemProduced = CoreEvents.ItemProduced,
         UnitMade = CoreEvents.UnitMade,
         WallDestroyed = CoreEvents.WallDestroyed,
+        BeltIgnited = CoreEvents.BeltIgnited,  // Id belt piece
 
         HeroLoaded = 101,          // Kind item
         HeroUnloaded = 102,        // Kind item, Other target id

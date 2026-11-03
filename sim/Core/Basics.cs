@@ -237,6 +237,7 @@ namespace Hollowtide.Core
         public const int ItemProduced = 7;       // Id building, Kind item
         public const int UnitMade = 8;           // Id unit, Kind unit kind, Other the building that made it
         public const int WallDestroyed = 9;      // Id wall, Pos
+        public const int BeltIgnited = 10;       // Id belt piece, Other the enemy that lit it, Pos
     }
 
     /// <summary>A fixed size list of events. When it is full, extra events are dropped: they are only for sound and effects.</summary>

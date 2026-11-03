@@ -112,7 +112,19 @@ namespace Hollowtide.Core
                 string r = CheckBeltSegment(a, b, firstEndFree, lastEndFree);
                 if (r != null) return r;
             }
+            // A belt may start in the open or at a building that gives items out, and end in the open or at a building that takes items in.
+            int startAt = BuildingAt(points[0], LinkTolerance), endAt = BuildingAt(points[points.Count - 1], LinkTolerance);
+            if (startAt >= 0 && !GivesOutput(Buildings.items[startAt].Kind)) return "no_output";
+            if (endAt >= 0 && !TakesInput(Buildings.items[endAt].Kind)) return "no_input";
             return null;
+        }
+
+        /// <summary>The slot of the building whose footprint (grown by pad) holds the point, or -1.</summary>
+        public int BuildingAt(Vec2 p, float pad)
+        {
+            for (int s = 0; s < Buildings.High; s++)
+                if (Buildings.IsAlive(s) && InExpandedRect(p, Buildings.items[s], pad)) return s;
+            return -1;
         }
 
         string CheckBeltSegment(Vec2 a, Vec2 b, bool startMayTouch, bool endMayTouch)
@@ -362,10 +374,11 @@ namespace Hollowtide.Core
             {
                 if (!Walls.IsAlive(s)) continue;
                 ref readonly Wall w = ref Walls.items[s];
-                Grid.StampSegment(w.From, w.To, w.Id, (int)(w.MaxHp * perHp));
+                Grid.StampSegment(w.From, w.To, w.Id, (int)(w.MaxHp * perHp), Tables.Walls[w.Kind].BeltsCross);
             }
             flowDirty = true;
             linksDirty = true;
+            structureVersion++;
         }
 
         /// <summary>Works out what every belt end feeds into and which belts leave each building and splitter.</summary>

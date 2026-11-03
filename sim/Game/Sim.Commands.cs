@@ -59,6 +59,8 @@ namespace Hollowtide.Game
             var k = t.Buildings[kind];
             string why = World.CheckBuilding(kind, c.Pos, out int nodeSlot);
             if (why != null) return Result.Fail(why);
+            // A drill on a node whose item belongs to a later ring is refused, as if the drill did not know that rock.
+            if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail(Reasons.UnknownKind);
             why = World.MissingReason(k.Cost);
             if (why != null) return Result.Fail(why);
             if (!apply) return Result.Success;
@@ -71,6 +73,7 @@ namespace Hollowtide.Game
 
         Result DoPlaceBelt(PlaceBelt c, bool apply)
         {
+            if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
             string why = World.CheckBelt(c.Points, out float length);
             if (why != null) return Result.Fail(why);
             why = World.MissingReason(Content.Tables.Belt.CostPerMetre, length);
@@ -83,6 +86,7 @@ namespace Hollowtide.Game
 
         Result DoPlaceSplitter(PlaceSplitter c, bool apply)
         {
+            if (!Content.SplitterAllowed) return Result.Fail(Reasons.UnknownKind);
             string why = World.CheckSplitter(c.Pos);
             if (why != null) return Result.Fail(why);
             why = World.MissingReason(Content.Tables.Belt.SplitterCost);

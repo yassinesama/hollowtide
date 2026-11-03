@@ -13,9 +13,40 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed class ContentSet
     {
-        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits" };
+        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings" };
 
         public JObject Items, Buildings, Enemies, Units, Waves, Seasons, Hero, Limits;
+        /// <summary>rings.json: per ring number, a patch per file. Empty when the file is missing.</summary>
+        public JObject Rings = new JObject();
+
+        /// <summary>
+        /// The content one ring build sees: the normal files with rings.json[ring] laid on top. Two objects merge key by key
+        /// (the patch wins on deeper keys), anything else (a number, a string, a list) is replaced whole. Same rule as content/ring_view.py.
+        /// A ring with no entry gets the files unchanged. The original set is not changed.
+        /// </summary>
+        public ContentSet ForRing(int ring)
+        {
+            var patch = Rings[ring.ToString(System.Globalization.CultureInfo.InvariantCulture)] as JObject;
+            if (patch == null) return this;
+            JObject P(JObject baseFile, string name) => patch[name] is JObject p ? (JObject)Merge(baseFile, p) : baseFile;
+            return new ContentSet
+            {
+                Items = P(Items, "items"), Buildings = P(Buildings, "buildings"), Enemies = P(Enemies, "enemies"), Units = P(Units, "units"),
+                Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings,
+            };
+        }
+
+        static JToken Merge(JToken baseToken, JToken patch)
+        {
+            if (baseToken is JObject b && patch is JObject p)
+            {
+                var o = (JObject)b.DeepClone();
+                foreach (var prop in p.Properties())
+                    o[prop.Name] = o[prop.Name] != null ? Merge(o[prop.Name], prop.Value) : prop.Value.DeepClone();
+                return o;
+            }
+            return patch.DeepClone();
+        }
 
         /// <summary>Reads content/*.json from a folder.</summary>
         public static ContentSet FromDirectory(string dir)
@@ -42,7 +73,7 @@ namespace Hollowtide.Game
             {
                 Items = Get("items", true), Buildings = Get("buildings", true), Enemies = Get("enemies", true),
                 Units = Get("units", false), Waves = Get("waves", true), Seasons = Get("seasons", true),
-                Hero = Get("hero", true), Limits = Get("limits", false),
+                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false),
             };
         }
     }
@@ -173,6 +204,13 @@ namespace Hollowtide.Game
         public readonly Dictionary<string, int> NodeItem = new Dictionary<string, int>();
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
+        /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
+        public bool BeltAllowed = true, SplitterAllowed = true;
+        /// <summary>Per item: true when its ring is inside this build. Items above it exist by name only.</summary>
+        public bool[] ItemAllowed;
+        public int MaxRing = 3;
+        /// <summary>The enemy kind marked guardsRift: one sits on each rift and its death closes that rift. -1 when none at this ring.</summary>
+        public int RiftGuardKind = -1;
 
         /// <summary>The fixed meaning of node kinds in this game. A node kind that is itself an item name gives that item.</summary>
         static readonly Dictionary<string, string> NodeKindToItem = new Dictionary<string, string>
@@ -191,11 +229,16 @@ namespace Hollowtide.Game
         /// <summary>Builds the tables. maxRing drops buildings, enemies and units of later rings (1 for a ring one build). profile picks the limits block.</summary>
         public static GameContent Build(ContentSet c, int maxRing = 3, string profile = "desktop")
         {
-            var g = new GameContent();
+            c = c.ForRing(maxRing);
+            var g = new GameContent { MaxRing = maxRing };
             var t = new Tables();
             g.Tables = t;
 
             foreach (var p in c.Items.Properties()) t.Items.Add(p.Name);
+            // Items stay known by name at every ring, but a recipe or a tower feed that uses an item above the ring is dropped.
+            var itemAllowed = new bool[t.Items.Count];
+            foreach (var p in c.Items.Properties()) itemAllowed[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "ring", 1) <= maxRing;
+            g.ItemAllowed = itemAllowed;
             g.Wood = t.Items.Find("wood");
             foreach (var kv in NodeKindToItem)
             {
@@ -230,8 +273,9 @@ namespace Hollowtide.Game
                     Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false),
                     Stationary = J.B(e, "stationary", false), TargetsExtractors = J.S(e, "targets") == "extractor",
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
-                    Boss = J.B(e, "boss", false),
+                    Boss = J.B(e, "boss", false), AttacksNothing = J.S(e, "targets") == "none",
                 };
+                if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
                 if (e["weakTo"] is JObject weak) foreach (var w in weak.Properties()) k.DamageMultiplier[(int)Damage(w.Name, p.Name)] *= (float)w.Value;
                 if (e["resist"] is JObject res) foreach (var r in res.Properties()) k.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
@@ -295,12 +339,13 @@ namespace Hollowtide.Game
                 if (b == null) continue;
                 if (p.Name == "belt")
                 {
+                    g.BeltAllowed = J.I(b, "ring", 1) <= maxRing;
                     t.Belt.CostPerMetre = CostOf(t, b["costPerMetre"]);
                     t.Belt.Speed = J.F(b, "speed", 1.5f);
                     t.Belt.Spacing = J.F(b, "spacing", 0.75f);
                     continue;
                 }
-                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); continue; }
+                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
                 if (p.Name == "walls")
                 {
                     foreach (var w in b.Properties())
@@ -336,11 +381,12 @@ namespace Hollowtide.Game
                             {
                                 int item = t.Items.Find(f.Name);
                                 if (item < 0) throw new ContentException($"{p.Name} feeds on unknown item {f.Name}");
+                                if (!itemAllowed[item]) continue;
                                 bk.FeedByItem[item] = Feed(t, (JObject)f.Value, p.Name);
                             }
                         break;
-                    case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name); break;
-                    case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name); break;
+                    case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
+                    case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
                     case "extractor": bk.Role = BuildingRole.Extractor; break;
                     case "storehouse": bk.Role = BuildingRole.Storehouse; break;
                     case "outpost":
@@ -360,6 +406,8 @@ namespace Hollowtide.Game
                         break;
                     default: bk.Role = BuildingRole.Plain; break;
                 }
+                if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0) continue;
+                if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) continue;
                 int idx = t.Buildings.Count;
                 t.Buildings.Add(bk);
                 if (kind == "hearthfire") g.HearthfireKind = idx;
@@ -463,7 +511,7 @@ namespace Hollowtide.Game
             return s;
         }
 
-        static Recipe[] Recipes(Tables t, JToken token, string where)
+        static Recipe[] Recipes(Tables t, JToken token, string where, bool[] itemAllowed)
         {
             var list = new List<Recipe>();
             if (token is JArray arr)
@@ -472,6 +520,10 @@ namespace Hollowtide.Game
                     var rec = new Recipe { Seconds = J.F(r, "seconds", 1) };
                     ItemsOf(t, r["in"], where, out rec.In, out rec.InCount);
                     ItemsOf(t, r["out"], where, out rec.Out, out rec.OutCount);
+                    bool usable = true;
+                    foreach (int it in rec.In) usable &= itemAllowed[it];
+                    foreach (int it in rec.Out) usable &= itemAllowed[it];
+                    if (!usable) continue; // uses an item of a later ring
                     string unit = J.S(r, "unit");
                     if (unit != null)
                     {

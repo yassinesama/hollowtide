@@ -24,6 +24,8 @@ namespace Hollowtide.Core
         internal readonly int[] blocker;
         /// <summary>Extra path cost of each cell (time to break what stands there).</summary>
         internal readonly int[] blockerCost;
+        /// <summary>True where the blocker is a gate: your own units walk through, enemies must break it.</summary>
+        internal readonly bool[] gate;
 
         public Grid(Vec2 origin, float worldWidth, float worldHeight, float cellSize)
         {
@@ -36,6 +38,7 @@ namespace Hollowtide.Core
             terrain = new byte[Width * Height];
             blocker = new int[Width * Height];
             blockerCost = new int[Width * Height];
+            gate = new bool[Width * Height];
         }
 
         public int CellCount => Width * Height;
@@ -85,6 +88,7 @@ namespace Hollowtide.Core
         {
             Array.Clear(blocker, 0, blocker.Length);
             Array.Clear(blockerCost, 0, blockerCost.Length);
+            Array.Clear(gate, 0, gate.Length);
         }
 
         /// <summary>Puts a blocker on every cell a rectangle touches.</summary>
@@ -102,7 +106,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Puts a blocker on every cell a line passes through.</summary>
-        internal void StampSegment(Vec2 a, Vec2 b, int id, int cost)
+        internal void StampSegment(Vec2 a, Vec2 b, int id, int cost, bool isGate = false)
         {
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (CellSize * 0.25f)));
@@ -112,7 +116,17 @@ namespace Hollowtide.Core
                 int c = CellOf(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 blocker[c] = id;
                 blockerCost[c] = cost;
+                gate[c] = isGate;
             }
+        }
+
+        /// <summary>Can one of your own units stand here? Ground (or ice), and no wall or building unless it is a gate or the given exception.</summary>
+        internal bool OpenForUnits(int cell, bool lakesFrozen, int exceptId)
+        {
+            byte t = terrain[cell];
+            if (t == Water || (t == FreezingWater && !lakesFrozen)) return false;
+            int b = blocker[cell];
+            return b == 0 || b == exceptId || gate[cell];
         }
     }
 
@@ -159,16 +173,33 @@ namespace Hollowtide.Core
         public ReadOnlySpan<int> Distance => dist;
         public ReadOnlySpan<byte> Direction => dir;
 
+        bool solidMode;
+        int ignoreId;
+
         bool Walkable(int cell, bool lakesFrozen)
         {
+            if (solidMode) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
             byte t = grid.terrain[cell];
             return t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen);
+        }
+
+        /// <summary>
+        /// A field for your own units toward one cell: walls and buildings are solid (they never break them), gates are open.
+        /// </summary>
+        public void BuildForUnits(int goalCell, bool lakesFrozen)
+        {
+            var c = grid.CellCentre(goalCell);
+            float h = grid.CellSize * 0.5f;
+            solidMode = true;
+            Build(new Vec2(c.x - h, c.y - h), new Vec2(c.x + h, c.y + h), 0, lakesFrozen);
+            solidMode = false;
         }
 
         /// <summary>Recomputes the field toward every cell in the goal rectangle. ignoreBlockerId is the goal itself.</summary>
         public void Build(Vec2 goalMin, Vec2 goalMax, int ignoreBlockerId, bool lakesFrozen)
         {
             Refreshes++;
+            ignoreId = ignoreBlockerId;
             int w = grid.Width, h = grid.Height;
             for (int i = 0; i < dist.Length; i++) { dist[i] = Unreachable; dir[i] = NoDirection; }
             heapCount = 0;
@@ -202,11 +233,11 @@ namespace Hollowtide.Core
                         // No cutting corners: both side cells must be free plain ground.
                         int s1 = cy * w + nx, s2 = ny * w + cx;
                         if (!Walkable(s1, lakesFrozen) || !Walkable(s2, lakesFrozen)) continue;
-                        if ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId)) continue;
+                        if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
-                    if (blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += blkCost[nc];
+                    if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += blkCost[nc];
                     int nd = cost + step;
                     if (nd < dist[nc])
                     {
@@ -234,7 +265,7 @@ namespace Hollowtide.Core
                         {
                             int s1 = cy * w + nx, s2 = ny * w + cx;
                             if (dist[s1] == Unreachable || dist[s2] == Unreachable) continue;
-                            if ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId)) continue;
+                            if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                         }
                         best = dist[nc];
                         bestDir = (byte)d;
@@ -342,7 +373,17 @@ namespace Hollowtide.Core
             }
         }
 
-        /// <summary>Writes into result every slot in the squares the circle touches (a few extra, so check the distance) and returns how many.</summary>
+        /// <summary>Writes into result up to max slots from the one square the point is in (cheap neighbour lookups), returns how many.</summary>
+        public int QueryCell(Vec2 p, int[] result, int max)
+        {
+            int c = Cy(p.y) * w + Cx(p.x);
+            int s = start[c], e = s + count[c];
+            int n = 0;
+            for (int i = s; i < e && n < max && n < result.Length; i++) result[n++] = sorted[i];
+            return n;
+        }
+
+                /// <summary>Writes into result every slot in the squares the circle touches (a few extra, so check the distance) and returns how many.</summary>
         public int Query(Vec2 centre, float radius, int[] result)
         {
             int x0 = Cx(centre.x - radius), x1 = Cx(centre.x + radius);

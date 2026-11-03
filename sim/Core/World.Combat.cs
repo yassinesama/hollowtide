@@ -264,7 +264,7 @@ namespace Hollowtide.Core
                 if (d > 0.25f)
                 {
                     float step = Math.Min(d, u.speed[s] * UnitSpeedScale * dt);
-                    var dir = (order - pos) / d;
+                    var dir = UnitDirection(pos, order, d);
                     u.x[s] += dir.x * step; u.y[s] += dir.y * step;
                     u.facing[s] = dir.AngleDegrees;
                     u.state[s] = (byte)UnitState.Walking;
@@ -281,6 +281,71 @@ namespace Hollowtide.Core
                 Fire(shot, shot.Damage, u.IdOf(s), pos, target, u.hitsAir[s], u.range[s], events);
                 u.cooldown[s] = 1f / Math.Max(0.01f, shot.ShotsPerSecond);
             }
+        }
+
+        // ----- your own units find their way round walls -----
+
+        const int UnitFieldCount = 8;
+        FlowField[] unitFields;
+        int[] unitFieldGoal, unitFieldVersion, unitFieldUsed;
+        /// <summary>Goes up whenever a wall or building appears or goes, or the lakes freeze or thaw: cached unit fields are then stale.</summary>
+        internal int structureVersion;
+
+        /// <summary>
+        /// Which way a unit should step toward its order: straight when nothing solid is in the way,
+        /// otherwise along a flow field toward the order's cell (walls solid, gates open). Fields are cached, eight at most.
+        /// </summary>
+        Vec2 UnitDirection(Vec2 pos, Vec2 order, float d)
+        {
+            var straight = (order - pos) / d;
+            if (LineOpenForUnits(pos, order)) return straight;
+            int goal = Grid.CellOf(order);
+            if (!Grid.OpenForUnits(goal, lakesFrozen, 0)) return straight; // ordered onto a wall: walk at it
+            var field = UnitField(goal);
+            int c = Grid.CellOf(pos);
+            int next = field.NextCell(c);
+            if (next < 0) return straight;
+            return (Grid.CellCentre(next) - pos).Normalized;
+        }
+
+        bool LineOpenForUnits(Vec2 a, Vec2 b)
+        {
+            float len = Vec2.Dist(a, b);
+            int steps = Math.Min(128, Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.5f))));
+            int last = -1;
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                int c = Grid.CellOf(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                if (c == last) continue;
+                last = c;
+                if (!Grid.OpenForUnits(c, lakesFrozen, 0)) return false;
+            }
+            return true;
+        }
+
+        FlowField UnitField(int goalCell)
+        {
+            if (unitFields == null)
+            {
+                // Made on first need, so a world with no walls never pays for them.
+                unitFields = new FlowField[UnitFieldCount];
+                unitFieldGoal = new int[UnitFieldCount];
+                unitFieldVersion = new int[UnitFieldCount];
+                unitFieldUsed = new int[UnitFieldCount];
+                for (int i = 0; i < UnitFieldCount; i++) { unitFields[i] = new FlowField(Grid); unitFieldGoal[i] = -1; }
+            }
+            int oldest = 0;
+            for (int i = 0; i < UnitFieldCount; i++)
+            {
+                if (unitFieldGoal[i] == goalCell && unitFieldVersion[i] == structureVersion) { unitFieldUsed[i] = Tick; return unitFields[i]; }
+                if (unitFieldUsed[i] < unitFieldUsed[oldest]) oldest = i;
+            }
+            unitFields[oldest].BuildForUnits(goalCell, lakesFrozen);
+            unitFieldGoal[oldest] = goalCell;
+            unitFieldVersion[oldest] = structureVersion;
+            unitFieldUsed[oldest] = Tick;
+            return unitFields[oldest];
         }
 
         // ----- enemies -----
@@ -325,9 +390,11 @@ namespace Hollowtide.Core
                     }
                 }
 
-                // 1. A unit within reach: fight it.
                 float reach = k.AttackRange + k.Radius;
-                int victim = NearestUnit(pos, reach + 0.5f);
+                if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
+
+                // 1. A unit within reach: fight it.
+                int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
                 if (victim >= 0)
                 {
                     e.state[s] = (byte)EnemyState.Attacking;
@@ -406,9 +473,72 @@ namespace Hollowtide.Core
                 }
                 e.x[s] = pos.x + dir.x * step;
                 e.y[s] = pos.y + dir.y * step;
+                if (k.IgnitesOnTouch) IgniteBelts(new Vec2(e.x[s], e.y[s]), k.Radius + 0.4f, e.IdOf(s), events);
                 if (dir.LengthSq > 0) e.facing[s] = dir.AngleDegrees;
                 e.state[s] = (byte)EnemyState.Walking;
                 e.targetId[s] = 0;
+            }
+        }
+
+        /// <summary>Enemies push apart so a crowd spreads out instead of piling on one spot. Each looks at a few neighbours in its own square.</summary>
+        public bool CrowdSpacing = true;
+        const int SpacingNeighbours = 10;
+        const float MaxPushPerTick = 0.15f;
+
+        void SpaceOutEnemies()
+        {
+            var e = Enemies;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
+                var k = Tables.Enemies[e.kind[s]];
+                if (k.Stationary || (e.effects[s] & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
+                var pos = new Vec2(e.x[s], e.y[s]);
+                int n = enemyBuckets.QueryCell(pos, queryBuffer, SpacingNeighbours);
+                float px = 0, py = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    int o = queryBuffer[i];
+                    if (o == s || !e.IsAlive(o)) continue;
+                    var ko = Tables.Enemies[e.kind[o]];
+                    if (ko.Flies != k.Flies) continue; // flyers pass over walkers
+                    float dx = pos.x - e.x[o], dy = pos.y - e.y[o];
+                    float min = k.Radius + ko.Radius;
+                    float d2 = dx * dx + dy * dy;
+                    if (d2 >= min * min) continue;
+                    if (d2 < 1e-6f) { px += o < s ? 0.05f : -0.05f; continue; } // same spot: split by slot order
+                    float d = (float)Math.Sqrt(d2);
+                    float push = (min - d) / d * 0.5f;
+                    px += dx * push; py += dy * push;
+                }
+                float len2 = px * px + py * py;
+                if (len2 < 1e-8f) continue;
+                if (len2 > MaxPushPerTick * MaxPushPerTick) { float f = MaxPushPerTick / (float)Math.Sqrt(len2); px *= f; py *= f; }
+                float nx = pos.x + px, ny = pos.y + py;
+                if (!k.Flies)
+                {
+                    int c = Grid.CellOf(nx, ny);
+                    byte t = Grid.terrain[c];
+                    if (t == Grid.Water || (t == Grid.FreezingWater && !lakesFrozen)) continue;
+                    int bl = Grid.blocker[c];
+                    if (bl != 0 && bl != GoalId && !k.Ethereal && bl != Grid.blocker[Grid.CellOf(pos)]) continue; // never pushed into a wall
+                }
+                e.x[s] = nx; e.y[s] = ny;
+            }
+        }
+
+                /// <summary>How long a belt piece burns after a fire walker touches it.</summary>
+        public float BeltBurnSeconds = 5f;
+
+        void IgniteBelts(Vec2 pos, float reach, int enemyId, EventBuffer events)
+        {
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref BeltPiece piece = ref BeltPieces.items[p];
+                if (DistPointSegment(pos, piece.From, piece.To) > reach) continue;
+                if (piece.BurnLeft <= 0) events.Add(CoreEvents.BeltIgnited, piece.Id, -1, enemyId, 0, pos);
+                piece.BurnLeft = BeltBurnSeconds;
             }
         }
 
@@ -473,6 +603,7 @@ namespace Hollowtide.Core
 
         void AttackBlocker(int s, EnemyKind k, int blockerId, EventBuffer events)
         {
+            if (k.AttacksNothing) return;
             if (Ids.Kind(blockerId) == Ids.KindWall)
             {
                 if (!Walls.TryResolve(blockerId, out int ws)) return;
@@ -495,6 +626,7 @@ namespace Hollowtide.Core
 
         void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
         {
+            if (k.AttacksNothing) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = b.Id;
             Enemies.facing[s] = new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]).AngleDegrees;

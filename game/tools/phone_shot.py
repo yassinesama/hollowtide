@@ -38,7 +38,8 @@ def main():
         ctx = browser.new_context(**phone)
         page = ctx.new_page()
         errors = []
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        notes = []
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else (notes.append(m.text) if "camera" in m.text or "Exception" in m.text else None))
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(base + "/index.html")
         say("door page open")
@@ -50,9 +51,18 @@ def main():
         page.fill("#w", word)
         page.click("button")
         page.wait_for_url(lambda u: "/game" in u, timeout=15000)   # Cloudflare Pages serves game.html as /game
-        say(f"door opened, game page loading, waiting {wait:.0f}s")
+        say(f"door opened at {page.url.rsplit('/', 1)[-1]}, game page loading")
+        page.wait_for_timeout(1500)
+        page.screenshot(path=os.path.join(out, "1b-tap-cover.png"))
+        if page.is_visible("#go-full"):
+            page.tap("#go-full")
+            say("tapped the full screen cover")
+        say(f"waiting {wait:.0f}s for the game")
         page.wait_for_timeout(wait * 1000)
         page.screenshot(path=os.path.join(out, "2-game-landscape.png"))
+        for n in notes[-3:]:
+            say("game: " + n[:240])
+        say("page size " + str(page.evaluate("[innerWidth, innerHeight, !!document.fullscreenElement]")))
         say("landscape screenshot taken")
         page.set_viewport_size({"width": 393, "height": 852})
         page.wait_for_timeout(1500)

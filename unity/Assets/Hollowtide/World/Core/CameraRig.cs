@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hollowtide.Bridge;
 using UnityEngine;
@@ -39,7 +40,9 @@ namespace Hollowtide.World
             if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W)) move.z += 1;
             if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S)) move.z -= 1;
             // Edge pan only when the game has the whole screen: in a window the mouse leaves it.
-            if (EdgePan && Application.isFocused && Screen.fullScreen)
+            // Never on a phone: with no mouse Unity puts the mouse at the bottom left corner, and the
+            // map slid there on its own (seen on the phone build in full screen, 2026-11-03).
+            if (EdgePan && !NoEdgePan && Input.mousePresent && Input.touchCount == 0 && Application.isFocused && Screen.fullScreen)
             {
                 var m = Input.mousePosition;
                 if (m.x >= 0 && m.y >= 0 && m.x <= Screen.width && m.y <= Screen.height)
@@ -95,8 +98,46 @@ namespace Hollowtide.World
         float lastPinch;
         Vector3 pinchAnchor;
         bool pinching;
+        // One finger dragged on the empty ground slides the map, once it has moved 12 px (a tap
+        // stays a tap). Off while the UI is placing something: the finger then moves the ghost.
+        // Panning is true for the whole drag, so the UI can skip its "walk here" when the finger lifts.
+        public static Func<bool> OneFingerPanAllowed;
+        // Set on touch screens (the UI's touch mode): edge pan off for good.
+        public static bool NoEdgePan;
+        public static bool Panning { get; private set; }
+        Vector2 dragStart;
+        Vector3 dragGround;
+        bool dragCandidate;
+
+        void OneFinger()
+        {
+            if (Input.touchCount != 1) { dragCandidate = false; if (Input.touchCount == 0) Panning = false; return; }
+            var t = Input.GetTouch(0);
+            var ground = new Plane(Vector3.up, Vector3.zero);
+            if (t.phase == TouchPhase.Began)
+            {
+                Panning = false;
+                var es = UnityEngine.EventSystems.EventSystem.current;
+                dragCandidate = (OneFingerPanAllowed == null || OneFingerPanAllowed()) && !(es != null && es.IsPointerOverGameObject(t.fingerId))
+                    && ground.Raycast(cam.ScreenPointToRay(t.position), out var d0);
+                if (dragCandidate && ground.Raycast(cam.ScreenPointToRay(t.position), out var d)) dragGround = cam.ScreenPointToRay(t.position).GetPoint(d);
+                dragStart = t.position;
+                return;
+            }
+            if (!dragCandidate) return;
+            if (!Panning && (t.position - dragStart).magnitude < 12f * Mathf.Max(1f, Screen.dpi / 160f)) return;
+            Panning = true;
+            EdgePan = false;
+            // Keep the ground point first touched under the finger.
+            if (ground.Raycast(cam.ScreenPointToRay(t.position), out var dn)) Focus += dragGround - cam.ScreenPointToRay(t.position).GetPoint(dn);
+            float pitchNow = Mathf.Lerp(68f, 34f, Mathf.InverseLerp(MaxDistance, MinDistance, Distance));
+            var rotNow = Quaternion.Euler(pitchNow, Yaw, 0);
+            transform.SetPositionAndRotation(Focus - rotNow * Vector3.forward * Distance, rotNow);
+        }
+
         void Touches()
         {
+            OneFinger();
             if (Input.touchCount != 2) { pinching = false; return; }
             var ground = new Plane(Vector3.up, Vector3.zero);
             var es = UnityEngine.EventSystems.EventSystem.current;

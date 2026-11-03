@@ -63,8 +63,11 @@ namespace Hollowtide.World
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;
                 this.hud = hud;
+                CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.Placement.Active;
+                hud.CameraPanning = () => CameraRig.Panning;
                 ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
                 hud.Bind(ui, ui.Catalog);
+                CameraRig.NoEdgePan = hud.IsTouch;   // known only after Bind
             }
             else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");
             // After the UI bridge exists: the admin playtest sends its commands through it.

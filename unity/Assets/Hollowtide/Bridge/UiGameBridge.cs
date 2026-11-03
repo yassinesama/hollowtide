@@ -373,6 +373,29 @@ namespace Hollowtide.Bridge
                 // The ring the row belongs to; walls carry it per kind, the rest at the top level.
                 if (spec["ring"] != null) row.ring = (int)spec["ring"];
                 else if (b["walls"]?["ring"] != null) row.ring = (int)b["walls"]["ring"];
+                // Plain words from content: the button's name and its one-line "what it does".
+                if (spec["displayName"] != null) row.label = (string)spec["displayName"];
+                if (spec["what"] != null) row.hint = (string)spec["what"];
+            }
+            // One building, several buttons (the drill: Lumber camp on trees, Mine on rocks): each
+            // entry in "barEntries" becomes its own row of the same kind, with its own words.
+            for (int i = c.rows.Count - 1; i >= 0; i--)
+            {
+                var row = c.rows[i];
+                if (!(b[row.kind]?["barEntries"] is JArray entries) || entries.Count == 0) continue;
+                var copies = new List<BarRow>();
+                foreach (var e in entries)
+                {
+                    var r = (BarRow)row.GetType().GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(row, null);
+                    r.cost = new Dictionary<string, int>(row.cost);
+                    r.perMetre = new Dictionary<string, float>(row.perMetre);
+                    r.ringHints = new List<(int, string)>(row.ringHints);
+                    if (e["displayName"] != null) r.label = (string)e["displayName"];
+                    if (e["what"] != null) r.hint = (string)e["what"];
+                    copies.Add(r);
+                }
+                c.rows.RemoveAt(i);
+                c.rows.InsertRange(i, copies);
             }
             return c;
         }

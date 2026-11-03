@@ -7,11 +7,11 @@ namespace Hollowtide.UI
     // The hero's clicks and keys, and his panel bottom left (shown when nothing else is selected).
     // Right click the ground: walk there. Right click a node: gather by hand. Right click a
     // storehouse: pick what to load on his back (or L). Right click a tower, a barracks, a
-    // storehouse or the Hearthfire while carrying: unload into it. F switches bow and sword,
+    // storehouse or the Hearthfire while carrying: unload into it. Tab switches bow and sword,
     // C calls the units near him, X lets them go. Every action is a command; the sim decides.
     public class HeroControls
     {
-        public const KeyCode WeaponKey = KeyCode.F, CallKey = KeyCode.C, ReleaseKey = KeyCode.X, LoadKey = KeyCode.L;
+        public const KeyCode WeaponKey = KeyCode.Tab, CallKey = KeyCode.C, ReleaseKey = KeyCode.X, LoadKey = KeyCode.L;
         public const float CallRadius = 8f;
 
         readonly UiCatalog catalog;
@@ -52,8 +52,9 @@ namespace Hollowtide.UI
                 stack[i].rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + i * 15, -56), new Vector2(12, 12));
             }
 
-            var w = UiKit.Button("weapon", t, "Bow (F)", 13, () => send(new HeroToggleWeapon(), null));
+            var w = UiKit.Button("weapon", t, "Bow (Tab)", 13, () => send(new HeroToggleWeapon(), null));
             w.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(92, 28));
+            // The one key map for every worker is docs/CONTRACT.md section 7a.
             weaponText = w.GetComponentInChildren<Text>();
             var call = UiKit.Button("call", t, "Call units (C)", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
             call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(108, 12), new Vector2(110, 28));
@@ -156,7 +157,7 @@ namespace Hollowtide.UI
                     bool full = i < hero.stackCount && hero.stackItem != null;
                     stack[i].color = full ? catalog.ItemColor(hero.stackItem) : new Color(1, 1, 1, 0.12f);
                 }
-                weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (F)";
+                weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (Tab)";
             }
 
             // The load menu: one button per item in the pile, next to the storehouse.

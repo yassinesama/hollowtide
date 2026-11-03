@@ -78,7 +78,7 @@ namespace Hollowtide.UI
             }
 
             // Speed buttons, far right.
-            string[] names = { "||", "1x", "2x", "3x" };
+            string[] names = { "||", "1x", "2x", "3x" };   // keys: Space pauses, 1 2 3 pick the speed
             for (int i = 0; i < 4; i++)
             {
                 int speed = i;

@@ -34,6 +34,7 @@ namespace Hollowtide.UI
         Ghost marks;
         UiPhase seenPhase = (UiPhase)(-1);
         float phaseLength = 1f;
+        int speedBeforePause = 1;
 
         public void Bind(IUiGame game, UiCatalog catalog = null)
         {
@@ -129,6 +130,11 @@ namespace Hollowtide.UI
             var input = ScriptedInput ?? UiInput.FromMouse();
             var ground = GroundUnder(input.mouse);
             bool ended = s.result != UiRunResult.Playing;
+
+            // Space pauses and comes back to the speed before; 1, 2, 3 pick a speed.
+            if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
+            if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
+            if (!ended && input.speedKey > 0) Send(new SetSpeed { speed = input.speedKey });
 
             if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
 

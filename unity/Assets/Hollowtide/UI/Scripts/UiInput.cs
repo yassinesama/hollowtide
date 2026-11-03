@@ -13,6 +13,8 @@ namespace Hollowtide.UI
         public bool cancel;          // Escape
         public bool rotate;          // R
         public bool weapon, call, release, load;   // the hero keys, see HeroControls
+        public bool pause;           // Space: pause, or back to the speed before
+        public int speedKey;         // 1, 2 or 3 pressed this frame, 0 when none
         public bool overUi;          // the mouse is on a button or panel, the world must ignore clicks
 
         public static UiInput FromMouse()
@@ -31,6 +33,8 @@ namespace Hollowtide.UI
                 call = Input.GetKeyDown(HeroControls.CallKey),
                 release = Input.GetKeyDown(HeroControls.ReleaseKey),
                 load = Input.GetKeyDown(HeroControls.LoadKey),
+                pause = Input.GetKeyDown(KeyCode.Space),
+                speedKey = Input.GetKeyDown(KeyCode.Alpha1) ? 1 : Input.GetKeyDown(KeyCode.Alpha2) ? 2 : Input.GetKeyDown(KeyCode.Alpha3) ? 3 : 0,
                 overUi = es != null && es.IsPointerOverGameObject(),
             };
         }

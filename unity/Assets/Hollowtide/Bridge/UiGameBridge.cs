@@ -88,6 +88,13 @@ namespace Hollowtide.Bridge
         }
 
         // Play again: a fresh run on the same map with a new seed, then the UI clears itself.
+        // Another world: "first" or "equilibrium" (content/maps/<id>.json). The map sets its own ring.
+        public void RestartOnMap(string mapId, Action done)
+        {
+            runner.MapName = "maps/" + mapId;
+            Restart(done);
+        }
+
         public void Restart(Action done)
         {
             runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });
@@ -138,6 +145,12 @@ namespace Hollowtide.Bridge
             h.stackItem = s.HeroStackCount > 0 ? Name(names, s.HeroStackItem) : null;
             h.stackCount = s.HeroStackCount;
             h.stackMax = s.HeroStackMax;
+            h.stackItem = s.HeroStackCountA > 0 ? Name(names, s.HeroStackItemA) : null; h.stackCount = s.HeroStackCountA;
+            h.stackItem2 = s.HeroStackCountB > 0 ? Name(names, s.HeroStackItemB) : null; h.stackCount2 = s.HeroStackCountB;
+            st.spawnRates.Clear();
+            for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
+            st.endlessPerMinute = s.EndlessPerMinute;
+            st.mapName = sim.Map.Name;
             h.dead = s.HeroState == 6;
             h.respawnIn = s.HeroRespawnIn;
             h.leadingUnits = s.HeroLeading;
@@ -204,6 +217,22 @@ namespace Hollowtide.Bridge
                 n++;
             }
             st.enemyCount = n;
+
+            // Walls: health, how they mend (content walls.<kind>.repairItem and repairPerItem), and
+            // whether they can fall at all.
+            var wallNames = sim.WallNames;
+            while (st.walls.Count < s.WallCount) st.walls.Add(new UiWall());
+            if (st.walls.Count > s.WallCount) st.walls.RemoveRange(s.WallCount, st.walls.Count - s.WallCount);
+            for (int i = 0; i < s.WallCount; i++)
+            {
+                var w = st.walls[i];
+                w.id = s.WallId[i];
+                w.from = new Vector2(s.WallFromX[i], s.WallFromY[i]); w.to = new Vector2(s.WallToX[i], s.WallToY[i]);
+                w.kind = Name(wallNames, s.WallKind[i]);
+                w.maxHp = s.WallMaxHp[i]; w.hp = s.WallHp01[i] * s.WallMaxHp[i];
+                w.unbreakable = s.WallUnbreakable[i];
+                if (w.kind != null && Repairs().TryGetValue(w.kind, out var rep)) { w.repairItem = rep.item; w.hpPerItem = rep.perItem; }
+            }
             st.stats.Clear(); foreach (var kv in s.Stats) st.stats[kv.Key] = kv.Value;
 
             while (st.beltGaps.Count < s.GapCount) st.beltGaps.Add(new UiBelt());
@@ -237,6 +266,20 @@ namespace Hollowtide.Bridge
         static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen" };
         const float ArrivingSeconds = 5f;
         readonly Dictionary<int, List<(string, float)>> arrived = new Dictionary<int, List<(string, float)>>();
+
+        // How each wall kind mends: content/buildings.json walls.<kind>.repairItem and repairPerItem.
+        Dictionary<string, (string item, float perItem)> repairs;
+        Dictionary<string, (string item, float perItem)> Repairs()
+        {
+            if (repairs != null) return repairs;
+            repairs = new Dictionary<string, (string, float)>();
+            var content = ContentSource.LoadAll();
+            if (content.TryGetValue("buildings", out var text) && JObject.Parse(text)["walls"] is JObject walls)
+                foreach (var p in walls.Properties())
+                    if (p.Value is JObject o && o["repairItem"] != null)
+                        repairs[p.Name] = ((string)o["repairItem"], (float?)o["repairPerItem"] ?? 10f);
+            return repairs;
+        }
 
         // What each tower eats: the keys of its feed table in content/buildings.json.
         Dictionary<string, List<string>> feeds;

@@ -36,6 +36,25 @@ namespace Hollowtide.World
             var cmd = System.Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < cmd.Length; i++) if (cmd[i] == "-playtest") playtest = cmd[i + 1];
             bool useBot = playtest == "bot";
+            // Which world: map=equilibrium in the page address, or -map maps/equilibrium.json on the
+            // command line. The map sets its own ring (its "maxRing"), read from the map file.
+            string map = null;
+            foreach (var (k, v) in Address()) if (k == "map") map = v;
+            for (int i = 0; i + 1 < cmd.Length; i++) if (cmd[i] == "-map") map = cmd[i + 1];
+            if (map != null)
+            {
+                map = map.Replace("\\", "/");
+                if (map.StartsWith("content/")) map = map.Substring(8);
+                if (map.EndsWith(".json")) map = map.Substring(0, map.Length - 5);
+                if (!map.StartsWith("maps/")) map = "maps/" + map;
+                runner.MapName = map;
+            }
+            var allContent = ContentSource.LoadAll();
+            if (allContent.TryGetValue(runner.MapName, out var mapText))
+            {
+                var ring = Newtonsoft.Json.Linq.JObject.Parse(mapText)["maxRing"];
+                if (ring != null) MaxRing = (int)ring;
+            }
             runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; }
             ui = new UiGameBridge(runner);
@@ -47,7 +66,7 @@ namespace Hollowtide.World
                 hud.SnapPoint = RealSim.SnapPoint;
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;
-                hud.Bind(ui, UiGameBridge.MakeCatalog(ContentSource.LoadAll(), MaxRing));
+                hud.Bind(ui, UiGameBridge.MakeCatalog(allContent, MaxRing));
             }
             else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");
             // After the UI bridge exists: the admin playtest sends its commands through it.

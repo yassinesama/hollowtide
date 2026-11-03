@@ -108,6 +108,7 @@ namespace Hollowtide.Bridge
                 case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
                 case U.GrowHearthfire _: return new G.GrowHearthfire();
                 case U.Rebuild r: return new G.Rebuild(r.id);
+                case U.DebugSetSpawnRate sr: return new G.DebugSetSpawnRate(sr.kind, sr.perMinute);
                 case U.DebugSpawnEnemy d: return new G.DebugSpawnEnemy(d.kind, d.riftIndex, d.count);
                 case U.DebugSpawnUnit d: return new G.DebugSpawnUnit(d.kind, V(d.pos), d.count);
                 case U.DebugGive d: return new G.DebugGive(d.item, d.count);
@@ -173,6 +174,12 @@ namespace Hollowtide.Bridge
             var hero = st.Hero;
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0;
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
+            s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];
+            s.HeroStackItemB = hero.StackItems[1]; s.HeroStackCountB = hero.StackCounts[1];
+            var rates = st.SpawnRates;
+            float total = 0f;
+            for (int i = 0; i < s.SpawnRates.Length; i++) { float r = i < rates.Length ? rates[i] : 0f; s.SpawnRates[i] = r; total += r; }
+            s.EndlessPerMinute = total;
             s.HeroState = (byte)hero.State; s.AuraRadius = hero.AuraRadius; s.HeroRespawnIn = hero.RespawnIn;
 
             // Enemies by slot
@@ -279,6 +286,7 @@ namespace Hollowtide.Bridge
                 wsig = wsig * 31 + w.Id;
                 s.WallFromX[wc] = w.From.x; s.WallFromY[wc] = w.From.y; s.WallToX[wc] = w.To.x; s.WallToY[wc] = w.To.y;
                 s.WallKind[wc] = w.Kind; s.WallHp01[wc] = w.MaxHp > 0 ? w.Hp / w.MaxHp : 1;
+                s.WallId[wc] = w.Id; s.WallMaxHp[wc] = w.MaxHp; s.WallUnbreakable[wc] = w.Unbreakable;
                 wc++;
             }
             if (wsig != wallSig) { wallSig = wsig; wallVersion++; }

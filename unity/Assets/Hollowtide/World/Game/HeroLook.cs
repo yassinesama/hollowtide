@@ -70,13 +70,13 @@ namespace Hollowtide.World
             root.position = WorldKit.ToWorld(x, y);
             bool walking = cur.HeroState == 1 && (Mathf.Abs(cur.HeroX - prev.HeroX) + Mathf.Abs(cur.HeroY - prev.HeroY)) > 0.0001f;
             if (walking) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha)), 0.3f);
-            bool loaded = cur.HeroStackCount > 0;
+            bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
             Play(walking ? (loaded ? "Walking_A" : "Running_A") : cur.HeroState == 3 || cur.HeroState == 4 ? "Interact" : "Idle", walking && loaded ? 1.3f : 1f);
             if (axe != null) axe.SetActive(cur.HeroWeapon == 1);
 
             // Lean forward under a load, and sway the column with the steps.
             float dt = Time.deltaTime;
-            lean = Mathf.Lerp(lean, loaded && walking ? 4f + cur.HeroStackCount * 0.8f : 0f, 1f - Mathf.Exp(-6f * dt));
+            lean = Mathf.Lerp(lean, loaded && walking ? 4f + (cur.HeroStackCountA + cur.HeroStackCountB) * 0.5f : 0f, 1f - Mathf.Exp(-6f * dt));
             model.localRotation = Quaternion.Euler(lean, 0, 0);
             sway = Mathf.Lerp(sway, walking ? 1f : 0.15f, 1f - Mathf.Exp(-5f * dt));
             phase += dt * (walking ? 9f : 2f);
@@ -90,27 +90,34 @@ namespace Hollowtide.World
             aura.localScale = new Vector3(cur.AuraRadius * 2, 0.01f, cur.AuraRadius * 2);
         }
 
+        // Two columns on his back, side by side, each one item kind, both swaying with his walk.
         void DrawStack(RenderSnapshot cur, BeltRenderer looks)
         {
-            int k = cur.HeroStackItem;
-            if (cur.HeroStackCount <= 0 || k < 0 || k >= looks.Looks.Count) return;
             while (stackBatches.Count < looks.Looks.Count) { var l = looks.Looks[stackBatches.Count]; stackBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
+            foreach (var b in stackBatches) b.Clear();
+            bool both = cur.HeroStackCountA > 0 && cur.HeroStackCountB > 0;
+            Column(cur.HeroStackItemA, cur.HeroStackCountA, both ? -0.2f : 0f, looks, 0f);
+            Column(cur.HeroStackItemB, cur.HeroStackCountB, both ? 0.2f : 0f, looks, 0.7f);
+            foreach (var b in stackBatches) b.Draw();
+        }
+
+        void Column(int k, int count, float side, BeltRenderer looks, float phaseShift)
+        {
+            if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
             var look = looks.Looks[k];
             var b = stackBatches[k];
-            b.Clear();
             var fwd = root.forward;
             var right = root.right;
-            var basePos = root.position + Vector3.up * (1.25f * scale / 0.62f) - fwd * 0.4f;
+            var basePos = root.position + Vector3.up * (1.25f * scale / 0.62f) - fwd * 0.4f + right * side;
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.
-            float shrink = 0.75f;
+            float shrink = side != 0f ? 0.62f : 0.75f;
             float step = Mathf.Min(look.Scale.x, Mathf.Min(look.Scale.y, look.Scale.z)) * shrink + 0.03f;
-            for (int i = 0; i < cur.HeroStackCount; i++)
+            for (int i = 0; i < count; i++)
             {
-                var p = basePos + Vector3.up * (i * step) + right * (Mathf.Sin(phase) * 0.025f * sway * i) - fwd * (lean * 0.004f * i);
+                var p = basePos + Vector3.up * (i * step) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i) - fwd * (lean * 0.004f * i);
                 b.Add(Matrix4x4.TRS(p, root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink));
             }
-            b.Draw();
         }
     }
 }

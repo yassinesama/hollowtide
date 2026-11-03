@@ -34,6 +34,10 @@ namespace Hollowtide.Bridge
         public float HeroX, HeroY, HeroFacing, HeroHp01;
         public byte HeroWeapon;     // 0 bow, 1 sword
         public int HeroStackItem = -1, HeroStackCount, HeroStackMax = 10;
+        // The two columns on his back, in their fixed places (left, right): item and count each.
+        public int HeroStackItemA = -1, HeroStackCountA, HeroStackItemB = -1, HeroStackCountB;
+        public float EndlessPerMinute;
+        public readonly float[] SpawnRates = new float[64];
         public byte HeroState;      // 0 idle, 1 walking, 2 gathering, 3 loading, 4 unloading, 5 shooting, 6 dead
         public float AuraRadius = 6f;
         public float HeroRespawnIn;
@@ -64,6 +68,9 @@ namespace Hollowtide.Bridge
 
         public int WallVersion;
         public int WallCount;
+        public readonly int[] WallId = new int[4096];
+        public readonly float[] WallMaxHp = new float[4096];
+        public readonly bool[] WallUnbreakable = new bool[4096];
         public readonly float[] WallFromX = new float[4096], WallFromY = new float[4096], WallToX = new float[4096], WallToY = new float[4096], WallHp01 = new float[4096];
         public readonly int[] WallKind = new int[4096];
 
@@ -126,7 +133,9 @@ namespace Hollowtide.Bridge
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
             HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;
-            HeroStackMax = o.HeroStackMax; HeroState = o.HeroState; AuraRadius = o.AuraRadius;
+            HeroStackMax = o.HeroStackMax;
+            HeroStackItemA = o.HeroStackItemA; HeroStackCountA = o.HeroStackCountA; HeroStackItemB = o.HeroStackItemB; HeroStackCountB = o.HeroStackCountB;
+            EndlessPerMinute = o.EndlessPerMinute; Array.Copy(o.SpawnRates, SpawnRates, SpawnRates.Length); HeroState = o.HeroState; AuraRadius = o.AuraRadius;
             Enemies.CopyFrom(o.Enemies);
             Units.CopyFrom(o.Units);
             ProjectileCount = o.ProjectileCount;
@@ -152,7 +161,8 @@ namespace Hollowtide.Bridge
             WallVersion = o.WallVersion; WallCount = o.WallCount;
             Array.Copy(o.WallFromX, WallFromX, o.WallCount); Array.Copy(o.WallFromY, WallFromY, o.WallCount);
             Array.Copy(o.WallToX, WallToX, o.WallCount); Array.Copy(o.WallToY, WallToY, o.WallCount);
-            Array.Copy(o.WallHp01, WallHp01, o.WallCount); Array.Copy(o.WallKind, WallKind, o.WallCount);
+            Array.Copy(o.WallHp01, WallHp01, o.WallCount); Array.Copy(o.WallId, WallId, o.WallCount);
+            Array.Copy(o.WallMaxHp, WallMaxHp, o.WallCount); Array.Copy(o.WallUnbreakable, WallUnbreakable, o.WallCount); Array.Copy(o.WallKind, WallKind, o.WallCount);
             BuildingVersion = o.BuildingVersion; BuildingCount = o.BuildingCount;
             int n = o.BuildingCount;
             Array.Copy(o.BuildingId, BuildingId, n); Array.Copy(o.BuildingKind, BuildingKind, n);

@@ -52,8 +52,22 @@ namespace Hollowtide.World.Editor
             {
                 var c = WorldGame.Hex((string)p.Value["color"], Color.grey);
                 string item = p.Name;
-                made += Shoot(cam, stage, Path.Combine(items, item + ".png"), r => Item(r, item, c, hexTex));
+                made += Shoot(cam, stage, Path.Combine(items, item + ".png"), r => Item(r, item, c, hexTex), true);
             }
+
+            // Enemies for the dusk preview and the spawn sliders: the same bodies and tints as the crowd.
+            var enemiesDir = Path.Combine(Root, "Enemies");
+            Directory.CreateDirectory(enemiesDir);
+            var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
+            if (content.TryGetValue("enemies", out var et))
+                foreach (var p in JObject.Parse(et).Properties())
+                {
+                    var (model, tint) = EnemyBody(p.Name);
+                    made += Shoot(cam, stage, Path.Combine(enemiesDir, p.Name + ".png"), r => WorldKit.Model(r, model, skel, tint, 2f, true), true);
+                }
+
+            // The ruin sign: the destroyed building model.
+            made += Shoot(cam, stage, Path.Combine(buildings, "ruin.png"), r => WorldKit.Model(r, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f));
 
             UnityEngine.Object.DestroyImmediate(cam.gameObject);
             AssetDatabase.Refresh();
@@ -73,16 +87,25 @@ namespace Hollowtide.World.Editor
             return cam;
         }
 
-        static int Shoot(Camera cam, Transform stage, string path, Func<Transform, GameObject> make)
+        static int Shoot(Camera cam, Transform stage, string path, Func<Transform, GameObject> make, bool rimIfDark = false)
         {
             var root = new GameObject("subject").transform;
             root.SetParent(stage, false);
             make(root);
             var b = WorldKit.Bounds(root);
             if (b.size == Vector3.zero) { UnityEngine.Object.DestroyImmediate(root.gameObject); Debug.LogWarning("icons: nothing drawn for " + path); return 0; }
-            // Frame the subject: fit its bounding sphere with a little margin.
+            // Frame the subject: its bounding box as the camera sees it fills about 90 percent of the
+            // picture, so even a 16 px counter shows the shape.
             float radius = b.extents.magnitude;
-            cam.orthographicSize = radius * 1.05f;
+            var camRot = cam.transform.rotation;
+            float halfW = 0f, halfH = 0f;
+            for (int c = 0; c < 8; c++)
+            {
+                var corner = b.center + Vector3.Scale(b.extents, new Vector3((c & 1) == 0 ? -1 : 1, (c & 2) == 0 ? -1 : 1, (c & 4) == 0 ? -1 : 1));
+                var local = Quaternion.Inverse(camRot) * (corner - b.center);
+                halfW = Mathf.Max(halfW, Mathf.Abs(local.x)); halfH = Mathf.Max(halfH, Mathf.Abs(local.y));
+            }
+            cam.orthographicSize = Mathf.Max(halfW, halfH) / 0.9f;
             cam.transform.position = b.center - cam.transform.forward * (radius * 4f + 5f);
 
             int px = Size * Supersample;
@@ -103,11 +126,45 @@ namespace Hollowtide.World.Editor
             RenderTexture.ReleaseTemporary(rt);
 
             var small = Downsample(big, Supersample);
+            if (rimIfDark && Darkness(small) < 0.45f) Rim(small);
             File.WriteAllBytes(path, small.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(big);
             UnityEngine.Object.DestroyImmediate(small);
             UnityEngine.Object.DestroyImmediate(root.gameObject);
             return 1;
+        }
+
+        // How light the visible pixels are on average, 0 black to 1 white.
+        static float Darkness(Texture2D t)
+        {
+            float sum = 0f, n = 0f;
+            foreach (var c in t.GetPixels()) if (c.a > 0.5f) { sum += c.r * 0.3f + c.g * 0.59f + c.b * 0.11f; n++; }
+            return n > 0 ? sum / n : 1f;
+        }
+
+        // A pale rim 2 px wide around a dark item, so coal and iron read on the dark panels.
+        static void Rim(Texture2D t)
+        {
+            int w = t.width, h = t.height;
+            var src = t.GetPixels();
+            var dst = (Color[])src.Clone();
+            var pale = new Color(0.93f, 0.9f, 0.82f, 1f);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (src[y * w + x].a > 0.5f) continue;
+                    float near = 0f;
+                    for (int dy = -2; dy <= 2; dy++)
+                        for (int dx = -2; dx <= 2; dx++)
+                        {
+                            int xx = x + dx, yy = y + dy;
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= h || dx * dx + dy * dy > 5) continue;
+                            near = Mathf.Max(near, src[yy * w + xx].a);
+                        }
+                    if (near > 0.5f) { var c = Color.Lerp(pale, src[y * w + x], src[y * w + x].a); c.a = Mathf.Max(src[y * w + x].a, near * 0.95f); dst[y * w + x] = c; }
+                }
+            t.SetPixels(dst);
+            t.Apply();
         }
 
         // Box filter, so the edges stay smooth at 128 px.
@@ -181,6 +238,19 @@ namespace Hollowtide.World.Editor
                 WorldKit.Box(r, r.position + dir * 1.0f + Vector3.up * 0.12f, Quaternion.LookRotation(dir), new Vector3(0.9f, 0.25f, 0.8f), frame);
             return r.gameObject;
         }
+
+        // Body and tint per enemy kind, as WorldGame.EnemyLook draws them in the crowd.
+        static (string model, Color tint) EnemyBody(string kind) => kind switch
+        {
+            "husk" => ("Characters/Skeleton_Warrior", Color.white),
+            "fire_elemental" => ("Characters/Skeleton_Mage", new Color(1f, 0.45f, 0.3f)),
+            "ice_elemental" => ("Characters/Skeleton_Mage", new Color(0.5f, 0.75f, 1f)),
+            "ghost" => ("Characters/Skeleton_Rogue", new Color(0.8f, 0.95f, 1f)),
+            "bat" => ("Characters/Skeleton_Rogue", new Color(0.45f, 0.35f, 0.6f)),
+            "golem" => ("Characters/Skeleton_Warrior", new Color(0.6f, 0.58f, 0.55f)),
+            "rift_mother" => ("Characters/Skeleton_Warrior", new Color(0.75f, 0.35f, 0.75f)),
+            _ => ("Characters/Skeleton_Minion", Color.white),
+        };
 
         // An item: the art model where there is one, otherwise the belt look in the item's colour.
         static GameObject Item(Transform r, string item, Color c, Texture tex)

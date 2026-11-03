@@ -26,7 +26,8 @@ def main() -> None:
     minutes = float(sys.argv[3]) if len(sys.argv) > 3 else 12
     every_game_s = float(sys.argv[4]) if len(sys.argv) > 4 else 15
     stamp = time.strftime("%Y-%m-%d-%H%M")
-    out = os.path.join(REPO, "docs", "playtest", f"{stamp}-{mode}")
+    world = os.environ.get("MAP", "").strip()
+    out = os.path.join(REPO, "docs", "playtest", f"{stamp}-{mode}" + (f"-{world}" if world else ""))
     os.makedirs(out, exist_ok=True)
     log_path = os.path.join(out, "log.txt")
     log = open(log_path, "w", buffering=1)
@@ -37,6 +38,8 @@ def main() -> None:
         log.write(stamp_line + "\n")
 
     url = f"http://127.0.0.1:8767/index.html?playtest={mode}&speed={speed if mode == 'bot' else 1}&zoom=46"
+    if world:
+        url += "&map=" + world   # make playtest MAP=equilibrium
     ended = {"done": False}
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--ignore-gpu-blocklist"])

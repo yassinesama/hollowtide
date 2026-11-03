@@ -156,6 +156,27 @@ namespace Hollowtide.World
             rig.HeroFocus = () => WorldKit.ToWorld(runner.Cur.HeroX, runner.Cur.HeroY);
             rig.HomeFocus = () => WorldKit.ToWorld(runner.Cur.HearthX, runner.Cur.HearthY);
             rig.Jump(Vector3.zero, 46f);
+            // A prebuilt world (the equilibrium map): frame everything that stands at the start.
+            var first = runner.Cur;
+            if (first.BuildingCount > 8)
+            {
+                float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+                for (int i = 0; i < first.BuildingCount; i++)
+                {
+                    minX = Mathf.Min(minX, first.BuildingX[i]); maxX = Mathf.Max(maxX, first.BuildingX[i]);
+                    minY = Mathf.Min(minY, first.BuildingY[i]); maxY = Mathf.Max(maxY, first.BuildingY[i]);
+                }
+                for (int i = 0; i < first.BeltCount; i++)
+                    foreach (var (x, y) in new[] { (first.BeltFromX[i], first.BeltFromY[i]), (first.BeltToX[i], first.BeltToY[i]) })
+                    { minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x); minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y); }
+                // The bar covers the bottom of the screen: frame a little taller and aim a little low.
+                minY -= (maxY - minY) * 0.18f;
+                float span = Mathf.Max(maxX - minX, (maxY - minY) * 1.6f) + 12f;
+                float fit = span / 2f / (Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect);
+                fit *= 1.15f;
+                rig.MaxDistance = Mathf.Max(rig.MaxDistance, fit * 1.1f);
+                rig.Jump(WorldKit.ToWorld((minX + maxX) / 2f, (minY + maxY) / 2f), Mathf.Min(fit, rig.MaxDistance));
+            }
             ReadAddress(rig);
             var sunGo = new GameObject("Sun");
             sun = sunGo.AddComponent<Light>();

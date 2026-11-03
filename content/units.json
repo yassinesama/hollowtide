@@ -10,6 +10,6 @@
   "pyromancer": {
     "ring": 3, "hp": 80, "speed": 3.0, "size": 0.8, "range": 4.0, "damage": 6, "damageKind": "fire",
     "attacksPerSecond": 1.0, "hitsAir": false, "projectile": "flame", "blocks": false,
-    "effect": "burn", "effectSeconds": 3.0, "coneDegrees": 60
+    "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0, "coneDegrees": 60
   }
 }

@@ -11,7 +11,7 @@
   },
   "fire_elemental": {
     "behaviour": "walker", "ring": 1, "hp": 60, "speed": 2.5, "size": 1.0, "damage": 8, "attacksPerSecond": 1.0,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "ignitesOnTouch": true,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "ignitesOnTouch": true, "burnPerSecondOnBuildings": 10,
     "resist": {}, "immune": ["fire"], "weakTo": {"frost": 2.0}
   },
   "husk": {

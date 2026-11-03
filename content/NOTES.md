@@ -212,6 +212,18 @@ Headless after both review batches (and shift-sim's own changes in the same hour
 - Full rings: with dusk at 30 s night 3 ends with the fire at 11; the same content with dusk at 20 s ends night 3 at 500 and falls on night 5 as before. Nothing else differs between those two runs, so the 10 extra seconds of dusk change what the bot does (it grew the fire on a different schedule), not the balance. Dusk stays at 30 as the review asked; asked shift-sim to look at the bot's dusk routine.
 - Not the cause: winter belts at 0.8 (ring 0 lost the same with them at 1.0).
 
+### Status effects get numbers (shift-sim's field names)
+
+- Burn: fire arrows 3 a second for 3 s (9 on top of the 8 hit, so a fire arrow is worth about two plain ones against a pack); flame tower on coal 4 for 3 s; flame tower on fire pots 5 for 6 s (the long burn DESIGN.md promises); catapult fire pots 6 for 4 s; pyromancer 3 for 3 s. Burn is fire damage, so husks, golems and fire elementals ignore it.
+- Slow: lapis 0.5 (half speed) for 2 s; a frost tower firing once a second keeps a pack at half speed while it is in range.
+- Freeze: frost crystal 2 s, ice pot 2 s.
+- Stun: tesla on silver 1 s, on each of its 6 chained targets.
+- Fire elemental: a palisade it lights burns at 10 a second, so a 100 hp palisade piece is gone in 10 s unless the elemental dies first.
+- check.py fails if an effect lacks its numbers.
+- Ring 0 quarry: no field needed. The hero can hand-gather any node at any ring and the stone pays for towers. So at ring 0 the 20 starting stone buys two arrow towers and 10 seconds of hand mining at the quarry (16 m away) buys a third: the reward for walking the review asked for.
+
+Headless: ring 0 won. Full rings with the boss lane: night 3 now ends with the fire at 470 (the bot's dusk issue looks fixed on shift-sim's side), lost about 75 s into night 4.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

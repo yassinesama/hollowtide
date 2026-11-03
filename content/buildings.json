@@ -5,23 +5,23 @@
     "feeds": {
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},
-      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0}
+      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0}
     }
   },
   "flame_tower": {
     "kind": "tower", "ring": 1, "cost": {"stone": 15, "iron": 10}, "hp": 220, "size": 2.0,
     "hopperMax": 10, "range": 5.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
     "feeds": {
-      "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "coneDegrees": 60},
-      "fire_pot": {"projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "coneDegrees": 60}
+      "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 4, "burnSeconds": 3.0, "coneDegrees": 60},
+      "fire_pot": {"projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "burnDamagePerSecond": 5, "burnSeconds": 6.0, "coneDegrees": 60}
     }
   },
   "frost_tower": {
     "kind": "tower", "ring": 1, "cost": {"stone": 15, "lapis": 10}, "hp": 200, "size": 2.0,
     "hopperMax": 10, "range": 7.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
     "feeds": {
-      "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "splashRadius": 2.0},
-      "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "splashRadius": 2.5}
+      "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "slowFactor": 0.5, "slowSeconds": 2.0, "splashRadius": 2.0},
+      "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 2.5}
     }
   },
   "tesla_tower": {
@@ -29,7 +29,7 @@
     "hopperMax": 10, "range": 8.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
-      "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "chain": 6}
+      "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
   "holy_tower": {
@@ -45,8 +45,8 @@
     "hopperMax": 10, "range": 16.0, "minRange": 5.0, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
       "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 2.5},
-      "fire_pot": {"projectile": "firePot", "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "splashRadius": 3.0},
-      "ice_pot":  {"projectile": "icePot",  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "splashRadius": 3.0}
+      "fire_pot": {"projectile": "firePot", "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3.0},
+      "ice_pot":  {"projectile": "icePot",  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 3.0}
     }
   },
 

@@ -112,6 +112,18 @@ def main():
             errors.append(f"{ename}: no damage")
         if e.get("behaviour") not in ("walker", "breaker"):
             errors.append(f"{ename}: behaviour must be walker or breaker")
+    # Every status effect carries its own numbers (shift-sim's field names), so nothing rests on a hidden default.
+    need = {"burn": ["burnDamagePerSecond", "burnSeconds"], "slow": ["slowFactor", "slowSeconds"],
+            "freeze": ["freezeSeconds"], "stun": ["stunSeconds"]}
+    rows = [(f"{bn} feed {it}", f) for bn, b in buildings.items() if isinstance(b, dict) for it, f in b.get("feeds", {}).items()]
+    rows += [(f"unit {un}", u) for un, u in units.items()]
+    for where, row in rows:
+        for field in need.get(row.get("effect"), []):
+            if field not in row:
+                errors.append(f"{where}: effect {row['effect']} needs {field}")
+    for ename, e in enemies.items():
+        if e.get("ignitesOnTouch") and "burnPerSecondOnBuildings" not in e:
+            errors.append(f"{ename}: ignitesOnTouch needs burnPerSecondOnBuildings")
     # A tower with several feeds says which one it fires first; the list must name exactly its feeds.
     for bname, b in buildings.items():
         feeds = b.get("feeds", {}) if isinstance(b, dict) else {}

@@ -260,6 +260,8 @@ namespace Hollowtide.UI
         readonly Image[] icons = new Image[6], rings = new Image[6];
         readonly Text[] counts = new Text[6], tags = new Text[6];
         string bossName, bossFrom;
+        string tonightLine;     // "Tonight: 4 runners from the west and 4 from the east"
+        bool unseenRift;        // an open rift whose wave nobody can see yet
         readonly Text notes;
         readonly RectTransform endRoot;
         readonly Text endTitle, endLine, endStats;
@@ -291,7 +293,7 @@ namespace Hollowtide.UI
             big = UiKit.Label("big", b.transform, "", 30, UiKit.Flame, TextAnchor.UpperCenter, true);
             big.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(0, 34));
             small = UiKit.Label("small", b.transform, "", 15, UiKit.Text, TextAnchor.UpperCenter);
-            small.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -42), new Vector2(0, 20));
+            small.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -42), new Vector2(0, 38));
             for (int i = 0; i < icons.Length; i++)
             {
                 UiKit.MakeWaveIcon(b.transform, out icons[i], out rings[i], out counts[i], out tags[i]);
@@ -343,7 +345,8 @@ namespace Hollowtide.UI
                     big.text = "Dusk";
                     big.color = UiKit.Flame;
                     n = CollectWave(s);
-                    small.text = "Night falls in " + UiKit.Clock(c.secondsLeftInPhase) + ". You can still build at night." + (n > 0 ? "" : " No outpost sees a rift.");
+                    small.text = "Night falls in " + UiKit.Clock(c.secondsLeftInPhase) + ". You can still build at night." + (unseenRift && catalog.maxRing >= 1 ? " No outpost sees a rift." : "");
+                    if (tonightLine != null) small.text += "\n" + tonightLine;
                     if (bossName != null)
                     {
                         big.text = "Dusk. " + char.ToUpper(bossName[0]) + bossName.Substring(1) + " comes from the " + bossFrom;
@@ -399,7 +402,9 @@ namespace Hollowtide.UI
                     counts[i].rectTransform.anchoredPosition += new Vector2(0, iconsUp);
                     tags[i].rectTransform.anchoredPosition += new Vector2(0, iconsUp);
                 }
-                banner.sizeDelta = new Vector2(bossName != null ? 720 : 520, (n > 0 ? (boss ? 116 : 100) : 72) + iconsUp);
+                float extraLine = c.phase == UiPhase.Dusk && tonightLine != null ? 18f : 0f;
+                float width = Mathf.Max(bossName != null ? 720 : 520, small.preferredWidth + 40f);
+                banner.sizeDelta = new Vector2(width, (n > 0 ? (boss ? 116 : 100) : 72) + iconsUp + extraLine);
             }
 
             bool end = s.result != UiRunResult.Playing;
@@ -429,17 +434,29 @@ namespace Hollowtide.UI
                 + "\nHearthfire level:  " + s.hearthfire.level;
         }
 
-        // Adds up tonight's wave over every rift an outpost can see.
+        static string Singular(string plural)
+        {
+            if (plural.StartsWith("the ")) plural = plural.Substring(4);
+            return plural.EndsWith("s") ? plural.Substring(0, plural.Length - 1) : plural;
+        }
+
+        // Adds up tonight's wave over every rift whose wave is known.
         int CollectWave(UiState s)
         {
             waveTotal.Clear(); waveOrder.Clear();
-            bossName = null; bossFrom = null;
+            bossName = null; bossFrom = null; tonightLine = null; unseenRift = false;
+            var parts = new List<string>();
             foreach (var r in s.rifts)
             {
-                if (!r.open || !r.visible) continue;
-                bool seen = false;
-                foreach (var o in s.outposts) if ((r.pos - o.pos).magnitude <= o.radius) seen = true;
-                if (!seen) continue;
+                if (!r.open) continue;
+                // The sim fills nextWave only when the player may know it: an outpost sees the
+                // rift, or the map shows every wave (ring 0). So a filled wave is a known wave.
+                if (!r.visible || r.nextWave.Count == 0) { unseenRift = true; continue; }
+                var d0 = r.pos - s.hearthfire.pos;
+                string from = Mathf.Abs(d0.x) >= Mathf.Abs(d0.y) ? (d0.x < 0 ? "west" : "east") : (d0.y < 0 ? "south" : "north");
+                var what = new List<string>();
+                foreach (var e in r.nextWave) what.Add(e.count + " " + (e.count == 1 ? Singular(catalog.EnemyName(e.enemyKind)) : catalog.EnemyName(e.enemyKind)));
+                parts.Add(string.Join(", ", what) + " from the " + from);
                 foreach (var e in r.nextWave)
                 {
                     if (!waveTotal.ContainsKey(e.enemyKind)) { waveTotal[e.enemyKind] = 0; waveOrder.Add(e.enemyKind); }
@@ -452,6 +469,7 @@ namespace Hollowtide.UI
                     }
                 }
             }
+            if (parts.Count > 0) tonightLine = "Tonight: " + string.Join(" and ", parts);
             // The boss goes first in the row.
             var bossesFirst = waveOrder.FindAll(k => catalog.IsBoss(k));
             bossesFirst.AddRange(waveOrder.FindAll(k => !catalog.IsBoss(k)));

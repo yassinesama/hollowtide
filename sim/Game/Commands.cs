@@ -115,6 +115,7 @@ namespace Hollowtide.Game
         BeltIgnited = CoreEvents.BeltIgnited,  // Id belt piece
         BuildingDamaged = CoreEvents.BuildingDamaged,  // Id building, Amount taken since the last one (at most one per second per building)
         BeltDestroyed = CoreEvents.BeltDestroyed,      // Id belt piece or splitter, Kind 0 belt piece, 1 splitter; items on it are lost
+        TowerFrozen = CoreEvents.TowerFrozen,          // Id tower, Amount seconds it stays frozen (it does not shoot)
         SunburnStarted = CoreEvents.LightBurnStarted,  // Id enemy, Kind enemy kind: it dies within 5 s
 
         HeroLoaded = 101,          // Kind item

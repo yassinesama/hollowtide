@@ -240,6 +240,7 @@ namespace Hollowtide.Core
         public const int BeltIgnited = 10;       // Id belt piece, Other the enemy that lit it, Pos
         public const int BuildingDamaged = 12;   // Id building, Amount damage taken since the last such event (at most one per second per building)
         public const int BeltDestroyed = 13;     // Id belt piece or splitter, Kind 0 for a belt piece and 1 for a splitter, Pos
+        public const int TowerFrozen = 14;       // Id tower, Other the enemy, Amount seconds
         public const int LightBurnStarted = 11;  // Id enemy, Kind enemy kind, Pos: daylight will kill it within LightKillSeconds
     }
 

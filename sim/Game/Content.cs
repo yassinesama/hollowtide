@@ -289,6 +289,7 @@ namespace Hollowtide.Game
                     Name = p.Name, Hp = J.F(e, "hp", 10), Speed = J.F(e, "speed", 3), Damage = J.F(e, "damage", 1),
                     AttacksPerSecond = J.F(e, "attacksPerSecond", 1), Armor = J.F(e, "armor", 0),
                     Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false),
+                    AttackRange = J.F(e, "range", J.F(e, "attackRange", J.F(e, "reach", 1.0f))), // metres beyond its own edge; default contact
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
                     Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),

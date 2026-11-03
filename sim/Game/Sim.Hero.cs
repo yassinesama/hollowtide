@@ -159,11 +159,31 @@ namespace Hollowtide.Game
                     }
             }
 
-            // Followers walk with him, in a loose ring behind.
+            // Followers walk with him, in a loose ring behind. When he stands still near an enemy, they close in to half their range.
+            bool heroStill = heroState != HeroState.Walking;
             int k = 0;
             for (int us = 0; us < u.High; us++)
             {
                 if (!u.IsAlive(us) || u.special[us] || !u.following[us]) continue;
+                if (heroStill)
+                {
+                    var up = new Vec2(u.x[us], u.y[us]);
+                    int target = World.FindTarget(up, u.range[us] * 1.5f, 0f, u.hitsAir[us], (Hollowtide.Core.TargetRule)u.rule[us]);
+                    if (target >= 0)
+                    {
+                        var tp = new Vec2(World.Enemies.x[target], World.Enemies.y[target]);
+                        float d = Vec2.Dist(up, tp);
+                        float want = u.range[us] * 0.5f;
+                        if (d > want + 0.5f)
+                        {
+                            var stand = tp + (up - tp).Normalized * want;
+                            u.orderX[us] = stand.x; u.orderY[us] = stand.y;
+                        }
+                        else { u.orderX[us] = up.x; u.orderY[us] = up.y; }
+                        k++;
+                        continue;
+                    }
+                }
                 float a = k * 2.3999632f; // golden angle spreads them out
                 float r = 2f + 0.4f * (k / 6);
                 u.orderX[us] = heroPos.x + (float)Math.Cos(a) * r;

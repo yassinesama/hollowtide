@@ -269,6 +269,18 @@ namespace Hollowtide.Core
                     u.facing[s] = dir.AngleDegrees;
                     u.state[s] = (byte)UnitState.Walking;
                     u.targetId[s] = 0;
+                    // On the march behind a leader: a running fight, shooting at half the rate.
+                    if (u.following[s] && u.cooldown[s] <= 0)
+                    {
+                        int mt = FindTarget(new Vec2(u.x[s], u.y[s]), u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
+                        if (mt >= 0)
+                        {
+                            var ms = shots[u.shot[s]];
+                            u.targetId[s] = Enemies.IdOf(mt);
+                            Fire(ms, ms.Damage, u.IdOf(s), new Vec2(u.x[s], u.y[s]), mt, u.hitsAir[s], u.range[s], events);
+                            u.cooldown[s] = 2f / Math.Max(0.01f, ms.ShotsPerSecond);
+                        }
+                    }
                     continue;
                 }
                 var shot = shots[u.shot[s]];
@@ -406,6 +418,9 @@ namespace Hollowtide.Core
 
                 float reach = k.AttackRange + k.Radius;
                 if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
+
+                // An icy walker freezes every tower it brushes past, without stopping.
+                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(pos, reach, k.FreezesTowerSeconds, e.IdOf(s), events);
 
                 // 1. A unit within reach: fight it.
                 int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
@@ -572,6 +587,18 @@ namespace Hollowtide.Core
 
         /// <summary>How far a breaker looks for something to smash, in metres: as it walks, that sweeps a corridor this wide on each side of its path.</summary>
         public float BreakerSight = 4f;
+
+        void FreezeTowersNear(Vec2 pos, float reach, float seconds, int enemyId, EventBuffer events)
+        {
+            for (int b = 0; b < Buildings.High; b++)
+            {
+                if (!Working(b)) continue;
+                ref Building t = ref Buildings.items[b];
+                if (Tables.Buildings[t.Kind].Role != BuildingRole.Tower || RectGap(pos, t) > reach) continue;
+                if (t.FrozenLeft <= 0) events.Add(CoreEvents.TowerFrozen, t.Id, t.Kind, enemyId, seconds, t.Pos);
+                t.FrozenLeft = Math.Max(t.FrozenLeft, seconds);
+            }
+        }
 
         bool SmashAlive(int id)
         {

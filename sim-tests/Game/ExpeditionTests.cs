@@ -26,7 +26,11 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Contains(ev, e => e.Type == (int)EventType.RiftClosed && e.Id == west.Id);
             // The units walked with him: they are near the rift, not at home.
             int near = Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && !u.Special[s] && Vec2.Dist(new Vec2(u.X[s], u.Y[s]), west.Pos) < 15);
-            Assert.True(near >= 4, $"only {near} units came along");
+            Assert.True(near >= 3, $"only {near} units came along");
+            // The archers close in to half their range (4 m), inside the warden's slam: the fight costs some of them, not all.
+            // How many is balance (warden hp against archer damage), so shift-content tunes it; this only checks the rule.
+            int lost = 6 - Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && !u.Special[s]);
+            Assert.InRange(lost, 1, 5);
 
             Assert.True(sim.Apply(new HeroReleaseUnits()).Ok);
             Assert.Equal(0, Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && u.Following[s]));
@@ -70,7 +74,11 @@ namespace Hollowtide.Sim.Tests.Game
             var ev = G.Run(sim, 2);
             Assert.True(east.Visible);
             Assert.Contains(ev, e => e.Type == (int)EventType.WavePreview && e.Id == east.Id);
-            Assert.Equal(8, east.NextWave.Where(w => sim.State.EnemyKindName(w.Enemy) == "runner").Sum(w => w.Count));
+            // The preview is exactly tonight's wave for that rift (whatever the numbers in waves.json are today).
+            var expected = new System.Collections.Generic.List<WaveEntry>();
+            sim.WaveFor(sim.State.Clock.Day, expected, out _, out _);
+            Assert.True(expected.Sum(w => w.Count) > 0);
+            Assert.Equal(expected.Select(w => (w.Enemy, w.Count)), east.NextWave.Select(w => (w.Enemy, w.Count)));
             Assert.False(sim.State.Rifts[0].Visible, "nobody watches the west rift");
             Assert.Empty(sim.State.Rifts[0].NextWave);
         }

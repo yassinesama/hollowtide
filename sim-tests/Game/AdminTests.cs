@@ -84,7 +84,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var t = GameContent.Build(G.Content()).Tables;
             Assert.Equal(EnemyTarget.Extractors, t.Enemies[t.FindEnemy("bat")].Targets);
-            Assert.Equal(EnemyTarget.Nothing, t.Enemies[t.FindEnemy("rift_warden")].Targets);
+            Assert.True(t.Enemies[t.FindEnemy("rift_warden")].Stationary, "the warden never leaves its rift");
+            Assert.Equal(EnemyTarget.Units, t.Enemies[t.FindEnemy("rift_warden")].Targets);
+            Assert.Equal(4f, t.Enemies[t.FindEnemy("rift_warden")].AttackRange);
             Assert.Equal(EnemyTarget.Goal, t.Enemies[t.FindEnemy("runner")].Targets);
         }
     }

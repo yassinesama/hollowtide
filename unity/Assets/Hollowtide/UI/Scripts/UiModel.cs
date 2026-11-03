@@ -57,6 +57,9 @@ namespace Hollowtide.UI
         public List<UiHopper> moreHoppers = new List<UiHopper>();
         // Why it is quiet, from the sim: node_empty, waiting_for_input, output_full, frozen. Null when working.
         public string stall;
+        // A tower with several ammos fires, per shot, the one that hurts its target most. This is
+        // the item of its last shot (null before the first): the counter lights that hopper up.
+        public string lastAmmo;
         // Items this building takes in (a tower's feeds). Filled by the bridge from content.
         public List<string> accepts = new List<string>();
         // Storehouses: the items that arrived by belt in the last few seconds (from ItemArrived events).

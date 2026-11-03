@@ -180,6 +180,14 @@ namespace Hollowtide.UI
             return true;
         }
 
+        static void Dim(Image icon, Text text, bool lit)
+        {
+            float a = lit ? 1f : 0.35f;
+            var ic = icon.color; ic.a = a; icon.color = ic;
+            var tc = text.color; tc.a = a; text.color = tc;
+            icon.rectTransform.localScale = lit ? new Vector3(1.35f, 1.35f, 1) : Vector3.one;
+        }
+
         void HealthBar(Vector3 world, float hp, float maxHp, float width)
         {
             if (maxHp <= 0 || hp >= maxHp || bars.Used >= MaxHealthBars) return;
@@ -240,6 +248,8 @@ namespace Hollowtide.UI
                     var c = counters.Take();
                     c.rect.anchoredPosition = cp + new Vector2(0, 8);
                     int extra = row.showsPile ? 0 : Mathf.Min(2, b.moreHoppers.Count);
+                    c.icon.rectTransform.localScale = Vector3.one;
+                    for (int k = 0; k < 2; k++) c.icons2[k].rectTransform.localScale = Vector3.one;
                     c.rect.sizeDelta = new Vector2(58 + extra * 58, 20);
                     for (int k = 0; k < 2; k++)
                     {
@@ -273,6 +283,12 @@ namespace Hollowtide.UI
                         c.icon.color = b.hopper.item != null ? catalog.ItemColor(b.hopper.item) : new Color(0.3f, 0.3f, 0.3f);
                         c.text.text = b.hopper.count + "/" + b.hopper.max;
                         c.text.color = b.hopper.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
+                    }
+                    // The ammo the tower fired last is bright; the others step back.
+                    if (!row.showsPile && extra > 0 && b.lastAmmo != null)
+                    {
+                        Dim(c.icon, c.text, b.hopper.item == b.lastAmmo);
+                        for (int k = 0; k < extra; k++) Dim(c.icons2[k], c.texts2[k], b.moreHoppers[k].item == b.lastAmmo);
                     }
                 }
             }

@@ -56,6 +56,9 @@ namespace Hollowtide.UI.Test
             var drill = Building("drill", 13, -7);
             var forge = Building("forge", 13, -1);
             var tower = Building("arrow_tower", 2, 12); Hopper(tower, "arrow", 7); tower.fedPercent = 64;
+            tower.moreHoppers.Add(new UiHopper { item = "iron_arrow", count = 4, max = 10 });
+            tower.moreHoppers.Add(new UiHopper { item = "fire_arrow", count = 6, max = 10 });
+            tower.lastAmmo = "iron_arrow";   // it just shot a husk
             var flame = Building("flame_tower", 9, 14); Hopper(flame, "coal", 0); flame.fedPercent = 0; flame.accepts.Add("coal");
             var frost = Building("frost_tower", -6, 13); Hopper(frost, "lapis", 10); frost.fedPercent = 100; frost.targetRule = UiTargetRule.Strongest;
             var store = Building("storehouse", -4, -7);

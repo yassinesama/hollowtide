@@ -27,6 +27,31 @@ OUT = os.path.join(REPO, "unity", "build", "web")
 DOOR = os.path.expanduser("~/.config/hollowtide/door")
 PROJECT = "hollowtide"
 
+# On both pages: the home screen app (no Safari bars, sideways), its icon and colours.
+APP_HEAD = """<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hollowtide">
+<meta name="theme-color" content="#1d1a17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+"""
+
+
+def draw_icon(path, size):
+    """The home screen icon: the Hearthfire, three flame tongues on a dark square."""
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (size, size), (29, 26, 23))
+    d = ImageDraw.Draw(img)
+    u = size / 100.0
+    d.ellipse([22 * u, 74 * u, 78 * u, 86 * u], fill=(70, 58, 45))   # the stones
+    for (cx, w, h, col) in [(40, 16, 46, (214, 70, 20)), (60, 16, 46, (214, 70, 20)), (50, 22, 60, (240, 140, 30)), (50, 11, 40, (252, 220, 120))]:
+        top, bottom = 78 - h, 80
+        d.polygon([(cx * u, top * u), ((cx + w / 2) * u, (bottom - h * 0.35) * u), (cx * u, bottom * u), ((cx - w / 2) * u, (bottom - h * 0.35) * u)], fill=col)
+        d.ellipse([(cx - w / 2) * u, (bottom - h * 0.5) * u, (cx + w / 2) * u, bottom * u], fill=col)
+    img.save(path)
+
 
 def say(text):
     print(time.strftime("%H:%M:%S") + " web deploy: " + text, flush=True)
@@ -51,25 +76,25 @@ def main():
     say("turning the game page into game.html")
     page = open(os.path.join(OUT, "index.html"), encoding="utf-8").read()
     head_extra = """<meta name="robots" content="noindex, nofollow">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Hollowtide">
-<link rel="manifest" href="manifest.webmanifest">
+""" + APP_HEAD + """
 <script>
   // Back to the door unless this phone already gave the passphrase (remembered on the phone,
   // so the home screen icon opens straight into the game).
-  try { if (localStorage.getItem("hollowtide-door") !== "%s") location.replace("index.html"); } catch (e) { location.replace("index.html"); }
+  try { if (localStorage.getItem("hollowtide-door") !== "@@DIGEST@@") location.replace("index.html"); } catch (e) { location.replace("index.html"); }
 </script>
 <style>
-  html, body { overscroll-behavior: none; touch-action: none; background: #1d1a17; }
+  html, body { overscroll-behavior: none; touch-action: none; background: #1d1a17; margin: 0; height: 100dvh; overflow: hidden; }
+  /* The whole visible height, also when Safari's bars shrink or go (dvh), clear of the notch. */
+  #unity-container.unity-mobile { position: fixed; left: env(safe-area-inset-left); right: env(safe-area-inset-right);
+    top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom); width: auto !important; height: auto !important; }
+  .unity-mobile #unity-canvas { width: 100% !important; height: 100% !important; display: block; }
   #go-full { position: fixed; inset: 0; z-index: 99; display: none; flex-direction: column; gap: 14px;
     align-items: center; justify-content: center; text-align: center; padding: 24px;
     background: rgba(29, 26, 23, 0.94); color: #f3e6cf; font: 600 22px system-ui, sans-serif; }
   #go-full small { font-weight: 400; font-size: 15px; max-width: 30em; opacity: 0.85; }
   #go-full b { background: #c8892f; color: #1d1a17; padding: 14px 26px; border-radius: 10px; }
 </style>
-""" % digest
+""".replace("@@DIGEST@@", digest)
     tap = """<div id="go-full"><b>Tap to play full screen</b><small id="go-tip"></small></div>
 <script>
   // Like a video player: the first tap asks for full screen and sideways. iPhone Safari does not
@@ -96,6 +121,8 @@ def main():
 </script>
 """
     page = page.replace("</head>", head_extra + "</head>", 1)
+    # Unity's mobile viewport, plus viewport-fit=cover so the page may use the space round the notch.
+    page = page.replace("user-scalable=no, shrink-to-fit=yes'", "user-scalable=no, shrink-to-fit=yes, viewport-fit=cover'")
     page = re.sub(r"<body([^>]*)>", lambda m: "<body" + m.group(1) + ">" + tap, page, count=1)
     if 'name="viewport"' not in page:
         page = page.replace("<head>", '<head><meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">', 1)
@@ -106,7 +133,7 @@ def main():
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Hollowtide</title>
+""" + APP_HEAD + """<title>Hollowtide</title>
 <style>
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
     background: #1d1a17; color: #f3e6cf; font: 18px system-ui, sans-serif; }
@@ -117,15 +144,16 @@ def main():
   #no { color: #e07a5f; min-height: 1.2em; }
 </style></head>
 <body><form id="f">
+  <div id="home" style="display:none; font-size:16px; line-height:1.5; background:#2a251f; border:1px solid #6b5a44; border-radius:10px; padding:12px">
+    <b>Full screen on iPhone, two taps:</b><br>
+    1. Tap Share <svg width="18" height="22" viewBox="0 0 18 22" style="vertical-align:-4px" fill="none" stroke="#f3e6cf" stroke-width="1.8"><path d="M9 14V2M5 6l4-4 4 4"/><path d="M6 9H3v11h12V9h-3"/></svg> at the bottom of Safari.<br>
+    2. Tap <b>Add to Home Screen</b>, then open Hollowtide from its new icon.</div>
   <div>Hollowtide</div>
   <input id="w" type="password" autocomplete="off" placeholder="Passphrase" autofocus>
   <button>Open</button><div id="no"></div>
-  <div id="home" style="display:none; font-size:15px; opacity:.9">For full screen on iPhone: tap
-    <svg width="18" height="22" viewBox="0 0 18 22" style="vertical-align:-4px" fill="none" stroke="#f3e6cf" stroke-width="1.8"><path d="M9 14V2M5 6l4-4 4 4"/><path d="M6 9H3v11h12V9h-3"/></svg>
-    then <b>Add to Home Screen</b>, and open Hollowtide from its icon.</div>
 </form>
 <script>
-  const want = "%s";
+  const want = "@@DIGEST@@";
   if (/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone) document.getElementById("home").style.display = "block";
   // A phone (a finger, not a mouse) gets the touch layout for sure: touch=1 in the address.
   const game = matchMedia("(pointer: coarse)").matches ? "game.html?touch=1" : "game.html";
@@ -141,16 +169,23 @@ def main():
     else document.getElementById("no").textContent = "Not this one.";
   });
 </script></body></html>
-""" % digest
+""".replace("@@DIGEST@@", digest)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(door)
 
     say("writing the home screen manifest (full screen, sideways)")
     open(os.path.join(OUT, "manifest.webmanifest"), "w").write("""{
   "name": "Hollowtide", "short_name": "Hollowtide",
-  "start_url": "game.html?touch=1", "display": "fullscreen", "orientation": "landscape",
-  "background_color": "#1d1a17", "theme_color": "#1d1a17"
+  "start_url": "game.html?touch=1", "scope": "./",
+  "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape",
+  "background_color": "#1d1a17", "theme_color": "#1d1a17",
+  "icons": [
+    {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
 }
 """)
+    draw_icon(os.path.join(OUT, "icon-180.png"), 180)
+    draw_icon(os.path.join(OUT, "icon-512.png"), 512)
 
     say("writing _headers")
     # No Content-Encoding header: Cloudflare then gzipped the gzip again (measured 2026-11-03).

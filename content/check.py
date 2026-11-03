@@ -106,9 +106,14 @@ def main():
     for wname, wall in buildings["walls"].items():
         if not wall.get("hp", 0) > 0:
             errors.append(f"wall {wname}: no hp")
+    # behaviour: a walker goes around and only hits what fully blocks it; a breaker smashes the nearest wall or building on its way.
     for ename, e in enemies.items():
         if "damage" not in e:
             errors.append(f"{ename}: no damage")
+        if e.get("behaviour") not in ("walker", "breaker"):
+            errors.append(f"{ename}: behaviour must be walker or breaker")
+    if not buildings["hearthfire"].get("healPerSecondByDay", 0) > 0:
+        errors.append("hearthfire: no healPerSecondByDay")
     for wname, wall in buildings["walls"].items():
         for k in list(wall.get("cost", {})) + list(wall.get("costPerMetre", {})):
             need_item(k, f"wall {wname}")

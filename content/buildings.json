@@ -96,7 +96,7 @@
   },
 
   "hearthfire": {
-    "kind": "hearthfire", "ring": 0, "cost": {}, "hp": 500, "size": 3.0, "accepts": ["wood"],
+    "kind": "hearthfire", "ring": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "size": 3.0, "accepts": ["wood"],
     "levels": [
       {"level": 1, "woodToReach": 0,   "unitCap": 5,  "revealRadius": 20},
       {"level": 2, "woodToReach": 30,  "unitCap": 10, "revealRadius": 23},

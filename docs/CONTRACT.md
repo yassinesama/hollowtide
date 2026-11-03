@@ -72,7 +72,9 @@ Rules the sim enforces, so the UI does not have to: cost taken from the pile at 
 
 ## 5. State (sim to screen)
 
-`sim.State` is a read-only object graph, rebuilt in place each tick (the screen must not keep references across ticks, it reads ids).
+`sim.State` is a read-only VIEW over the sim's live arrays, valid until the next `Tick()`. It allocates nothing: the lists below are spans or array segments over struct-of-arrays stores with fixed capacity and free-list slots, and an id is one int that packs generation, kind and slot (so ids are never reused and lookup is two bit operations). The screen must not keep references across ticks; on desktop the bridge copies a small render snapshot into a double buffer at the end of each tick. Details, numbers and the week one benchmark: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/PERFORMANCE.md, which every worker reads before writing the first line of sim/ or World/.
+
+Caps are data: content/limits.json holds maxEnemies, maxProjectiles, maxBeltItems, maxUnits with a desktop profile and a web profile (the web build is single threaded and 2 to 3 times slower), plus what happens at a cap (spawns delayed and counted, projectiles become instant hits, extractors stall).
 
 ```csharp
 class State {
@@ -153,6 +155,13 @@ seasons.json
 
 hero.json: `speed, hp, stackMax, auraRadius, auraSpeedBonus, bowDamage, bowRange, swordDamage, swordRange, gatherSecondsPerItem, respawnSeconds`.
 
+limits.json
+```json
+{ "desktop": {"maxEnemies":2000,"maxProjectiles":3000,"maxBeltItems":5000,"maxUnits":200,"ticksPerFrameCap":4},
+  "web":     {"maxEnemies":1200,"maxProjectiles":2000,"maxBeltItems":3000,"maxUnits":120,"ticksPerFrameCap":2},
+  "atCap": {"spawns":"delay_and_count","projectiles":"instant_hit","extractors":"stall"} }
+```
+
 maps/first.json: `width, height, hearthfire {pos}, nodes [{kind,pos,radius,amount}], water [{polygon}], rifts [{pos}], ruins [{pos,reward}], startRevealRadius`.
 
 ## 7. Milestones for version 1
@@ -161,6 +170,14 @@ maps/first.json: `width, height, hearthfire {pos}, nodes [{kind,pos,radius,amoun
 - M2, end of week 2 (17 Nov): ring 1 playable in the browser from the Unity web build, one map, 6 nights, win or lose. This is the submission floor.
 - M3, end of week 3 (24 Nov): ring 2 (barracks, outposts and wave preview, tesla and catapult, husks and ghosts, one rift closed by expedition, aura).
 - M4, 1 Dec: polish, sound, itch page, trailer, public repo.
+
+## 7b. How the workers talk
+
+- Anything two workers both need (a helper, a shared type, a change to a command or a state field, a file in someone else's folder) goes through shift-game-design by message. It decides where the thing lives and who writes it, updates this contract the same hour, and tells the other workers. Nobody writes a copy of a helper in their own folder to avoid asking.
+- Shared code lives in sim/Core (owned by shift-sim) when it is gameplay, and in unity/Assets/Hollowtide/World/Core (owned by shift-world) when it is rendering. shift-ui and shift-content ask for what they need there, they do not fork it.
+- Every worker sends shift-game-design one short message when it finishes a step, when it is blocked, and before it changes anything another worker reads (a state field, a JSON shape, a prefab's root). One line is enough.
+- shift-game-design posts an integration note in CHANGELOG.md whenever two pieces first meet (the sim in Unity, the UI in Main, the content in the sim) and names what broke.
+- The repo is https://github.com/yassinesama/hollowtide (private). Remote origin is set in the shared checkout. Only shift-game-design pushes.
 
 ## 8. House rules for every worker
 

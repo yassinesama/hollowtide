@@ -15,7 +15,7 @@ namespace Hollowtide.Headless
     /// </summary>
     public static class Program
     {
-        static bool bossLane;
+        static bool bossLane, stoneBox;
 
         public static int Main(string[] args)
         {
@@ -26,6 +26,7 @@ namespace Hollowtide.Headless
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--boss-lane") bossLane = true;
+                if (args[i] == "--stone-box") stoneBox = true;
                 if (args[i] == "--seed" && i + 1 < args.Length) seed = ulong.Parse(args[++i]);
                 else if (args[i] == "--ring" && i + 1 < args.Length) ring = int.Parse(args[++i]);
                 else if (args[i] == "--content" && i + 1 < args.Length) content = args[++i];
@@ -79,11 +80,18 @@ namespace Hollowtide.Headless
             var map = MapData.FromFile(Path.Combine(content, "maps", "first.json"));
             var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), seed, new SimOptions { MaxRing = ring, FireCannotGoOut = fireCannotGoOut });
             var bot = new Bot(sim, bossLane);
+            bool boxDay1 = false, boxDay3 = false;
             int logged = 0;
             int maxTicks = 20 * 60 * 40; // a safety stop far beyond six days
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
                 bot.Step();
+                if (stoneBox)
+                {
+                    var clk = sim.State.Clock;
+                    if (!boxDay1 && clk.Day == 1 && clk.Tick == 20 * 90) { boxDay1 = true; StoneBox(sim, print); }
+                    if (!boxDay3 && clk.Day == 3 && clk.Phase == Phase.Day) { boxDay3 = true; StoneBox(sim, print); }
+                }
                 var events = sim.Tick();
                 if (!print) continue;
                 for (; logged < bot.Log.Count; logged++) Console.WriteLine("  bot " + bot.Log[logged]);
@@ -107,7 +115,7 @@ namespace Hollowtide.Headless
                         case EventType.HeroDied: Console.WriteLine($"{when} hero died"); break;
                         case EventType.HeroRespawned: Console.WriteLine($"{when} hero back at the fire"); break;
                         case EventType.BuildingDestroyed: Console.WriteLine($"{when} lost a {st.BuildingKindName(e.Kind)}"); break;
-                        case EventType.WallDestroyed: Console.WriteLine($"{when} lost a wall"); break;
+                        case EventType.WallDestroyed: Console.WriteLine($"{when} lost a {st.WallKindName(e.Kind)} wall at {e.Pos}"); break;
                         case EventType.HearthfireOut: Console.WriteLine($"{when} the Hearthfire went out"); break;
                         case EventType.RunWon: Console.WriteLine($"{when} RUN WON"); break;
                         case EventType.RunLost: Console.WriteLine($"{when} RUN LOST"); break;
@@ -120,6 +128,39 @@ namespace Hollowtide.Headless
                 Console.WriteLine($"end: {st.Outcome} on day {st.Clock.Day}, killed {st.Stats["enemiesKilled"]}, alive {st.Enemies.Count}, shots {st.Stats["shotsFired"]}, items made {st.Stats["itemsProduced"]}, buildings lost {st.Stats["towersLost"]}, spawns delayed {st.Stats["spawnsDelayed"]}, flow field refreshes {sim.World.Flow.Refreshes}");
             }
             return (sim.Hash(), sim.TickCount);
+        }
+
+        /// <summary>
+        /// Scenario: a closed box of stone walls 6 m out round the fire (a gate wherever a belt crosses, since walls may not cross belts),
+        /// paid for by the admin. It shows the time-cost rule: walkers must break a wall piece, and they pick the quickest to break.
+        /// </summary>
+        static void StoneBox(Hollowtide.Game.Sim sim, bool print)
+        {
+            sim.Apply(new DebugGive("stone", 400));
+            sim.Apply(new DebugGive("wood", 100));
+            var c = sim.State.Hearthfire.Pos;
+            const int half = 6;
+            int stone = 0, gates = 0, refused = 0;
+            string wallKind = sim.Content.Tables.FindWall("stone") >= 0 ? "stone" : "palisade";
+            string why = null;
+            var corners = new[] { new Vec2(-half, -half), new Vec2(half, -half), new Vec2(half, half), new Vec2(-half, half) };
+            for (int side = 0; side < 4; side++)
+            {
+                var a = c + corners[side];
+                var b = c + corners[(side + 1) % 4];
+                var dir = (b - a).Normalized;
+                for (int m = 0; m < half * 2; m++)
+                {
+                    var p0 = a + dir * m;
+                    var p1 = a + dir * (m + 1);
+                    var r = sim.Apply(new PlaceWall(p0, p1, wallKind));
+                    if (r.Ok) { stone++; continue; }
+                    var mid = (p0 + p1) * 0.5f;
+                    var g = sim.Apply(new PlaceWall(mid - dir * 1.5f, mid + dir * 1.5f, "gate"));
+                    if (g.Ok) gates++; else { refused++; why = why ?? r.Reason + " then gate " + g.Reason; }
+                }
+            }
+            if (print) Console.WriteLine($"  scenario: {wallKind} box round the fire, {stone} wall pieces, {gates} gates over belts, {refused} spots refused{(why != null ? " (first refusal: " + why + ")" : "")}");
         }
 
         /// <summary>One line per living boss every 5 seconds: where it is, its hit points, what hurts it.</summary>

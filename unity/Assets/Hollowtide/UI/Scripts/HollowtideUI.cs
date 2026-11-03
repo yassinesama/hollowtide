@@ -402,6 +402,8 @@ namespace Hollowtide.UI
             overlay.EnemyBars = EnemyHealthBars;
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
+            // A finger does not hover: on touch, hints under the finger only while placing.
+            if (IsTouch && !Placement.Active) cursorText = null;
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
         }

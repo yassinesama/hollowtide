@@ -106,7 +106,7 @@ class State {
   Hearthfire hearthfire;  // pos, level, unitCap, lit, hpOfTheRingAroundIt
   Hero hero;              // pos, facing, hp, weapon (Bow, Sword), stack (item, count), stackMax, state (Idle, Walking, Gathering, Loading, Unloading, Shooting, Dead), respawnIn
   List<Node> nodes;       // id, kind (woods, quarry, iron, coal, copper, lapis, silver), pos, radius, remaining, occupiedBy (building id or 0)
-  List<Building> buildings;   // id, kind, pos, rotation, hp, maxHp, hopper (item, count, max), progress (0..1 for refiners and barracks), targetRule, rally, inputItemAccepted (list)
+  List<Building> buildings;   // id, kind, pos, rotation, hp, maxHp, hoppers (one per accepted input item: item, count, max; a tower shows the one it is firing), progress (0..1 for refiners and barracks), targetRule, rally, inputItemAccepted (list). Several belts may end in one building; a two-input recipe (iron arrows, pots, units) fills two hoppers.
   List<BeltPiece> belts;      // id, from, to (two Vec2, a straight piece), items (list of (item, t 0..1 along the piece)), speed
   List<Splitter> splitters;   // id, pos, rotation, items (same shape)
   List<Wall> walls;           // id, from, to, kind, hp, maxHp

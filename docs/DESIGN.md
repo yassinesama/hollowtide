@@ -16,7 +16,7 @@ Decided by Yassine, 2026-11-03:
 - Every unit and tower has a target rule you set: strongest, closest to the Hearthfire, weakest.
 - Hero kept, small: walks faster than units, reveals fog, gathers by hand before extractors exist, carries a visible stack of up to 10 items on his back from a storehouse to a tower (the emergency hand), shifts between bow and sword, has an aura that speeds towers near him, leads expeditions, respawns at the Hearthfire 20 seconds after dying. No horse.
 - Enemies go for their target (the Hearthfire by default) by the cheapest path in TIME, computed: a wall costs the time it takes that enemy to break it, so a walker goes round a long wall and breaks through a short cheap one when the detour is longer (Yassine, 3 Nov night: "for walls it is better to compute"). Breakers smash walls and buildings on purpose (section 1).
-- Dismantling anything refunds its full cost to the pile (Satisfactory's rule, said yes on 3 Nov). Destroyed by monsters refunds nothing.
+- Dismantling anything intact refunds its full cost to the pile (Satisfactory's rule, said yes on 3 Nov). A building destroyed by monsters becomes a wreck: clearing the wreck refunds half, rebuilding it on the spot costs half (settled 3 Nov night after the review found the two rules colliding), so a lost building always costs something and is always cheaper to put back than to buy new.
 - Units never stand on towers: they go out and fight. Archers shoot over walls and help the towers. Towers have no crew (said 3 Nov, evening).
 - A tower type is chosen on the bar and has its own accepted inputs. It never changes type with what it eats; the feed changes the shot within the type, and the glow on top shows the current feed. Holy tower uses the yellow tower model, not the church. Bats are the Quaternius bats scaled down.
 - The level of a building must be obvious at a glance (asked 3 Nov): one more floor and one more flag per level on the modular KayKit towers; the Hearthfire gets a bigger ring and a taller flame per level.
@@ -38,11 +38,11 @@ Researched: Game Off 2026 page; the SoundDrout Mindustry video; Kingdom Two Crow
 
 ## 1. One day, start to end
 
-A day is one round. Jam default: 2 minutes of day, 20 seconds of dusk, 2 minutes of night.
+A day is one round. Jam default: 2 minutes of day, 30 seconds of dusk, 2 minutes of night.
 
 Day. The factory half. You place extractors on nodes, belts from them to refiners, storehouses and towers, walls to shape the lane, a barracks to make units. The hero walks out into the fog, chops a tree or mines a rock by hand if the factory is not there yet, loots a ruin, founds an outpost, and grows the Hearthfire from the pile when he can afford the next level. Everything you place is paid from the global pile and appears at once.
 
-Dusk, 20 seconds. The sun drops. Every outpost that sees a rift shows icons above itself: what comes from there tonight (12 runners, 3 husks, 2 ice elementals). Last chance to re-route a belt so the right mineral reaches the right tower. The hero's bow comes out.
+Dusk, 30 seconds. The sun drops. Every outpost that sees a rift shows icons above itself: what comes from there tonight (12 runners, 3 husks, 2 ice elementals). The ammo shift at dusk is three moves, because a belt keeps carrying what is already on it (a 20 m belt holds about 27 items, half a minute of the old shot): dismantle the wrong belt (its items go back to the pile), lay the right one, and run a stack of the new mineral by hand into the tower so it fires right from the first second. The hero's bow comes out.
 
 Night. The tower defense half. The Hollow run from the active rifts to the Hearthfire. Towers shoot whatever the belt has fed them. Units shoot or hold where you dropped them, following their target rule. The hero stands where you want his aura (towers within a short radius fire 50 percent faster), shoots, and if a belt is wrong he runs a stack of the right mineral to the tower by hand. Night ends at dawn or when the wave is dead. Belts and extractors keep running at night, so the factory never sleeps.
 
@@ -51,7 +51,7 @@ Losing. Monsters that reach a unit kill it. Monsters that reach the Hearthfire h
 Every building has hit points and the Hollow can attack them (decided 3 Nov evening, refined the same night). Two personalities, a field on the enemy row:
 - Walkers (runners, most things): take the cheapest path in time, where a wall or a building costs the seconds it takes them to break it (hp divided by their damage per second). So they go round when the detour is shorter than the breaking, and chew through when it is not. A tower beside the lane is never hit by a walker; one standing in the cheapest path is.
 - Breakers (husks, golems, later others): target walls and buildings directly. They walk to the nearest wall or building on their way and smash it, which is how they open lanes for the walkers behind them.
-Belts are the weakest, a tower the toughest; a broken building stays as a ruin until dismantled (full refund) or rebuilt on the spot. Each kind keeps its target preference (bats go for drills, ghosts straight for the fire).
+Belts are the weakest, a tower the toughest; a broken building stays as a wreck until cleared (half refund) or rebuilt on the spot (half cost). Each kind keeps its target preference (bats go for drills, ghosts straight for the fire).
 
 The Hearthfire mends by day (assumed, 3 Nov night, after a headless run carried 97 fire hp from night 3 into night 5 and lost there): a slow heal during daylight, enough to recover about two thirds of the bar over a full day, so a bad night still costs something the next night.
 

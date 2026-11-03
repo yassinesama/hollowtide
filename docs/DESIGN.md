@@ -78,7 +78,7 @@ Buildings on the belt line:
 - Extractor: sits on a node, outputs the raw item onto a belt. One kind: lumber camp on woods, drill on everything else, same building with a different hat.
 - Belt: straight, corner, splitter (one in, two out). Nothing else in the jam. Items visibly roll on it.
 - Forge: iron ore to iron bars.
-- Fletcher: wood to arrows; wood plus iron to iron arrows; arrows plus coal to fire arrows.
+- Fletcher: wood to arrows; wood plus iron to iron arrows; wood plus coal to fire arrows (changed 3 Nov night from arrows plus coal, which needed two fletchers in a chain).
 - Kiln: lapis plus coal to frost crystal.
 - Pot maker: stone plus coal to fire pots; stone plus lapis to ice pots.
 - Storehouse: a belt input; anything that arrives joins the one global pile. Buildings, walls and towers are bought from that pile. The storehouse is a sink: nothing ever comes back out onto a belt (settled 3 Nov night). The factory puzzle is a belt from the right node to the right tower; the hero's hands are the only bridge from the pile to a tower, and they are the emergency, not the plan. The UI warns when a tower's mineral is flowing into a storehouse while that tower stands empty.

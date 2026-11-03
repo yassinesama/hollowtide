@@ -121,6 +121,9 @@ namespace Hollowtide.UI
         {
             Game = game;
             Catalog = catalog ?? HollowtideCatalog.Create();
+            // The same entry twice (same kind and same name) is shown once.
+            var seen = new System.Collections.Generic.HashSet<string>();
+            Catalog.rows.RemoveAll(r => !seen.Add(r.kind + "|" + r.label));
             if (canvas == null) Build();
             // Start any build with "-uishot <file.png> [seconds] [steps...]" to take one picture of
             // the screen after a wait (default 8 s) and quit. Steps set the scene first:

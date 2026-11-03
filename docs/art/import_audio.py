@@ -22,6 +22,11 @@ BUZZ = ("Electric Buzz, OpenGameArt node 108273", "https://opengameart.org/node/
 FIRE = ("AntumDeluge, Fire Crackling", "https://opengameart.org/content/fire-crackling")
 HORN = ("StumpyStrust, Their Coming (generic horn sound)", "https://opengameart.org/content/their-coming-generic-horn-sound")
 WIND = ("Winter Wind, OpenGameArt node 114089", "https://opengameart.org/node/114089")
+INN = ("RandomMind, Medieval: The Old Tower Inn", "https://opengameart.org/content/medieval-the-old-tower-inn")
+CRICKETS = ("Wolfgang_, Crickets Ambient Noise (loopable)", "https://opengameart.org/content/crickets-ambient-noise-loopable")
+SWISH = ("artisticdude, Swishes Sound Pack", "https://opengameart.org/content/swishes-sound-pack")
+JINGLES = ("Kenney, 85 Short music jingles", "https://opengameart.org/node/22000")
+CREATURE1 = ("rubberduck, 80 CC0 creature SFX", "https://opengameart.org/content/80-cc0-creature-sfx")
 
 # role file name in Unity | source path under the vendor audio folder | source | what it is for
 PICKS = [
@@ -50,6 +55,18 @@ PICKS = [
     ("dusk_horn.ogg", "their-coming-generic-horn-sound/theircoming_0.ogg", HORN, "dusk: they are coming"),
     ("winter_wind.mp3", "114089/winter-wind-short.mp3", WIND, "winter ambience"),
     ("hearthfire_crackle.ogg", "fire-crackling/fire-1_0.ogg", FIRE, "the Hearthfire, looped"),
+    # Second batch, for the sound plan: music by day, no music at night, an event sound for everything.
+    ("music_day_loop.wav", "medieval-the-old-tower-inn/Loop_The_Old_Tower_Inn.wav", INN, "day music, a calm 50 s lute loop"),
+    ("night_crickets_loop.mp3", "crickets-ambient-noise-loopable/crickets_1.mp3", CRICKETS, "night ambience bed, 11 s loop"),
+    ("night_howl.ogg", "80-cc0-creature-sfx/howl.ogg", CREATURE1, "a distant howl now and then at night, pitched down"),
+    ("shot_arrow_release.wav", "swishes-sound-pack/swishes/swish-2.wav", SWISH, "arrow leaving the bow, a light swish (no CC0 bow twang found)"),
+    ("shot_frost_whoosh.wav", "swishes-sound-pack/swishes/swish-10.wav", SWISH, "frost blast whoosh, played with shot_frost"),
+    ("dismantle.ogg", "kenney-rpg/files/OGG/creak1.ogg", KENNEY_RPG, "a building taken down by the player"),
+    ("fire_hit.wav", "150369/shieldhit.wav", ZAPS, "the Hearthfire takes a hit"),
+    ("fire_grow.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL12.ogg", JINGLES, "the Hearthfire reaches a new level (rising)"),
+    ("dawn.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL10.ogg", JINGLES, "dawn, the night is survived (rising)"),
+    ("won.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL02.ogg", JINGLES, "the run is won (rising)"),
+    ("lost.ogg", "22000/OGG/jingles_STEEL/jingles_STEEL04.ogg", JINGLES, "the run is lost (falling)"),
 ]
 
 

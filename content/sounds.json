@@ -1,0 +1,65 @@
+{
+  "folder": "Assets/Hollowtide/Art/Audio",
+  "defaults": {"volume": 0.8, "pitchJitter": 0.08, "maxAtOnce": 4},
+
+  "events": {
+    "BuildingPlaced":          {"clip": "place_building.ogg"},
+    "Dismantled":              {"clip": "dismantle.ogg", "note": "UI side: the Remove command came back ok"},
+    "BuildingDestroyed":       {"clip": "die_big.wav", "volume": 0.5, "pitchJitter": 0.15},
+    "ItemArrived":             {"clip": "item_arrive.ogg", "volume": 0.35, "maxAtOnce": 2},
+    "ItemProduced":            {"clip": "item_tick.ogg", "volume": 0.3, "maxAtOnce": 2},
+    "HeroGathered":            {"clip": "hero_chop.ogg", "note": "one per item while the hero state is Gathering"},
+    "HeroLoaded":              {"clip": "item_tick.ogg", "volume": 0.6},
+    "HeroUnloaded":            {"clip": "hero_unload.ogg"},
+    "HeroStep":                {"clip": "hero_step.ogg", "volume": 0.4, "note": "while Walking, every 0.35 s"},
+    "HeroDied":                {"clip": "die_generic_2.ogg", "pitch": 0.8},
+    "HeroRespawned":           {"clip": "fire_grow.ogg", "volume": 0.6},
+    "UiClick":                 {"clip": "ui_click.ogg", "volume": 0.6},
+    "HopperEmptyAtNight":      {"clip": "hopper_empty_alarm.ogg", "note": "once when a tower's hopper hits 0 at night, then every 10 s while it stays empty"},
+
+    "PhaseChanged.Dusk":       {"clip": "dusk_horn.ogg", "volume": 1.0, "pitchJitter": 0},
+    "PhaseChanged.Day":        {"clip": "dawn.ogg", "volume": 0.9, "pitchJitter": 0},
+    "HearthfireLevel":         {"clip": "fire_grow.ogg", "volume": 0.9, "pitchJitter": 0},
+    "HearthfireHit":           {"clip": "fire_hit.wav", "volume": 0.7, "maxAtOnce": 1, "note": "the Hit event whose target is the Hearthfire"},
+    "RunWon":                  {"clip": "won.ogg", "volume": 1.0, "pitchJitter": 0},
+    "RunLost":                 {"clip": "lost.ogg", "volume": 1.0, "pitchJitter": 0},
+
+    "ShotFired.arrow":         {"clip": ["shot_arrow_release.wav", "shot_arrow.ogg"], "volume": 0.5},
+    "ShotFired.ironArrow":     {"clip": ["shot_arrow_release.wav", "shot_arrow.ogg"], "volume": 0.5, "pitch": 0.9},
+    "ShotFired.fireArrow":     {"clip": ["shot_arrow_release.wav", "shot_flame.ogg"], "volume": 0.5},
+    "ShotFired.flame":         {"clip": "shot_flame.ogg", "volume": 0.6},
+    "ShotFired.frost":         {"clip": ["shot_frost_whoosh.wav", "shot_frost.ogg"], "volume": 0.6},
+    "ShotFired.arc":           {"clip": "shot_tesla.mp3", "volume": 0.6},
+    "ShotFired.holyPulse":     {"clip": "shot_holy.ogg", "volume": 0.7},
+    "ShotFired.rock":          {"clip": "shot_frost_whoosh.wav", "volume": 0.6, "pitch": 0.6},
+    "ShotFired.firePot":       {"clip": "shot_frost_whoosh.wav", "volume": 0.6, "pitch": 0.6},
+    "ShotFired.icePot":        {"clip": "shot_frost_whoosh.wav", "volume": 0.6, "pitch": 0.6},
+    "Hit.rock":                {"clip": "shot_catapult_hit.wav", "volume": 0.8},
+
+    "Died.runner":             {"clip": "die_runner.ogg", "volume": 0.6, "maxAtOnce": 3},
+    "Died.bat":                {"clip": "die_generic_1.ogg", "pitch": 1.5, "volume": 0.6},
+    "Died.fire_elemental":     {"clip": "die_generic_1.ogg", "pitch": 0.9},
+    "Died.ice_elemental":      {"clip": ["die_generic_1.ogg", "shot_frost.ogg"], "pitch": 0.9},
+    "Died.husk":               {"clip": "die_generic_2.ogg", "pitch": 0.8},
+    "Died.ghost":              {"clip": "die_ghost.wav", "volume": 0.6},
+    "Died.golem":              {"clip": "die_big.wav"},
+    "Died.rift_mother":        {"clip": "die_big.wav", "volume": 1.0, "pitchJitter": 0},
+    "Died.rift_warden":        {"clip": "die_big.wav", "volume": 1.0, "pitch": 0.8},
+    "Died.unit":               {"clip": "die_generic_2.ogg", "volume": 0.6},
+    "WaveStarted.boss":        {"clip": "boss_roar.ogg", "volume": 1.0, "note": "when the wave holds a boss"},
+    "RiftClosed":              {"clip": "won.ogg", "volume": 0.8}
+  },
+
+  "loops": {
+    "music.day":        {"clip": "music_day_loop.wav", "volume": 0.35, "playIn": ["Day"], "fadeSeconds": 4, "note": "Day only. Dusk fades it out over the 20 s of dusk; no music at night"},
+    "ambience.night":   {"clip": "night_crickets_loop.mp3", "volume": 0.4, "playIn": ["Dusk", "Night"], "fadeSeconds": 4},
+    "ambience.wind":    {"clip": "winter_wind.mp3", "volume": 0.3, "playIn": ["Day", "Dusk", "Night"], "season": "Winter", "fadeSeconds": 6},
+    "ambience.fire":    {"clip": "hearthfire_crackle.ogg", "volume": 0.5, "playIn": ["Day", "Dusk", "Night"], "near": "hearthfire", "note": "3D, loudest near the Hearthfire, louder with its level"},
+    "belt.hum":         {"clip": "belt_hum.ogg", "volume": 0.15, "near": "belt", "note": "3D, only for belts on screen and moving"},
+    "tesla.idle":       {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
+  },
+
+  "random": {
+    "night.howl": {"clip": "night_howl.ogg", "volume": 0.25, "pitch": 0.7, "playIn": ["Night"], "everySeconds": [25, 50], "note": "far away, random side of the map"}
+  }
+}

@@ -29,3 +29,14 @@ Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.or
 | dusk_horn.ogg | dusk: they are coming | StumpyStrust, Their Coming (generic horn sound) | https://opengameart.org/content/their-coming-generic-horn-sound |
 | winter_wind.mp3 | winter ambience | Winter Wind, OpenGameArt node 114089 | https://opengameart.org/node/114089 |
 | hearthfire_crackle.ogg | the Hearthfire, looped | AntumDeluge, Fire Crackling | https://opengameart.org/content/fire-crackling |
+| music_day_loop.wav | day music, a calm 50 s lute loop | RandomMind, Medieval: The Old Tower Inn | https://opengameart.org/content/medieval-the-old-tower-inn |
+| night_crickets_loop.mp3 | night ambience bed, 11 s loop | Wolfgang_, Crickets Ambient Noise (loopable) | https://opengameart.org/content/crickets-ambient-noise-loopable |
+| night_howl.ogg | a distant howl now and then at night, pitched down | rubberduck, 80 CC0 creature SFX | https://opengameart.org/content/80-cc0-creature-sfx |
+| shot_arrow_release.wav | arrow leaving the bow, a light swish (no CC0 bow twang found) | artisticdude, Swishes Sound Pack | https://opengameart.org/content/swishes-sound-pack |
+| shot_frost_whoosh.wav | frost blast whoosh, played with shot_frost | artisticdude, Swishes Sound Pack | https://opengameart.org/content/swishes-sound-pack |
+| dismantle.ogg | a building taken down by the player | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
+| fire_hit.wav | the Hearthfire takes a hit | Electric zap set, OpenGameArt node 150369 | https://opengameart.org/node/150369 |
+| fire_grow.ogg | the Hearthfire reaches a new level (rising) | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |
+| dawn.ogg | dawn, the night is survived (rising) | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |
+| won.ogg | the run is won (rising) | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |
+| lost.ogg | the run is lost (falling) | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |

@@ -128,6 +128,8 @@ Husks now first come on night 4, the first winter night, so the night 3 boss is 
 
 I tried making her arrive mid-night (0.9 m/s), and then a weaker, faster boss (400 hp, 0.8 m/s). Both lost during night 3. The bot's boss lane has one arrow tower (she takes half from plain arrows) and a flame tower whose 5 m reach barely touches her path; its frost tower is on the other side of the keep. So the result measures the bot's tower placement, not her numbers. Back to 600 hp at 0.6 m/s. Two questions for the sim and the design: do enemies alive at dawn keep walking in daylight (today they do), and can the bot place its towers on the boss's lane, or print the boss's hp each second, so her numbers can really be tuned.
 
+Answered by shift-game-design (assumed, Yassine may overrule): the Hollow cannot stand sunlight. Anything alive at dawn burns away in 5 seconds, boss included, and leaves no loot. So a night is also survived by holding until dawn, and a boss that arrives late is no longer a loss in daylight. The rift mother stays at 600 hp and 0.6 m/s until shift-sim's boss lane bot and the boss hp print (every 5 s) land; tune her then.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

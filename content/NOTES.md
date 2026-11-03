@@ -231,6 +231,13 @@ Headless: ring 0 won. Full rings with the boss lane: night 3 now ends with the f
 - Burn against ice elementals: better than before. A coal flame shot hits 10, doubled to 20 by their fire weakness, then burns 4 a second for 3 s, also doubled, 24 more: 44 a shot instead of 20, so an 80 hp ice elemental dies in 2 shots instead of 4.
 - The one cut I tried (1 husk per rift on night 4) lost sooner (923 s against 947), so husks are not the lever and I reverted it. No content change from this pass; the next fix is the bot's blocked iron belt and its belt rebuilding.
 
+### Lines for the UI tooltips and the itch page
+
+Measured numbers a player can trust, to quote as written:
+- Flame tower on coal against an ice elemental: 2 shots. Its fire weakness doubles both the hit (10 to 20) and the burn (4 a second for 3 s, 12 to 24), so each shot does 44 to an 80 hp elemental.
+- Arrow tower at ring 0: a runner dies to exactly 2 plain arrows.
+- Iron arrows are the only arrow that hurts a husk; plain and fire arrows bounce off.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

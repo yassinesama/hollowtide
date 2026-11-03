@@ -152,7 +152,9 @@ Small, always present, never the whole game.
 
 The map starts dark except the keep. Revealed stays revealed, and in the jam build revealed means fully seen (enemies included); a second layer of "explored but not watched" is not worth its code this month.
 
-Outpost: a small storehouse plus a tower slot plus a wall ring, placed from the bar out in the revealed fog. It lights a circle. If a rift is in that circle, you see its wave every dusk. Belts can reach it, or the hero carries. At night it holds with its own tower and whoever you left there, or it falls and you rebuild it tomorrow.
+Outpost: a small storehouse that lights a circle, placed from the bar out in the revealed fog. If a rift is in that circle, you see its wave every dusk. Belts can reach it, or the hero carries. Towers and walls around it are placed the normal way, there is no special slot (simplified 3 Nov night). At night it holds with what you built there, or it falls and you rebuild it tomorrow.
+
+Expedition (3 Nov night): the warden fights back (it attacks units and the hero within its reach, never leaves its rift), so the strike needs enough units, not just a walk. Units following the hero shoot while walking at half their rate, so a march through a pack is a running fight, not a parade.
 
 Rift: where the Hollow come from. Each has a rift warden that never attacks the keep. Kill it with the expedition and the rift closes forever: one fewer lane. Close every rift on the map and the run is won. The jam map has two rifts.
 

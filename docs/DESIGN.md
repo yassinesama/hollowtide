@@ -78,7 +78,7 @@ Six towers, no crew, each with a belt input and a small hopper of about 10 shots
 | Arrow tower | arrows / iron arrows / fire arrows | single target, fast, hits air | runners, bats; iron arrows pierce husk plate; fire arrows burn packs and ice elementals | husks with plain arrows (they bounce), golems, ghosts |
 | Flame tower | coal / fire pots for a longer burn | short cone of fire, burns the ground | ice elementals, runner packs, ghosts (spirits burn) | fire elementals, golems |
 | Frost tower | lapis / frost crystal | cold blast, slows; frost crystal freezes 2 s | fire elementals, fast packs, buys time at a wall | ice elementals |
-| Tesla tower | copper / silver | lightning arc that jumps to 3 enemies, 6 with silver and it stuns | husks (metal plate conducts), bats, packs | ghosts (nothing to conduct), golems |
+| Tesla tower | copper / silver | lightning arc that jumps to 3 enemies, 6 with silver and it stuns | husks (metal plate conducts), bats, packs, golems | ghosts (nothing to conduct) |
 | Holy tower | silver | light pulse in a circle, also mends walls near it a little | ghosts, the boss | anything alive and unarmoured, slow against packs |
 | Catapult | stone / fire pots / ice pots | big slow splash, long range | golems, husks, the boss; fire pot splash burns, ice pot splash freezes | bats, anything fast |
 

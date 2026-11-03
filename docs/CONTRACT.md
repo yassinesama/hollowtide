@@ -105,6 +105,18 @@ Events returned by `Tick()`, for sound and effects only, never for gameplay:
 
 All under content/, JSON, one file per kind, every number a float or int, no code. The sim loads them at `Sim.Create(map, content, seed)`. shift-sim keeps a schema check in sim-tests that fails when a file breaks shape, so shift-content runs `dotnet test` before committing content.
 
+The files in content/ are the truth for shapes from 3 Nov on; the examples below are older sketches. Confirmed changes shift-content made (shift-sim reads the real files, content/NOTES.md explains the numbers, content/check.py proves the counter matrix):
+1. Every tower feed carries `damageKind` (physical, pierce, fire, frost, lightning, holy, rock). `resist`, `immune` and `weakTo` on enemies are keyed by damage kind, never by projectile.
+2. Optional feed fields: `effectSeconds`, `splashRadius`, `coneDegrees`, `chain`. Towers may have `minRange` (catapult 5). Holy tower has `wallRepairPerSecond`.
+3. Every refiner and the barracks use `recipes`, a list, never a singular `recipe`.
+4. `hearthfire.levels` is a list of `{level, woodToReach, unitCap, revealRadius}`. `outpost` has `revealRadius` and `seesRiftWithin`.
+5. Enemies have `ring`, `size`, `targets` (hearthfire or extractor), `ignitesOnTouch`, `freezesTowerSeconds`, `spawns {enemy, everySeconds, count}`, `boss`. Every item, building, enemy and unit has `ring` (1, 2 or 3) so a ring 1 build filters on it.
+6. waves.json counts are already grown per night and are per rift; `nightlyGrowth` applies only past the listed nights; `spawnOverSeconds`; `bossRift` indexes the map's rifts.
+7. hero.json adds `bowShotsPerSecond`, `swordHitsPerSecond`, `bowDamageKind`, `swordDamageKind`, `loadSecondsPerItem`, `revealRadius`.
+8. Map positions in metres with the Hearthfire at (0,0), x from -width/2 to width/2. Nodes carry `purity` (0.5, 1, 2) and an `id`; water has `freezes`; rifts and ruins have ids; a ruin `reward` is an item map.
+9. Arrow tower fires 1 a second so one fletcher (60 arrows a minute) feeds exactly one tower.
+10. limits.json as above.
+
 items.json
 ```json
 { "wood": {"color":"#8a5a2b","raw":true}, "iron_ore":{"color":"#7a4a2a","raw":true}, "iron":{"color":"#4b5563","raw":false}, "arrow":{"color":"#8a5a2b","raw":false} }

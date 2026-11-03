@@ -87,6 +87,24 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void On_a_map_with_rifts_always_visible_every_rift_shows_its_wave_at_dusk_without_an_outpost()
+        {
+            var map = G.Map();
+            map.RiftsAlwaysVisible = true;
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1);
+            sim.Apply(new DebugSetPhase("Dusk"));
+            var ev = G.Run(sim, 2);
+            Assert.All(sim.State.Rifts, r => Assert.True(r.Visible));
+            Assert.All(sim.State.Rifts, r => Assert.NotEmpty(r.NextWave));
+            Assert.Equal(sim.State.Rifts.Count, ev.Count(e => e.Type == (int)EventType.WavePreview));
+            // The field is read from the map file, and ring patches may set it.
+            var json = System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
+            var j = Newtonsoft.Json.Linq.JObject.Parse(json);
+            j["riftsAlwaysVisible"] = true;
+            Assert.True(MapData.FromJson(j.ToString()).RiftsAlwaysVisible);
+        }
+
+        [Fact]
         public void An_outpost_is_a_storehouse_too()
         {
             var sim = G.New();

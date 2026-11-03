@@ -314,7 +314,7 @@ namespace Hollowtide.Game
         {
             foreach (var r in rifts)
             {
-                r.Visible = r.Open && OutpostSees(r.Pos);
+                r.Visible = r.Open && (Map.RiftsAlwaysVisible || OutpostSees(r.Pos));
                 r.NextWave.Clear();
                 if (!r.Visible) continue;
                 WaveFor(day, r.NextWave, out _, out _);

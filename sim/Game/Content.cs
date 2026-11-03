@@ -94,6 +94,8 @@ namespace Hollowtide.Game
         public float Width = 200, Height = 140;
         public Vec2 Hearthfire;
         public float StartRevealRadius = 20;
+        /// <summary>Every rift counts as seen for the dusk preview, no outpost needed (a gentle first map).</summary>
+        public bool RiftsAlwaysVisible;
         public readonly List<MapNode> Nodes = new List<MapNode>();
         public readonly List<MapWater> Water = new List<MapWater>();
         public readonly List<MapMarker> Rifts = new List<MapMarker>();
@@ -129,6 +131,7 @@ namespace Hollowtide.Game
                 Height = J.F(j, "height", 140),
                 Hearthfire = J.V(j["hearthfire"]?["pos"]),
                 StartRevealRadius = J.F(j, "startRevealRadius", 20),
+                RiftsAlwaysVisible = J.B(j, "riftsAlwaysVisible", false),
             };
             if (j["nodes"] is JArray nodes)
                 foreach (JObject n in nodes)

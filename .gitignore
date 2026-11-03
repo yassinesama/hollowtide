@@ -29,3 +29,9 @@ tools/**/obj/
 # Scratch
 *.log
 .idea/
+
+# Unity bookkeeping files inside the sim source (Unity compiles sim/ through a folder link)
+sim/**/*.meta
+
+# Content copied into the Unity build by an editor script, the truth is content/
+unity/Assets/Hollowtide/Bridge/Resources/Content/

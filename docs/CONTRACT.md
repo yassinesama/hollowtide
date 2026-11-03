@@ -23,6 +23,8 @@ Unity scenes are merge poison. The Main scene belongs to shift-world alone. shif
 - Hollowtide.Sim: a plain C# class library (netstandard2.1 so Unity and dotnet both load it). It references nothing from UnityEngine, ever. It is built and tested from the command line with dotnet (sim-tests/, xunit) and also compiled by Unity from source through an asmdef that forbids UnityEngine.
 - Unity (world, UI, bridge) references Hollowtide.Sim and talks to it through two doors only: `sim.Apply(command)` in, `sim.State` out, plus the events `sim.Tick()` returns. Nothing in Unity computes gameplay. If the screen needs a number the sim does not expose, it asks for it to be added to State, it does not compute it.
 
+How Unity sees the sim (settled 3 Nov): a folder link (symlink) at unity/Assets/Hollowtide/Bridge/Sim points at sim/Core and sim/Game, so Unity compiles the same source through shift-sim's asmdefs. Unity's .meta files inside sim/ are gitignored (`sim/**/*.meta` in the root .gitignore). JSON: sim/Core has no JSON at all; sim/Game reads content with Newtonsoft.Json (the NuGet package under dotnet, Unity's com.unity.nuget.newtonsoft-json inside Unity, same assembly name, so the asmdef reference is the same). Content in the build: an editor script copies content/**/*.json into unity/Assets/Hollowtide/Bridge/Resources/Content/ before each build (gitignored, the truth stays in content/). Commands from the UI go through one `ISender.Send(object command, Action<bool, string> callback)`; the callback runs on the main thread, because on desktop the sim ticks on its own thread.
+
 Determinism: one thread, fixed tick, seeded random, no iteration over Dictionary order for anything that affects outcome (use lists sorted by id). Same seed plus same command list gives the same run. The headless runner proves it by playing a recorded run twice and comparing the final state hash.
 
 ## 2b. Two layers inside the sim, so the next game reuses it
@@ -116,6 +118,12 @@ The files in content/ are the truth for shapes from 3 Nov on; the examples below
 8. Map positions in metres with the Hearthfire at (0,0), x from -width/2 to width/2. Nodes carry `purity` (0.5, 1, 2) and an `id`; water has `freezes`; rifts and ruins have ids; a ruin `reward` is an item map.
 9. Arrow tower fires 1 a second so one fletcher (60 arrows a minute) feeds exactly one tower.
 10. limits.json as above.
+11. maps carry `startPile` (for example `{"wood":40,"stone":20}`); the sim defaults to that when the field is missing.
+
+Settled with shift-sim on 3 Nov:
+- Events are one struct `SimEvent {Type, Id, Kind, Other, Amount, Pos}` in a fixed buffer, with one enum `Hollowtide.Game.EventType` for Core and Game events. Names come from State tables (`state.ItemName(i)`, `state.EnemyKindName(i)`), the screen never carries strings per event.
+- Belt polylines are axis aligned (each segment straight north, south, east or west) or Apply returns `bad_shape`. Further reasons: `unknown_kind`, `not_removable`, `hero_dead`, `stack_empty`, `not_a_storehouse`, `no_target`.
+- State has `outcome` (Running, Won, Lost).
 
 items.json
 ```json

@@ -122,6 +122,12 @@ Result, headless `--ring 0` on the merged view: won all six nights, 108 runners 
 - Ring 0 ruins give wood and arrows (40 wood plus 60 arrows, 60 plus 60) instead of minerals nothing at ring 0 uses. rings.json patches maps under "maps/first".
 - Bats, all rings: 1, 2, 2, 3 per rift on nights 3 to 6 (was 2, 3, 3, 4), and drills 400 hp (was 250). In the full ring run the drills now fall only at the very end of night 3. The run still ends at dawn on day 4: night 3 (the rift mother plus husks) takes the fire from 485 to 79. The next lever is the husks or the boss on night 3, or a bot that builds iron arrows. "Bats prefer units and towers" needs a sim change (today `targets` only knows "extractor" or not).
 
+### Husks off night 3 (decided by shift-game-design, same day)
+
+Husks now first come on night 4, the first winter night, so the night 3 boss is the whole lesson of that night and iron arrows are the night 4 answer (a reason to find iron on days 3 and 4). In the full ring run, night 3 now ends with the fire at 437 of 500 instead of 79. The run is still lost 22 seconds after dawn: the rift mother walks 0.6 m/s, reaches the keep just as the night ends, and burns the fire out in daylight.
+
+I tried making her arrive mid-night (0.9 m/s), and then a weaker, faster boss (400 hp, 0.8 m/s). Both lost during night 3. The bot's boss lane has one arrow tower (she takes half from plain arrows) and a flame tower whose 5 m reach barely touches her path; its frost tower is on the other side of the keep. So the result measures the bot's tower placement, not her numbers. Back to 600 hp at 0.6 m/s. Two questions for the sim and the design: do enemies alive at dawn keep walking in daylight (today they do), and can the bot place its towers on the boss's lane, or print the boss's hp each second, so her numbers can really be tuned.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

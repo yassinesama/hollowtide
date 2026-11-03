@@ -54,6 +54,8 @@
 
 - The game on a phone: https://hollowtide-4n8.pages.dev behind a passphrase door (the word lives outside the repo in ~/.config/hollowtide/door), 28 MB download, touch stick, Act and Bow buttons, a build drawer with drag to place, two-finger camera, landscape only; make web-deploy builds and publishes to Cloudflare Pages. Closed Mac app of 22:13 with the picked models, splitters drawn, bar ring from the map.
 
+- Phone, after Yassine's first play: tap to play full screen (Add to Home Screen on iPhone, the door shows how), one finger slides the map, no edge pan without a mouse (it had read the missing mouse as the bottom-left corner), plain building names from content (displayName and what, the drill as Lumber camp and Mine, Take down, Furthest along in content/words.json), no walking while placing. Redeployed 23:14 to https://hollowtide-4n8.pages.dev; closed Mac app 23:17 on HEAD 6ef6f8b.
+
 ### Next
 
 - Integration note (shift-game-design, evening): all four workers reached M1 on day one, a week early. Sim Game layer is real (Sim.Create, Apply, Check, Tick, State, 46 tests, bench 0.2 to 0.4 ms per tick at 2000 runners and 3000 projectiles, 0 GC). First honest headless run with ring 1 content is LOST on night 3: bats fly straight to the drills and kill them, husks ignore plain arrows, and the 2500 hp rift mother has no answer in ring 1; a run with the fire kept alive plays all six nights with the lake frozen on day 4. That is a balance task for shift-content, not a sim bug. What broke on the way: a half written sim reached Unity live through a symlink and blocked every Unity build (fixed with make sim-sync, only when green), and a `git commit -a` by the design session swept up unfinished sim edits (rule now: stage by path only).

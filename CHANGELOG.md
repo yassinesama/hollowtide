@@ -20,17 +20,34 @@
 
 - Design pass three, the full factory version, in docs/DESIGN.md: belts feed towers directly (Mindustry), six cliche towers fed by minerals (arrow, flame, frost, tesla, holy, catapult), storehouses into one pile, bottom bar and free placement, barracks fed by belt with the Hearthfire as unit cap, target rules, hero kept small with the visible stack on his back, no coins, no workers, no horse, frozen lakes in winter. docs/DESIGN.md now says Unity.
 - Visual review page docs/review/index.html, served by make docs-serve on http://127.0.0.1:8790/review/ with every box tagged decided, assumed or researched.
+- Factory proof of concept in Unity only, east of the field (camera key 5, key 6 follows the hero; web http://127.0.0.1:8766/index.html?view=5). A 42 metre belt with two corners and moving stripes: drill on an iron seam, forge (ore in, bar out), splitter to an arrow tower with a 0 to 10 hopper counter (it shoots a target) and to a storehouse with a pile counter. A sample belt carries all ten items in turn. The hero loads up to 10 bars or logs from the storehouse onto his back, one by one with a bounce and a tick, leans and sways under the load, and unloads into the tower or the Hearthfire, whose flame grows. Left alone he runs a demo loop. Scripts in unity/Assets/Hollowtide/Scripts/Factory, numbers in FactoryConfig.cs. Screenshots game/docs/screenshots/unity-belt-*.png, models and placeholders listed in unity/README.md.
+
+- UI first pass by shift-ui, in unity/Assets/Hollowtide/UI/ (its own assemblies Hollowtide.UI, Hollowtide.UI.Test, Hollowtide.UI.Editor): the bottom bar built from a table (a new building is a new row), greyed buttons that name the missing mineral, the placement ghost (green, or red with the game's reason), R to rotate, right click or Escape to cancel, belts and walls drawn by dragging on north, south, east and west lines, a Dismantle tool with the refund floating up, the top strip (clock, season, pile, Hearthfire, speed), counters over towers, barracks and storehouses, health bars only when damaged, tonight's wave over outposts at dusk, the empty hopper alarm at night, the target rule toggle, the fed percent on tower hover, the dusk banner and both end screens. One root component HollowtideUI with Bind(game, catalog). A fake game in UI/Test answers commands a little later, like the threaded sim, and prints each one.
+
+- Content by shift-content in content/: items, buildings (six towers with feed tables, forge, fletcher, kiln, pot maker, drill, storehouse, barracks, Hearthfire levels, outpost, belt, splitter, walls), enemies (seven plus the rift mother), units, waves (six nights, two rifts, boss on 3 and 6), seasons, hero, limits, and the first map content/maps/first.json ("First light", 200 by 140 metres, lake between the keep and the east rift, rich nodes out in the fog, two ruins, a start pile of 40 wood and 20 stone). Every rate is 30 or 60 a minute so the factory maths divides cleanly. Reasons in content/NOTES.md. content/check.py proves the counter matrix of DESIGN.md section 4 line by line and prints the rates.
+- The first map drawn from its JSON: docs/map/first.png (docs/map/draw_map.py).
+- Art pick list with pictures in docs/art/PICKS.md: 71 KayKit models rendered from the game camera angle into six labelled sheets in docs/art/sheets/, four decisions left for Yassine (towers, hero, Hearthfire, bat). KayKit Medieval Hexagon, Halloween and Dungeon packs downloaded to game-off-2026/vendor/ (outside the repo).
+- 25 CC0 sounds imported into unity/Assets/Hollowtide/Art/Audio/ under role names (belt hum, ticks, a shot per tower, deaths, dusk horn, winter wind, Hearthfire), with LICENSES.md written by docs/art/import_audio.py.
 
 ### Next
 
+- shift-content: Yassine answers the four art decisions in docs/art/PICKS.md and listens to the 25 sounds; then the picked models get copied into unity/Assets/Hollowtide/Art/ with their LICENSES.md.
 - Yassine reviews the page; then the ring 1 brief goes to the builder session.
 - Engine decided on 2026-11-03 after the side by side: Unity (6000.3.24f1, URP, C#, web build). The unity/ folder becomes the game; game/ (Godot) stays as the reference until he says to remove it.
 - Before shipping on itch: switch the Unity web build to compressed files (it is uncompressed now so the plain local server works), and soften the two hard light rings in the Unity toon shader if they bother him.
 
 - Pick the real name and rename the folder.
 
+- shift-ui: build the UI test scene and look at the screenshots (UiBuild.Mac, then the app with -uishots) once Assembly-CSharp compiles again; then the bridge wires the real sim.
+
 ### Notes
 
+- shift-content: the content check caught a real miss on its first run: ice pots hit as rock, so fire elementals shrugged them off although DESIGN.md says they die to them. Fire pots now hit as fire and ice pots as frost.
+- shift-content: kenney.nl hides its download links from scripts (a 199 byte answer without a browser user agent, no zip link with one). Kenney's packs are also on OpenGameArt under CC0, which downloads fine.
+- shift-content: Quick Look (qlmanage) crops an SVG to a square thumbnail; headless Chrome with a window size gives the whole picture.
+
+- shift-ui: one half-written file in Assembly-CSharp (Bridge/Sim/Core/World.cs on 3 Nov) stops every batch build of the shared Unity project, even for folders that compile. Code in its own asmdef only blocks its own folder.
+- shift-ui: the sim answers commands a little later on the desktop (its own thread), so the UI never waits: a sent building shows as a faint yellow shape until the answer comes, and a refusal floats its reason over the spot. Green or red while moving the mouse needs a separate read only check from the sim.
 - Tower Factory, the game in the video Yassine liked, does NOT feed towers per shot: belts fill one central pile and towers are bought from it. That is why only the mage tower drinks per shot here.
 - advancenine generates art and engine plumbing, never enemies or balance. Those he hand designs, few of them, one rule plus one look each.
 
@@ -50,3 +67,7 @@
 - Additive glow (light added on top) goes white on sunny grass. Fire and sparks use normal see through colour instead; only the sword trail and the fireball core stay additive.
 - Godot's toon material is lit by every lamp for free. The hand written Unity toon shader only knew the sun, so the fireball lit nothing until a loop over the other lights was added (two hard bands, which reads more cartoon and less soft than Godot).
 - Unity has a built in TrailRenderer for the sword trail; Godot needed a 40 line ribbon mesh by hand.
+- KayKit has no resource or mine pack on GitHub, but the full Medieval Hexagon pack there has far more than our local copy: mine, blacksmith, towers, market, barracks, mills, walls, crates, barrels, a target. unity/tools/fetch-hex-pieces.sh pulls only the named pieces.
+- Unity can only measure the size of an object while it is switched on, so the item prototypes are built far below the map, measured, then switched off.
+- With a 1 metre belt, items under half a metre are unreadable from the high camera; they are now 0.6 to 0.8 metres, spaced 1.1 metres apart.
+- The storehouse wood never refills in the proof (no lumber camp), so it starts at 40 to keep the demo loop going.

@@ -15,7 +15,7 @@ Decided by Yassine, 2026-11-03:
 - Units are made Mindustry's way: a barracks with a belt input, what arrives decides the unit, it keeps producing while fed, up to a cap set by the Hearthfire level, new units walk to a rally flag.
 - Every unit and tower has a target rule you set: strongest, closest to the Hearthfire, weakest.
 - Hero kept, small: walks faster than units, reveals fog, gathers by hand before extractors exist, carries a visible stack of up to 10 items on his back from a storehouse to a tower (the emergency hand), shifts between bow and sword, has an aura that speeds towers near him, leads expeditions, respawns at the Hearthfire 20 seconds after dying. No horse.
-- Enemies always go for the Hearthfire by the cheapest path. Walls cost them time, so they go around or break through.
+- Enemies go for their target (the Hearthfire by default) by the cheapest path. Walls are in the way: walkers go around them and only break through when there is no way around at all; breakers smash them on purpose (section 1).
 - Dismantling anything refunds its full cost to the pile (Satisfactory's rule, said yes on 3 Nov). Destroyed by monsters refunds nothing.
 - Units never stand on towers: they go out and fight. Archers shoot over walls and help the towers. Towers have no crew (said 3 Nov, evening).
 - A tower type is chosen on the bar and has its own accepted inputs. It never changes type with what it eats; the feed changes the shot within the type, and the glow on top shows the current feed. Holy tower uses the yellow tower model, not the church. Bats are the Quaternius bats scaled down.
@@ -24,7 +24,7 @@ Decided by Yassine, 2026-11-03:
 - Belt rules (said 3 Nov, evening): a belt can only end in a building that takes input; a belt ending anywhere else stops and fills up; a building that takes no input shows no socket; a belt cannot start from a building that gives no output. The sim refuses the placement with reason `no_input` or `no_output`.
 - Hero model: H2 the Barbarian for now; the real hero comes later.
 - From the Satisfactory research, folded in as assumed: a stopped belt is a full belt and items never vanish; nodes have a purity (0.5x, 1x, 2x) shown and never explained, the rich ones out in the fog; rates divide cleanly (drill 60 a minute, forge 30, hopper 10) and hovering a tower shows how well it is fed; an empty hopper at night is a loud alarm the hero can fix by hand.
-- Losing: the Hearthfire goes out when monsters reach it.
+- Losing: the Hearthfire has a health bar (500). Monsters that reach it hit it; at zero it goes out and the run is over. It mends slowly by day.
 - Intel on the next wave comes from territory: an outpost in sight of a rift shows that rift's wave at dusk.
 - Seasons in the jam build: summer then winter, 3 nights each, 2 minutes of day and 2 minutes of night, all in one config file.
 - Graphics: Warcraft 3 feel, KayKit characters on their shared rig first, generated models on a dummy later if time allows, non-biped monsters animated in code.
@@ -39,13 +39,13 @@ Researched: Game Off 2026 page; the SoundDrout Mindustry video; Kingdom Two Crow
 
 A day is one round. Jam default: 2 minutes of day, 20 seconds of dusk, 2 minutes of night.
 
-Day. The factory half. You place extractors on nodes, belts from them to refiners, storehouses and towers, walls to shape the lane, a barracks to make units. The hero walks out into the fog, chops a tree or mines a rock by hand if the factory is not there yet, loots a ruin, founds an outpost, and feeds the Hearthfire wood to grow it. Everything you place is paid from the global pile and appears at once.
+Day. The factory half. You place extractors on nodes, belts from them to refiners, storehouses and towers, walls to shape the lane, a barracks to make units. The hero walks out into the fog, chops a tree or mines a rock by hand if the factory is not there yet, loots a ruin, founds an outpost, and grows the Hearthfire from the pile when he can afford the next level. Everything you place is paid from the global pile and appears at once.
 
 Dusk, 20 seconds. The sun drops. Every outpost that sees a rift shows icons above itself: what comes from there tonight (12 runners, 3 husks, 2 ice elementals). Last chance to re-route a belt so the right mineral reaches the right tower. The hero's bow comes out.
 
 Night. The tower defense half. The Hollow run from the active rifts to the Hearthfire. Towers shoot whatever the belt has fed them. Units shoot or hold where you dropped them, following their target rule. The hero stands where you want his aura (towers within a short radius fire 50 percent faster), shoots, and if a belt is wrong he runs a stack of the right mineral to the tower by hand. Night ends at dawn or when the wave is dead. Belts and extractors keep running at night, so the factory never sleeps.
 
-Losing. Monsters that reach a unit kill it. Monsters that reach the Hearthfire put it out: the run is over.
+Losing. Monsters that reach a unit kill it. Monsters that reach the Hearthfire hit it; when its bar reaches zero the fire goes out and the run is over.
 
 Every building has hit points and the Hollow can attack them (decided 3 Nov evening, refined the same night). Two personalities, a field on the enemy row:
 - Walkers (runners, most things): go around. They attack a building or a wall only when there is no way around it (the path is fully blocked), then break through and walk on. A tower beside the lane is safe from them; a tower sealed inside a wall ring is what they chew through.
@@ -82,7 +82,7 @@ Buildings on the belt line:
 - Pot maker: stone plus coal to fire pots; stone plus lapis to ice pots.
 - Storehouse: a belt input; anything that arrives joins the one global pile. Buildings, walls and towers are bought from that pile.
 - Barracks: a belt input; what arrives decides the unit (section 5).
-- Hearthfire: a belt input or the hero's hands; wood raises its level.
+- Hearthfire: a belt input and the hero's hands; whatever arrives joins the pile (it is the base storehouse). Its level is bought from the pile with the Grow button.
 
 Dismantling refunds everything, so rebuilding the factory when a node runs dry costs only time. Rule: anything a tower eats is at most two buildings away from a node. The first map has wood, stone, iron, coal and lapis within reach of the keep, copper and silver out in the fog.
 
@@ -101,7 +101,7 @@ Six towers, no crew, each with a belt input and a small hopper of about 10 shots
 
 Silver feeds both tesla and holy and there is little of it, so where the silver belt goes is a real choice.
 
-Walls: palisade (wood, cheap, burns), stone wall (strong), gate (lets your people and belts through, closes at dusk). Walls shape the lane because enemies take the cheapest path and a wall costs them time to break. Ghosts walk through walls, bats fly over, golems break them in three hits.
+Walls: palisade (wood, cheap, burns), stone wall (strong), gate (lets your people and belts through, closes at dusk). Walls shape the lane because walkers go around them and only break through when fully enclosed, so a wall line is a lane, and a closed ring is an invitation to break the cheapest segment. Breakers smash walls on purpose. Ghosts walk through walls, bats fly over, golems break any wall in three hits.
 
 ## 4. The Hollow
 
@@ -130,7 +130,7 @@ A barracks has a belt input. What arrives decides the unit; each costs about 10 
 | Knight | iron plus stone | holds a line, soaks hits, blocks a gap in the wall |
 | Pyromancer (ring 3) | coal | walking flame tower, for the expedition |
 
-Unit cap: the Hearthfire level. Feed it wood (by belt or by the hero's hands); each level gives room for 5 more units and pushes the fog back a little around the keep. So the fire is both the thing you lose and the thing you grow.
+Unit cap: the Hearthfire level. Grow it from the pile (the Grow button, wood); each level gives room for 5 more units and pushes the fog back a little around the keep. So the fire is both the thing you lose and the thing you grow.
 
 Rally flag per barracks: new units walk there. Units stand where you drop them and auto-attack. Target rule per unit and per tower, set from a small toggle: strongest (most health), closest to the Hearthfire (default), weakest. The hero can call nearby units to follow him for an expedition.
 
@@ -149,7 +149,7 @@ Small, always present, never the whole game.
 
 ## 7. Outposts, expeditions, rifts, map
 
-The map starts dark except the keep. Revealed stays revealed, but you only see enemies where you have a unit, a tower or an outpost.
+The map starts dark except the keep. Revealed stays revealed, and in the jam build revealed means fully seen (enemies included); a second layer of "explored but not watched" is not worth its code this month.
 
 Outpost: a small storehouse plus a tower slot plus a wall ring, placed from the bar out in the revealed fog. It lights a circle. If a rift is in that circle, you see its wave every dusk. Belts can reach it, or the hero carries. At night it holds with its own tower and whoever you left there, or it falls and you rebuild it tomorrow.
 
@@ -175,7 +175,7 @@ The frozen lake is the visible season shift: the wall you built on the shore is 
 
 ## 9. Look
 
-Warcraft 3 feel: chunky low poly, big heads and hands, saturated colours, thick dark outline, black fog of war, high far camera. Cast is KayKit CC0 on the shared rig (Knight is the hero, Hooded Rogue the archer, Skeleton Minion the runner, Skeleton Warrior the husk, Skeleton Mage tinted blue and red the two elementals, Skeleton Rogue half transparent the ghost). Towers and factory buildings from KayKit Medieval Hexagon and City Builder packs, items on belts are coloured cubes with one icon each. Golem is three stacked rocks animated in code. The showcase and the training yard are in unity/.
+Warcraft 3 feel: chunky low poly, big heads and hands, saturated colours, thick dark outline, black fog of war, high far camera. Cast is KayKit CC0 on the shared rig (the Barbarian is the hero for now, the Knight the knight unit, Hooded Rogue the archer, Skeleton Minion the runner, Skeleton Warrior the husk, Skeleton Mage tinted blue and red the two elementals, Skeleton Rogue half transparent the ghost). Towers and factory buildings from KayKit Medieval Hexagon and City Builder packs, items on belts are coloured cubes with one icon each. Golem is three stacked rocks animated in code. The showcase and the training yard are in unity/.
 
 ## 10. Code shape, so it outlives the jam
 

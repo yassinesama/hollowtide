@@ -151,6 +151,10 @@ Yassine's rule: every building has hp, and the Hollow hit whatever is in reach o
 - Full rings, boss lane bot: fire at dawn 500 (day 2), 485 (day 3), 472 (day 4), 396 (day 5); lost 52 s into night 5. Night 3 held: the boss broke the lane flame tower (breakers smash buildings) and fell to 36 hp before dawn burned her. Night 4 (first husks, breakers) smashed a frost tower, the storehouse, an arrow tower and four drills; the bot rebuilt one tower. Night 5 (32 per rift with ghosts, ice elementals, husks) found too few towers and no flame tower left.
 - Night 3 lapis: 30 lapis in the pile at dusk plus the 10 in the hopper; the hero refilled the lane frost tower five times between 560 s and 632 s, and every piece was spent on the runners and fire elementals ahead of the boss (fire elementals are weak to frost, so it was not wasted). By the time she came into reach (665 s) hopper and pile were both empty.
 
+### Ghosts move to night 6 (decided by shift-game-design)
+
+Ghosts left night 5 and come on night 6 only, 2 per rift. Their only ring 1 answer is flame, so they are the boss night's twist, not a night 5 wall. Night 5 keeps runners, ice elementals, husks and bats. Rerun with the boss lane bot: dawn fire 500, 485, 472, 396 as before, and night 5 now lasts 108 s instead of 52 before the fire goes out (188 killed, 21 buildings lost over the run). The bot still enters night 5 with only three fed towers after night 4's husks, so the next loss should be read after shift-sim's bot rebuilds everything at dawn and keeps a flame tower on each lane.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

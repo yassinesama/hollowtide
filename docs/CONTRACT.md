@@ -68,7 +68,8 @@ record HeroToggleWeapon() : Command;                                        // b
 record HeroCallUnits(float radius) : Command;                               // units within radius follow the hero
 record HeroReleaseUnits() : Command;
 record SetSpeed(int speed) : Command;                                       // 0 pause, 1, 2, 3
-record GrowHearthfire() : Command;                                         // spend the next level's wood from the pile; reason not_enough_wood or max_level
+record GrowHearthfire() : Command;
+record Rebuild(int id) : Command;                                           // a wrecked building back at the normal cost; reasons no_target, not_a_ruin, not_enough_<item>; raises BuildingPlaced with Other 1                                         // spend the next level's wood from the pile; reason not_enough_wood or max_level
 record Restart(int seed) : Command;
 
 // Admin commands (asked by Yassine 3 Nov evening). Real commands in the sim, so a bot or a test can use them too.
@@ -148,6 +149,8 @@ Settled with shift-sim on 3 Nov:
 - Events are one struct `SimEvent {Type, Id, Kind, Other, Amount, Pos}` in a fixed buffer, with one enum `Hollowtide.Game.EventType` for Core and Game events. Names come from State tables (`state.ItemName(i)`, `state.EnemyKindName(i)`), the screen never carries strings per event.
 - Belt polylines are axis aligned (each segment straight north, south, east or west) or Apply returns `bad_shape`. Further reasons: `unknown_kind`, `not_removable`, `hero_dead`, `stack_empty`, `not_a_storehouse`, `no_target`.
 - State has `outcome` (Running, Won, Lost).
+- Wrecks (3 Nov night): a destroyed building stays in State.Buildings with Wrecked true (same id, kind, place, rotation, hp 0, empty) and its id is listed in State.Wrecks. Rubble: enemies walk over it, placing on it answers blocked. Rebuild(id) at the normal cost, Remove(id) for the full refund. State.Ruins is the map's loot spots, not wrecks. Events: BuildingDamaged (id, amount since the last one, at most one per second per building; buildings no longer raise Hit), BuildingDestroyed when it becomes a wreck, BeltDestroyed (Kind 0 belt piece, 1 splitter).
+- Walls for walkers: a time cost per enemy kind (hp over the enemy's damage per second, against its walking speed); kinds within 10 percent share a flow field; fields refresh only when something is placed or destroyed.
 
 Settled with shift-ui on 3 Nov:
 - `sim.Check(command)` returns the same `Result` that `Apply` would, without changing anything, callable on the current snapshot, so the placement ghost can go green or red while the mouse moves. If a check is too costly for a command kind, it returns `ok` with reason `unchecked` and the real answer comes from Apply.

@@ -278,6 +278,12 @@ Headless, boss lane, sim 236a1ad and next, run 1 hash 9ad150794b76f9b8. Fire at 
 - Night 5: 363, then 198. Held.
 - Night 6: 445, out 82 s in (was 52).
 
+Night 4 read again with once-per-tower in the sim (fingerprint bc83b8d37715f9a0, run 1 hash 6d576099da7f9942, the same as shift-sim's):
+- Fire 500 at nightfall, 289 at dawn: 211 lost, against 385 with the 5 s freeze alone.
+- Six freezes, 5 s each: the east frost tower (18, 1) at 26 s and 56 s, the arrow tower (11, -1) at 28 s and 58 s, the arrow tower (-4, -1) at 35 s and 66 s. Each lane tower is frozen exactly twice, once by each of the two elementals on its side. No chain.
+- What else fell: the east frost tower to husks at 87 s, seven drills to bats, three palisade pieces.
+- The 2 to 1 cut is not needed. A level 5 fire mends 5.5 a second, so a 90 s winter day gives back about 495, enough to start night 5 full. The player feels the first winter night without being carried into the next one.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

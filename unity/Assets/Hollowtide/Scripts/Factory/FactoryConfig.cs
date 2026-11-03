@@ -16,7 +16,7 @@ namespace Hollowtide.Factory
         public const float FlyTime = 0.28f;       // seconds an item takes to fly to or from the hero
         public const float FlyGap = 0.09f;        // seconds between two flying items
         public const int StartBars = 12;          // iron bars already in the storehouse at start
-        public const int StartWood = 12;          // wood already in the storehouse at start
+        public const int StartWood = 40;          // wood already in the storehouse at start (nothing refills it yet)
         public const float HeroSpeed = 4.2f;      // metres per second, empty handed
         public const float HeroLoadedSpeed = 3.0f;// metres per second with a stack on his back
         public const float HeroIdleDemo = 6f;     // seconds without input before the hero runs his demo loop

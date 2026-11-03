@@ -28,3 +28,39 @@ Unity needs a signed in account with an active Personal licence on this Mac (`un
 - Godot gives toon shading as a material setting. In Unity it meant writing a shader by hand, about 110 lines.
 - Godot's labels are 3D text nodes. Unity's 3D text needs the TextMeshPro add on, so the labels are drawn as screen text instead.
 - Unity strips unused engine parts from the web build. The ring and the ground lose their collision shapes, which is harmless here, but the browser console logs a warning for each.
+
+## Factory proof (camera key 5, or 6 to follow the hero)
+
+East of the field, hand placed, its own scripts in Assets/Hollowtide/Scripts/Factory so none of it has to survive into the real game. Web address: http://127.0.0.1:8766/index.html?view=5 for the whole factory, ?view=6 to follow the hero, add &night=1 for night, &zoom=10 for the camera distance, &at=71_2 to look at one spot.
+
+- A 42 metre belt with two corners: drill on an iron seam, 11 metres of belt, the forge (ore in, a bar out after 1.2 seconds), 31 metres more with the two corners, then a splitter sending bars alternately to the arrow tower and to the storehouse.
+- The tower has a hopper of 10 shown above it; it goes up as bars arrive and down as the tower shoots the target. The storehouse shows its pile.
+- A sample belt at the back carries one of every item in turn, each named when the camera is close, so the looks can be judged.
+- The hero: click the ground to walk. At the storehouse, Space loads iron bars and L loads wood, up to 10, flying onto his back one by one with a bounce. At the tower Space unloads into the hopper, at the Hearthfire Space feeds wood and the flame grows. He leans under the load and the column sways with his steps. Left alone for 6 seconds he runs a demo loop by himself.
+- Every number (belt speed, spacing, drill, forge, tower, hero) is in Assets/Hollowtide/Scripts/Factory/FactoryConfig.cs.
+
+Models used, all KayKit and CC0. The Medieval Hexagon pieces were fetched by unity/tools/fetch-hex-pieces.sh into Assets/Hollowtide/Resources/HexFull.
+
+| Thing | Model | Kind |
+|---|---|---|
+| Drill | building_mine_blue | KayKit |
+| Forge | building_blacksmith_blue | KayKit |
+| Arrow tower | building_tower_A_blue | KayKit |
+| Storehouse | building_market_blue plus three crate_A_big | KayKit |
+| Target the tower shoots | target | KayKit |
+| Sample belt start and end | crate_A_small, barrel | KayKit |
+| Hearthfire | eight rock_single_C round resource_lumber, flame made of three glowing balls | KayKit plus placeholder flame |
+| Iron seam | a brown disc with five tinted rock_single_E | placeholder disc |
+| Belt, corners, splitter | boxes and a striped scrolling surface | placeholder |
+| Wood | resource_lumber, scaled down | KayKit |
+| Stone | rock_single_C | KayKit |
+| Iron ore | rock_single_E tinted rust | KayKit, recoloured |
+| Coal | rock_single_C tinted black | KayKit, recoloured |
+| Copper | rock_single_E tinted orange | KayKit, recoloured |
+| Iron bar | grey box | placeholder |
+| Silver | pale box | placeholder |
+| Lapis | blue tilted box with a faint glow | placeholder |
+| Arrows | arrow_bundle from the adventurers pack | KayKit |
+| Iron arrows | arrow_bundle tinted steel grey | KayKit, recoloured |
+
+Also in that pack and fetchable with the same script: barracks, lumbermill, windmill, watermill, well, castle, church, tower_B, a catapult tower, walls, fences, gates, sacks, a wheelbarrow and resource_stone.

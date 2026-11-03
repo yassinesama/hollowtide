@@ -66,17 +66,18 @@ namespace Hollowtide.Factory
                 case Kind.IronBar: Bar(root, new Color(0.33f, 0.37f, 0.45f)); break;
                 case Kind.Silver: Bar(root, new Color(0.85f, 0.87f, 0.9f)); break;
                 case Kind.Lapis: Crystal(root); break;
-                case Kind.Arrows: Piece(root, "Props/arrow_bundle", advTex, Color.white, 0.8f); break;
-                case Kind.IronArrows: Piece(root, "Props/arrow_bundle", advTex, new Color(0.55f, 0.6f, 0.7f), 0.8f); break;
+                case Kind.Arrows: Piece(root, "Props/arrow_bundle", advTex, Color.white, 0.8f, new Vector3(90, 0, 0)); break;
+                case Kind.IronArrows: Piece(root, "Props/arrow_bundle", advTex, new Color(0.55f, 0.6f, 0.7f), 0.8f, new Vector3(90, 0, 0)); break;
             }
         }
 
         // A model scaled so its biggest side is "size" metres, sitting on the ground point, retextured toon.
-        public static GameObject Piece(GameObject root, string path, Texture tex, Color tint, float size)
+        public static GameObject Piece(GameObject root, string path, Texture tex, Color tint, float size, Vector3 rot = default)
         {
             var prefab = Resources.Load<GameObject>(path);
             if (prefab == null) { Debug.LogWarning("missing piece " + path); return root; }
             var go = Object.Instantiate(prefab, root.transform);
+            go.transform.localRotation = Quaternion.Euler(rot);
             Fit(go.transform, size);
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {

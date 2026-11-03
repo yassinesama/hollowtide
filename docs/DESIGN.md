@@ -15,7 +15,7 @@ Decided by Yassine, 2026-11-03:
 - Units are made Mindustry's way: a barracks with a belt input, what arrives decides the unit, it keeps producing while fed, up to a cap set by the Hearthfire level, new units walk to a rally flag.
 - Every unit and tower has a target rule you set: strongest, closest to the Hearthfire, weakest.
 - Hero kept, small: walks faster than units, reveals fog, gathers by hand before extractors exist, carries a visible stack of up to 10 items on his back from a storehouse to a tower (the emergency hand), shifts between bow and sword, has an aura that speeds towers near him, leads expeditions, respawns at the Hearthfire 20 seconds after dying. No horse.
-- Enemies go for their target (the Hearthfire by default) by the cheapest path. Walls are in the way: walkers go around them and only break through when there is no way around at all; breakers smash them on purpose (section 1).
+- Enemies go for their target (the Hearthfire by default) by the cheapest path in TIME, computed: a wall costs the time it takes that enemy to break it, so a walker goes round a long wall and breaks through a short cheap one when the detour is longer (Yassine, 3 Nov night: "for walls it is better to compute"). Breakers smash walls and buildings on purpose (section 1).
 - Dismantling anything refunds its full cost to the pile (Satisfactory's rule, said yes on 3 Nov). Destroyed by monsters refunds nothing.
 - Units never stand on towers: they go out and fight. Archers shoot over walls and help the towers. Towers have no crew (said 3 Nov, evening).
 - A tower type is chosen on the bar and has its own accepted inputs. It never changes type with what it eats; the feed changes the shot within the type, and the glow on top shows the current feed. Holy tower uses the yellow tower model, not the church. Bats are the Quaternius bats scaled down.
@@ -29,7 +29,8 @@ Decided by Yassine, 2026-11-03:
 - Seasons in the jam build: summer then winter, 3 nights each, 2 minutes of day and 2 minutes of night, all in one config file.
 - Graphics: Warcraft 3 feel, KayKit characters on their shared rig first, generated models on a dummy later if time allows, non-biped monsters animated in code.
 - Engine: Unity 6 (URP), C#, pure simulation in its own assembly, web export must work. Decided after the builder session made the same showcase in Godot 4 and Unity and Yassine compared them. The Godot twin in game/ stays as a reference until ring 1 is under way.
-- Maps: first one by hand, then a generator with rules. Repo private on Yassine's GitHub until submission. Stock sound for now.
+- Maps: first one by hand, then a generator with rules. Repo private on Yassine's GitHub until submission.
+- Sound (said 3 Nov night, after everything else is done): a simple sound for every action and event, a small light music by day, and at night no music, only a quiet ambience (wind, crickets, the fire crackling). Stock CC0 clips.
 
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 
@@ -48,7 +49,7 @@ Night. The tower defense half. The Hollow run from the active rifts to the Heart
 Losing. Monsters that reach a unit kill it. Monsters that reach the Hearthfire hit it; when its bar reaches zero the fire goes out and the run is over.
 
 Every building has hit points and the Hollow can attack them (decided 3 Nov evening, refined the same night). Two personalities, a field on the enemy row:
-- Walkers (runners, most things): go around. They attack a building or a wall only when there is no way around it (the path is fully blocked), then break through and walk on. A tower beside the lane is safe from them; a tower sealed inside a wall ring is what they chew through.
+- Walkers (runners, most things): take the cheapest path in time, where a wall or a building costs the seconds it takes them to break it (hp divided by their damage per second). So they go round when the detour is shorter than the breaking, and chew through when it is not. A tower beside the lane is never hit by a walker; one standing in the cheapest path is.
 - Breakers (husks, golems, later others): target walls and buildings directly. They walk to the nearest wall or building on their way and smash it, which is how they open lanes for the walkers behind them.
 Belts are the weakest, a tower the toughest; a broken building stays as a ruin until dismantled (full refund) or rebuilt on the spot. Each kind keeps its target preference (bats go for drills, ghosts straight for the fire).
 
@@ -101,7 +102,7 @@ Six towers, no crew, each with a belt input and a small hopper of about 10 shots
 
 Silver feeds both tesla and holy and there is little of it, so where the silver belt goes is a real choice.
 
-Walls: palisade (wood, cheap, burns), stone wall (strong), gate (lets your people and belts through, closes at dusk). Walls shape the lane because walkers go around them and only break through when fully enclosed, so a wall line is a lane, and a closed ring is an invitation to break the cheapest segment. Breakers smash walls on purpose. Ghosts walk through walls, bats fly over, golems break any wall in three hits.
+Walls: palisade (wood, cheap, burns), stone wall (strong), gate (lets your people and belts through, closes at dusk). Walls shape the lane because a walker weighs the detour against the time to break through: a long palisade bends the lane, a short one in the way gets broken, a stone wall (400 hp) is almost always walked round. Breakers smash walls on purpose. Ghosts walk through walls, bats fly over, golems break any wall in three hits.
 
 ## 4. The Hollow
 

@@ -47,6 +47,8 @@ namespace Hollowtide.World
     {
         const int Pool = 64, Balls = 6;
         public float Life = 0.35f;
+        public Color Color = new Color(1f, 0.75f, 0.25f, 0.9f);
+        public float Size = 0.16f, Reach = 1.4f, Fall;
         readonly Vector3[] at = new Vector3[Pool];
         readonly float[] born = new float[Pool];
         readonly Vector3[] dirs = new Vector3[Pool * Balls];
@@ -65,17 +67,18 @@ namespace Hollowtide.World
 
         void LateUpdate()
         {
-            if (batch == null) batch = new InstancedBatch(WorldKit.Primitive(PrimitiveType.Sphere), WorldKit.Flat(new Color(1f, 0.75f, 0.25f, 0.9f)), false);
+            if (batch == null) batch = new InstancedBatch(WorldKit.Primitive(PrimitiveType.Sphere), WorldKit.Flat(Color), false);
             batch.Clear();
             float now = Time.time;
             for (int i = 0; i < Pool; i++)
             {
                 float k = (now - born[i]) / Life;
                 if (k < 0 || k >= 1) continue;
-                float dist = 1.4f * (1 - (1 - k) * (1 - k));
-                float size = 0.16f * (1 - k);
+                float dist = Reach * (1 - (1 - k) * (1 - k));
+                float size = Size * (1 - k * 0.6f);
+                var drop = Vector3.down * Fall * k * k;
                 for (int b = 0; b < Balls; b++)
-                    batch.Add(Matrix4x4.TRS(at[i] + dirs[i * Balls + b] * dist, Quaternion.identity, Vector3.one * size));
+                    batch.Add(Matrix4x4.TRS(at[i] + dirs[i * Balls + b] * dist + drop, Quaternion.identity, Vector3.one * size));
             }
             batch.Draw();
         }
@@ -133,14 +136,15 @@ namespace Hollowtide.World
             if (Input.GetMouseButtonUp(2)) dragging = false;
             if (dragging && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d1)) Focus += dragAnchor - cam.ScreenPointToRay(Input.mousePosition).GetPoint(d1);
 
-            // Scroll: a mouse wheel gives whole steps on y and zooms; a trackpad gives small sideways or
-            // fractional steps and slides the map (two fingers). Control plus scroll (a trackpad pinch) zooms.
+            // Scroll: the wheel, two fingers up and down on the trackpad, and a pinch all zoom. Two
+            // fingers slide the map only while Shift is held (or drag with the middle button).
             var sc = Input.mouseScrollDelta;
-            bool pinch = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            bool wheelStep = Mathf.Abs(sc.x) < 0.001f && Mathf.Abs(sc.y - Mathf.Round(sc.y)) < 0.001f && Mathf.Abs(sc.y) >= 1f;
+            // The mouse over a UI panel (the admin column scrolls) never zooms or slides the map.
+            if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) sc = Vector2.zero;
+            bool slide = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             if (sc.sqrMagnitude > 0.0001f)
             {
-                if (pinch || wheelStep)
+                if (!slide)
                 {
                     float before = target;
                     // About a third of the old speed, with near and far limits.

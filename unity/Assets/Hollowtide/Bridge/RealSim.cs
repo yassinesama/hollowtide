@@ -13,6 +13,13 @@ namespace Hollowtide.Bridge
     public sealed class RealSim : ISimSource
     {
         public int MaxRing = 0;
+        // Playtest: shift-sim's bot plays the run, one Step before every tick, through the same sim.
+        public bool UseBot;
+        G.Bot bot;
+        int botLogRead;
+        readonly List<string> botLines = new List<string>();
+        // Lines the bot wrote since the last call (thread safe: the sim may tick on its own thread).
+        public void DrainBotLog(List<string> into) { lock (botLines) { into.AddRange(botLines); botLines.Clear(); } }
         G.Sim sim;
         readonly List<string> items = new List<string>(), buildings = new List<string>(), enemies = new List<string>(), units = new List<string>(), projectiles = new List<string>();
         public IReadOnlyList<string> ItemNames => items;
@@ -22,6 +29,7 @@ namespace Hollowtide.Bridge
         public IReadOnlyList<string> ProjectileNames => projectiles;
         readonly List<string> walls = new List<string>();
         public IReadOnlyList<string> WallNames => walls;
+        public string EventName(int type) => ((G.EventType)type).ToString();
         int wallSig = int.MinValue, wallVersion;
         public MapView Map { get; } = new MapView();
         public G.Sim Sim => sim;
@@ -37,6 +45,7 @@ namespace Hollowtide.Bridge
             bool web = caps.TicksPerFrame <= 2;
             sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop" });
             var st = sim.State;
+            if (UseBot) bot = new G.Bot(sim);
 
             for (int i = 0; i < st.ItemCount; i++) items.Add(st.ItemName(i));
             for (int i = 0; i < 256; i++) { var n = st.BuildingKindName(i); if (n == null) break; buildings.Add(n); }
@@ -94,6 +103,19 @@ namespace Hollowtide.Bridge
                 case U.HeroToggleWeapon _: return new G.HeroToggleWeapon();
                 case U.HeroCallUnits h: return new G.HeroCallUnits(h.radius);
                 case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
+                case U.GrowHearthfire _: return new G.GrowHearthfire();
+                case U.Rebuild r: return new G.Rebuild(r.id);
+                case U.DebugSpawnEnemy d: return new G.DebugSpawnEnemy(d.kind, d.riftIndex, d.count);
+                case U.DebugSpawnUnit d: return new G.DebugSpawnUnit(d.kind, V(d.pos), d.count);
+                case U.DebugGive d: return new G.DebugGive(d.item, d.count);
+                case U.DebugSetPhase d: return new G.DebugSetPhase(d.phase);
+                case U.DebugSetSeason d: return new G.DebugSetSeason(d.season);
+                case U.DebugSkipNight _: return new G.DebugSkipNight();
+                case U.DebugFireImmortal d: return new G.DebugFireImmortal(d.on);
+                case U.DebugRevealAll d: return new G.DebugRevealAll(d.on);
+                case U.DebugKillAllEnemies _: return new G.DebugKillAllEnemies();
+                case U.DebugHeroGodMode d: return new G.DebugHeroGodMode(d.on);
+                case U.DebugFillHoppers _: return new G.DebugFillHoppers();
                 default: return null;
             }
         }
@@ -118,6 +140,11 @@ namespace Hollowtide.Bridge
 
         public void Tick(List<WorldEvent> events)
         {
+            if (bot != null)
+            {
+                bot.Step();
+                if (bot.Log.Count > botLogRead) lock (botLines) { for (int i = botLogRead; i < bot.Log.Count; i++) botLines.Add(bot.Log[i]); botLogRead = bot.Log.Count; }
+            }
             var span = sim.Tick();
             for (int i = 0; i < span.Length; i++)
             {
@@ -137,6 +164,7 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < s.Pile.Length; i++) s.Pile[i] = i < pile.Length ? pile[i] : 0;
 
             var h = st.Hearthfire;
+            s.HearthUnitCap = h.UnitCap; s.HearthWoodToNext = h.WoodToNext; s.HearthReveal = h.RevealRadius;
             s.HearthId = h.Id; s.HearthX = h.Pos.x; s.HearthY = h.Pos.y; s.HearthLevel = h.Level; s.HearthLit = h.Lit;
 
             var hero = st.Hero;
@@ -219,6 +247,13 @@ namespace Hollowtide.Bridge
             }
             s.BeltItemCount = ic;
 
+            // Belt gaps
+            var gaps = st.BeltGaps;
+            int gc = Math.Min(gaps.Count, s.GapFromX.Length);
+            for (int i = 0; i < gc; i++) { var g = gaps[i]; s.GapFromX[i] = g.From.x; s.GapFromY[i] = g.From.y; s.GapToX[i] = g.To.x; s.GapToY[i] = g.To.y; }
+            s.GapCount = gc;
+            s.Stats.Clear(); foreach (var kv in st.Stats) s.Stats[kv.Key] = kv.Value;
+
             // Walls
             var ws = st.Walls;
             int wc = 0, wsig = ws.Count * 7;
@@ -241,7 +276,9 @@ namespace Hollowtide.Bridge
             {
                 if (!bs.IsAlive(i)) continue;
                 ref readonly var b = ref bs.Get(i);
-                bsig = bsig * 31 + b.Id;
+                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0);
+                s.BuildingWrecked[bc] = b.Wrecked;
+                s.BuildingStall[bc] = (byte)b.Stall;
                 bool tower = st.IsTower(b);
                 s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
                 s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;

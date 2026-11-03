@@ -60,6 +60,15 @@ namespace Hollowtide.Bridge
             var s = runner.Cur;
             var sim = runner.Sim;
             var st = State;
+            // What came in by belt lately, per building (storehouses show it; items, each once).
+            foreach (var ev in runner.Events)
+                if (ev.Type == EventTypes.ItemArrived)
+                {
+                    if (!arrived.TryGetValue(ev.Id, out var list)) arrived[ev.Id] = list = new List<(string, float)>();
+                    list.RemoveAll(x => Time.time - x.Item2 > ArrivingSeconds);
+                    var item = Name(sim.ItemNames, ev.Kind);
+                    if (item != null) list.Add((item, Time.time));
+                }
             st.clock.day = s.Day;
             st.clock.phase = (UiPhase)s.Phase;
             st.clock.secondsLeftInPhase = s.SecondsLeftInPhase;
@@ -70,6 +79,12 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < names.Count && i < s.Pile.Length; i++) st.pile[names[i]] = s.Pile[i];
 
             st.hearthfire.id = s.HearthId;
+            st.hearthfire.unitCap = s.HearthUnitCap;
+            st.hearthfire.lightRadius = s.HearthReveal;
+            st.hearthfire.growWood = s.HearthWoodToNext;
+            var next = NextLevel(s.HearthLevel);
+            st.hearthfire.nextUnitCap = next.cap;
+            st.hearthfire.nextLightRadius = next.reveal;
             st.hearthfire.pos = new Vector2(s.HearthX, s.HearthY);
             var h = st.hero;
             h.pos = new Vector2(s.HeroX, s.HeroY);
@@ -98,6 +113,13 @@ namespace Hollowtide.Bridge
                 b.hopper.count = s.BuildingHopper[i];
                 b.hopper.item = s.BuildingHopper[i] > 0 ? Name(names, s.BuildingHopperItem[i]) : null;
                 b.fedPercent = s.BuildingFed[i];
+                b.wrecked = s.BuildingWrecked[i];
+                b.stall = StallNames[Math.Min(s.BuildingStall[i], (byte)4)];
+                b.accepts.Clear();
+                if (b.kind != null && Feeds().TryGetValue(b.kind, out var eats)) b.accepts.AddRange(eats);
+                b.arriving.Clear();
+                if (arrived.TryGetValue(b.id, out var came))
+                    foreach (var (item, at) in came) if (Time.time - at < ArrivingSeconds && !b.arriving.Contains(item)) b.arriving.Add(item);
                 b.hopper.max = s.BuildingHopperMax[i];
                 b.progress = s.BuildingProgress[i];
             }
@@ -126,6 +148,11 @@ namespace Hollowtide.Bridge
                 n++;
             }
             st.enemyCount = n;
+            st.stats.Clear(); foreach (var kv in s.Stats) st.stats[kv.Key] = kv.Value;
+
+            while (st.beltGaps.Count < s.GapCount) st.beltGaps.Add(new UiBelt());
+            if (st.beltGaps.Count > s.GapCount) st.beltGaps.RemoveRange(s.GapCount, st.beltGaps.Count - s.GapCount);
+            for (int i = 0; i < s.GapCount; i++) { st.beltGaps[i].from = new Vector2(s.GapFromX[i], s.GapFromY[i]); st.beltGaps[i].to = new Vector2(s.GapToX[i], s.GapToY[i]); }
             n = 0;
             var u = s.Units;
             for (int i = 0; i < u.High && n < st.units.Length; i++)
@@ -150,6 +177,43 @@ namespace Hollowtide.Bridge
             return s.Fog[cy * s.FogWidth + cx] != 0;
         }
 
+        static readonly string[] StallNames = { "none", "node_empty", "no_input", "output_full", "frozen" };
+        const float ArrivingSeconds = 5f;
+        readonly Dictionary<int, List<(string, float)>> arrived = new Dictionary<int, List<(string, float)>>();
+
+        // What each tower eats: the keys of its feed table in content/buildings.json.
+        Dictionary<string, List<string>> feeds;
+        Dictionary<string, List<string>> Feeds()
+        {
+            if (feeds != null) return feeds;
+            feeds = new Dictionary<string, List<string>>();
+            var content = ContentSource.LoadAll();
+            if (content.TryGetValue("buildings", out var text))
+                foreach (var p in JObject.Parse(text).Properties())
+                    if (p.Value is JObject o && o["feeds"] is JObject f)
+                    {
+                        var list = new List<string>();
+                        foreach (var q in f.Properties()) list.Add(q.Name);
+                        feeds[p.Name] = list;
+                    }
+            return feeds;
+        }
+
+        // The Hearthfire levels from content/buildings.json, for the "after growing" numbers.
+        List<(int level, int cap, float reveal)> levels;
+        (int cap, float reveal) NextLevel(int level)
+        {
+            if (levels == null)
+            {
+                levels = new List<(int, int, float)>();
+                var content = ContentSource.LoadAll();
+                if (content.TryGetValue("buildings", out var text) && JObject.Parse(text)["hearthfire"]?["levels"] is JArray arr)
+                    foreach (var l in arr) levels.Add(((int?)l["level"] ?? 0, (int?)l["unitCap"] ?? 0, (float?)l["revealRadius"] ?? 0f));
+            }
+            foreach (var l in levels) if (l.level == level + 1) return (l.cap, l.reveal);
+            return (0, 0f);
+        }
+
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
 
         // The bar's catalog: shift-ui's names and colours, with costs read from content/buildings.json.
@@ -157,6 +221,13 @@ namespace Hollowtide.Bridge
         {
             var c = HollowtideCatalog.Create();
             c.maxRing = maxRing;
+            // Rings for the admin panel: every item, enemy and unit kind, from content (missing means 0).
+            foreach (var file in new[] { "items", "enemies", "units" })
+                if (content.TryGetValue(file, out var ft))
+                    foreach (var p in JObject.Parse(ft).Properties())
+                        c.rings[p.Name] = p.Value is JObject o && o["ring"] != null ? (int)o["ring"] : 0;
+            if (content.TryGetValue("enemies", out var et)) { c.enemyOrder.Clear(); foreach (var p in JObject.Parse(et).Properties()) c.enemyOrder.Add(p.Name); }
+            if (content.TryGetValue("units", out var ut)) { c.unitKinds.Clear(); foreach (var p in JObject.Parse(ut).Properties()) c.unitKinds.Add(p.Name); }
             if (!content.TryGetValue("buildings", out var text)) return c;
             var b = JObject.Parse(text);
             foreach (var row in c.rows)
@@ -172,6 +243,8 @@ namespace Hollowtide.Bridge
                     row.costIsPerMetre = spec["costPerMetre"] != null && spec["cost"] == null;
                 }
                 if (spec["size"] != null) row.size = (float)spec["size"];
+                // Price per metre with its decimals (belt wood 0.5); the UI rounds up like the sim.
+                if (spec["costPerMetre"] is JObject pm) { row.perMetre.Clear(); foreach (var p in pm.Properties()) row.perMetre[p.Name] = (float)p.Value; }
                 // The ring the row belongs to; walls carry it per kind, the rest at the top level.
                 if (spec["ring"] != null) row.ring = (int)spec["ring"];
                 else if (b["walls"]?["ring"] != null) row.ring = (int)b["walls"]["ring"];

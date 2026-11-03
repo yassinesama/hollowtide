@@ -35,9 +35,28 @@ namespace Hollowtide.World.Editor
                 table.TextureNames.Add(Path.GetFileNameWithoutExtension(p));
                 table.Textures.Add(AssetDatabase.LoadAssetAtPath<Texture2D>(p));
             }
+            table.ClipNames.Clear(); table.Clips.Clear();
+            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Hollowtide/Art/Audio" }))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(guid);
+                table.ClipNames.Add(Path.GetFileName(p));
+                table.Clips.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(p));
+            }
             EditorUtility.SetDirty(table);
             AssetDatabase.SaveAssets();
-            Debug.Log($"art table: {table.Models.Count} models, {table.Textures.Count} textures");
+            Debug.Log($"art table: {table.Models.Count} models, {table.Textures.Count} textures, {table.Clips.Count} sounds");
+        }
+
+        // The World draws items, the hero's stack, enemies and arrows with GPU instancing, from
+        // materials made at run time. Unity strips shader variants no saved material uses, which
+        // threw the instancing variant away and made all of them invisible. Keep every variant.
+        static void KeepInstancingVariants()
+        {
+            var gs = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (gs.Length == 0) return;
+            var so = new SerializedObject(gs[0]);
+            var p = so.FindProperty("m_InstancingStripping");
+            if (p != null && p.intValue != 2) { p.intValue = 2; so.ApplyModifiedProperties(); Debug.Log("graphics: instancing variants kept"); }
         }
 
         [MenuItem("Hollowtide/Make Main scene")]
@@ -63,20 +82,48 @@ namespace Hollowtide.World.Editor
 
         public static void Web()
         {
+            NormalTraces();
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             Build(BuildTarget.WebGL, "build/web-main");
         }
 
-        public static void Mac() => Build(BuildTarget.StandaloneOSX, "build/mac/Hollowtide.app");
+        // A development web build: full stack traces in the console, for playtest bug hunting.
+        public static void WebDev()
+        {
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithStacktrace;
+            PlayerSettings.SetStackTraceLogType(LogType.Exception, StackTraceLogType.Full);
+            PlayerSettings.SetStackTraceLogType(LogType.Error, StackTraceLogType.Full);
+            Build(BuildTarget.WebGL, "build/web-main", BuildOptions.Development);
+        }
 
-        static void Build(BuildTarget target, string output)
+        // Normal builds: only explicitly thrown exceptions and short log lines (the dev build changes these).
+        static void NormalTraces()
+        {
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            PlayerSettings.SetStackTraceLogType(LogType.Warning, StackTraceLogType.None);
+            PlayerSettings.SetStackTraceLogType(LogType.Error, StackTraceLogType.ScriptOnly);
+            PlayerSettings.SetStackTraceLogType(LogType.Exception, StackTraceLogType.ScriptOnly);
+        }
+
+        public static void Mac()
+        {
+            NormalTraces();
+            MacBuild();
+        }
+
+        static void MacBuild() => Build(BuildTarget.StandaloneOSX, "build/mac/Hollowtide.app");
+
+        static void Build(BuildTarget target, string output, BuildOptions extra = BuildOptions.None)
         {
             Make();
+            KeepInstancingVariants();
             // The app and its program are both called Hollowtide.
             PlayerSettings.productName = "Hollowtide";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hollowtide.game");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
-            var report = UnityEditor.BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = output, target = target, options = BuildOptions.CleanBuildCache });
+            var report = UnityEditor.BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = output, target = target, options = BuildOptions.CleanBuildCache | extra });
             var s = report.summary;
             Debug.Log($"build {s.result}: {output}, {s.totalSize / 1_000_000} MB, {s.totalTime.TotalSeconds:F0}s, {s.totalErrors} errors");
             if (s.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);

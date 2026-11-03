@@ -14,12 +14,15 @@ namespace Hollowtide.World
         readonly Transform root, model;
         readonly Animation anim;
         readonly GameObject axe;
-        readonly Transform aura;
+        readonly Transform aura, marker;
         readonly Material auraMat;
         readonly float scale;
         readonly List<InstancedBatch> stackBatches = new List<InstancedBatch>();
         string playing = "";
         float phase, sway, lean;
+
+        // Where the hero is drawn this frame (blended between ticks). Anything attached to him reads this.
+        public Vector3 Position => root.position;
 
         public HeroLook(Transform parent, float scale)
         {
@@ -39,6 +42,10 @@ namespace Hollowtide.World
             }
             auraMat = WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f));
             aura = WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, Vector3.one, auraMat, PrimitiveType.Cylinder).transform;
+            // A round marker on the ground under him, a child of the same object the body moves with,
+            // so it can never lag or shake against the body.
+            marker = WorldKit.Box(root, root.position + Vector3.up * 0.04f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f)), PrimitiveType.Cylinder).transform;
+            WorldKit.Box(marker, marker.position + Vector3.up * 0.005f, Quaternion.identity, new Vector3(0.82f, 1f, 0.82f), WorldKit.Flat(new Color(0.3f, 0.5f, 0.2f, 1f)), PrimitiveType.Cylinder);
         }
 
         void Play(string clip, float speed = 1f)
@@ -89,11 +96,14 @@ namespace Hollowtide.World
             var fwd = root.forward;
             var right = root.right;
             var basePos = root.position + Vector3.up * (1.25f * scale / 0.62f) - fwd * 0.4f;
-            float step = Mathf.Max(0.2f, look.Scale.y + 0.06f);
+            // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
+            // about his own height.
+            float shrink = 0.75f;
+            float step = Mathf.Min(look.Scale.x, Mathf.Min(look.Scale.y, look.Scale.z)) * shrink + 0.03f;
             for (int i = 0; i < cur.HeroStackCount; i++)
             {
                 var p = basePos + Vector3.up * (i * step) + right * (Mathf.Sin(phase) * 0.025f * sway * i) - fwd * (lean * 0.004f * i);
-                b.Add(Matrix4x4.TRS(p, root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale));
+                b.Add(Matrix4x4.TRS(p, root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink));
             }
             b.Draw();
         }

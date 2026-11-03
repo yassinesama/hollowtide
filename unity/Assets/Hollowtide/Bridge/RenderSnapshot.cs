@@ -26,7 +26,8 @@ namespace Hollowtide.Bridge
         // Hearthfire
         public int HearthId;
         public float HearthX, HearthY;
-        public int HearthLevel;
+        public int HearthLevel, HearthUnitCap, HearthWoodToNext;
+        public float HearthReveal;
         public bool HearthLit = true;
 
         // Hero
@@ -62,10 +63,18 @@ namespace Hollowtide.Bridge
         public readonly float[] WallFromX = new float[4096], WallFromY = new float[4096], WallToX = new float[4096], WallToY = new float[4096], WallHp01 = new float[4096];
         public readonly int[] WallKind = new int[4096];
 
+        // Stretches of belt the enemies destroyed, waiting to be laid again.
+        // The run's totals from the sim (enemiesKilled, itemsProduced, towersLost, ...).
+        public readonly System.Collections.Generic.Dictionary<string, int> Stats = new System.Collections.Generic.Dictionary<string, int>();
+        public int GapCount;
+        public readonly float[] GapFromX = new float[512], GapFromY = new float[512], GapToX = new float[512], GapToY = new float[512];
+
         public int BuildingVersion;
         public int BuildingCount;
         public readonly int[] BuildingId, BuildingKind, BuildingRotation, BuildingHopper, BuildingHopperMax, BuildingHopperItem;
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
+        public readonly bool[] BuildingWrecked;
+        public readonly byte[] BuildingStall;   // 0 none, 1 node empty, 2 no input, 3 output full, 4 frozen
 
         // Fog: one byte per cell, 0 dark and 1 revealed.
         public int FogVersion;
@@ -88,7 +97,7 @@ namespace Hollowtide.Bridge
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings];
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
         }
@@ -99,6 +108,7 @@ namespace Hollowtide.Bridge
             Tick = o.Tick; Day = o.Day; Phase = o.Phase; SecondsLeftInPhase = o.SecondsLeftInPhase;
             Season = o.Season; LakesFrozen = o.LakesFrozen; Speed = o.Speed; Outcome = o.Outcome;
             Array.Copy(o.Pile, Pile, Pile.Length);
+            HearthUnitCap = o.HearthUnitCap; HearthWoodToNext = o.HearthWoodToNext; HearthReveal = o.HearthReveal;
             HearthId = o.HearthId; HeroRespawnIn = o.HeroRespawnIn; HeroLeading = o.HeroLeading;
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
@@ -120,6 +130,10 @@ namespace Hollowtide.Bridge
                 Array.Copy(o.BeltFromX, BeltFromX, o.BeltCount); Array.Copy(o.BeltFromY, BeltFromY, o.BeltCount);
                 Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
             }
+            Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
+            GapCount = o.GapCount;
+            Array.Copy(o.GapFromX, GapFromX, o.GapCount); Array.Copy(o.GapFromY, GapFromY, o.GapCount);
+            Array.Copy(o.GapToX, GapToX, o.GapCount); Array.Copy(o.GapToY, GapToY, o.GapCount);
             WallVersion = o.WallVersion; WallCount = o.WallCount;
             Array.Copy(o.WallFromX, WallFromX, o.WallCount); Array.Copy(o.WallFromY, WallFromY, o.WallCount);
             Array.Copy(o.WallToX, WallToX, o.WallCount); Array.Copy(o.WallToY, WallToY, o.WallCount);
@@ -132,6 +146,7 @@ namespace Hollowtide.Bridge
             Array.Copy(o.BuildingX, BuildingX, n); Array.Copy(o.BuildingY, BuildingY, n);
             Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
             Array.Copy(o.BuildingHopperItem, BuildingHopperItem, n); Array.Copy(o.BuildingFed, BuildingFed, n);
+            Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n);
             if (FogVersion != o.FogVersion || Fog.Length != o.Fog.Length)
             {
                 FogVersion = o.FogVersion; FogWidth = o.FogWidth; FogHeight = o.FogHeight;
@@ -196,7 +211,8 @@ namespace Hollowtide.Bridge
     public static class EventTypes
     {
         public const int BuildingPlaced = 1, BuildingDestroyed = 2, ShotFired = 3, Hit = 4, Died = 5,
-            ItemArrived = 6, ItemProduced = 7, UnitMade = 8, WallDestroyed = 9;
+            ItemArrived = 6, ItemProduced = 7, UnitMade = 8, WallDestroyed = 9,
+            SunburnStarted = 11, BuildingDamaged = 12, BeltDestroyed = 13, TowerFrozen = 14;
         public const int PhaseChanged = 101, SeasonChanged = 102, HeroLoaded = 103, HeroUnloaded = 104,
             HearthfireLevel = 105, WaveStarted = 106;
     }

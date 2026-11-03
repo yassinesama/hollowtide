@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using Hollowtide.Bridge;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // Plays the world's sounds from shift-content's table, content/sounds.json; no clip name is
+    // written here. One shots: a pool of 16 sources, a few percent of pitch jitter, quieter the
+    // farther from the middle of the screen, a cap per sound ("maxAtOnce") so a crowd dying is not a
+    // wall of noise, and nothing for what happens in the fog. Loops: day music in the day only, the
+    // crickets at dusk and night, wind in winter, the fire and the belts louder when the camera is near.
+    // A distant howl now and then at night. The UI plays its own clicks.
+    public sealed class SoundPlayer : MonoBehaviour
+    {
+        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter; public int Max; }
+        sealed class Loop { public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
+        sealed class RandomSound { public AudioClip Clip; public float Volume, Pitch, Min, Max, Next; public HashSet<string> In = new HashSet<string>(); }
+
+        const int Voices = 16;
+        const float Hearing = 70f;   // metres from the camera's focus where a sound fades to nothing
+        readonly Dictionary<string, Shot> shots = new Dictionary<string, Shot>();
+        readonly Dictionary<string, int> playingPerKey = new Dictionary<string, int>();
+        readonly List<Loop> loops = new List<Loop>();
+        readonly List<RandomSound> randoms = new List<RandomSound>();
+        readonly AudioSource[] voices = new AudioSource[Voices];
+        readonly string[] voiceKey = new string[Voices];
+        readonly float[] voiceEnds = new float[Voices];
+        float defaultVolume = 0.8f, defaultJitter = 0.08f;
+        int defaultMax = 4;
+        float stepTimer;
+        SimRunner runner;
+        CameraRig rig;
+
+        public void Setup(SimRunner runner, CameraRig rig, IReadOnlyDictionary<string, string> content)
+        {
+            this.runner = runner;
+            this.rig = rig;
+            for (int i = 0; i < Voices; i++) { voices[i] = gameObject.AddComponent<AudioSource>(); voices[i].playOnAwake = false; }
+            if (!content.TryGetValue("sounds", out var text)) { Debug.LogWarning("sounds: content/sounds.json missing"); return; }
+            var t = JObject.Parse(text);
+            var d = t["defaults"];
+            if (d != null) { defaultVolume = (float?)d["volume"] ?? defaultVolume; defaultJitter = (float?)d["pitchJitter"] ?? defaultJitter; defaultMax = (int?)d["maxAtOnce"] ?? defaultMax; }
+            if (t["events"] is JObject ev)
+                foreach (var p in ev.Properties())
+                {
+                    var clips = Clips(p.Value["clip"]);
+                    if (clips.Length == 0) continue;
+                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax };
+                }
+            if (t["loops"] is JObject lo)
+                foreach (var p in lo.Properties())
+                {
+                    var found = Clips(p.Value["clip"]);
+                    if (found.Length == 0) continue;
+                    var clip = found[0];
+                    var src = gameObject.AddComponent<AudioSource>();
+                    src.clip = clip; src.loop = true; src.volume = 0f; src.Play();
+                    var l = new Loop { Src = src, Volume = (float?)p.Value["volume"] ?? defaultVolume, Fade = (float?)p.Value["fadeSeconds"] ?? 3f, Season = (string)p.Value["season"], Near = (string)p.Value["near"] };
+                    if (p.Value["playIn"] is JArray pin) foreach (var s in pin) l.In.Add((string)s); else { l.In.Add("Day"); l.In.Add("Dusk"); l.In.Add("Night"); }
+                    loops.Add(l);
+                }
+            if (t["random"] is JObject ra)
+                foreach (var p in ra.Properties())
+                {
+                    var found = Clips(p.Value["clip"]);
+                    if (found.Length == 0) continue;
+                    var clip = found[0];
+                    var every = p.Value["everySeconds"] as JArray;
+                    var r = new RandomSound { Clip = clip, Volume = (float?)p.Value["volume"] ?? defaultVolume, Pitch = (float?)p.Value["pitch"] ?? 1f, Min = every != null ? (float)every[0] : 30f, Max = every != null ? (float)every[1] : 60f };
+                    if (p.Value["playIn"] is JArray pin) foreach (var s in pin) r.In.Add((string)s);
+                    r.Next = Time.time + Random.Range(r.Min, r.Max);
+                    randoms.Add(r);
+                }
+            Debug.Log($"sounds: {shots.Count} event sounds, {loops.Count} loops, {randoms.Count} random");
+        }
+
+        static readonly string[] Phases = { "Day", "Dusk", "Night" };
+        static readonly string[] DamageNames = { "physical", "pierce", "fire", "frost", "lightning", "holy", "rock" };
+
+        void Update()
+        {
+            if (runner == null || runner.Sim == null) return;
+            var s = runner.Cur;
+            var sim = runner.Sim;
+            float now = Time.time;
+            for (int i = 0; i < Voices; i++)
+                if (voiceKey[i] != null && now >= voiceEnds[i]) { playingPerKey[voiceKey[i]]--; voiceKey[i] = null; }
+
+            foreach (var e in runner.Events)
+            {
+                string name = sim.EventName(e.Type);
+                string detail = null;
+                if (e.Type == EventTypes.ShotFired) detail = Name(sim.ProjectileNames, e.Kind);
+                else if (e.Type == EventTypes.Died) detail = e.Other == 2 ? "unit" : Name(sim.EnemyNames, e.Kind);
+                else if (e.Type == EventTypes.Hit) { if (e.Id == s.HearthId) name = "HearthfireHit"; else detail = e.Kind >= 0 && e.Kind < DamageNames.Length ? DamageNames[e.Kind] : null; }
+                else if (name == "PhaseChanged") detail = e.Kind >= 0 && e.Kind < 3 ? Phases[e.Kind] : null;
+                // Phase sounds play everywhere; everything else only where the fog lets you see.
+                bool everywhere = name == "PhaseChanged" || name == "RunWon" || name == "RunLost" || name == "HearthfireLevel" || name == "WaveStarted";
+                if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
+                string key = detail != null && shots.ContainsKey(name + "." + detail) ? name + "." + detail : name;
+                Play(key, everywhere ? 1f : Near(e.X, e.Y));
+            }
+
+            // Footsteps while the hero walks.
+            stepTimer -= Time.deltaTime;
+            if (s.HeroState == 1 && stepTimer <= 0f) { stepTimer = 0.35f; Play("HeroStep", Near(s.HeroX, s.HeroY)); }
+
+            // Loops: fade toward their target volume.
+            string phase = s.Phase < 3 ? Phases[s.Phase] : "Day";
+            string season = s.Season == 1 ? "Winter" : "Summer";
+            foreach (var l in loops)
+            {
+                float want = l.In.Contains(phase) && (l.Season == null || l.Season == season) ? l.Volume : 0f;
+                if (l.Near == "hearthfire") want *= Near(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
+                else if (l.Near == "belt") want *= s.BeltItemCount > 0 ? NearestBelt(s) : 0f;
+                else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
+                l.Src.volume = Mathf.MoveTowards(l.Src.volume, want, Time.deltaTime * Mathf.Max(0.05f, l.Volume) / Mathf.Max(0.1f, l.Fade));
+            }
+
+            foreach (var r in randoms)
+                if (now >= r.Next)
+                {
+                    r.Next = now + Random.Range(r.Min, r.Max);
+                    if (r.In.Count == 0 || r.In.Contains(phase)) PlayClip(null, r.Clip, r.Volume, r.Pitch, 0f, 0f);
+                }
+        }
+
+        void Play(string key, float distanceVolume)
+        {
+            if (distanceVolume <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
+            playingPerKey.TryGetValue(key, out var n);
+            if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times
+            PlayClip(key, sh.Clips[Random.Range(0, sh.Clips.Length)], sh.Volume * distanceVolume, 1f, sh.Jitter, 0f);
+        }
+
+        void PlayClip(string key, AudioClip clip, float volume, float pitch, float jitter, float _)
+        {
+            int best = -1;
+            float bestEnd = float.MaxValue;
+            for (int i = 0; i < Voices; i++)
+            {
+                if (!voices[i].isPlaying) { best = i; break; }
+                if (voiceEnds[i] < bestEnd) { bestEnd = voiceEnds[i]; best = i; }
+            }
+            if (best < 0) return;
+            if (voiceKey[best] != null) { playingPerKey[voiceKey[best]]--; voiceKey[best] = null; }
+            var v = voices[best];
+            v.clip = clip;
+            v.volume = volume;
+            v.pitch = pitch * (1f + Random.Range(-jitter, jitter));
+            v.Play();
+            voiceEnds[best] = Time.time + clip.length / Mathf.Max(0.1f, v.pitch);
+            if (key != null)
+            {
+                voiceKey[best] = key;
+                playingPerKey.TryGetValue(key, out var n);
+                playingPerKey[key] = n + 1;
+            }
+        }
+
+        // 1 at the camera's focus, 0 at Hearing metres, so what is on screen is what you hear.
+        float Near(float x, float y)
+        {
+            if (rig == null) return 1f;
+            float d = Vector2.Distance(new Vector2(rig.Focus.x, rig.Focus.z), new Vector2(x, y));
+            float zoom = Mathf.InverseLerp(110f, 8f, rig.Distance);   // a little louder close up
+            return Mathf.Clamp01(1f - d / Hearing) * Mathf.Lerp(0.7f, 1f, zoom);
+        }
+
+        float NearestBelt(RenderSnapshot s)
+        {
+            float best = 0f;
+            for (int i = 0; i < s.BeltCount; i++)
+                best = Mathf.Max(best, Near((s.BeltFromX[i] + s.BeltToX[i]) / 2f, (s.BeltFromY[i] + s.BeltToY[i]) / 2f));
+            return best * best;
+        }
+
+        // "clip" is one file name or a list of them (one is picked at random per play).
+        static AudioClip[] Clips(JToken t)
+        {
+            var list = new List<AudioClip>();
+            if (t is JArray arr) foreach (var x in arr) Add((string)x);
+            else if (t != null) Add((string)t);
+            return list.ToArray();
+            void Add(string name)
+            {
+                var c = ArtTable.Clip(name);
+                if (c != null) list.Add(c); else Debug.LogWarning("sounds: missing clip " + name);
+            }
+        }
+
+        static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
+    }
+}

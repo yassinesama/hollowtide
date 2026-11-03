@@ -39,9 +39,9 @@ namespace Hollowtide.World
         public static Mesh Primitive(PrimitiveType t)
         {
             if (prims.TryGetValue(t, out var m)) return m;
-            var go = GameObject.CreatePrimitive(t);
-            m = go.GetComponent<MeshFilter>().sharedMesh;
-            Object.Destroy(go);
+            // Unity's built in meshes, without making a primitive object (that would add a physics
+            // collider, and the physics module is not in the build: the sim does all collision).
+            m = Resources.GetBuiltinResource<Mesh>(t + ".fbx");
             prims[t] = m;
             return m;
         }
@@ -131,10 +131,14 @@ namespace Hollowtide.World
 
         public int Count => count;
 
+        public static int DrawnLastFrame;
+
         public void Draw()
         {
             if (count == 0 || Mesh == null) return;
-            var rp = new RenderParams(Material) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true };
+            DrawnLastFrame += count;
+            // Bounds that cover the whole map: without them Unity may treat the batch as off screen.
+            var rp = new RenderParams(Material) { shadowCastingMode = Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, worldBounds = new Bounds(Vector3.zero, new Vector3(2000, 200, 2000)) };
             for (int c = 0; c * 1023 < count; c++)
                 Graphics.RenderMeshInstanced(rp, Mesh, 0, chunks[c], Mathf.Min(1023, count - c * 1023));
         }

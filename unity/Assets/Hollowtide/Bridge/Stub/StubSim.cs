@@ -25,6 +25,7 @@ namespace Hollowtide.Bridge.Stub
         public IReadOnlyList<string> UnitNames => units;
         public IReadOnlyList<string> ProjectileNames => projectiles;
         public IReadOnlyList<string> WallNames { get; } = new List<string> { "palisade", "stone", "gate" };
+        public string EventName(int type) => type switch { 1 => "BuildingPlaced", 3 => "ShotFired", 4 => "Hit", 5 => "Died", 6 => "ItemArrived", 101 => "PhaseChanged", _ => "Event" + type };
         public MapView Map { get; } = new MapView();
 
         Caps caps;

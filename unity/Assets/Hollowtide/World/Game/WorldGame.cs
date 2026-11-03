@@ -23,7 +23,7 @@ namespace Hollowtide.World
         CrowdRenderer crowd;
         ProjectileRenderer shots;
         BarLayer bars;
-        HitEffects hits;
+        HitEffects hits, planks, burns;
         CameraRig rig;
         Light sun;
         Material ground;
@@ -31,6 +31,7 @@ namespace Hollowtide.World
         HearthLook hearth;
         Texture2D hexTex;
         bool ready;
+        int woodIndex = -1;
         int builtRun;
         float dayness = 1f, duskness, winter;
 
@@ -68,10 +69,21 @@ namespace Hollowtide.World
             shots.Show(cur, a, view2);
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
-            hearth?.Show(cur);
+            hearth?.Show(cur, woodIndex);
             foreach (var e in runner.Events)
+            {
+                // Nothing in the fog makes a spark.
+                if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
+                else if (e.Type == EventTypes.BuildingDamaged) { buildings.Shake(e.Id); hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.6f)); }
+                else if (e.Type == EventTypes.BuildingDestroyed) { planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.2f)); planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.6f)); }
+                else if (e.Type == EventTypes.BeltDestroyed) planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.4f));
+                else if (e.Type == EventTypes.SunburnStarted) burns.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.9f));
+            }
             Light(cur);
+            if (Follow) FollowAction(cur);
+            if (Time.frameCount % 600 == 0) Debug.Log($"WorldGame: {cur.BeltItemCount} belt items, {cur.ProjectileCount} projectiles, hero stack {cur.HeroStackCount}, instances drawn last frame {InstancedBatch.DrawnLastFrame}");
+            InstancedBatch.DrawnLastFrame = 0;
             if (!logged && Time.time > 6f)
             {
                 logged = true;
@@ -82,10 +94,53 @@ namespace Hollowtide.World
 
         bool logged;
 
+        // Playtest camera: the hero by day. At dusk and night, the group of visible enemies nearest the
+        // Hearthfire: the nearest one, then the middle of every visible enemy within 10 m of it. The
+        // target is held 3 s so the camera does not jump between sides with every kill.
+        public static bool Follow;
+        Vector3 nightTarget;
+        float nightHold;
+        void FollowAction(RenderSnapshot s)
+        {
+            Vector3 want = WorldKit.ToWorld(s.HeroX, s.HeroY);
+            if (s.Phase != 0)
+            {
+                nightHold -= Time.deltaTime;
+                if (nightHold <= 0f)
+                {
+                    var e = s.Enemies;
+                    int near = -1; float best = float.MaxValue;
+                    for (int i = 0; i < e.High; i++)
+                    {
+                        if (!e.Alive[i] || !FogRenderer.Revealed(s, e.X[i], e.Y[i])) continue;
+                        float d = (e.X[i] - s.HearthX) * (e.X[i] - s.HearthX) + (e.Y[i] - s.HearthY) * (e.Y[i] - s.HearthY);
+                        if (d < best) { best = d; near = i; }
+                    }
+                    if (near >= 0)
+                    {
+                        float sx = 0, sy = 0; int n = 0;
+                        for (int i = 0; i < e.High; i++)
+                        {
+                            if (!e.Alive[i] || !FogRenderer.Revealed(s, e.X[i], e.Y[i])) continue;
+                            float dx = e.X[i] - e.X[near], dy = e.Y[i] - e.Y[near];
+                            if (dx * dx + dy * dy < 100f) { sx += e.X[i]; sy += e.Y[i]; n++; }
+                        }
+                        nightTarget = WorldKit.ToWorld(sx / n, sy / n);
+                        nightHold = 3f;
+                    }
+                }
+                if (nightHold > 0f) want = nightTarget;
+            }
+            else nightHold = 0f;
+            rig.Focus = Vector3.Lerp(rig.Focus, want, 1f - Mathf.Exp(-2f * Time.deltaTime));
+        }
+
         void Build()
         {
             hearth = null;
             var content = ContentSource.LoadAll();
+            woodIndex = -1;
+            for (int i = 0; i < runner.Sim.ItemNames.Count; i++) if (runner.Sim.ItemNames[i] == "wood") woodIndex = i;
             var sim = runner.Sim;
             hexTex = ArtTable.Texture("hexagons_medieval");
 
@@ -151,6 +206,8 @@ namespace Hollowtide.World
             Model("barracks", "building_barracks_blue", Color.white);
             Model("outpost", "tent", Color.white);
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
+            // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
+            buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f);
             buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(2, 1.5f, 2), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
 
             // Walls: the wood fence for the palisade, the stone wall, the gate piece
@@ -159,6 +216,12 @@ namespace Hollowtide.World
             walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/fence_wood_straight", hexTex, Color.white, 1.2f), PieceLength = 1.2f };
             walls.Looks["stone"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/wall_straight", hexTex, Color.white, 1.6f), PieceLength = 1.6f };
             walls.Looks["gate"] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/fence_wood_straight_gate", hexTex, Color.white, 2f), PieceLength = 2f };
+
+            // Any building or wall kind with no model is a bug: say so at start, then show a plain block.
+            foreach (var kind in sim.BuildingNames)
+                if (!buildings.Makers.ContainsKey(kind)) Debug.LogWarning("WorldGame: no model for building kind " + kind);
+            foreach (var kind in sim.WallNames)
+                if (!walls.Looks.ContainsKey(kind)) Debug.LogWarning("WorldGame: no model for wall kind " + kind);
 
             // Enemies: the KayKit skeletons baked into flipbooks (bats are a stand in until the Quaternius bat lands)
             crowd = Add<CrowdRenderer>("enemies");
@@ -171,7 +234,12 @@ namespace Hollowtide.World
             foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
 
             bars = Add<BarLayer>("health bars");
+            Add<SoundPlayer>("sounds").Setup(runner, rig, content);
             hits = Add<HitEffects>("hits");
+            planks = Add<HitEffects>("plank bits");
+            planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
+            burns = Add<HitEffects>("sun burns");
+            burns.Color = new Color(1f, 0.55f, 0.15f, 0.9f); burns.Size = 0.25f; burns.Reach = 0.8f; burns.Life = 1.2f;
             hero = new HeroLook(transform, HeroScale);
 
             Debug.Log($"WorldGame: {sim.ItemNames.Count} item looks, {crowd.Looks.Count} enemy looks, {shots.Looks.Count} projectile looks");
@@ -224,10 +292,13 @@ namespace Hollowtide.World
         void DecorateNode(NodeView n, Transform root)
         {
             var rng = new System.Random(n.Id.GetHashCode());
-            int count = Mathf.Clamp(Mathf.RoundToInt(n.Radius * 1.2f), 2, 7);
+            // Woods fill their whole disc with trees; rock nodes get a few rocks.
+            bool woods = n.Kind == "woods";
+            int count = woods ? Mathf.Clamp(Mathf.RoundToInt(n.Radius * n.Radius * 0.9f), 6, 30) : Mathf.Clamp(Mathf.RoundToInt(n.Radius * 1.2f), 2, 7);
             for (int i = 0; i < count; i++)
             {
-                float ang = (float)rng.NextDouble() * Mathf.PI * 2, dist = (float)rng.NextDouble() * n.Radius * 0.8f;
+                // Even spread over the disc: square root of a random number for the distance.
+                float ang = (float)rng.NextDouble() * Mathf.PI * 2, dist = Mathf.Sqrt((float)rng.NextDouble()) * n.Radius * (woods ? 0.9f : 0.8f);
                 var spot = new GameObject("deco").transform;
                 spot.SetParent(root, false);
                 spot.position = root.position + new Vector3(Mathf.Cos(ang) * dist, 0, Mathf.Sin(ang) * dist);
@@ -317,11 +388,15 @@ namespace Hollowtide.World
         {
             readonly Transform root;
             readonly List<Transform> flames = new List<Transform>();
+            readonly List<Transform> embers = new List<Transform>();
+            const int Tongues = 15, Embers = 10;
             readonly Light light;
+            readonly Texture hexTex;
 
             public HearthLook(Transform root, Texture hexTex)
             {
                 this.root = root;
+                this.hexTex = hexTex;
                 for (int i = 0; i < 9; i++)
                 {
                     float a = i * Mathf.PI * 2 / 9;
@@ -335,9 +410,16 @@ namespace Hollowtide.World
                 logs.SetParent(root, false);
                 logs.position = root.position;
                 WorldKit.Model(logs, "World/Hex/resource_lumber", hexTex, new Color(0.7f, 0.55f, 0.45f), 1.5f);
-                Color[] cols = { new Color(1f, 0.35f, 0.05f, 0.85f), new Color(1f, 0.6f, 0.1f, 0.85f), new Color(1f, 0.9f, 0.45f, 0.9f) };
-                foreach (var c in cols)
-                    flames.Add(WorldKit.Box(root, root.position, Quaternion.identity, Vector3.one, WorldKit.Flat(c), PrimitiveType.Sphere).transform);
+                // Flame tongues: tall thin shapes leaning out in a ring (dark red outside, yellow in the
+                // middle), so from the top camera the fire reads as a flickering star, not a ball.
+                var outer = WorldKit.Flat(new Color(0.95f, 0.25f, 0.03f, 0.9f));
+                var mid = WorldKit.Flat(new Color(1f, 0.55f, 0.08f, 0.9f));
+                var core = WorldKit.Flat(new Color(1f, 0.92f, 0.5f, 0.95f));
+                for (int i = 0; i < Tongues; i++)
+                    flames.Add(WorldKit.Box(root, root.position, Quaternion.identity, Vector3.one, i < 7 ? outer : i < 12 ? mid : core, PrimitiveType.Sphere).transform);
+                var ember = WorldKit.Flat(new Color(1f, 0.7f, 0.2f, 1f));
+                for (int i = 0; i < Embers; i++)
+                    embers.Add(WorldKit.Box(root, root.position, Quaternion.identity, Vector3.one * 0.12f, ember, PrimitiveType.Cube).transform);
                 var lg = new GameObject("light").transform;
                 lg.SetParent(root, false);
                 lg.position = root.position + Vector3.up * 2f;
@@ -346,16 +428,57 @@ namespace Hollowtide.World
                 light.color = new Color(1f, 0.6f, 0.25f);
             }
 
-            public void Show(RenderSnapshot s)
+            readonly List<GameObject> woodPile = new List<GameObject>();
+
+            // The Hearthfire is also the base store: a wood pile beside the rocks grows with the pile.
+            void ShowWood(RenderSnapshot s, int wood)
             {
+                int have = wood >= 0 && wood < s.Pile.Length ? s.Pile[wood] : 0;
+                int logs = Mathf.Clamp(Mathf.CeilToInt(have / 5f), 0, 16);
+                while (woodPile.Count < logs)
+                {
+                    int i = woodPile.Count;
+                    var spot = new GameObject("wood").transform;
+                    spot.SetParent(root, false);
+                    spot.position = root.position + new Vector3(2.6f + (i % 4) * 0.5f, (i / 8) * 0.35f, -0.9f + ((i / 4) % 2) * 0.55f);
+                    spot.rotation = Quaternion.Euler(0, 90, 0);
+                    WorldKit.Model(spot, "World/Hex/resource_lumber", hexTex, new Color(0.85f, 0.7f, 0.55f), 0.8f);
+                    woodPile.Add(spot.gameObject);
+                }
+                for (int i = 0; i < woodPile.Count; i++) woodPile[i].SetActive(i < logs);
+            }
+
+            public void Show(RenderSnapshot s, int wood)
+            {
+                ShowWood(s, wood);
                 float t = Time.time;
                 float size = s.HearthLit ? 0.8f + 0.25f * Mathf.Max(1, s.HearthLevel) : 0.05f;
                 for (int i = 0; i < flames.Count; i++)
                 {
-                    float flick = 1f + Mathf.Sin(t * (9f + i * 3f) + i) * 0.08f;
-                    float sc = size * (1f - i * 0.25f) * flick;
-                    flames[i].localScale = new Vector3(sc, sc * 1.3f, sc);
-                    flames[i].position = root.position + Vector3.up * (0.4f + sc * 0.5f + i * size * 0.35f);
+                    // Ring 0: seven outer tongues leaning out; ring 1: five; ring 2: three tall core tongues.
+                    int ring = i < 7 ? 0 : i < 12 ? 1 : 2;
+                    int k = ring == 0 ? i : ring == 1 ? i - 7 : i - 12;
+                    int count = ring == 0 ? 7 : ring == 1 ? 5 : 3;
+                    float ang = (k + ring * 0.5f) * Mathf.PI * 2f / count + Mathf.Sin(t * 1.3f + i) * 0.15f;
+                    float spread = (ring == 0 ? 0.55f : ring == 1 ? 0.3f : 0.08f) * size;
+                    float flick = 1f + Mathf.Sin(t * (8f + i * 1.7f) + i * 2.1f) * 0.18f + Mathf.Sin(t * (19f + i) + i) * 0.07f;
+                    float h = size * (ring == 0 ? 1.1f : ring == 1 ? 1.5f : 2.0f) * flick;
+                    float w = size * (ring == 0 ? 0.38f : ring == 1 ? 0.34f : 0.3f);
+                    var dir = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
+                    float lean = (ring == 0 ? 28f : ring == 1 ? 16f : 4f) + Mathf.Sin(t * 5f + i * 1.3f) * 8f;
+                    flames[i].rotation = Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, dir));
+                    flames[i].localScale = new Vector3(w, h, w);
+                    flames[i].position = root.position + dir * spread + Vector3.up * (0.35f + h * 0.45f);
+                }
+                for (int i = 0; i < embers.Count; i++)
+                {
+                    // Each ember rises 3 m over 1.6 s, drifting, then starts again at the fire.
+                    float life = Mathf.Repeat(t / 1.6f + i / (float)Embers, 1f);
+                    float a = i * 2.4f + t * 0.7f;
+                    embers[i].gameObject.SetActive(s.HearthLit);
+                    embers[i].position = root.position + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (0.3f + life * 0.9f) * size + Vector3.up * (0.8f + life * 3f * size);
+                    embers[i].localScale = Vector3.one * 0.14f * (1f - life);
+                    embers[i].rotation = Quaternion.Euler(t * 200f + i * 40, t * 150f, 0);
                 }
                 light.intensity = s.HearthLit ? 2f + s.HearthLevel * 0.5f + Mathf.Sin(t * 11f) * 0.25f : 0f;
                 light.range = 7f + s.HearthLevel * 2f;

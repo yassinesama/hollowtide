@@ -21,13 +21,23 @@ namespace Hollowtide.World
         SimRunner runner;
         UiGameBridge ui;
         Opening opening;
+        PlaytestLog log;
+        AdminScript admin;
 
         void Start()
         {
             runner = gameObject.AddComponent<SimRunner>();
             runner.Threaded = Threaded;
             runner.Seed = Seed;
-            runner.Begin(() => new RealSim { MaxRing = MaxRing });
+            // playtest=bot: shift-sim's bot plays; playtest=admin: a short admin sequence. Both log
+            // "playtest:" lines (read by game/tools/playtest.py) and the camera follows the action.
+            string playtest = null;
+            foreach (var (k, v) in Address()) if (k == "playtest") playtest = v;
+            var cmd = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < cmd.Length; i++) if (cmd[i] == "-playtest") playtest = cmd[i + 1];
+            bool useBot = playtest == "bot";
+            runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
+            if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; }
             ui = new UiGameBridge(runner);
             var hud = FindAnyObjectByType<HollowtideUI>();
             if (hud != null)
@@ -37,18 +47,59 @@ namespace Hollowtide.World
                 hud.Bind(ui, UiGameBridge.MakeCatalog(ContentSource.LoadAll(), MaxRing));
             }
             else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");
+            // After the UI bridge exists: the admin playtest sends its commands through it.
+            if (playtest == "admin") admin = new AdminScript(ui);
             foreach (var (k, v) in Address())
             {
                 if (k == "speed" && int.TryParse(v, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);
                 if (k == "opening" && v == "1") opening = new Opening(runner);
+                if (k == "night" && v == "1") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
+                if (k == "spawn") { var kc = v.Split('_'); if (kc.Length == 2 && int.TryParse(kc[1], out var c)) { spawnKind = kc[0]; spawnCount = c; } }
+            }
+            // The same switches when the Mac app is started from the command line, for checks:
+            //   -opening   -speed 3   -spawn runner 12   -night   -worldshot /path/file.png 20
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+            {
+                string a = args[i], n1 = i + 1 < args.Length ? args[i + 1] : null, n2 = i + 2 < args.Length ? args[i + 2] : null;
+                if (a == "-opening") opening = new Opening(runner);
+                if (a == "-speed" && int.TryParse(n1, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);
+                if (a == "-night") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
+                if (a == "-spawn" && int.TryParse(n2, out var count)) { spawnKind = n1; spawnCount = count; }
+                if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }
             }
         }
+
+        string spawnKind, shotPath;
+        int spawnCount;
+        float shotAt;
+        bool spawned, shot;
+
+        void Update()
+        {
+            if (spawnKind != null && !spawned && Time.time > 3f)
+            {
+                spawned = true;
+                ui.Send(new DebugSpawnEnemy { kind = spawnKind, riftIndex = -1, count = spawnCount }, r => Debug.Log($"spawn {spawnKind} x{spawnCount}: " + (r.ok ? "ok" : r.reason)));
+            }
+            if (shotPath != null && !shot && Time.time > shotAt)
+            {
+                shot = true;
+                ScreenCapture.CaptureScreenshot(shotPath);
+                Debug.Log("worldshot saved: " + shotPath);
+                Invoke(nameof(Quit), 1.5f);
+            }
+        }
+
+        void Quit() => Application.Quit();
 
         void LateUpdate()
         {
             if (runner == null || runner.Sim == null) return;
             ui.Refresh();
             opening?.Step();
+            log?.Step();
+            admin?.Step();
         }
 
         static IEnumerable<(string, string)> Address()
@@ -61,6 +112,96 @@ namespace Hollowtide.World
                 var kv = pair.Split('=');
                 if (kv.Length == 2) yield return (kv[0], kv[1]);
             }
+        }
+    }
+
+    // Writes one plain line per thing worth knowing in a playtest: phase changes, placements, deaths
+    // per phase, the Hearthfire's level and health, the bot's own lines, the run's end, and any error.
+    public sealed class PlaytestLog
+    {
+        readonly SimRunner runner;
+        readonly List<string> bot = new List<string>();
+        int killedAtPhase;
+        int killsThisPhase, lastPhase = -1, phaseDay, lastOutcome, framesThisPhase, peakEnemies;
+        float frameSum, frameWorst, worstAtEnemies;
+
+        public PlaytestLog(SimRunner runner)
+        {
+            this.runner = runner;
+            Application.logMessageReceived += (msg, stack, type) => { if (type == LogType.Exception || type == LogType.Error) Debug.Log("playtest: ERROR " + msg); };
+        }
+
+        public void Step()
+        {
+            var s = runner.Cur;
+            // Frame time and the enemy count, so a phase line says how heavy it was.
+            float ms = Time.unscaledDeltaTime * 1000f;
+            int alive = 0;
+            for (int i = 0; i < s.Enemies.High; i++) if (s.Enemies.Alive[i]) alive++;
+            framesThisPhase++; frameSum += ms;
+            if (ms > frameWorst && framesThisPhase > 10) { frameWorst = ms; worstAtEnemies = alive; }
+            peakEnemies = Mathf.Max(peakEnemies, alive);
+            var names = runner.Sim.BuildingNames;
+            foreach (var e in runner.Events)
+            {
+                if (e.Type == EventTypes.Died && e.Other == 1) killsThisPhase++;
+                if (e.Type == EventTypes.BuildingPlaced) Debug.Log($"playtest: day {s.Day} placed {(e.Kind >= 0 && e.Kind < names.Count ? names[e.Kind] : "?")} at ({e.X:F0}, {e.Y:F0})");
+                if (e.Type == EventTypes.BuildingDestroyed) Debug.Log($"playtest: day {s.Day} lost {(e.Kind >= 0 && e.Kind < names.Count ? names[e.Kind] : "?")} at ({e.X:F0}, {e.Y:F0})");
+            }
+            if (s.Phase != lastPhase)
+            {
+                int killedTotal = s.Stats.TryGetValue("enemiesKilled", out var kt) ? kt : 0;
+                int producedTotal = s.Stats.TryGetValue("itemsProduced", out var pt) ? pt : 0;
+                int lostTotal = s.Stats.TryGetValue("towersLost", out var lt) ? lt : 0;
+                if (lastPhase >= 0) Debug.Log($"playtest: day {phaseDay} {PhaseName(lastPhase)} ended, {killedTotal - killedAtPhase} enemies killed ({killedTotal} in the run), {producedTotal} items produced, {lostTotal} buildings lost, peak {peakEnemies} enemies alive, frame {frameSum / Mathf.Max(1, framesThisPhase):F1} ms average, {frameWorst:F1} ms worst (with {worstAtEnemies} enemies), sim tick {runner.AvgTickMs:F2} ms");
+                framesThisPhase = 0; frameSum = 0; frameWorst = 0; peakEnemies = 0;
+                Debug.Log($"playtest: day {s.Day} {PhaseName(s.Phase)} starts, Hearthfire level {s.HearthLevel}, lit {s.HearthLit}, pile wood {Pile(s, "wood")}, arrows {Pile(s, "arrow")}, buildings {s.BuildingCount}, belts {s.BeltCount}");
+                lastPhase = s.Phase;
+                phaseDay = s.Day;
+                killsThisPhase = 0;
+                killedAtPhase = killedTotal;
+            }
+            if (runner.Sim is RealSim real) { bot.Clear(); real.DrainBotLog(bot); foreach (var line in bot) Debug.Log("playtest: bot " + line); }
+            if (s.Outcome != lastOutcome) { lastOutcome = s.Outcome; Debug.Log($"playtest: RUN {(s.Outcome == 1 ? "WON" : "LOST")} on day {s.Day}"); }
+        }
+
+        int Pile(RenderSnapshot s, string item)
+        {
+            var n = runner.Sim.ItemNames;
+            for (int i = 0; i < n.Count; i++) if (n[i] == item) return s.Pile[i];
+            return 0;
+        }
+
+        static string PhaseName(int p) => p == 0 ? "day" : p == 1 ? "dusk" : "night";
+    }
+
+    // The admin playtest: ten runners at each rift by day, 100 wood, grow the fire, jump to night,
+    // three seconds apart, each step logged so the screenshot after it can be matched.
+    public sealed class AdminScript
+    {
+        readonly UiGameBridge ui;
+        float t;
+        int step;
+
+        public AdminScript(UiGameBridge ui) { this.ui = ui; }
+
+        public void Step()
+        {
+            t += Time.deltaTime;
+            if (t < 3f + step * 3f) return;
+            UiCommand c = step switch
+            {
+                0 => new DebugSpawnEnemy { kind = "runner", riftIndex = -1, count = 10 },
+                1 => new DebugGive { item = "wood", count = 100 },
+                2 => new GrowHearthfire(),
+                3 => new DebugSetPhase { phase = "Night" },
+                _ => null,
+            };
+            if (c == null) return;
+            int n = step + 1;
+            string name = c.GetType().Name;
+            ui.Send(c, r => Debug.Log($"playtest: admin step {n} {name}: {(r.ok ? "ok" : r.reason)}"));
+            step++;
         }
     }
 

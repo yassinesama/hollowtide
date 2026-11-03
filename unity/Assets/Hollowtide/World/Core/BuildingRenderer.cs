@@ -6,44 +6,70 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // Buildings from the snapshot. A table (filled by the game layer) maps a building kind name to a
-    // function that builds its model; this renderer keeps one model per building id, adds new ones
-    // and removes gone ones when the building list changes.
+    // function that builds its model; this renderer keeps one model per building id, adds new ones,
+    // removes gone ones, swaps a building to its wreck model when the snapshot says it was destroyed,
+    // and shakes a building for a moment when it takes damage.
     public sealed class BuildingRenderer : MonoBehaviour
     {
         public readonly Dictionary<string, Func<Transform, GameObject>> Makers = new Dictionary<string, Func<Transform, GameObject>>();
         public Func<Transform, GameObject> Fallback;
+        public Func<Transform, GameObject> Wreck;
         public IReadOnlyList<string> KindNames;
 
-        readonly Dictionary<int, Transform> byId = new Dictionary<int, Transform>();
+        sealed class Entry { public Transform Root, Model; public bool Wrecked; public Vector3 Home; public float Shake; }
+        readonly Dictionary<int, Entry> byId = new Dictionary<int, Entry>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<int> gone = new List<int>();
         int version = -1;
 
-        // The model of a building id, or null. The game layer uses it for effects on top (a flame, a glow).
-        public Transform Find(int id) => byId.TryGetValue(id, out var t) ? t : null;
+        // The model root of a building id, or null. The game layer uses it for effects on top.
+        public Transform Find(int id) => byId.TryGetValue(id, out var e) ? e.Root : null;
+
+        // A short shake, for a hit.
+        public void Shake(int id) { if (byId.TryGetValue(id, out var e) && !e.Wrecked) e.Shake = 0.35f; }
 
         public void Show(RenderSnapshot s)
         {
-            if (s.BuildingVersion == version) return;
-            version = s.BuildingVersion;
-            seen.Clear();
-            for (int i = 0; i < s.BuildingCount; i++)
+            if (s.BuildingVersion != version)
             {
-                int id = s.BuildingId[i];
-                seen.Add(id);
-                if (byId.ContainsKey(id)) continue;
-                var root = new GameObject("building " + id).transform;
-                root.SetParent(transform, false);
-                root.position = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-                root.rotation = Quaternion.Euler(0, -s.BuildingRotation[i], 0);
-                string kind = KindNames != null && s.BuildingKind[i] >= 0 && s.BuildingKind[i] < KindNames.Count ? KindNames[s.BuildingKind[i]] : null;
-                if (kind != null && Makers.TryGetValue(kind, out var make)) make(root);
-                else Fallback?.Invoke(root);
-                byId[id] = root;
+                version = s.BuildingVersion;
+                seen.Clear();
+                for (int i = 0; i < s.BuildingCount; i++)
+                {
+                    int id = s.BuildingId[i];
+                    bool wrecked = s.BuildingWrecked[i];
+                    seen.Add(id);
+                    if (byId.TryGetValue(id, out var have))
+                    {
+                        if (have.Wrecked == wrecked) continue;
+                        Destroy(have.Root.gameObject);   // it fell: rebuild it as a wreck
+                        byId.Remove(id);
+                    }
+                    var root = new GameObject("building " + id).transform;
+                    root.SetParent(transform, false);
+                    root.position = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                    root.rotation = Quaternion.Euler(0, -s.BuildingRotation[i], 0);
+                    string kind = KindNames != null && s.BuildingKind[i] >= 0 && s.BuildingKind[i] < KindNames.Count ? KindNames[s.BuildingKind[i]] : null;
+                    GameObject model;
+                    if (wrecked && Wreck != null) model = Wreck(root);
+                    else if (kind != null && Makers.TryGetValue(kind, out var make)) model = make(root);
+                    else model = Fallback?.Invoke(root);
+                    byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Home = model != null ? model.transform.localPosition : Vector3.zero };
+                }
+                gone.Clear();
+                foreach (var id in byId.Keys) if (!seen.Contains(id)) gone.Add(id);
+                foreach (var id in gone) { Destroy(byId[id].Root.gameObject); byId.Remove(id); }
             }
-            gone.Clear();
-            foreach (var id in byId.Keys) if (!seen.Contains(id)) gone.Add(id);
-            foreach (var id in gone) { Destroy(byId[id].gameObject); byId.Remove(id); }
+
+            float dt = Time.deltaTime;
+            foreach (var e in byId.Values)
+            {
+                if (e.Shake <= 0f) continue;
+                e.Shake = Mathf.Max(0f, e.Shake - dt);
+                float k = e.Shake / 0.35f;
+                e.Model.localPosition = e.Home + new Vector3(Mathf.Sin(Time.time * 70f) * 0.12f * k, 0, Mathf.Cos(Time.time * 55f) * 0.08f * k);
+                if (e.Shake == 0f) e.Model.localPosition = e.Home;
+            }
         }
     }
 }

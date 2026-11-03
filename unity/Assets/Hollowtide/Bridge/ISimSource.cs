@@ -30,6 +30,8 @@ namespace Hollowtide.Bridge
         IReadOnlyList<string> UnitNames { get; }
         IReadOnlyList<string> ProjectileNames { get; }
         IReadOnlyList<string> WallNames { get; }
+        // The name of an event type number, as in the sim's EventType list (for the sound table).
+        string EventName(int type);
 
         // The map as loaded, for the terrain: nodes, water, rifts. Does not change during a run.
         MapView Map { get; }

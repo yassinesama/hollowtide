@@ -6,7 +6,7 @@ namespace Hollowtide.UI
     // What sits under the mouse on the ground, found from the state (no colliders needed).
     public struct Picked
     {
-        public enum Kind { None, Building, Belt, Wall, Unit, Node, Hearthfire }
+        public enum Kind { None, Building, Belt, Wall, Unit, Node, Hearthfire, Gap }
         public Kind kind;
         public int id;
         public Vector2 pos;
@@ -32,6 +32,11 @@ namespace Hollowtide.UI
                     return new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = half * 2f, building = b };
             }
             float bestD = 0.55f;
+            foreach (var g in s.beltGaps)
+            {
+                float d = DistToSegment(p, g.from, g.to);
+                if (d < 0.8f) return new Picked { kind = Kind.Gap, from = g.from, to = g.to, pos = (g.from + g.to) / 2f };
+            }
             foreach (var w in s.walls)
             {
                 float d = DistToSegment(p, w.from, w.to);
@@ -221,7 +226,7 @@ namespace Hollowtide.UI
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(Mathf.RoundToInt(len)).Append(" m");
-            foreach (var kv in Row.cost) sb.Append(", ").Append(Mathf.CeilToInt(kv.Value * len)).Append(' ').Append(catalog.ItemName(kv.Key));
+            foreach (var kv in Row.cost) sb.Append(", ").Append(Row.LineCost(kv.Key, len)).Append(' ').Append(catalog.ItemName(kv.Key));
             return sb.ToString();
         }
 
@@ -301,7 +306,7 @@ namespace Hollowtide.UI
         {
             var state = game.State;
             var hit = Picked.At(state, g, catalog, false);
-            if (hit.kind == Picked.Kind.None || hit.kind == Picked.Kind.Node || hit.kind == Picked.Kind.Hearthfire) { CursorText = "Click a building, a belt or a wall"; CursorColor = UiKit.Text; return; }
+            if (hit.kind == Picked.Kind.None || hit.kind == Picked.Kind.Node || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Gap) { CursorText = "Click a building, a belt or a wall"; CursorColor = UiKit.Text; return; }
             var red = new Color(1f, 0.25f, 0.2f, 0.55f);
             if (hit.kind == Picked.Kind.Building) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
             else ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, red);

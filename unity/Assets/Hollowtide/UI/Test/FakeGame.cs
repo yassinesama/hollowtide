@@ -56,14 +56,19 @@ namespace Hollowtide.UI.Test
             var drill = Building("drill", 13, -7);
             var forge = Building("forge", 13, -1);
             var tower = Building("arrow_tower", 2, 12); Hopper(tower, "arrow", 7); tower.fedPercent = 64;
-            var flame = Building("flame_tower", 9, 14); Hopper(flame, "coal", 0); flame.fedPercent = 0;
+            var flame = Building("flame_tower", 9, 14); Hopper(flame, "coal", 0); flame.fedPercent = 0; flame.accepts.Add("coal");
             var frost = Building("frost_tower", -6, 13); Hopper(frost, "lapis", 10); frost.fedPercent = 100; frost.targetRule = UiTargetRule.Strongest;
-            Building("storehouse", -4, -7);
+            var store = Building("storehouse", -4, -7);
+            store.arriving.Add("coal");   // a coal belt ends here while the flame tower is empty
+            var ruin = Building("arrow_tower", -12, 0); ruin.wrecked = true; ruin.hp = 0; Hopper(ruin, null, 0);
             var barracks = Building("barracks", -13, 11); Hopper(barracks, "iron", 4); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
             frost.hp = 90; // damaged, shows a health bar
             Belt(new Vector2(13, -6), new Vector2(13, -2));
             Belt(new Vector2(13, 0), new Vector2(13, 6), new Vector2(2, 6), new Vector2(2, 11));
-            Belt(new Vector2(-4, -5.5f), new Vector2(-4, 2), new Vector2(-6, 2), new Vector2(-6, 12));
+            Belt(new Vector2(-4, -5.5f), new Vector2(-4, 2), new Vector2(-6, 2));
+            // A broken piece between (-6, 2) and (-6, 7), then the rest to the frost tower.
+            State.beltGaps.Add(new UiBelt { id = nextId++, from = new Vector2(-6, 2), to = new Vector2(-6, 7) });
+            Belt(new Vector2(-6, 7), new Vector2(-6, 12));
             Wall("palisade", new Vector2(-10, 18), new Vector2(12, 18), 60, 100);
             Wall("stone", new Vector2(12, 18), new Vector2(12, 12), 400, 400);
 
@@ -272,8 +277,16 @@ namespace Hollowtide.UI.Test
                     if (pb.points.Count < 2) return UiResult.No("bad_shape");
                     var r = Line(pb.points, true);
                     if (!r.ok) return r;
-                    r = Pay(catalog.Row("belt").cost, Length(pb.points), commit);
-                    if (r.ok && commit) Belt(pb.points.ToArray());
+                    var beltRow = catalog.Row("belt");
+                    float metres = Length(pb.points);
+                    foreach (var kv in beltRow.cost) if (State.Pile(kv.Key) < beltRow.LineCost(kv.Key, metres)) return UiResult.No("not_enough_" + kv.Key);
+                    if (commit)
+                    {
+                        foreach (var kv in beltRow.cost) State.pile[kv.Key] -= beltRow.LineCost(kv.Key, metres);
+                        Belt(pb.points.ToArray());
+                        // Filling a gap removes it.
+                        if (pb.points.Count == 2) State.beltGaps.RemoveAll(g => (g.from == pb.points[0] && g.to == pb.points[1]) || (g.from == pb.points[1] && g.to == pb.points[0]));
+                    }
                     return r;
                 }
                 case PlaceWall w:
@@ -390,6 +403,15 @@ namespace Hollowtide.UI.Test
                 case DebugRevealAll _:
                 case DebugHeroGodMode _:
                     return UiResult.Ok;
+                case Rebuild rb:
+                {
+                    var b = State.buildings.Find(x => x.id == rb.id);
+                    if (b == null) return UiResult.No("no_target");
+                    if (!b.wrecked) return UiResult.No("not_a_ruin");
+                    var r = Pay(catalog.Row(b.kind).cost, 1, commit);
+                    if (r.ok && commit) { b.wrecked = false; b.hp = b.maxHp; }
+                    return r;
+                }
                 case GrowHearthfire _:
                 {
                     var hf = State.hearthfire;

@@ -48,6 +48,7 @@ namespace Hollowtide.UI
         readonly Pool<WaveRow> waves;
         readonly Pool<Alarm> alarms;
         readonly Pool<FloatLabel> floatLabels;
+        readonly Pool<FloatLabel> warnings;
         readonly List<Floater> floaters = new List<Floater>();
         Camera cam;
 
@@ -63,6 +64,7 @@ namespace Hollowtide.UI
             waves = new Pool<WaveRow>(MakeWaveRow, w => w.rect.gameObject);
             alarms = new Pool<Alarm>(MakeAlarm, a => a.rect.gameObject);
             floatLabels = new Pool<FloatLabel>(MakeFloatLabel, f => f.rect.gameObject);
+            warnings = new Pool<FloatLabel>(MakeWarning, f => f.rect.gameObject);
         }
 
         Counter MakeCounter()
@@ -122,6 +124,34 @@ namespace Hollowtide.UI
             return new FloatLabel { rect = t.rectTransform, text = t };
         }
 
+        FloatLabel MakeWarning()
+        {
+            var back = UiKit.Image("warning", layer, new Color(0.25f, 0.18f, 0.02f, 0.92f));
+            back.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(300, 22));
+            var mark = UiKit.Image("mark", back.transform, new Color(1f, 0.78f, 0.2f), UiKit.Circle);
+            mark.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(16, 16));
+            UiKit.Label("!", mark.transform, "!", 13, Color.black, TextAnchor.MiddleCenter, true).rectTransform.Fill();
+            var t = UiKit.Label("text", back.transform, "", 13, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleLeft, true);
+            t.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(-28, 0));
+            return new FloatLabel { rect = back.rectTransform, text = t };
+        }
+
+        // The gentle warning on a storehouse: an item a tower needs is going into the pile while
+        // that tower stands empty. Returns the line, or null when all is well.
+        string StoreWarning(UiBuilding store, UiState s)
+        {
+            foreach (var item in store.arriving)
+                foreach (var t in s.buildings)
+                {
+                    if (t.wrecked || !t.hasHopper || t.hopper.count > 0) continue;
+                    var row = catalog.Row(t.kind);
+                    if (row == null || !row.isTower || !t.accepts.Contains(item)) continue;
+                    string tower = row.kind == "catapult" ? "the catapult" : "the " + row.label.ToLower() + " tower";
+                    return catalog.ItemName(item) + " is going into the storehouse while " + tower + " is empty";
+                }
+            return null;
+        }
+
         // A short text that rises and fades over the world, like "+10 wood".
         public void Float(string text, Vector2 simPos, Color color) => floaters.Add(new Floater { text = text, world = Ghost.Ground(simPos, 2.5f), color = color });
 
@@ -158,7 +188,7 @@ namespace Hollowtide.UI
         public void Refresh(UiState s, Camera camera)
         {
             cam = camera;
-            counters.Begin(); bars.Begin(); waves.Begin(); alarms.Begin(); floatLabels.Begin();
+            counters.Begin(); bars.Begin(); waves.Begin(); alarms.Begin(); floatLabels.Begin(); warnings.Begin();
             if (cam == null) { End(); return; }
             bool night = s.clock.phase == UiPhase.Night;
             int pileTotal = 0;
@@ -169,6 +199,17 @@ namespace Hollowtide.UI
                 var row = catalog.Row(b.kind);
                 float height = row != null ? row.height : 2f;
                 float size = row != null ? row.size : 2f;
+                if (b.wrecked)
+                {
+                    // A ruin: only a small rubble sign, no counter, no alarm, no health bar.
+                    if (!ToCanvas(Ghost.Ground(b.pos, 1.2f), out var rp)) continue;
+                    var rc = counters.Take();
+                    rc.rect.anchoredPosition = rp;
+                    rc.icon.color = new Color(0.45f, 0.42f, 0.4f);
+                    rc.text.text = "ruin";
+                    rc.text.color = UiKit.TextDim;
+                    continue;
+                }
                 var top = Ghost.Ground(b.pos, height + 0.4f);
                 HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
                 if (row == null) continue;
@@ -189,6 +230,17 @@ namespace Hollowtide.UI
                     if (!ToCanvas(top, out var cp)) continue;
                     var c = counters.Take();
                     c.rect.anchoredPosition = cp + new Vector2(0, 8);
+                    if (row.showsPile && b.arriving.Count > 0)
+                    {
+                        var line = StoreWarning(b, s);
+                        if (line != null)
+                        {
+                            var w = warnings.Take();
+                            w.text.text = line;
+                            w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
+                            w.rect.anchoredPosition = cp + new Vector2(0, 32);
+                        }
+                    }
                     if (row.showsPile)
                     {
                         c.icon.color = UiKit.Gold;
@@ -246,6 +298,6 @@ namespace Hollowtide.UI
             End();
         }
 
-        void End() { counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); }
+        void End() { counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End(); }
     }
 }

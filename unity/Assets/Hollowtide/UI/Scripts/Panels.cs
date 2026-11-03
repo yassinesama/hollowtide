@@ -21,12 +21,13 @@ namespace Hollowtide.UI
         readonly Text title, info, ruleLine, hint;
         readonly Image[] ruleFrames = new Image[3];
         readonly GameObject rulesBox, dismantle;
-        readonly Button grow;
+        readonly Button grow, rebuild;
+        readonly Text rebuildText, dismantleText;
         readonly Text growText, growLine;
         public int SelectedId { get; private set; }
         public bool SelectedIsUnit { get; private set; }
 
-        public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle, System.Action onGrow)
+        public SelectionPanel(Transform canvas, UiCatalog catalog, float bottom, System.Action<UiTargetRule> onRule, System.Action onDismantle, System.Action onGrow, System.Action onRebuild)
         {
             this.catalog = catalog;
             var panel = UiKit.Framed("Selection", canvas, UiKit.Panel);
@@ -57,6 +58,10 @@ namespace Hollowtide.UI
             var d = UiKit.Button("dismantle", t, "Dismantle", 13, () => onDismantle());
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
             dismantle = d.gameObject;
+            dismantleText = d.GetComponentInChildren<Text>();
+            rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => onRebuild());
+            rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
+            rebuildText = rebuild.GetComponentInChildren<Text>();
 
             // The Hearthfire: grow it with wood from the pile.
             growLine = UiKit.Label("grow line", t, "", 13, UiKit.Text, TextAnchor.UpperLeft);
@@ -71,6 +76,25 @@ namespace Hollowtide.UI
         public void Select(int id, bool isUnit) { SelectedId = id; SelectedIsUnit = isUnit; }
         public void Clear() => SelectedId = 0;
 
+        string CostText(Dictionary<string, int> cost, UiState s, out bool canPay)
+        {
+            canPay = true;
+            var sb = new StringBuilder();
+            foreach (var kv in cost)
+            {
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
+                if (s.Pile(kv.Key) < kv.Value) canPay = false;
+            }
+            return sb.ToString();
+        }
+
+        static bool Affordable(Dictionary<string, int> cost, UiState s)
+        {
+            foreach (var kv in cost) if (s.Pile(kv.Key) < kv.Value) return false;
+            return true;
+        }
+
         public static string FedText(UiBuilding b) => b.fedPercent < 0 ? "" : "fed " + Mathf.RoundToInt(b.fedPercent) + " percent";
 
         public void Refresh(UiState s)
@@ -80,6 +104,8 @@ namespace Hollowtide.UI
             bool showRules = false;
             bool isFire = !SelectedIsUnit && s.hearthfire.id != 0 && SelectedId == s.hearthfire.id;
             grow.gameObject.SetActive(isFire);
+            rebuild.gameObject.SetActive(false);
+            dismantleText.text = "Dismantle";
             growLine.gameObject.SetActive(isFire);
             if (isFire)
             {
@@ -125,6 +151,27 @@ namespace Hollowtide.UI
                 var row = catalog.Row(b.kind);
                 title.text = row != null ? (row.isTower ? row.label + " tower" : row.label) : b.kind;
                 if (row != null && row.kind == "catapult") title.text = "Catapult";
+                if (b.wrecked)
+                {
+                    // A ruin: rebuild it at the normal cost, or clear it and get the full cost back.
+                    title.text = "Ruined " + title.text.ToLower();
+                    info.text = "Destroyed. Rebuild it, or clear it away.";
+                    string cost = row != null ? CostText(row.cost, s, out bool canPay) : "";
+                    bool afford = row == null || Affordable(row.cost, s);
+                    rebuildText.text = cost.Length > 0 ? "Rebuild (" + cost + ")" : "Rebuild";
+                    rebuild.interactable = afford;
+                    rebuild.gameObject.SetActive(true);
+                    dismantleText.text = cost.Length > 0 ? "Clear, get it back" : "Clear";
+                    hint.text = afford ? "" : "Not enough to rebuild yet.";
+                    rulesBox.SetActive(false);
+                    dismantle.SetActive(true);
+                    var dr = dismantle.GetComponent<RectTransform>();
+                    dr.sizeDelta = new Vector2(120, 28);
+                    root.sizeDelta = new Vector2(330, 104);
+                    root.gameObject.SetActive(true);
+                    return;
+                }
+                dismantle.GetComponent<RectTransform>().sizeDelta = new Vector2(100, 28);
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
                 if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");

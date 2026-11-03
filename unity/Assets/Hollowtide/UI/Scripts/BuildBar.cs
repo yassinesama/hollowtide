@@ -101,7 +101,7 @@ namespace Hollowtide.UI
             {
                 var sq = UiKit.Image("cost " + kv.Key, frame.transform, catalog.ItemColor(kv.Key));
                 sq.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(startX + i * pairW + 2, 13), new Vector2(9, 9));
-                var num = UiKit.Label("n", frame.transform, kv.Value + (row.costIsPerMetre ? "/m" : ""), 11, UiKit.Text, TextAnchor.MiddleLeft);
+                var num = UiKit.Label("n", frame.transform, row.costIsPerMetre ? Rate(row, kv.Key) + "/m" : kv.Value.ToString(), 11, UiKit.Text, TextAnchor.MiddleLeft);
                 num.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(startX + i * pairW + 13, 13), new Vector2(24, 14));
                 s.costItems[i] = kv.Key; s.costNumbers[i] = num;
                 i++;
@@ -143,6 +143,11 @@ namespace Hollowtide.UI
         // For the screenshot run: show the tooltip of one button as if hovered.
         public void ForceTooltip(string kind) => forcedTip = slots.Find(s => s.row.kind == kind);
 
+        static string Rate(BarRow row, string item) => row.Rate(item).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+        // What the pile is short of for this row, or null when it can pay. A line needs one metre's worth.
+        static int Need(BarRow row, string item) => row.costIsPerMetre ? Mathf.Max(1, row.LineCost(item, 1f)) : row.cost[item];
+
         // What the pile is short of for this row, or null when it can pay.
         public static string Missing(BarRow row, UiState state, UiCatalog catalog, out int shortBy)
         {
@@ -150,7 +155,8 @@ namespace Hollowtide.UI
             foreach (var kv in row.cost)
             {
                 int have = state.Pile(kv.Key);
-                if (have < kv.Value) { shortBy = kv.Value - have; return kv.Key; }
+                int need = Need(row, kv.Key);
+                if (have < need) { shortBy = need - have; return kv.Key; }
             }
             return null;
         }
@@ -163,7 +169,7 @@ namespace Hollowtide.UI
                 s.shade.enabled = miss != null;
                 s.need.text = miss != null ? "need " + catalog.ItemName(miss) : "";
                 for (int i = 0; i < s.costItems.Length; i++)
-                    s.costNumbers[i].color = state.Pile(s.costItems[i]) >= s.row.cost[s.costItems[i]] ? UiKit.Text : UiKit.Bad;
+                    s.costNumbers[i].color = state.Pile(s.costItems[i]) >= Need(s.row, s.costItems[i]) ? UiKit.Text : UiKit.Bad;
                 var fill = s.frame.transform.GetChild(0).GetComponent<Image>();
                 fill.color = Active == s.row ? new Color(0.45f, 0.34f, 0.14f, 1f) : UiKit.PanelLight;
                 s.frame.color = Active == s.row ? Color.white : UiKit.Gold;
@@ -178,12 +184,12 @@ namespace Hollowtide.UI
             {
                 sb.Append("\nCost: ");
                 int i = 0;
-                foreach (var kv in tip.row.cost) { if (i++ > 0) sb.Append(", "); sb.Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key)); }
+                foreach (var kv in tip.row.cost) { if (i++ > 0) sb.Append(", "); sb.Append(tip.row.costIsPerMetre ? Rate(tip.row, kv.Key) : kv.Value.ToString()).Append(' ').Append(catalog.ItemName(kv.Key)); }
                 if (tip.row.costIsPerMetre) sb.Append(" per metre");
             }
             tipBody.text = sb.ToString();
             string m = Missing(tip.row, state, catalog, out int shortBy);
-            tipNeed.text = m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + tip.row.cost[m] : "";
+            tipNeed.text = m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : "";
             float barLeft = -Root.sizeDelta.x / 2f;
             float x = barLeft + tip.rect.anchoredPosition.x + ButtonW / 2f;
             tooltip.anchoredPosition = new Vector2(Mathf.Clamp(x, barLeft + 150, -barLeft - 150), Root.sizeDelta.y + 14f);

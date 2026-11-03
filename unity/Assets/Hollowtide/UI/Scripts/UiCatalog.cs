@@ -23,6 +23,12 @@ namespace Hollowtide.UI
         public string hint;          // one line on the tooltip
         public Dictionary<string, int> cost = new Dictionary<string, int>();
         public bool costIsPerMetre;  // belts and walls cost so much per metre
+        // Per metre prices can have decimals (belt 0.5 wood a metre). Filled for belts and walls.
+        public Dictionary<string, float> perMetre = new Dictionary<string, float>();
+
+        // What a line of this length costs, rounded up, as the sim charges it.
+        public int LineCost(string item, float metres) => Mathf.CeilToInt(Rate(item) * metres - 0.0001f);
+        public float Rate(string item) => perMetre.TryGetValue(item, out var r) ? r : (cost.TryGetValue(item, out var c) ? c : 0f);
         public float size = 2f;      // footprint side in metres, for the ghost
         public PlaceMode mode = PlaceMode.Point;
         public Color icon = Color.gray;
@@ -134,6 +140,7 @@ namespace Hollowtide.UI
             c.reasons["stack_empty"] = "The hero carries nothing";
             c.reasons["not_a_storehouse"] = "Load from a storehouse";
             c.reasons["no_target"] = "Nothing to aim at there";
+            c.reasons["not_a_ruin"] = "That is not a ruin";
 
             c.groups.AddRange(new[] { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" });
 
@@ -146,7 +153,7 @@ namespace Hollowtide.UI
             }
 
             var belt = R("Belts", "belt", "Belt", "Carries items. Drag to draw, R swaps the corner.", "wood", ("wood", 1));
-            belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.size = 0.6f;
+            belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.size = 0.6f; belt.perMetre["wood"] = 0.5f;
             var split = R("Belts", "splitter", "Splitter", "One belt in, two out.", "iron", ("wood", 5), ("iron", 2));
             split.mode = PlaceMode.Splitter; split.size = 1f; split.height = 1f;
 
@@ -157,7 +164,7 @@ namespace Hollowtide.UI
             R("Refine", "kiln", "Kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));
             R("Refine", "pot_maker", "Pot maker", "Stone and coal make fire pots, stone and lapis ice pots.", "fire_pot", ("stone", 20), ("wood", 5));
 
-            var store = R("Store", "storehouse", "Storehouse", "Anything a belt brings in joins the pile.", "wood", ("wood", 20));
+            var store = R("Store", "storehouse", "Storehouse", "Everything that arrives here is for building only: it joins the pile and never comes back out on a belt.", "wood", ("wood", 20));
             store.size = 3f; store.showsPile = true;
             var barracks = R("Store", "barracks", "Barracks", "Feed it by belt and it makes units. Right click sets the rally flag.", "iron", ("wood", 30), ("stone", 20));
             barracks.size = 3f; barracks.showsHopper = true; barracks.hasRally = true;

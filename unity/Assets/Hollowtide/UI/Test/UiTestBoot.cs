@@ -189,6 +189,15 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-08b-fire-panel.png");
             ui.Select(0);
 
+            // 8d is below. 8c. A ruined arrow tower selected: Rebuild and Clear.
+            ui.Select(game.State.buildings.Find(x => x.wrecked).id);
+            yield return Shot(dir, "ui-08c-ruin.png");
+            ui.Select(0);
+
+            // 8d. The mouse on a broken belt piece: dashed red and the repair hint.
+            Mouse(new Vector2(-6, 4.5f));
+            yield return Shot(dir, "ui-08d-belt-gap.png");
+
             // 9. Dusk: the banner and tonight's wave over the outpost.
             game.SetPhase(UiPhase.Dusk, 14f);
             focus = new Vector3(0, 0, 22);

@@ -62,7 +62,7 @@ unity-ui-mac:
 # then take its screenshots into unity/build/ui-shots (named ui-*.png) and quit.
 ui-shots: unity-ui-mac
 	mkdir -p $(UPROJ)/build/ui-shots
-	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/Hollowtide -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -uishots -logFile $(ULOGS)/ui-shots.log
+	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/Hollowtide -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -uishots -logFile $(ULOGS)/ui-shots.log
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
 unity-bridge-check:
@@ -79,6 +79,14 @@ main-web-serve:
 # The game as a Mac app: Main with the real sim at ring 0, into unity/build/mac/Hollowtide.app
 mac:
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
+
+# Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
+# log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
+playtest:
+	python3 -I game/tools/playtest.py bot 3 12 15
+
+playtest-admin:
+	python3 -I game/tools/playtest.py admin
 
 # Open the game on screen.
 play:

@@ -99,7 +99,8 @@ namespace Hollowtide.UI
             selection = new SelectionPanel(transform, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
-                () => Send(new GrowHearthfire(), Game.State.hearthfire.pos));
+                () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
+                () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             hero = new HeroControls(transform, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             admin = new AdminPanel(transform, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)));
@@ -118,6 +119,10 @@ namespace Hollowtide.UI
         public void CloseLoadMenu() => hero.CloseLoadMenu();
         public void PressPlayAgain() => PlayAgain();
         public void ToggleAdmin() => admin.Toggle();
+
+        // For the bridge: a short text that rises over a spot on the ground, like a damage number
+        // from a BuildingDamaged event. Goes through the fog test like every other sign.
+        public void Float(string text, Vector2 simPos, Color color) => overlay?.Float(text, simPos, color);
 
         // Play again: ask the game for a new run, show "Restarting" until it answers, then clear
         // everything the UI remembers about the old run.
@@ -153,6 +158,7 @@ namespace Hollowtide.UI
         {
             if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); return; }
             if (cmd is GrowHearthfire) { overlay.Float("The fire grows", at, UiKit.Flame); return; }
+            if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
             if (cmd is Remove)
             {
                 var sb = new StringBuilder();
@@ -243,12 +249,27 @@ namespace Hollowtide.UI
                 else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire) selection.Select(hit.id, false);
                 else selection.Clear();
             }
+            if (hit.kind == Picked.Kind.Gap)
+            {
+                var belt = Catalog.Row("belt");
+                float len = (hit.to - hit.from).magnitude;
+                int wood = belt != null ? belt.LineCost("wood", len) : 0;
+                cursorText = "Broken belt. Right click to repair it (" + wood + " wood)";
+                if (input.rightDown)
+                {
+                    var cmd = new PlaceBelt();
+                    cmd.points.Add(hit.from); cmd.points.Add(hit.to);
+                    var at = hit.pos;
+                    Game.Send(cmd, r => overlay.Float(r.ok ? "Repaired" : Catalog.ReasonText(r.reason), at, r.ok ? UiKit.Good : UiKit.Bad));
+                    return;
+                }
+            }
             if (input.rightDown && rallyClick)
                 Send(new SetRally { barracksId = selection.SelectedId, pos = PlacementTool.SnapPoint(ground.Value) }, ground.Value);
             if (hit.kind == Picked.Kind.Building)
             {
                 var row = Catalog.Row(hit.building.kind);
-                if (row != null && row.isTower)
+                if (row != null && row.isTower && !hit.building.wrecked)
                 {
                     var b = hit.building;
                     string fed = SelectionPanel.FedText(b);
@@ -297,6 +318,20 @@ namespace Hollowtide.UI
                         marks.Square(b.pos, (row != null ? row.size : 2f) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
                         if (b.hasRally) { marks.Bar(b.pos, b.rally, 0.08f, 0.05f, new Color(1f, 0.85f, 0.3f, 0.7f)); marks.Box(Ghost.Ground(b.rally, 0.9f), new Vector3(0.15f, 1.8f, 0.15f), 0, new Color(1f, 0.85f, 0.3f, 0.95f)); }
                     }
+                }
+            }
+            // Broken belt pieces: a dashed red line where the piece was.
+            foreach (var g in s.beltGaps)
+            {
+                if (IsSeen != null && !IsSeen((g.from + g.to) / 2f)) continue;
+                var d = g.to - g.from;
+                float len = d.magnitude;
+                int dashes = Mathf.Max(1, Mathf.FloorToInt(len / 0.5f));
+                for (int i = 0; i < dashes; i += 2)
+                {
+                    var a = g.from + d * (i / (float)dashes);
+                    var b = g.from + d * (Mathf.Min(i + 1, dashes) / (float)dashes);
+                    marks.Bar(a, b, 0.35f, 0.08f, new Color(1f, 0.3f, 0.2f, 0.85f));
                 }
             }
             if (hero.MoveMarkerAge < 0.7f)

@@ -46,6 +46,12 @@ namespace Hollowtide.UI
         // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
         // Negative when the sim does not say.
         public float fedPercent = -1f;
+        // Destroyed: it stays on the map as a ruin (hp 0) until the player rebuilds or clears it.
+        public bool wrecked;
+        // Items this building takes in (a tower's feeds). Filled by the bridge from content.
+        public List<string> accepts = new List<string>();
+        // Storehouses: the items that arrived by belt in the last few seconds (from ItemArrived events).
+        public List<string> arriving = new List<string>();
     }
 
     public class UiBelt { public int id; public Vector2 from, to; }
@@ -100,6 +106,8 @@ namespace Hollowtide.UI
         public List<UiNode> nodes = new List<UiNode>();
         public List<UiBuilding> buildings = new List<UiBuilding>();
         public List<UiBelt> belts = new List<UiBelt>();
+        // Holes where one belt piece was destroyed: repair with PlaceBelt(from, to).
+        public List<UiBelt> beltGaps = new List<UiBelt>();
         public List<UiWall> walls = new List<UiWall>();
         public List<UiRift> rifts = new List<UiRift>();
         public List<UiOutpost> outposts = new List<UiOutpost>();
@@ -132,7 +140,8 @@ namespace Hollowtide.UI
     public sealed class HeroToggleWeapon : UiCommand { }
     public sealed class HeroCallUnits : UiCommand { public float radius; }
     public sealed class HeroReleaseUnits : UiCommand { }
-    public sealed class GrowHearthfire : UiCommand { }   // spend wood from the pile, the fire goes up one level
+    public sealed class GrowHearthfire : UiCommand { }
+    public sealed class Rebuild : UiCommand { public int id; }   // a ruin back to a working building, normal cost   // spend wood from the pile, the fire goes up one level
 
     // Admin commands (CONTRACT.md section 4): real sim commands, sent from the admin panel.
     public sealed class DebugSpawnEnemy : UiCommand { public string kind; public int riftIndex = -1; public int count = 1; }   // riftIndex -1: every open rift

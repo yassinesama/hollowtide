@@ -82,6 +82,7 @@ main-web-serve:
 # The game as a Mac app: Main with the real sim at ring 0, into unity/build/mac/Hollowtide.app
 mac:
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
+	$(LOCKED) python3 -I unity/tools/mac_smoke.py
 
 # Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
 # log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.

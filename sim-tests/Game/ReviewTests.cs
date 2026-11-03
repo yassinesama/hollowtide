@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hollowtide.Core;
@@ -102,6 +103,44 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(frozen, "the tower one metre off the road should freeze");
             w.Buildings.TryResolve(tower, out int ts);
             Assert.Equal(200f, w.Buildings.Items[ts].Hp); // frozen, not attacked: the walker went on
+        }
+    
+        [Fact]
+        public void A_freeze_once_elemental_freezes_a_tower_once_and_a_second_elemental_refreshes_it()
+        {
+            var t = TinyGame.MakeTables();
+            t.Enemies[TinyGame.Walker].FreezesTowerSeconds = 5;
+            t.Enemies[TinyGame.Walker].FreezeOncePerTower = true;
+            var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
+            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(16, 34), 0, -1);
+            w.Buildings.TryResolve(tower, out int ts);
+            var ev = new EventBuffer(4096);
+            int freezes = 0;
+            float longest = 0;
+            void Run(int ticks)
+            {
+                for (int i = 0; i < ticks; i++)
+                {
+                    ev.Clear(); w.Step(ev);
+                    foreach (var e in ev.Span.ToArray()) if (e.Type == CoreEvents.TowerFrozen && e.Id == tower) freezes++;
+                    longest = Math.Max(longest, w.Buildings.Items[ts].FrozenLeft);
+                }
+            }
+            // One elemental walks past twice (brought back to the start of the road): it freezes the tower once.
+            int a = w.SpawnEnemy(TinyGame.Walker, new Vec2(10, 32));
+            w.Enemies.TryResolve(a, out int sa);
+            Run(20 * 3);
+            w.Enemies.x[sa] = 10; w.Enemies.y[sa] = 32;
+            w.Buildings.items[ts].FrozenLeft = 0;
+            Run(20 * 3);
+            Assert.Equal(1, freezes);
+            // A second elemental freezes it again; the timer refreshes to 5 s, it never adds up.
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(10, 32));
+            Run(20 * 3);
+            Assert.Equal(2, freezes);
+            Assert.True(longest <= 5.01f, $"frozen for at most 5 s at a time, saw {longest}");
         }
     }
 }

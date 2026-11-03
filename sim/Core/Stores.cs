@@ -28,6 +28,9 @@ namespace Hollowtide.Core
         internal readonly int[] chaseId;
         /// <summary>For a breaker: the wall or building it is going to smash, or 0.</summary>
         internal readonly int[] smashId;
+        /// <summary>The towers this enemy already froze, FrozenMemory slots per enemy, used by freeze-once kinds.</summary>
+        internal readonly int[] frozenTowers;
+        internal const int FrozenMemory = 4;
         internal readonly float[] retargetIn;
 
         public EnemyStore(int capacity)
@@ -43,6 +46,7 @@ namespace Hollowtide.Core
             tag = new int[capacity];
             chaseId = new int[capacity];
             smashId = new int[capacity];
+            frozenTowers = new int[capacity * FrozenMemory];
             doomLeft = new float[capacity];
             doomed = new bool[capacity];
             retargetIn = new float[capacity];

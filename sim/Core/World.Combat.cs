@@ -467,7 +467,7 @@ namespace Hollowtide.Core
                 if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
                 // An icy walker freezes every tower it brushes past, without stopping.
-                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(pos, FreezeAuraMetres, k.FreezesTowerSeconds, e.IdOf(s), events);
+                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, FreezeAuraMetres, k.FreezesTowerSeconds, e.IdOf(s), events);
 
                 // 1. A unit within reach: fight it.
                 int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
@@ -638,15 +638,25 @@ namespace Hollowtide.Core
         /// <summary>An icy walker freezes every tower whose footprint is within this many metres of it as it passes.</summary>
         public float FreezeAuraMetres = 3f;
 
-        void FreezeTowersNear(Vec2 pos, float reach, float seconds, int enemyId, EventBuffer events)
+        void FreezeTowersNear(int s, EnemyKind k, Vec2 pos, float reach, float seconds, int enemyId, EventBuffer events)
         {
+            int memory = s * EnemyStore.FrozenMemory;
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Working(b)) continue;
                 ref Building t = ref Buildings.items[b];
                 if (Tables.Buildings[t.Kind].Role != BuildingRole.Tower || RectGap(pos, t) > reach) continue;
+                if (k.FreezeOncePerTower)
+                {
+                    bool done = false;
+                    for (int f = 0; f < EnemyStore.FrozenMemory; f++) if (Enemies.frozenTowers[memory + f] == t.Id) done = true;
+                    if (done) continue;
+                    // Remember it: shift the memory along, newest first.
+                    for (int f = EnemyStore.FrozenMemory - 1; f > 0; f--) Enemies.frozenTowers[memory + f] = Enemies.frozenTowers[memory + f - 1];
+                    Enemies.frozenTowers[memory] = t.Id;
+                }
                 if (t.FrozenLeft <= 0) events.Add(CoreEvents.TowerFrozen, t.Id, t.Kind, enemyId, seconds, t.Pos);
-                t.FrozenLeft = Math.Max(t.FrozenLeft, seconds);
+                t.FrozenLeft = Math.Max(t.FrozenLeft, seconds); // a freeze refreshes, it never adds up
             }
         }
 

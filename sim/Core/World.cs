@@ -417,6 +417,7 @@ namespace Hollowtide.Core
             e.tag[s] = tag;
             e.chaseId[s] = 0;
             e.smashId[s] = 0;
+            for (int f = 0; f < EnemyStore.FrozenMemory; f++) e.frozenTowers[s * EnemyStore.FrozenMemory + f] = 0;
             e.doomLeft[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.retargetIn[s] = 0;

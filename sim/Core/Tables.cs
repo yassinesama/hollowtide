@@ -85,6 +85,8 @@ namespace Hollowtide.Core
         public float BurnPerSecondOnBuildings = 10f;
         /// <summary>A tower this enemy hits stops shooting for this many seconds.</summary>
         public float FreezesTowerSeconds;
+        /// <summary>One enemy freezes a given tower only once (it remembers the last few towers it froze).</summary>
+        public bool FreezeOncePerTower;
         public bool Boss;
     }
 

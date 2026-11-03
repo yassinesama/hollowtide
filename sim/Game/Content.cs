@@ -294,6 +294,7 @@ namespace Hollowtide.Game
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
                     Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),
                     BurnPerSecondOnBuildings = J.F(e, "burnPerSecondOnBuildings", 10),
+                    FreezeOncePerTower = J.B(e, "freezeOncePerTower", false),
                 };
                 if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;

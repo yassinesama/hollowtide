@@ -43,6 +43,17 @@ namespace Hollowtide.Headless
             }
         }
 
+        /// <summary>A hash of every content file's bytes, in name order, so two people can tell whether they ran the same content.</summary>
+        static ulong ContentFingerprint(string dir)
+        {
+            var files = new System.Collections.Generic.List<string>(Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories));
+            files.Sort(StringComparer.Ordinal);
+            var h = StateHash.Start();
+            foreach (var f in files)
+                foreach (byte b in File.ReadAllBytes(f)) h.Add((int)b);
+            return h.Value;
+        }
+
         static string FindContent()
         {
             var d = new DirectoryInfo(AppContext.BaseDirectory);
@@ -53,7 +64,8 @@ namespace Hollowtide.Headless
 
         static int PlayTwice(string content, ulong seed, int ring)
         {
-            Console.WriteLine($"Hollowtide headless run, seed {seed}, ring {ring}, boss lane {(bossLane ? "on" : "off")}, content {content}");
+            Console.WriteLine($"Hollowtide headless run, seed {seed}, ring {ring}, boss lane {(bossLane ? "on" : "off")}, stone box {(stoneBox ? "on" : "off")}, content {content}");
+            Console.WriteLine($"content fingerprint {ContentFingerprint(content):x16} (two runs compare only when this, the flags and the sim commit match)");
             Console.WriteLine("== the honest run: the bot plays until it wins or the fire goes out ==");
             int honest = PlayTwiceWith(content, seed, ring, fireCannotGoOut: false);
             Console.WriteLine();

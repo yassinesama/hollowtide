@@ -243,10 +243,15 @@ namespace Hollowtide.Game
                     // Something keeps breaking it: after three losses in one day it waits for tomorrow instead of eating the wood.
                     if (step.LostDay != st.Clock.Day) { step.LostDay = st.Clock.Day; step.LostToday = 0; }
                     if (step.LostToday >= 3) continue;
-                    step.LostToday++;
-                    if (step.LostToday == 3) Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} was lost three times today: not again until tomorrow");
                     var r = Restore(step);
-                    if (r.Ok) { Log.Add($"t={st.Clock.Tick / 20,4}s rebuilt the {Describe(step.Command)}"); continue; }
+                    if (r.Ok)
+                    {
+                        // Count rebuilds, not attempts: a ruin waiting for materials must not use up its tries.
+                        step.LostToday++;
+                        Log.Add($"t={st.Clock.Tick / 20,4}s rebuilt the {Describe(step.Command)}");
+                        if (step.LostToday == 3) Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} was rebuilt three times today: if it falls again, not before tomorrow");
+                        continue;
+                    }
                     if (r.Reason.StartsWith("not_enough_")) { lacking = r.Reason.Substring("not_enough_".Length); return; }
                 }
             }

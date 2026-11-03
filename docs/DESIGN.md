@@ -19,7 +19,10 @@ Decided by Yassine, 2026-11-03:
 - Dismantling anything refunds its full cost to the pile (Satisfactory's rule, said yes on 3 Nov). Destroyed by monsters refunds nothing.
 - Units never stand on towers: they go out and fight. Archers shoot over walls and help the towers. Towers have no crew (said 3 Nov, evening).
 - A tower type is chosen on the bar and has its own accepted inputs. It never changes type with what it eats; the feed changes the shot within the type, and the glow on top shows the current feed. Holy tower uses the yellow tower model, not the church. Bats are the Quaternius bats scaled down.
-- The level of a building must be obvious at a glance (asked 3 Nov). Proposal pending his yes: one more floor and one more flag per level on the modular KayKit towers; the Hearthfire gets a bigger ring and a taller flame per level.
+- The level of a building must be obvious at a glance (asked 3 Nov): one more floor and one more flag per level on the modular KayKit towers; the Hearthfire gets a bigger ring and a taller flame per level.
+- Towers get levels, but not yet (said 3 Nov, evening): after ring 1. Two upgrade roads will exist: levels (the same tower, stronger) and improvements you pick from (a choice, not a ladder). Currency undecided: materials from the pile, a rare mineral, or scrolls from ruins. Deferred, see section 12.
+- Belt rules (said 3 Nov, evening): a belt can only end in a building that takes input; a belt ending anywhere else stops and fills up; a building that takes no input shows no socket; a belt cannot start from a building that gives no output. The sim refuses the placement with reason `no_input` or `no_output`.
+- Hero model: H2 the Barbarian for now; the real hero comes later.
 - From the Satisfactory research, folded in as assumed: a stopped belt is a full belt and items never vanish; nodes have a purity (0.5x, 1x, 2x) shown and never explained, the rich ones out in the fog; rates divide cleanly (drill 60 a minute, forge 30, hopper 10) and hovering a tower shows how well it is fed; an empty hopper at night is a loud alarm the hero can fix by hand.
 - Losing: the Hearthfire goes out when monsters reach it.
 - Intel on the next wave comes from territory: an outpost in sight of a rift shows that rift's wave at dusk.
@@ -186,7 +189,9 @@ Ring 3, if time (early week 4): second rift, holy tower and silver, golem, pyrom
 
 Week 4 is polish, sound, itch page, README, trailer gif. Graphics and Audio are voted separately.
 
-## 12. Still open
+## 12. Still open and deferred
 
 - The real name. Hollowtide is a placeholder and the folder follows the name.
 - Exact day and night numbers: only playtests settle them.
+- Tower levels and improvements (deferred to after ring 1, 3 Nov). My suggestion when we get there: levels are paid in materials from the pile so there is one economy, and improvements are the ruin rewards (a ruin offers a pick of two, Satisfactory's alternate recipes), so exploring is the only way to get them and no second currency is needed.
+- The real hero model and the generated models on a dummy.

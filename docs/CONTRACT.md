@@ -72,6 +72,8 @@ record SetSpeed(int speed) : Command;                                       // 0
 
 `Apply` returns `Result(bool ok, string reason)`. Reasons are short stable strings the UI can show: `not_enough_wood`, `blocked`, `out_of_fog`, `not_a_node`, `night_no_build` (building is allowed at night in version 1, so this one is reserved), `stack_full`, `wrong_item`.
 
+Belt rules (3 Nov evening): a belt may only end in a building that takes input (reason `no_input` otherwise) and only start from a building that gives output or from nothing (reason `no_output`); a belt that ends in the open stops and fills up; buildings that take no input have no socket in the UI.
+
 Rules the sim enforces, so the UI does not have to: cost taken from the pile at placement; placement only inside revealed fog; free placement but no overlap with another building, a node or water; belts may cross nothing but ground and gates; a belt endpoint touching a building with an input connects to it.
 
 ## 5. State (sim to screen)

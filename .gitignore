@@ -46,3 +46,6 @@ unity/build/ui-shots/
 
 # The one-build-at-a-time lock taken by unity/tools/with-lock.sh
 unity/.build-lock/
+
+# Playtest screenshots stay on disk (tens of MB per run); only the logs are committed
+docs/playtest/*/*.png

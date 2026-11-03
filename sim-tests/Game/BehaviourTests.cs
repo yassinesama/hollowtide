@@ -169,6 +169,34 @@ namespace Hollowtide.Sim.Tests.Game
     public class GameBotTests
     {
         [Fact]
+        public void The_bot_moves_a_drill_off_a_dry_node_and_lays_a_new_belt()
+        {
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            var bot = new Bot(sim);
+            for (int i = 0; i < 20 * 100; i++) { bot.Step(); sim.Tick(); }
+            // Run the north woods dry.
+            var nodes = sim.World.Nodes;
+            int north = -1;
+            for (int s = 0; s < nodes.High; s++) if (nodes.IsAlive(s) && nodes.Items[s].Kind >= 0 && Vec2.Dist(nodes.Items[s].Pos, new Vec2(-8, 11)) < 0.1f) north = s;
+            nodes.items[north].Remaining = 0;
+            sim.Apply(new DebugGive("wood", 200));
+            for (int i = 0; i < 20 * 30; i++) { bot.Step(); sim.Tick(); }
+            Assert.Contains(bot.Log, l => l.Contains("moved the drill from the dry woods"));
+            Assert.Equal(0, nodes.Items[north].OccupiedBy);
+            // The new drill keeps mining and its wood leaves on the belt instead of backing up.
+            int newDrill = -1;
+            for (int s = 0; s < sim.World.Buildings.High; s++)
+                if (sim.World.Buildings.IsAlive(s) && sim.World.Buildings.Items[s].NodeSlot >= 0 && sim.World.Buildings.Items[s].NodeSlot != north
+                    && sim.State.NodeKindName(nodes.Items[sim.World.Buildings.Items[s].NodeSlot].Kind) == "woods"
+                    && bot.Log.Exists(l => l.Contains("moved the drill") && l.Contains(sim.World.Buildings.Items[s].Pos.ToString()))) newDrill = s;
+            Assert.True(newDrill >= 0);
+            float before = nodes.Items[sim.World.Buildings.Items[newDrill].NodeSlot].Remaining;
+            for (int i = 0; i < 20 * 20; i++) { bot.Step(); sim.Tick(); }
+            Assert.True(before - nodes.Items[sim.World.Buildings.Items[newDrill].NodeSlot].Remaining > 10, "the new drill mines");
+            Assert.True(sim.World.Buildings.Items[newDrill].OutTotal < 10, "and its wood leaves on the belt");
+        }
+
+        [Fact]
         public void The_bot_class_in_the_game_assembly_plays_a_day_at_ring_zero()
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });

@@ -16,10 +16,10 @@ namespace Hollowtide.Game
     /// Anything the Hollow destroy is rebuilt when the pile allows. By day the hero loots the ruins, gathers what the next build lacks
     /// and pours spare wood from the pile into the Hearthfire; at night he stands by the busier tower so his aura speeds it up.
     /// </summary>
-    public sealed class Bot
+    public sealed partial class Bot
     {
-        sealed class PlanStep { public Command Command; public int Id; public bool Done; }
-        sealed class Group { public string Name; public readonly List<PlanStep> Steps = new List<PlanStep>(); public bool Skipped; }
+        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; }
+        internal sealed class Group { public string Name; public readonly List<PlanStep> Steps = new List<PlanStep>(); public bool Skipped; }
 
         readonly Sim sim;
         readonly List<Group> groups = new List<Group>();
@@ -37,6 +37,8 @@ namespace Hollowtide.Game
         /// <summary>When false, the hero never carries ammo to a tower by hand (the boss lane tower then only gets its first hopper).</summary>
         public bool FeedByHand = true;
         int laneTowerId;
+        /// <summary>Wood the bot always keeps in the pile for rebuilding before it grows the fire.</summary>
+        public int WoodReserve = 60;
         /// <summary>Towers the hero feeds by hand from the pile, with their ammo (the east flame tower, the boss lane tower).</summary>
         readonly SortedDictionary<int, string> handFed = new SortedDictionary<int, string>();
         string lastFeedProblem;
@@ -117,6 +119,8 @@ namespace Hollowtide.Game
             {
                 BuildStep();
                 if (BossLane) BossLaneBuild();
+                MoveDryExtractors();
+                AddLumberCamp();
             }
             HeroStep();
         }
@@ -336,6 +340,13 @@ namespace Hollowtide.Game
             }
             if (h.State == HeroState.Walking) return;
 
+            // Walk out to see a node the factory needs next (an extractor moves there once it is revealed).
+            if (revealTarget.HasValue)
+            {
+                if (st.Fog.IsRevealed(revealTarget.Value)) revealTarget = null;
+                else { sim.Apply(new HeroMove(revealTarget.Value)); return; }
+            }
+
             // Loot a ruin not yet visited (it gives iron, coal, copper and silver), but only once the base is going.
             if (storehouseId != 0)
                 foreach (var r in st.Ruins)
@@ -343,7 +354,8 @@ namespace Hollowtide.Game
 
             // The plan is done and the pile has spare wood: grow the fire with it.
             int wood = st.ItemIndex("wood");
-            if (PlanDone && st.Hearthfire.WoodToNext > 0 && st.PileByItem[wood] >= st.Hearthfire.WoodToNext + 10 && sim.Apply(new GrowHearthfire()).Ok)
+            // Keep a reserve of 60 wood for rebuilding, and never grow the fire while anything lies in ruins.
+            if (PlanDone && st.Wrecks.Count == 0 && st.Hearthfire.WoodToNext > 0 && st.PileByItem[wood] >= st.Hearthfire.WoodToNext + WoodReserve && sim.Apply(new GrowHearthfire()).Ok)
                 Log.Add($"t={st.Clock.Tick / 20,4}s grew the Hearthfire to level {st.Hearthfire.Level}");
 
             // Gather what the next build lacks; otherwise wood for the fire.

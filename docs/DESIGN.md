@@ -47,6 +47,8 @@ Night. The tower defense half. The Hollow run from the active rifts to the Heart
 
 Losing. Monsters that reach a unit kill it. Monsters that reach the Hearthfire put it out: the run is over.
 
+Every building has hit points and the Hollow attack them (decided 3 Nov evening). An enemy walks the cheapest path to the Hearthfire and hits anything of ours within its reach on the way: a tower, a drill, a storehouse, a belt piece, a wall. It stops, breaks it, and walks on. Belts are the weakest, a tower the toughest; a broken building stays as a ruin until dismantled (full refund minus nothing) or rebuilt on the spot. Each enemy kind keeps its preference (bats go for drills, ghosts straight for the fire), the preference only decides what it walks toward, not what it hits on the way.
+
 The Hearthfire is the base (decided 3 Nov evening, after the first play: "where do I put the wood?"). It is the first storehouse: anything the hero drops into it, or a belt delivers to it, joins the pile. Growing the fire is a separate, explicit purchase: a "Grow the fire" button on its panel that spends wood from the pile for the next level. So the first minute is: right click a tree, carry wood to the fire, see the pile count go up, build a drill. Nothing is ever eaten by accident.
 
 Dawn (assumed, 3 Nov evening, raised by a headless run where the boss burned the fire out in daylight): the Hollow cannot stand sunlight. Anything of theirs still alive at dawn burns away over 5 seconds, boss included, and gives no loot. So a night can be survived by holding, not only by killing, and daylight is always safe to build in. Kingdom does the same with the Greed running home at dawn.

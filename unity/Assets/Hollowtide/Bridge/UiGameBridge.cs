@@ -379,10 +379,14 @@ namespace Hollowtide.Bridge
             }
             // One building, several buttons (the drill: Lumber camp on trees, Mine on rocks): each
             // entry in "barEntries" becomes its own row of the same kind, with its own words.
-            for (int i = c.rows.Count - 1; i >= 0; i--)
+            // The default catalog may already hold several rows of that kind: all of them are replaced
+            // by exactly one set, at the place of the first.
+            var expanded = new HashSet<string>();
+            for (int i = 0; i < c.rows.Count; i++)
             {
                 var row = c.rows[i];
-                if (!(b[row.kind]?["barEntries"] is JArray entries) || entries.Count == 0) continue;
+                if (expanded.Contains(row.kind) || !(b[row.kind]?["barEntries"] is JArray entries) || entries.Count == 0) continue;
+                expanded.Add(row.kind);
                 var copies = new List<BarRow>();
                 foreach (var e in entries)
                 {
@@ -394,8 +398,10 @@ namespace Hollowtide.Bridge
                     if (e["what"] != null) r.hint = (string)e["what"];
                     copies.Add(r);
                 }
-                c.rows.RemoveAt(i);
-                c.rows.InsertRange(i, copies);
+                string kind = row.kind;
+                c.rows.RemoveAll(x => x.kind == kind);
+                c.rows.InsertRange(Math.Min(i, c.rows.Count), copies);
+                i += copies.Count - 1;
             }
             return c;
         }

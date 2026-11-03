@@ -12,6 +12,31 @@ Status of this page: decided on 2026-11-03 by Yassine (relayed by shift-game-des
 - Bats: the Quaternius bats, scaled down (Goleling green, Demon red; downloaded from Poly Pizza, CC0).
 - Levels (after ring 1): one more floor per level plus one flag per level, see levels.png below.
 
+## File names for shift-world
+
+Every picked building as the file in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity/Assets/Hollowtide/Art/Models/kaykit-hexagon/ (each with its .bin and hexagons_medieval.png beside it):
+
+| Game piece | File |
+|---|---|
+| Arrow tower (T8, Yassine's option B) | building_tower_base_blue.gltf |
+| Flame tower (T6) | building_tower_B_red.gltf |
+| Frost tower (T5) | building_tower_B_blue.gltf |
+| Holy tower (T7) | building_tower_B_yellow.gltf |
+| Tesla tower (look still open, E1 to E4 all use this body) | building_tower_A_yellow.gltf |
+| Catapult (T9) | building_tower_catapult_blue.gltf |
+| Drill on ore, stone, coal, lapis, copper, silver | building_mine_blue.gltf |
+| Drill on woods (the lumber camp) | building_lumbermill_blue.gltf |
+| Forge | building_blacksmith_blue.gltf |
+| Fletcher | building_archeryrange_blue.gltf |
+| Kiln | building_home_A_blue.gltf (the house with the chimney; tint the roof blue) |
+| Pot maker | building_tavern_blue.gltf (the giant barrel) |
+| Storehouse | building_market_blue.gltf |
+| Barracks | building_barracks_blue.gltf |
+| Outpost | tent.gltf with fence_wood_straight.gltf round it and flag_red.gltf |
+| Building being placed / destroyed | building_scaffolding.gltf / building_destroyed.gltf |
+
+Note: the Unity factory proof used building_tower_A_blue for the arrow tower and the mine for every drill. That came before Yassine picked option B, so the table above is the decision; the proof's look is not. tower_A_blue lives only in Resources/HexFull/.
+
 ## Still open: the tesla look
 
 The tesla tower now needs its own outline, since the yellow tower B went to the holy tower. All four use the tower A shape or the arrow tower base, with copper:

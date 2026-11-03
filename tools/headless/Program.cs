@@ -96,7 +96,10 @@ namespace Hollowtide.Headless
                     switch ((EventType)e.Type)
                     {
                         case EventType.PhaseChanged:
-                            Console.WriteLine($"{when} {(Phase)e.Kind,-5} {st.Clock.Season,-6} pile {PileLine(st)} | fire level {st.Hearthfire.Level} hp {st.Hearthfire.Hp:0} | enemies alive {st.Enemies.Count} killed {st.Stats["enemiesKilled"]} | towers fed {FedLine(st)}");
+                            // Dusk is only marked: the towers are reported at nightfall, after the dusk feeding, which is what the night starts with.
+                            if ((Phase)e.Kind == Phase.Dusk) { Console.WriteLine($"{when} Dusk  {st.Clock.Season,-6} fire level {st.Hearthfire.Level} hp {st.Hearthfire.Hp:0}"); break; }
+                            string towers = (Phase)e.Kind == Phase.Night ? "towers at nightfall" : "towers fed";
+                            Console.WriteLine($"{when} {(Phase)e.Kind,-5} {st.Clock.Season,-6} pile {PileLine(st)} | fire level {st.Hearthfire.Level} hp {st.Hearthfire.Hp:0} | enemies alive {st.Enemies.Count} killed {st.Stats["enemiesKilled"]} | {towers} {FedLine(st)}");
                             break;
                         case EventType.SeasonChanged: Console.WriteLine($"{when} season turns to {st.SeasonName(e.Kind)}, lakes frozen {st.LakesFrozen}"); break;
                         case EventType.WaveStarted: Console.WriteLine($"{when} wave of {e.Other} from rift {e.Id:x}"); break;

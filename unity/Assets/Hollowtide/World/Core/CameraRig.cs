@@ -60,6 +60,7 @@ namespace Hollowtide.World
 
             // Scroll: the wheel, two fingers up and down on the trackpad, and a pinch all zoom. Two
             // fingers slide the map only while Shift is held (or drag with the middle button).
+            Touches();
             var sc = Input.mouseScrollDelta;
             // The mouse over a UI panel (the admin column scrolls) never zooms or slides the map.
             if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) sc = Vector2.zero;
@@ -87,6 +88,37 @@ namespace Hollowtide.World
             float pitch = Mathf.Lerp(68f, 34f, close);
             var rot = Quaternion.Euler(pitch, Yaw, 0);
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
+        }
+
+        // Phone: one finger belongs to the UI. Two fingers on the world: pinch zooms toward their
+        // middle, sliding them pans. A finger on a UI element (the stick, a button, the drawer) is ignored.
+        float lastPinch;
+        Vector3 pinchAnchor;
+        bool pinching;
+        void Touches()
+        {
+            if (Input.touchCount != 2) { pinching = false; return; }
+            var ground = new Plane(Vector3.up, Vector3.zero);
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
+            if (es != null && (es.IsPointerOverGameObject(a.fingerId) || es.IsPointerOverGameObject(b.fingerId))) { pinching = false; return; }
+            EdgePan = false;
+            var mid = (a.position + b.position) / 2f;
+            float gap = Vector2.Distance(a.position, b.position);
+            if (!ground.Raycast(cam.ScreenPointToRay(mid), out var dm)) return;
+            var under = cam.ScreenPointToRay(mid).GetPoint(dm);
+            if (!pinching) { pinching = true; lastPinch = gap; pinchAnchor = under; return; }
+            if (lastPinch > 1f && gap > 1f)
+            {
+                target = Mathf.Clamp(target * lastPinch / gap, MinDistance, MaxDistance);
+                Distance = target;
+            }
+            lastPinch = gap;
+            // Keep the ground point that was under the fingers under them: that is the slide.
+            float pitchNow = Mathf.Lerp(68f, 34f, Mathf.InverseLerp(MaxDistance, MinDistance, Distance));
+            var rotNow = Quaternion.Euler(pitchNow, Yaw, 0);
+            transform.SetPositionAndRotation(Focus - rotNow * Vector3.forward * Distance, rotNow);
+            if (ground.Raycast(cam.ScreenPointToRay(mid), out var d2)) Focus += pinchAnchor - cam.ScreenPointToRay(mid).GetPoint(d2);
         }
 
         public void Jump(Vector3 focus, float distance) { Focus = focus; target = distance; Distance = distance; }

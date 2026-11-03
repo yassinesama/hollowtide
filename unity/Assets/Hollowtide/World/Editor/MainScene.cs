@@ -83,7 +83,11 @@ namespace Hollowtide.World.Editor
         public static void Web()
         {
             NormalTraces();
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+            // Gzip with the loader's own fallback: the files work from any server (the local one sets
+            // no header, the loader unpacks them), and on Cloudflare Pages the _headers file of
+            // make web-deploy lets the browser unpack them itself, faster. The phone needs the smaller files.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
             Build(BuildTarget.WebGL, "build/web-main");
         }
 

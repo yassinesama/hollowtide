@@ -62,6 +62,7 @@ namespace Hollowtide.World
                 hud.SnapPoint = RealSim.SnapPoint;
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;
+                this.hud = hud;
                 ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
                 hud.Bind(ui, ui.Catalog);
             }
@@ -73,6 +74,8 @@ namespace Hollowtide.World
                 if (k == "speed" && int.TryParse(v, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);
                 if (k == "opening" && v == "1") opening = new Opening(runner);
                 if (k == "night" && v == "1") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
+                // splitter=-26_17: give wood and place a splitter there, for a look at one.
+                if (k == "splitter") { var xy = v.Split('_'); if (xy.Length == 2 && float.TryParse(xy[0], out var sx) && float.TryParse(xy[1], out var sy)) { ui.Send(new DebugGive { item = "wood", count = 50 }, null); ui.Send(new PlaceSplitter { pos = new Vector2(sx, sy) }, r => Debug.Log("splitter: " + (r.ok ? "ok" : r.reason))); } }
                 if (k == "spawn") { var kc = v.Split('_'); if (kc.Length == 2 && int.TryParse(kc[1], out var c)) { spawnKind = kc[0]; spawnCount = c; } }
             }
             // The same switches when the Mac app is started from the command line, for checks:
@@ -89,6 +92,28 @@ namespace Hollowtide.World
             }
         }
 
+        HollowtideUI hud;
+        Vector2 lastSteer;
+        float steerSent;
+
+        // The phone stick (shift-ui draws it): walk the hero in its direction, turned by the camera's
+        // yaw so "up" on the stick is "away from the camera". Sent when it changes, at most 10 a second,
+        // and once as zero when the thumb lets go.
+        void Steer()
+        {
+            if (hud == null || !hud.IsTouch) return;
+            var stick = hud.StickDirection;
+            if (stick.sqrMagnitude < 0.04f) stick = Vector2.zero;
+            if (stick == Vector2.zero && lastSteer == Vector2.zero) return;
+            if (stick != Vector2.zero && (stick - lastSteer).sqrMagnitude < 0.01f) return;
+            if (stick != Vector2.zero && Time.unscaledTime - steerSent < 0.1f) return;
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            var turned = Quaternion.Euler(0, rig != null ? rig.Yaw : 0f, 0) * new Vector3(stick.x, 0, stick.y);
+            ui.Steer(new Vector2(turned.x, turned.z));
+            lastSteer = stick;
+            steerSent = Time.unscaledTime;
+        }
+
         string spawnKind, shotPath;
         int spawnCount;
         float shotAt;
@@ -96,6 +121,7 @@ namespace Hollowtide.World
 
         void Update()
         {
+            Steer();
             if (spawnKind != null && !spawned && Time.time > 3f)
             {
                 spawned = true;

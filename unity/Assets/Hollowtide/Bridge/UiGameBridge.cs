@@ -113,6 +113,9 @@ namespace Hollowtide.Bridge
             runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });
         }
 
+        // The phone stick: walk this way (length 0 to 1) until it changes; zero stops.
+        public void Steer(Vector2 direction) => runner.Send(new Hollowtide.Game.HeroSteer(new Hollowtide.Core.Vec2(direction.x, direction.y)));
+
         public void Send(UiCommand command, Action<UiResult> done)
         {
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);

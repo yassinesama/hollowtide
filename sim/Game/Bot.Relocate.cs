@@ -222,7 +222,9 @@ namespace Hollowtide.Game
             var mid = (a + b) * 0.5f;
             if (!st.Grid.InMap(a) || !st.Grid.InMap(b)) return false;
             if (!st.Fog.IsRevealed(mid) || !st.Fog.IsRevealed(b)) return false;
-            if (st.Grid.TerrainAt(mid) != Grid.Ground || st.Grid.TerrainAt(b) != Grid.Ground) return false;
+            // Water blocks belts; a frozen lake is ground in winter.
+            bool Open(Vec2 q) { byte t = st.Grid.TerrainAt(q); return t == Grid.Ground || (t == Grid.FreezingWater && st.LakesFrozen); }
+            if (!Open(mid) || !Open(b)) return false;
             for (int s = 0; s < st.Buildings.High; s++)
             {
                 if (!st.Buildings.IsAlive(s)) continue;

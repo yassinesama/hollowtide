@@ -160,7 +160,12 @@ namespace Hollowtide.Headless
             var sb = new System.Text.StringBuilder();
             var b = st.Buildings;
             for (int s = 0; s < b.High; s++)
-                if (b.IsAlive(s) && st.IsTower(b.Items[s])) sb.Append($"{b.Items[s].FedPercent:0}% (hopper {b.Items[s].StockTotal}) ");
+                if (b.IsAlive(s) && st.IsTower(b.Items[s]))
+                {
+                    var t = b.Items[s];
+                    string ammo = t.Ammo >= 0 ? st.ItemName(t.Ammo) : "nothing";
+                    sb.Append($"{st.BuildingKindName(t.Kind).Replace("_tower", "")}@{t.Pos.x:0},{t.Pos.y:0} {(t.Wrecked ? "RUIN" : $"{t.FedPercent:0}% {ammo} x{t.StockTotal}")}; ");
+                }
             return sb.Length == 0 ? "none" : sb.ToString().TrimEnd();
         }
     }

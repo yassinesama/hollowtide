@@ -82,7 +82,10 @@ namespace Hollowtide.Game
                 new PlaceBuilding("forge", V(-3, -12), 0),
                 new PlaceBuilding("drill", V(-3, -17), 0),
                 new PlaceBelt(L(V(-3, -16), V(-3, -13))),
-                new PlaceBelt(L(V(-2, -12), V(6, -12), V(6, 6.5f), V(8, 6.5f))));
+                new PlaceBelt(L(V(-2, -12), V(2, -12))),
+                new PlaceSplitter(V(2, -12), 0),
+                new PlaceBelt(L(V(2, -12), V(6, -12), V(6, 6.5f), V(8, 6.5f))),   // half the iron into the fletcher: iron arrows
+                new PlaceBelt(L(V(2, -12), V(2, -6), V(1, -6), V(1, -1.5f))));    // half into the fire, so the pile has iron to rebuild with
             G("frost",
                 new PlaceBuilding("frost_tower", V(18, 1), 0),
                 new PlaceBuilding("drill", V(18, 6), 0),
@@ -90,10 +93,10 @@ namespace Hollowtide.Game
             G("flame",
                 new PlaceBuilding("flame_tower", V(-12, -4), 0),
                 new PlaceBuilding("drill", V(-15, 12), 0),
-                new PlaceBelt(L(V(-15, 11), V(-15, 4.5f))),
-                new PlaceSplitter(V(-15, 4.5f), 0),
-                new PlaceBelt(L(V(-15, 4.5f), V(-15, -4), V(-13, -4))),      // half the coal to the west flame tower
-                new PlaceBelt(L(V(-15, 4.5f), V(-12, 4.5f), V(-12, 3.3f), V(-9.7f, 3.3f))), // half to the storehouse, for the east one
+                new PlaceBelt(L(V(-15, 11), V(-15, 4))),
+                new PlaceSplitter(V(-15, 4), 0),
+                new PlaceBelt(L(V(-15, 4), V(-15, -4), V(-13, -4))),         // coal to the west flame tower
+                new PlaceBelt(L(V(-15, 4), V(-9.7f, 4))),                    // coal into the storehouse, for hand feeding in an emergency
                 new PlaceBuilding("flame_tower", V(14, 2), 0));               // east lane, fed by hand from the pile
         }
 
@@ -130,6 +133,7 @@ namespace Hollowtide.Game
                 if (BossLane) BossLaneBuild();
                 MoveDryExtractors();
                 AddLumberCamp();
+                BeltCoalToEastFlame();
                 if (st0.Clock.Phase == Phase.Day) GuardLaneBelts();
             }
             HeroStep();
@@ -190,7 +194,8 @@ namespace Hollowtide.Game
                 int ammoItem = st.ItemIndex(ammoName);
                 bool carrying = h.StackCount > 0 && h.StackItem == ammoItem;
                 if (hopper >= 10 || (!carrying && (hopper >= 6 || st.PileByItem[ammoItem] <= 0))) return;
-                if (hopper < bestHopper) { bestHopper = hopper; bestId = id; bestAmmo = ammoName; }
+                int rank = ammoName == "coal" && hopper == 0 ? -1 : hopper; // an empty flame tower comes before anything else
+                if (rank < bestHopper) { bestHopper = rank; bestId = id; bestAmmo = ammoName; }
             }
             if (BossRiftTonight() >= 0) Consider(laneTowerId, laneAmmo);
             foreach (var kv in handFed) Consider(kv.Key, kv.Value);

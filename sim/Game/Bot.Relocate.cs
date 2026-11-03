@@ -34,30 +34,32 @@ namespace Hollowtide.Game
             }
         }
 
+        readonly Dictionary<int, int> moveFailedDay = new Dictionary<int, int>();
+
         bool TryMove(Group g, int stepIndex, Building drill, Node dry)
         {
             var st = sim.State;
-            // The nearest node of the same kind with enough left that nobody sits on.
-            int best = -1;
-            float bestD = float.MaxValue;
+            if (moveFailedDay.TryGetValue(drill.Id, out int failedDay) && failedDay == st.Clock.Day) return false;
+
+            // Nodes of the same kind with enough left that nobody sits on, nearest first.
+            var candidates = new List<int>();
             for (int s = 0; s < st.Nodes.High; s++)
             {
                 if (!st.Nodes.IsAlive(s)) continue;
                 var n = st.Nodes.Items[s];
-                if (n.Kind != dry.Kind || n.Id == dry.Id || n.Remaining < WorthMoving || n.OccupiedBy != 0) continue;
-                float d = Vec2.DistSq(n.Pos, drill.Pos);
-                if (d < bestD) { bestD = d; best = s; }
+                if (n.Kind == dry.Kind && n.Id != dry.Id && n.Remaining >= WorthMoving && n.OccupiedBy == 0) candidates.Add(s);
             }
-            if (best < 0) return false;
-            var target = st.Nodes.Items[best];
-            if (!st.Fog.IsRevealed(target.Pos))
+            if (candidates.Count == 0) return false;
+            candidates.Sort((a, b) => Vec2.DistSq(st.Nodes.Items[a].Pos, drill.Pos).CompareTo(Vec2.DistSq(st.Nodes.Items[b].Pos, drill.Pos)));
+            var first = st.Nodes.Items[candidates[0]];
+            if (!st.Fog.IsRevealed(first.Pos))
             {
-                if (revealTarget == null) Log.Add($"t={st.Clock.Tick / 20,4}s the {st.NodeKindName(dry.Kind)} at {dry.Pos} is dry: the hero goes to look at the one at {target.Pos}");
-                revealTarget = target.Pos;
+                if (revealTarget == null) Log.Add($"t={st.Clock.Tick / 20,4}s the {st.NodeKindName(dry.Kind)} at {dry.Pos} is dry: the hero goes to look at the one at {first.Pos}");
+                revealTarget = first.Pos;
                 return false;
             }
 
-            // Where the old drill's belt starts: the new belt ends there.
+            // Where the old drill's belt starts: the new belt joins it there.
             int oldBelt = -1;
             for (int p = 0; p < st.Belts.High; p++)
             {
@@ -77,21 +79,32 @@ namespace Hollowtide.Game
                 var mid = (wall.From + wall.To) * 0.5f;
                 if (Math.Abs(mid.x - drill.Pos.x) <= 3.5f && Math.Abs(mid.y - drill.Pos.y) <= 3.5f) palisades.Add(wall.Id);
             }
-
-            // Place the new drill on the node, its centre on whole metres so belts run on the lattice.
-            var spot = new Vec2((float)Math.Round(target.Pos.x), (float)Math.Round(target.Pos.y));
             var ignore = new HashSet<int>(palisades) { drill.Id };
-            var path = RouteBelt(spot, 1f, joinAt, ignore);
+            bool isWood = st.NodeKindName(dry.Kind) == "woods";
+
+            // Try the revealed candidates, nearest first: join the old belt, or (for wood) go straight into the storehouse.
+            List<Vec2> path = null;
+            Vec2 spot = default;
+            foreach (int c in candidates)
+            {
+                var n = st.Nodes.Items[c];
+                if (!st.Fog.IsRevealed(n.Pos)) continue;
+                spot = new Vec2((float)Math.Round(n.Pos.x), (float)Math.Round(n.Pos.y));
+                path = RouteBelt(spot, 1f, joinAt, ignore);
+                if (path == null && isWood && storehouseId != 0) path = RouteBelt(spot, 1f, Vec2.Zero, ignore, storehouseId);
+                if (path != null) break;
+            }
             if (path == null)
             {
-                Log.Add($"t={st.Clock.Tick / 20,4}s no belt route from {spot} to {joinAt}, the drill stays");
+                moveFailedDay[drill.Id] = st.Clock.Day;
+                Log.Add($"t={st.Clock.Tick / 20,4}s no belt route from any {st.NodeKindName(dry.Kind)} in sight, the dry drill at {drill.Pos} stays (trying again tomorrow)");
                 return false;
             }
             float length = 0;
             for (int k = 0; k + 1 < path.Count; k++) length += Vec2.Dist(path[k], path[k + 1]);
-            int wood = st.ItemIndex("wood"), stone = st.ItemIndex("stone");
-            // The refund of the old drill pays the new one; the belt costs a wood a metre.
-            if (st.PileByItem[wood] < length + 2 || st.PileByItem[stone] < 0) { lacking = "wood"; return false; }
+            int wood = st.ItemIndex("wood");
+            // The refund of the old drill pays the new one; the belt costs about a wood a metre.
+            if (st.PileByItem[wood] < length + 2) { lacking = "wood"; return false; }
 
             sim.Apply(new Remove(drill.Id));
             foreach (int wid in palisades) sim.Apply(new Remove(wid));
@@ -100,6 +113,7 @@ namespace Hollowtide.Game
             {
                 Log.Add($"t={st.Clock.Tick / 20,4}s could not place the drill at {spot}: {placed.Reason}");
                 sim.Apply(g.Steps[stepIndex].Command); // put the old one back so nothing is lost
+                moveFailedDay[drill.Id] = st.Clock.Day;
                 return false;
             }
             var belt = sim.Apply(new PlaceBelt(path));
@@ -107,8 +121,7 @@ namespace Hollowtide.Game
 
             // The plan now knows the new drill and its belt, so they are rebuilt if lost; the old palisades leave the plan.
             g.Steps[stepIndex] = new PlanStep { Command = new PlaceBuilding("drill", spot, 0), Id = placed.Id, Done = true };
-            var beltStep = new PlanStep { Command = new PlaceBelt(path), Id = belt.Id, Done = belt.Ok };
-            g.Steps.Insert(stepIndex + 1, beltStep);
+            g.Steps.Insert(stepIndex + 1, new PlanStep { Command = new PlaceBelt(path), Id = belt.Id, Done = belt.Ok });
             foreach (var other in groups)
                 other.Steps.RemoveAll(x => x.Command is PlaceWall && palisades.Contains(x.Id));
             return true;
@@ -121,6 +134,7 @@ namespace Hollowtide.Game
         /// </summary>
         List<Vec2> RouteBelt(Vec2 from, float half, Vec2 toPoint, HashSet<int> ignore, int toBuilding = 0)
         {
+            // half 0 means "from" is a point on the lattice (a splitter), not a building's footprint.
             var st = sim.State;
             Building target = default;
             bool toBuild = toBuilding != 0 && st.Buildings.TryResolve(toBuilding, out int tbs);
@@ -148,7 +162,7 @@ namespace Hollowtide.Game
             for (int ex = fx - hh; ex <= fx + hh; ex++)
                 for (int ey = fy - hh; ey <= fy + hh; ey++)
                 {
-                    if (Math.Abs(ex - fx) != hh && Math.Abs(ey - fy) != hh) continue; // edge points only
+                    if (hh > 0 && Math.Abs(ex - fx) != hh && Math.Abs(ey - fy) != hh) continue; // edge points only
                     for (int d = 0; d < 4; d++)
                     {
                         int state = ((ey - minY) * w + (ex - minX)) * 4 + d;
@@ -170,7 +184,7 @@ namespace Hollowtide.Game
                 var b = new Vec2(nx, ny);
                 var mid = (a + b) * 0.5f;
                 // Never through the new building's inside, nor the target's.
-                if (Math.Abs(mid.x - from.x) < half - 0.05f && Math.Abs(mid.y - from.y) < half - 0.05f) continue;
+                if (half > 0 && Math.Abs(mid.x - from.x) < half - 0.05f && Math.Abs(mid.y - from.y) < half - 0.05f) continue;
                 if (InsideTarget(mid)) continue;
                 bool goal = IsGoal(nx, ny);
                 if (!EdgeFree(a, b, goal, ignore)) continue;
@@ -233,6 +247,38 @@ namespace Hollowtide.Game
             for (int s = 0; s < st.Splitters.High; s++)
                 if (st.Splitters.IsAlive(s) && Vec2.Dist(b, st.Splitters.Items[s].Pos) < 0.4f) return false;
             return true;
+        }
+
+        // ----- coal by belt to the east flame tower -----
+
+        bool eastCoalTried;
+
+        /// <summary>Once the coal splitter and the east flame tower stand, a belt from the splitter to that tower, found by the router.</summary>
+        void BeltCoalToEastFlame()
+        {
+            var st = sim.State;
+            if (eastCoalTried) return;
+            var flame = groups.Find(x => x.Name == "flame");
+            if (flame == null || flame.Skipped) return;
+            int towerId = 0;
+            Vec2 splitter = new Vec2(-15, 4);
+            bool splitterUp = false;
+            foreach (var step in flame.Steps)
+            {
+                if (!step.Done) return; // the group is not finished yet
+                if (step.Command is PlaceBuilding pb && pb.Kind == "flame_tower" && pb.Pos.x > 0) towerId = step.Id;
+                if (step.Command is PlaceSplitter) splitterUp = true;
+            }
+            if (towerId == 0 || !splitterUp) return;
+            eastCoalTried = true;
+            var path = RouteBelt(splitter, 0f, Vec2.Zero, new HashSet<int>(), towerId);
+            if (path == null) { Log.Add($"t={st.Clock.Tick / 20,4}s no belt route for coal to the east flame tower: the hero keeps it fed by hand"); return; }
+            var r = sim.Apply(new PlaceBelt(path));
+            if (!r.Ok) { eastCoalTried = !r.Reason.StartsWith("not_enough_"); return; }
+            float len = 0;
+            for (int k = 0; k + 1 < path.Count; k++) len += Vec2.Dist(path[k], path[k + 1]);
+            flame.Steps.Add(new PlanStep { Command = new PlaceBelt(path), Id = r.Id, Done = true });
+            Log.Add($"t={st.Clock.Tick / 20,4}s coal belt of {len:0} m from the coal splitter to the east flame tower");
         }
 
         // ----- a third lumber camp -----

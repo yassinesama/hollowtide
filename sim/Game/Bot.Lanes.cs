@@ -78,7 +78,17 @@ namespace Hollowtide.Game
             {
                 if (g.Skipped) continue;
                 foreach (var step in g.Steps)
-                    if (!step.Done && step.Command is PlaceBuilding pb && World.DistPointSegment(pb.Pos, a, b) < 3f) return true;
+                {
+                    if (step.Done) continue;
+                    if (step.Command is PlaceBuilding pb && World.DistPointSegment(pb.Pos, a, b) < 3f) return true;
+                    if (step.Command is PlaceBelt pl)
+                        for (int i = 0; i + 1 < pl.Points.Count; i++)
+                            for (int k = 0; k <= 4; k++)
+                            {
+                                var q = pl.Points[i] + (pl.Points[i + 1] - pl.Points[i]) * (k / 4f);
+                                if (World.DistPointSegment(q, a, b) < 1f) return true;
+                            }
+                }
             }
             if (BossLane && (World.DistPointSegment(new Vec2(-7, -4), a, b) < 3f || World.DistPointSegment(new Vec2(14, 2), a, b) < 3f)) return true;
             return false;

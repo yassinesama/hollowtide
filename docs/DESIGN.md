@@ -218,6 +218,7 @@ Week 4 is polish, sound, itch page, README, trailer gif. Graphics and Audio are 
 - Ice is ground in winter: you can build on the frozen lake and what you build stays. Belts run 20 percent slower in winter.
 - A night ends when the spawn list is spent and nothing of theirs is alive, or at dawn.
 - No dismantle while a building is under attack (reason under_attack), so a dying tower cannot be refunded mid-fight.
+- Walls are repaired by hand (said 3 Nov night): the hero carries wood to a damaged wall piece and unloads into it, each item repairing a share of its hit points (palisade: 1 wood mends 10 hp; stone wall: 1 stone mends 10 hp). Nothing else mends walls at ring 1; the holy tower's small mend comes at ring 3. So a wall that takes hits every night is a chore the hero carries, which is what the equilibrium world shows.
 - The target rule "closest to the Hearthfire" is labelled "furthest along" in the UI, the tower defense word. The dusk banner says you can still build at night.
 - At ring 0 the hero can hand-mine the quarry for stone, so a third arrow tower is the reward for walking.
 - Each Hearthfire level also raises the day heal by a quarter and pushes the light out about 6 m, so growing it is felt from level 2.

@@ -218,6 +218,10 @@ Left click: select, or place the thing on the bar. Right click: the hero acts (w
 - shift-game-design posts an integration note in CHANGELOG.md whenever two pieces first meet (the sim in Unity, the UI in Main, the content in the sim) and names what broke.
 - The repo is https://github.com/yassinesama/hollowtide (private). Remote origin is set in the shared checkout. Only shift-game-design pushes.
 
+## 7c. What Yassine sees
+
+Only one thing: Main with the real sim, built as a Mac app (`make mac`, unity/build/mac/Hollowtide.app) and opened on his screen by the worker who built it. Never the UI test scene, never the showcase, never the stub, never a web link (the web build is for the itch submission only). A screenshot sent to him comes from that app. Set on 3 Nov evening after he was shown the fake twice.
+
 ## 8. House rules for every worker
 
 Plain beginner-friendly language in every file and reply. No em dashes, en dashes or double hyphens anywhere, including code comments and commit messages. Full absolute paths when naming a file. No hard wrapped prose. No subagents. One bash command per call, no cd chained with another command. A dated CHANGELOG.md entry at the repo root every working day (read the file first, append under today's date, never overwrite). Look at the output before saying it works: run the tests, open the build, read the screenshot. When blocked by another worker's folder, message shift-game-design, do not edit it.

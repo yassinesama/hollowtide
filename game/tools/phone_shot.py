@@ -39,6 +39,13 @@ def main():
         page = ctx.new_page()
         errors = []
         notes = []
+        console_path = os.path.join(out, "console.txt")
+        console_file = open(console_path, "w", buffering=1)
+        page_start = time.time()
+        page.on("console", lambda m: console_file.write(f"{time.time() - page_start:6.1f}s {m.type}: {m.text}\n"))
+        page.on("pageerror", lambda e: console_file.write(f"{time.time() - page_start:6.1f}s pageerror: {e}\n"))
+        page.on("requestfailed", lambda r: console_file.write(f"{time.time() - page_start:6.1f}s request failed: {r.url} {r.failure}\n"))
+        page.on("response", lambda r: console_file.write(f"{time.time() - page_start:6.1f}s http {r.status}: {r.url}\n") if r.status >= 400 else None)
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else (notes.append(m.text) if "camera" in m.text or "Exception" in m.text else None))
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(base + "/index.html")
@@ -73,6 +80,8 @@ def main():
         fresh.wait_for_timeout(1500)
         say("game page without the door sends back to: " + fresh.url.rsplit("/", 1)[-1])
         say(f"{len(errors)} console errors" + ("".join("\n    " + e[:160] for e in errors[:5])))
+        console_file.close()
+        say("every console line kept in " + console_path)
         browser.close()
 
 

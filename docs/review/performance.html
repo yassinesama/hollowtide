@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hollowtide Performance Plan</title>
+<meta name="description" content="How the game keeps thousands of enemies and arrows moving: each trick shown the brute force way, the half fixed way, and the way we build it, with memory drawn.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#f3eadb; --card:#fbf6ec; --ink:#2b2418; --muted:#6b5e4a; --line:#d9cbb2;
+  --ember:#d2561e; --frost:#2f7fb8; --leaf:#3f7d4a; --night:#1d2436;
+  --bad:#b63a2c; --meh:#b8860b; --ok:#2f8f4e; --bad-bg:#f6e3df; --meh-bg:#f7efd6; --ok-bg:#e1efe3;
+  --mem:#e9dcc3; --memline:#a08a64; --free:#cfd8cf; --ptr:#8a3d2c;
+  --display:"Cinzel",Georgia,serif; --body:"Nunito","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#141a14; --card:#1e261f; --ink:#ece4d2; --muted:#b3a890; --line:#3a4639; --night:#0e1220; --bad-bg:#3a2220; --meh-bg:#36301a; --ok-bg:#1f3324; --mem:#3a3426; --memline:#8f7d5c; --free:#2b332c; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#141a14; --card:#1e261f; --ink:#ece4d2; --muted:#b3a890; --line:#3a4639; --night:#0e1220; --bad-bg:#3a2220; --meh-bg:#36301a; --ok-bg:#1f3324; --mem:#3a3426; --memline:#8f7d5c; --free:#2b332c; color-scheme:dark }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto;display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px);letter-spacing:.02em}
+h2{font-size:clamp(22px,3vw,28px);color:var(--ember)}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:70ch}
+a{color:var(--frost)}
+.hero{display:grid;gap:12px}
+.hero .sub{font-size:19px;color:var(--muted);max-width:72ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;display:grid;gap:16px}
+.lead{color:var(--muted)}
+.three{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.col{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.col.bad{background:var(--bad-bg)} .col.meh{background:var(--meh-bg)} .col.ok{background:var(--ok-bg)}
+.col h3{display:flex;align-items:center;gap:8px}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;color:#fff}
+.pill.bad{background:var(--bad)} .pill.meh{background:var(--meh)} .pill.ok{background:var(--ok)}
+.num{font-family:var(--display);font-size:28px;line-height:1.1}
+.num small{font-family:var(--body);font-size:13px;color:var(--muted);display:block;font-weight:400}
+svg{max-width:100%;height:auto;display:block}
+.draw{width:100%;overflow-x:auto;border:1px dashed var(--line);border-radius:6px;padding:6px;background:color-mix(in srgb,var(--card) 70%,var(--bg))}
+.ex{background:color-mix(in srgb,var(--ember) 8%,var(--card));border-left:4px solid var(--ember);padding:10px 12px;border-radius:4px;font-size:15px}
+.ex b{color:var(--ember)}
+.words{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.word{border:1px solid var(--line);border-radius:6px;padding:10px;font-size:15px}
+.word b{display:block;font-family:var(--display);font-size:15px;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{font-family:var(--display);font-size:14px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;font-size:15px}
+.bar .track{height:22px;background:var(--mem);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.bar .fill{height:100%;border-radius:4px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--muted)}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none;color:var(--ink);background:var(--card)}
+.svgtxt{font-family:var(--body);font-size:12px;fill:var(--ink)}
+.svgmut{font-family:var(--body);font-size:11px;fill:var(--muted)}
+.svgbig{font-family:var(--display);font-size:13px;fill:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+
+<div class="hero">
+  <h1>How Hollowtide stays fast with 2,000 enemies on screen</h1>
+  <p class="sub">Every trick from the performance plan, drawn three times: the stupid way, the half fixed way, and the way we build it. Memory is drawn as boxes. Numbers are estimates for our counts (2,000 enemies, 3,000 arrows, 5,000 belt items, 40 towers, 20 game ticks per second); the week one benchmark replaces them with measured ones.</p>
+  <div class="toc">
+    <a href="#words">The words</a><a href="#layout">1 Memory layout</a><a href="#garbage">2 Garbage</a><a href="#target">3 Who is in range</a><a href="#path">4 Finding the way</a><a href="#draw">5 Drawing arrows</a><a href="#anim">6 Moving enemies</a><a href="#threads">7 Cores</a><a href="#web">8 The browser</a><a href="#total">9 The total</a>
+  </div>
+</div>
+
+<section id="words">
+  <h2>The words, each with one everyday picture</h2>
+  <div class="words">
+    <div class="word"><b>Tick</b> One step of the game's clock. 20 per second. Everything in the simulation moves once per tick. The screen draws 60 times per second and smooths between ticks.</div>
+    <div class="word"><b>Allocation</b> Asking the computer for a new piece of memory with <code>new</code>. Like taking a new plate from the cupboard for every bite. Cheap once, a disaster 100,000 times per second.</div>
+    <div class="word"><b>Garbage collector</b> The dishwasher that runs when the sink is full of used plates. It stops the whole game for a few milliseconds while it runs. The fix is to not use new plates: wash and reuse the same ones.</div>
+    <div class="word"><b>Pool</b> A box of pre-made things you borrow and give back. An arrow that hits does not die, it goes back in the box and comes out as the next arrow.</div>
+    <div class="word"><b>Structure of arrays</b> Instead of 2,000 enemy objects each holding its x, y and hp, keep one array of all x, one of all y, one of all hp. The computer reads memory in lines, so a straight array is read far faster than 2,000 scattered objects.</div>
+    <div class="word"><b>Slot</b> A fixed row number. Enemy 17 lives at row 17 of every array until it dies, and then a new enemy takes row 17.</div>
+    <div class="word"><b>Bucket grid</b> The map cut into 4 metre squares, each square knowing who stands in it. "Who is near this tower" becomes "look in the squares around it".</div>
+    <div class="word"><b>Flow field</b> A grid where every cell stores an arrow saying "walk this way to reach the Hearthfire fastest". Computed once for everyone, read by every enemy.</div>
+    <div class="word"><b>Instancing</b> Telling the graphics card "draw this same cube 3,000 times, here are the 3,000 positions" in one order instead of 3,000 separate orders.</div>
+    <div class="word"><b>Draw call</b> One order to the graphics card. Each one costs time before any pixel is drawn, so fewer bigger orders beat many small ones.</div>
+    <div class="word"><b>Thread</b> One worker. This Mac has 12. Most games use one for everything. We give the simulation its own worker and the drawing another.</div>
+    <div class="word"><b>Deterministic</b> Same seed and same clicks give the same game, bit for bit. It is how we replay a run to find a bug, and it is why we never let two workers write the same number at the same time.</div>
+  </div>
+</section>
+
+<section id="layout">
+  <h2>1. Where the 2,000 enemies live in memory</h2>
+  <p class="lead">Every tick the sim has to visit every enemy: read its position, move it, check its health. How the enemies are stored decides whether that visit is a sprint down a corridor or a hunt through a mansion.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> One object per enemy, in a list</h3>
+      <div class="draw"><svg viewBox="0 0 320 170" role="img" aria-label="Objects scattered across memory, joined by pointers">
+        <rect x="4" y="4" width="312" height="162" fill="var(--mem)" stroke="var(--memline)"/>
+        <text x="10" y="18" class="svgmut">the computer's memory (heap)</text>
+        <g font-size="10" font-family="Nunito">
+          <rect x="20" y="30" width="54" height="30" fill="#c96a4a" stroke="var(--ptr)"/><text x="24" y="42" fill="#fff">Enemy 0</text><text x="24" y="54" fill="#fff">x y hp ...</text>
+          <rect x="200" y="40" width="54" height="30" fill="#c96a4a" stroke="var(--ptr)"/><text x="204" y="52" fill="#fff">Enemy 1</text><text x="204" y="64" fill="#fff">x y hp ...</text>
+          <rect x="110" y="110" width="54" height="30" fill="#c96a4a" stroke="var(--ptr)"/><text x="114" y="122" fill="#fff">Enemy 2</text><text x="114" y="134" fill="#fff">x y hp ...</text>
+          <rect x="250" y="120" width="54" height="30" fill="#c96a4a" stroke="var(--ptr)"/><text x="254" y="132" fill="#fff">Enemy 3</text><text x="254" y="144" fill="#fff">x y hp ...</text>
+          <rect x="90" y="30" width="40" height="22" fill="#9a9a90"/><text x="93" y="44" fill="#fff">other</text>
+          <rect x="160" y="80" width="30" height="22" fill="#9a9a90"/><text x="163" y="94" fill="#fff">stuff</text>
+          <rect x="30" y="120" width="50" height="22" fill="#9a9a90"/><text x="33" y="134" fill="#fff">texture</text>
+        </g>
+        <path d="M74 45 L200 55" stroke="var(--ptr)" fill="none" marker-end="url(#a1)"/>
+        <path d="M227 70 L164 112" stroke="var(--ptr)" fill="none" marker-end="url(#a1)"/>
+        <path d="M164 125 L250 135" stroke="var(--ptr)" fill="none" marker-end="url(#a1)"/>
+        <defs><marker id="a1" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="var(--ptr)"/></marker></defs>
+      </svg></div>
+      <p>Each enemy is a class, created with <code>new</code> wherever the computer finds room. Visiting 2,000 of them is 2,000 jumps to 2,000 places. Killing one means <code>Remove</code> from a list, which shifts everyone behind it.</p>
+      <div class="num">~1 ms <small>to sweep 2,000 enemies once (half of it waiting for memory), plus a spike each time 200 die at once</small></div>
+      <div class="num">~200 KB <small>2,000 × (80 bytes of data + 16 bytes of object header) scattered, so most of it is wasted cache lines</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> One array of structs</h3>
+      <div class="draw"><svg viewBox="0 0 320 170" role="img" aria-label="One contiguous block holding enemy records side by side">
+        <rect x="4" y="4" width="312" height="162" fill="var(--mem)" stroke="var(--memline)"/>
+        <text x="10" y="18" class="svgmut">memory</text>
+        <g font-size="9" font-family="Nunito" fill="#fff">
+          <rect x="14" y="60" width="72" height="40" fill="#c96a4a" stroke="var(--ptr)"/><text x="18" y="74">E0 x y hp k</text><text x="18" y="86">fx fy st fx</text>
+          <rect x="86" y="60" width="72" height="40" fill="#c96a4a" stroke="var(--ptr)"/><text x="90" y="74">E1 x y hp k</text><text x="90" y="86">fx fy st fx</text>
+          <rect x="158" y="60" width="72" height="40" fill="#c96a4a" stroke="var(--ptr)"/><text x="162" y="74">E2 x y hp k</text><text x="162" y="86">fx fy st fx</text>
+          <rect x="230" y="60" width="72" height="40" fill="#c96a4a" stroke="var(--ptr)"/><text x="234" y="74">E3 x y hp k</text><text x="234" y="86">fx fy st fx</text>
+        </g>
+        <text x="14" y="125" class="svgtxt">one block, read left to right</text>
+        <text x="14" y="145" class="svgmut">but "move everyone" still drags hp, kind and effects past the CPU for nothing</text>
+      </svg></div>
+      <p>Enemies are structs (plain value records) stored side by side in one array. A sweep walks memory in order, which the CPU loves. Still, when you only want to move them you also pull every other field through the cache.</p>
+      <div class="num">~0.3 ms <small>per sweep; three times faster than objects</small></div>
+      <div class="num">160 KB <small>2,000 × 80 bytes, one block, no headers</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> Structure of arrays with slots and a free list</h3>
+      <div class="draw"><svg viewBox="0 0 320 190" role="img" aria-label="Separate arrays for x, y, hp, each a row of cells, plus a free list">
+        <rect x="4" y="4" width="312" height="182" fill="var(--mem)" stroke="var(--memline)"/>
+        <text x="10" y="18" class="svgmut">memory, fixed at start, never grows</text>
+        <g font-family="Nunito" font-size="10">
+          <text x="10" y="40" class="svgtxt">x[]</text>
+          <g fill="#c96a4a" stroke="var(--ptr)"><rect x="34" y="30" width="26" height="14"/><rect x="60" y="30" width="26" height="14"/><rect x="86" y="30" width="26" height="14" fill="var(--free)"/><rect x="112" y="30" width="26" height="14"/><rect x="138" y="30" width="26" height="14"/><rect x="164" y="30" width="26" height="14" fill="var(--free)"/><rect x="190" y="30" width="26" height="14"/><rect x="216" y="30" width="26" height="14"/><rect x="242" y="30" width="26" height="14"/><rect x="268" y="30" width="26" height="14"/></g>
+          <text x="10" y="64" class="svgtxt">y[]</text>
+          <g fill="#c96a4a" stroke="var(--ptr)"><rect x="34" y="54" width="26" height="14"/><rect x="60" y="54" width="26" height="14"/><rect x="86" y="54" width="26" height="14" fill="var(--free)"/><rect x="112" y="54" width="26" height="14"/><rect x="138" y="54" width="26" height="14"/><rect x="164" y="54" width="26" height="14" fill="var(--free)"/><rect x="190" y="54" width="26" height="14"/><rect x="216" y="54" width="26" height="14"/><rect x="242" y="54" width="26" height="14"/><rect x="268" y="54" width="26" height="14"/></g>
+          <text x="10" y="88" class="svgtxt">hp[]</text>
+          <g fill="#c96a4a" stroke="var(--ptr)"><rect x="34" y="78" width="26" height="14"/><rect x="60" y="78" width="26" height="14"/><rect x="86" y="78" width="26" height="14" fill="var(--free)"/><rect x="112" y="78" width="26" height="14"/><rect x="138" y="78" width="26" height="14"/><rect x="164" y="78" width="26" height="14" fill="var(--free)"/><rect x="190" y="78" width="26" height="14"/><rect x="216" y="78" width="26" height="14"/><rect x="242" y="78" width="26" height="14"/><rect x="268" y="78" width="26" height="14"/></g>
+          <text x="10" y="112" class="svgtxt">gen[]</text>
+          <g fill="#7a8ba8" stroke="var(--ptr)"><rect x="34" y="102" width="26" height="14"/><rect x="60" y="102" width="26" height="14"/><rect x="86" y="102" width="26" height="14"/><rect x="112" y="102" width="26" height="14"/><rect x="138" y="102" width="26" height="14"/><rect x="164" y="102" width="26" height="14"/><rect x="190" y="102" width="26" height="14"/><rect x="216" y="102" width="26" height="14"/><rect x="242" y="102" width="26" height="14"/><rect x="268" y="102" width="26" height="14"/></g>
+          <text x="36" y="42" fill="#fff">0</text><text x="62" y="42" fill="#fff">1</text><text x="90" y="42" class="svgmut">2</text><text x="114" y="42" fill="#fff">3</text><text x="140" y="42" fill="#fff">4</text><text x="168" y="42" class="svgmut">5</text><text x="192" y="42" fill="#fff">6</text>
+          <text x="10" y="140" class="svgtxt">free slots: [2, 5]</text>
+          <text x="10" y="158" class="svgtxt">id in slot 3 = generation 4 and slot 3, packed in one int</text>
+          <text x="10" y="176" class="svgmut">grey = empty slot waiting for a spawn; a stale id fails the generation check</text>
+        </g>
+      </svg></div>
+      <p>One array per field. "Move everyone" touches only x, y and speed. A new enemy pops a free slot; a dead one pushes it back. No <code>new</code>, no shifting, no search by id: the id is the slot number plus a generation counter packed in one int.</p>
+      <div class="num">~0.1 ms <small>per sweep of 2,000</small></div>
+      <div class="num">~200 KB <small>at the cap of 4,096 rows, 48 bytes each, allocated once at start</small></div>
+      <div class="ex"><b>Example.</b> Slot 2 held a runner with id (generation 3, slot 2). It dies, slot 2 goes on the free list. A bat spawns, pops slot 2, and gets id (generation 4, slot 2). An old arrow still aimed at generation 3 looks at slot 2, sees generation 4, and knows its target is gone. Two bit operations, zero searching.</div>
+    </div>
+  </div>
+</section>
+
+<section id="garbage">
+  <h2>2. Garbage: what the sim throws away every tick</h2>
+  <p class="lead">The contract once said "State is rebuilt in place each tick". Rebuilding means new lists of new objects, 20 times a second. This is where games stutter: not slow, but jerky.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> Rebuild the whole State as new objects</h3>
+      <div class="draw"><svg viewBox="0 0 320 150" role="img" aria-label="A bin filling up with objects then a pause while it is emptied">
+        <text x="8" y="16" class="svgtxt">one second = 20 ticks</text>
+        <g>
+          <rect x="8" y="26" width="300" height="24" fill="var(--mem)" stroke="var(--memline)"/>
+          <rect x="8" y="26" width="285" height="24" fill="#c96a4a"/>
+          <text x="12" y="42" fill="#fff" font-size="11" font-family="Nunito">100,000 new objects per second pile up</text>
+        </g>
+        <g>
+          <text x="8" y="72" class="svgtxt">the frame line, 60 frames per second</text>
+          <g fill="var(--ok)"><rect x="8" y="80" width="6" height="16"/><rect x="18" y="80" width="6" height="16"/><rect x="28" y="80" width="6" height="16"/><rect x="38" y="80" width="6" height="16"/><rect x="48" y="80" width="6" height="16"/><rect x="58" y="80" width="6" height="16"/><rect x="68" y="80" width="6" height="16"/><rect x="78" y="80" width="6" height="16"/></g>
+          <rect x="88" y="80" width="70" height="16" fill="var(--bad)"/>
+          <text x="92" y="92" fill="#fff" font-size="10" font-family="Nunito">GC pause</text>
+          <g fill="var(--ok)"><rect x="162" y="80" width="6" height="16"/><rect x="172" y="80" width="6" height="16"/><rect x="182" y="80" width="6" height="16"/><rect x="192" y="80" width="6" height="16"/><rect x="202" y="80" width="6" height="16"/><rect x="212" y="80" width="6" height="16"/></g>
+          <rect x="222" y="80" width="70" height="16" fill="var(--bad)"/>
+          <text x="226" y="92" fill="#fff" font-size="10" font-family="Nunito">GC pause</text>
+        </g>
+        <text x="8" y="120" class="svgmut">every few seconds the game freezes to empty the bin;</text>
+        <text x="8" y="134" class="svgmut">the average looks fine, the game hiccups</text>
+      </svg></div>
+      <p>2,000 enemy objects + 3,000 projectile objects + 5,000 belt item objects, all made fresh 20 times per second. That is 200,000 objects per second going straight to the bin.</p>
+      <div class="num">~8 MB/s <small>of garbage; a 10 to 30 ms freeze every couple of seconds</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> Keep the lists, clear and refill them</h3>
+      <div class="draw"><svg viewBox="0 0 320 150" role="img" aria-label="A list cleared and refilled each tick, still copying objects">
+        <text x="8" y="16" class="svgtxt">one tick</text>
+        <rect x="8" y="26" width="300" height="24" fill="var(--mem)" stroke="var(--memline)"/>
+        <rect x="8" y="26" width="120" height="24" fill="#d9a441"/>
+        <text x="12" y="42" fill="#fff" font-size="11" font-family="Nunito">copy 10,000 records</text>
+        <text x="8" y="72" class="svgtxt">the frame line</text>
+        <g fill="var(--ok)"><rect x="8" y="80" width="6" height="16"/><rect x="18" y="80" width="6" height="16"/><rect x="28" y="80" width="6" height="16"/><rect x="38" y="80" width="6" height="16"/><rect x="48" y="80" width="6" height="16"/><rect x="58" y="80" width="6" height="16"/><rect x="68" y="80" width="6" height="16"/><rect x="78" y="80" width="6" height="16"/><rect x="88" y="80" width="6" height="16"/><rect x="98" y="80" width="6" height="16"/><rect x="108" y="80" width="6" height="16"/><rect x="118" y="80" width="6" height="16"/><rect x="128" y="80" width="6" height="16"/><rect x="138" y="80" width="6" height="16"/></g>
+        <text x="8" y="120" class="svgmut">no freezes if the records are structs, but the copy itself costs</text>
+        <text x="8" y="134" class="svgmut">and the screen still cannot read while the sim writes</text>
+      </svg></div>
+      <p>Lists are created once and <code>Clear()</code>ed each tick (that keeps their memory). If the records are structs there is no garbage, but you still copy everything, every tick, for nothing.</p>
+      <div class="num">~0.5 ms <small>of copying per tick, zero garbage</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> State is a window onto the arrays, plus one small snapshot</h3>
+      <div class="draw"><svg viewBox="0 0 320 170" role="img" aria-label="The sim arrays, a thin window the screen looks through, and a small snapshot copied once per tick">
+        <rect x="8" y="28" width="130" height="70" fill="var(--mem)" stroke="var(--memline)"/>
+        <text x="14" y="22" class="svgtxt">sim arrays (section 1)</text>
+        <g fill="#c96a4a"><rect x="14" y="36" width="118" height="10"/><rect x="14" y="50" width="118" height="10"/><rect x="14" y="64" width="118" height="10"/><rect x="14" y="78" width="118" height="10"/></g>
+        <rect x="150" y="28" width="30" height="70" fill="none" stroke="var(--frost)" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="100" y="115" class="svgtxt" fill="var(--frost)">State: a window</text>
+        <text x="100" y="129" class="svgtxt" fill="var(--frost)">0 bytes copied</text>
+        <path d="M138 63 L150 63" stroke="var(--frost)" stroke-width="2"/>
+        <rect x="200" y="28" width="110" height="34" fill="var(--mem)" stroke="var(--memline)"/>
+        <rect x="200" y="64" width="110" height="34" fill="var(--mem)" stroke="var(--memline)"/>
+        <g fill="#7a8ba8"><rect x="206" y="34" width="98" height="8"/><rect x="206" y="46" width="98" height="8"/><rect x="206" y="70" width="98" height="8"/><rect x="206" y="82" width="98" height="8"/></g>
+        <text x="204" y="22" class="svgtxt">render snapshot A / B</text>
+        <text x="214" y="115" class="svgtxt">x y kind hp state</text>
+        <text x="214" y="129" class="svgtxt">100 KB copy</text>
+        <path d="M138 45 L200 45" stroke="var(--memline)" stroke-width="2" marker-end="url(#a2)"/>
+        <defs><marker id="a2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="var(--memline)"/></marker></defs>
+        <text x="8" y="155" class="svgmut">sim fills A while the screen draws B, then they swap</text>
+      </svg></div>
+      <p>State does not copy anything: it is a read-only view straight onto the sim's arrays, valid until the next tick. For the desktop build, where the sim runs on its own worker, the bridge copies just the fields the screen draws into one of two snapshot buffers with a single memory copy, then swaps.</p>
+      <div class="num">0 <small>objects allocated per tick, checked by the benchmark (garbage collector count must not move)</small></div>
+      <div class="num">~0.05 ms <small>for the 100 KB snapshot copy</small></div>
+      <div class="ex"><b>Rules in the hot path.</b> No <code>new</code>, no LINQ, no lambdas, no <code>foreach</code> over interfaces, no strings, no boxing. Content names like <code>"iron_arrow"</code> become small ints once at load. Events are structs in a list that is cleared, not recreated.</div>
+    </div>
+  </div>
+</section>
+
+<section id="target">
+  <h2>3. "Which enemy is in range of this tower?"</h2>
+  <p class="lead">40 towers ask this every tick. Units ask it, the hero's aura asks it, splash damage asks it. The naive answer is to measure every enemy; the right answer is to only look where enemies can be.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> Measure the distance to all 2,000</h3>
+      <div class="draw"><svg viewBox="0 0 320 200" role="img" aria-label="One tower with lines to every enemy on the map">
+        <rect x="4" y="4" width="312" height="192" fill="var(--mem)" stroke="var(--memline)"/>
+        <g stroke="var(--bad)" stroke-width="0.6" opacity="0.7">
+          <line x1="160" y1="100" x2="20" y2="20"/><line x1="160" y1="100" x2="60" y2="30"/><line x1="160" y1="100" x2="120" y2="15"/><line x1="160" y1="100" x2="200" y2="25"/><line x1="160" y1="100" x2="280" y2="20"/><line x1="160" y1="100" x2="300" y2="60"/><line x1="160" y1="100" x2="290" y2="120"/><line x1="160" y1="100" x2="300" y2="180"/><line x1="160" y1="100" x2="240" y2="185"/><line x1="160" y1="100" x2="170" y2="190"/><line x1="160" y1="100" x2="90" y2="185"/><line x1="160" y1="100" x2="30" y2="170"/><line x1="160" y1="100" x2="15" y2="110"/><line x1="160" y1="100" x2="40" y2="70"/><line x1="160" y1="100" x2="250" y2="70"/><line x1="160" y1="100" x2="230" y2="140"/><line x1="160" y1="100" x2="110" y2="150"/><line x1="160" y1="100" x2="100" y2="60"/><line x1="160" y1="100" x2="190" y2="130"/><line x1="160" y1="100" x2="140" y2="75"/>
+        </g>
+        <g fill="#c96a4a"><circle cx="20" cy="20" r="3"/><circle cx="60" cy="30" r="3"/><circle cx="120" cy="15" r="3"/><circle cx="200" cy="25" r="3"/><circle cx="280" cy="20" r="3"/><circle cx="300" cy="60" r="3"/><circle cx="290" cy="120" r="3"/><circle cx="300" cy="180" r="3"/><circle cx="240" cy="185" r="3"/><circle cx="170" cy="190" r="3"/><circle cx="90" cy="185" r="3"/><circle cx="30" cy="170" r="3"/><circle cx="15" cy="110" r="3"/><circle cx="40" cy="70" r="3"/><circle cx="250" cy="70" r="3"/><circle cx="230" cy="140" r="3"/><circle cx="110" cy="150" r="3"/><circle cx="100" cy="60" r="3"/><circle cx="190" cy="130" r="3"/><circle cx="140" cy="75" r="3"/></g>
+        <circle cx="160" cy="100" r="36" fill="none" stroke="var(--frost)" stroke-dasharray="3 3"/>
+        <rect x="154" y="94" width="12" height="12" fill="var(--frost)"/>
+        <text x="10" y="190" class="svgmut">every line is a distance computed; 3 were in range</text>
+      </svg></div>
+      <p>For each of the 40 towers, loop over all 2,000 enemies and compute the distance. Then do it again for every unit and every splash.</p>
+      <div class="num">80,000 <small>distance checks per tick for towers alone; 1.6 million per second</small></div>
+      <div class="num">~0.8 ms <small>per tick, and it doubles every time the design adds another thing that looks around</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> Sort enemies by x and only scan a strip</h3>
+      <div class="draw"><svg viewBox="0 0 320 200" role="img" aria-label="Enemies sorted along x, a vertical strip around the tower scanned">
+        <rect x="4" y="4" width="312" height="192" fill="var(--mem)" stroke="var(--memline)"/>
+        <rect x="124" y="4" width="72" height="192" fill="var(--frost)" opacity="0.15"/>
+        <g fill="#c96a4a"><circle cx="20" cy="20" r="3"/><circle cx="60" cy="30" r="3"/><circle cx="120" cy="15" r="3"/><circle cx="200" cy="25" r="3"/><circle cx="280" cy="20" r="3"/><circle cx="300" cy="60" r="3"/><circle cx="290" cy="120" r="3"/><circle cx="300" cy="180" r="3"/><circle cx="240" cy="185" r="3"/><circle cx="170" cy="190" r="3"/><circle cx="90" cy="185" r="3"/><circle cx="30" cy="170" r="3"/><circle cx="15" cy="110" r="3"/><circle cx="40" cy="70" r="3"/><circle cx="250" cy="70" r="3"/><circle cx="230" cy="140" r="3"/><circle cx="110" cy="150" r="3"/><circle cx="100" cy="60" r="3"/><circle cx="190" cy="130" r="3"/><circle cx="140" cy="75" r="3"/></g>
+        <circle cx="160" cy="100" r="36" fill="none" stroke="var(--frost)" stroke-dasharray="3 3"/>
+        <rect x="154" y="94" width="12" height="12" fill="var(--frost)"/>
+        <text x="10" y="190" class="svgmut">only the strip is read, but it spans the whole map</text>
+      </svg></div>
+      <p>Sort the 2,000 enemies by x once per tick (about 0.2 ms), then each tower only checks the ones whose x is within 9 metres. Good along one axis, blind along the other.</p>
+      <div class="num">~200 <small>candidates per tower on a 200 m map, 8,000 checks per tick plus the sort</small></div>
+      <div class="num">~0.3 ms <small>per tick</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> Bucket grid, 4 m cells, rebuilt by counting sort</h3>
+      <div class="draw"><svg viewBox="0 0 320 230" role="img" aria-label="A grid of 4 metre cells, the 5 by 5 block around the tower highlighted, and the two arrays that store the grid">
+        <rect x="4" y="4" width="312" height="150" fill="var(--mem)" stroke="var(--memline)"/>
+        <g stroke="var(--memline)" stroke-width="0.5" opacity="0.6">
+          <line x1="30" y1="4" x2="30" y2="154"/><line x1="56" y1="4" x2="56" y2="154"/><line x1="82" y1="4" x2="82" y2="154"/><line x1="108" y1="4" x2="108" y2="154"/><line x1="134" y1="4" x2="134" y2="154"/><line x1="160" y1="4" x2="160" y2="154"/><line x1="186" y1="4" x2="186" y2="154"/><line x1="212" y1="4" x2="212" y2="154"/><line x1="238" y1="4" x2="238" y2="154"/><line x1="264" y1="4" x2="264" y2="154"/><line x1="290" y1="4" x2="290" y2="154"/>
+          <line x1="4" y1="30" x2="316" y2="30"/><line x1="4" y1="56" x2="316" y2="56"/><line x1="4" y1="82" x2="316" y2="82"/><line x1="4" y1="108" x2="316" y2="108"/><line x1="4" y1="134" x2="316" y2="134"/>
+        </g>
+        <rect x="108" y="30" width="104" height="104" fill="var(--frost)" opacity="0.18"/>
+        <g fill="#c96a4a"><circle cx="20" cy="20" r="3"/><circle cx="60" cy="30" r="3"/><circle cx="120" cy="15" r="3"/><circle cx="200" cy="25" r="3"/><circle cx="280" cy="20" r="3"/><circle cx="300" cy="60" r="3"/><circle cx="290" cy="120" r="3"/><circle cx="240" cy="145" r="3"/><circle cx="90" cy="145" r="3"/><circle cx="30" cy="130" r="3"/><circle cx="15" cy="110" r="3"/><circle cx="40" cy="70" r="3"/><circle cx="250" cy="70" r="3"/><circle cx="230" cy="140" r="3"/><circle cx="110" cy="130" r="3"/><circle cx="100" cy="60" r="3"/><circle cx="190" cy="130" r="3"/><circle cx="140" cy="75" r="3"/></g>
+        <circle cx="160" cy="82" r="36" fill="none" stroke="var(--frost)" stroke-dasharray="3 3"/>
+        <rect x="154" y="76" width="12" height="12" fill="var(--frost)"/>
+        <text x="10" y="148" class="svgmut">9 m range reads the 5 by 5 block of 4 m cells, 25 cells</text>
+        <g font-family="Nunito" font-size="10">
+          <text x="8" y="172" class="svgtxt">cellStart[]</text>
+          <g fill="#7a8ba8" stroke="var(--ptr)"><rect x="70" y="162" width="22" height="14"/><rect x="92" y="162" width="22" height="14"/><rect x="114" y="162" width="22" height="14"/><rect x="136" y="162" width="22" height="14"/><rect x="158" y="162" width="22" height="14"/><rect x="180" y="162" width="22" height="14"/></g>
+          <text x="74" y="173" fill="#fff">0</text><text x="96" y="173" fill="#fff">0</text><text x="118" y="173" fill="#fff">2</text><text x="140" y="173" fill="#fff">2</text><text x="162" y="173" fill="#fff">5</text><text x="184" y="173" fill="#fff">5</text>
+          <text x="210" y="173" class="svgmut">2,500 ints for a 200 m map</text>
+          <text x="8" y="196" class="svgtxt">sorted[]</text>
+          <g fill="#c96a4a" stroke="var(--ptr)"><rect x="70" y="186" width="22" height="14"/><rect x="92" y="186" width="22" height="14"/><rect x="114" y="186" width="22" height="14"/><rect x="136" y="186" width="22" height="14"/><rect x="158" y="186" width="22" height="14"/><rect x="180" y="186" width="22" height="14"/></g>
+          <text x="74" y="197" fill="#fff">e7</text><text x="96" y="197" fill="#fff">e2</text><text x="118" y="197" fill="#fff">e9</text><text x="140" y="197" fill="#fff">e1</text><text x="162" y="197" fill="#fff">e4</text><text x="184" y="197" fill="#fff">e8</text>
+          <text x="210" y="197" class="svgmut">one int per enemy, 8 KB</text>
+          <text x="8" y="220" class="svgmut">cell 2 holds sorted[2..4] = e9, e1, e4. Two passes, no lists.</text>
+        </g>
+      </svg></div>
+      <p>Cut the map into 4 m squares. Each tick, count how many enemies fall in each square, then write every enemy's slot into one array grouped by square. A tower reads the 25 squares around it and measures only those enemies. Walls and buildings get their own grid that only changes when something is placed.</p>
+      <div class="num">~100 <small>candidates per tower; 4,000 checks per tick instead of 80,000</small></div>
+      <div class="num">~0.1 ms <small>per tick, build included. Also used for enemy spacing, splash and "what is in front of me"</small></div>
+      <div class="ex"><b>Why 4 m and not 9 m.</b> With 9 m cells a 9 m query reads a 3 by 3 block of 729 m², three times the circle's 254 m². With 4 m cells it reads 400 m², 1.6 times. And the hero aura at 6 m and splash at 3 m stay cheap too. With 2 m cells the tower reads 121 cells and the cell loop costs more than the enemies.</div>
+    </div>
+  </div>
+</section>
+
+<section id="path">
+  <h2>4. How 2,000 enemies find the Hearthfire</h2>
+  <p class="lead">Enemies take the cheapest path. Walls cost them time, so they go around or break through. The question is who does the thinking: every enemy, or the map once.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> Each enemy searches its own path every tick</h3>
+      <div class="draw"><svg viewBox="0 0 320 200" role="img" aria-label="Many enemies each with their own long search spreading over the map">
+        <rect x="4" y="4" width="312" height="192" fill="var(--mem)" stroke="var(--memline)"/>
+        <g fill="var(--bad)" opacity="0.25">
+          <circle cx="40" cy="40" r="34"/><circle cx="70" cy="150" r="34"/><circle cx="270" cy="50" r="34"/><circle cx="250" cy="160" r="34"/><circle cx="150" cy="30" r="34"/>
+        </g>
+        <g fill="#c96a4a"><circle cx="40" cy="40" r="4"/><circle cx="70" cy="150" r="4"/><circle cx="270" cy="50" r="4"/><circle cx="250" cy="160" r="4"/><circle cx="150" cy="30" r="4"/></g>
+        <circle cx="160" cy="100" r="8" fill="var(--ember)"/>
+        <text x="172" y="104" class="svgtxt">Hearthfire</text>
+        <text x="10" y="190" class="svgmut">each circle: one search of 10,000 cells, × 2,000 enemies</text>
+      </svg></div>
+      <p>A star search (the standard "find a route" algorithm) per enemy, per tick, over a 100 by 100 cell map. Correct, and a hundred times too slow.</p>
+      <div class="num">20 million <small>cell visits per tick (2,000 × 10,000)</small></div>
+      <div class="num">~400 ms <small>per tick: the game runs at 2 frames per second</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> Each enemy keeps its path, redo it when a wall changes</h3>
+      <div class="draw"><svg viewBox="0 0 320 200" role="img" aria-label="Enemies with stored paths, and a wall placement making all of them recompute at once">
+        <rect x="4" y="4" width="312" height="192" fill="var(--mem)" stroke="var(--memline)"/>
+        <g stroke="#c96a4a" stroke-width="1.5" fill="none">
+          <path d="M40 40 L100 70 L150 95"/><path d="M70 150 L120 120 L152 104"/><path d="M270 50 L220 80 L168 97"/><path d="M250 160 L200 130 L168 104"/><path d="M150 30 L155 60 L160 92"/>
+        </g>
+        <g fill="#c96a4a"><circle cx="40" cy="40" r="4"/><circle cx="70" cy="150" r="4"/><circle cx="270" cy="50" r="4"/><circle cx="250" cy="160" r="4"/><circle cx="150" cy="30" r="4"/></g>
+        <circle cx="160" cy="100" r="8" fill="var(--ember)"/>
+        <rect x="120" y="60" width="40" height="6" fill="var(--night)"/>
+        <text x="122" y="56" class="svgtxt">new wall!</text>
+        <text x="10" y="176" class="svgmut">paths are cheap to follow, but one wall placed at dusk</text>
+        <text x="10" y="190" class="svgmut">means 2,000 searches in one tick: a half second freeze</text>
+      </svg></div>
+      <p>Store a path per enemy and only follow it. The cost moves to the moment a wall is placed or breaks, which happens exactly when the player is watching most closely.</p>
+      <div class="num">~0.1 ms <small>per tick while nothing changes</small></div>
+      <div class="num">~400 ms <small>freeze the moment any wall changes, plus 2,000 lists of waypoints in memory (about 1 MB that churns)</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> One flow field, refreshed only when something changes</h3>
+      <div class="draw"><svg viewBox="0 0 320 230" role="img" aria-label="A grid of small arrows all pointing toward the Hearthfire, bending around a wall">
+        <rect x="4" y="4" width="312" height="192" fill="var(--mem)" stroke="var(--memline)"/>
+        <g stroke="var(--memline)" stroke-width="0.4" opacity="0.5">
+          <line x1="4" y1="36" x2="316" y2="36"/><line x1="4" y1="68" x2="316" y2="68"/><line x1="4" y1="100" x2="316" y2="100"/><line x1="4" y1="132" x2="316" y2="132"/><line x1="4" y1="164" x2="316" y2="164"/>
+          <line x1="36" y1="4" x2="36" y2="196"/><line x1="68" y1="4" x2="68" y2="196"/><line x1="100" y1="4" x2="100" y2="196"/><line x1="132" y1="4" x2="132" y2="196"/><line x1="164" y1="4" x2="164" y2="196"/><line x1="196" y1="4" x2="196" y2="196"/><line x1="228" y1="4" x2="228" y2="196"/><line x1="260" y1="4" x2="260" y2="196"/><line x1="292" y1="4" x2="292" y2="196"/>
+        </g>
+        <defs><marker id="fa" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 z" fill="var(--leaf)"/></marker></defs>
+        <g stroke="var(--leaf)" stroke-width="1.4" marker-end="url(#fa)">
+          <line x1="14" y1="20" x2="28" y2="30"/><line x1="46" y1="20" x2="60" y2="30"/><line x1="78" y1="20" x2="92" y2="30"/><line x1="110" y1="16" x2="120" y2="30"/><line x1="148" y1="14" x2="148" y2="30"/><line x1="186" y1="16" x2="176" y2="30"/><line x1="218" y1="20" x2="204" y2="30"/><line x1="250" y1="20" x2="236" y2="30"/><line x1="282" y1="20" x2="268" y2="30"/>
+          <line x1="14" y1="52" x2="28" y2="62"/><line x1="46" y1="52" x2="60" y2="62"/><line x1="78" y1="52" x2="92" y2="56"/><line x1="110" y1="44" x2="100" y2="58"/><line x1="148" y1="46" x2="148" y2="62"/><line x1="186" y1="44" x2="196" y2="58"/><line x1="218" y1="52" x2="204" y2="62"/><line x1="250" y1="52" x2="236" y2="62"/><line x1="282" y1="52" x2="268" y2="62"/>
+          <line x1="14" y1="84" x2="28" y2="84"/><line x1="46" y1="84" x2="60" y2="84"/><line x1="78" y1="84" x2="92" y2="90"/><line x1="100" y1="76" x2="110" y2="90"/><line x1="186" y1="76" x2="176" y2="90"/><line x1="218" y1="84" x2="204" y2="84"/><line x1="250" y1="84" x2="236" y2="84"/><line x1="282" y1="84" x2="268" y2="84"/>
+          <line x1="14" y1="116" x2="28" y2="108"/><line x1="46" y1="116" x2="60" y2="108"/><line x1="78" y1="116" x2="92" y2="108"/><line x1="110" y1="120" x2="124" y2="108"/><line x1="186" y1="120" x2="172" y2="108"/><line x1="218" y1="116" x2="204" y2="108"/><line x1="250" y1="116" x2="236" y2="108"/><line x1="282" y1="116" x2="268" y2="108"/>
+          <line x1="14" y1="150" x2="28" y2="138"/><line x1="46" y1="150" x2="60" y2="138"/><line x1="78" y1="150" x2="92" y2="138"/><line x1="110" y1="152" x2="124" y2="140"/><line x1="148" y1="154" x2="148" y2="138"/><line x1="186" y1="152" x2="172" y2="140"/><line x1="218" y1="150" x2="204" y2="138"/><line x1="250" y1="150" x2="236" y2="138"/><line x1="282" y1="150" x2="268" y2="138"/>
+          <line x1="14" y1="182" x2="28" y2="170"/><line x1="46" y1="182" x2="60" y2="170"/><line x1="78" y1="182" x2="92" y2="170"/><line x1="110" y1="184" x2="124" y2="172"/><line x1="148" y1="186" x2="148" y2="170"/><line x1="186" y1="184" x2="172" y2="172"/><line x1="218" y1="182" x2="204" y2="170"/><line x1="250" y1="182" x2="236" y2="170"/><line x1="282" y1="182" x2="268" y2="170"/>
+        </g>
+        <rect x="132" y="66" width="32" height="34" fill="var(--night)"/>
+        <text x="136" y="86" fill="#fff" font-size="9" font-family="Nunito">wall</text>
+        <circle cx="148" cy="116" r="8" fill="var(--ember)"/>
+        <text x="10" y="212" class="svgtxt">10,000 cells × 3 bytes = 30 KB, one sweep ~0.3 ms</text>
+        <text x="10" y="226" class="svgmut">an enemy reads the arrow under its feet; a wall cell costs time to break</text>
+      </svg></div>
+      <p>The map thinks once: from the Hearthfire outward, every 2 m cell learns its cost to reach it and which neighbour to step to. Enemies just read the arrow under their feet. A wall is not "blocked", it is "costs 20 seconds", so the cheapest path goes around a long wall and through a short one, which is the design rule for free. Refreshed only when a wall or building changes, a gate shuts at dusk, or the lake freezes, and never more than once per tick no matter how many walls were placed.</p>
+      <div class="num">1 lookup <small>per enemy per tick: 2,000 lookups, under 0.05 ms</small></div>
+      <div class="num">~0.3 ms <small>once, when something changes. Bats fly straight and skip it. Ghosts use a second field where walls cost nothing.</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="draw">
+  <h2>5. Drawing 3,000 arrows and 5,000 belt items</h2>
+  <p class="lead">The simulation is now cheap. The screen is where a jam game usually dies: Unity objects are heavy, and each separate thing to draw is an order to the graphics card.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> A GameObject per arrow, created and destroyed</h3>
+      <div class="draw"><svg viewBox="0 0 320 150" role="img" aria-label="Thousands of separate boxes each with their own components">
+        <g font-family="Nunito" font-size="9">
+          <rect x="8" y="8" width="96" height="60" fill="var(--mem)" stroke="var(--memline)"/><text x="12" y="20" class="svgtxt">Arrow (GameObject)</text><text x="12" y="34" class="svgmut">Transform</text><text x="12" y="46" class="svgmut">MeshRenderer</text><text x="12" y="58" class="svgmut">Collider, Rigidbody</text>
+          <rect x="112" y="8" width="96" height="60" fill="var(--mem)" stroke="var(--memline)"/><text x="116" y="20" class="svgtxt">Arrow</text><text x="116" y="34" class="svgmut">Transform</text><text x="116" y="46" class="svgmut">MeshRenderer</text><text x="116" y="58" class="svgmut">Collider, Rigidbody</text>
+          <rect x="216" y="8" width="96" height="60" fill="var(--mem)" stroke="var(--memline)"/><text x="220" y="20" class="svgtxt">Arrow</text><text x="220" y="34" class="svgmut">Transform</text><text x="220" y="46" class="svgmut">MeshRenderer</text><text x="220" y="58" class="svgmut">Collider, Rigidbody</text>
+          <text x="8" y="90" class="svgtxt">... × 3,000 at about 1 KB each = 3 MB that churns</text>
+          <text x="8" y="108" class="svgtxt">Instantiate on fire, Destroy on hit: 3,000 per second</text>
+          <text x="8" y="126" class="svgmut">and 3,000 draw calls to prepare</text>
+        </g>
+      </svg></div>
+      <p>The way every tutorial does it. Each arrow is a full Unity object with a transform, a renderer and often a collider, born with <code>Instantiate</code> and killed with <code>Destroy</code>.</p>
+      <div class="num">~30 ms <small>per frame just in draw calls and transform updates for 8,000 things</small></div>
+      <div class="num">~10 ms <small>of freezes from Instantiate and Destroy churn</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> Pooled GameObjects, never destroyed</h3>
+      <div class="draw"><svg viewBox="0 0 320 150" role="img" aria-label="A box of pre-made arrow objects, some active some sleeping">
+        <rect x="8" y="8" width="304" height="100" fill="var(--mem)" stroke="var(--memline)"/>
+        <text x="14" y="22" class="svgtxt">the pool: 3,000 arrows made once at load</text>
+        <g>
+          <rect x="14" y="30" width="30" height="20" fill="#c96a4a"/><rect x="48" y="30" width="30" height="20" fill="#c96a4a"/><rect x="82" y="30" width="30" height="20" fill="var(--free)"/><rect x="116" y="30" width="30" height="20" fill="#c96a4a"/><rect x="150" y="30" width="30" height="20" fill="var(--free)"/><rect x="184" y="30" width="30" height="20" fill="#c96a4a"/><rect x="218" y="30" width="30" height="20" fill="#c96a4a"/><rect x="252" y="30" width="30" height="20" fill="var(--free)"/>
+          <rect x="14" y="56" width="30" height="20" fill="var(--free)"/><rect x="48" y="56" width="30" height="20" fill="#c96a4a"/><rect x="82" y="56" width="30" height="20" fill="#c96a4a"/><rect x="116" y="56" width="30" height="20" fill="var(--free)"/><rect x="150" y="56" width="30" height="20" fill="#c96a4a"/><rect x="184" y="56" width="30" height="20" fill="var(--free)"/><rect x="218" y="56" width="30" height="20" fill="#c96a4a"/><rect x="252" y="56" width="30" height="20" fill="#c96a4a"/>
+        </g>
+        <text x="14" y="96" class="svgmut">red = flying, grey = sleeping. No births, no deaths.</text>
+        <text x="8" y="130" class="svgtxt">still 3,000 transforms and 3,000 draw calls</text>
+      </svg></div>
+      <p>Make them all at load, switch them on and off. This is advancenine's bullet that "goes back to a pool". The freezes are gone. The per-object cost of moving 3,000 transforms and issuing 3,000 draw orders stays.</p>
+      <div class="num">0 <small>freezes</small></div>
+      <div class="num">~8 ms <small>per frame for 8,000 pooled objects: fine on desktop, too much on the web</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> Instancing: one order for a thousand cubes</h3>
+      <div class="draw"><svg viewBox="0 0 320 170" role="img" aria-label="One array of positions handed to the graphics card in one call">
+        <rect x="8" y="8" width="200" height="60" fill="var(--mem)" stroke="var(--memline)"/>
+        <text x="14" y="22" class="svgtxt">positions: 3,000 × 64 bytes = 192 KB</text>
+        <g fill="#7a8ba8"><rect x="14" y="30" width="188" height="10"/><rect x="14" y="44" width="188" height="10"/></g>
+        <text x="16" y="38" fill="#fff" font-size="8" font-family="Nunito">filled from the snapshot each frame, 0.1 ms</text>
+        <path d="M208 38 L250 38" stroke="var(--memline)" stroke-width="3" marker-end="url(#a3)"/>
+        <defs><marker id="a3" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="var(--memline)"/></marker></defs>
+        <rect x="256" y="14" width="56" height="48" rx="6" fill="var(--night)"/>
+        <text x="262" y="34" fill="#fff" font-size="10" font-family="Nunito">graphics</text><text x="262" y="48" fill="#fff" font-size="10" font-family="Nunito">card</text>
+        <text x="8" y="92" class="svgtxt">3 draw calls for 3,000 arrows, 5 for 5,000 items</text>
+        <text x="8" y="110" class="svgtxt">colour per cube from a per-instance array</text>
+        <text x="8" y="134" class="svgmut">no GameObject, no Collider: an arrow is 64 bytes,</text>
+        <text x="8" y="148" class="svgmut">and the hit is decided in the sim, not by physics</text>
+      </svg></div>
+      <p>Arrows and belt items are not objects at all on the screen. Each frame the bridge fills an array of positions from the snapshot and hands it to <code>Graphics.RenderMeshInstanced</code>: "this cube, these 1,023 places". Eight calls for 8,000 things. Works on the web too.</p>
+      <div class="num">8 <small>draw calls instead of 8,000</small></div>
+      <div class="num">~0.5 ms <small>per frame on the CPU; the matrix fill can go in a Burst job on desktop if it ever matters</small></div>
+      <div class="ex"><b>Pools still exist</b> for enemies and units, which need a real model: 4,096 enemy models made once, row 17 of the sim is always model 17, so there is no lookup table to keep in sync. Hit sparks are a pool of 64 reused round-robin; nobody can count 300 sparks at once.</div>
+    </div>
+  </div>
+</section>
+
+<section id="anim">
+  <h2>6. Making 2,000 enemies walk and swing</h2>
+  <p class="lead">This is the one that kills jam games with crowds. Unity's Animator (the component that plays a skeleton's walk cycle) is built for 20 characters, not 2,000.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> An Animator on every enemy</h3>
+      <div class="bar"><span>per enemy</span><div class="track"><div class="fill" style="width:7%;background:var(--bad)"></div></div><span class="v">0.07 ms</span></div>
+      <div class="bar"><span>× 2,000</span><div class="track"><div class="fill" style="width:100%;background:var(--bad)"></div></div><span class="v">140 ms</span></div>
+      <div class="bar"><span>frame budget</span><div class="track"><div class="fill" style="width:12%;background:var(--ok)"></div></div><span class="v">16 ms</span></div>
+      <p>Every enemy's skeleton is recomputed every frame on the CPU: 2,000 skeletons × 20 bones. The game runs at about 7 frames per second before anything else is drawn.</p>
+      <div class="num">~140 ms <small>per frame. Nine times over budget.</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> Animators only for the nearest 150, the rest frozen</h3>
+      <div class="bar"><span>150 animated</span><div class="track"><div class="fill" style="width:66%;background:var(--meh)"></div></div><span class="v">10 ms</span></div>
+      <div class="bar"><span>1,850 static</span><div class="track"><div class="fill" style="width:12%;background:var(--meh)"></div></div><span class="v">2 ms</span></div>
+      <div class="bar"><span>frame budget</span><div class="track"><div class="fill" style="width:100%;background:var(--ok)"></div></div><span class="v">16 ms</span></div>
+      <p>Animate the enemies closest to the camera centre, show the rest in a fixed pose sliding along the ground. Fits the budget on desktop with nothing to spare, and a crowd of statues sliding is visible at the Warcraft camera height.</p>
+      <div class="num">~12 ms <small>per frame, all of the budget, none left for the rest of the game</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> Mesh flipbook, drawn instanced</h3>
+      <div class="draw"><svg viewBox="0 0 320 120" role="img" aria-label="Eight baked poses of one character, cycled per instance">
+        <g font-family="Nunito" font-size="10">
+          <g fill="#c96a4a" stroke="var(--ptr)"><rect x="10" y="20" width="30" height="50" rx="4"/><rect x="48" y="22" width="30" height="48" rx="4"/><rect x="86" y="18" width="30" height="52" rx="4"/><rect x="124" y="22" width="30" height="48" rx="4"/><rect x="162" y="20" width="30" height="50" rx="4"/><rect x="200" y="22" width="30" height="48" rx="4"/><rect x="238" y="18" width="30" height="52" rx="4"/><rect x="276" y="22" width="30" height="48" rx="4"/></g>
+          <text x="20" y="50" fill="#fff">f0</text><text x="58" y="50" fill="#fff">f1</text><text x="96" y="50" fill="#fff">f2</text><text x="134" y="50" fill="#fff">f3</text><text x="172" y="50" fill="#fff">f4</text><text x="210" y="50" fill="#fff">f5</text><text x="248" y="50" fill="#fff">f6</text><text x="286" y="50" fill="#fff">f7</text>
+          <text x="10" y="90" class="svgtxt">8 frozen copies of the walk cycle, baked once</text>
+          <text x="10" y="106" class="svgmut">slot s shows frame (tick + s) % 8, drawn instanced</text>
+        </g>
+      </svg></div>
+      <p>Bake the walk, attack and death cycles into 8 still meshes each, once, with an editor script. At runtime an enemy is "kind, state, frame", and all enemies showing the same frame of the same kind go out in one instanced order. Zero Animators, zero skeleton maths, works on the web. The slot offset keeps the crowd from marching in step. The hero, the units and the boss keep real Animators because there are few of them and the camera lingers on them.</p>
+      <div class="num">~1 ms <small>per frame for 2,000 enemies, under 150 draw calls</small></div>
+      <div class="num">2 days <small>to build the baker and the renderer. If it slips, the fallback is 300 enemies with Animators and ship.</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="threads">
+  <h2>7. Using the 12 cores of this Mac</h2>
+  <p class="lead">Yassine asked for computations that use several cores. The honest answer: after sections 1 to 6 one tick is about 1 millisecond, so the sim does not need more cores. What needs them is keeping the drawing and the thinking off each other's back.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> Everything on Unity's main thread</h3>
+      <div class="draw"><svg viewBox="0 0 320 90" role="img" aria-label="One timeline bar with sim and render sharing it">
+        <text x="8" y="16" class="svgtxt">main thread, one frame of 16 ms</text>
+        <rect x="8" y="24" width="304" height="22" fill="var(--mem)" stroke="var(--memline)"/>
+        <rect x="8" y="24" width="60" height="22" fill="var(--ember)"/><text x="12" y="39" fill="#fff" font-size="10" font-family="Nunito">tick</text>
+        <rect x="68" y="24" width="200" height="22" fill="var(--frost)"/><text x="72" y="39" fill="#fff" font-size="10" font-family="Nunito">render + UI + input</text>
+        <text x="8" y="66" class="svgmut">cores 2 to 12 idle; a slow tick drops a frame</text>
+        <text x="8" y="80" class="svgmut">also what the browser forces, see section 8</text>
+      </svg></div>
+      <p>The sim ticks inside <code>Update()</code>. Fine while the tick is 1 ms. Every hiccup on either side is felt on the other.</p>
+      <div class="num">1 core <small>busy, 11 idle</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> Split the tick itself across cores</h3>
+      <div class="draw"><svg viewBox="0 0 320 110" role="img" aria-label="A tick split into parallel chunks with a dangerous shared write">
+        <text x="8" y="16" class="svgtxt">one tick across 4 cores</text>
+        <g font-family="Nunito" font-size="9" fill="#fff">
+          <rect x="8" y="24" width="70" height="16" fill="var(--ember)"/><text x="12" y="35">slots 0..511</text>
+          <rect x="8" y="42" width="70" height="16" fill="var(--ember)"/><text x="12" y="53">slots 512..1023</text>
+          <rect x="8" y="60" width="70" height="16" fill="var(--ember)"/><text x="12" y="71">slots 1024..</text>
+          <rect x="8" y="78" width="70" height="16" fill="var(--ember)"/><text x="12" y="89">slots 1536..</text>
+        </g>
+        <rect x="90" y="24" width="60" height="70" fill="var(--bad)" opacity="0.8"/>
+        <text x="94" y="50" fill="#fff" font-size="9" font-family="Nunito">two arrows hit</text><text x="94" y="62" fill="#fff" font-size="9" font-family="Nunito">the same enemy:</text><text x="94" y="74" fill="#fff" font-size="9" font-family="Nunito">who killed it?</text>
+        <text x="160" y="40" class="svgmut">saves 0.7 ms of a 1 ms tick,</text>
+        <text x="160" y="54" class="svgmut">and one shared write breaks replays:</text>
+        <text x="160" y="68" class="svgmut">same seed, different result,</text>
+        <text x="160" y="82" class="svgmut">bugs you can never reproduce</text>
+      </svg></div>
+      <p>Move enemies on four cores at once. It can be done safely (fixed chunks, each core writes only its own rows, hits recorded per arrow and applied afterwards in row order), but the gain is a fraction of a millisecond and one slip costs determinism. It stays as plan B behind a flag, with the replay hash as the judge.</p>
+      <div class="num">~0.3 ms <small>saved per tick, 2 days of work, real risk to replays</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> The sim on its own worker, the screen on another</h3>
+      <div class="draw"><svg viewBox="0 0 320 120" role="img" aria-label="Two timelines, the sim ticking on one core, rendering on another, snapshots crossing between them">
+        <text x="8" y="16" class="svgtxt">core 1: the sim, a tick every 50 ms</text>
+        <rect x="8" y="22" width="304" height="16" fill="var(--mem)" stroke="var(--memline)"/>
+        <g fill="var(--ember)"><rect x="8" y="22" width="8" height="16"/><rect x="84" y="22" width="8" height="16"/><rect x="160" y="22" width="8" height="16"/><rect x="236" y="22" width="8" height="16"/></g>
+        <text x="20" y="34" class="svgmut">1 ms busy, 49 ms free per tick</text>
+        <text x="8" y="60" class="svgtxt">core 2: Unity, a frame every 16 ms, drawing between snapshots</text>
+        <rect x="8" y="66" width="304" height="16" fill="var(--mem)" stroke="var(--memline)"/>
+        <g fill="var(--frost)"><rect x="8" y="66" width="18" height="16"/><rect x="33" y="66" width="18" height="16"/><rect x="58" y="66" width="18" height="16"/><rect x="83" y="66" width="18" height="16"/><rect x="108" y="66" width="18" height="16"/><rect x="133" y="66" width="18" height="16"/><rect x="158" y="66" width="18" height="16"/><rect x="183" y="66" width="18" height="16"/><rect x="208" y="66" width="18" height="16"/><rect x="233" y="66" width="18" height="16"/><rect x="258" y="66" width="18" height="16"/><rect x="283" y="66" width="18" height="16"/></g>
+        <g stroke="var(--memline)" stroke-dasharray="2 2"><line x1="16" y1="38" x2="16" y2="66"/><line x1="92" y1="38" x2="92" y2="66"/><line x1="168" y1="38" x2="168" y2="66"/><line x1="244" y1="38" x2="244" y2="66"/></g>
+        <text x="8" y="100" class="svgmut">snapshot crosses once per tick; the screen blends the last two</text>
+        <text x="8" y="114" class="svgmut">cores 3 to 12: Unity render and audio workers</text>
+      </svg></div>
+      <p>The bridge runs <code>Tick()</code> in a loop on a background worker with a 50 ms period and a queue of commands from the UI. The tick stays single-threaded, so replays stay exact. The screen draws from the snapshot and never waits for the sim; the sim never waits for the screen. Two cores fully used, no determinism risk, one day of work.</p>
+      <div class="num">2 cores <small>used well, plus Unity's own workers; the frame rate no longer depends on the tick</small></div>
+      <div class="num">1 day <small>in the Bridge</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="web">
+  <h2>8. The browser has one worker and is three times slower</h2>
+  <p class="lead">The jam submission runs in the browser. Unity's web player has no C# threads at all, and WebAssembly runs this kind of code two to three times slower than the Mac build. So section 7's layout is not available there.</p>
+  <div class="three">
+    <div class="col bad">
+      <h3><span class="pill bad">Stupid</span> Ship the desktop build and hope</h3>
+      <div class="bar"><span>sim tick</span><div class="track"><div class="fill" style="width:9%;background:var(--ember)"></div></div><span class="v">3 ms</span></div>
+      <div class="bar"><span>render 2,000</span><div class="track"><div class="fill" style="width:60%;background:var(--frost)"></div></div><span class="v">20 ms</span></div>
+      <div class="bar"><span>sum</span><div class="track"><div class="fill" style="width:70%;background:var(--bad)"></div></div><span class="v">23 ms</span></div>
+      <div class="bar"><span>budget 30 fps</span><div class="track"><div class="fill" style="width:100%;background:var(--ok)"></div></div><span class="v">33 ms</span></div>
+      <p>Everything on the one thread at desktop caps. It roughly fits at 30 frames per second on this Mac, and falls apart on a laptop from 2019 or when a boss night peaks.</p>
+      <div class="num">~23 ms <small>per frame here, 40 or more on a weaker machine</small></div>
+    </div>
+    <div class="col meh">
+      <h3><span class="pill meh">Better</span> Lower the counts in code for the web</h3>
+      <p>Hard-code smaller waves when running on the web. Works, but now the balance is two games, and nobody remembers which number lives where.</p>
+      <div class="num">2 games <small>to balance</small></div>
+    </div>
+    <div class="col ok">
+      <h3><span class="pill ok">What we do</span> Same code, a web profile in content, 30 fps target</h3>
+      <table>
+        <tr><th>Cap</th><th class="r">Desktop</th><th class="r">Web</th><th>At the cap</th></tr>
+        <tr><td>Enemies</td><td class="r">4,096</td><td class="r">1,200</td><td>spawns wait for a later tick, counted</td></tr>
+        <tr><td>Projectiles</td><td class="r">8,192</td><td class="r">2,000</td><td>the tower hits instantly without an arrow</td></tr>
+        <tr><td>Belt items</td><td class="r">16,384</td><td class="r">3,000</td><td>the extractor stalls like on a full belt</td></tr>
+        <tr><td>Units</td><td class="r">512</td><td class="r">256</td><td>the barracks waits</td></tr>
+      </table>
+      <div class="bar"><span>sim tick</span><div class="track"><div class="fill" style="width:6%;background:var(--ember)"></div></div><span class="v">2 ms</span></div>
+      <div class="bar"><span>render 1,200</span><div class="track"><div class="fill" style="width:36%;background:var(--frost)"></div></div><span class="v">12 ms</span></div>
+      <div class="bar"><span>budget 30 fps</span><div class="track"><div class="fill" style="width:100%;background:var(--ok)"></div></div><span class="v">33 ms</span></div>
+      <p>The caps live in <code>content/limits.json</code> with a desktop and a web profile; the bridge picks one at start and scales the wave schedule by the same ratio so the difficulty is the same game. The sim ticks on the main thread, at most 2 ticks per frame, so a slow browser slows the game a little instead of freezing it. Instancing and the mesh flipbook both work on WebGL 2. Memory: a 512 MB WebAssembly heap, small textures; the sim itself is under 2 MB and does not matter.</p>
+      <div class="num">~14 ms <small>per frame here, with room for a weaker laptop</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="total">
+  <h2>9. The total, per frame, at 2,000 enemies and 3,000 arrows</h2>
+  <p class="lead">Adding up the columns. The stupid column is not a joke, it is what you get by following the first tutorial for each piece. Estimates; the week one benchmark replaces them.</p>
+  <table>
+    <tr><th>Piece</th><th class="r">Stupid</th><th class="r">Better</th><th class="r">What we do</th><th>Where</th></tr>
+    <tr><td>Sweep the enemies (section 1)</td><td class="r">1.0 ms</td><td class="r">0.3 ms</td><td class="r">0.1 ms</td><td>sim</td></tr>
+    <tr><td>Garbage (section 2)</td><td class="r">10 to 30 ms spikes</td><td class="r">0.5 ms</td><td class="r">0.05 ms</td><td>sim and bridge</td></tr>
+    <tr><td>Who is in range (section 3)</td><td class="r">0.8 ms</td><td class="r">0.3 ms</td><td class="r">0.1 ms</td><td>sim</td></tr>
+    <tr><td>Finding the way (section 4)</td><td class="r">400 ms</td><td class="r">0.1 ms, 400 ms spikes</td><td class="r">0.05 ms, 0.3 ms on change</td><td>sim</td></tr>
+    <tr><td>Arrows and belt items on screen (section 5)</td><td class="r">40 ms</td><td class="r">8 ms</td><td class="r">0.5 ms</td><td>unity</td></tr>
+    <tr><td>Enemies moving on screen (section 6)</td><td class="r">140 ms</td><td class="r">12 ms</td><td class="r">1 ms</td><td>unity</td></tr>
+    <tr><td>Rest of drawing (terrain, fog, UI, hero, units)</td><td class="r">5 ms</td><td class="r">5 ms</td><td class="r">5 ms</td><td>unity</td></tr>
+    <tr><th>Per frame, desktop</th><th class="r">~590 ms, 1.7 fps</th><th class="r">~26 ms, 38 fps</th><th class="r">~7 ms, 60 fps with room</th><th></th></tr>
+    <tr><th>Per frame, browser (× 2.5, one thread)</th><th class="r">unplayable</th><th class="r">~65 ms, 15 fps</th><th class="r">~14 ms at web caps, 30 fps with room</th><th></th></tr>
+  </table>
+  <div class="bar"><span>Stupid</span><div class="track"><div class="fill" style="width:100%;background:var(--bad)"></div></div><span class="v">590 ms</span></div>
+  <div class="bar"><span>Better</span><div class="track"><div class="fill" style="width:4.4%;background:var(--meh)"></div></div><span class="v">26 ms</span></div>
+  <div class="bar"><span>What we do</span><div class="track"><div class="fill" style="width:1.2%;background:var(--ok)"></div></div><span class="v">7 ms</span></div>
+  <p class="note">Memory the sim owns at desktop caps: enemies 200 KB, projectiles 260 KB, belt items 260 KB, grids and fields under 200 KB, two snapshots 200 KB. About 2 MB in all, allocated once at start, never grown. The 3 MB of churning GameObjects from the stupid column simply does not exist.</p>
+  <h3>How we prove it in week one</h3>
+  <p>A benchmark in <code>tools/headless</code>: a synthetic map, 40 towers with hoppers that never empty, 2,000 immortal runners, 1,200 timed ticks. It prints the average, the slowest 1 percent and the worst tick in milliseconds, the garbage collector count before and after (must be equal), and the final state hash twice (must match). It fails if the slowest 1 percent is above 2 ms. The same scenario runs inside Unity and in the browser to set the web caps with real numbers instead of these.</p>
+  <p class="note">The full text with costs in days per item: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/PERFORMANCE.md</p>
+</section>
+
+</main>
+</body>
+</html>

@@ -253,6 +253,18 @@ Second read, shift-sim 077cb8f, content fingerprint 966dff38895f944e, `-- run --
 - The fire goes from 500 to out in 41 s, while the boss is still more than 30 m away. Ghosts fit that timing: they walk through walls, 88 m at 3 m/s is about 29 s, two per rift at 10 a second each eat 500 hp in about 12 s once they arrive, and they are immune to every arrow. Their only ring 1 answer is flame, and no flame tower was firing. So night 6 is decided by the ghosts before the boss arrives, as long as the flame towers are not fed.
 - Not a clean night 6 yet (two ruins and a starved flame tower); the boss over the ice could not be read in this run because the fire was out first. Still no change to night 6.
 
+### Fire arrows from wood plus coal (asked by shift-game-design)
+
+The fire arrow recipe was arrows plus coal, which needed a second fletcher chained behind the first. Now it is 1 wood plus 1 coal makes 1 fire arrow in 1 s at the same fletcher (60 wood and 60 coal a minute make 60 fire arrows, one arrow tower at full fire). A fletcher fed only wood makes plain arrows; add an iron belt and it makes iron arrows; add a coal belt and it makes fire arrows. The bot does not make fire arrows yet, so the headless hash did not change.
+
+### Clean night 6 read, shift-sim 0201c4e, fingerprint 5881a4dad67e65a4, hash d05c338030c12840 (still no change to night 6)
+
+- At nightfall 6 every tower stands: both arrow towers on iron arrows (20 and 14 in the hopper), both flame towers full of coal (100 and 98 percent), both frost towers low (0 percent fed, 7 lapis each, 20 lapis in the pile). The fire starts the night at 397, not 500: night 5 took more than the winter day heals back.
+- The fire goes out 52 s into the night. The boss is still more than 50 m away then, and the two golems per rift (1.2 m/s) are still far out too, so neither decides the night. What reaches the fire inside 52 s: runners (88 m in 22 s), bats, and ghosts (about 29 s, straight through the walls).
+- Ghosts against filled flame towers: a flame shot does about 33 to a ghost (15 on the hit, 18 of burn, both raised by its fire weakness), so a ghost needs about 3 shots, 3 s in reach. A ghost walking straight at the fire passes within the 5 m reach of a flame tower for only about 3 s, so some get through. Arrow towers on iron arrows do nothing to them. Fire arrows would answer ghosts from 9 m, three shots each, but the bot does not make any.
+- The boss over the ice (from the run where the fire cannot go out): she starts at 88 m and is still at 22 m with all 450 hp 86 s into the 150 s night, so she reaches the fire with about 50 s of night left and nothing has touched her on the way. By then the towers in that run are already down.
+- Reading for later, not a proposal: night 6 is decided by three things arriving at once, a fire that starts at 397, ghosts that only flame and fire arrows hurt, and frost towers short of lapis. The boss and the golems come after the fire is already out.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

@@ -1,0 +1,292 @@
+using System;
+
+namespace Hollowtide.Core
+{
+    // The moving things live in "struct of arrays" stores: one array per field, one slot per thing.
+    // Loops go from slot 0 to High and skip dead slots. The public side is read-only spans for the screen;
+    // the sim writes the internal arrays directly.
+
+    public enum EnemyState : byte { Walking = 0, Attacking = 1, Dying = 2, Idle = 3 }
+    public enum UnitState : byte { Idle = 0, Walking = 1, Attacking = 2 }
+
+    public sealed class EnemyStore
+    {
+        internal readonly SlotAllocator slots;
+        internal readonly int[] kind;
+        internal readonly float[] x, y, hp, maxHp, facing;
+        internal readonly float[] attackCooldown, spawnCooldown;
+        internal readonly float[] burnLeft, burnDps, slowLeft, freezeLeft, stunLeft;
+        internal readonly float[] goalDistance;
+        internal readonly byte[] state, effects;
+        internal readonly int[] targetId;
+        /// <summary>A free number per enemy the game layer may use (a marker for guards and the like).</summary>
+        internal readonly int[] tag;
+
+        public EnemyStore(int capacity)
+        {
+            slots = new SlotAllocator(Ids.KindEnemy, capacity);
+            kind = new int[capacity];
+            x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity];
+            attackCooldown = new float[capacity]; spawnCooldown = new float[capacity];
+            burnLeft = new float[capacity]; burnDps = new float[capacity]; slowLeft = new float[capacity]; freezeLeft = new float[capacity]; stunLeft = new float[capacity];
+            goalDistance = new float[capacity];
+            state = new byte[capacity]; effects = new byte[capacity];
+            targetId = new int[capacity];
+            tag = new int[capacity];
+        }
+
+        public int High => slots.High;
+        public int Count => slots.Count;
+        public int Capacity => slots.Capacity;
+        public bool IsAlive(int slot) => slots.IsAlive(slot);
+        public int IdOf(int slot) => slots.IdOf(slot);
+        public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
+
+        public ReadOnlySpan<int> Kind => kind;
+        public ReadOnlySpan<float> X => x;
+        public ReadOnlySpan<float> Y => y;
+        public ReadOnlySpan<float> Hp => hp;
+        public ReadOnlySpan<float> MaxHp => maxHp;
+        /// <summary>Degrees, 0 is east, counter clockwise.</summary>
+        public ReadOnlySpan<float> Facing => facing;
+        public ReadOnlySpan<byte> State => state;
+        /// <summary>Bits of the Effects enum.</summary>
+        public ReadOnlySpan<byte> EffectBits => effects;
+        /// <summary>What it is attacking now (a wall, a building, a unit) or 0.</summary>
+        public ReadOnlySpan<int> TargetId => targetId;
+    }
+
+    public sealed class ProjectileStore
+    {
+        internal readonly SlotAllocator slots;
+        internal readonly int[] kind;      // projectile kind (for drawing)
+        internal readonly int[] shot;      // index into World.shots, how it hits
+        internal readonly float[] x, y, vx, vy;
+        internal readonly float[] targetX, targetY;
+        internal readonly int[] targetId;
+        internal readonly int[] sourceId;
+        internal readonly float[] damage;
+        internal readonly bool[] hitsAir;
+
+        public ProjectileStore(int capacity)
+        {
+            slots = new SlotAllocator(Ids.KindProjectile, capacity);
+            kind = new int[capacity]; shot = new int[capacity];
+            x = new float[capacity]; y = new float[capacity]; vx = new float[capacity]; vy = new float[capacity];
+            targetX = new float[capacity]; targetY = new float[capacity];
+            targetId = new int[capacity]; sourceId = new int[capacity];
+            damage = new float[capacity];
+            hitsAir = new bool[capacity];
+        }
+
+        public int High => slots.High;
+        public int Count => slots.Count;
+        public int Capacity => slots.Capacity;
+        public bool IsAlive(int slot) => slots.IsAlive(slot);
+        public int IdOf(int slot) => slots.IdOf(slot);
+
+        public ReadOnlySpan<int> Kind => kind;
+        public ReadOnlySpan<float> X => x;
+        public ReadOnlySpan<float> Y => y;
+        /// <summary>Metres per second.</summary>
+        public ReadOnlySpan<float> VX => vx;
+        public ReadOnlySpan<float> VY => vy;
+        public ReadOnlySpan<int> TargetId => targetId;
+    }
+
+    public sealed class UnitStore
+    {
+        internal readonly SlotAllocator slots;
+        internal readonly int[] kind;
+        internal readonly float[] x, y, hp, maxHp, facing;
+        internal readonly float[] orderX, orderY, cooldown;
+        internal readonly float[] speed, range;
+        internal readonly int[] shot;          // index into World.shots
+        internal readonly bool[] hitsAir;
+        internal readonly byte[] rule, state;
+        internal readonly bool[] following;
+        /// <summary>Hidden from the plain unit list (the game layer shows it its own way).</summary>
+        internal readonly bool[] special;
+        internal readonly int[] targetId;
+        internal readonly int[] madeBy;
+
+        public UnitStore(int capacity)
+        {
+            slots = new SlotAllocator(Ids.KindUnit, capacity);
+            kind = new int[capacity];
+            x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity];
+            orderX = new float[capacity]; orderY = new float[capacity]; cooldown = new float[capacity];
+            speed = new float[capacity]; range = new float[capacity];
+            shot = new int[capacity];
+            hitsAir = new bool[capacity];
+            rule = new byte[capacity]; state = new byte[capacity];
+            following = new bool[capacity];
+            special = new bool[capacity];
+            targetId = new int[capacity];
+            madeBy = new int[capacity];
+        }
+
+        public int High => slots.High;
+        public int Count => slots.Count;
+        public int Capacity => slots.Capacity;
+        public bool IsAlive(int slot) => slots.IsAlive(slot);
+        public int IdOf(int slot) => slots.IdOf(slot);
+        public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
+
+        public ReadOnlySpan<int> Kind => kind;
+        public ReadOnlySpan<float> X => x;
+        public ReadOnlySpan<float> Y => y;
+        public ReadOnlySpan<float> Hp => hp;
+        public ReadOnlySpan<float> MaxHp => maxHp;
+        public ReadOnlySpan<float> Facing => facing;
+        public ReadOnlySpan<byte> State => state;
+        public ReadOnlySpan<byte> Rule => rule;
+        public ReadOnlySpan<bool> Following => following;
+        /// <summary>True for a unit the game layer draws itself (the player's own character). Skip these in a plain unit list.</summary>
+        public ReadOnlySpan<bool> Special => special;
+        public ReadOnlySpan<int> TargetId => targetId;
+    }
+
+    /// <summary>
+    /// Every item riding on any belt. Each belt piece keeps a queue of its items through a linked "next" int:
+    /// the head is the item closest to the end of the piece, next points at the item behind it.
+    /// </summary>
+    public sealed class BeltItemStore
+    {
+        internal readonly SlotAllocator slots;
+        internal readonly int[] item;
+        internal readonly int[] piece;   // slot of the belt piece it rides on
+        internal readonly float[] dist;  // metres from the start of the piece
+        internal readonly int[] next;    // the item behind it on the same piece, or -1
+
+        public BeltItemStore(int capacity)
+        {
+            slots = new SlotAllocator(Ids.KindStatic, capacity);
+            item = new int[capacity]; piece = new int[capacity]; dist = new float[capacity]; next = new int[capacity];
+        }
+
+        public int High => slots.High;
+        public int Count => slots.Count;
+        public int Capacity => slots.Capacity;
+        public bool IsAlive(int slot) => slots.IsAlive(slot);
+        public ReadOnlySpan<int> Item => item;
+        /// <summary>The slot of the belt piece in World.BeltPieces.</summary>
+        public ReadOnlySpan<int> Piece => piece;
+        public ReadOnlySpan<float> Distance => dist;
+    }
+
+    // The few things that rarely change: plain structs with public fields. The screen reads them through
+    // ReadOnlySpan, the sim changes them through ref.
+
+    public struct Building
+    {
+        public int Id;
+        public int Kind;
+        public Vec2 Pos;
+        public int Rotation;
+        public float Hp, MaxHp;
+        public float Half;              // half the size, the footprint is Pos plus and minus Half
+        /// <summary>Items waiting inside (a tower's hopper, a refiner's inputs, a fire's count), indexed by item.</summary>
+        public int[] Stock;
+        public int StockTotal;
+        /// <summary>Items made and waiting to leave on a belt, indexed by item.</summary>
+        public int[] Out;
+        public int OutTotal;
+        /// <summary>For a tower: the item it shoots now (the last one that arrived), or -1.</summary>
+        public int Ammo;
+        public float Cooldown;
+        /// <summary>0 to 1 for a refiner or barracks making something.</summary>
+        public float Progress;
+        public int Recipe;
+        public TargetRule Rule;
+        public Vec2 Rally;
+        /// <summary>Fire rate multiplier (1 normal, 1.5 when something speeds it up).</summary>
+        public float RateScale;
+        /// <summary>Seconds left frozen (does not shoot).</summary>
+        public float FrozenLeft;
+        public int[] OutPieces;          // belt piece slots that leave this building
+        public int OutPieceCount;
+        public int OutRoundRobin;
+        public int NodeSlot;             // an extractor's node, or -1
+        public float ExtractCarry;
+        /// <summary>Cannot be destroyed by damage (the goal: its hit points stop at 0 and the game layer decides).</summary>
+        public bool Protected;
+        public int TargetId;
+
+        public Vec2 Min => new Vec2(Pos.x - Half, Pos.y - Half);
+        public Vec2 Max => new Vec2(Pos.x + Half, Pos.y + Half);
+        public int HopperItem => Ammo;
+    }
+
+    public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3 }
+
+    public struct BeltPiece
+    {
+        public int Id;
+        public Vec2 From, To;
+        public float Length;
+        public float Speed;
+        public int Head, Tail, ItemCount;
+        public BeltNext NextType;
+        public int NextSlot;
+        /// <summary>True when the front item is waiting because nothing takes it.</summary>
+        public bool Stopped;
+    }
+
+    public struct Splitter
+    {
+        public int Id;
+        public Vec2 Pos;
+        public int Rotation;
+        /// <summary>The item inside, or -1.</summary>
+        public int Held;
+        public int[] Outs;
+        public int OutCount;
+        public int RoundRobin;
+    }
+
+    public struct Wall
+    {
+        public int Id;
+        public int Kind;
+        public Vec2 From, To;
+        public float Hp, MaxHp;
+        public float BurnLeft;
+    }
+
+    /// <summary>A resource node on the map (a wood, a quarry, a seam).</summary>
+    public struct Node
+    {
+        public int Id;
+        public int Kind;        // index in Tables.NodeKinds
+        public int Item;        // what it gives
+        public Vec2 Pos;
+        public float Radius;
+        public float Remaining;
+        public float Initial;
+        public float Purity;    // 0.5, 1 or 2: how fast an extractor pulls from it
+        public int OccupiedBy;  // building id or 0
+    }
+
+    /// <summary>A small fixed store for the few structs above.</summary>
+    public sealed class StructStore<T> where T : struct
+    {
+        internal readonly SlotAllocator slots;
+        internal readonly T[] items;
+
+        public StructStore(int kind, int capacity)
+        {
+            slots = new SlotAllocator(kind, capacity);
+            items = new T[capacity];
+        }
+
+        public int High => slots.High;
+        public int Count => slots.Count;
+        public int Capacity => slots.Capacity;
+        public bool IsAlive(int slot) => slots.IsAlive(slot);
+        public int IdOf(int slot) => slots.IdOf(slot);
+        public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
+        public ReadOnlySpan<T> Items => items;
+        public ref readonly T Get(int slot) => ref items[slot];
+    }
+}

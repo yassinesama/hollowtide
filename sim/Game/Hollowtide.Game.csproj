@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.Game: this game's rules on top of Core. Content loaders, calendar, the Hearthfire, the hero, rifts and waves, win and lose. -->
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.Game</AssemblyName>
+    <RootNamespace>Hollowtide.Game</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <ProjectReference Include="../Core/Hollowtide.Core.csproj" />
+  </ItemGroup>
+</Project>

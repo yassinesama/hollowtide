@@ -1,0 +1,418 @@
+using System;
+
+namespace Hollowtide.Core
+{
+    /// <summary>
+    /// The invisible map grid used for pathing and for "what is on this spot". Cells are square (2 m by default).
+    /// The map's lower left corner is Origin; a position turns into a cell by subtracting Origin and dividing by CellSize.
+    /// </summary>
+    public sealed class Grid
+    {
+        public const byte Ground = 0;
+        public const byte Water = 1;          // never walkable
+        public const byte FreezingWater = 2;  // walkable while the world says lakes are frozen
+
+        public readonly Vec2 Origin;
+        public readonly float CellSize;
+        public readonly int Width;   // in cells
+        public readonly int Height;  // in cells
+        public readonly float WorldWidth;
+        public readonly float WorldHeight;
+
+        internal readonly byte[] terrain;
+        /// <summary>The id of the wall or building standing on each cell, 0 when free.</summary>
+        internal readonly int[] blocker;
+        /// <summary>Extra path cost of each cell (time to break what stands there).</summary>
+        internal readonly int[] blockerCost;
+
+        public Grid(Vec2 origin, float worldWidth, float worldHeight, float cellSize)
+        {
+            Origin = origin;
+            CellSize = cellSize;
+            WorldWidth = worldWidth;
+            WorldHeight = worldHeight;
+            Width = Math.Max(1, (int)Math.Ceiling(worldWidth / cellSize));
+            Height = Math.Max(1, (int)Math.Ceiling(worldHeight / cellSize));
+            terrain = new byte[Width * Height];
+            blocker = new int[Width * Height];
+            blockerCost = new int[Width * Height];
+        }
+
+        public int CellCount => Width * Height;
+        public ReadOnlySpan<byte> Terrain => terrain;
+
+        public bool InMap(Vec2 p) => p.x >= Origin.x && p.y >= Origin.y && p.x <= Origin.x + WorldWidth && p.y <= Origin.y + WorldHeight;
+
+        public int CellX(float x) { int c = (int)Math.Floor((x - Origin.x) / CellSize); return c < 0 ? 0 : (c >= Width ? Width - 1 : c); }
+        public int CellY(float y) { int c = (int)Math.Floor((y - Origin.y) / CellSize); return c < 0 ? 0 : (c >= Height ? Height - 1 : c); }
+        public int CellOf(Vec2 p) => CellY(p.y) * Width + CellX(p.x);
+        public int CellOf(float x, float y) => CellY(y) * Width + CellX(x);
+
+        public Vec2 CellCentre(int cell)
+        {
+            int cx = cell % Width, cy = cell / Width;
+            return new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
+        }
+
+        public byte TerrainAt(Vec2 p) => terrain[CellOf(p)];
+        public int BlockerAt(int cell) => blocker[cell];
+
+        /// <summary>Marks every cell whose centre is inside the polygon as water.</summary>
+        public void MarkWater(Vec2[] polygon, bool freezes)
+        {
+            byte t = freezes ? FreezingWater : Water;
+            for (int cy = 0; cy < Height; cy++)
+                for (int cx = 0; cx < Width; cx++)
+                {
+                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
+                    if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = t;
+                }
+        }
+
+        public static bool PointInPolygon(Vec2 p, Vec2[] poly)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            {
+                if ((poly[i].y > p.y) != (poly[j].y > p.y) &&
+                    p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)
+                    inside = !inside;
+            }
+            return inside;
+        }
+
+        internal void ClearBlockers()
+        {
+            Array.Clear(blocker, 0, blocker.Length);
+            Array.Clear(blockerCost, 0, blockerCost.Length);
+        }
+
+        /// <summary>Puts a blocker on every cell a rectangle touches.</summary>
+        internal void StampRect(Vec2 min, Vec2 max, int id, int cost)
+        {
+            int x0 = CellX(min.x + 0.01f), x1 = CellX(max.x - 0.01f);
+            int y0 = CellY(min.y + 0.01f), y1 = CellY(max.y - 0.01f);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * Width + x;
+                    blocker[c] = id;
+                    blockerCost[c] = cost;
+                }
+        }
+
+        /// <summary>Puts a blocker on every cell a line passes through.</summary>
+        internal void StampSegment(Vec2 a, Vec2 b, int id, int cost)
+        {
+            float len = Vec2.Dist(a, b);
+            int steps = Math.Max(1, (int)Math.Ceiling(len / (CellSize * 0.25f)));
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                int c = CellOf(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                blocker[c] = id;
+                blockerCost[c] = cost;
+            }
+        }
+    }
+
+    /// <summary>
+    /// For every cell, the cheapest cost to reach the goal and which neighbour to step to.
+    /// Computed once for everyone (Dijkstra from the goal outward), read by every walker.
+    /// Walls and buildings are not blocked, they are expensive: the cost is the time it takes to break them,
+    /// so walkers go around when the detour is cheaper and break through when it is not.
+    /// </summary>
+    public sealed class FlowField
+    {
+        public const byte NoDirection = 255;
+        public const int Unreachable = int.MaxValue;
+        public const int StraightCost = 10;
+        public const int DiagonalCost = 14;
+
+        // The 8 neighbours: east, north east, north, north west, west, south west, south, south east.
+        internal static readonly int[] DX = { 1, 1, 0, -1, -1, -1, 0, 1 };
+        internal static readonly int[] DY = { 0, 1, 1, 1, 0, -1, -1, -1 };
+        static readonly float Inv2 = 0.70710678f;
+        internal static readonly float[] DirX = { 1, Inv2, 0, -Inv2, -1, -Inv2, 0, Inv2 };
+        internal static readonly float[] DirY = { 0, Inv2, 1, Inv2, 0, -Inv2, -1, -Inv2 };
+
+        readonly Grid grid;
+        internal readonly int[] dist;
+        internal readonly byte[] dir;
+        // A binary heap of (cost, cell), pre-made so a refresh allocates nothing.
+        readonly int[] heapCost;
+        readonly int[] heapCell;
+        int heapCount;
+
+        public int Refreshes { get; private set; }
+
+        public FlowField(Grid grid)
+        {
+            this.grid = grid;
+            int n = grid.CellCount;
+            dist = new int[n];
+            dir = new byte[n];
+            heapCost = new int[n * 8 + 16];
+            heapCell = new int[n * 8 + 16];
+        }
+
+        public ReadOnlySpan<int> Distance => dist;
+        public ReadOnlySpan<byte> Direction => dir;
+
+        bool Walkable(int cell, bool lakesFrozen)
+        {
+            byte t = grid.terrain[cell];
+            return t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen);
+        }
+
+        /// <summary>Recomputes the field toward every cell in the goal rectangle. ignoreBlockerId is the goal itself.</summary>
+        public void Build(Vec2 goalMin, Vec2 goalMax, int ignoreBlockerId, bool lakesFrozen)
+        {
+            Refreshes++;
+            int w = grid.Width, h = grid.Height;
+            for (int i = 0; i < dist.Length; i++) { dist[i] = Unreachable; dir[i] = NoDirection; }
+            heapCount = 0;
+
+            int gx0 = grid.CellX(goalMin.x + 0.01f), gx1 = grid.CellX(goalMax.x - 0.01f);
+            int gy0 = grid.CellY(goalMin.y + 0.01f), gy1 = grid.CellY(goalMax.y - 0.01f);
+            for (int y = gy0; y <= gy1; y++)
+                for (int x = gx0; x <= gx1; x++)
+                {
+                    int c = y * w + x;
+                    dist[c] = 0;
+                    Push(0, c);
+                }
+
+            int[] blk = grid.blocker;
+            int[] blkCost = grid.blockerCost;
+            while (heapCount > 0)
+            {
+                Pop(out int cost, out int cell);
+                if (cost != dist[cell]) continue; // an old, stale entry
+                int cx = cell % w, cy = cell / w;
+                for (int d = 0; d < 8; d++)
+                {
+                    int nx = cx + DX[d], ny = cy + DY[d];
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                    int nc = ny * w + nx;
+                    if (!Walkable(nc, lakesFrozen)) continue;
+                    bool diagonal = (d & 1) == 1;
+                    if (diagonal)
+                    {
+                        // No cutting corners: both side cells must be free plain ground.
+                        int s1 = cy * w + nx, s2 = ny * w + cx;
+                        if (!Walkable(s1, lakesFrozen) || !Walkable(s2, lakesFrozen)) continue;
+                        if ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId)) continue;
+                    }
+                    int step = diagonal ? DiagonalCost : StraightCost;
+                    // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
+                    if (blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += blkCost[nc];
+                    int nd = cost + step;
+                    if (nd < dist[nc])
+                    {
+                        dist[nc] = nd;
+                        Push(nd, nc);
+                    }
+                }
+            }
+
+            // Each cell points at its cheapest neighbour.
+            for (int cy = 0; cy < h; cy++)
+                for (int cx = 0; cx < w; cx++)
+                {
+                    int c = cy * w + cx;
+                    if (dist[c] == 0 || dist[c] == Unreachable) continue;
+                    int best = dist[c];
+                    byte bestDir = NoDirection;
+                    for (int d = 0; d < 8; d++)
+                    {
+                        int nx = cx + DX[d], ny = cy + DY[d];
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        int nc = ny * w + nx;
+                        if (dist[nc] >= best) continue;
+                        if ((d & 1) == 1)
+                        {
+                            int s1 = cy * w + nx, s2 = ny * w + cx;
+                            if (dist[s1] == Unreachable || dist[s2] == Unreachable) continue;
+                            if ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId)) continue;
+                        }
+                        best = dist[nc];
+                        bestDir = (byte)d;
+                    }
+                    dir[c] = bestDir;
+                }
+        }
+
+        /// <summary>The cell a walker standing in this cell steps into next, or -1.</summary>
+        public int NextCell(int cell)
+        {
+            byte d = dir[cell];
+            if (d == NoDirection) return -1;
+            int w = grid.Width;
+            return (cell / w + DY[d]) * w + (cell % w + DX[d]);
+        }
+
+        void Push(int cost, int cell)
+        {
+            int i = heapCount++;
+            while (i > 0)
+            {
+                int parent = (i - 1) >> 1;
+                if (heapCost[parent] <= cost) break;
+                heapCost[i] = heapCost[parent];
+                heapCell[i] = heapCell[parent];
+                i = parent;
+            }
+            heapCost[i] = cost;
+            heapCell[i] = cell;
+        }
+
+        void Pop(out int cost, out int cell)
+        {
+            cost = heapCost[0];
+            cell = heapCell[0];
+            heapCount--;
+            if (heapCount == 0) return;
+            int lastCost = heapCost[heapCount], lastCell = heapCell[heapCount];
+            int i = 0;
+            while (true)
+            {
+                int l = 2 * i + 1;
+                if (l >= heapCount) break;
+                int r = l + 1;
+                int m = (r < heapCount && heapCost[r] < heapCost[l]) ? r : l;
+                if (heapCost[m] >= lastCost) break;
+                heapCost[i] = heapCost[m];
+                heapCell[i] = heapCell[m];
+                i = m;
+            }
+            heapCost[i] = lastCost;
+            heapCell[i] = lastCell;
+        }
+    }
+
+    /// <summary>
+    /// The map cut into squares (4 m by default), each holding the slots of the things inside it, rebuilt every tick
+    /// by counting sort (two sweeps, no lists). "Who is within 9 m of this tower" becomes "look in the squares around it".
+    /// </summary>
+    public sealed class Buckets
+    {
+        readonly Vec2 origin;
+        readonly float cellSize;
+        readonly int w, h;
+        readonly int[] start;     // per cell, where its slots begin in sorted
+        readonly int[] count;     // per cell
+        readonly int[] sorted;    // slots, grouped by cell
+        readonly int[] itemCell;  // per slot, its cell this tick
+
+        public Buckets(Vec2 origin, float worldWidth, float worldHeight, float cellSize, int capacity)
+        {
+            this.origin = origin;
+            this.cellSize = cellSize;
+            w = Math.Max(1, (int)Math.Ceiling(worldWidth / cellSize));
+            h = Math.Max(1, (int)Math.Ceiling(worldHeight / cellSize));
+            start = new int[w * h + 1];
+            count = new int[w * h];
+            sorted = new int[capacity];
+            itemCell = new int[capacity];
+        }
+
+        int Cx(float x) { int c = (int)Math.Floor((x - origin.x) / cellSize); return c < 0 ? 0 : (c >= w ? w - 1 : c); }
+        int Cy(float y) { int c = (int)Math.Floor((y - origin.y) / cellSize); return c < 0 ? 0 : (c >= h ? h - 1 : c); }
+
+        public void Build(SlotAllocator slots, float[] xs, float[] ys)
+        {
+            Array.Clear(count, 0, count.Length);
+            int high = slots.High;
+            for (int s = 0; s < high; s++)
+            {
+                if (!slots.IsAlive(s)) { itemCell[s] = -1; continue; }
+                int c = Cy(ys[s]) * w + Cx(xs[s]);
+                itemCell[s] = c;
+                count[c]++;
+            }
+            int sum = 0;
+            for (int c = 0; c < count.Length; c++) { start[c] = sum; sum += count[c]; count[c] = 0; }
+            start[count.Length] = sum;
+            for (int s = 0; s < high; s++)
+            {
+                int c = itemCell[s];
+                if (c < 0) continue;
+                sorted[start[c] + count[c]++] = s;
+            }
+        }
+
+        /// <summary>Writes into result every slot in the squares the circle touches (a few extra, so check the distance) and returns how many.</summary>
+        public int Query(Vec2 centre, float radius, int[] result)
+        {
+            int x0 = Cx(centre.x - radius), x1 = Cx(centre.x + radius);
+            int y0 = Cy(centre.y - radius), y1 = Cy(centre.y + radius);
+            int n = 0;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * w + x;
+                    int s = start[c], e = s + count[c];
+                    for (int i = s; i < e && n < result.Length; i++) result[n++] = sorted[i];
+                }
+            return n;
+        }
+    }
+
+    /// <summary>What the player has seen. Revealed stays revealed.</summary>
+    public sealed class Fog
+    {
+        public readonly Vec2 Origin;
+        public readonly float CellSize;
+        public readonly int Width;
+        public readonly int Height;
+        internal readonly byte[] revealed;
+
+        public Fog(Vec2 origin, float worldWidth, float worldHeight, float cellSize)
+        {
+            Origin = origin;
+            CellSize = cellSize;
+            Width = Math.Max(1, (int)Math.Ceiling(worldWidth / cellSize));
+            Height = Math.Max(1, (int)Math.Ceiling(worldHeight / cellSize));
+            revealed = new byte[Width * Height];
+        }
+
+        /// <summary>1 for revealed, 0 for dark, row by row from the lower left corner.</summary>
+        public ReadOnlySpan<byte> Revealed => revealed;
+
+        /// <summary>Counts up whenever any cell is newly revealed, so the screen redraws the fog only then.</summary>
+        public int Version { get; private set; }
+
+        public bool IsRevealed(Vec2 p)
+        {
+            int cx = (int)Math.Floor((p.x - Origin.x) / CellSize), cy = (int)Math.Floor((p.y - Origin.y) / CellSize);
+            if (cx < 0 || cy < 0 || cx >= Width || cy >= Height) return false;
+            return revealed[cy * Width + cx] != 0;
+        }
+
+        public void Reveal(Vec2 centre, float radius)
+        {
+            int x0 = Math.Max(0, (int)Math.Floor((centre.x - radius - Origin.x) / CellSize));
+            int x1 = Math.Min(Width - 1, (int)Math.Floor((centre.x + radius - Origin.x) / CellSize));
+            int y0 = Math.Max(0, (int)Math.Floor((centre.y - radius - Origin.y) / CellSize));
+            int y1 = Math.Min(Height - 1, (int)Math.Floor((centre.y + radius - Origin.y) / CellSize));
+            float r2 = radius * radius;
+            bool changed = false;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int i = y * Width + x;
+                    if (revealed[i] != 0) continue;
+                    float cx = Origin.x + (x + 0.5f) * CellSize - centre.x, cy = Origin.y + (y + 0.5f) * CellSize - centre.y;
+                    if (cx * cx + cy * cy <= r2) { revealed[i] = 1; changed = true; }
+                }
+            if (changed) Version++;
+        }
+
+        public void RevealAll()
+        {
+            for (int i = 0; i < revealed.Length; i++) revealed[i] = 1;
+            Version++;
+        }
+    }
+}

@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    // Data tables handed to the World when it is created. Core never reads files: the game layer
+    // turns its JSON into these tables. Every list is indexed by a small int (its kind index).
+
+    public enum DamageKind { Physical = 0, Pierce = 1, Fire = 2, Frost = 3, Lightning = 4, Holy = 5, Rock = 6 }
+
+    public static class DamageKinds
+    {
+        public const int Count = 7;
+        static readonly string[] names = { "physical", "pierce", "fire", "frost", "lightning", "holy", "rock" };
+        public static string Name(DamageKind k) => names[(int)k];
+        public static bool TryParse(string s, out DamageKind k)
+        {
+            for (int i = 0; i < names.Length; i++) if (names[i] == s) { k = (DamageKind)i; return true; }
+            k = DamageKind.Physical; return false;
+        }
+    }
+
+    /// <summary>Status effects as bits, so an enemy can burn and be slowed at once.</summary>
+    [Flags]
+    public enum Effects : byte { None = 0, Burning = 1, Slowed = 2, Frozen = 4, Stunned = 8 }
+
+    /// <summary>What a hit adds on top of its damage.</summary>
+    public enum OnHit : byte { None, Burn, Slow, Freeze, Stun }
+
+    /// <summary>How a tower or a unit picks between enemies in range.</summary>
+    public enum TargetRule : byte { ClosestToGoal = 0, Strongest = 1, Weakest = 2 }
+
+    /// <summary>A price: parallel lists of item index and count.</summary>
+    public sealed class Cost
+    {
+        public static readonly Cost Free = new Cost(new int[0], new int[0]);
+        public readonly int[] Items;
+        public readonly int[] Counts;
+        public Cost(int[] items, int[] counts) { Items = items; Counts = counts; }
+        public bool IsFree => Items.Length == 0;
+
+        public Cost Scaled(float factor)
+        {
+            var c = new int[Counts.Length];
+            for (int i = 0; i < c.Length; i++) c[i] = (int)Math.Ceiling(Counts[i] * factor - 1e-4);
+            return new Cost(Items, c);
+        }
+    }
+
+    public sealed class EnemyKind
+    {
+        public string Name;
+        public float Hp = 10, Speed = 3, Damage = 1, AttacksPerSecond = 1, Armor = 0;
+        public float Radius = 0.4f, AttackRange = 1.0f;
+        public bool Flies, Ethereal;
+        /// <summary>Stands still and never walks to the goal (a guard). Still fights what comes in range.</summary>
+        public bool Stationary;
+        /// <summary>Damage multiplier per damage kind (weakness times what the resistance lets through). 0 means immune.</summary>
+        public readonly float[] DamageMultiplier = { 1, 1, 1, 1, 1, 1, 1 };
+        /// <summary>This enemy keeps spawning another kind while it walks (a broodmother). -1 for none.</summary>
+        public int SpawnsKind = -1;
+        public float SpawnEverySeconds = 0;
+        public int SpawnsCount = 1;
+        /// <summary>Flies straight to the nearest extractor instead of the goal (and to the goal when none is left).</summary>
+        public bool TargetsExtractors;
+        /// <summary>Walls that burn take fire damage over time while this enemy hits them.</summary>
+        public bool IgnitesOnTouch;
+        /// <summary>A tower this enemy hits stops shooting for this many seconds.</summary>
+        public float FreezesTowerSeconds;
+        public bool Boss;
+    }
+
+    /// <summary>One way of shooting: what flies, how hard it hits, how often.</summary>
+    public sealed class ShotKind
+    {
+        /// <summary>Its place in the World's shot list, set when the World registers it.</summary>
+        public int Index = -1;
+        public int Projectile = -1;          // index in Tables.Projectiles; -1 means an instant melee hit
+        public float Damage = 1;
+        public float ShotsPerSecond = 1;
+        public DamageKind DamageKind = DamageKind.Physical;
+        public OnHit Effect = OnHit.None;
+        public float EffectSeconds = 2;
+        /// <summary>Ignores armour.</summary>
+        public bool ArmorPierce;
+        /// <summary>Radius of the splash around the impact, 0 for single target.</summary>
+        public float Splash;
+        /// <summary>How many more enemies the hit jumps to (a lightning arc).</summary>
+        public int Chain;
+        public float ChainRange = 3f;
+        /// <summary>When above 0, the shot is a cone: everything in range inside this angle is hit at once, no projectile flies.</summary>
+        public float ConeDegrees;
+        public float ProjectileSpeed = 18f;
+    }
+
+    public sealed class UnitKind
+    {
+        public string Name;
+        public float Hp = 50, Speed = 3, Range = 6, Radius = 0.4f;
+        public bool HitsAir = true;
+        /// <summary>Enemies that walk into it stop and fight it (a knight holding a gap).</summary>
+        public bool Blocks;
+        public ShotKind Shot = new ShotKind();
+    }
+
+    /// <summary>Inputs to outputs over time. A unit recipe makes a unit instead of items.</summary>
+    public sealed class Recipe
+    {
+        public int[] In = new int[0];
+        public int[] InCount = new int[0];
+        public int[] Out = new int[0];
+        public int[] OutCount = new int[0];
+        public int UnitKind = -1;
+        public float Seconds = 1;
+
+        public bool Uses(int item)
+        {
+            for (int i = 0; i < In.Length; i++) if (In[i] == item) return true;
+            return false;
+        }
+    }
+
+    public enum BuildingRole : byte
+    {
+        Plain = 0,       // nothing on the belt side
+        Tower = 1,       // eats one hopper item per shot, the feed table says what it shoots
+        Refiner = 2,     // recipes from inputs to outputs
+        Extractor = 3,   // sits on a node and pulls its item out
+        Storehouse = 4,  // every item that arrives joins the global pile
+        Barracks = 5,    // unit recipes
+        Sink = 6,        // takes listed items and keeps a count for the game layer to read (a fire you feed)
+    }
+
+    public sealed class BuildingKind
+    {
+        public string Name;
+        public BuildingRole Role;
+        public Cost Cost = Cost.Free;
+        public float Hp = 100, Size = 2;
+        // Tower
+        public int HopperMax = 10;
+        public float Range = 8;
+        public float MinRange = 0;
+        public bool HitsAir = true;
+        /// <summary>Walls within range get this many hit points back per second.</summary>
+        public float WallRepairPerSecond;
+        /// <summary>Indexed by item: what this tower shoots when fed that item, or null.</summary>
+        public ShotKind[] FeedByItem;
+        // Refiner and barracks
+        public Recipe[] Recipes = new Recipe[0];
+        public int InputCap = 10;
+        public int OutputCap = 10;
+        // Extractor
+        public float SecondsPerItem = 1;
+        // Sink
+        public int[] Accepts = new int[0];
+        public bool Removable = true;
+    }
+
+    public sealed class WallKind
+    {
+        public string Name;
+        public Cost CostPerMetre = Cost.Free;
+        public Cost FixedCost = Cost.Free;
+        public float Hp = 100;
+        /// <summary>Belts may cross it (a gate).</summary>
+        public bool BeltsCross;
+        public bool Burns;
+        /// <summary>For a fixed size wall piece (a gate): its length in metres. 0 means it stretches from point to point.</summary>
+        public float FixedLength;
+    }
+
+    public sealed class BeltSpec
+    {
+        public Cost CostPerMetre = Cost.Free;
+        public float Speed = 2f;
+        public float Spacing = 0.6f;
+        public Cost SplitterCost = Cost.Free;
+    }
+
+    /// <summary>How many of each moving thing may exist at once. Fixed when the World is made.</summary>
+    public sealed class Limits
+    {
+        public int MaxEnemies = 2000;
+        public int MaxProjectiles = 3000;
+        public int MaxBeltItems = 5000;
+        public int MaxUnits = 200;
+        public int MaxEvents = 4096;
+        public int MaxBuildings = 2048;
+        public int MaxBeltPieces = 8192;
+        public int MaxSplitters = 1024;
+        public int MaxWalls = 4096;
+        public int MaxStatics = 1024;
+    }
+
+    public sealed class Tables
+    {
+        public readonly NameTable Items = new NameTable();
+        public readonly NameTable Projectiles = new NameTable();
+        public readonly NameTable NodeKinds = new NameTable();
+        public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
+        public readonly List<UnitKind> Units = new List<UnitKind>();
+        public readonly List<BuildingKind> Buildings = new List<BuildingKind>();
+        public readonly List<WallKind> Walls = new List<WallKind>();
+        public BeltSpec Belt = new BeltSpec();
+        public Limits Limits = new Limits();
+
+        /// <summary>Path cost added per hit point of a wall or building in the way (time to break it). 2 means a 100 hp wall costs as much as 20 free cells.</summary>
+        public float BlockerCostPerHp = 2f;
+
+        public int FindEnemy(string name) { for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Name == name) return i; return -1; }
+        public int FindUnit(string name) { for (int i = 0; i < Units.Count; i++) if (Units[i].Name == name) return i; return -1; }
+        public int FindBuilding(string name) { for (int i = 0; i < Buildings.Count; i++) if (Buildings[i].Name == name) return i; return -1; }
+        public int FindWall(string name) { for (int i = 0; i < Walls.Count; i++) if (Walls[i].Name == name) return i; return -1; }
+
+        /// <summary>Makes every tower's feed table as long as the item list. Call once after all items are added.</summary>
+        public void Seal()
+        {
+            foreach (var b in Buildings)
+            {
+                if (b.FeedByItem == null) b.FeedByItem = new ShotKind[Items.Count];
+                else if (b.FeedByItem.Length < Items.Count) { var f = new ShotKind[Items.Count]; Array.Copy(b.FeedByItem, f, b.FeedByItem.Length); b.FeedByItem = f; }
+            }
+        }
+    }
+}

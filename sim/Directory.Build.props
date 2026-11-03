@@ -1,0 +1,14 @@
+<Project>
+  <!-- Shared settings for the two sim projects. The build folders are hidden (they start with a dot) so that Unity, which compiles these same folders from source through the asmdef files, never sees the generated files. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).build/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory).build/bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <!-- C# 9 is what Unity 6 compiles, so the sim never uses a newer feature by accident. -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

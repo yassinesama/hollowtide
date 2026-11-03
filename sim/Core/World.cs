@@ -1,0 +1,380 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    public sealed class WorldOptions
+    {
+        /// <summary>Lower left corner of the map in metres.</summary>
+        public Vec2 Origin;
+        public float Width = 100, Height = 100;
+        public float PathCellSize = 2f;
+        public float BucketCellSize = 4f;
+        public float FogCellSize = 2f;
+        public ulong Seed = 1;
+        /// <summary>Placement only where the fog is revealed.</summary>
+        public bool PlaceOnlyInRevealed = true;
+    }
+
+    /// <summary>Counters for the end screen and the benchmark.</summary>
+    public sealed class WorldStats
+    {
+        public int EnemiesKilled;
+        public int UnitsLost;
+        public int ItemsProduced;
+        public int BuildingsLost;
+        public int WallsLost;
+        public int SpawnsDelayed;
+        public int ProjectilesSkipped;
+        public int ShotsFired;
+    }
+
+    /// <summary>
+    /// The generic simulation: stores, grid, flow field, belts, buildings, combat, fog and a spawner.
+    /// It knows nothing about this game's story; the game layer drives it through its public and internal methods.
+    /// One Step() is one tick of 1/20 s. It allocates nothing.
+    /// </summary>
+    public sealed partial class World
+    {
+        public readonly Tables Tables;
+        public readonly Grid Grid;
+        public readonly FlowField Flow;
+        public readonly Fog Fog;
+        public readonly Rng Rng;
+        public readonly WorldStats Stats = new WorldStats();
+        public readonly WorldOptions Options;
+
+        public readonly EnemyStore Enemies;
+        public readonly ProjectileStore Projectiles;
+        public readonly UnitStore Units;
+        public readonly BeltItemStore BeltItems;
+        public readonly StructStore<Building> Buildings;
+        public readonly StructStore<BeltPiece> BeltPieces;
+        public readonly StructStore<Splitter> Splitters;
+        public readonly StructStore<Wall> Walls;
+        public readonly StructStore<Node> Nodes;
+
+        readonly Buckets enemyBuckets;
+        readonly Buckets unitBuckets;
+        readonly int[] queryBuffer;
+        readonly int[] chainHit = new int[16];
+        readonly List<ShotKind> shots = new List<ShotKind>();
+        internal readonly int[] pile;
+
+        public int Tick { get; private set; }
+
+        // Settings the game layer changes between ticks.
+        /// <summary>Lakes are frozen: freezing water is walkable. Setting it refreshes the flow field.</summary>
+        public bool LakesFrozen { get => lakesFrozen; set { if (lakesFrozen != value) { lakesFrozen = value; flowDirty = true; } } }
+        bool lakesFrozen;
+        /// <summary>Multiplies every unit's walking speed (cold weather).</summary>
+        public float UnitSpeedScale = 1f;
+        /// <summary>A barracks stops making units at this many (special units do not count).</summary>
+        public int UnitCap = 5;
+
+        // The goal every enemy walks to.
+        public int GoalId { get; private set; }
+        int goalSlot = -1;
+        public Vec2 GoalPos { get; private set; }
+        float goalHalf;
+
+        bool flowDirty = true;
+        bool linksDirty = true;
+
+        public World(Tables tables, WorldOptions options)
+        {
+            Tables = tables;
+            Options = options;
+            tables.Seal();
+            var lim = tables.Limits;
+            Rng = new Rng(options.Seed);
+            Grid = new Grid(options.Origin, options.Width, options.Height, options.PathCellSize);
+            Flow = new FlowField(Grid);
+            Fog = new Fog(options.Origin, options.Width, options.Height, options.FogCellSize);
+            Enemies = new EnemyStore(lim.MaxEnemies);
+            Projectiles = new ProjectileStore(lim.MaxProjectiles);
+            Units = new UnitStore(lim.MaxUnits);
+            BeltItems = new BeltItemStore(lim.MaxBeltItems);
+            Buildings = new StructStore<Building>(Ids.KindBuilding, lim.MaxBuildings);
+            BeltPieces = new StructStore<BeltPiece>(Ids.KindBelt, lim.MaxBeltPieces);
+            Splitters = new StructStore<Splitter>(Ids.KindSplitter, lim.MaxSplitters);
+            Walls = new StructStore<Wall>(Ids.KindWall, lim.MaxWalls);
+            Nodes = new StructStore<Node>(Ids.KindStatic, lim.MaxStatics);
+            enemyBuckets = new Buckets(options.Origin, options.Width, options.Height, options.BucketCellSize, lim.MaxEnemies);
+            unitBuckets = new Buckets(options.Origin, options.Width, options.Height, options.BucketCellSize, lim.MaxUnits);
+            queryBuffer = new int[Math.Max(lim.MaxEnemies, lim.MaxUnits)];
+            pile = new int[tables.Items.Count];
+
+            foreach (var b in tables.Buildings)
+                if (b.FeedByItem != null)
+                    foreach (var f in b.FeedByItem) if (f != null) RegisterShot(f);
+            foreach (var u in tables.Units) RegisterShot(u.Shot);
+        }
+
+        /// <summary>Adds a way of shooting to the list projectiles refer to. Safe to call twice with the same shot.</summary>
+        public int RegisterShot(ShotKind s)
+        {
+            if (s.Index >= 0 && s.Index < shots.Count && shots[s.Index] == s) return s.Index;
+            s.Index = shots.Count;
+            shots.Add(s);
+            return s.Index;
+        }
+
+        public ShotKind Shot(int index) => shots[index];
+
+        // ----- the pile -----
+
+        public ReadOnlySpan<int> Pile => pile;
+        public int PileOf(int item) => pile[item];
+        public void AddToPile(int item, int count) { pile[item] += count; }
+
+        public bool CanAfford(Cost c, float scale = 1f)
+        {
+            for (int i = 0; i < c.Items.Length; i++)
+                if (pile[c.Items[i]] < Need(c.Counts[i], scale)) return false;
+            return true;
+        }
+
+        /// <summary>The short reason when the pile is short, like not_enough_wood, or null.</summary>
+        public string MissingReason(Cost c, float scale = 1f)
+        {
+            for (int i = 0; i < c.Items.Length; i++)
+                if (pile[c.Items[i]] < Need(c.Counts[i], scale)) return "not_enough_" + Tables.Items[c.Items[i]];
+            return null;
+        }
+
+        public void Pay(Cost c, float scale = 1f)
+        {
+            for (int i = 0; i < c.Items.Length; i++) pile[c.Items[i]] -= Need(c.Counts[i], scale);
+        }
+
+        public void Refund(Cost c, float scale = 1f)
+        {
+            for (int i = 0; i < c.Items.Length; i++) pile[c.Items[i]] += Need(c.Counts[i], scale);
+        }
+
+        static int Need(int count, float scale) => scale == 1f ? count : (int)Math.Ceiling(count * scale - 1e-4);
+
+        // ----- nodes -----
+
+        /// <summary>Puts a resource node on the map and returns its id.</summary>
+        public int AddNode(int nodeKind, int item, Vec2 pos, float radius, float amount, float purity)
+        {
+            if (!Nodes.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many nodes");
+            Nodes.items[slot] = new Node { Id = id, Kind = nodeKind, Item = item, Pos = pos, Radius = radius, Remaining = amount, Initial = amount, Purity = purity, OccupiedBy = 0 };
+            return id;
+        }
+
+        /// <summary>A fresh id for a map marker the game layer keeps itself (a spawn point, a ruin).</summary>
+        public int NewStaticId()
+        {
+            if (!Nodes.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many statics");
+            Nodes.items[slot] = new Node { Id = id, Kind = -1, Item = -1, Pos = Vec2.Zero };
+            Nodes.slots.Free(slot);
+            return id;
+        }
+
+        // ----- the tick -----
+
+        /// <summary>Advances the world by one tick. Events go into the buffer. Allocates nothing.</summary>
+        public void Step(EventBuffer events)
+        {
+            if (linksDirty) Relink();
+            if (flowDirty) RefreshFlow();
+
+            StepSpawner(events);
+            StepProduction(events);
+            StepBelts(events);
+
+            enemyBuckets.Build(Enemies.slots, Enemies.x, Enemies.y);
+            unitBuckets.Build(Units.slots, Units.x, Units.y);
+
+            StepTowers(events);
+            StepUnits(events);
+            StepEnemies(events);
+            StepProjectiles(events);
+            StepWalls();
+            SweepDead(events);
+
+            Tick++;
+        }
+
+        void RefreshFlow()
+        {
+            flowDirty = false;
+            if (goalSlot < 0) return;
+            ref readonly Building g = ref Buildings.items[goalSlot];
+            Flow.Build(g.Min, g.Max, g.Id, lakesFrozen);
+        }
+
+        /// <summary>Marks the flow field for a refresh at the start of the next tick.</summary>
+        public void MarkFlowDirty() { flowDirty = true; }
+
+        public void SetGoal(int buildingId)
+        {
+            if (!Buildings.TryResolve(buildingId, out int slot)) throw new ArgumentException("goal must be a building");
+            GoalId = buildingId;
+            goalSlot = slot;
+            GoalPos = Buildings.items[slot].Pos;
+            goalHalf = Buildings.items[slot].Half;
+            Buildings.items[slot].Protected = true;
+            flowDirty = true;
+        }
+
+        public ref readonly Building Goal => ref Buildings.items[goalSlot];
+        internal ref Building GoalRef => ref Buildings.items[goalSlot];
+
+        /// <summary>A hash of everything that matters for the outcome. Same seed and same commands give the same hash.</summary>
+        public void AddToHash(ref StateHash h)
+        {
+            h.Add(Tick);
+            h.Add(Rng.State);
+            for (int i = 0; i < pile.Length; i++) h.Add(pile[i]);
+            for (int s = 0; s < Enemies.High; s++)
+            {
+                if (!Enemies.IsAlive(s)) continue;
+                h.Add(Enemies.IdOf(s)); h.Add(Enemies.x[s]); h.Add(Enemies.y[s]); h.Add(Enemies.hp[s]);
+            }
+            for (int s = 0; s < Projectiles.High; s++)
+            {
+                if (!Projectiles.IsAlive(s)) continue;
+                h.Add(Projectiles.IdOf(s)); h.Add(Projectiles.x[s]); h.Add(Projectiles.y[s]);
+            }
+            for (int s = 0; s < Units.High; s++)
+            {
+                if (!Units.IsAlive(s)) continue;
+                h.Add(Units.IdOf(s)); h.Add(Units.x[s]); h.Add(Units.y[s]); h.Add(Units.hp[s]);
+            }
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref readonly Building b = ref Buildings.items[s];
+                h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress);
+            }
+            for (int s = 0; s < BeltItems.High; s++)
+            {
+                if (!BeltItems.IsAlive(s)) continue;
+                h.Add(BeltItems.item[s]); h.Add(BeltItems.piece[s]); h.Add(BeltItems.dist[s]);
+            }
+            for (int s = 0; s < Walls.High; s++)
+            {
+                if (!Walls.IsAlive(s)) continue;
+                h.Add(Walls.items[s].Id); h.Add(Walls.items[s].Hp);
+            }
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s)) continue;
+                h.Add(Nodes.items[s].Remaining);
+            }
+        }
+
+        // ----- the spawner -----
+
+        const int MaxSpawnJobs = 64;
+        readonly float[] jobX = new float[MaxSpawnJobs], jobY = new float[MaxSpawnJobs], jobInterval = new float[MaxSpawnJobs], jobTimer = new float[MaxSpawnJobs];
+        readonly int[] jobKind = new int[MaxSpawnJobs], jobLeft = new int[MaxSpawnJobs], jobTag = new int[MaxSpawnJobs];
+        int jobCount;
+
+        /// <summary>Spawns count enemies of a kind at a point, spread evenly over the given seconds.</summary>
+        public void AddSpawnJob(Vec2 pos, int enemyKind, int count, float overSeconds, int tag)
+        {
+            if (count <= 0) return;
+            if (jobCount == MaxSpawnJobs) throw new InvalidOperationException("too many spawn jobs at once");
+            int j = jobCount++;
+            jobX[j] = pos.x; jobY[j] = pos.y; jobKind[j] = enemyKind; jobLeft[j] = count; jobTag[j] = tag;
+            jobInterval[j] = count > 1 ? Math.Max(0f, overSeconds) / count : 0f;
+            jobTimer[j] = 0f;
+        }
+
+        /// <summary>Enemies still waiting to come out.</summary>
+        public int PendingSpawns
+        {
+            get { int n = 0; for (int j = 0; j < jobCount; j++) n += jobLeft[j]; return n; }
+        }
+
+        void StepSpawner(EventBuffer events)
+        {
+            for (int j = 0; j < jobCount; j++)
+            {
+                jobTimer[j] -= SimTime.Dt;
+                while (jobLeft[j] > 0 && jobTimer[j] <= 0f)
+                {
+                    float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 2f);
+                    var p = new Vec2(jobX[j] + (float)Math.Cos(a) * r, jobY[j] + (float)Math.Sin(a) * r);
+                    if (SpawnEnemy(jobKind[j], p, jobTag[j]) == 0) { Stats.SpawnsDelayed++; break; }
+                    jobLeft[j]--;
+                    jobTimer[j] += jobInterval[j];
+                }
+            }
+            // Drop finished jobs, keeping the order of the rest.
+            int w = 0;
+            for (int j = 0; j < jobCount; j++)
+            {
+                if (jobLeft[j] <= 0) continue;
+                if (w != j)
+                {
+                    jobX[w] = jobX[j]; jobY[w] = jobY[j]; jobKind[w] = jobKind[j]; jobLeft[w] = jobLeft[j];
+                    jobTag[w] = jobTag[j]; jobInterval[w] = jobInterval[j]; jobTimer[w] = jobTimer[j];
+                }
+                w++;
+            }
+            jobCount = w;
+        }
+
+        /// <summary>Puts one enemy on the map now. Returns its id, or 0 when the store is full.</summary>
+        public int SpawnEnemy(int kind, Vec2 pos, int tag = 0)
+        {
+            var e = Enemies;
+            if (!e.slots.TryAlloc(out int s, out int id)) return 0;
+            var k = Tables.Enemies[kind];
+            e.kind[s] = kind;
+            e.x[s] = pos.x; e.y[s] = pos.y;
+            e.hp[s] = k.Hp; e.maxHp[s] = k.Hp;
+            e.facing[s] = 0;
+            e.attackCooldown[s] = 0; e.spawnCooldown[s] = k.SpawnEverySeconds;
+            e.burnLeft[s] = 0; e.burnDps[s] = 0; e.slowLeft[s] = 0; e.freezeLeft[s] = 0; e.stunLeft[s] = 0;
+            e.goalDistance[s] = float.MaxValue;
+            e.state[s] = k.Stationary ? (byte)EnemyState.Idle : (byte)EnemyState.Walking;
+            e.effects[s] = 0;
+            e.targetId[s] = 0;
+            e.tag[s] = tag;
+            return id;
+        }
+
+        /// <summary>Puts one unit on the map now. Returns its id, or 0 when the store is full.</summary>
+        public int SpawnUnit(int kind, Vec2 pos, Vec2 order, bool special = false)
+        {
+            var u = Units;
+            if (!u.slots.TryAlloc(out int s, out int id)) return 0;
+            var k = Tables.Units[kind];
+            u.kind[s] = kind;
+            u.x[s] = pos.x; u.y[s] = pos.y;
+            u.hp[s] = k.Hp; u.maxHp[s] = k.Hp;
+            u.facing[s] = 0;
+            u.orderX[s] = order.x; u.orderY[s] = order.y;
+            u.cooldown[s] = 0;
+            u.speed[s] = k.Speed;
+            u.range[s] = k.Range;
+            u.shot[s] = RegisterShot(k.Shot);
+            u.hitsAir[s] = k.HitsAir;
+            u.rule[s] = (byte)TargetRule.ClosestToGoal;
+            u.state[s] = (byte)UnitState.Idle;
+            u.following[s] = false;
+            u.special[s] = special;
+            u.targetId[s] = 0;
+            u.madeBy[s] = 0;
+            return id;
+        }
+
+        /// <summary>Units that count against UnitCap (special ones do not).</summary>
+        public int OrdinaryUnitCount
+        {
+            get
+            {
+                int n = 0;
+                for (int s = 0; s < Units.High; s++) if (Units.IsAlive(s) && !Units.special[s]) n++;
+                return n;
+            }
+        }
+    }
+}

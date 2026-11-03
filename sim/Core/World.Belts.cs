@@ -1,0 +1,300 @@
+using System;
+
+namespace Hollowtide.Core
+{
+    // Extractors, refiners, barracks, belts and splitters. Rule: an item never vanishes.
+    // A belt whose front item cannot leave stops, and everything behind it bunches up at the spacing: a stopped belt is a full belt.
+    public sealed partial class World
+    {
+        void StepProduction(EventBuffer events)
+        {
+            float dt = SimTime.Dt;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref Building b = ref Buildings.items[s];
+                var k = Tables.Buildings[b.Kind];
+                switch (k.Role)
+                {
+                    case BuildingRole.Extractor:
+                        {
+                            if (b.NodeSlot < 0) break;
+                            ref Node n = ref Nodes.items[b.NodeSlot];
+                            if (n.Remaining < 1f || b.OutTotal >= k.OutputCap) break;
+                            b.ExtractCarry += dt * n.Purity / Math.Max(0.01f, k.SecondsPerItem);
+                            b.Progress = b.ExtractCarry;
+                            while (b.ExtractCarry >= 1f && n.Remaining >= 1f && b.OutTotal < k.OutputCap)
+                            {
+                                b.ExtractCarry -= 1f;
+                                n.Remaining -= 1f;
+                                b.Out[n.Item]++;
+                                b.OutTotal++;
+                                Stats.ItemsProduced++;
+                                events.Add(CoreEvents.ItemProduced, b.Id, n.Item, 0, 1, b.Pos);
+                            }
+                            break;
+                        }
+                    case BuildingRole.Refiner:
+                    case BuildingRole.Barracks:
+                        StepRecipe(ref b, k, events);
+                        break;
+                }
+            }
+        }
+
+        void StepRecipe(ref Building b, BuildingKind k, EventBuffer events)
+        {
+            if (b.Recipe < 0)
+            {
+                // Pick the most advanced recipe whose inputs are all here (they are listed simplest first).
+                for (int r = k.Recipes.Length - 1; r >= 0; r--)
+                {
+                    var rec = k.Recipes[r];
+                    bool ok = true;
+                    for (int i = 0; i < rec.In.Length; i++) if (b.Stock[rec.In[i]] < rec.InCount[i]) { ok = false; break; }
+                    if (!ok) continue;
+                    if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) continue;
+                    for (int i = 0; i < rec.In.Length; i++) { b.Stock[rec.In[i]] -= rec.InCount[i]; b.StockTotal -= rec.InCount[i]; }
+                    b.Recipe = r;
+                    b.Progress = 0;
+                    break;
+                }
+                if (b.Recipe < 0) return;
+            }
+            var cur = k.Recipes[b.Recipe];
+            b.Progress += SimTime.Dt / Math.Max(0.01f, cur.Seconds);
+            if (b.Progress < 1f) return;
+            b.Progress = 1f;
+            if (cur.UnitKind >= 0)
+            {
+                if (OrdinaryUnitCount >= UnitCap) return; // wait for room
+                int id = SpawnUnit(cur.UnitKind, b.Pos, b.Rally);
+                if (id == 0) return;
+                Units.TryResolve(id, out int us);
+                Units.madeBy[us] = b.Id;
+                events.Add(CoreEvents.UnitMade, id, cur.UnitKind, b.Id, 0, b.Pos);
+            }
+            else
+            {
+                int outCount = 0;
+                for (int i = 0; i < cur.OutCount.Length; i++) outCount += cur.OutCount[i];
+                if (b.OutTotal + outCount > k.OutputCap) return; // wait until the output belt takes some
+                for (int i = 0; i < cur.Out.Length; i++)
+                {
+                    b.Out[cur.Out[i]] += cur.OutCount[i];
+                    b.OutTotal += cur.OutCount[i];
+                    Stats.ItemsProduced += cur.OutCount[i];
+                    events.Add(CoreEvents.ItemProduced, b.Id, cur.Out[i], 0, cur.OutCount[i], b.Pos);
+                }
+            }
+            b.Recipe = -1;
+            b.Progress = 0;
+        }
+
+        /// <summary>Can this building take one of this item right now?</summary>
+        public bool Accepts(in Building b, int item)
+        {
+            var k = Tables.Buildings[b.Kind];
+            switch (k.Role)
+            {
+                case BuildingRole.Tower:
+                    return k.FeedByItem[item] != null && b.StockTotal < k.HopperMax;
+                case BuildingRole.Refiner:
+                case BuildingRole.Barracks:
+                    for (int r = 0; r < k.Recipes.Length; r++)
+                        if (k.Recipes[r].Uses(item)) return b.Stock[item] < k.InputCap;
+                    return false;
+                case BuildingRole.Storehouse:
+                    return true;
+                case BuildingRole.Sink:
+                    for (int i = 0; i < k.Accepts.Length; i++) if (k.Accepts[i] == item) return true;
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Hands one item to a building. Returns false (and keeps nothing) when it does not take it.</summary>
+        public bool Insert(ref Building b, int item, EventBuffer events)
+        {
+            if (!Accepts(b, item)) return false;
+            var role = Tables.Buildings[b.Kind].Role;
+            if (role == BuildingRole.Storehouse) pile[item]++;
+            else
+            {
+                b.Stock[item]++;
+                b.StockTotal++;
+                if (role == BuildingRole.Tower) b.Ammo = item;
+            }
+            events.Add(CoreEvents.ItemArrived, b.Id, item, 0, 1, b.Pos);
+            return true;
+        }
+
+        void StepBelts(EventBuffer events)
+        {
+            float dt = SimTime.Dt;
+            float spacing = Tables.Belt.Spacing;
+            var bi = BeltItems;
+
+            // 1. Buildings push their output onto the belts that leave them.
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref Building b = ref Buildings.items[s];
+                if (b.OutTotal == 0 || b.OutPieceCount == 0) continue;
+                for (int tries = 0; tries < b.OutPieceCount && b.OutTotal > 0; tries++)
+                {
+                    int p = b.OutPieces[b.OutRoundRobin % b.OutPieceCount];
+                    b.OutRoundRobin++;
+                    if (!CanAppend(p, spacing)) continue;
+                    int item = FirstStocked(b.Out);
+                    if (item < 0 || !AppendItem(p, item, 0f)) continue;
+                    b.Out[item]--;
+                    b.OutTotal--;
+                }
+            }
+
+            // 2. Splitters pass their held item to the next free output, taking turns.
+            for (int s = 0; s < Splitters.High; s++)
+            {
+                if (!Splitters.IsAlive(s)) continue;
+                ref Splitter sp = ref Splitters.items[s];
+                if (sp.Held < 0 || sp.OutCount == 0) continue;
+                for (int tries = 0; tries < sp.OutCount; tries++)
+                {
+                    int p = sp.Outs[sp.RoundRobin % sp.OutCount];
+                    sp.RoundRobin++;
+                    if (CanAppend(p, spacing) && AppendItem(p, sp.Held, 0f)) { sp.Held = -1; break; }
+                }
+            }
+
+            // 3. Items move forward. The front item of a piece tries to leave; the others keep their spacing.
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref BeltPiece piece = ref BeltPieces.items[p];
+                if (piece.ItemCount == 0) { piece.Stopped = false; continue; }
+                float step = piece.Speed * dt;
+                float limit = piece.Length;
+                int it = piece.Head;
+                bool front = true;
+                piece.Stopped = false;
+                while (it != -1)
+                {
+                    int behind = bi.next[it];
+                    float d = bi.dist[it] + step;
+                    if (front && d >= piece.Length)
+                    {
+                        if (HandOver(ref piece, it, d - piece.Length, events))
+                        {
+                            // Gone from this piece. The item behind becomes the front and may also reach the end next tick.
+                            it = behind;
+                            continue;
+                        }
+                        d = piece.Length;
+                        piece.Stopped = true;
+                    }
+                    if (d > limit) d = limit;
+                    if (d < bi.dist[it]) d = bi.dist[it]; // never roll backwards
+                    bi.dist[it] = d;
+                    limit = d - spacing;
+                    front = false;
+                    it = behind;
+                }
+            }
+        }
+
+        static int FirstStocked(int[] counts)
+        {
+            for (int i = 0; i < counts.Length; i++) if (counts[i] > 0) return i;
+            return -1;
+        }
+
+        bool CanAppend(int pieceSlot, float spacing)
+        {
+            if (!BeltPieces.IsAlive(pieceSlot)) return false;
+            ref readonly BeltPiece p = ref BeltPieces.items[pieceSlot];
+            return p.ItemCount == 0 || BeltItems.dist[p.Tail] >= spacing;
+        }
+
+        /// <summary>Adds an item at the back (start) of a piece. False when the belt item store is full: the sender keeps it.</summary>
+        bool AppendItem(int pieceSlot, int item, float dist)
+        {
+            if (!BeltItems.slots.TryAlloc(out int s, out _)) return false;
+            ref BeltPiece p = ref BeltPieces.items[pieceSlot];
+            BeltItems.item[s] = item;
+            BeltItems.piece[s] = pieceSlot;
+            BeltItems.next[s] = -1;
+            float maxDist = p.ItemCount == 0 ? p.Length : BeltItems.dist[p.Tail] - Tables.Belt.Spacing;
+            BeltItems.dist[s] = Math.Max(0f, Math.Min(dist, maxDist));
+            if (p.ItemCount == 0) { p.Head = s; p.Tail = s; }
+            else { BeltItems.next[p.Tail] = s; p.Tail = s; }
+            p.ItemCount++;
+            return true;
+        }
+
+        /// <summary>Removes the front item of a piece from its queue (does not free it).</summary>
+        void PopHead(ref BeltPiece p)
+        {
+            int h = p.Head;
+            p.Head = BeltItems.next[h];
+            p.ItemCount--;
+            if (p.ItemCount == 0) { p.Head = -1; p.Tail = -1; }
+            BeltItems.next[h] = -1;
+        }
+
+        /// <summary>Tries to pass the front item of a piece on to what its end touches.</summary>
+        bool HandOver(ref BeltPiece piece, int it, float overflow, EventBuffer events)
+        {
+            int item = BeltItems.item[it];
+            switch (piece.NextType)
+            {
+                case BeltNext.Building:
+                    {
+                        if (!Buildings.IsAlive(piece.NextSlot)) return false;
+                        ref Building b = ref Buildings.items[piece.NextSlot];
+                        if (!Insert(ref b, item, events)) return false;
+                        PopHead(ref piece);
+                        BeltItems.slots.Free(it);
+                        return true;
+                    }
+                case BeltNext.Splitter:
+                    {
+                        if (!Splitters.IsAlive(piece.NextSlot)) return false;
+                        ref Splitter sp = ref Splitters.items[piece.NextSlot];
+                        if (sp.Held >= 0) return false;
+                        sp.Held = item;
+                        PopHead(ref piece);
+                        BeltItems.slots.Free(it);
+                        return true;
+                    }
+                case BeltNext.Piece:
+                    {
+                        int q = piece.NextSlot;
+                        if (!CanAppend(q, Tables.Belt.Spacing)) return false;
+                        // Move the same item slot onto the next piece.
+                        PopHead(ref piece);
+                        ref BeltPiece next = ref BeltPieces.items[q];
+                        BeltItems.piece[it] = q;
+                        BeltItems.next[it] = -1;
+                        float maxDist = next.ItemCount == 0 ? next.Length : BeltItems.dist[next.Tail] - Tables.Belt.Spacing;
+                        BeltItems.dist[it] = Math.Max(0f, Math.Min(overflow, maxDist));
+                        if (next.ItemCount == 0) { next.Head = it; next.Tail = it; }
+                        else { BeltItems.next[next.Tail] = it; next.Tail = it; }
+                        next.ItemCount++;
+                        return true;
+                    }
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Where a belt item is on the map right now.</summary>
+        public Vec2 BeltItemPosition(int itemSlot)
+        {
+            ref readonly BeltPiece p = ref BeltPieces.items[BeltItems.piece[itemSlot]];
+            float t = p.Length > 0 ? BeltItems.dist[itemSlot] / p.Length : 0;
+            return new Vec2(p.From.x + (p.To.x - p.From.x) * t, p.From.y + (p.To.y - p.From.y) * t);
+        }
+    }
+}

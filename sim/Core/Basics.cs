@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    /// <summary>A point or a direction on the map, in metres. y points north.</summary>
+    public readonly struct Vec2 : IEquatable<Vec2>
+    {
+        public readonly float x;
+        public readonly float y;
+
+        public Vec2(float x, float y) { this.x = x; this.y = y; }
+
+        public static readonly Vec2 Zero = new Vec2(0f, 0f);
+
+        public static Vec2 operator +(Vec2 a, Vec2 b) => new Vec2(a.x + b.x, a.y + b.y);
+        public static Vec2 operator -(Vec2 a, Vec2 b) => new Vec2(a.x - b.x, a.y - b.y);
+        public static Vec2 operator *(Vec2 a, float k) => new Vec2(a.x * k, a.y * k);
+        public static Vec2 operator /(Vec2 a, float k) => new Vec2(a.x / k, a.y / k);
+
+        public float LengthSq => x * x + y * y;
+        public float Length => (float)Math.Sqrt(x * x + y * y);
+
+        public Vec2 Normalized
+        {
+            get
+            {
+                float l = Length;
+                return l > 1e-6f ? new Vec2(x / l, y / l) : Zero;
+            }
+        }
+
+        public static float DistSq(Vec2 a, Vec2 b) { float dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
+        public static float Dist(Vec2 a, Vec2 b) => (float)Math.Sqrt(DistSq(a, b));
+
+        /// <summary>Angle in degrees, 0 is east, counter clockwise.</summary>
+        public float AngleDegrees => (float)(Math.Atan2(y, x) * 180.0 / Math.PI);
+
+        public bool Equals(Vec2 o) => x == o.x && y == o.y;
+        public override bool Equals(object obj) => obj is Vec2 v && Equals(v);
+        public override int GetHashCode() => x.GetHashCode() * 31 + y.GetHashCode();
+        public override string ToString() => "(" + x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ", " + y.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ")";
+    }
+
+    /// <summary>Fixed time step. Every Tick() moves the world forward by Dt seconds.</summary>
+    public static class SimTime
+    {
+        public const int TicksPerSecond = 20;
+        public const float Dt = 1f / TicksPerSecond;
+    }
+
+    /// <summary>
+    /// Seeded random numbers (xorshift with a 64 bit state). Same seed, same numbers, on every machine.
+    /// Never use System.Random in the sim: its numbers changed between .NET versions.
+    /// </summary>
+    public sealed class Rng
+    {
+        ulong state;
+
+        public Rng(ulong seed)
+        {
+            // Mix the seed so seeds 1, 2, 3 do not start with similar numbers.
+            state = seed * 0x9E3779B97F4A7C15UL + 0x632BE59BD9B4E019UL;
+            if (state == 0) state = 1;
+            for (int i = 0; i < 4; i++) NextUInt();
+        }
+
+        public ulong State => state;
+
+        public uint NextUInt()
+        {
+            ulong s = state;
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            state = s;
+            return (uint)((s * 0x2545F4914F6CDD1DUL) >> 32);
+        }
+
+        /// <summary>A number from 0 (included) to 1 (excluded).</summary>
+        public float NextFloat() => (NextUInt() >> 8) * (1f / 16777216f);
+
+        /// <summary>A number from min to max.</summary>
+        public float Range(float min, float max) => min + (max - min) * NextFloat();
+
+        /// <summary>A whole number from 0 to max minus one.</summary>
+        public int NextInt(int max) => max <= 0 ? 0 : (int)(NextUInt() % (uint)max);
+    }
+
+    /// <summary>
+    /// Ids are one int that packs three things: which slot in its store, what kind of thing it is, and how many times that slot was reused.
+    /// So looking a thing up from its id is two bit operations, and an old id of a dead thing never matches the new thing in the same slot.
+    /// Layout: bits 0 to 15 slot, bits 16 to 18 kind, bits 20 to 30 generation (1 to 2047). Id 0 means "nothing".
+    /// </summary>
+    public static class Ids
+    {
+        public const int KindStatic = 0;     // map things that never move: resource nodes and markers
+        public const int KindEnemy = 1;
+        public const int KindProjectile = 2;
+        public const int KindUnit = 3;
+        public const int KindBuilding = 4;
+        public const int KindBelt = 5;
+        public const int KindSplitter = 6;
+        public const int KindWall = 7;
+
+        public const int MaxGeneration = 2047;
+
+        public static int Make(int generation, int kind, int slot) => (generation << 20) | (kind << 16) | slot;
+        public static int Slot(int id) => id & 0xFFFF;
+        public static int Kind(int id) => (id >> 16) & 7;
+        public static int Generation(int id) => (id >> 20) & 0x7FF;
+    }
+
+    /// <summary>
+    /// Hands out slots in a fixed size store and remembers which are alive.
+    /// Freed slots go to the back of a queue, so reuse is spread over every slot and a generation counter takes a long time to run out.
+    /// A slot whose generation reaches the maximum is retired and never handed out again, which keeps ids unique for the whole run.
+    /// </summary>
+    public sealed class SlotAllocator
+    {
+        readonly int kind;
+        readonly ushort[] generation;
+        readonly bool[] alive;
+        readonly int[] freeQueue;
+        int freeHead;
+        int freeCount;
+
+        /// <summary>One past the highest slot ever used. Loops go from 0 to High and skip dead slots.</summary>
+        public int High { get; private set; }
+        /// <summary>How many slots are alive now.</summary>
+        public int Count { get; private set; }
+        public int Capacity { get; }
+        public int Kind => kind;
+
+        public SlotAllocator(int kind, int capacity)
+        {
+            if (capacity < 1 || capacity > 65535) throw new ArgumentOutOfRangeException(nameof(capacity));
+            this.kind = kind;
+            Capacity = capacity;
+            generation = new ushort[capacity];
+            alive = new bool[capacity];
+            freeQueue = new int[capacity];
+            for (int i = 0; i < capacity; i++) freeQueue[i] = i;
+            freeCount = capacity;
+        }
+
+        public bool IsFull => freeCount == 0;
+
+        public bool TryAlloc(out int slot, out int id)
+        {
+            if (freeCount == 0) { slot = -1; id = 0; return false; }
+            slot = freeQueue[freeHead];
+            freeHead++;
+            if (freeHead == Capacity) freeHead = 0;
+            freeCount--;
+            generation[slot]++;
+            alive[slot] = true;
+            Count++;
+            if (slot + 1 > High) High = slot + 1;
+            id = Ids.Make(generation[slot], kind, slot);
+            return true;
+        }
+
+        public void Free(int slot)
+        {
+            if (!alive[slot]) return;
+            alive[slot] = false;
+            Count--;
+            if (generation[slot] >= Ids.MaxGeneration) return; // retired for good
+            int tail = freeHead + freeCount;
+            if (tail >= Capacity) tail -= Capacity;
+            freeQueue[tail] = slot;
+            freeCount++;
+        }
+
+        public bool IsAlive(int slot) => alive[slot];
+
+        public int IdOf(int slot) => Ids.Make(generation[slot], kind, slot);
+
+        /// <summary>Turns an id back into a slot, and says no when the thing is dead or the id is of another kind.</summary>
+        public bool Resolve(int id, out int slot)
+        {
+            slot = id & 0xFFFF;
+            if (id == 0 || Ids.Kind(id) != kind || slot >= Capacity) return false;
+            return alive[slot] && generation[slot] == Ids.Generation(id);
+        }
+    }
+
+    /// <summary>A list of names with a small int for each, so the hot loops use ints and the screen can turn them back into names.</summary>
+    public sealed class NameTable
+    {
+        readonly List<string> names = new List<string>();
+        readonly Dictionary<string, int> index = new Dictionary<string, int>();
+
+        public int Count => names.Count;
+
+        public int Add(string name)
+        {
+            if (index.TryGetValue(name, out int i)) return i;
+            i = names.Count;
+            names.Add(name);
+            index[name] = i;
+            return i;
+        }
+
+        /// <summary>The int for a name, or -1 when the name is unknown.</summary>
+        public int Find(string name) => name != null && index.TryGetValue(name, out int i) ? i : -1;
+
+        public string this[int i] => i >= 0 && i < names.Count ? names[i] : null;
+
+        public IReadOnlyList<string> Names => names;
+    }
+
+    /// <summary>One thing that happened during a tick, for sound and effects only. All ints, no strings, so the tick allocates nothing.</summary>
+    public struct SimEvent
+    {
+        /// <summary>What happened. Core uses CoreEvents numbers, the game layer adds its own above 100.</summary>
+        public int Type;
+        /// <summary>The thing it happened to (a building, an enemy, a projectile) or 0.</summary>
+        public int Id;
+        /// <summary>A kind index (building kind, enemy kind, projectile kind or item, depending on Type) or -1.</summary>
+        public int Kind;
+        /// <summary>A second id or a count (the target of a hit, the number of enemies in a wave).</summary>
+        public int Other;
+        public float Amount;
+        public Vec2 Pos;
+    }
+
+    public static class CoreEvents
+    {
+        public const int BuildingPlaced = 1;     // Id building, Kind building kind
+        public const int BuildingDestroyed = 2;  // Id building, Kind building kind, Pos
+        public const int ShotFired = 3;          // Id shooter, Kind projectile kind, Pos
+        public const int Hit = 4;                // Id target, Kind damage kind, Amount, Pos
+        public const int Died = 5;               // Id the dead thing, Kind its enemy or unit kind, Other is 1 for an enemy and 2 for a unit, Pos
+        public const int ItemArrived = 6;        // Id building, Kind item
+        public const int ItemProduced = 7;       // Id building, Kind item
+        public const int UnitMade = 8;           // Id unit, Kind unit kind, Other the building that made it
+        public const int WallDestroyed = 9;      // Id wall, Pos
+    }
+
+    /// <summary>A fixed size list of events. When it is full, extra events are dropped: they are only for sound and effects.</summary>
+    public sealed class EventBuffer
+    {
+        readonly SimEvent[] items;
+        public int Count { get; private set; }
+        public int Dropped { get; private set; }
+
+        public EventBuffer(int capacity) { items = new SimEvent[Math.Max(16, capacity)]; }
+
+        public void Clear() { Count = 0; Dropped = 0; }
+
+        public void Add(int type, int id, int kind, int other, float amount, Vec2 pos)
+        {
+            if (Count == items.Length) { Dropped++; return; }
+            ref SimEvent e = ref items[Count++];
+            e.Type = type; e.Id = id; e.Kind = kind; e.Other = other; e.Amount = amount; e.Pos = pos;
+        }
+
+        public ReadOnlySpan<SimEvent> Span => new ReadOnlySpan<SimEvent>(items, 0, Count);
+        public SimEvent this[int i] => items[i];
+    }
+
+    /// <summary>A small, fast, deterministic hash (FNV 1a, 64 bit) for proving two runs are identical.</summary>
+    public struct StateHash
+    {
+        ulong h;
+        public static StateHash Start() { StateHash s; s.h = 14695981039346656037UL; return s; }
+        public void Add(int v) { unchecked { for (int i = 0; i < 4; i++) { h ^= (byte)(v >> (8 * i)); h *= 1099511628211UL; } } }
+        public void Add(float v) { Add(BitConverter.SingleToInt32Bits(v)); }
+        public void Add(bool v) { Add(v ? 1 : 0); }
+        public void Add(ulong v) { Add((int)v); Add((int)(v >> 32)); }
+        public ulong Value => h;
+    }
+}

@@ -1,0 +1,492 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    // Placing, removing and connecting buildings, belts, splitters and walls.
+    // These run when a command arrives, not every tick, so they may allocate and may be slow-ish.
+    public sealed partial class World
+    {
+        /// <summary>How close a belt end must be to a building edge, a splitter or another belt start to connect.</summary>
+        public const float LinkTolerance = 0.35f;
+
+        // ----- buildings -----
+
+        /// <summary>Null when the building can go there, otherwise the short reason. nodeSlot is the node an extractor sits on.</summary>
+        public string CheckBuilding(int kind, Vec2 pos, out int nodeSlot)
+        {
+            nodeSlot = -1;
+            var k = Tables.Buildings[kind];
+            float half = k.Size * 0.5f;
+            var min = new Vec2(pos.x - half, pos.y - half);
+            var max = new Vec2(pos.x + half, pos.y + half);
+            if (!Grid.InMap(min) || !Grid.InMap(max)) return "blocked";
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
+
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref readonly Building b = ref Buildings.items[s];
+                if (RectsOverlap(min, max, b.Min, b.Max)) return "blocked";
+            }
+
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s)) continue;
+                ref readonly Node n = ref Nodes.items[s];
+                if (n.Kind < 0) continue;
+                bool overlaps = CircleRectOverlap(n.Pos, n.Radius, min, max);
+                if (k.Role == BuildingRole.Extractor && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
+                {
+                    if (n.OccupiedBy != 0) return "blocked";
+                    nodeSlot = s;
+                    continue;
+                }
+                if (overlaps) return "blocked";
+            }
+            if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
+
+            // Water and walls under the footprint.
+            int x0 = Grid.CellX(min.x + 0.01f), x1 = Grid.CellX(max.x - 0.01f), y0 = Grid.CellY(min.y + 0.01f), y1 = Grid.CellY(max.y - 0.01f);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * Grid.Width + x;
+                    if (Grid.terrain[c] != Grid.Ground) return "blocked";
+                    int bl = Grid.blocker[c];
+                    if (bl != 0 && Ids.Kind(bl) == Ids.KindWall) return "blocked";
+                }
+
+            // Belts may touch the edge but not run through the inside.
+            var innerMin = new Vec2(min.x + 0.05f, min.y + 0.05f);
+            var innerMax = new Vec2(max.x - 0.05f, max.y - 0.05f);
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece p = ref BeltPieces.items[s];
+                if (SegmentHitsRect(p.From, p.To, innerMin, innerMax)) return "blocked";
+            }
+            return null;
+        }
+
+        /// <summary>Puts a building on the map without checks or payment (use CheckBuilding and Pay first). Returns its id.</summary>
+        public int AddBuilding(int kind, Vec2 pos, int rotation, int nodeSlot)
+        {
+            if (!Buildings.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many buildings");
+            var k = Tables.Buildings[kind];
+            int items = Tables.Items.Count;
+            Buildings.items[slot] = new Building
+            {
+                Id = id, Kind = kind, Pos = pos, Rotation = rotation,
+                Hp = k.Hp, MaxHp = k.Hp, Half = k.Size * 0.5f,
+                Stock = new int[items], Out = new int[items],
+                Ammo = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
+                RateScale = 1f, OutPieces = new int[4], NodeSlot = nodeSlot,
+                Protected = !k.Removable,
+            };
+            if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
+            StructureChanged();
+            return id;
+        }
+
+        // ----- belts -----
+
+        /// <summary>Null when the polyline can be laid, otherwise the reason. Every segment must run straight east, west, north or south.</summary>
+        public string CheckBelt(IReadOnlyList<Vec2> points, out float totalLength)
+        {
+            totalLength = 0;
+            if (points == null || points.Count < 2) return "bad_shape";
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                Vec2 a = points[i], b = points[i + 1];
+                float dx = Math.Abs(b.x - a.x), dy = Math.Abs(b.y - a.y);
+                if (dx > 0.01f && dy > 0.01f) return "bad_shape";
+                if (dx + dy < 0.1f) return "bad_shape";
+                totalLength += dx + dy;
+            }
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                Vec2 a = points[i], b = points[i + 1];
+                bool firstEndFree = i == 0, lastEndFree = i + 2 == points.Count;
+                string r = CheckBeltSegment(a, b, firstEndFree, lastEndFree);
+                if (r != null) return r;
+            }
+            return null;
+        }
+
+        string CheckBeltSegment(Vec2 a, Vec2 b, bool startMayTouch, bool endMayTouch)
+        {
+            float len = Vec2.Dist(a, b);
+            int steps = Math.Max(2, (int)Math.Ceiling(len / 0.25f));
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                var p = new Vec2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                if (!Grid.InMap(p)) return "blocked";
+                if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
+                int c = Grid.CellOf(p);
+                if (Grid.terrain[c] != Grid.Ground) return "blocked";
+                int bl = Grid.blocker[c];
+                if (bl != 0 && Ids.Kind(bl) == Ids.KindWall && Walls.TryResolve(bl, out int ws) && !Tables.Walls[Walls.items[ws].Kind].BeltsCross)
+                {
+                    // The cell is coarse: only block when the belt really comes close to the wall line.
+                    ref readonly Wall w = ref Walls.items[ws];
+                    if (DistPointSegment(p, w.From, w.To) < 0.5f) return "blocked";
+                }
+                bool atEnd = (i == 0 && startMayTouch) || (i == steps && endMayTouch);
+                if (!atEnd)
+                {
+                    for (int s = 0; s < Buildings.High; s++)
+                    {
+                        if (!Buildings.IsAlive(s)) continue;
+                        ref readonly Building bd = ref Buildings.items[s];
+                        if (p.x > bd.Pos.x - bd.Half + 0.05f && p.x < bd.Pos.x + bd.Half - 0.05f && p.y > bd.Pos.y - bd.Half + 0.05f && p.y < bd.Pos.y + bd.Half - 0.05f)
+                            return "blocked";
+                    }
+                }
+            }
+            // Crossing another belt is not allowed; touching end to end is.
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece q = ref BeltPieces.items[s];
+                if (AxisSegmentsClash(a, b, q.From, q.To)) return "blocked";
+            }
+            return null;
+        }
+
+        /// <summary>Lays the polyline as straight pieces without checks or payment. Returns the piece ids in order.</summary>
+        public int[] AddBelt(IReadOnlyList<Vec2> points)
+        {
+            var ids = new int[points.Count - 1];
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                if (!BeltPieces.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many belt pieces");
+                BeltPieces.items[slot] = new BeltPiece
+                {
+                    Id = id, From = points[i], To = points[i + 1], Length = Vec2.Dist(points[i], points[i + 1]),
+                    Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
+                };
+                ids[i] = id;
+            }
+            linksDirty = true;
+            return ids;
+        }
+
+        public string CheckSplitter(Vec2 pos)
+        {
+            if (!Grid.InMap(pos)) return "blocked";
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
+            if (Grid.TerrainAt(pos) != Grid.Ground) return "blocked";
+            for (int s = 0; s < Splitters.High; s++)
+                if (Splitters.IsAlive(s) && Vec2.DistSq(Splitters.items[s].Pos, pos) < 0.5f) return "blocked";
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref readonly Building b = ref Buildings.items[s];
+                if (pos.x > b.Pos.x - b.Half && pos.x < b.Pos.x + b.Half && pos.y > b.Pos.y - b.Half && pos.y < b.Pos.y + b.Half) return "blocked";
+            }
+            return null;
+        }
+
+        public int AddSplitter(Vec2 pos, int rotation)
+        {
+            if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
+            Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4] };
+            linksDirty = true;
+            return id;
+        }
+
+        // ----- walls -----
+
+        /// <summary>The real end points of a wall: a fixed size piece (a gate) is cut to its length from the first point.</summary>
+        public void WallShape(int kind, Vec2 from, Vec2 to, out Vec2 a, out Vec2 b)
+        {
+            var k = Tables.Walls[kind];
+            a = from; b = to;
+            if (k.FixedLength > 0)
+            {
+                var d = (to - from).Normalized;
+                if (d.LengthSq < 0.5f) d = new Vec2(1, 0);
+                b = from + d * k.FixedLength;
+            }
+        }
+
+        public string CheckWall(int kind, Vec2 from, Vec2 to)
+        {
+            WallShape(kind, from, to, out var a, out var b);
+            float len = Vec2.Dist(a, b);
+            if (len < 0.5f) return "bad_shape";
+            bool gate = Tables.Walls[kind].BeltsCross;
+            int steps = Math.Max(2, (int)Math.Ceiling(len / 0.25f));
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                var p = new Vec2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                if (!Grid.InMap(p)) return "blocked";
+                if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
+                if (Grid.TerrainAt(p) != Grid.Ground) return "blocked";
+                for (int s = 0; s < Buildings.High; s++)
+                {
+                    if (!Buildings.IsAlive(s)) continue;
+                    ref readonly Building bd = ref Buildings.items[s];
+                    if (p.x > bd.Pos.x - bd.Half - 0.2f && p.x < bd.Pos.x + bd.Half + 0.2f && p.y > bd.Pos.y - bd.Half - 0.2f && p.y < bd.Pos.y + bd.Half + 0.2f) return "blocked";
+                }
+                if (!gate)
+                {
+                    for (int s = 0; s < BeltPieces.High; s++)
+                    {
+                        if (!BeltPieces.IsAlive(s)) continue;
+                        ref readonly BeltPiece q = ref BeltPieces.items[s];
+                        if (DistPointSegment(p, q.From, q.To) < 0.4f) return "blocked";
+                    }
+                }
+            }
+            return null;
+        }
+
+        public Cost WallCost(int kind, Vec2 from, Vec2 to, out float scale)
+        {
+            WallShape(kind, from, to, out var a, out var b);
+            var k = Tables.Walls[kind];
+            if (!k.FixedCost.IsFree) { scale = 1f; return k.FixedCost; }
+            scale = Vec2.Dist(a, b);
+            return k.CostPerMetre;
+        }
+
+        public int AddWall(int kind, Vec2 from, Vec2 to)
+        {
+            WallShape(kind, from, to, out var a, out var b);
+            if (!Walls.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many walls");
+            float hp = Tables.Walls[kind].Hp;
+            Walls.items[slot] = new Wall { Id = id, Kind = kind, From = a, To = b, Hp = hp, MaxHp = hp };
+            StructureChanged();
+            return id;
+        }
+
+        // ----- removing -----
+
+        /// <summary>
+        /// Takes a thing off the map. When refund is true (the player dismantles it), the full cost and anything inside go back to the pile.
+        /// Returns null on success or the reason.
+        /// </summary>
+        public string Remove(int id, bool refund, EventBuffer events)
+        {
+            switch (Ids.Kind(id))
+            {
+                case Ids.KindBuilding:
+                    {
+                        if (!Buildings.TryResolve(id, out int s)) return "no_target";
+                        ref Building b = ref Buildings.items[s];
+                        if (b.Protected) return "not_removable";
+                        if (refund)
+                        {
+                            Refund(Tables.Buildings[b.Kind].Cost);
+                            for (int i = 0; i < b.Stock.Length; i++) pile[i] += b.Stock[i] + b.Out[i];
+                        }
+                        DestroyBuilding(s, events, false);
+                        return null;
+                    }
+                case Ids.KindBelt:
+                    {
+                        if (!BeltPieces.TryResolve(id, out int s)) return "no_target";
+                        ref BeltPiece p = ref BeltPieces.items[s];
+                        if (refund) Refund(Tables.Belt.CostPerMetre, p.Length);
+                        for (int it = p.Head; it != -1;)
+                        {
+                            int nx = BeltItems.next[it];
+                            if (refund) pile[BeltItems.item[it]]++;
+                            BeltItems.slots.Free(it);
+                            it = nx;
+                        }
+                        BeltPieces.slots.Free(s);
+                        linksDirty = true;
+                        return null;
+                    }
+                case Ids.KindSplitter:
+                    {
+                        if (!Splitters.TryResolve(id, out int s)) return "no_target";
+                        if (refund)
+                        {
+                            Refund(Tables.Belt.SplitterCost);
+                            if (Splitters.items[s].Held >= 0) pile[Splitters.items[s].Held]++;
+                        }
+                        Splitters.slots.Free(s);
+                        linksDirty = true;
+                        return null;
+                    }
+                case Ids.KindWall:
+                    {
+                        if (!Walls.TryResolve(id, out int s)) return "no_target";
+                        ref Wall w = ref Walls.items[s];
+                        if (refund)
+                        {
+                            var c = WallCost(w.Kind, w.From, w.To, out float scale);
+                            Refund(c, scale);
+                        }
+                        Walls.slots.Free(s);
+                        StructureChanged();
+                        return null;
+                    }
+                default:
+                    return "not_removable";
+            }
+        }
+
+        void DestroyBuilding(int slot, EventBuffer events, bool byDamage)
+        {
+            ref Building b = ref Buildings.items[slot];
+            if (b.NodeSlot >= 0 && Nodes.IsAlive(b.NodeSlot)) Nodes.items[b.NodeSlot].OccupiedBy = 0;
+            if (byDamage)
+            {
+                Stats.BuildingsLost++;
+                events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, 0, 0, b.Pos);
+            }
+            Buildings.slots.Free(slot);
+            StructureChanged();
+        }
+
+        /// <summary>A wall or building appeared or went away: redo the grid blockers, the belt links and the flow field.</summary>
+        void StructureChanged()
+        {
+            Grid.ClearBlockers();
+            float perHp = Tables.BlockerCostPerHp;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref readonly Building b = ref Buildings.items[s];
+                Grid.StampRect(b.Min, b.Max, b.Id, (int)(b.MaxHp * perHp));
+            }
+            for (int s = 0; s < Walls.High; s++)
+            {
+                if (!Walls.IsAlive(s)) continue;
+                ref readonly Wall w = ref Walls.items[s];
+                Grid.StampSegment(w.From, w.To, w.Id, (int)(w.MaxHp * perHp));
+            }
+            flowDirty = true;
+            linksDirty = true;
+        }
+
+        /// <summary>Works out what every belt end feeds into and which belts leave each building and splitter.</summary>
+        void Relink()
+        {
+            linksDirty = false;
+            for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) Buildings.items[s].OutPieceCount = 0;
+            for (int s = 0; s < Splitters.High; s++) if (Splitters.IsAlive(s)) Splitters.items[s].OutCount = 0;
+
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref BeltPiece piece = ref BeltPieces.items[p];
+                piece.NextType = BeltNext.None;
+                piece.NextSlot = -1;
+                Vec2 end = piece.To, start = piece.From;
+
+                for (int s = 0; s < Buildings.High && piece.NextType == BeltNext.None; s++)
+                {
+                    if (!Buildings.IsAlive(s)) continue;
+                    ref readonly Building b = ref Buildings.items[s];
+                    if (!TakesInput(b.Kind)) continue;
+                    if (InExpandedRect(end, b, LinkTolerance)) { piece.NextType = BeltNext.Building; piece.NextSlot = s; }
+                }
+                for (int s = 0; s < Splitters.High && piece.NextType == BeltNext.None; s++)
+                {
+                    if (!Splitters.IsAlive(s)) continue;
+                    if (Vec2.DistSq(Splitters.items[s].Pos, end) <= LinkTolerance * LinkTolerance) { piece.NextType = BeltNext.Splitter; piece.NextSlot = s; }
+                }
+                for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
+                {
+                    if (q == p || !BeltPieces.IsAlive(q)) continue;
+                    if (Vec2.DistSq(BeltPieces.items[q].From, end) <= 0.05f * 0.05f) { piece.NextType = BeltNext.Piece; piece.NextSlot = q; }
+                }
+
+                // Which building or splitter does this piece start from?
+                bool startTaken = false;
+                for (int s = 0; s < Splitters.High && !startTaken; s++)
+                {
+                    if (!Splitters.IsAlive(s)) continue;
+                    ref Splitter sp = ref Splitters.items[s];
+                    if (Vec2.DistSq(sp.Pos, start) <= LinkTolerance * LinkTolerance && sp.OutCount < sp.Outs.Length)
+                    {
+                        sp.Outs[sp.OutCount++] = p;
+                        startTaken = true;
+                    }
+                }
+                for (int s = 0; s < Buildings.High && !startTaken; s++)
+                {
+                    if (!Buildings.IsAlive(s)) continue;
+                    ref Building b = ref Buildings.items[s];
+                    if (!GivesOutput(b.Kind)) continue;
+                    if (InExpandedRect(start, b, LinkTolerance) && b.OutPieceCount < b.OutPieces.Length)
+                    {
+                        b.OutPieces[b.OutPieceCount++] = p;
+                        startTaken = true;
+                    }
+                }
+            }
+        }
+
+        bool TakesInput(int kind)
+        {
+            var r = Tables.Buildings[kind].Role;
+            return r == BuildingRole.Tower || r == BuildingRole.Refiner || r == BuildingRole.Storehouse || r == BuildingRole.Barracks || r == BuildingRole.Sink;
+        }
+
+        bool GivesOutput(int kind)
+        {
+            var r = Tables.Buildings[kind].Role;
+            return r == BuildingRole.Extractor || r == BuildingRole.Refiner;
+        }
+
+        // ----- small geometry helpers -----
+
+        static bool InExpandedRect(Vec2 p, in Building b, float pad)
+            => p.x >= b.Pos.x - b.Half - pad && p.x <= b.Pos.x + b.Half + pad && p.y >= b.Pos.y - b.Half - pad && p.y <= b.Pos.y + b.Half + pad;
+
+        static bool RectsOverlap(Vec2 aMin, Vec2 aMax, Vec2 bMin, Vec2 bMax)
+            => aMin.x < bMax.x && aMax.x > bMin.x && aMin.y < bMax.y && aMax.y > bMin.y;
+
+        static bool CircleRectOverlap(Vec2 c, float r, Vec2 min, Vec2 max)
+        {
+            float x = Math.Max(min.x, Math.Min(c.x, max.x)), y = Math.Max(min.y, Math.Min(c.y, max.y));
+            float dx = c.x - x, dy = c.y - y;
+            return dx * dx + dy * dy < r * r;
+        }
+
+        public static float DistPointSegment(Vec2 p, Vec2 a, Vec2 b)
+        {
+            var ab = b - a;
+            float l2 = ab.LengthSq;
+            if (l2 < 1e-8f) return Vec2.Dist(p, a);
+            float t = ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / l2;
+            t = t < 0 ? 0 : (t > 1 ? 1 : t);
+            return Vec2.Dist(p, new Vec2(a.x + ab.x * t, a.y + ab.y * t));
+        }
+
+        static bool SegmentHitsRect(Vec2 a, Vec2 b, Vec2 min, Vec2 max)
+        {
+            // Belts are axis aligned, so their bounding box is the segment itself (thin).
+            float sx0 = Math.Min(a.x, b.x), sx1 = Math.Max(a.x, b.x), sy0 = Math.Min(a.y, b.y), sy1 = Math.Max(a.y, b.y);
+            return sx0 < max.x && sx1 > min.x && sy0 < max.y && sy1 > min.y;
+        }
+
+        /// <summary>
+        /// True when two axis aligned segments cross or overlap anywhere except where an end of one meets an end of the other.
+        /// </summary>
+        static bool AxisSegmentsClash(Vec2 a, Vec2 b, Vec2 c, Vec2 d)
+        {
+            const float e = 0.05f;
+            float ax0 = Math.Min(a.x, b.x), ax1 = Math.Max(a.x, b.x), ay0 = Math.Min(a.y, b.y), ay1 = Math.Max(a.y, b.y);
+            float cx0 = Math.Min(c.x, d.x), cx1 = Math.Max(c.x, d.x), cy0 = Math.Min(c.y, d.y), cy1 = Math.Max(c.y, d.y);
+            // Overlap box of the two (thin) boxes, with a small tolerance.
+            float ox0 = Math.Max(ax0, cx0), ox1 = Math.Min(ax1, cx1), oy0 = Math.Max(ay0, cy0), oy1 = Math.Min(ay1, cy1);
+            if (ox0 > ox1 + e || oy0 > oy1 + e) return false;
+            // They touch. Allowed only when the touching spot is a single point that is an end of both.
+            if (ox1 - ox0 > e || oy1 - oy0 > e) return true; // overlap along a stretch
+            var pt = new Vec2((ox0 + ox1) * 0.5f, (oy0 + oy1) * 0.5f);
+            bool endOfFirst = Vec2.DistSq(pt, a) < e * e * 4 || Vec2.DistSq(pt, b) < e * e * 4;
+            bool endOfSecond = Vec2.DistSq(pt, c) < e * e * 4 || Vec2.DistSq(pt, d) < e * e * 4;
+            return !(endOfFirst && endOfSecond);
+        }
+    }
+}

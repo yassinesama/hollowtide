@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.Core: the reusable part of the sim. Ticks, ids, stores, grid, flow field, belts, buildings, combat, fog, spawner. No game words allowed in here. -->
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.Core</AssemblyName>
+    <RootNamespace>Hollowtide.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

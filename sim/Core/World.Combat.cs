@@ -1,0 +1,574 @@
+using System;
+
+namespace Hollowtide.Core
+{
+    // Towers, units, enemies, projectiles, damage and status effects.
+    public sealed partial class World
+    {
+        /// <summary>When true, enemies cannot lose hit points (the benchmark keeps 2000 alive this way).</summary>
+        internal bool EnemiesImmortal;
+        /// <summary>When true, tower hoppers never run out (benchmark only).</summary>
+        internal bool InfiniteAmmo;
+
+        // ----- picking a target -----
+
+        /// <summary>The enemy a shooter at pos picks by its rule, or -1. Uses the bucket grid, allocates nothing.</summary>
+        public int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule)
+        {
+            int n = enemyBuckets.Query(pos, range, queryBuffer);
+            float r2 = range * range, min2 = minRange * minRange;
+            int best = -1;
+            float bestScore = 0;
+            int bestId = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int s = queryBuffer[i];
+                if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                var k = Tables.Enemies[Enemies.kind[s]];
+                if (k.Flies && !hitsAir) continue;
+                float dx = Enemies.x[s] - pos.x, dy = Enemies.y[s] - pos.y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 > r2 || d2 < min2) continue;
+                float score;
+                switch (rule)
+                {
+                    case TargetRule.Strongest: score = -Enemies.hp[s]; break;
+                    case TargetRule.Weakest: score = Enemies.hp[s]; break;
+                    default: score = Enemies.goalDistance[s]; break;
+                }
+                int id = Enemies.IdOf(s);
+                // Lower score wins; ties go to the lower id so the choice never depends on bucket order.
+                if (best < 0 || score < bestScore || (score == bestScore && id < bestId)) { best = s; bestScore = score; bestId = id; }
+            }
+            return best;
+        }
+
+        // ----- towers -----
+
+        void StepTowers(EventBuffer events)
+        {
+            float dt = SimTime.Dt;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref Building b = ref Buildings.items[s];
+                var k = Tables.Buildings[b.Kind];
+                if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt);
+                if (k.Role != BuildingRole.Tower) continue;
+                if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; continue; }
+                if (b.Cooldown > 0) b.Cooldown -= dt * b.RateScale;
+                if (b.Cooldown > 0) continue;
+                b.Cooldown = 0;
+
+                int ammo = b.Ammo;
+                if (ammo < 0 || b.Stock[ammo] == 0)
+                {
+                    ammo = -1;
+                    for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0 && k.FeedByItem[i] != null) { ammo = i; break; }
+                    b.Ammo = ammo;
+                    if (ammo < 0) { b.TargetId = 0; continue; }
+                }
+                var shot = k.FeedByItem[ammo];
+                int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule);
+                if (target < 0) { b.TargetId = 0; continue; }
+                b.TargetId = Enemies.IdOf(target);
+                if (!InfiniteAmmo) { b.Stock[ammo]--; b.StockTotal--; }
+                Fire(shot, shot.Damage, b.Id, b.Pos, target, k.HitsAir, k.Range, events);
+                b.Cooldown += 1f / Math.Max(0.01f, shot.ShotsPerSecond);
+            }
+        }
+
+        void RepairWalls(Vec2 pos, float range, float amount)
+        {
+            float r2 = range * range;
+            for (int s = 0; s < Walls.High; s++)
+            {
+                if (!Walls.IsAlive(s)) continue;
+                ref Wall w = ref Walls.items[s];
+                if (w.Hp >= w.MaxHp) continue;
+                var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
+                if (Vec2.DistSq(mid, pos) <= r2) w.Hp = Math.Min(w.MaxHp, w.Hp + amount);
+            }
+        }
+
+        /// <summary>
+        /// Shoots once. A cone hits everything inside at once; a shot with no projectile hits at once;
+        /// otherwise a projectile flies (or, when the projectile store is full, the hit lands at once and is counted).
+        /// </summary>
+        public void Fire(ShotKind shot, float damage, int sourceId, Vec2 from, int targetSlot, bool hitsAir, float range, EventBuffer events)
+        {
+            Stats.ShotsFired++;
+            var tp = new Vec2(Enemies.x[targetSlot], Enemies.y[targetSlot]);
+            events.Add(CoreEvents.ShotFired, sourceId, shot.Projectile, Enemies.IdOf(targetSlot), 0, from);
+            if (shot.ConeDegrees > 0)
+            {
+                ConeHit(shot, damage, from, tp, range, hitsAir, events);
+                return;
+            }
+            if (shot.Projectile < 0)
+            {
+                Land(shot, damage, targetSlot, tp, hitsAir, events);
+                return;
+            }
+            var ps = Projectiles;
+            if (!ps.slots.TryAlloc(out int p, out _))
+            {
+                Stats.ProjectilesSkipped++;
+                Land(shot, damage, targetSlot, tp, hitsAir, events);
+                return;
+            }
+            ps.kind[p] = shot.Projectile;
+            ps.shot[p] = shot.Index;
+            ps.x[p] = from.x; ps.y[p] = from.y;
+            var dir = (tp - from).Normalized;
+            ps.vx[p] = dir.x * shot.ProjectileSpeed; ps.vy[p] = dir.y * shot.ProjectileSpeed;
+            ps.targetX[p] = tp.x; ps.targetY[p] = tp.y;
+            ps.targetId[p] = Enemies.IdOf(targetSlot);
+            ps.sourceId[p] = sourceId;
+            ps.damage[p] = damage;
+            ps.hitsAir[p] = hitsAir;
+        }
+
+        void ConeHit(ShotKind shot, float damage, Vec2 from, Vec2 toward, float range, bool hitsAir, EventBuffer events)
+        {
+            var aim = (toward - from).Normalized;
+            float cosHalf = (float)Math.Cos(shot.ConeDegrees * 0.5 * Math.PI / 180.0);
+            int n = enemyBuckets.Query(from, range, queryBuffer);
+            float r2 = range * range;
+            for (int i = 0; i < n; i++)
+            {
+                int s = queryBuffer[i];
+                if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
+                float dx = Enemies.x[s] - from.x, dy = Enemies.y[s] - from.y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 > r2) continue;
+                float d = (float)Math.Sqrt(d2);
+                if (d > 0.01f && (dx * aim.x + dy * aim.y) / d < cosHalf) continue;
+                DamageEnemy(s, damage, shot, events);
+            }
+        }
+
+        /// <summary>A shot arrives: splash around the spot, or one target plus any chain jumps.</summary>
+        void Land(ShotKind shot, float damage, int targetSlot, Vec2 at, bool hitsAir, EventBuffer events)
+        {
+            if (shot.Splash > 0)
+            {
+                int n = enemyBuckets.Query(at, shot.Splash, queryBuffer);
+                float r2 = shot.Splash * shot.Splash;
+                for (int i = 0; i < n; i++)
+                {
+                    int s = queryBuffer[i];
+                    if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                    if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
+                    float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
+                    if (dx * dx + dy * dy <= r2) DamageEnemy(s, damage, shot, events);
+                }
+                return;
+            }
+            if (targetSlot < 0) return;
+            DamageEnemy(targetSlot, damage, shot, events);
+            if (shot.Chain <= 0) return;
+            int hits = 0;
+            chainHit[hits++] = targetSlot;
+            int from = targetSlot;
+            int jumps = Math.Min(shot.Chain, chainHit.Length - 1);
+            for (int j = 0; j < jumps; j++)
+            {
+                var p = new Vec2(Enemies.x[from], Enemies.y[from]);
+                int n = enemyBuckets.Query(p, shot.ChainRange, queryBuffer);
+                int best = -1;
+                float bestD = shot.ChainRange * shot.ChainRange;
+                for (int i = 0; i < n; i++)
+                {
+                    int s = queryBuffer[i];
+                    if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                    if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
+                    bool already = false;
+                    for (int h = 0; h < hits; h++) if (chainHit[h] == s) { already = true; break; }
+                    if (already) continue;
+                    float d2 = Vec2.DistSq(p, new Vec2(Enemies.x[s], Enemies.y[s]));
+                    if (d2 < bestD || (d2 == bestD && best >= 0 && s < best)) { bestD = d2; best = s; }
+                }
+                if (best < 0) break;
+                chainHit[hits++] = best;
+                DamageEnemy(best, damage, shot, events);
+                from = best;
+            }
+        }
+
+        /// <summary>Applies one hit: weakness, resistance and immunity per damage kind, armour, then the status effect.</summary>
+        public float DamageEnemy(int s, float damage, ShotKind shot, EventBuffer events)
+        {
+            var k = Tables.Enemies[Enemies.kind[s]];
+            float mult = k.DamageMultiplier[(int)shot.DamageKind];
+            float amount = damage * mult;
+            if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
+            if (!EnemiesImmortal) Enemies.hp[s] -= amount;
+            var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
+            events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, 0, amount, pos);
+            if (mult <= 0f) return amount; // immune: the effect does not stick either
+            float sec = shot.EffectSeconds;
+            switch (shot.Effect)
+            {
+                case OnHit.Burn:
+                    Enemies.burnLeft[s] = Math.Max(Enemies.burnLeft[s], sec);
+                    Enemies.burnDps[s] = Math.Max(Enemies.burnDps[s], damage * 0.5f);
+                    break;
+                case OnHit.Slow: Enemies.slowLeft[s] = Math.Max(Enemies.slowLeft[s], sec); break;
+                case OnHit.Freeze: Enemies.freezeLeft[s] = Math.Max(Enemies.freezeLeft[s], sec); break;
+                case OnHit.Stun: Enemies.stunLeft[s] = Math.Max(Enemies.stunLeft[s], sec); break;
+            }
+            return amount;
+        }
+
+        // ----- units -----
+
+        void StepUnits(EventBuffer events)
+        {
+            float dt = SimTime.Dt;
+            var u = Units;
+            for (int s = 0; s < u.High; s++)
+            {
+                if (!u.IsAlive(s) || u.hp[s] <= 0) continue;
+                if (u.cooldown[s] > 0) u.cooldown[s] -= dt;
+                var pos = new Vec2(u.x[s], u.y[s]);
+                var order = new Vec2(u.orderX[s], u.orderY[s]);
+                float d = Vec2.Dist(pos, order);
+                if (d > 0.25f)
+                {
+                    float step = Math.Min(d, u.speed[s] * UnitSpeedScale * dt);
+                    var dir = (order - pos) / d;
+                    u.x[s] += dir.x * step; u.y[s] += dir.y * step;
+                    u.facing[s] = dir.AngleDegrees;
+                    u.state[s] = (byte)UnitState.Walking;
+                    u.targetId[s] = 0;
+                    continue;
+                }
+                var shot = shots[u.shot[s]];
+                int target = FindTarget(pos, u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
+                if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; }
+                u.state[s] = (byte)UnitState.Attacking;
+                u.targetId[s] = Enemies.IdOf(target);
+                u.facing[s] = new Vec2(Enemies.x[target] - pos.x, Enemies.y[target] - pos.y).AngleDegrees;
+                if (u.cooldown[s] > 0) continue;
+                Fire(shot, shot.Damage, u.IdOf(s), pos, target, u.hitsAir[s], u.range[s], events);
+                u.cooldown[s] = 1f / Math.Max(0.01f, shot.ShotsPerSecond);
+            }
+        }
+
+        // ----- enemies -----
+
+        void StepEnemies(EventBuffer events)
+        {
+            float dt = SimTime.Dt;
+            var e = Enemies;
+            float cell = Grid.CellSize;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
+                var k = Tables.Enemies[e.kind[s]];
+
+                // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
+                byte fx = 0;
+                if (e.burnLeft[s] > 0)
+                {
+                    e.burnLeft[s] -= dt;
+                    if (!EnemiesImmortal) e.hp[s] -= e.burnDps[s] * k.DamageMultiplier[(int)DamageKind.Fire] * dt;
+                    fx |= (byte)Effects.Burning;
+                    if (e.burnLeft[s] <= 0) e.burnDps[s] = 0;
+                }
+                if (e.slowLeft[s] > 0) { e.slowLeft[s] -= dt; fx |= (byte)Effects.Slowed; }
+                if (e.freezeLeft[s] > 0) { e.freezeLeft[s] -= dt; fx |= (byte)Effects.Frozen; }
+                if (e.stunLeft[s] > 0) { e.stunLeft[s] -= dt; fx |= (byte)Effects.Stunned; }
+                e.effects[s] = fx;
+                if ((fx & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
+
+                if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
+                var pos = new Vec2(e.x[s], e.y[s]);
+
+                // A broodmother drops more enemies as she walks.
+                if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)
+                {
+                    e.spawnCooldown[s] -= dt;
+                    if (e.spawnCooldown[s] <= 0)
+                    {
+                        e.spawnCooldown[s] += k.SpawnEverySeconds;
+                        for (int c = 0; c < k.SpawnsCount; c++)
+                            if (SpawnEnemy(k.SpawnsKind, new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f))) == 0) Stats.SpawnsDelayed++;
+                    }
+                }
+
+                // 1. A unit within reach: fight it.
+                float reach = k.AttackRange + k.Radius;
+                int victim = NearestUnit(pos, reach + 0.5f);
+                if (victim >= 0)
+                {
+                    e.state[s] = (byte)EnemyState.Attacking;
+                    e.targetId[s] = Units.IdOf(victim);
+                    e.facing[s] = new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y).AngleDegrees;
+                    if (e.attackCooldown[s] <= 0)
+                    {
+                        Units.hp[victim] -= k.Damage;
+                        events.Add(CoreEvents.Hit, Units.IdOf(victim), (int)DamageKind.Physical, e.IdOf(s), k.Damage, new Vec2(Units.x[victim], Units.y[victim]));
+                        e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+                    }
+                    continue;
+                }
+                if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
+
+                float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? 0.5f : 1f);
+                float step = speed * dt;
+
+                // 2. Where to? Flyers may go for the nearest extractor; everyone else for the goal.
+                Vec2 dest = GoalPos;
+                int destBuilding = goalSlot;
+                float destHalf = goalHalf;
+                if (k.Flies && k.TargetsExtractors)
+                {
+                    int ex = NearestExtractor(pos);
+                    if (ex >= 0) { destBuilding = ex; dest = Buildings.items[ex].Pos; destHalf = Buildings.items[ex].Half; }
+                }
+
+                // 3. Close enough to the destination building: hit it.
+                if (destBuilding >= 0 && Buildings.IsAlive(destBuilding))
+                {
+                    ref Building db = ref Buildings.items[destBuilding];
+                    if (Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach)
+                    {
+                        AttackBuilding(s, k, ref db, events);
+                        continue;
+                    }
+                }
+
+                // 4. Walk.
+                Vec2 dir;
+                if (k.Flies || k.Ethereal || goalSlot < 0 || (k.Flies && destBuilding != goalSlot))
+                {
+                    dir = (dest - pos).Normalized;
+                    e.goalDistance[s] = Vec2.Dist(pos, dest) * (FlowField.StraightCost / cell);
+                }
+                else
+                {
+                    int c = Grid.CellOf(pos);
+                    int distHere = Flow.dist[c];
+                    int next = Flow.NextCell(c);
+                    e.goalDistance[s] = distHere == FlowField.Unreachable ? float.MaxValue : distHere;
+                    if (next < 0)
+                    {
+                        dir = (dest - pos).Normalized; // no path known: head straight for it
+                    }
+                    else
+                    {
+                        int bl = Grid.blocker[next];
+                        if (bl != 0 && bl != GoalId)
+                        {
+                            // Something stands in the way. Walk up to it, then break it.
+                            var nc = Grid.CellCentre(next);
+                            if (Math.Abs(nc.x - pos.x) <= cell * 0.5f + k.Radius + 0.3f && Math.Abs(nc.y - pos.y) <= cell * 0.5f + k.Radius + 0.3f)
+                            {
+                                AttackBlocker(s, k, bl, events);
+                                continue;
+                            }
+                            dir = (nc - pos).Normalized;
+                        }
+                        else
+                        {
+                            dir = BlendedDirection(pos, c);
+                        }
+                    }
+                }
+                e.x[s] = pos.x + dir.x * step;
+                e.y[s] = pos.y + dir.y * step;
+                if (dir.LengthSq > 0) e.facing[s] = dir.AngleDegrees;
+                e.state[s] = (byte)EnemyState.Walking;
+                e.targetId[s] = 0;
+            }
+        }
+
+        /// <summary>The flow directions of the four cells around a spot, mixed by distance, so walkers curve instead of zigzag.</summary>
+        Vec2 BlendedDirection(Vec2 pos, int ownCell)
+        {
+            float fx = (pos.x - Grid.Origin.x) / Grid.CellSize - 0.5f, fy = (pos.y - Grid.Origin.y) / Grid.CellSize - 0.5f;
+            int x0 = (int)Math.Floor(fx), y0 = (int)Math.Floor(fy);
+            float tx = fx - x0, ty = fy - y0;
+            float sx = 0, sy = 0;
+            for (int j = 0; j < 2; j++)
+                for (int i = 0; i < 2; i++)
+                {
+                    int cx = x0 + i, cy = y0 + j;
+                    if (cx < 0 || cy < 0 || cx >= Grid.Width || cy >= Grid.Height) continue;
+                    int c = cy * Grid.Width + cx;
+                    byte d = Flow.dir[c];
+                    if (d == FlowField.NoDirection) continue;
+                    if (Grid.blocker[c] != 0 && Grid.blocker[c] != GoalId) continue;
+                    float w = (i == 0 ? 1 - tx : tx) * (j == 0 ? 1 - ty : ty);
+                    sx += FlowField.DirX[d] * w; sy += FlowField.DirY[d] * w;
+                }
+            var v = new Vec2(sx, sy);
+            if (v.LengthSq < 1e-6f)
+            {
+                byte d = Flow.dir[ownCell];
+                if (d == FlowField.NoDirection) return Vec2.Zero;
+                return new Vec2(FlowField.DirX[d], FlowField.DirY[d]);
+            }
+            return v.Normalized;
+        }
+
+        int NearestUnit(Vec2 pos, float radius)
+        {
+            if (Units.Count == 0) return -1;
+            int n = unitBuckets.Query(pos, radius, queryBuffer);
+            int best = -1;
+            float bestD = radius * radius;
+            for (int i = 0; i < n; i++)
+            {
+                int s = queryBuffer[i];
+                if (!Units.IsAlive(s) || Units.hp[s] <= 0) continue;
+                float d2 = Vec2.DistSq(pos, new Vec2(Units.x[s], Units.y[s]));
+                if (d2 < bestD || (d2 == bestD && s < best)) { bestD = d2; best = s; }
+            }
+            return best;
+        }
+
+        int NearestExtractor(Vec2 pos)
+        {
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                if (Tables.Buildings[Buildings.items[s].Kind].Role != BuildingRole.Extractor) continue;
+                float d2 = Vec2.DistSq(pos, Buildings.items[s].Pos);
+                if (d2 < bestD) { bestD = d2; best = s; }
+            }
+            return best;
+        }
+
+        void AttackBlocker(int s, EnemyKind k, int blockerId, EventBuffer events)
+        {
+            if (Ids.Kind(blockerId) == Ids.KindWall)
+            {
+                if (!Walls.TryResolve(blockerId, out int ws)) return;
+                ref Wall w = ref Walls.items[ws];
+                Enemies.state[s] = (byte)EnemyState.Attacking;
+                Enemies.targetId[s] = blockerId;
+                if (Enemies.attackCooldown[s] > 0) return;
+                w.Hp -= k.Damage;
+                if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) w.BurnLeft = Math.Max(w.BurnLeft, 5f);
+                Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+                var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
+                events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, mid);
+            }
+            else if (Ids.Kind(blockerId) == Ids.KindBuilding)
+            {
+                if (!Buildings.TryResolve(blockerId, out int bs)) return;
+                AttackBuilding(s, k, ref Buildings.items[bs], events);
+            }
+        }
+
+        void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
+        {
+            Enemies.state[s] = (byte)EnemyState.Attacking;
+            Enemies.targetId[s] = b.Id;
+            Enemies.facing[s] = new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]).AngleDegrees;
+            if (Enemies.attackCooldown[s] > 0) return;
+            b.Hp -= k.Damage;
+            if (b.Protected && b.Hp < 0) b.Hp = 0;
+            if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower) b.FrozenLeft = Math.Max(b.FrozenLeft, k.FreezesTowerSeconds);
+            Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+            events.Add(CoreEvents.Hit, b.Id, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, b.Pos);
+        }
+
+        // ----- projectiles -----
+
+        void StepProjectiles(EventBuffer events)
+        {
+            float dt = SimTime.Dt;
+            var p = Projectiles;
+            for (int s = 0; s < p.High; s++)
+            {
+                if (!p.IsAlive(s)) continue;
+                var shot = shots[p.shot[s]];
+                int target = -1;
+                if (Enemies.TryResolve(p.targetId[s], out int ts) && Enemies.hp[ts] > 0)
+                {
+                    target = ts;
+                    p.targetX[s] = Enemies.x[ts];
+                    p.targetY[s] = Enemies.y[ts];
+                }
+                float dx = p.targetX[s] - p.x[s], dy = p.targetY[s] - p.y[s];
+                float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                float step = shot.ProjectileSpeed * dt;
+                if (d <= step + 0.3f)
+                {
+                    // Arrived. A lost target (it died first) only matters for splash shots, which still burst on the spot.
+                    var at = new Vec2(p.targetX[s], p.targetY[s]);
+                    if (target >= 0 || shot.Splash > 0) Land(shot, p.damage[s], target, at, p.hitsAir[s], events);
+                    p.slots.Free(s);
+                    continue;
+                }
+                p.vx[s] = dx / d * shot.ProjectileSpeed;
+                p.vy[s] = dy / d * shot.ProjectileSpeed;
+                p.x[s] += dx / d * step;
+                p.y[s] += dy / d * step;
+            }
+        }
+
+        // ----- walls burning -----
+
+        void StepWalls()
+        {
+            float dt = SimTime.Dt;
+            for (int s = 0; s < Walls.High; s++)
+            {
+                if (!Walls.IsAlive(s)) continue;
+                ref Wall w = ref Walls.items[s];
+                if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= 10f * dt; }
+            }
+        }
+
+        // ----- the dead -----
+
+        void SweepDead(EventBuffer events)
+        {
+            var e = Enemies;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || e.hp[s] > 0) continue;
+                Stats.EnemiesKilled++;
+                events.Add(CoreEvents.Died, e.IdOf(s), e.kind[s], 1, 0, new Vec2(e.x[s], e.y[s]));
+                OnEnemyDied?.Invoke(e.IdOf(s), e.kind[s], e.tag[s]);
+                e.slots.Free(s);
+            }
+            var u = Units;
+            for (int s = 0; s < u.High; s++)
+            {
+                if (!u.IsAlive(s) || u.hp[s] > 0) continue;
+                if (!u.special[s]) Stats.UnitsLost++;
+                events.Add(CoreEvents.Died, u.IdOf(s), u.kind[s], 2, 0, new Vec2(u.x[s], u.y[s]));
+                u.slots.Free(s);
+            }
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref Building b = ref Buildings.items[s];
+                if (b.Hp > 0 || b.Protected) continue;
+                DestroyBuilding(s, events, true);
+            }
+            for (int s = 0; s < Walls.High; s++)
+            {
+                if (!Walls.IsAlive(s)) continue;
+                ref Wall w = ref Walls.items[s];
+                if (w.Hp > 0) continue;
+                Stats.WallsLost++;
+                events.Add(CoreEvents.WallDestroyed, w.Id, w.Kind, 0, 0, new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f));
+                Walls.slots.Free(s);
+                StructureChanged();
+            }
+        }
+
+        /// <summary>Called when an enemy dies: (id, kind, tag). Set once by the game layer at creation; must not allocate.</summary>
+        public Action<int, int, int> OnEnemyDied;
+    }
+}

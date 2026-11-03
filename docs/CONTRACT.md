@@ -200,6 +200,10 @@ maps/first.json: `width, height, hearthfire {pos}, nodes [{kind,pos,radius,amoun
 - M3, end of week 3 (24 Nov): ring 2 (barracks, outposts and wave preview, tesla and catapult, husks and ghosts, one rift closed by expedition, aura).
 - M4, 1 Dec: polish, sound, itch page, trailer, public repo.
 
+## 7a. Keys and mouse, one map for everyone
+
+Left click: select, or place the thing on the bar. Right click: the hero acts (walk there, gather that node, load at a storehouse, unload into a tower, barracks, storehouse or the Hearthfire). Drag with the left button after picking belt or wall: draw it. R rotates a ghost, Escape cancels. Tab: hero bow or sword. C: call units within 8 m, X: let them go, L: the load menu. Camera: W A S D or edge pan, Q and E turn, wheel zoom, F focus the hero, Home focus the Hearthfire. Speed: Space pause, 1 2 3. Nothing else may take a key without a line here; shift-ui owns the hero and bar keys, shift-world the camera keys.
+
 ## 7b. How the workers talk
 
 - Anything two workers both need (a helper, a shared type, a change to a command or a state field, a file in someone else's folder) goes through shift-game-design by message. It decides where the thing lives and who writes it, updates this contract the same hour, and tells the other workers. Nobody writes a copy of a helper in their own folder to avoid asking.

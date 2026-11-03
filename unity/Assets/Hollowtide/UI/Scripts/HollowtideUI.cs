@@ -65,6 +65,9 @@ namespace Hollowtide.UI
             //   at=0.62,0.5      where the scripted mouse is, as fractions of the screen
             //   tip=tesla_tower  show that button's tooltip
             //   select=forge     select the first building of that kind
+            //   map=equilibrium  restart on that map first (the other steps run after it)
+            //   carry=wood       give 20 to the pile and load them onto the hero from the Hearthfire
+            //   rate=runner,60   set a monster kind's spawn rate a minute
             // This is how shift-ui checks the UI inside the real game without anyone clicking.
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
@@ -86,6 +89,15 @@ namespace Hollowtide.UI
             // Let the game run a moment first, then set the scene, then wait and shoot.
             yield return new WaitForSecondsRealtime(Mathf.Min(2f, wait / 2f));
             Vector2 at = new Vector2(0.62f, 0.5f);
+            var mapStep = steps.Find(x => x.StartsWith("map="));
+            if (mapStep != null)
+            {
+                bool ready = false;
+                Game.RestartOnMap(mapStep.Substring(4), () => ready = true);
+                float until = Time.realtimeSinceStartup + 20f;
+                while (!ready && Time.realtimeSinceStartup < until) yield return null;
+                yield return new WaitForSecondsRealtime(2f);
+            }
             foreach (var st in steps)
             {
                 var kv = st.Split('=');
@@ -95,6 +107,18 @@ namespace Hollowtide.UI
                 else if (key == "phase") Send(new DebugSetPhase { phase = val });
                 else if (key == "tool") PickTool(val);
                 else if (key == "tip") ForceTooltip(val);
+                else if (key == "carry")
+                {
+                    Send(new DebugGive { item = val, count = 20 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    Send(new HeroLoad { storehouseId = Game.State.hearthfire.id, item = val });
+                    yield return new WaitForSecondsRealtime(1.5f);
+                }
+                else if (key == "rate" && val != null)
+                {
+                    var kr = val.Split(',');
+                    Send(new DebugSetSpawnRate { kind = kr[0], perMinute = float.Parse(kr[1], System.Globalization.CultureInfo.InvariantCulture) });
+                }
                 else if (key == "select") { var b = Game.State.buildings.Find(x => x.kind == val); if (b != null) selection.Select(b.id, false); }
                 else if (key == "at" && val != null)
                 {

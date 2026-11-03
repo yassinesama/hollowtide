@@ -21,7 +21,7 @@
   },
   "ice_elemental": {
     "behaviour": "walker", "ring": 1, "hp": 80, "speed": 2.5, "size": 1.0, "damage": 8, "attacksPerSecond": 1.0,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "freezesTowerSeconds": 10, "freezeAuraRadius": 3.0,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "freezesTowerSeconds": 5, "freezeAuraRadius": 3.0, "freezeOncePerTower": true,
     "resist": {}, "immune": ["frost"], "weakTo": {"fire": 2.0}
   },
   "ghost": {

@@ -269,6 +269,15 @@ The fire arrow recipe was arrows plus coal, which needed a second fletcher chain
 
 The node, not the belt. The near lapis vein (300 at (18, 6)) runs dry at 1216 s, the morning of day 6, after feeding one 53 m belt to the lane frost tower since 330 s and the east frost tower by hand. That is the intended push: the rich lapis (400, 2x) waits at (42, 31) on the north shore of the lake, about 50 m out. The bot sends the hero to look at it and then logs "no belt route from any lapis in sight", so it never gets there; that is a bot routing question for shift-sim, not a content one. The near drill also stood idle on nights 4, 5 and 6 ("waits: an enemy is near"), which is why the vein lasted until day 6 at all. No content change: 300 lapis lasting to the last morning is right for a mineral only two frost towers eat.
 
+### Ice elementals stop a tower once, briefly
+
+With the 3 m freeze aura, ice elementals froze both arrow towers and the east frost tower again and again on night 4 (10 s each), and the run fell 68 s into night 4. The lesson should be "an ice elemental stops a tower, kill it fast", not a chain freeze. Now `freezesTowerSeconds` 5 and `freezeOncePerTower` true: one elemental can freeze a given tower once, for 5 s; a freeze refreshes, it never stacks. The once-per-tower field needs shift-sim (not read yet), so the run below has the 5 s freeze only.
+
+Headless, boss lane, sim 236a1ad and next, run 1 hash 9ad150794b76f9b8. Fire at nightfall, then at the dawn that ends the night:
+- Night 4: 500, then 115. Held, but by a margin a player will feel.
+- Night 5: 363, then 198. Held.
+- Night 6: 445, out 82 s in (was 52).
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

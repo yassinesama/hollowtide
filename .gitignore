@@ -40,3 +40,6 @@ unity/Assets/Hollowtide/Bridge/Resources/Content/
 unity/Assets/Hollowtide/Bridge/Sim/
 unity/Assets/Hollowtide/Bridge/Sim.meta
 unity/Assets/Hollowtide/Bridge/Resources/Content.meta
+
+# Screenshots of the UI test scene (the fake game), a worker tool, never shown to Yassine
+unity/build/ui-shots/

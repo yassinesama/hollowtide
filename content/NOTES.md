@@ -104,6 +104,18 @@ Asked by Yassine through shift-game-design: the first thing he plays is one towe
 
 Result with `--ring 0`: the bot builds its two arrow towers in the first minute and wins all six nights, killing 162 runners. It loses no building and the Hearthfire never takes a hit. So ring 0 is easy, which suits a first play. If it should bite, add runners to nights 2 and 3 rather than making runners stronger.
 
+### Yassine's ring 0 numbers (content/rings.json)
+
+A row in the normal files holds one value for every ring, so numbers that are for ring 0 only live in content/rings.json: per ring, a patch per file. Objects merge key by key, anything else (a number, a list) is replaced whole. content/ring_view.py writes the merged view a ring sees, for checking and for headless until the sim merges it itself.
+
+- Fletcher at ring 0: 1 wood makes 10 arrows (2 s). The belt (120 a minute) is then the limit, not the wood.
+- Arrow tower at ring 0: 2 shots a second (ring 1 keeps 1).
+- Runner at ring 0: 16 hp and no weakness to physical, so a plain arrow (8) kills it in exactly 2 hits, and so does the hero's bow (10). Ring 1 keeps 30 hp and the 1.5x weakness.
+- Ring 0 waves: 4, 6, 8 runners per rift on nights 1 to 3, then 10, 12, 14 (about 20 percent a night), written out because the sim only uses nightlyGrowth past the end of the list.
+- Wood: unchanged and already easy. Four woods in the start light at 14 to 16 m (300, 300, 250, 250 wood), hand gathering 1 s an item, the lumber camp 60 a minute. Start pile unchanged (40 wood, 20 stone), so two arrow towers can be bought.
+
+Result, headless `--ring 0` on the merged view: won all six nights, 108 runners killed with 271 shots, no building lost, the Hearthfire never hit.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

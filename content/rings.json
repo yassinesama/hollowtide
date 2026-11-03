@@ -1,0 +1,29 @@
+{
+  "0": {
+    "buildings": {
+      "fletcher": {
+        "recipes": [
+          {"in": {"wood": 1}, "out": {"arrow": 10}, "seconds": 2.0}
+        ]
+      },
+      "arrow_tower": {
+        "feeds": {
+          "arrow": {"shotsPerSecond": 2.0}
+        }
+      }
+    },
+    "enemies": {
+      "runner": {"hp": 16, "weakTo": {"physical": 1.0}}
+    },
+    "waves": {
+      "nights": [
+        {"night": 1, "perRift": [{"enemy": "runner", "count": 4}]},
+        {"night": 2, "perRift": [{"enemy": "runner", "count": 6}]},
+        {"night": 3, "perRift": [{"enemy": "runner", "count": 8}]},
+        {"night": 4, "perRift": [{"enemy": "runner", "count": 10}]},
+        {"night": 5, "perRift": [{"enemy": "runner", "count": 12}]},
+        {"night": 6, "perRift": [{"enemy": "runner", "count": 14}]}
+      ]
+    }
+  }
+}

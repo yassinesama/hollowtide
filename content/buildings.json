@@ -1,6 +1,6 @@
 {
   "arrow_tower": {
-    "kind": "tower", "ring": 1, "cost": {"wood": 10, "stone": 10}, "hp": 200, "size": 2.0,
+    "kind": "tower", "ring": 0, "cost": {"wood": 10, "stone": 10}, "hp": 200, "size": 2.0,
     "hopperMax": 10, "range": 9.0, "minRange": 0.0, "hitsAir": true,
     "feeds": {
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
@@ -51,7 +51,7 @@
   },
 
   "drill": {
-    "kind": "extractor", "ring": 1, "cost": {"wood": 10, "stone": 5}, "hp": 250, "size": 2.0,
+    "kind": "extractor", "ring": 0, "cost": {"wood": 15}, "hp": 250, "size": 2.0,
     "secondsPerItem": 1.0
   },
 
@@ -62,7 +62,7 @@
     ]
   },
   "fletcher": {
-    "kind": "refiner", "ring": 1, "cost": {"wood": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
+    "kind": "refiner", "ring": 0, "cost": {"wood": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 1},              "out": {"arrow": 2},      "seconds": 2.0},
       {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2}, "seconds": 2.0},
@@ -84,7 +84,7 @@
   },
 
   "storehouse": {
-    "kind": "storehouse", "ring": 1, "cost": {"wood": 20}, "hp": 300, "size": 3.0
+    "kind": "storehouse", "ring": 0, "cost": {"wood": 20}, "hp": 300, "size": 3.0
   },
   "barracks": {
     "kind": "barracks", "ring": 2, "cost": {"wood": 30, "stone": 20}, "hp": 300, "size": 3.0, "hopperMax": 20,
@@ -96,7 +96,7 @@
   },
 
   "hearthfire": {
-    "kind": "hearthfire", "ring": 1, "cost": {}, "hp": 500, "size": 3.0, "accepts": ["wood"],
+    "kind": "hearthfire", "ring": 0, "cost": {}, "hp": 500, "size": 3.0, "accepts": ["wood"],
     "levels": [
       {"level": 1, "woodToReach": 0,   "unitCap": 5,  "revealRadius": 20},
       {"level": 2, "woodToReach": 30,  "unitCap": 10, "revealRadius": 23},
@@ -110,10 +110,10 @@
     "revealRadius": 14, "seesRiftWithin": 14
   },
 
-  "belt":     {"ring": 1, "costPerMetre": {"wood": 1}, "speed": 1.5, "spacing": 0.75},
-  "splitter": {"ring": 1, "cost": {"wood": 5, "iron": 2}},
+  "belt":     {"ring": 0, "costPerMetre": {"wood": 1}, "speed": 1.5, "spacing": 0.75},
+  "splitter": {"ring": 0, "cost": {"wood": 8}},
   "walls": {
-    "palisade": {"ring": 1, "costPerMetre": {"wood": 2},  "hp": 100, "burns": true},
+    "palisade": {"ring": 0, "costPerMetre": {"wood": 2},  "hp": 100, "burns": true},
     "stone":    {"ring": 1, "costPerMetre": {"stone": 3}, "hp": 400, "burns": false},
     "gate":     {"ring": 1, "cost": {"wood": 10},         "hp": 150, "burns": true, "width": 3.0}
   }

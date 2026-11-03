@@ -1,6 +1,6 @@
 {
   "runner": {
-    "ring": 1, "hp": 30, "speed": 4.0, "size": 0.8, "damage": 5, "attacksPerSecond": 1.0,
+    "ring": 0, "hp": 30, "speed": 4.0, "size": 0.8, "damage": 5, "attacksPerSecond": 1.0,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "fire": 1.5, "frost": 1.5}
   },

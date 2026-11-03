@@ -95,6 +95,15 @@ The first honest run with the sim's bot (`make headless`, ring 3) was lost on ni
 
 Result with `--ring 1`: nights 1 and 2 clean, night 3 with the boss survived with the fire at 427 of 500. The bot then loses on the morning of day 4 to two leftover enemies, with one of its two towers starved and its drills not rebuilt. The bot only ever builds two plain arrow towers and leaves 200+ wood unspent, so the remaining loss is the bot, not the numbers: a human line of arrow, flame and frost covering the drills should hold. Asked shift-sim for a bot that spends the pile on a flame and a frost tower to prove it.
 
+## Ring 0, the smallest slice (2026-11-03)
+
+Asked by Yassine through shift-game-design: the first thing he plays is one tower and only what feeds it. Ring 0 rows: items wood and arrow; buildings drill (on woods it is the lumber camp), belt, splitter, fletcher, storehouse, arrow tower, palisade, Hearthfire; enemy runner. The sim drops every recipe and tower feed that uses an item above the build's ring, so the fletcher only makes plain arrows and the arrow tower only shoots them. Waves are filtered by the enemies' ring, so nights 1 to 3 are 8, 10, 12 runners per rift and nothing else.
+
+- Drill cost 10 wood plus 5 stone became 15 wood, and the splitter 5 wood plus 2 iron became 8 wood, so the ring 0 factory runs on wood alone (ring 1 pays a little more wood and no stone for them).
+- The arrow tower keeps 10 wood plus 10 stone on purpose: no stone can be mined at ring 0, so the start pile's 20 stone buys exactly two arrow towers. Two towers is the ring 0 cap without a new field.
+
+Result with `--ring 0`: the bot builds its two arrow towers in the first minute and wins all six nights, killing 162 runners. It loses no building and the Hearthfire never takes a hit. So ring 0 is easy, which suits a first play. If it should bite, add runners to nights 2 and 3 rather than making runners stronger.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

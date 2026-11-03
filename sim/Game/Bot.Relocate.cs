@@ -304,6 +304,46 @@ namespace Hollowtide.Game
             }
         }
 
+        // ----- coal to the fletcher for fire arrows on ghost nights -----
+
+        bool fireArrowBeltTried;
+
+        /// <summary>
+        /// The day before (or of) a night with ghosts: a coal belt from the coal splitter into the fletcher, which then makes fire arrows
+        /// (wood plus coal) for the arrow towers. Ghosts shrug off arrows and iron arrows but burn.
+        /// </summary>
+        void CoalToFletcherForGhosts()
+        {
+            var st = sim.State;
+            if (fireArrowBeltTried || st.Clock.Phase != Phase.Day) return;
+            if (!GhostsOn(st.Clock.Day) && !GhostsOn(st.Clock.Day + 1)) return;
+            var flame = groups.Find(x => x.Name == "flame");
+            var arrows = groups.Find(x => x.Name == "arrows");
+            if (flame == null || flame.Skipped || arrows == null) return;
+            bool splitterUp = false;
+            foreach (var step in flame.Steps) if (step.Command is PlaceSplitter && step.Done) splitterUp = true;
+            int fletcherId = 0;
+            foreach (var step in arrows.Steps) if (step.Done && step.Command is PlaceBuilding pb && pb.Kind == "fletcher") fletcherId = step.Id;
+            if (!splitterUp || fletcherId == 0) return;
+            fireArrowBeltTried = true;
+            var path = RouteBelt(new Vec2(-15, 4), 0f, Vec2.Zero, new HashSet<int>(), fletcherId);
+            if (path == null) { Log.Add($"t={st.Clock.Tick / 20,4}s no belt route for coal to the fletcher: no fire arrows tonight"); return; }
+            var r = sim.Apply(new PlaceBelt(path));
+            if (!r.Ok) { fireArrowBeltTried = !r.Reason.StartsWith("not_enough_"); return; }
+            float len = 0;
+            for (int k = 0; k + 1 < path.Count; k++) len += Vec2.Dist(path[k], path[k + 1]);
+            flame.Steps.Add(new PlanStep { Command = new PlaceBelt(path), Id = r.Id, Done = true });
+            Log.Add($"t={st.Clock.Tick / 20,4}s ghosts coming: coal belt of {len:0} m into the fletcher, which now makes fire arrows");
+        }
+
+        bool GhostsOn(int night)
+        {
+            var wave = new List<WaveEntry>();
+            sim.WaveFor(night, wave, out _, out _);
+            foreach (var w in wave) if (sim.Content.Tables.Enemies[w.Enemy].Ethereal) return true;
+            return false;
+        }
+
         // ----- a third lumber camp -----
 
         bool thirdCampDone;

@@ -137,6 +137,7 @@ namespace Hollowtide.Game
                 MoveDryExtractors();
                 AddLumberCamp();
                 BeltCoalToEastFlame();
+                CoalToFletcherForGhosts();
                 if (lacking != lackingNoted) { lackingNoted = lacking; if (lacking != null) Log.Add($"t={st0.Clock.Tick / 20,4}s waiting for {lacking}"); }
                 if (BossLane) BeltToLaneTower();
                 if (st0.Clock.Phase == Phase.Day) GuardLaneBelts();

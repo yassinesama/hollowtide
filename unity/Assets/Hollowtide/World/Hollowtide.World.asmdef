@@ -1,0 +1,14 @@
+{
+    "name": "Hollowtide.World",
+    "rootNamespace": "Hollowtide.World",
+    "references": ["Hollowtide.Bridge", "Hollowtide.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Bridge
+{
+    // What the runner needs from a sim. The stub sim implements it today; a small adapter over the
+    // real Hollowtide.Game sim implements it the day shift-sim posts the API. Nothing in World sees it.
+    public interface ISimSource
+    {
+        // Content is every file of content/ as text, keyed by its path inside content/ without the
+        // extension, for example "buildings" or "maps/first".
+        void Create(IReadOnlyDictionary<string, string> content, string map, ulong seed, Caps caps);
+
+        // Runs one command, returns ok and a short reason ("not_enough_wood"). Called on the sim thread.
+        bool Apply(object command, out string reason);
+
+        // Advances 1/20 of a second. Events go into the list (cleared by the runner before each tick).
+        void Tick(List<WorldEvent> events);
+
+        // Copies what the screen needs into the snapshot. Called on the sim thread right after Tick.
+        void Fill(RenderSnapshot s);
+
+        // Names for the kind numbers in the snapshot and the events.
+        IReadOnlyList<string> ItemNames { get; }
+        IReadOnlyList<string> BuildingNames { get; }
+        IReadOnlyList<string> EnemyNames { get; }
+        IReadOnlyList<string> UnitNames { get; }
+        IReadOnlyList<string> ProjectileNames { get; }
+
+        // The map as loaded, for the terrain: nodes, water, rifts. Does not change during a run.
+        MapView Map { get; }
+    }
+
+    // The one door from the UI to the sim. The result comes back later on the main thread, because on
+    // desktop the sim runs on its own thread and cannot answer at once.
+    public interface ISender
+    {
+        void Send(object command, Action<bool, string> done = null);
+    }
+
+    // The static parts of the map, for drawing the terrain.
+    public sealed class MapView
+    {
+        public string Name;
+        public float Width, Height;
+        public readonly List<NodeView> Nodes = new List<NodeView>();
+        public readonly List<WaterView> Water = new List<WaterView>();
+        public readonly List<(string id, float x, float y)> Rifts = new List<(string, float, float)>();
+        public readonly List<(string id, float x, float y)> Ruins = new List<(string, float, float)>();
+    }
+
+    public sealed class NodeView
+    {
+        public string Id, Kind;
+        public float X, Y, Radius, Purity;
+        public int Amount;
+    }
+
+    public sealed class WaterView
+    {
+        public string Id;
+        public bool Freezes;
+        public readonly List<(float x, float y)> Polygon = new List<(float, float)>();
+    }
+}

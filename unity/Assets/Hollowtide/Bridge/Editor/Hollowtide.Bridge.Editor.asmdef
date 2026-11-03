@@ -1,0 +1,14 @@
+{
+    "name": "Hollowtide.Bridge.Editor",
+    "rootNamespace": "Hollowtide.Bridge.Editor",
+    "references": ["Hollowtide.Bridge"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

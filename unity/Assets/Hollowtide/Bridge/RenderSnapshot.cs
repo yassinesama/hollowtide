@@ -1,0 +1,188 @@
+using System;
+
+namespace Hollowtide.Bridge
+{
+    // Everything the screen needs from one tick of the sim, as plain arrays, made once at start and
+    // refilled after every tick. The World scripts read only this, never the sim itself, so the sim can
+    // run on its own thread (desktop) and the renderers never see a half finished tick.
+    //
+    // Positions are sim metres: x east, y north. The World maps x to Unity X and y to Unity Z.
+    // Moving things (enemies, units) are stored by sim slot, so slot 17 is always pooled model 17.
+    public sealed class RenderSnapshot
+    {
+        // Clock
+        public int Tick;
+        public int Day;
+        public byte Phase;          // 0 day, 1 dusk, 2 night
+        public float SecondsLeftInPhase;
+        public byte Season;         // 0 summer, 1 winter
+        public bool LakesFrozen;
+        public int Speed = 1;
+        public byte Outcome;        // 0 running, 1 won, 2 lost
+
+        // The global pile, indexed by item number (names in ISimSource.ItemNames).
+        public readonly int[] Pile = new int[64];
+
+        // Hearthfire
+        public float HearthX, HearthY;
+        public int HearthLevel;
+        public bool HearthLit = true;
+
+        // Hero
+        public float HeroX, HeroY, HeroFacing, HeroHp01;
+        public byte HeroWeapon;     // 0 bow, 1 sword
+        public int HeroStackItem = -1, HeroStackCount, HeroStackMax = 10;
+        public byte HeroState;      // 0 idle, 1 walking, 2 gathering, 3 loading, 4 unloading, 5 shooting, 6 dead
+        public float AuraRadius = 6f;
+
+        // Moving things, indexed by sim slot
+        public readonly Movers Enemies;
+        public readonly Movers Units;
+
+        // Projectiles and belt items: a packed list, no slot meaning
+        public int ProjectileCount;
+        public readonly float[] ProjX, ProjY, ProjDirX, ProjDirY;
+        public readonly int[] ProjKind;
+
+        public int BeltItemCount;
+        public readonly float[] ItemX, ItemY, ItemDirX, ItemDirY;
+        public readonly int[] ItemKind;
+
+        // Things that change rarely. Each list has a version that goes up when it changes, so a
+        // renderer rebuilds only then.
+        public int BeltVersion;
+        public int BeltCount;
+        public readonly float[] BeltFromX, BeltFromY, BeltToX, BeltToY;
+
+        public int BuildingVersion;
+        public int BuildingCount;
+        public readonly int[] BuildingId, BuildingKind, BuildingRotation, BuildingHopper, BuildingHopperMax;
+        public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress;
+
+        // Fog: one byte per cell, 0 dark and 1 revealed.
+        public int FogVersion;
+        public int FogWidth, FogHeight;
+        public float FogCell, FogOriginX, FogOriginY;
+        public byte[] Fog = Array.Empty<byte>();
+
+        public RenderSnapshot(Caps caps)
+        {
+            Enemies = new Movers(caps.Enemies);
+            Units = new Movers(caps.Units);
+            ProjX = new float[caps.Projectiles]; ProjY = new float[caps.Projectiles];
+            ProjDirX = new float[caps.Projectiles]; ProjDirY = new float[caps.Projectiles];
+            ProjKind = new int[caps.Projectiles];
+            ItemX = new float[caps.BeltItems]; ItemY = new float[caps.BeltItems];
+            ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
+            ItemKind = new int[caps.BeltItems];
+            BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
+            BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
+            BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
+            BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
+            BuildingHopperMax = new int[caps.Buildings];
+            BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
+            BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
+        }
+
+        // Copies one snapshot into another without making anything new (the double buffer swap).
+        public void CopyFrom(RenderSnapshot o)
+        {
+            Tick = o.Tick; Day = o.Day; Phase = o.Phase; SecondsLeftInPhase = o.SecondsLeftInPhase;
+            Season = o.Season; LakesFrozen = o.LakesFrozen; Speed = o.Speed; Outcome = o.Outcome;
+            Array.Copy(o.Pile, Pile, Pile.Length);
+            HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
+            HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
+            HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;
+            HeroStackMax = o.HeroStackMax; HeroState = o.HeroState; AuraRadius = o.AuraRadius;
+            Enemies.CopyFrom(o.Enemies);
+            Units.CopyFrom(o.Units);
+            ProjectileCount = o.ProjectileCount;
+            Array.Copy(o.ProjX, ProjX, o.ProjectileCount); Array.Copy(o.ProjY, ProjY, o.ProjectileCount);
+            Array.Copy(o.ProjDirX, ProjDirX, o.ProjectileCount); Array.Copy(o.ProjDirY, ProjDirY, o.ProjectileCount);
+            Array.Copy(o.ProjKind, ProjKind, o.ProjectileCount);
+            BeltItemCount = o.BeltItemCount;
+            Array.Copy(o.ItemX, ItemX, o.BeltItemCount); Array.Copy(o.ItemY, ItemY, o.BeltItemCount);
+            Array.Copy(o.ItemDirX, ItemDirX, o.BeltItemCount); Array.Copy(o.ItemDirY, ItemDirY, o.BeltItemCount);
+            Array.Copy(o.ItemKind, ItemKind, o.BeltItemCount);
+            if (BeltVersion != o.BeltVersion)
+            {
+                BeltVersion = o.BeltVersion; BeltCount = o.BeltCount;
+                Array.Copy(o.BeltFromX, BeltFromX, o.BeltCount); Array.Copy(o.BeltFromY, BeltFromY, o.BeltCount);
+                Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
+            }
+            BuildingVersion = o.BuildingVersion; BuildingCount = o.BuildingCount;
+            int n = o.BuildingCount;
+            Array.Copy(o.BuildingId, BuildingId, n); Array.Copy(o.BuildingKind, BuildingKind, n);
+            Array.Copy(o.BuildingRotation, BuildingRotation, n); Array.Copy(o.BuildingHopper, BuildingHopper, n);
+            Array.Copy(o.BuildingHopperMax, BuildingHopperMax, n);
+            Array.Copy(o.BuildingX, BuildingX, n); Array.Copy(o.BuildingY, BuildingY, n);
+            Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
+            if (FogVersion != o.FogVersion || Fog.Length != o.Fog.Length)
+            {
+                FogVersion = o.FogVersion; FogWidth = o.FogWidth; FogHeight = o.FogHeight;
+                FogCell = o.FogCell; FogOriginX = o.FogOriginX; FogOriginY = o.FogOriginY;
+                if (Fog.Length != o.Fog.Length) Fog = new byte[o.Fog.Length];
+                Array.Copy(o.Fog, Fog, o.Fog.Length);
+            }
+        }
+    }
+
+    // Enemies or units by slot. Generation changes when a slot is given to a new thing, so a pooled
+    // model knows to reset itself.
+    public sealed class Movers
+    {
+        public int High;                 // one past the highest slot in use
+        public readonly bool[] Alive;
+        public readonly int[] Generation, Kind;
+        public readonly float[] X, Y, Facing, Hp01;
+        public readonly byte[] State, Effects;
+
+        public Movers(int cap)
+        {
+            Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
+            X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap];
+            State = new byte[cap]; Effects = new byte[cap];
+        }
+
+        public int Capacity => Alive.Length;
+
+        public void CopyFrom(Movers o)
+        {
+            int n = o.High;
+            High = n;
+            Array.Copy(o.Alive, Alive, n); Array.Copy(o.Generation, Generation, n); Array.Copy(o.Kind, Kind, n);
+            Array.Copy(o.X, X, n); Array.Copy(o.Y, Y, n); Array.Copy(o.Facing, Facing, n); Array.Copy(o.Hp01, Hp01, n);
+            Array.Copy(o.State, State, n); Array.Copy(o.Effects, Effects, n);
+            if (n < Alive.Length) Array.Clear(Alive, n, Alive.Length - n);
+        }
+    }
+
+    // How big each list may get. From content/limits.json, desktop or web profile.
+    public struct Caps
+    {
+        public int Enemies, Units, Projectiles, BeltItems, BeltPieces, Buildings, TicksPerFrame;
+
+        public static Caps Default(bool web) => new Caps
+        {
+            Enemies = web ? 1200 : 2000, Units = web ? 120 : 200, Projectiles = web ? 2000 : 3000,
+            BeltItems = web ? 3000 : 5000, BeltPieces = 8192, Buildings = 2048, TicksPerFrame = web ? 2 : 4,
+        };
+    }
+
+    // One thing that happened, for sound and effects only. Same fields as the sim's SimEvent.
+    public struct WorldEvent
+    {
+        public int Type, Id, Kind, Other;
+        public float Amount, X, Y;
+    }
+
+    // Event numbers. Core ones match sim/Core CoreEvents; game ones are filled in when the real
+    // Hollowtide.Game EventType lands.
+    public static class EventTypes
+    {
+        public const int BuildingPlaced = 1, BuildingDestroyed = 2, ShotFired = 3, Hit = 4, Died = 5,
+            ItemArrived = 6, ItemProduced = 7, UnitMade = 8, WallDestroyed = 9;
+        public const int PhaseChanged = 101, SeasonChanged = 102, HeroLoaded = 103, HeroUnloaded = 104,
+            HearthfireLevel = 105, WaveStarted = 106;
+    }
+}

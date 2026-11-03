@@ -1,0 +1,14 @@
+{
+    "name": "Hollowtide.Bridge",
+    "rootNamespace": "Hollowtide.Bridge",
+    "references": ["Hollowtide.Core", "Hollowtide.Game", "Hollowtide.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

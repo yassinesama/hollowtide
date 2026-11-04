@@ -110,6 +110,10 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
                 if (k == "fill" && v == "1") fillHoppers = true;
+                // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
+                if (k == "fxlog" && v == "1") fxLog = true;
+                // feed=catapult.fire_pot: that tower kind loaded with that ammo (after the fill).
+                if (k == "feed") { int cut = v.IndexOf('.'); if (cut < 0) cut = v.LastIndexOf('_'); if (cut > 0) toFeed.Add((v.Substring(0, cut), v.Substring(cut + 1))); }
                 if (k == "reveal" && v == "1") ui.Send(new DebugRevealAll { on = true }, null);
                 if (k == "spawn") { var kc = v.Split('_'); if (kc.Length == 2 && int.TryParse(kc[1], out var c)) { spawnKind = kc[0]; spawnCount = c; } }
             }
@@ -156,7 +160,10 @@ namespace Hollowtide.World
 
         string gatherKind, unitKind;
         int unitCount;
-        bool fillHoppers, looksDone;
+        bool fillHoppers, looksDone, fxLog;
+        float fxLogAt;
+        readonly System.Collections.Generic.List<(string kind, string item)> toFeed = new System.Collections.Generic.List<(string, string)>();
+        float feedAt = -1f;
         readonly System.Collections.Generic.List<(string kind, Vector2 pos)> toPlace = new System.Collections.Generic.List<(string, Vector2)>();
 
         void LookChecks()
@@ -167,6 +174,7 @@ namespace Hollowtide.World
             if (toPlace.Count > 0) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
             if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));
+            if (toFeed.Count > 0 || fillHoppers) feedAt = Time.time + 1f;
             if (unitKind != null) ui.Send(new DebugSpawnUnit { kind = unitKind, pos = st.hearthfire.pos + new Vector2(3f, -3f), count = unitCount }, r => Debug.Log($"unit {unitKind}: " + (r.ok ? "ok" : r.reason)));
             if (gatherKind != null)
             {
@@ -184,6 +192,25 @@ namespace Hollowtide.World
         {
             Steer();
             LookChecks();
+            if (fxLog && Time.time > fxLogAt)
+            {
+                fxLogAt = Time.time + 1f;
+                var en = runner.Cur.Enemies; int burn = 0, slow = 0, frozen = 0, stun = 0, alive = 0; string frozenAt = "";
+                for (int i = 0; i < en.High; i++) { if (!en.Alive[i]) continue; alive++; byte f = en.Effects[i]; if ((f & 1) != 0) burn++; if ((f & 2) != 0) slow++; if ((f & 4) != 0) { frozen++; if (frozen == 1) frozenAt = $" first frozen at ({en.X[i]:F0}, {en.Y[i]:F0})"; } if ((f & 8) != 0) stun++; }
+                Debug.Log($"fx: {alive} enemies, burning {burn}, slowed {slow}, frozen {frozen}, stunned {stun}{frozenAt}");
+            }
+            // Feeding waits a second so the placed towers exist; it runs on the sim's own thread.
+            // Fill and feed again every 5 s, so the towers never run dry during a look check.
+            if (feedAt > 0f && Time.time > feedAt)
+            {
+                feedAt = Time.time + 5f;
+                if (fillHoppers) ui.Send(new DebugFillHoppers(), null);
+                foreach (var (kind, item) in toFeed)
+                {
+                    var (fk, fi) = (kind, item);
+                    runner.Ask(() => runner.Sim is RealSim real ? real.DebugFeed(fk, fi) : "no sim", r => Debug.Log($"feed {fk} {fi}: {r}"));
+                }
+            }
             if (wallToLay != null && Time.time > wallAt)
             {
                 var w = wallToLay; wallToLay = null;

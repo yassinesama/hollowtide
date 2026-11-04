@@ -85,6 +85,10 @@ namespace Hollowtide.World
         void StatusLooks(int slot, byte fx, bool sunburnt, Vector3 at, float scale, float t)
         {
             float body = 1.8f * scale, dt = Time.deltaTime;
+            // The pictures stand in front of the body (toward the camera), or the body hides them.
+            var cam = Camera.main;
+            var front = cam != null ? Vector3.ProjectOnPlane(cam.transform.position - at, Vector3.up).normalized * 0.45f : Vector3.zero;
+            at += front;
             if ((fx & 1) != 0)
             {
                 for (int i = 0; i < 2; i++)
@@ -100,7 +104,7 @@ namespace Hollowtide.World
             bool frozen = (fx & 4) != 0;
             if (frozen)
             {
-                Marks.Now(GroundMarks.Kind.IceBlock, at, body * 0.75f, 0.85f);
+                Marks.Now(GroundMarks.Kind.IceBlock, at - Vector3.up * 0.1f, body * 1.25f, 0.85f);
                 Marks.Now(GroundMarks.Kind.Crystal, at + new Vector3(-0.45f, 0, 0.2f), 0.3f);
                 Marks.Now(GroundMarks.Kind.Crystal, at + new Vector3(0.4f, 0, -0.15f), 0.25f);
             }

@@ -146,7 +146,7 @@ namespace Hollowtide.World
                 case "flame_tower":
                 {
                     float hot = since < 0.4f ? 1f : 0.15f + 0.1f * Mathf.Sin(t * 3f);
-                    p.Glow.SetColor("_EmissionColor", new Color(1f, 0.4f, 0.05f) * (0.4f + 1.6f * hot));
+                    p.Glow.SetColor("_EmissionColor", new Color(1f, 0.4f, 0.05f) * (0.3f + 0.9f * hot));
                     // Smoke from the roof between shots, while it has fuel.
                     if (fed && since > 0.6f && Random.value < dt * 1.2f) marks.Spawn(GroundMarks.Kind.Smoke, p.Turn.position + Vector3.up * 0.3f, 0.3f, 0.9f, 1.4f, 1.4f, 0.8f, default, 0.9f);
                     break;
@@ -157,7 +157,7 @@ namespace Hollowtide.World
                     float charge = fed ? Mathf.Clamp01(since / p.Reload) : 0f;
                     p.Moving.localScale = Vector3.one * (0.3f + 0.2f * charge * charge);
                     p.Moving.Rotate(Vector3.up, 40f * dt, Space.World);
-                    p.Glow.SetColor("_EmissionColor", new Color(0.3f, 0.65f, 0.9f) * (0.4f + 1.6f * charge * charge));
+                    p.Glow.SetColor("_EmissionColor", new Color(0.3f, 0.65f, 0.9f) * (0.3f + 0.7f * charge * charge));
                     if (Random.value < dt * 0.8f) marks.Spawn(GroundMarks.Kind.Mist, p.Turn.position, 0.4f, 0.9f, 1.2f, 1.2f, 0.7f, default, -0.2f);
                     break;
                 }
@@ -166,7 +166,7 @@ namespace Hollowtide.World
                     bool dark = since < 0.2f;
                     float charge = fed && !dark ? Mathf.Clamp01((since - 0.2f) / Mathf.Max(0.1f, p.Reload - 0.2f)) : 0f;
                     p.Moving.localScale = Vector3.one * (dark ? 0.2f : 0.25f + 0.2f * charge);
-                    p.Glow.SetColor("_EmissionColor", dark ? Color.black : new Color(0.9f, 0.85f, 0.45f) * (0.5f + 1.5f * charge));
+                    p.Glow.SetColor("_EmissionColor", dark ? Color.black : new Color(0.9f, 0.85f, 0.45f) * (0.3f + 0.6f * charge));
                     // Sparks climb the coil in the last part of the charge.
                     if (charge > 0.6f && Random.value < dt * 10f)
                         marks.Spawn(GroundMarks.Kind.Star, p.Turn.position + new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0.1f, 0.6f), Random.Range(-0.1f, 0.1f)), 0.12f, 0.05f, 0.2f, 0.2f, 0.15f, Vector3.up * 1.5f);
@@ -174,8 +174,9 @@ namespace Hollowtide.World
                 }
                 case "holy_tower":
                 {
-                    float breathe = 0.6f + 0.3f * Mathf.Sin(t * 1.6f);
-                    float flare = since < 0.5f ? 3f * (1f - since / 0.5f) : 0f;
+                    // Kept under the glow halo's threshold: a brighter ball blooms to three times its size.
+                    float breathe = 0.4f + 0.2f * Mathf.Sin(t * 1.6f);
+                    float flare = since < 0.5f ? 1.2f * (1f - since / 0.5f) : 0f;
                     p.Glow.SetColor("_EmissionColor", new Color(1f, 0.85f, 0.45f) * (breathe + flare));
                     p.Moving.localScale = Vector3.one * (0.28f + 0.06f * flare);
                     if (night) marks.Now(GroundMarks.Kind.HolyShaft, p.Turn.position, 0.6f, 0.35f);   // 0.6 wide, 1.8 m: a faint shaft up from the light

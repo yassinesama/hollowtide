@@ -191,6 +191,7 @@ namespace Hollowtide.World
                     string shot = e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : "";
                     var ground = WorldKit.ToWorld(e.X, e.Y);
                     float radius = e.Amount, seconds = e.Other / 1000f;
+                    if (shot == "flame") radius = Mathf.Min(radius, 0.8f);   // the cone's reach is not a splash: a small scorch per tongue
                     if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
                     else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);
                     else if (shot == "rock") { Landing.Rock(marks, ground, this, radius); rig.Shake(0.35f); }

@@ -57,6 +57,30 @@ namespace Hollowtide.Bridge
 
         int beltSig = int.MinValue, beltVersion, buildingSig = int.MinValue, buildingVersion;
 
+        // Look checks only (address switch feed=tesla_tower_silver): fill every tower of that kind with
+        // that ammo and make it the one it shoots, so a test can show a chosen effect (silver's stun,
+        // a fire pot, a frost crystal). The admin fill only loads a tower's first ammo.
+        public string DebugFeed(string buildingKind, string item)
+        {
+            var t = sim.Content.Tables;
+            int k = t.Buildings.FindIndex(x => x.Name == buildingKind), it = t.Items.Find(item);
+            if (k < 0 || it < 0) return "unknown";
+            var bs = sim.World.Buildings;
+            int n = 0;
+            for (int s = 0; s < bs.High; s++)
+            {
+                if (!bs.IsAlive(s)) continue;
+                // The store is read only from here, but the stock array is shared: the filled amount is
+                // moved onto the chosen item (same total), and the tower switches when its ammo runs dry.
+                ref readonly var bd = ref bs.Get(s);
+                if (bd.Kind != k || t.Buildings[k].FeedByItem[it] == null || bd.StockTotal <= 0) continue;
+                for (int i = 0; i < bd.Stock.Length; i++) bd.Stock[i] = 0;
+                bd.Stock[it] = bd.StockTotal;
+                n++;
+            }
+            return n + " fed";
+        }
+
         public void Create(IReadOnlyDictionary<string, string> content, string map, ulong seed, Caps caps)
         {
             var files = new Dictionary<string, string>();

@@ -25,6 +25,29 @@ namespace Hollowtide.World
         ProjectileRenderer shots;
         BarLayer bars;
         HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
+        GroundMarks marks;
+
+        // Two flash lights for landings (the shots in the air hold six more: eight in all, the cap).
+        Light[] flashes;
+        float[] flashEnd;
+        public void Flash(Vector3 at, Color c, float seconds)
+        {
+            if (flashes == null)
+            {
+                flashes = new Light[2]; flashEnd = new float[2];
+                for (int i = 0; i < 2; i++) { var go = new GameObject("landing flash"); go.transform.SetParent(transform, false); flashes[i] = go.AddComponent<Light>(); flashes[i].type = LightType.Point; flashes[i].range = 7f; flashes[i].intensity = 4f; flashes[i].enabled = false; }
+            }
+            int k = flashEnd[0] <= flashEnd[1] ? 0 : 1;
+            flashes[k].transform.position = at + Vector3.up * 1.2f;
+            flashes[k].color = c;
+            flashes[k].enabled = true;
+            flashEnd[k] = Time.time + seconds;
+        }
+        void ShowFlashes()
+        {
+            if (flashes == null) return;
+            for (int i = 0; i < 2; i++) if (flashes[i].enabled && Time.time > flashEnd[i]) flashes[i].enabled = false;
+        }
 
         // Arrows that hit stay in the ground at the spot for a second, then go.
         const int StuckMax = 128;
@@ -111,6 +134,7 @@ namespace Hollowtide.World
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
             ShowSockets();
             ShowStuck();
+            ShowFlashes();
             fog.Show(cur);
             buildings.Show(cur);
             walls.Show(cur);
@@ -132,11 +156,18 @@ namespace Hollowtide.World
                 if (e.Type == EventTypes.Hit)
                 {
                     var at = WorldKit.ToWorld(e.X, e.Y, 0.6f);
+                    var ground = WorldKit.ToWorld(e.X, e.Y);
+                    if (e.Kind == 2) Landing.Fire(marks, ground, this);
+                    else if (e.Kind == 3) Landing.Frost(marks, ground, this);
+                    else if (e.Kind == 6) { Landing.Rock(marks, ground, this); rig.Shake(0.35f); }
+                    else if (e.Kind == 1) StickArrow(e.X, e.Y);
                     if (e.Kind == 2) booms.Spawn(at);
                     else if (e.Kind == 3) frosts.Spawn(at);
-                    else if (e.Kind == 6) { dusts.Spawn(at); rig.Shake(0.25f); }
-                    else if (e.Kind == 1) StickArrow(e.X, e.Y);
+                    else if (e.Kind == 6) dusts.Spawn(at);
                 }
+                // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
+                if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "holyPulse")
+                    Landing.Holy(marks, WorldKit.ToWorld(e.X, e.Y), this);
                 // A hit that did nothing (immune or armoured): a small grey tink, no flash.
                 if (e.Type == EventTypes.Bounced) tinks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.1f));
                 else if (e.Type == EventTypes.BuildingDamaged) { buildings.Shake(e.Id); hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.6f)); }
@@ -347,6 +378,7 @@ namespace Hollowtide.World
             hits.Color = new Color(1f, 0.95f, 0.8f, 0.95f); hits.Size = 0.11f; hits.Reach = 0.55f; hits.Life = 0.18f;
             planks = Add<HitEffects>("plank bits");
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
+            marks = Add<GroundMarks>("ground marks");
             booms = Add<HitEffects>("fire bursts");
             booms.Color = new Color(1f, 0.55f, 0.12f, 0.9f); booms.Size = 0.4f; booms.Reach = 1.6f; booms.Life = 0.4f;
             frosts = Add<HitEffects>("frost bursts");

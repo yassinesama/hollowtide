@@ -43,7 +43,7 @@ namespace Hollowtide.Game
         {
             var nodes = sim.State.Nodes;
             for (int s = 0; s < nodes.High; s++)
-                if (nodes.IsAlive(s) && nodes.Items[s].Kind == kind && nodes.Items[s].Remaining >= 1f && Vec2.DistSq(nodes.Items[s].Pos, at) <= radius * radius) return true;
+                if (nodes.IsAlive(s) && nodes.Items[s].Kind == kind && nodes.Items[s].Remaining >= 1f && Vec2.Dist(nodes.Items[s].Pos, at) <= radius + nodes.Items[s].Radius) return true;
             return false;
         }
 

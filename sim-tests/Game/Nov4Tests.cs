@@ -880,6 +880,10 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 6), 0)).Ok);
             var mine = sim.Check(new PlaceBuilding("mine", new Vec2(-3, -17), 0));                   // the iron seam
             Assert.True(mine.Ok, mine.ToString());
+            // shift-ui's case: 9 m west of the fire the west quarry (centre 7.3 m away, 2.5 m across) reaches into the 6 m ring.
+            var west = sim.Check(new PlaceBuilding("mine", new Vec2(-9, 0), 0));
+            Assert.True(west.Ok, west.ToString());
+            Assert.True(west.InReach >= 1);
             Assert.Contains("lumber_camp", sim.State.LoadedBuildings);
             Assert.Contains("mine", sim.State.LoadedBuildings);
             Assert.DoesNotContain("drill", sim.State.LoadedBuildings);

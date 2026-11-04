@@ -317,7 +317,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Adds an item at the back (start) of a piece. False when the belt item store is full: the sender keeps it.</summary>
-        bool AppendItem(int pieceSlot, int item, float dist)
+        internal bool AppendItem(int pieceSlot, int item, float dist)
         {
             if (!BeltItems.slots.TryAlloc(out int s, out _)) return false;
             ref BeltPiece p = ref BeltPieces.items[pieceSlot];

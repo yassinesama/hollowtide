@@ -102,8 +102,11 @@ namespace Hollowtide.Game
 
         public static Vec2 SnapPoint(Vec2 p) => new Vec2((float)Math.Floor(p.x + 0.5f), (float)Math.Floor(p.y + 0.5f));
 
-        /// <summary>A fork or merge drop: onto the nearest belt point within 1 m (a whole or a half metre), otherwise the whole metre.</summary>
-        Vec2 OnBelt(Vec2 p) => World.NearestBeltPoint(p, 1f, out var at) ? at : SnapPoint(p);
+        /// <summary>
+        /// A fork or merge drop: onto the nearest belt point within half a metre (a whole or a half metre point), otherwise the plain
+        /// whole metre where it was put; belts drawn to it later link to it. Its position and rotation are never moved afterwards.
+        /// </summary>
+        Vec2 OnBelt(Vec2 p) => World.NearestBeltPoint(p, 0.5f, out var at) ? at : SnapPoint(p);
 
         /// <summary>
         /// A belt point: onto whole metres, except a point already exactly on a half metre (a 3 m building's socket, or the short jog

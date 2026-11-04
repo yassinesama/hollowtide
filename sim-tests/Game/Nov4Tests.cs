@@ -818,11 +818,58 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var sim = RichSim();
                 Lay(sim);
-                var fork = sim.Apply(new PlaceSplitter(target + new Vec2(0.3f, -0.2f), 0));
+                var fork = sim.Apply(new PlaceSplitter(target + new Vec2(0.3f, -0.2f), 0));      // 0.36 m off: within the half metre
                 Assert.True(fork.Ok, $"fork near {target}: {fork}");
                 sim.State.Splitters.TryResolve(fork.Id, out int fs);
                 Assert.Equal(target, sim.State.Splitters.Items[fs].Pos);
             }
+        }
+
+        [Fact]
+        public void A_fork_on_empty_ground_feeds_three_belts_drawn_out_of_it_later()
+        {
+            var sim = RichSim();
+            var fork = sim.Apply(new PlaceSplitter(new Vec2(-30, 4), 90));
+            Assert.True(fork.Ok, fork.ToString());
+            sim.State.Splitters.TryResolve(fork.Id, out int fs);
+            Assert.Equal(new Vec2(-30, 4), sim.State.Splitters.Items[fs].Pos);
+            Assert.Equal(90, sim.State.Splitters.Items[fs].Rotation);                         // as put, never moved
+            // Three belts drawn out of it afterwards (starting a little off its point), one into it from the north.
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-30, 9), new Vec2(-30, 4.3f) })).Ok);
+            foreach (var end in new[] { new Vec2(-34, 4), new Vec2(-26, 4), new Vec2(-30, 0) })
+            {
+                var from = new Vec2(-30, 4) + (end - new Vec2(-30, 4)).Normalized * 0.4f;
+                Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { from, end })).Ok, $"out to {end}");
+            }
+            G.Run(sim, 1);
+            Assert.Equal(3, sim.World.Splitters.Items[fs].OutCount);
+            // Items put on the incoming belt come out on all three.
+            int wood = sim.State.ItemIndex("wood");
+            int inPiece = -1;
+            for (int p = 0; p < sim.World.BeltPieces.High; p++) if (sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.Items[p].From.Equals(new Vec2(-30, 9))) inPiece = p;
+            for (int i = 0; i < 9; i++) { sim.World.AppendItem(inPiece, wood, 0f); G.Run(sim, 10); }
+            G.Run(sim, 20 * 10);
+            int ends = 0;
+            for (int p = 0; p < sim.World.BeltPieces.High; p++)
+                if (sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.Items[p].NextType == BeltNext.None && sim.World.BeltPieces.Items[p].ItemCount > 0) ends++;
+            Assert.Equal(3, ends);
+        }
+
+        [Fact]
+        public void A_merge_on_empty_ground_takes_three_belts_drawn_into_it_later()
+        {
+            var sim = RichSim();
+            var m = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(-30, 4), 0));
+            Assert.True(m.Ok, m.ToString());
+            sim.State.Buildings.TryResolve(m.Id, out int ms);
+            Assert.Equal(new Vec2(-30, 4), sim.State.Buildings.Items[ms].Pos);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-30, 9), new Vec2(-30, 5) })).Ok);   // into its north side
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-35, 4), new Vec2(-31, 4) })).Ok);   // west
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-25, 4), new Vec2(-29, 4) })).Ok);   // east
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-30, 3), new Vec2(-30, -2) })).Ok);  // out of its south side
+            G.Run(sim, 1);
+            Assert.Equal(3, sim.World.Buildings.Items[ms].InPieceCount);
+            Assert.Equal(1, sim.World.Buildings.Items[ms].OutPieceCount);
         }
 
         [Fact]

@@ -80,7 +80,7 @@ namespace Hollowtide.World
     // Fog of war: a sheet over the map, dark where the fog bytes say the cell is not revealed yet.
     public sealed class FogRenderer : MonoBehaviour
     {
-        public Color FogColor = new Color(0.05f, 0.06f, 0.09f, 0.93f);
+        public Color FogColor = new Color(0.05f, 0.06f, 0.09f, 0.6f);   // the seen-before veil; never seen is solid black
         public float Height = 3.5f;
         Texture2D tex;
         Material mat;
@@ -105,12 +105,17 @@ namespace Hollowtide.World
                 var sheet = WorldKit.Box(transform, new Vector3(s.FogOriginX + w / 2, Height, s.FogOriginY + h / 2), Quaternion.Euler(90, 0, 0), new Vector3(w + 400, h + 400, 1), mat, PrimitiveType.Quad);
                 sheet.name = "fog";
             }
-            for (int i = 0; i < pixels.Length && i < s.Fog.Length; i++) { byte v = s.Fog[i] != 0 ? (byte)255 : (byte)0; pixels[i] = new Color32(v, v, v, 255); }
+            // 0 never seen: black; 1 seen before: half; 2 in sight: clear (the shader turns these into
+            // solid black, a dim veil and nothing).
+            for (int i = 0; i < pixels.Length && i < s.Fog.Length; i++) { byte f = s.Fog[i]; byte v = f >= 2 ? (byte)255 : f == 1 ? (byte)128 : (byte)0; pixels[i] = new Color32(v, v, v, 255); }
             tex.SetPixels32(pixels);
             tex.Apply(false);
         }
 
         // Is this sim point revealed? Renderers skip enemies standing in the dark.
+        // In sight now: enemies, shots, moving things and their sounds.
         public static bool Revealed(RenderSnapshot s, float x, float y) => UiGameBridge.Visible(s, x, y);
+        // Seen at least once: the ground, nodes, ruins, rifts and anything tall drawn over the fog.
+        public static bool Known(RenderSnapshot s, float x, float y) => UiGameBridge.Known(s, x, y);
     }
 }

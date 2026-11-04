@@ -90,6 +90,10 @@ namespace Hollowtide.Bridge
             bool web = caps.TicksPerFrame <= 2;
             sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop" });
             var st = sim.State;
+            var grid = st.Grid;
+            Map.GridOriginX = grid.Origin.x; Map.GridOriginY = grid.Origin.y; Map.GridCell = grid.CellSize;
+            Map.GridWidth = grid.Width; Map.GridHeight = grid.Height;
+            Map.GridTerrain = grid.Terrain.ToArray();
             if (UseBot) bot = new G.Bot(sim);
             outpostSees = sim.Content.OutpostSeesRiftWithin;
 
@@ -229,7 +233,9 @@ namespace Hollowtide.Bridge
             if (reason != "blocked") return reason;
             UnityEngine.Vector2? at = command is U.PlaceBuilding pb ? pb.pos : command is U.PlaceSplitter ps ? ps.pos : (UnityEngine.Vector2?)null;
             if (at == null) return reason;
-            foreach (var poly in Map.Mountains) if (InsidePoly(poly, at.Value.x, at.Value.y)) return "rock";
+            byte tt = Map.TerrainAt(at.Value.x, at.Value.y);
+            if (tt == 3) return "rock";
+            if (tt == 4) return "forest";
             return reason;
         }
         static bool InsidePoly(List<(float x, float y)> poly, float px, float py)
@@ -307,6 +313,7 @@ namespace Hollowtide.Bridge
             s.OutpostSees = outpostSees;
 
             var hero = st.Hero;
+            s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0;
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
             s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];

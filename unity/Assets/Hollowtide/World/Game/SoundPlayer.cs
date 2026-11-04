@@ -14,7 +14,7 @@ namespace Hollowtide.World
     public sealed class SoundPlayer : MonoBehaviour
     {
         sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f; public int Max; }
-        sealed class Loop { public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
+        sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
         sealed class RandomSound { public AudioClip Clip; public float Volume, Pitch, Min, Max, Next; public HashSet<string> In = new HashSet<string>(); }
 
         const int Voices = 16;
@@ -55,8 +55,10 @@ namespace Hollowtide.World
                     if (found.Length == 0) continue;
                     var clip = found[0];
                     var src = gameObject.AddComponent<AudioSource>();
-                    src.clip = clip; src.loop = true; src.volume = 0f; src.Play();
-                    var l = new Loop { Src = src, Volume = (float?)p.Value["volume"] ?? defaultVolume, Fade = (float?)p.Value["fadeSeconds"] ?? 3f, Season = (string)p.Value["season"], Near = (string)p.Value["near"] };
+                    // Not started here: a loop plays only while it is wanted (see Update), so no clip is
+                    // ever alive at volume 0 waiting, and two music clips can never sound together.
+                    src.clip = clip; src.loop = true; src.volume = 0f; src.playOnAwake = false;
+                    var l = new Loop { Name = p.Name, Src = src, Volume = (float?)p.Value["volume"] ?? defaultVolume, Fade = (float?)p.Value["fadeSeconds"] ?? 3f, Season = (string)p.Value["season"], Near = (string)p.Value["near"] };
                     if (p.Value["playIn"] is JArray pin) foreach (var s in pin) l.In.Add((string)s); else { l.In.Add("Day"); l.In.Add("Dusk"); l.In.Add("Night"); }
                     loops.Add(l);
                 }
@@ -116,13 +118,27 @@ namespace Hollowtide.World
             // Loops: fade toward their target volume.
             string phase = s.Phase < 3 ? Phases[s.Phase] : "Day";
             string season = s.Season == 1 ? "Winter" : "Summer";
+            // One music and one ambience at a time: of the music loops (names "music.") and of the
+            // ambience beds (the others with no "near"), only the best match for now is wanted: a loop
+            // for this season beats one for any season, the later one in the file wins a tie. The
+            // others fade out and stop; the chosen one starts and fades in (a cross fade).
+            Loop music = null, bed = null;
             foreach (var l in loops)
             {
-                float want = l.In.Contains(phase) && (l.Season == null || l.Season == season) ? l.Volume : 0f;
-                if (l.Near == "hearthfire") want *= Near(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
-                else if (l.Near == "belt") want *= s.BeltItemCount > 0 ? NearestBelt(s) : 0f;
+                if (l.Near != null || !l.In.Contains(phase) || (l.Season != null && l.Season != season)) continue;
+                if (l.Name.StartsWith("music.")) { if (music == null || l.Season != null || music.Season == null) music = l; }
+                else if (bed == null || l.Season != null || bed.Season == null) bed = l;
+            }
+            foreach (var l in loops)
+            {
+                float want;
+                if (l.Near == "hearthfire") want = l.Volume * Near(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
+                else if (l.Near == "belt") want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
                 else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
+                else want = l == music || l == bed ? l.Volume : 0f;
+                if (want > 0f && !l.Src.isPlaying) { l.Src.Play(); Debug.Log($"playtest: sound loop start: {l.Name} ({phase}, {season})"); }
                 l.Src.volume = Mathf.MoveTowards(l.Src.volume, want, Time.deltaTime * Mathf.Max(0.05f, l.Volume) / Mathf.Max(0.1f, l.Fade));
+                if (want <= 0f && l.Src.isPlaying && l.Src.volume <= 0.001f) { l.Src.Stop(); Debug.Log($"playtest: sound loop stop: {l.Name} ({phase}, {season})"); }
             }
 
             foreach (var r in randoms)

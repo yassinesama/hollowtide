@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // length). Rebuilt only when the wall list changes.
     public sealed class WallRenderer : MonoBehaviour
     {
+        // How thick a wall is drawn, metres: the same as the sim blocks (DESIGN.md, 2026-11-04).
+        public const float Thickness = 0.5f;
         public sealed class Look { public Func<Transform, GameObject> Piece; public float PieceLength = 1f; }
         public readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>();
         public IReadOnlyList<string> KindNames;
@@ -48,6 +50,15 @@ namespace Hollowtide.World
                     float along = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(dir.x), 0, Mathf.Abs(dir.z))));
                     float across = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
                     if (across > along * 1.2f) { spot.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0); bb = WorldKit.Bounds(spot); }
+                    // Every wall is 0.5 m thick, as the sim blocks it: squeeze the piece across the line.
+                    float acr = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
+                    if (acr > 0.01f)
+                    {
+                        var sc = spot.localScale;
+                        if (Mathf.Abs(Vector3.Dot(spot.right, right)) > 0.7f) sc.x *= Thickness / acr; else sc.z *= Thickness / acr;
+                        spot.localScale = sc;
+                        bb = WorldKit.Bounds(spot);
+                    }
                     var off = mid - new Vector3(bb.center.x, mid.y, bb.center.z);
                     spot.position += off;
                 }
@@ -67,7 +78,7 @@ namespace Hollowtide.World
                 var at = new Vector3(kv.Key.x / 10f, 0, kv.Key.y / 10f);
                 bool stone = kind == "stone";
                 var mat = stone ? (stoneMat ??= WorldKit.Toon(new Color(0.62f, 0.6f, 0.57f))) : (woodMat ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f)));
-                var size = stone ? new Vector3(0.75f, 2.1f, 0.75f) : new Vector3(0.32f, 1.5f, 0.32f);
+                var size = stone ? new Vector3(0.6f, 2.1f, 0.6f) : new Vector3(0.5f, 1.5f, 0.5f);
                 WorldKit.Box(root, at + Vector3.up * size.y / 2f, Quaternion.LookRotation(d0), size, mat);
                 if (stone) WorldKit.Box(root, at + Vector3.up * (size.y + 0.08f), Quaternion.LookRotation(d0), new Vector3(0.95f, 0.16f, 0.95f), mat);
             }

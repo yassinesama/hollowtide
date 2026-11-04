@@ -58,6 +58,19 @@ namespace Hollowtide.Bridge
         // Raised plateaus: the polygon, and the ramps (segments on its edge) where you can walk up.
         public readonly List<(List<(float x, float y)> polygon, List<(float ax, float ay, float bx, float by)> ramps)> Plateaus = new List<(List<(float, float)>, List<(float, float, float, float)>)>();
         public readonly List<(string id, float x, float y)> Rifts = new List<(string, float, float)>();
+        // The sim's own blocking grid (CONTRACT.md section 5): one byte per cell, row by row from the
+        // lower left: 0 ground, 1 water, 2 freezing water, 3 rock, 4 forest. Rock and forest are drawn
+        // from these cells, never from the map's outlines, so what you see is exactly what blocks.
+        public float GridOriginX, GridOriginY, GridCell;
+        public int GridWidth, GridHeight;
+        public byte[] GridTerrain = new byte[0];
+        public byte TerrainAt(float x, float y)
+        {
+            if (GridCell <= 0f) return 0;
+            int cx = (int)System.Math.Floor((x - GridOriginX) / GridCell), cy = (int)System.Math.Floor((y - GridOriginY) / GridCell);
+            if (cx < 0 || cy < 0 || cx >= GridWidth || cy >= GridHeight) return 0;
+            return GridTerrain[cy * GridWidth + cx];
+        }
         public readonly List<(string id, float x, float y)> Ruins = new List<(string, float, float)>();
     }
 

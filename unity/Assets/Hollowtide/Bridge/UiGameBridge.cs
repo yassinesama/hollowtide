@@ -310,6 +310,7 @@ namespace Hollowtide.Bridge
             st.hearthfire.hp = s.HearthHp; st.hearthfire.maxHp = s.HearthMaxHp;
             var h = st.hero;
             h.pos = new Vector2(s.HeroX, s.HeroY);
+            h.hasMoveTo = s.HeroHasMoveTo; h.moveTo = new Vector2(s.HeroMoveToX, s.HeroMoveToY);
             h.hp = s.HeroHp01; h.maxHp = 1;
             h.weapon = (UiWeapon)s.HeroWeapon;
             h.stackItem = s.HeroStackCount > 0 ? Name(names, s.HeroStackItem) : null;
@@ -458,12 +459,17 @@ namespace Hollowtide.Bridge
         }
 
         // Is this sim point revealed by the fog? One test for the world and the UI layer.
-        public static bool Visible(RenderSnapshot s, float x, float y)
+        // The fog has three states per cell (the sim's Fog.States): 0 never seen, 1 seen before, 2 in
+        // sight now. Visible: in sight now (enemies, shots, anything moving). Known: seen at least once
+        // (the ground, nodes, ruins, rifts, buildings).
+        public static bool Visible(RenderSnapshot s, float x, float y) => FogState(s, x, y) == 2;
+        public static bool Known(RenderSnapshot s, float x, float y) => FogState(s, x, y) != 0;
+        public static byte FogState(RenderSnapshot s, float x, float y)
         {
-            if (s.FogWidth == 0) return true;
-            int cx = (int)((x - s.FogOriginX) / s.FogCell), cy = (int)((y - s.FogOriginY) / s.FogCell);
-            if (cx < 0 || cy < 0 || cx >= s.FogWidth || cy >= s.FogHeight) return false;
-            return s.Fog[cy * s.FogWidth + cx] != 0;
+            if (s.FogWidth == 0) return 2;
+            int cx = (int)Mathf.Floor((x - s.FogOriginX) / s.FogCell), cy = (int)Mathf.Floor((y - s.FogOriginY) / s.FogCell);
+            if (cx < 0 || cy < 0 || cx >= s.FogWidth || cy >= s.FogHeight) return 0;
+            return s.Fog[cy * s.FogWidth + cx];
         }
 
         // The UI's words for the sim's stall reasons; null when it works.
@@ -488,11 +494,12 @@ namespace Hollowtide.Bridge
             int w = s.FogWidth, h = s.FogHeight, n = w * h;
             m.cellSize = s.FogCell; m.width = w; m.height = h;
             m.bounds = new Rect(s.FogOriginX, s.FogOriginY, w * s.FogCell, h * s.FogCell);
-            if (m.fog == null || m.fog.Length != n) { m.fog = new byte[n]; minimapFog = -1; }
+            if (m.fog == null || m.fog.Length != n) { m.fog = new byte[n]; m.explored = new byte[n]; minimapFog = -1; }
             if (s.FogVersion != minimapFog)
             {
+                // fog: in sight now (1) or not (0); explored: seen at least once (1) or never (0).
                 minimapFog = s.FogVersion;
-                for (int i = 0; i < n && i < s.Fog.Length; i++) m.fog[i] = s.Fog[i] > 0 ? (byte)1 : (byte)0;
+                for (int i = 0; i < n && i < s.Fog.Length; i++) { m.fog[i] = s.Fog[i] >= 2 ? (byte)1 : (byte)0; m.explored[i] = s.Fog[i] > 0 ? (byte)1 : (byte)0; }
             }
             if (m.terrain != null && m.terrain.Length == n && minimapRun == runner.RunNumber && minimapFrozen == s.LakesFrozen) return;
             minimapRun = runner.RunNumber; minimapFrozen = s.LakesFrozen;
@@ -503,8 +510,8 @@ namespace Hollowtide.Bridge
                 {
                     float px = s.FogOriginX + (x + 0.5f) * s.FogCell, py = s.FogOriginY + (y + 0.5f) * s.FogCell;
                     byte t = 0;
-                    foreach (var poly in map.Mountains) if (Inside(poly, px, py)) { t = 3; break; }
-                    if (t == 0) foreach (var poly in map.Forest) if (Inside(poly, px, py)) { t = 4; break; }
+                    byte g = map.TerrainAt(px, py);
+                    if (g == 3 || g == 4) t = g;
                     if (t == 0)
                         foreach (var (poly, ramps) in map.Plateaus)
                         {

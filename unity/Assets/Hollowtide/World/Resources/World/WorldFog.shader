@@ -41,8 +41,14 @@ Shader "Hollowtide/WorldFog"
                 float2 uv = (i.positionWS.xz - _MapRect.xy) / _MapRect.zw;
                 half seen = SAMPLE_TEXTURE2D(_FogTex, sampler_FogTex, uv).r;
                 half outside = any(uv < 0) || any(uv > 1) ? 1 : 0;
-                half a = _Color.a * saturate(1 - seen + outside);
-                return half4(_Color.rgb, a);
+                // seen: 0 never seen (solid black, nothing shows through), 0.5 seen before (the dim veil
+                // in _Color), 1 in sight (clear). Soft edges come from the texture's filtering.
+                seen = outside > 0 ? 0 : seen;
+                half veil = saturate(seen * 2);            // 0 at never seen, 1 from seen before up
+                half clear = saturate(seen * 2 - 1);       // 0 up to seen before, 1 in sight
+                half a = lerp(1, _Color.a, veil) * (1 - clear);
+                half3 rgb = lerp(half3(0, 0, 0), _Color.rgb, veil);
+                return half4(rgb, a);
             }
             ENDHLSL
         }

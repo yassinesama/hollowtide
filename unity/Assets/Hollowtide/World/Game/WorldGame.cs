@@ -142,6 +142,7 @@ namespace Hollowtide.World
             ShowFlashes();
             fog.Show(cur);
             buildings.Show(cur);
+            HideUnknownBuildings(cur);
             // After the buildings took this snapshot (a hook may look up a building placed this frame),
             // before the hero (his carry flyers start from these events).
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
@@ -503,7 +504,8 @@ namespace Hollowtide.World
         // across, no disc. It thins as the node is used: 3 pieces above two thirds left, 2 above one
         // third, 1 below, then a stump or gravel when dry. Purity (0.5, 1, 2) makes the cluster a
         // little smaller or bigger.
-        sealed class NodeLook { public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
+        sealed class NodeLook { public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
+        int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
 
@@ -513,7 +515,7 @@ namespace Hollowtide.World
             bool woods = n.Kind == "woods";
             float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
             float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
-            var look = new NodeLook { Pieces = new GameObject[3] };
+            var look = new NodeLook { Root = root.gameObject, Pieces = new GameObject[3] };
             float turn = (float)rng.NextDouble() * Mathf.PI * 2;
             for (int i = 0; i < 3; i++)
             {
@@ -623,8 +625,10 @@ namespace Hollowtide.World
             notchIn.Draw(); notchOut.Draw(); notchUsed.Draw(); arrowIn.Draw(); arrowOut.Draw();
         }
 
-        // Mountain ridges: rock along each polygon's outline every 4 m and big peaks filling it,
-        // dark grey, tall enough to read as a wall from the high camera; snow in winter.
+        // Mountains and forest, drawn from the sim's own blocking grid (MapView.GridTerrain, 2 m cells):
+        // one rock per rock cell and one tree group per forest cell, each fitting its cell, nothing
+        // beyond the cell's edge. What you see is exactly what blocks. A cell with rock on all four
+        // sides gets a tall peak, an edge cell a low rock, so a ridge reads as a ridge from above.
         readonly List<Material> mountainMats = new List<Material>();
         int mountainSeason = -1;
         static readonly Color RockGrey = new Color(0.42f, 0.41f, 0.43f), Snowy = new Color(0.88f, 0.9f, 0.95f);
@@ -632,71 +636,53 @@ namespace Hollowtide.World
         {
             mountainMats.Clear(); mountainSeason = -1;
             tall.Clear(); tallFog = -1;
-            if (map.Mountains.Count == 0) return;
-            var parent = new GameObject("mountains").transform;
-            parent.SetParent(transform, false);
+            if (map.GridCell <= 0f) return;
+            Transform parent = null;
             var rng = new System.Random(7);
-            void Piece(Vector3 at, string model, float size)
-            {
-                var t = new GameObject("rock").transform;
-                t.SetParent(parent, false);
-                t.position = at;
-                t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
-                var go = WorldKit.Model(t, "World/Hex/" + model, hexTex, RockGrey, size);
-                tall.Add(t);
-                foreach (var r in go.GetComponentsInChildren<Renderer>()) if (!mountainMats.Contains(r.sharedMaterial)) mountainMats.Add(r.sharedMaterial);
-            }
-            foreach (var poly in map.Mountains)
-            {
-                if (poly.Count < 3) continue;
-                // The outline.
-                for (int i = 0; i < poly.Count; i++)
+            int w = map.GridWidth, h = map.GridHeight;
+            float c = map.GridCell;
+            bool Rock(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 3;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
                 {
-                    var a = poly[i]; var b = poly[(i + 1) % poly.Count];
-                    float len = Mathf.Sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
-                    int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f));
-                    for (int k = 0; k < n; k++)
-                    {
-                        float t = (k + 0.5f) / n;
-                        Piece(WorldKit.ToWorld(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t), k % 3 == 0 ? "mountain_C" : "rock_single_D", k % 3 == 0 ? 6f : 3.5f);
-                    }
+                    if (!Rock(x, y)) continue;
+                    if (parent == null) { parent = new GameObject("mountains").transform; parent.SetParent(transform, false); }
+                    bool inner = Rock(x - 1, y) && Rock(x + 1, y) && Rock(x, y - 1) && Rock(x, y + 1);
+                    var t = new GameObject("rock").transform;
+                    t.SetParent(parent, false);
+                    t.position = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
+                    t.rotation = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
+                    // Footprint = the cell (a little over, so neighbours touch with no gap of grass).
+                    string model = inner ? (rng.NextDouble() < 0.5 ? "mountain_A" : "mountain_C") : "rock_single_D";
+                    var go = WorldKit.Model(t, "World/Hex/" + model, hexTex, RockGrey, c * 1.05f);
+                    if (inner) t.localScale = new Vector3(1f, 1.6f + (float)rng.NextDouble() * 0.8f, 1f);
+                    tall.Add(t);
+                    foreach (var r in go.GetComponentsInChildren<Renderer>()) if (!mountainMats.Contains(r.sharedMaterial)) mountainMats.Add(r.sharedMaterial);
                 }
-                // The inside: peaks on a 6 m grid, wherever the point is inside the polygon.
-                float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
-                foreach (var (x, y) in poly) { minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x); minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y); }
-                for (float x = minX + 3f; x < maxX; x += 6f)
-                    for (float y = minY + 3f; y < maxY; y += 6f)
-                        if (Inside(poly, x, y)) Piece(WorldKit.ToWorld(x + (float)rng.NextDouble() * 2f - 1f, y + (float)rng.NextDouble() * 2f - 1f), rng.NextDouble() < 0.5 ? "mountain_A" : "mountain_C", 8f + (float)rng.NextDouble() * 4f);
-            }
         }
 
-        // Forest: tall trees packed on a 3 m grid inside each polygon (a wall of trees), at most 2500.
         void BuildForest(MapView map)
         {
-            if (map.Forest.Count == 0) return;
-            var parent = new GameObject("forest").transform;
-            parent.SetParent(transform, false);
+            if (map.GridCell <= 0f) return;
+            Transform parent = null;
             var rng = new System.Random(11);
-            int made = 0;
+            int w = map.GridWidth, h = map.GridHeight;
+            float c = map.GridCell;
             string[] models = { "Hex/tree_single_A", "Hex/tree_single_B", "World/Hex/trees_B_large", "World/Hex/trees_A_medium" };
-            foreach (var poly in map.Forest)
-            {
-                Ground.Bounds(poly, out float minX, out float minY, out float maxX, out float maxY);
-                for (float x = minX + 1.5f; x < maxX && made < 2500; x += 3f)
-                    for (float y = minY + 1.5f; y < maxY && made < 2500; y += 3f)
-                    {
-                        float px = x + (float)rng.NextDouble() * 1.6f - 0.8f, py = y + (float)rng.NextDouble() * 1.6f - 0.8f;
-                        if (!Ground.Inside(poly, px, py)) continue;
-                        var t = new GameObject("tree").transform;
-                        t.SetParent(parent, false);
-                        t.position = WorldKit.ToWorld(px, py);
-                        t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
-                        int k = rng.Next(models.Length);
-                        WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), k < 2 ? 3.2f + (float)rng.NextDouble() : 4f, k < 2);
-                        tall.Add(t);
-                        made++;
-                    }
-            }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (map.GridTerrain[y * w + x] != 4) continue;
+                    if (parent == null) { parent = new GameObject("forest").transform; parent.SetParent(transform, false); }
+                    var t = new GameObject("trees").transform;
+                    t.SetParent(parent, false);
+                    t.position = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
+                    t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                    int k = rng.Next(models.Length);
+                    // Measured across, so the crown never spreads past the cell.
+                    WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), c * 1.05f);
+                    tall.Add(t);
+                }
         }
 
         // Plateaus: the raised top (the polygon at PlateauHeight), a rock cliff down every edge
@@ -828,7 +814,7 @@ namespace Hollowtide.World
             tallFog = s.FogVersion;
             foreach (var t in tall)
             {
-                bool seen = FogRenderer.Off || FogRenderer.Revealed(s, t.position.x, t.position.z);
+                bool seen = FogRenderer.Off || FogRenderer.Known(s, t.position.x, t.position.z);
                 if (t.gameObject.activeSelf != seen) t.gameObject.SetActive(seen);
             }
         }
@@ -876,7 +862,7 @@ namespace Hollowtide.World
             for (int i = 0; i < riftLooks.Count; i++)
             {
                 var (root, glow, x, y) = riftLooks[i];
-                bool seen = FogRenderer.Off || FogRenderer.Revealed(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
+                bool seen = FogRenderer.Off || FogRenderer.Known(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
                 if (root.activeSelf != seen) root.SetActive(seen);
                 bool open = i >= s.RiftCount || s.RiftOpen[i];
                 // A dark violet pool that breathes, not a flat sticker: low base, a soft glow pulse.
@@ -888,7 +874,7 @@ namespace Hollowtide.World
             riftFog = s.FogVersion;
             foreach (var (root, x, y, _) in ruinLooks)
             {
-                bool seen = FogRenderer.Off || FogRenderer.Revealed(s, x, y);
+                bool seen = FogRenderer.Off || FogRenderer.Known(s, x, y);
                 if (root.activeSelf != seen) root.SetActive(seen);
             }
         }
@@ -938,9 +924,36 @@ namespace Hollowtide.World
             foreach (var b in pileBatches) b.Draw();
         }
 
+        // A building on ground never seen is not drawn (the map's own starting buildings in the dark):
+        // the fog sheet lies at 3.5 m and a tower would stand through the black.
+        int buildFog = -1, buildCount = -1;
+        void HideUnknownBuildings(RenderSnapshot s)
+        {
+            if (s.FogVersion == buildFog && s.BuildingCount == buildCount) return;
+            buildFog = s.FogVersion; buildCount = s.BuildingCount;
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                var root = buildings.Find(s.BuildingId[i]);
+                if (root == null) continue;
+                bool known = FogRenderer.Off || FogRenderer.Known(s, s.BuildingX[i], s.BuildingY[i]);
+                if (root.gameObject.activeSelf != known) root.gameObject.SetActive(known);
+            }
+        }
+
         void ShowNodes(RenderSnapshot s)
         {
             int n = Mathf.Min(s.NodeCount, nodeLooks.Count);
+            // A node is drawn only once its spot has been seen (never seen: nothing at all).
+            if (s.FogVersion != nodeFog)
+            {
+                nodeFog = s.FogVersion;
+                foreach (var nl in nodeLooks)
+                {
+                    var p = nl.Root.transform.position;
+                    bool known = FogRenderer.Off || FogRenderer.Known(s, p.x, p.z);
+                    if (nl.Root.activeSelf != known) nl.Root.SetActive(known);
+                }
+            }
             for (int i = 0; i < n; i++)
             {
                 float left = s.NodeLeft[i];

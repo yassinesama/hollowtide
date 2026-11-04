@@ -44,6 +44,7 @@ namespace Hollowtide.World
                 float ahead = cur.ItemSpeed[i] * alpha * 0.05f;
                 float x = cur.ItemX[i] + cur.ItemDirX[i] * ahead, y = cur.ItemY[i] + cur.ItemDirY[i] * ahead;
                 if (!view.Contains(new Vector2(x, y))) continue;
+                if (!FogRenderer.Revealed(cur, x, y)) continue;   // seen before but not in sight: nothing moving
                 var look = Looks[k];
                 var rot = Quaternion.LookRotation(new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i])) * look.Turn;
                 batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, Top + look.Lift), rot, look.Scale));

@@ -40,6 +40,8 @@ namespace Hollowtide.Bridge
 
         // Hero
         public float HeroX, HeroY, HeroFacing, HeroHp01;
+        public bool HeroHasMoveTo;            // walking toward HeroMoveTo: where the walk order really stops him
+        public float HeroMoveToX, HeroMoveToY;
         public byte HeroWeapon;     // 0 bow, 1 sword
         public int HeroStackItem = -1, HeroStackCount, HeroStackMax = 10;
         // The two columns on his back, in their fixed places (left, right): item and count each.
@@ -157,6 +159,7 @@ namespace Hollowtide.Bridge
             for (int r = 0; r < o.RiftCount; r++) { RiftOpen[r] = o.RiftOpen[r]; RiftVisible[r] = o.RiftVisible[r]; RiftWave[r].Clear(); RiftWave[r].AddRange(o.RiftWave[r]); }
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
+            HeroHasMoveTo = o.HeroHasMoveTo; HeroMoveToX = o.HeroMoveToX; HeroMoveToY = o.HeroMoveToY;
             HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;
             HeroStackMax = o.HeroStackMax;
             HeroStackItemA = o.HeroStackItemA; HeroStackCountA = o.HeroStackCountA; HeroStackItemB = o.HeroStackItemB; HeroStackCountB = o.HeroStackCountB;

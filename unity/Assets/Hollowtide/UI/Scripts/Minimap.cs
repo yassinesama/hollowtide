@@ -95,6 +95,19 @@ namespace Hollowtide.UI
             return m.fog[cy * m.width + cx] != 0;
         }
 
+        // Seen at least once (in sight now counts). Without the game's memory, only in sight counts.
+        bool Ever(Vector2 sim)
+        {
+            var m = state.map;
+            if (m.explored == null || m.width <= 0 || m.explored.Length < m.width * m.height) return Seen(sim);
+            var b = m.bounds;
+            int cx = Mathf.FloorToInt((sim.x - b.xMin) / m.cellSize), cy = Mathf.FloorToInt((sim.y - b.yMin) / m.cellSize);
+            if (cx < 0 || cy < 0 || cx >= m.width || cy >= m.height) return false;
+            return m.explored[cy * m.width + cx] != 0 || Seen(sim);
+        }
+
+        static Color32 Dim(Color32 c) => new Color32((byte)(c.r * 0.4f), (byte)(c.g * 0.4f), (byte)(c.b * 0.45f), 255);
+
         void BuildBase()
         {
             var m = state.map;
@@ -192,21 +205,22 @@ namespace Hollowtide.UI
                 {
                     int i = y * Px + x;
                     var sim = ToSim(new Vector2((x + 0.5f) / Px, (y + 0.5f) / Px));
-                    px[i] = Seen(sim) ? baseLayer[i] : Dark;
+                    px[i] = Seen(sim) ? baseLayer[i] : Ever(sim) ? Dim(baseLayer[i]) : Dark;
                 }
 
-            foreach (var b in s.belts) if (Seen((b.from + b.to) / 2f)) Line(b.from, b.to, BeltC);
-            foreach (var w in s.walls) if (Seen((w.from + w.to) / 2f)) Line(w.from, w.to, new Color32(150, 120, 80, 255));
+            // Things that stand still show wherever the map was seen once; nothing in never seen ground.
+            foreach (var b in s.belts) if (Ever((b.from + b.to) / 2f)) Line(b.from, b.to, BeltC);
+            foreach (var w in s.walls) if (Ever((w.from + w.to) / 2f)) Line(w.from, w.to, new Color32(150, 120, 80, 255));
             foreach (var o in s.outposts) Ring(o.pos, o.radius, Outpost);
             foreach (var b in s.buildings)
             {
-                if (!Seen(b.pos)) continue;
+                if (!Ever(b.pos)) continue;
                 var row = catalog.Row(b.kind);
                 Color32 c = row != null ? (Color32)row.icon : new Color32(150, 150, 150, 255);
                 if (b.wrecked) c = new Color32(90, 85, 80, 255);
                 Square(b.pos, row != null && row.isTower ? 2 : 1, c);
             }
-            foreach (var r in s.rifts) if (r.open && (r.visible || Seen(r.pos))) Dot(r.pos, 3, RiftC);
+            foreach (var r in s.rifts) if (r.open && Ever(r.pos)) Dot(r.pos, 3, RiftC);
             Dot(s.hearthfire.pos, 3, Fire);
             for (int i = 0; i < s.unitCount; i++) Dot(s.units[i].pos, 0, Hero);
             for (int i = 0; i < s.enemyCount; i++)

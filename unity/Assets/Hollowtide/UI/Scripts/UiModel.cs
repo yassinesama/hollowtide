@@ -101,6 +101,10 @@ namespace Hollowtide.UI
         public Vector2 pos;
         public float hp = 1, maxHp = 1;
         public UiWeapon weapon;
+        // Where a walk order will really stop him: the closest reachable point to the click
+        // (a click in the fog or on rock still walks him there). hasMoveTo is false when he stands.
+        public bool hasMoveTo;
+        public Vector2 moveTo;
         // Two columns on his back, each one kind of item, up to stackMax each.
         public string stackItem;     // first column, null when empty
         public int stackCount;
@@ -138,7 +142,11 @@ namespace Hollowtide.UI
         public float cellSize = 1f;
         public int width, height;
         public byte[] terrain;
-        public byte[] fog;
+        public byte[] fog;           // per cell: 0 not in sight now, anything else in sight
+        // Per cell: 0 never seen, anything else seen at least once. Three fog states: never seen
+        // is black, seen before but not in sight is the dim fog, in sight is clear. Null means
+        // the game does not say, and anything out of sight is black as before.
+        public byte[] explored;
         public int terrainVersion;
     }
 

@@ -87,7 +87,6 @@ namespace Hollowtide.UI
         public int Rotation { get; private set; }
         public bool Dragging { get; private set; }
         bool cornerFlip;
-        Vector2 dragStart;
 
         // What the cursor label should say this frame, and in which colour.
         public string CursorText { get; private set; }
@@ -106,7 +105,7 @@ namespace Hollowtide.UI
             Row = row; Dragging = false;
         }
 
-        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -115,7 +114,7 @@ namespace Hollowtide.UI
             if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
             {
                 cornerFlip = !cornerFlip;
-                if (linePending && !routed && pts.Count == 3) { LinePoints(pts[0], pts[2], cornerFlip, pts); BuildLineCommands(); }
+                if (linePending && !routed && !usingRoad && pts.Count >= 2) { BeltPoints(pts[0], dragFrom.side, pts[pts.Count - 1], dragTo.side, cornerFlip, pts); BuildLineCommands(); }
             }
             else Rotation = (Rotation + 90) % 360;
         }
@@ -256,11 +255,11 @@ namespace Hollowtide.UI
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
         {
             var state = game.State;
-            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; pressScreen = input.mouse; pressGround = p; }
+            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; pressScreen = input.mouse; pressGround = p; pressRaw = groundRaw; }
             // The finger or mouse has to move a little before it counts as drawing.
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
-                drawn = true; Dragging = true; dragStart = SnapEnd(pressGround, game, true); linePending = false; routed = false; routeFrom = 0; routeNote = null;
+                drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game, true); linePending = false; routed = false; routeFrom = 0; routeNote = null;
             }
             if (pressing && (input.leftUp || !input.leftHeld))
             {
@@ -269,19 +268,21 @@ namespace Hollowtide.UI
                 else
                 {
                     Dragging = false;
-                    LinePoints(dragStart, SnapEnd(p, game, false), cornerFlip, pts);
-                    BuildLineCommands();
+                    dragTo = EndAt(groundRaw, p, game, false);
+                    FillLine(game);
                     if (Length(pts) >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
                 }
             }
 
             if (Dragging)
             {
-                var endSnap = SnapEnd(p, game, false);
-                LinePoints(dragStart, endSnap, cornerFlip, pts);
-                if (endSnap != p && Row.mode == PlaceMode.Belt) ghost.Square(endSnap, 0.8f, InColor);
-                BuildLineCommands();
+                dragTo = EndAt(groundRaw, p, game, false);
+                FillLine(game);
+                // The socket or fork the end has glued to: a green notch on it.
+                if (dragTo.on) { if (dragTo.side >= 0) DrawSocketOn(ghost, dragTo.p - Dir(dragTo.side) * 0.5f, 1f, dragTo.side, true); else ghost.Square(dragTo.p, 0.8f, InColor); }
+                if (dragFrom.on && dragFrom.side >= 0) DrawSocketOn(ghost, dragFrom.p - Dir(dragFrom.side) * 0.5f, 1f, dragFrom.side, false);
                 ShowLine(game, "");
+                RoadWords();
                 return;
             }
 
@@ -313,7 +314,9 @@ namespace Hollowtide.UI
 
             if (linePending)
             {
+                if (!routed && !usingRoad) FillLine(game);
                 ShowLine(game, routed ? (ConfirmMode ? ". Tap Place" : ". Click it or press Enter") : (ConfirmMode ? ". Tap Place" : ""));
+                if (!routed) RoadWords();
                 bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
                 bool clickOnIt = !ConfirmMode && routed && input.leftUp && !drawn && OnLine(groundRaw);
                 if (confirmRequested || (!ConfirmMode && (enter || clickOnIt)))
@@ -362,36 +365,138 @@ namespace Hollowtide.UI
                 }
                 return p;
             }
-            if (Row.mode != PlaceMode.Belt) return p;
-            // A belt starting at a fork starts at the fork's own point.
-            if (isStart)
-                foreach (var b in s.buildings)
-                    if (b.kind == "splitter" && (b.pos - p).magnitude <= 1.5f) return b.pos;
-            float best = 1.5f; Vector2 snapped = p; bool found = false;
+            return p;
+        }
+
+        // One end of a hand drawn line. on: it glued to a socket (side is the side's angle, the
+        // last piece runs straight into it) or to a fork (side -1); id is that building.
+        struct End { public Vector2 p; public int id; public int side; public bool on; }
+        End dragFrom, dragTo;
+        Vector2 pressRaw;
+        readonly List<End> cands = new List<End>();
+        readonly List<Vector2> roadBuf = new List<Vector2>();
+        bool usingRoad;          // pts hold the road the game found round something in the way
+        string roadReason;       // why the game found no road, when the hand line is refused
+
+        End EndAt(Vector2 raw, Vector2 snapped, IUiGame game, bool isStart)
+        {
+            var plain = new End { p = SnapEnd(snapped, game, isStart), side = -1 };
+            return Row.mode == PlaceMode.Belt ? BeltEnd(raw, plain, game, isStart) : plain;
+        }
+
+        // A belt end glues to the free socket (or fork) nearest the cursor: the end is the socket
+        // itself, on the building's edge, so the belt always touches it. Each candidate reaches
+        // 1.5 m, and only half way to the nearest one on another building, so two forks side by
+        // side are both reachable.
+        End BeltEnd(Vector2 raw, End plain, IUiGame game, bool isStart)
+        {
+            var s = game.State;
+            cands.Clear();
             foreach (var b in s.buildings)
             {
-                if ((b.pos - p).sqrMagnitude > 25f) continue;
-                if (!game.TrySockets(b.id, near))
+                if ((b.pos - raw).sqrMagnitude > 36f) continue;
+                if (b.kind == "splitter") { cands.Add(new End { p = b.pos, id = b.id, side = -1, on = true }); continue; }
+                SocketsInto(b.id, b.pos, catalog.Row(b.kind), b.rotation, game, isStart);
+            }
+            if (s.hearthfire != null && s.hearthfire.id != 0 && (s.hearthfire.pos - raw).sqrMagnitude <= 36f)
+                SocketsInto(s.hearthfire.id, s.hearthfire.pos, null, 0, game, isStart);
+            int best = -1; float bd = float.MaxValue;
+            for (int i = 0; i < cands.Count; i++) { float d = (cands[i].p - raw).magnitude; if (d < bd) { bd = d; best = i; } }
+            if (best < 0) return plain;
+            float reach = 1.5f;
+            for (int j = 0; j < cands.Count; j++)
+            {
+                // Only a neighbour on another building or fork narrows the reach; one building's own
+                // sides are told apart by the nearest one alone.
+                if (j == best || cands[j].id == cands[best].id) continue;
+                float gap = (cands[j].p - cands[best].p).magnitude;
+                if (gap > 0.01f) reach = Mathf.Min(reach, gap / 2f);
+            }
+            return bd <= reach ? cands[best] : plain;
+        }
+
+        void SocketsInto(int id, Vector2 pos, BarRow row, int rotation, IUiGame game, bool isStart)
+        {
+            if (game.TrySockets(id, near))
+            {
+                foreach (var so in near) if (so.input != isStart && so.free) cands.Add(new End { p = so.pos, id = id, side = so.side, on = true });
+                return;
+            }
+            if (row == null) return;
+            // Before the game answers: the catalog's sides.
+            float half = row.size / 2f;
+            foreach (var side in isStart ? row.outputs : row.inputs)
+            {
+                int a = BarRow.Turned(side, rotation);
+                cands.Add(new End { p = pos + Dir(a) * half, id = id, side = a, on = true });
+            }
+        }
+
+        // For the -uishot log: the line's points, which ends glued to what, and whether it is the game's road.
+        public string LineInfo
+        {
+            get
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var q in pts) sb.Append('(').Append(q.x.ToString("0.##")).Append(',').Append(q.y.ToString("0.##")).Append(") ");
+                sb.Append("start glued ").Append(dragFrom.on ? dragFrom.id + " side " + dragFrom.side : "no");
+                sb.Append(", end glued ").Append(dragTo.on ? dragTo.id + " side " + dragTo.side : "no");
+                sb.Append(usingRoad ? ", the game's road" : ", hand drawn").Append(roadReason != null ? ", no road: " + roadReason : "");
+                return sb.ToString();
+            }
+        }
+
+        static bool Across(int side) => side == 0 || side == 180;   // east or west: the piece runs left to right
+
+        // Start, corners, end. A glued end makes its piece run straight into the socket's side;
+        // two ends on facing kinds of side need two corners. Without sockets, LinePoints.
+        public static List<Vector2> BeltPoints(Vector2 a, int sa, Vector2 b, int sb, bool flip, List<Vector2> into)
+        {
+            if (sa < 0 && sb < 0) return LinePoints(a, b, flip, into);
+            into.Clear();
+            into.Add(a);
+            var d = b - a;
+            if (Mathf.Abs(d.x) > 0.05f && Mathf.Abs(d.y) > 0.05f)
+            {
+                if (sa >= 0 && sb >= 0 && Across(sa) == Across(sb))
                 {
-                    // Before the game answers: the catalog's sides.
-                    near.Clear();
-                    var row = catalog.Row(b.kind); if (row == null) continue;
-                    float half = row.size / 2f;
-                    foreach (var side in isStart ? row.outputs : row.inputs)
-                    {
-                        int a = BarRow.Turned(side, b.rotation);
-                        near.Add(new UiSocket { pos = b.pos + Dir(a) * half, side = a, input = !isStart, free = true });
-                    }
+                    if (Across(sa)) { float m = Mathf.Round((a.x + b.x) / 2f); into.Add(new Vector2(m, a.y)); into.Add(new Vector2(m, b.y)); }
+                    else { float m = Mathf.Round((a.y + b.y) / 2f); into.Add(new Vector2(a.x, m)); into.Add(new Vector2(b.x, m)); }
                 }
-                foreach (var so in near)
+                else
                 {
-                    if (so.input == isStart || !so.free) continue;
-                    var outside = so.pos + Dir(so.side) * 0.5f;
-                    float dist = (outside - p).magnitude;
-                    if (dist < best) { best = dist; snapped = outside; found = true; }
+                    bool firstAcross = sa >= 0 ? Across(sa) : !Across(sb);
+                    into.Add(firstAcross ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
                 }
             }
-            return found ? SnapPoint(snapped) : p;
+            into.Add(b);
+            for (int i = into.Count - 1; i > 0; i--) if ((into[i] - into[i - 1]).sqrMagnitude < 0.0025f) into.RemoveAt(i);
+            return into;
+        }
+
+        // The hand line from the two ends. When the game refuses it and both ends are glued to
+        // buildings, the game is asked for a road round whatever is in the way, and that road
+        // (any number of bends) is drawn instead.
+        void FillLine(IUiGame game)
+        {
+            BeltPoints(dragFrom.p, dragFrom.side, dragTo.p, dragTo.side, cornerFlip, pts);
+            BuildLineCommands();
+            usingRoad = false; roadReason = null;
+            if (Row.mode != PlaceMode.Belt || dragFrom.id == 0 || dragTo.id == 0 || dragFrom.id == dragTo.id || cmds.Count == 0) return;
+            var r = Ask(game, cmds[0], out bool known);
+            if (!known || r.ok) return;
+            if (game.TryRouteBelt(dragFrom.id, dragTo.id, roadBuf, out roadReason) && roadBuf.Count >= 2)
+            {
+                pts.Clear(); pts.AddRange(roadBuf); BuildLineCommands(); usingRoad = true; roadReason = null;
+            }
+        }
+
+        // When the game found no road either, its reason replaces the hand line's.
+        void RoadWords()
+        {
+            if (usingRoad || roadReason == null || roadReason == "unchecked") return;
+            CursorText = roadReason == "no_route" ? "No way through, even round the obstacles" : catalog.ReasonText(roadReason);
+            CursorColor = UiKit.Bad;
         }
 
         bool OnLine(Vector2 g)

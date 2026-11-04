@@ -226,6 +226,8 @@ namespace Hollowtide.UI
             string load = Load(s.hero, _ => true);
             MoveMarkerAge += Time.unscaledDeltaTime;
             var hero = s.hero;
+            // The marker sits where he will actually stop once the game says so, not on the click.
+            if (hero.hasMoveTo && MoveMarkerAge < 1.5f) MoveMarker = hero.moveTo;
             panel.gameObject.SetActive(panelVisible);
             if (panelVisible)
             {

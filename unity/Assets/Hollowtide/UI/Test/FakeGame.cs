@@ -57,7 +57,7 @@ namespace Hollowtide.UI.Test
             // A map for the minimap: 120 m square, a lake in the west, rock in the south east,
             // revealed within the reveal radius.
             var m = s.map; m.bounds = new Rect(-60, -60, 120, 120); m.cellSize = 1f; m.width = 120; m.height = 120;
-            m.terrain = new byte[120 * 120]; m.fog = new byte[120 * 120];
+            m.terrain = new byte[120 * 120]; m.fog = new byte[120 * 120]; m.explored = new byte[120 * 120];
             for (int y = 0; y < 120; y++)
                 for (int x = 0; x < 120; x++)
                 {
@@ -65,6 +65,8 @@ namespace Hollowtide.UI.Test
                     if ((p - new Vector2(-30, 8)).magnitude < 9f) m.terrain[y * 120 + x] = 1;
                     else if (p.x > 22 && p.x < 34 && p.y > -26 && p.y < -14) m.terrain[y * 120 + x] = 3;
                     m.fog[y * 120 + x] = (byte)(p.magnitude < RevealRadius ? 1 : 0);
+                    // Seen once but out of sight now: a ring past the sight, and the north west corner.
+                    m.explored[y * 120 + x] = (byte)(p.magnitude < RevealRadius + 10f || (p.x < -35 && p.y > 30) ? 1 : 0);
                 }
             m.terrainVersion++;
             s.mapName = map == "equilibrium" ? "Equilibrium world" : "First light";
@@ -153,6 +155,15 @@ namespace Hollowtide.UI.Test
         public void SetPhase(UiPhase phase, float secondsLeft)
         {
             State.clock.phase = phase; State.clock.secondsLeftInPhase = secondsLeft;
+        }
+
+        // Like the sim: a walk into the lake or off the map stops at the closest reachable point.
+        Vector2 Reachable(Vector2 p)
+        {
+            p = new Vector2(Mathf.Clamp(p.x, -58f, 58f), Mathf.Clamp(p.y, -58f, 58f));
+            var lake = new Vector2(-30, 8);
+            if ((p - lake).magnitude < 9.5f) p = lake + (p - lake).normalized * 9.5f;
+            return p;
         }
 
         // ----- the door -----
@@ -450,7 +461,7 @@ namespace Hollowtide.UI.Test
                     return UiResult.Ok;
                 case HeroMove hm:
                     if (State.hero.dead) return UiResult.No("hero_dead");
-                    if (commit) { heroTarget = hm.pos; gatherNode = null; }
+                    if (commit) { heroTarget = Reachable(hm.pos); gatherNode = null; }
                     return UiResult.Ok;
                 case HeroGather hg:
                 {
@@ -633,6 +644,7 @@ namespace Hollowtide.UI.Test
 
             var hero = s.hero;
             hero.pos = Vector2.MoveTowards(hero.pos, heroTarget, 6f * dt);
+            hero.hasMoveTo = (hero.pos - heroTarget).sqrMagnitude > 0.01f; hero.moveTo = heroTarget;
             if (gatherNode != null && (hero.pos - gatherNode.pos).magnitude <= gatherNode.radius + 0.5f)
             {
                 gatherTimer -= dt;

@@ -377,6 +377,65 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: walls after the long L " + Game.State.walls.Count);
                     keepHeld = true;
                 }
+                else if (key == "beltend")
+                {
+                    // The belt tool dragged by the real UI path and held, for the picture:
+                    //   beltend=tower  end 0.8 m off a tower's west socket: the last piece must reach the socket
+                    //   beltend=forka  two forks side by side, the cursor on the first (forkb: the second): the end glues to that one
+                    //   beltend=round  a wall between a camp and a tower: the game's road round it, green
+                    Send(new DebugGive { item = "wood", count = 300 }); Send(new DebugGive { item = "stone", count = 200 }); Send(new DebugGive { item = "iron", count = 50 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var bs = Game.State; var fire = bs.hearthfire.pos;
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    float tSize = Catalog.Row("arrow_tower")?.size ?? 2f;
+                    Vector2 from, to;
+                    if (val == "forka" || val == "forkb")
+                    {
+                        var f0 = PlacementTool.SnapPoint(fire + new Vector2(-12, -7));
+                        var bc = new PlaceBelt(); bc.points.Add(f0); bc.points.Add(f0 + new Vector2(8, 0));
+                        Game.Send(bc, r => Debug.Log("ui shot: belt for the forks -> ok " + r.ok + " " + r.reason));
+                        yield return new WaitForSecondsRealtime(0.8f);
+                        foreach (var dx in new[] { 3f, 4f })
+                        {
+                            var at2 = PlacementTool.SnapBuilding(f0 + new Vector2(dx, 0), 1f);
+                            Game.Send(new PlaceSplitter { pos = at2, rotation = 0 }, r => Debug.Log("ui shot: fork at " + at2 + " -> ok " + r.ok + " " + r.reason));
+                            yield return new WaitForSecondsRealtime(0.8f);
+                        }
+                        var forks = bs.buildings.FindAll(b => b.kind == "splitter");
+                        forks.Sort((x, y) => x.pos.x.CompareTo(y.pos.x));
+                        foreach (var b in forks) Debug.Log("ui shot: fork id " + b.id + " at " + b.pos);
+                        var aim = forks.Count == 0 ? f0 : forks[val == "forka" ? 0 : forks.Count - 1].pos;
+                        from = PlacementTool.SnapPoint(aim + new Vector2(0, 6)); to = aim + new Vector2(0.2f, 0.3f);
+                    }
+                    else
+                    {
+                        var towerAt = PlacementTool.SnapBuilding(fire + new Vector2(9, 5), tSize);
+                        Game.Send(new PlaceBuilding { kind = "arrow_tower", pos = towerAt, rotation = 0 }, r => Debug.Log("ui shot: tower at " + towerAt + " -> ok " + r.ok + " " + r.reason));
+                        yield return new WaitForSecondsRealtime(0.8f);
+                        var westSocket = towerAt + new Vector2(-tSize / 2f, 0);
+                        to = westSocket + new Vector2(-0.8f, 0.3f);
+                        from = PlacementTool.SnapPoint(towerAt + new Vector2(-8, 4));
+                        if (val == "round")
+                        {
+                            // A forge west of the tower gives out east and west; a wall in between.
+                            var forgeAt = PlacementTool.SnapBuilding(towerAt + new Vector2(-9, 0), Catalog.Row("forge")?.size ?? 2f);
+                            Game.Send(new PlaceBuilding { kind = "forge", pos = forgeAt, rotation = 0 }, r => Debug.Log("ui shot: forge at " + forgeAt + " -> ok " + r.ok + " " + r.reason));
+                            var wall = new PlaceWall { kind = "palisade" };
+                            wall.points.Add(PlacementTool.SnapPoint(towerAt + new Vector2(-4, -3))); wall.points.Add(PlacementTool.SnapPoint(towerAt + new Vector2(-4, 3)));
+                            wall.from = wall.points[0]; wall.to = wall.points[1];
+                            Game.Send(wall, r => Debug.Log("ui shot: wall between -> ok " + r.ok + " " + r.reason));
+                            yield return new WaitForSecondsRealtime(1f);
+                            var fg = bs.buildings.Find(x => x.kind == "forge" && (x.pos - forgeAt).sqrMagnitude < 1f);
+                            from = fg != null ? fg.pos + new Vector2((Catalog.Row("forge")?.size ?? 2f) / 2f + 0.3f, 0) : forgeAt;
+                        }
+                    }
+                    PickTool("belt");
+                    ScriptedInput = new UiInput { mouse = Scr(from), leftDown = true, leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(from + (to - from).normalized * 1.5f), leftHeld = true }; yield return null;
+                    for (int k = 0; k < 30; k++) { ScriptedInput = new UiInput { mouse = Scr(to), leftHeld = true }; yield return new WaitForSecondsRealtime(0.1f); }
+                    Debug.Log("ui shot: belt line " + Placement.LineInfo + "; hint: " + Placement.CursorText);
+                    keepHeld = true;
+                }
                 else if (key == "fork")
                 {
                     // A belt fork dropped in the middle of a fresh belt, then taken down by its own id.

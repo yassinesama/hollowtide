@@ -1022,6 +1022,18 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_fork_dropped_near_a_half_metre_socket_lands_on_it()
+        {
+            var sim = RichSim();
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-28.5f, 2.5f), 0));   // 3 m: its east socket at (-27, 2.5)
+            Assert.True(store.Ok, store.ToString());
+            var fork = sim.Apply(new PlaceSplitter(new Vec2(-27.1f, 2.8f), 0));
+            Assert.True(fork.Ok, fork.ToString());
+            sim.State.Splitters.TryResolve(fork.Id, out int fs);
+            Assert.Equal(new Vec2(-27, 2.5f), sim.State.Splitters.Items[fs].Pos);
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

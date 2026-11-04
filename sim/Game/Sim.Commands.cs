@@ -148,7 +148,15 @@ namespace Hollowtide.Game
                         World.SnapBeltEnds(pts);
                         return new PlaceBelt(pts);
                     }
-                case PlaceSplitter sp: return sp with { Pos = OnBelt(sp.Pos) };
+                case PlaceSplitter sp:
+                    {
+                        // A fork is a point: on a belt point within half a metre, else on a building's socket point within half a metre
+                        // (then it feeds that entrance or takes from that exit), else the whole metre.
+                        if (World.NearestBeltPoint(sp.Pos, 0.5f, out var bp)) return sp with { Pos = bp };
+                        if (World.NearestSocket(sp.Pos, true, true, out _, out _, out var inSock) && Vec2.DistSq(inSock, sp.Pos) <= 0.25f) return sp with { Pos = inSock };
+                        if (World.NearestSocket(sp.Pos, false, true, out _, out _, out var outSock) && Vec2.DistSq(outSock, sp.Pos) <= 0.25f) return sp with { Pos = outSock };
+                        return sp with { Pos = SnapPoint(sp.Pos) };
+                    }
                 case MoveBuilding m:
                     {
                         if (!World.Buildings.TryResolve(m.Id, out int ms)) return c;

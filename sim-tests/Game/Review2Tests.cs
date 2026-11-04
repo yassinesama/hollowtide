@@ -403,9 +403,9 @@ namespace Hollowtide.Sim.Tests.Game
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, 2), 0));
             Assert.True(sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 12), new Vec2(-4, 12) })).Ok);   // the drill's east side: laid, not linked (no_output is gone)
             // A 3 m storehouse's corner is 1.5 m from its sockets: past the 1 m reach, so not an input. (A 2 m tower's corner is 1 m from two.)
-            var sh = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-17.5f, -2.5f), 0));          // inside the fire's clearing, clear of the woods
+            var sh = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-14.5f, -1.5f), 0));          // between the west boulders and the woods
             Assert.True(sh.Ok, sh.ToString());
-            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-13, -1), new Vec2(-16, -1) })).Reason); // into its corner
+            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-10, 0), new Vec2(-13, 0) })).Reason); // into its corner
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 3) })).Ok);                       // south socket to north socket
             Assert.False(sim.Sockets(tower.Id).First(x => x.Side == 0).Free);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-4, 2), new Vec2(-7, 2) })).Ok);                        // into the east socket

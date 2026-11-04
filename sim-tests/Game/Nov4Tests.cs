@@ -330,7 +330,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { north + new Vec2(0, 5), north })).Ok);
             int pile = sim.State.Pile["wood"];
 
-            Assert.True(sim.Check(new MoveBuilding(tower.Id, new Vec2(-25, 9), 90)).Ok);    // a metre over its own old footprint is fine
+            Assert.True(sim.Check(new MoveBuilding(tower.Id, new Vec2(-27, 9), 90)).Ok);    // a metre over its own old footprint is fine
             Assert.Equal("not_movable", sim.Check(new MoveBuilding(sim.State.Hearthfire.Id, new Vec2(10, 10), 0)).Reason);
             var moved = sim.Apply(new MoveBuilding(tower.Id, new Vec2(-26, 2), 90));
             Assert.True(moved.Ok, moved.ToString());
@@ -788,13 +788,13 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_belt_merge_sits_on_a_belt_point_and_belts_enter_it_straight()
         {
             var sim = RichSim();
-            var m = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(-25.3f, 8.8f), 0));
+            var m = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(-28.3f, 2.8f), 0));
             Assert.True(m.Ok, m.ToString());
             sim.State.Buildings.TryResolve(m.Id, out int ms);
-            Assert.Equal(new Vec2(-25, 9), sim.State.Buildings.Items[ms].Pos);              // a whole metre point, like the fork
+            Assert.Equal(new Vec2(-28, 3), sim.State.Buildings.Items[ms].Pos);              // a whole metre point, like the fork
             var north = sim.Sockets(m.Id).First(x => x.In && x.Side == 0).Pos;
-            Assert.Equal(new Vec2(-25, 9.5f), north);                                          // on the belt line x = -25
-            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-25, 14), new Vec2(-25, 10) }));
+            Assert.Equal(new Vec2(-28, 3.5f), north);                                          // on the belt line x = -28
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-28, 8), new Vec2(-28, 4) }));
             Assert.True(belt.Ok, belt.ToString());
             Assert.Equal(1, sim.State.Belts.Count);                                           // one straight piece, no jog
         }
@@ -876,8 +876,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_mine_wants_rock_and_a_lumber_camp_wants_trees()
         {
             var sim = RichSim();
-            Assert.Equal("no_node", sim.Check(new PlaceBuilding("mine", new Vec2(-8, 6), 0)).Reason);    // trees all round, no rock within 6 m
-            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 6), 0)).Ok);
+            Assert.Equal("no_node", sim.Check(new PlaceBuilding("mine", new Vec2(0, 8), 0)).Reason);     // trees near, no rock in reach
+            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(0, 8), 0)).Ok);
             var mine = sim.Check(new PlaceBuilding("mine", new Vec2(-3, -17), 0));                   // the iron seam
             Assert.True(mine.Ok, mine.ToString());
             // shift-ui's case: 9 m west of the fire the west quarry (centre 7.3 m away, 2.5 m across) reaches into the 6 m ring.

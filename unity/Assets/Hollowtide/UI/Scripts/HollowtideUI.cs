@@ -323,6 +323,34 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: wall hint: " + Placement.CursorText);
                     keepHeld = true;
                 }
+                else if (key == "lwall")
+                {
+                    // An L wall through the real UI path (the palisade tool dragged with a corner), then
+                    // the plan per leg in the log; a second L too long for the pile, which must lay nothing.
+                    var fire = Game.State.hearthfire.pos;
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    PickTool("palisade");
+                    var a0 = PlacementTool.SnapPoint(fire + new Vector2(-8, 5)); var b0 = PlacementTool.SnapPoint(fire + new Vector2(4, 9));
+                    ScriptedInput = new UiInput { mouse = Scr(a0), leftDown = true, leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(a0 + new Vector2(1, 0)), leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(b0), leftHeld = true }; yield return new WaitForSecondsRealtime(1f);
+                    Debug.Log("ui shot: L wall hint before release: " + Placement.CursorText);
+                    int woodBefore = Game.State.Pile("wood");
+                    ScriptedInput = new UiInput { mouse = Scr(b0), leftUp = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(b0) }; yield return new WaitForSecondsRealtime(1.5f);
+                    Debug.Log("ui shot: walls in state " + Game.State.walls.Count + ", wood " + woodBefore + " -> " + Game.State.Pile("wood"));
+                    var big = new PlaceWall { kind = "palisade" };
+                    big.points.Add(PlacementTool.SnapPoint(fire + new Vector2(-30, -12))); big.points.Add(PlacementTool.SnapPoint(fire + new Vector2(30, -12))); big.points.Add(PlacementTool.SnapPoint(fire + new Vector2(30, -30)));
+                    int wallsBefore = Game.State.walls.Count;
+                    Game.Send(big, r =>
+                    {
+                        int blockedN = 0; if (r.plan != null) foreach (var wp in r.plan) if (wp.status == "blocked") blockedN++;
+                        Debug.Log("ui shot: long L -> ok " + r.ok + " reason " + r.reason + ", plan pieces " + (r.plan?.Count ?? 0) + ", blocked " + blockedN + ", walls before " + wallsBefore);
+                    });
+                    yield return new WaitForSecondsRealtime(1f);
+                    Debug.Log("ui shot: walls after the long L " + Game.State.walls.Count);
+                    keepHeld = true;
+                }
                 else if (key == "fork")
                 {
                     // A belt fork dropped in the middle of a fresh belt, then taken down by its own id.

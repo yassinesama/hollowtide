@@ -133,6 +133,10 @@ Hero walk order. `HeroMove(pos)` is never refused for being blocked or in the fo
 
 Walls are 0.5 m thick (decided 2026-11-04): `World.WallThickness`. Every path cell the band (the line plus a quarter metre each side) touches is blocked for walkers and units, so draw walls 0.5 m wide centred on the line. The line itself may not cross a building's inside but may run along its side; the band then lies over the building's edge, where both block anyway.
 
+Belt merge (decided 2026-11-04): a 1 m building, `PlaceBuilding("belt_merge", pos, rotation)`, kind `belt_merge` in `State.Buildings` (role Merge). At rotation 0 it takes belts on north, east and west and gives on south; rotation turns it clockwise like any building. It holds nothing: each time its output belt has room for one more item, it takes the item waiting at the end of the next input belt in turn (inputs with nothing waiting are skipped), so full inputs share the output equally and a lone input passes untouched. Its sockets are on half metre points; belt ends snap onto them. Draw it with the building renderer.
+
+Belt tiles (decided 2026-11-04): `State.BeltTiles` lists every belt as 1 m tiles: Pos, FromSide, ToSide (0 north, 1 east, 2 south, 3 west), IsCorner, SideJoin, OpenEnd, PieceId. A tile stores only where its items leave; its look comes from its feeders (behind: straight; one side: curve; behind plus a side: straight with a side join). `PlaceBeltPiece(pos, toSide)` lays one tile; Check and Apply return `Result.Tiles`, the new tiles (IsNew) and the existing ones whose look changes.
+
 Events returned by `Tick()`, for sound and effects only, never for gameplay:
 
 `BuildingPlaced(id)`, `BuildingDestroyed(id, kind, pos)`, `ShotFired(fromId, projectileKind, pos)`, `Hit(targetId, amount, kind, pos)`, `Died(id, kind, pos)`, `ItemArrived(buildingId, item)`, `ItemProduced(buildingId, item)`, `HeroLoaded(item)`, `HeroUnloaded(item, targetId)`, `PhaseChanged(phase)`, `SeasonChanged(season)`, `WavePreview(riftId)`, `WaveStarted(riftId, count)`, `HearthfireLevel(level)`, `HearthfireOut()`, `RiftClosed(id)`, `HeroDied()`, `HeroRespawned()`, `RunWon()`, `RunLost()`.

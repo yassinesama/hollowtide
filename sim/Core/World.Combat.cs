@@ -27,6 +27,8 @@ namespace Hollowtide.Core
             {
                 int s = queryBuffer[i];
                 if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                // Already dead on paper: the shots in flight cover what it has left, so aim at the next one.
+                if (Enemies.hp[s] - Enemies.pending[s] <= 0) continue;
                 var k = Tables.Enemies[Enemies.kind[s]];
                 if (k.Flies && !hitsAir) continue;
                 float dx = Enemies.x[s] - pos.x, dy = Enemies.y[s] - pos.y;
@@ -216,6 +218,19 @@ namespace Hollowtide.Core
             ps.sourceId[p] = sourceId;
             ps.damage[p] = damage;
             ps.hitsAir[p] = hitsAir;
+            // A single target shot books what it will do on arrival; splash and chain extras book nothing.
+            float booked = shot.Splash > 0 ? 0f : ExpectedDamage(targetSlot, damage, shot);
+            ps.pending[p] = booked;
+            Enemies.pending[targetSlot] += booked;
+        }
+
+        /// <summary>What a hit would take off this enemy (weakness, resistance, immunity and armour), without hitting it.</summary>
+        float ExpectedDamage(int s, float damage, ShotKind shot)
+        {
+            var k = Tables.Enemies[Enemies.kind[s]];
+            float amount = damage * k.DamageMultiplier[(int)shot.DamageKind];
+            if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
+            return amount;
         }
 
         void ConeHit(ShotKind shot, float damage, Vec2 from, Vec2 toward, float range, bool hitsAir, EventBuffer events)
@@ -1017,7 +1032,8 @@ namespace Hollowtide.Core
                 if (!p.IsAlive(s)) continue;
                 var shot = shots[p.shot[s]];
                 int target = -1;
-                if (Enemies.TryResolve(p.targetId[s], out int ts) && Enemies.hp[ts] > 0)
+                bool targetLives = Enemies.TryResolve(p.targetId[s], out int ts);
+                if (targetLives && Enemies.hp[ts] > 0)
                 {
                     target = ts;
                     p.targetX[s] = Enemies.x[ts];
@@ -1030,6 +1046,7 @@ namespace Hollowtide.Core
                 {
                     // Arrived. A lost target (it died first) only matters for splash shots, which still burst on the spot.
                     var at = new Vec2(p.targetX[s], p.targetY[s]);
+                    if (targetLives) Enemies.pending[ts] = Math.Max(0f, Enemies.pending[ts] - p.pending[s]); // no longer in flight
                     hitSource = p.sourceId[s];
                     if (target >= 0 || shot.Splash > 0) Land(shot, p.damage[s], target, at, p.hitsAir[s], events);
                     // Where it came down, hit or miss, for scorch and rime marks.

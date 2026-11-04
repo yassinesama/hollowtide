@@ -20,7 +20,8 @@ namespace Hollowtide.Sim.Tests
             }
         }
 
-        public static string ContentDir => Path.Combine(RepoRoot, "content");
+        /// <summary>The live content folder, or HOLLOWTIDE_CONTENT when set (to test the sim against committed content while content is mid-edit).</summary>
+        public static string ContentDir => System.Environment.GetEnvironmentVariable("HOLLOWTIDE_CONTENT") is string c && c.Length > 0 ? c : Path.Combine(RepoRoot, "content");
         public static string FixtureContentDir => Path.Combine(RepoRoot, "sim-tests", "fixtures", "content");
     }
 }

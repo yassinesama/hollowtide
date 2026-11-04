@@ -27,6 +27,8 @@ namespace Hollowtide.Core
         /// <summary>Seconds spent hitting a unit it cannot hurt, and the unit it then gave up on (it walks past that one).</summary>
         internal readonly float[] futile;
         internal readonly int[] ignoreUnit;
+        /// <summary>Damage already on its way in single target projectiles (added at launch, removed on arrival): shooters skip an enemy it covers.</summary>
+        internal readonly float[] pending;
         internal readonly bool[] doomed;
         internal readonly int[] chaseId;
         /// <summary>For a breaker: the wall or building it is going to smash, or 0.</summary>
@@ -53,6 +55,7 @@ namespace Hollowtide.Core
             doomLeft = new float[capacity];
             futile = new float[capacity];
             ignoreUnit = new int[capacity];
+            pending = new float[capacity];
             doomed = new bool[capacity];
             retargetIn = new float[capacity];
         }
@@ -90,6 +93,8 @@ namespace Hollowtide.Core
         internal readonly float[] damage;
         internal readonly bool[] hitsAir;
         internal readonly float[] startX, startY, age;
+        /// <summary>What this projectile counts on its target's pending damage (0 for splash shots).</summary>
+        internal readonly float[] pending;
 
         public ProjectileStore(int capacity)
         {
@@ -101,6 +106,7 @@ namespace Hollowtide.Core
             damage = new float[capacity];
             hitsAir = new bool[capacity];
             startX = new float[capacity]; startY = new float[capacity]; age = new float[capacity];
+            pending = new float[capacity];
         }
 
         public int High => slots.High;

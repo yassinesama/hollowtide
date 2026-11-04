@@ -143,6 +143,33 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void Two_towers_do_not_both_shoot_a_runner_one_arrow_already_kills()
+        {
+            var w = TinyGame.MakeWorld();
+            var ev = new EventBuffer(4096);
+            int t1 = w.AddBuilding(TinyGame.Tower, new Vec2(20, 30), 0, -1);
+            int t2 = w.AddBuilding(TinyGame.Tower, new Vec2(20, 34), 0, -1);
+            foreach (int t in new[] { t1, t2 })
+            {
+                w.Buildings.TryResolve(t, out int ts);
+                for (int i = 0; i < 10; i++) w.Insert(ref w.Buildings.items[ts], TinyGame.Bolt, ev);
+            }
+            // Two runners with 2 hp each, well inside both towers' range; one bolt (10) kills either.
+            int a = w.SpawnEnemy(TinyGame.Walker, new Vec2(25, 32));
+            int b = w.SpawnEnemy(TinyGame.Walker, new Vec2(24, 32));
+            foreach (int e in new[] { a, b }) { w.Enemies.TryResolve(e, out int es); w.Enemies.hp[es] = 2; }
+            var targets = new List<int>();
+            for (int i = 0; i < 3 && targets.Count < 2; i++)
+            {
+                ev.Clear(); w.Step(ev);
+                foreach (var x in ev.Span.ToArray()) if (x.Type == CoreEvents.ShotFired) targets.Add(x.Other);
+            }
+            Assert.Equal(2, targets.Count);
+            Assert.Contains(a, targets);
+            Assert.Contains(b, targets);                                                  // one arrow each, not two at the lead runner
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

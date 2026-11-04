@@ -289,7 +289,9 @@ namespace Hollowtide.UI
                     var fr = catalog.Row(from.kind);
                     float sz = fr != null ? fr.size : 2f;
                     ghost.Square(from.pos, sz + 0.5f, OutColor);
-                    if (game.TrySockets(from.id, sockets)) { foreach (var so in sockets) if (!so.input && so.free) DrawSocketOn(ghost, from.pos, sz, so.side, false); }
+                    // When the game answers, the world draws the real sockets (it shows them for a moment
+                    // after each ask); otherwise the catalog's sides are drawn here.
+                    if (game.TrySockets(from.id, sockets)) { }
                     else if (fr != null) foreach (var side in fr.outputs) DrawSocketOn(ghost, from.pos, sz, BarRow.Turned(side, from.rotation), false);
                     CursorText = "Now tap where it should go";
                     CursorColor = UiKit.Text;
@@ -445,8 +447,9 @@ namespace Hollowtide.UI
                 ghost.Bar(p - d, p + d, 0.6f, 1.6f, col);
                 return;
             }
-            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), -Rotation, col);
-            ghost.Box(Ghost.Ground(p, Row.height * 0.3f), new Vector3(s * 0.75f, Row.height * 0.6f, s * 0.75f), -Rotation, col);
+            // Unity's positive turn is clockwise from above, the same as the sim's rotation.
+            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rotation, col);
+            ghost.Box(Ghost.Ground(p, Row.height * 0.3f), new Vector3(s * 0.75f, Row.height * 0.6f, s * 0.75f), Rotation, col);
             // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
             // arrow going out where they leave, turned with the building. Without sides, a white
             // arrow shows which way it faces.

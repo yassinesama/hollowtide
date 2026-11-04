@@ -176,6 +176,7 @@ namespace Hollowtide.UI
                 admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                     cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
+            admin.game = Game;
                 if (wasOpen) admin.Toggle();
                 if (IsTouch) { admin.BelowStrip(stripHeight); admin.TouchWords(); }
             }
@@ -756,6 +757,7 @@ namespace Hollowtide.UI
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
+            admin.game = Game;
             banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);

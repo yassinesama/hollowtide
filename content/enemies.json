@@ -41,7 +41,7 @@
     "resist": {"physical": 0.5, "pierce": 0.25}, "immune": [], "weakTo": {"rock": 1.5, "holy": 1.5}
   },
   "rift_warden": {
-    "behaviour": "walker", "ring": 2, "hp": 1500, "speed": 2.0, "size": 2.0, "damage": 60, "attacksPerSecond": 0.05, "range": 4.0,
+    "behaviour": "walker", "ring": 2, "hp": 1500, "speed": 2.0, "size": 2.0, "damage": 60, "attacksPerSecond": 0.05, "range": 4.0, "windupSeconds": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "units", "stationary": true, "guardsRift": true,
     "resist": {}, "immune": [], "weakTo": {}
   }

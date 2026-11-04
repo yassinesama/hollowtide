@@ -94,6 +94,19 @@
     ]
   },
 
+  "combiner": {
+    "inputs": ["north", "south"], "outputs": ["east"], "displayName": "Combiner", "what": "Two belts in, one out. What arrives decides what it makes: wood and iron make iron arrows, stone and lapis ice pots, and so on.", 
+    "kind": "refiner", "revealRadius": 8, "ring": 1, "cost": {"stone": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
+    "recipes": [
+      {"in": {"iron_ore": 1},          "out": {"iron": 1},          "seconds": 2.0},
+      {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2},    "seconds": 2.0},
+      {"in": {"wood": 1, "coal": 1},   "out": {"fire_arrow": 1},    "seconds": 1.0},
+      {"in": {"lapis": 1, "coal": 1},  "out": {"frost_crystal": 1}, "seconds": 2.0},
+      {"in": {"stone": 1, "coal": 1},  "out": {"fire_pot": 1},      "seconds": 2.0},
+      {"in": {"stone": 1, "lapis": 1}, "out": {"ice_pot": 1},       "seconds": 2.0}
+    ]
+  },
+
   "storehouse": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Storehouse", "what": "Everything that arrives is yours to build with.", 
     "kind": "storehouse", "revealRadius": 8, "ring": 0, "cost": {"wood": 20}, "hp": 300, "size": 3.0

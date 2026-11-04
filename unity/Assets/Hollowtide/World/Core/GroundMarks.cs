@@ -10,7 +10,22 @@ namespace Hollowtide.World
     // then holds, and fades out over its last Fade seconds.
     public sealed class GroundMarks : MonoBehaviour
     {
-        public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole }
+        public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
+            Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail }
+
+        // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
+        // each is for its width.
+        static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || k >= Kind.Flame;
+        static float Tall(Kind k) => k == Kind.HolyShaft ? 3f : k == Kind.Crystal || k == Kind.Chip ? 1.6f : k == Kind.Flame ? 1.5f : 1f;
+
+        // One frame only: a picture drawn this frame and gone the next (the status looks on an
+        // enemy, redrawn every frame where the enemy stands). Base point at its feet.
+        struct Once { public Kind Kind; public Vector3 At; public float Size, Alpha; }
+        readonly List<Once> once = new List<Once>();
+        public void Now(Kind kind, Vector3 at, float size, float alpha = 1f)
+        {
+            if (once.Count < 4096) once.Add(new Once { Kind = kind, At = at, Size = size, Alpha = alpha });
+        }
 
         struct Mark { public Kind Kind; public Vector3 At; public float Born, Life, Fade, Grow, Start, End, Turn, Rise; public Vector3 Fly; }
         const int Steps = 8, Max = 2048;
@@ -62,20 +77,29 @@ namespace Hollowtide.World
                 int step = Mathf.Clamp(Mathf.CeilToInt(alpha * Steps) - 1, 0, Steps - 1);
                 Matrix4x4 mx;
                 var at = m.At + m.Fly * age + Vector3.up * (m.Rise * age);
-                if (m.Kind == Kind.Chip) at += Vector3.down * 6f * age * age;   // thrown out, then falling
-                bool upright = m.Kind == Kind.Crystal || m.Kind == Kind.HolyShaft || m.Kind == Kind.Chip;
-                if (upright)
-                {
-                    // Standing pictures turn to the camera around the vertical, so they read as thin pillars.
-                    var cam = Camera.main;
-                    var face = cam != null ? Quaternion.LookRotation(Vector3.ProjectOnPlane(at - cam.transform.position, Vector3.up).normalized) : Quaternion.identity;
-                    float h = m.Kind == Kind.HolyShaft ? size * 3f : size * 1.6f;
-                    mx = Matrix4x4.TRS(at + Vector3.up * h / 2f, face, new Vector3(size, h, 1f));
-                }
-                else mx = Matrix4x4.TRS(at + Vector3.up * (0.04f + (int)m.Kind * 0.004f), Quaternion.Euler(90f, m.Turn, 0f), new Vector3(size, size, 1f));
-                Batch(m.Kind, step).Add(mx);
+                if (m.Kind == Kind.Chip || m.Kind == Kind.IceChip) at += Vector3.down * 6f * age * age;   // thrown out, then falling
+                Batch(m.Kind, step).Add(Place(m.Kind, at, size, m.Turn));
             }
+            foreach (var o in once)
+            {
+                int step = Mathf.Clamp(Mathf.CeilToInt(o.Alpha * Steps) - 1, 0, Steps - 1);
+                Batch(o.Kind, step).Add(Place(o.Kind, o.At, o.Size, 0f));
+            }
+            once.Clear();
             foreach (var set in batches.Values) foreach (var b in set) b.Draw();
+        }
+
+        Matrix4x4 Place(Kind kind, Vector3 at, float size, float turn)
+        {
+            if (Upright(kind))
+            {
+                // Standing pictures turn to the camera around the vertical, so they read as thin pillars.
+                var cam = Camera.main;
+                var face = cam != null ? Quaternion.LookRotation(Vector3.ProjectOnPlane(at - cam.transform.position, Vector3.up).normalized) : Quaternion.identity;
+                float h = size * Tall(kind);
+                return Matrix4x4.TRS(at + Vector3.up * h / 2f, face, new Vector3(size, h, 1f));
+            }
+            return Matrix4x4.TRS(at + Vector3.up * (0.04f + (int)kind * 0.004f), Quaternion.Euler(90f, turn, 0f), new Vector3(size, size, 1f));
         }
 
         // Each kind's picture, drawn once, and its colour.
@@ -94,6 +118,15 @@ namespace Hollowtide.World
                 case Kind.HolyRing: return (Ring(0.88f, 0.08f), new Color(1f, 0.95f, 0.7f, 0.95f));
                 case Kind.SpawnRing: return (Ring(0.8f, 0.15f), new Color(0.75f, 0.3f, 1f, 0.95f));
                 case Kind.SpawnHole: return (Blotch(0.6f, 0.25f, 5), new Color(0.15f, 0.03f, 0.2f, 0.9f));
+                case Kind.Flame: return (FlameTex(), new Color(1f, 0.62f, 0.15f, 1f));
+                case Kind.Fireball: return (Hot(), Color.white);
+                case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
+                case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
+                case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));
+                case Kind.IceChip: return (Disc(0.3f), new Color(0.8f, 0.95f, 1f, 1f));
+                case Kind.Star: return (StarTex(), new Color(1f, 0.9f, 0.25f, 1f));
+                case Kind.Wisp: return (Disc(0.7f), new Color(1f, 0.97f, 0.88f, 0.8f));
+                case Kind.Mist: return (Disc(0.8f), new Color(0.75f, 0.9f, 1f, 0.45f));
                 default: return (Shaft(), new Color(1f, 0.93f, 0.6f, 0.85f));
             }
         }
@@ -162,6 +195,61 @@ namespace Hollowtide.World
         {
             var t = New(); var px = new Color32[Size * Size];
             for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++) { float half = 0.5f * (1f - (float)y / Size); float dx = Mathf.Abs((x + 0.5f) / Size - 0.5f); px[y * Size + x] = new Color(1, 1, 1, dx < half * 0.6f ? 1f - dx / (half * 0.6f + 0.001f) * 0.5f : 0f); }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // A flame: a teardrop, white hot at the bottom middle, fading up and out.
+        static Texture2D FlameTex()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float v = (float)y / Size, half = 0.42f * Mathf.Sqrt(Mathf.Max(0f, 1f - v)) * Mathf.Min(1f, v * 4f + 0.3f);
+                float dx = Mathf.Abs((x + 0.5f) / Size - 0.5f);
+                float a = dx < half ? (1f - dx / half) * (1f - v * 0.6f) : 0f;
+                float hot = Mathf.Clamp01(1f - v * 1.6f) * (1f - dx / Mathf.Max(0.01f, half));
+                px[y * Size + x] = new Color(1f, 0.75f + 0.25f * hot, 0.4f + 0.6f * hot, Mathf.Clamp01(a * 1.4f));
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // A fireball: white-yellow in the middle, orange at the edge, soft rim.
+        static Texture2D Hot()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float r = R(x, y);
+                var c = Color.Lerp(new Color(1f, 0.97f, 0.75f), new Color(1f, 0.45f, 0.08f), Mathf.Clamp01((r - 0.2f) / 0.6f));
+                c.a = Mathf.Clamp01((1f - r) / 0.35f);
+                px[y * Size + x] = c;
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // An ice block: a pale square, a bright white edge.
+        static Texture2D Block()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                int e = Mathf.Min(Mathf.Min(x, Size - 1 - x), Mathf.Min(y, Size - 1 - y));
+                bool edge = e < 3, shine = Mathf.Abs(x - y - 10) < 3 && x > 8 && x < 30;
+                px[y * Size + x] = edge || shine ? new Color(1, 1, 1, 1) : new Color(0.8f, 0.92f, 1f, 0.55f);
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // A five pointed star.
+        static Texture2D StarTex()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float a = A(x, y) + Mathf.PI / 2f, r = R(x, y);
+                float rim = 0.45f + 0.5f * Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 2.5f)), 3f);
+                px[y * Size + x] = new Color(1, 1, 1, Mathf.Clamp01((rim - r) / 0.08f));
+            }
             t.SetPixels32(px); t.Apply(); return t;
         }
 

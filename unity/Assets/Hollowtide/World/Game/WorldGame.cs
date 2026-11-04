@@ -22,6 +22,9 @@ namespace Hollowtide.World
         BuildingRenderer buildings;
         WallRenderer walls;
         CrowdRenderer crowd, units;
+        BoltRenderer bolts;
+        TowerMotion towers;
+        readonly List<Vector3> chain = new List<Vector3>();
         ProjectileRenderer shots;
         BarLayer bars;
         public static SoundPlayer Sounds;
@@ -142,6 +145,7 @@ namespace Hollowtide.World
             // After the buildings took this snapshot (a hook may look up a building placed this frame),
             // before the hero (his carry flyers start from these events).
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
+            towers?.Show(cur, buildings, runner.Sim.BuildingNames);
             walls.Show(cur);
             belts.Show(cur, a, view2);
             crowd.Show(prev, cur, a, view2);
@@ -150,6 +154,7 @@ namespace Hollowtide.World
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur, woodIndex);
+            Lightning(cur);
             foreach (var e in runner.Events)
             {
                 // Nothing in the fog makes a spark.
@@ -166,7 +171,8 @@ namespace Hollowtide.World
                     (e.Other == 2 ? units : crowd).AddCorpse(e.Kind, e.X, e.Y, face);
                 }
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
-                if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y));
+                if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y), e.Kind == 2 || e.Kind == 5 || e.Kind == 6);
+                if (e.Type == EventTypes.SunburnStarted) crowd.SunburnUntil[e.Id & 0xFFFF] = Time.time + 5f;
                 // Landings: fire, frost and rock hits burst (damage kinds 2 fire, 3 frost, 6 rock);
                 // a rock on screen shakes the camera a little. An arrow (pierce, 1) stays stuck a moment.
                 if (e.Type == EventTypes.Hit)
@@ -192,6 +198,8 @@ namespace Hollowtide.World
                 // The rift mother drops a runner: a purple burst where it climbs out.
                 if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);
                 // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
+                if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "flame")
+                    FlameCone(cur, e, IsUnitId(e.Id) ? 4f : 5f, IsUnitId(e.Id) ? 4 : 8);
                 if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "holyPulse")
                     Landing.Holy(marks, WorldKit.ToWorld(e.X, e.Y), this);
                 // A hit that did nothing (immune or armoured): a small grey tink, no flash.
@@ -412,6 +420,10 @@ namespace Hollowtide.World
             planks = Add<HitEffects>("plank bits");
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
             marks = Add<GroundMarks>("ground marks");
+            if (crowd != null) crowd.Marks = marks;
+            if (shots != null) shots.Marks = marks;
+            bolts = Add<BoltRenderer>("lightning");
+            towers = new TowerMotion(marks);
             booms = Add<HitEffects>("fire bursts");
             booms.Color = new Color(1f, 0.55f, 0.12f, 0.9f); booms.Size = 0.4f; booms.Reach = 1.6f; booms.Life = 0.4f;
             frosts = Add<HitEffects>("frost bursts");
@@ -1009,6 +1021,65 @@ namespace Hollowtide.World
             };
         }
 
+        // Lightning: an arc shot starts a chain at its tower's top; the lightning hits that
+        // follow in the same tick's events are its jumps, in order. Each enemy hit throws sparks.
+        void Lightning(RenderSnapshot s)
+        {
+            if (bolts == null) return;
+            var names = runner.Sim.ProjectileNames;
+            chain.Clear();
+            foreach (var e in runner.Events)
+            {
+                // Lightning has no travel time: the sim sends ShotFired (at the tower) then the Hits.
+                if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < names.Count && names[e.Kind] == "arc")
+                {
+                    if (chain.Count >= 2) bolts.Fire(chain);
+                    chain.Clear();
+                    var from = TowerTop(s, e.Id, e.X, e.Y);
+                    chain.Add(from);
+                    Flash(from, new Color(1f, 0.95f, 0.6f), 0.1f);
+                }
+                else if (e.Type == EventTypes.Hit && e.Kind == 4 && chain.Count > 0 && chain.Count < 8)
+                {
+                    var at = WorldKit.ToWorld(e.X, e.Y, 1.1f);
+                    chain.Add(at);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float a = Random.Range(0f, Mathf.PI * 2f);
+                        marks.Spawn(GroundMarks.Kind.Star, at, 0.15f, 0.08f, 0.3f, 0.3f, 0.2f, new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * 2.5f);
+                    }
+                }
+            }
+            if (chain.Count >= 2) bolts.Fire(chain);
+        }
+
+        static Vector3 TowerTop(RenderSnapshot s, int id, float fx, float fy)
+        {
+            for (int i = 0; i < s.BuildingCount; i++)
+                if (s.BuildingId[i] == id) return WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i], 3.2f);
+            return WorldKit.ToWorld(fx, fy, 1.5f);
+        }
+
+        static bool IsUnitId(int id) => ((id >> 16) & 0xF) == 2;
+
+        // The flame cone (VFX brief 2b): flame pictures thrown from the mouth toward the target, each
+        // flying the reach in 0.4 s with a spread inside 60 degrees, growing from 0.3 to 1.2 m and fading.
+        void FlameCone(RenderSnapshot s, WorldEvent e, float reach, int count)
+        {
+            int slot = e.Other & 0xFFFF;
+            Vector2 aim = slot < s.Enemies.High && s.Enemies.Alive[slot] ? new Vector2(s.Enemies.X[slot] - e.X, s.Enemies.Y[slot] - e.Y) : Vector2.right;
+            if (aim.sqrMagnitude < 0.01f) aim = Vector2.right;
+            float baseAngle = Mathf.Atan2(aim.y, aim.x);
+            var mouth = WorldKit.ToWorld(e.X, e.Y, 1.6f) + new Vector3(aim.normalized.x, 0, aim.normalized.y) * 0.8f;
+            for (int i = 0; i < count; i++)
+            {
+                float a = baseAngle + Random.Range(-0.5f, 0.5f), len = reach * Random.Range(0.75f, 1.1f);
+                var fly = new Vector3(Mathf.Cos(a), -0.25f, Mathf.Sin(a)) * (len / 0.4f);
+                marks.Spawn(GroundMarks.Kind.Flame, mouth, 0.3f, 1.2f, 0.4f, 0.4f, 0.25f, fly);
+            }
+            Flash(mouth, new Color(1f, 0.55f, 0.2f), 0.2f);
+        }
+
         static ProjectileRenderer.Look ShotLook(string name, Mesh arrow)
         {
             Color c = name switch
@@ -1026,8 +1097,13 @@ namespace Hollowtide.World
             // How high it arcs: arrows a little, pots and rocks a lot, bolts of flame and frost almost flat.
             float arc = name == "rock" ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
             if (name.Contains("rrow") && arrow != null)
-                return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = trail, Light = light };
+                return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };
             float size = name == "rock" || name.Contains("Pot") ? 0.5f : 0.35f;
+            // The fire pot is the fireball picture (0.7 m) in place of a ball; the flame shot is drawn as
+            // a cone from the tower (FlameCone), so its own ball is hidden.
+            if (name == "firePot") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Fireball = 0.7f, Hidden = true };
+            if (name == "arc") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // drawn as a bolt on landing
+            if (name == "flame") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Hidden = true };
             return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light };
         }
 

@@ -60,11 +60,67 @@ namespace Hollowtide.World
             corpses.Add(new Corpse { Kind = kind, X = x, Y = y, Face = face, Born = Time.time });
         }
 
-        public void Hit(int slot, Vector2 awayFrom) { if (slot >= 0 && slot < hitAt.Length) { hitAt[slot] = Time.time; hitFrom[slot] = awayFrom; } }
+        // stop: fire, rock and holy hits freeze the body's frame for 50 ms (hit stop, VFX brief 3).
+        public void Hit(int slot, Vector2 awayFrom, bool stop = false)
+        {
+            if (slot < 0 || slot >= hitAt.Length) return;
+            hitAt[slot] = Time.time; hitFrom[slot] = awayFrom;
+            if (stop) { holdUntil[slot] = Time.time + 0.05f; heldFrame[slot] = -1; }
+        }
+        readonly float[] holdUntil = new float[8192];
+        readonly int[] heldFrame = new int[8192];
+        readonly bool[] wasFrozen = new bool[8192];
+
+        // The status looks (VFX brief 3), drawn with the ground marks' pictures when set.
+        public GroundMarks Marks;
+        // Slots of ghosts caught in light (SunburnStarted), until when: warm white, shedding wisps.
+        public readonly Dictionary<int, float> SunburnUntil = new Dictionary<int, float>();
         const float FlashSeconds = 0.1f, FlinchSeconds = 0.14f;
 
         // Bakes one kind from a model with clips played by name. Clip names per state; a missing clip
         // falls back to the walk.
+        // What an effect adds over the body: flames and smoke when burning, mist when slowed, an
+        // ice block and two crystals when frozen (and four chips when it melts), three stars circling
+        // the head when stunned, rising wisps when a ghost burns in the light.
+        void StatusLooks(int slot, byte fx, bool sunburnt, Vector3 at, float scale, float t)
+        {
+            float body = 1.8f * scale, dt = Time.deltaTime;
+            if ((fx & 1) != 0)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    float flick = 0.85f + 0.25f * Mathf.Sin(t * 17f + slot * 1.7f + i * 2.1f);
+                    var side = new Vector3(i == 0 ? -0.22f : 0.22f, body * (0.35f + 0.15f * i), 0.05f);
+                    Marks.Now(GroundMarks.Kind.Flame, at + side, 0.45f * flick, 0.9f);
+                }
+                if (Random.value < dt) Marks.Spawn(GroundMarks.Kind.Smoke, at + Vector3.up * body, 0.35f, 0.8f, 1f, 1f, 0.6f, default, 1.2f);
+            }
+            if ((fx & 2) != 0 && (fx & 4) == 0 && Random.value < dt)
+                Marks.Spawn(GroundMarks.Kind.Mist, at + Vector3.up * 0.3f, 0.5f, 1f, 1f, 1f, 0.6f, default, 0.4f);
+            bool frozen = (fx & 4) != 0;
+            if (frozen)
+            {
+                Marks.Now(GroundMarks.Kind.IceBlock, at, body * 0.75f, 0.85f);
+                Marks.Now(GroundMarks.Kind.Crystal, at + new Vector3(-0.45f, 0, 0.2f), 0.3f);
+                Marks.Now(GroundMarks.Kind.Crystal, at + new Vector3(0.4f, 0, -0.15f), 0.25f);
+            }
+            else if (wasFrozen[slot])
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = i * Mathf.PI / 2f + 0.4f;
+                    Marks.Spawn(GroundMarks.Kind.IceChip, at + Vector3.up * body * 0.6f, 0.2f, 0.2f, 0.45f, 0f, 0.15f, new Vector3(Mathf.Cos(a), 0.6f, Mathf.Sin(a)) * 2.5f);
+                }
+            wasFrozen[slot] = frozen;
+            if ((fx & 8) != 0)
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = t * 5f + i * Mathf.PI * 2f / 3f;
+                    Marks.Now(GroundMarks.Kind.Star, at + new Vector3(Mathf.Cos(a) * 0.35f, body + 0.4f, Mathf.Sin(a) * 0.35f), 0.22f);
+                }
+            if (sunburnt && Random.value < dt * 3f)
+                Marks.Spawn(GroundMarks.Kind.Wisp, at + new Vector3(Random.Range(-0.3f, 0.3f), body * 0.6f, Random.Range(-0.3f, 0.3f)), 0.25f, 0.15f, 0.9f, 0.9f, 0.6f, default, 1.5f);
+        }
+
         public static KindLook Bake(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale = 1f, float lift = 0f)
         {
             var look = new KindLook { Material = WorldKit.Toon(tint, tex, 3f, glow), Scale = scale, Lift = lift };
@@ -156,11 +212,13 @@ namespace Hollowtide.World
                 // Frozen (4) or stunned (8): the body stops on its frame; slowed (2): half speed.
                 float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f);
                 int frame = (fxBits & 12) != 0 ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
+                if (t < holdUntil[slot]) { if (heldFrame[slot] < 0) heldFrame[slot] = frame; frame = heldFrame[slot]; }
                 // Hit: a white flash for a tenth of a second and a small flinch away from the shot.
                 // Burning: orange; slowed or frozen: blue (the effect bits: 1 burning, 2 slowed, 4 frozen).
                 float since = t - (slot < hitAt.Length ? hitAt[slot] : -9f);
                 byte fx = UseUnits ? (byte)0 : c.Effects[slot];
-                int tint = since < FlashSeconds ? 1 : (fx & 1) != 0 ? 2 : (fx & 14) != 0 ? 3 : 0;
+                bool sunburnt = !UseUnits && SunburnUntil.TryGetValue(slot, out var sbEnd) && t < sbEnd;
+                int tint = since < FlashSeconds || sunburnt ? 1 : (fx & 1) != 0 ? 2 : (fx & 14) != 0 ? 3 : 0;
                 var pos = WorldKit.ToWorld(x, y, look.Lift);
                 var size = Vector3.one * look.Scale;
                 if (since < FlinchSeconds && st != 2)
@@ -173,6 +231,7 @@ namespace Hollowtide.World
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 drawn++;
+                if (Marks != null && !UseUnits) StatusLooks(slot, fx, sunburnt, pos, look.Scale, t);
             }
             for (int i = corpses.Count - 1; i >= 0; i--)
             {
@@ -202,7 +261,10 @@ namespace Hollowtide.World
             public float Arc = 2.5f;            // metres above the straight line at the middle of the flight
             public Material Trail;              // null: no trail
             public Color Light;                 // alpha 0: no light
+            public float Fireball;              // >0: a camera-facing fire picture this wide with a tail (VFX brief 2a)
+            public bool Hidden;                 // the mesh is not drawn (the flame cone draws itself)
         }
+        public GroundMarks Marks;
         public readonly List<Look> Looks = new List<Look>();
         public float Height = 1.6f;
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
@@ -244,8 +306,21 @@ namespace Hollowtide.World
                 float slope = total > 0.01f ? arc * 4f * (1f - 2f * t) / total : 0f;
                 var along = dir.sqrMagnitude > 0.0001f ? (dir + Vector3.up * slope).normalized : Vector3.forward;
                 var pos = WorldKit.ToWorld(x, y, h);
-                batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
-                if (look.Trail != null)
+                if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
+                if (look.Fireball > 0f && Marks != null)
+                {
+                    // White-yellow ball, a tail of six of the same picture behind it, smaller and fainter,
+                    // and now and then a puff of smoke peeling off and rising.
+                    float fb = look.Fireball;
+                    Marks.Now(GroundMarks.Kind.Fireball, pos - Vector3.up * fb * 0.5f, fb);
+                    for (int b = 1; b <= 6; b++)
+                    {
+                        float k2 = 1f - b / 7f;
+                        Marks.Now(GroundMarks.Kind.FireTail, pos - along * (fb * 0.45f * b) - Vector3.up * fb * 0.5f * k2, fb * (0.25f + 0.7f * k2), k2);
+                    }
+                    if (Random.value < Time.deltaTime * 2.5f) Marks.Spawn(GroundMarks.Kind.Smoke, pos - along * fb * 2f, fb * 0.5f, fb * 1.1f, 1f, 1f, 0.6f, Vector3.up * 0.3f, 0.8f);
+                }
+                if (!look.Hidden && look.Trail != null)
                 {
                     if (!trails.TryGetValue(look.Trail, out var tb)) trails[look.Trail] = tb = new InstancedBatch(WorldKit.Primitive(PrimitiveType.Sphere), look.Trail, false);
                     for (int b = 1; b <= TrailBalls; b++)

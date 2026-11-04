@@ -36,6 +36,10 @@ namespace Hollowtide.World
         // A hit that did no damage (immune or armoured): the tink, the husk's block. (target id,
         // projectile kind, where)
         public static event Action<int, string, Vector3> Bounced;
+        // A shot came down, hit or miss. (shooter id, projectile kind, where, splash radius, effect seconds)
+        public static event Action<int, string, Vector3, float, float> ProjectileLanded;
+        // An enemy appeared out of another (the rift mother's runners). (new id, kind, where, parent id)
+        public static event Action<int, string, Vector3, int> EnemySpawned;
         // A tower shot. (tower id, projectile kind, items left in its hoppers, target id, target position)
         public static event Action<int, string, int, int, Vector3> TowerFired;
         // A building's reason to be idle changed. (building id, before, after): "", node_empty,
@@ -138,6 +142,12 @@ namespace Hollowtide.World
                         HeroUnloaded?.Invoke(item, e.Other, heroAt, to);
                         break;
                     }
+                    case EventTypes.ProjectileLanded:
+                        ProjectileLanded?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), at, e.Amount, e.Other / 1000f);
+                        break;
+                    case EventTypes.EnemySpawned:
+                        EnemySpawned?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
+                        break;
                     case EventTypes.ShotFired:
                         TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, TargetAt(s, e.Other, at));
                         break;

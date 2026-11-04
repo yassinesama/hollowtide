@@ -166,17 +166,24 @@ namespace Hollowtide.Bridge
             {
                 case PlaceBuilding a when lastKeyed is PlaceBuilding b: return a.kind == b.kind && a.rotation == b.rotation && Close(a.pos, b.pos);
                 case PlaceSplitter a when lastKeyed is PlaceSplitter b: return a.rotation == b.rotation && Close(a.pos, b.pos);
-                case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to);
+                case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to) && SamePoints(a.points, b.points);
                 case Remove a when lastKeyed is Remove b: return a.id == b.id;
                 default: return false;
             }
+        }
+        static bool SamePoints(List<Vector2> a, List<Vector2> b)
+        {
+            int na = a?.Count ?? 0, nb = b?.Count ?? 0;
+            if (na != nb) return false;
+            for (int i = 0; i < na; i++) if (!Close(a[i], b[i])) return false;
+            return true;
         }
         static bool Close(Vector2 a, Vector2 b) => Mathf.RoundToInt(a.x * 100) == Mathf.RoundToInt(b.x * 100) && Mathf.RoundToInt(a.y * 100) == Mathf.RoundToInt(b.y * 100);
         static object Copy(object c) => c switch
         {
             PlaceBuilding a => new PlaceBuilding { kind = a.kind, pos = a.pos, rotation = a.rotation },
             PlaceSplitter a => new PlaceSplitter { pos = a.pos, rotation = a.rotation },
-            PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to },
+            PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to, points = a.points != null ? new List<Vector2>(a.points) : null },
             Remove a => new Remove { id = a.id },
             _ => null,
         };

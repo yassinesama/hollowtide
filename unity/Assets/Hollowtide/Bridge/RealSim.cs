@@ -133,6 +133,13 @@ namespace Hollowtide.Bridge
                 case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation);
                 case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts); }
                 case U.PlaceSplitter b: return new G.PlaceSplitter(V(b.pos), b.rotation);
+                // A drawn wall, straight or with corners, is one polyline: one plan, all legs or none.
+                case U.PlaceWall w when w.points != null && w.points.Count >= 2:
+                {
+                    var pts = new List<Vec2>(w.points.Count);
+                    foreach (var p in w.points) pts.Add(V(p));
+                    return new G.PlaceWall(pts, w.kind);
+                }
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 case U.Remove r: return new G.Remove(r.id);
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
@@ -218,7 +225,7 @@ namespace Hollowtide.Bridge
             {
                 plan = new List<U.UiWallPiece>(r.Plan.Count);
                 foreach (var w in r.Plan)
-                    plan.Add(new U.UiWallPiece { from = new UnityEngine.Vector2(w.From.x, w.From.y), to = new UnityEngine.Vector2(w.To.x, w.To.y), gate = w.Gate, status = (int)w.Status < PieceStatus.Length ? PieceStatus[(int)w.Status] : w.Status.ToString().ToLowerInvariant(), reason = w.Reason, buildingId = w.BuildingId });
+                    plan.Add(new U.UiWallPiece { from = new UnityEngine.Vector2(w.From.x, w.From.y), to = new UnityEngine.Vector2(w.To.x, w.To.y), gate = w.Gate, status = (int)w.Status < PieceStatus.Length ? PieceStatus[(int)w.Status] : w.Status.ToString().ToLowerInvariant(), reason = w.Reason, buildingId = w.BuildingId, leg = w.Leg });
             }
             if (r.Cost != null) { cost = new Dictionary<string, int>(); foreach (var kv in r.Cost) cost[kv.Key] = kv.Value; }
             return (plan, cost);

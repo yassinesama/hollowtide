@@ -93,7 +93,7 @@ namespace Hollowtide.World
 
             foreach (var e in runner.Events)
             {
-                if (e.Type == EventTypes.Died && e.Other == 2 && heroDied != 0 && e.Id == heroDied) continue;
+                if (e.Type == EventTypes.Died && (e.Other == 3 || (e.Other == 2 && heroDied != 0 && e.Id == heroDied))) continue;   // the hero's own death has its sound
                 // The sound key for this event and its detail, worked out once and reused (no strings
                 // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
                 // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").

@@ -159,6 +159,7 @@ namespace Hollowtide.World
                 // The death played out where it fell (facing from the last frame it was alive).
                 if (e.Type == EventTypes.Died)
                 {
+                    if (e.Other == 3) continue;   // the hero has his own look and respawn
                     var movers = e.Other == 2 ? prev.Units : prev.Enemies;
                     int slot = e.Id & 0xFFFF;
                     float face = slot < movers.High && movers.Alive[slot] ? movers.Facing[slot] : 0f;
@@ -172,14 +173,24 @@ namespace Hollowtide.World
                 {
                     var at = WorldKit.ToWorld(e.X, e.Y, 0.6f);
                     var ground = WorldKit.ToWorld(e.X, e.Y);
-                    if (e.Kind == 2) Landing.Fire(marks, ground, this);
-                    else if (e.Kind == 3) Landing.Frost(marks, ground, this);
-                    else if (e.Kind == 6) { Landing.Rock(marks, ground, this); rig.Shake(0.35f); }
-                    else if (e.Kind == 1) StickArrow(e.X, e.Y);
+                    if (e.Kind == 1) StickArrow(e.X, e.Y);
                     if (e.Kind == 2) booms.Spawn(at);
                     else if (e.Kind == 3) frosts.Spawn(at);
                     else if (e.Kind == 6) dusts.Spawn(at);
                 }
+                // Every shot that comes down, hit or miss (the sim's ProjectileLanded): the landing for
+                // its kind, sized by its splash radius, the frost mark lasting its effect time.
+                if (e.Type == EventTypes.ProjectileLanded)
+                {
+                    string shot = e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : "";
+                    var ground = WorldKit.ToWorld(e.X, e.Y);
+                    float radius = e.Amount, seconds = e.Other / 1000f;
+                    if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
+                    else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);
+                    else if (shot == "rock") { Landing.Rock(marks, ground, this, radius); rig.Shake(0.35f); }
+                }
+                // The rift mother drops a runner: a purple burst where it climbs out.
+                if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);
                 // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
                 if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "holyPulse")
                     Landing.Holy(marks, WorldKit.ToWorld(e.X, e.Y), this);

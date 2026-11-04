@@ -10,7 +10,7 @@ namespace Hollowtide.World
     // then holds, and fades out over its last Fade seconds.
     public sealed class GroundMarks : MonoBehaviour
     {
-        public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft }
+        public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole }
 
         struct Mark { public Kind Kind; public Vector3 At; public float Born, Life, Fade, Grow, Start, End, Turn, Rise; public Vector3 Fly; }
         const int Steps = 8, Max = 2048;
@@ -92,6 +92,8 @@ namespace Hollowtide.World
                 case Kind.Crack: return (Cracks(), new Color(0.15f, 0.12f, 0.1f, 0.85f));
                 case Kind.Chip: return (Disc(0.4f), new Color(0.5f, 0.48f, 0.45f, 1f));
                 case Kind.HolyRing: return (Ring(0.88f, 0.08f), new Color(1f, 0.95f, 0.7f, 0.95f));
+                case Kind.SpawnRing: return (Ring(0.8f, 0.15f), new Color(0.75f, 0.3f, 1f, 0.95f));
+                case Kind.SpawnHole: return (Blotch(0.6f, 0.25f, 5), new Color(0.15f, 0.03f, 0.2f, 0.9f));
                 default: return (Shaft(), new Color(1f, 0.93f, 0.6f, 0.85f));
             }
         }

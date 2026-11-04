@@ -35,10 +35,11 @@ namespace Hollowtide.World
         {
             float dt = Time.unscaledDeltaTime;
             var move = Vector3.zero;
-            if (Input.GetKey(KeyCode.LeftArrow)) move.x -= 1;
-            if (Input.GetKey(KeyCode.RightArrow)) move.x += 1;
-            if (Input.GetKey(KeyCode.UpArrow)) move.z += 1;
-            if (Input.GetKey(KeyCode.DownArrow)) move.z -= 1;
+            // Pan on W A S D (Yassine), the arrow keys and the screen edge as extras.
+            if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A)) move.x -= 1;
+            if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D)) move.x += 1;
+            if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W)) move.z += 1;
+            if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S)) move.z -= 1;
             // Edge pan only when the game has the whole screen: in a window the mouse leaves it.
             // Never on a phone: with no mouse Unity puts the mouse at the bottom left corner, and the
             // map slid there on its own (seen on the phone build in full screen, 2026-11-03).
@@ -54,8 +55,9 @@ namespace Hollowtide.World
             if (move != Vector3.zero) Unlock();
             if (Input.GetKeyDown(KeyCode.H)) Relock();
             if (Input.GetKeyDown(KeyCode.Home) && HomeFocus != null) Focus = HomeFocus();
-            if (Input.GetKey(KeyCode.LeftBracket)) Yaw -= 70f * dt;   // turn on [ and ] (the bar letters own W A S D Q E, CONTRACT.md 7a)
-            if (Input.GetKey(KeyCode.RightBracket)) Yaw += 70f * dt;
+            // Turn on Q and E (Yassine vetoed moving them; the bar letters moved instead).
+            if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
+            if (Input.GetKey(KeyCode.E)) Yaw += 70f * dt;
             // Drag with the middle mouse button slides the map under the cursor.
             var ground = new Plane(Vector3.up, Vector3.zero);
             if (Input.GetMouseButtonDown(2) && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d0)) { dragging = true; dragAnchor = cam.ScreenPointToRay(Input.mousePosition).GetPoint(d0); }

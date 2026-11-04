@@ -494,3 +494,5 @@ Groves (647440e): every woods node is now one tree (radius 1 m), and trees come 
 Spawn sliders: nothing to do in content. The sim lists every enemy kind in enemies.json on every map (shift-sim).
 
 Ring 0 re-tune: waits for the bot to belt wood into the arrow towers (shift-sim).
+
+Ring 0 on shift-sim a43531f (the bot belts wood straight into the towers), seeds 1 to 3: first, gen-1, gen-3 and gen-4 win 3 of 3, and the fire never loses a point (500 at every dawn, seed 1 checked on each, all three seeds on first). gen-2 and gen-5 lose on night 5, both for the same bot reason: the belt from the second tower's lumber camp starts at the camp's west side while the camp gives at its south, so it is dropped as no_output and that tower never gets a single wood; one fed tower holds until night 5. No content number changes: ring 0 is comfortable wherever both towers are fed. Full ring (shift-sim's table): lost on night 4 on gen-1, 2, 3 and 5, night 5 on gen-4, night 6 on first.

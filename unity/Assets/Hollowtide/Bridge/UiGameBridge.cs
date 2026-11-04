@@ -629,6 +629,35 @@ namespace Hollowtide.Bridge
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
 
         // The bar's catalog: shift-ui's names and colours, with costs read from content/buildings.json.
+        // The building card's facts, from content: recipes (what goes in, what comes out, or a unit),
+        // what a tower eats in its own order (not the plain "arrow", which is a belt item only),
+        // shots per item where an item gives several, and "takes anything" for the store and the fire.
+        static void CardFields(BarRow row, JToken spec)
+        {
+            row.recipes.Clear();
+            if (spec["recipes"] is JArray recipes)
+                foreach (var rc in recipes)
+                {
+                    var r = new UiRecipe { unit = (string)rc["unit"] };
+                    if (rc["in"] is JObject i) foreach (var q in i.Properties()) r.input[q.Name] = (int)q.Value;
+                    if (rc["out"] is JObject o) foreach (var q in o.Properties()) r.output[q.Name] = (int)q.Value;
+                    row.recipes.Add(r);
+                }
+            row.eats.Clear(); row.shotsPerItem.Clear();
+            var order = spec["feedPriority"] as JArray;
+            if (order != null) foreach (var x in order) { var it = (string)x; if (it != "arrow" && !row.eats.Contains(it)) row.eats.Add(it); }
+            if (spec["feeds"] is JObject feeds)
+                foreach (var f in feeds.Properties())
+                {
+                    if (f.Name != "arrow" && !row.eats.Contains(f.Name)) row.eats.Add(f.Name);
+                    if (f.Value["shotsPerItem"] != null) row.shotsPerItem[f.Name] = (int)f.Value["shotsPerItem"];
+                }
+            row.takesAnything = row.kind == "storehouse" || row.kind == "hearthfire";
+        }
+
+        // A node kind's item: woods give wood, quarry stone, the others their own name's ore.
+        static string NodeItem(string node) => node == "woods" ? "wood" : node == "quarry" ? "stone" : node == "iron" ? "iron_ore" : node;
+
         public static UiCatalog MakeCatalog(IReadOnlyDictionary<string, string> content, int maxRing = int.MaxValue)
         {
             var c = HollowtideCatalog.Create();
@@ -686,6 +715,7 @@ namespace Hollowtide.Bridge
                 // The sides items come in and go out, at rotation 0 (content "inputs" and "outputs").
                 if (spec["inputs"] is JArray ins) { row.inputs.Clear(); foreach (var x in ins) row.inputs.Add((string)x); }
                 if (spec["outputs"] is JArray outs) { row.outputs.Clear(); foreach (var x in outs) row.outputs.Add((string)x); }
+                CardFields(row, spec);
             }
             // Any building kind in content without a bar button gets one (the outpost had none), so a
             // new building needs no change here. Not the fire, the belt or the splitter (they have theirs).
@@ -722,6 +752,14 @@ namespace Hollowtide.Bridge
                     r.ringHints = new List<(int, string)>(row.ringHints);
                     r.inputs = new List<string>(row.inputs);
                     r.outputs = new List<string>(row.outputs);
+                    r.recipes = new List<UiRecipe>(row.recipes);
+                    r.eats = new List<string>(row.eats);
+                    r.shotsPerItem = new Dictionary<string, int>(row.shotsPerItem);
+                    // What this entry makes: its own "makes" list if content has one, else the items
+                    // of the nodes it stands on (woods: wood; the rock nodes: their ore).
+                    r.makes = new List<string>();
+                    if (e["makes"] is JArray mk) foreach (var x in mk) r.makes.Add((string)x);
+                    else if (e["nodes"] is JArray nodes) foreach (var x in nodes) { var item = NodeItem((string)x); if (item != null && !r.makes.Contains(item)) r.makes.Add(item); }
                     if (e["displayName"] != null) r.label = (string)e["displayName"];
                     if (e["what"] != null) r.hint = (string)e["what"];
                     copies.Add(r);

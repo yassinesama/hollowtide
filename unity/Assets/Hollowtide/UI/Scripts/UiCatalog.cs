@@ -215,6 +215,8 @@ namespace Hollowtide.UI
             belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.size = 0.6f; belt.perMetre["wood"] = 0.5f;
             var split = R("Belts", "splitter", "Belt fork", "Drop a belt fork on a belt to split it: what comes in goes out by turns to every belt that starts at the fork. Draw a new belt from the fork to add an output (up to four); remove the fork to cut the belt there.", "iron", ("wood", 5), ("iron", 2));
             split.mode = PlaceMode.Splitter; split.size = 1f; split.height = 1f;
+            var merge = R("Belts", "belt_merge", "Belt merge", "Three belts in, one out. Each gets a fair share when the out belt is full.", "wood", ("wood", 8));
+            merge.size = 1f; merge.height = 1f;
 
             R("Gather", "drill", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
             R("Gather", "drill", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
@@ -267,6 +269,7 @@ namespace Hollowtide.UI
                     case "forge": case "fletcher": case "kiln": case "pot_maker":
                         row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
                     case "storehouse": case "barracks": row.inputs.AddRange(all); break;
+                    case "belt_merge": row.inputs.Add("north"); row.inputs.Add("east"); row.inputs.Add("west"); row.outputs.Add("south"); break;
                     case "splitter": row.inputs.Add("west"); row.outputs.Add("north"); row.outputs.Add("south"); break;
                     default: if (row.isTower) row.inputs.AddRange(all); break;
                 }
@@ -304,7 +307,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "splitter", "drill", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
+            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "drill", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

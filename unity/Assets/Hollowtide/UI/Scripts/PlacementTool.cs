@@ -115,7 +115,7 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { pendingPiece = null; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -231,7 +231,9 @@ namespace Hollowtide.UI
                 return;
             }
 
-            if (Row.mode == PlaceMode.Point || Row.mode == PlaceMode.Splitter) p = SnapBuilding(ground.Value, Row.size);
+            forkOn = -1;
+            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapBuilding(ground.Value, Row.size);
+            else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
             DrawPointGhost(p, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
@@ -327,6 +329,13 @@ namespace Hollowtide.UI
                 }
             }
 
+            if (linePending && pendingPiece != null)
+            {
+                ShowPiece(game, pendingPiece);
+                if (CursorColor != UiKit.Bad) CursorText = "One belt piece. Tap Place";
+                if (confirmRequested) { confirmRequested = false; linePending = false; SendPiece(game, pendingPiece); pendingPiece = null; }
+                return;
+            }
             if (linePending)
             {
                 if (!routed && !usingRoad) FillLine(game);
@@ -353,9 +362,7 @@ namespace Hollowtide.UI
                     CursorColor = UiKit.Text;
                     return;
                 }
-                PiecePoints(SnapPoint(groundRaw), game, pts);
-                BuildLineCommands();
-                ShowLine(game, "");
+                ShowPiece(game, PieceAt(SnapPoint(groundRaw), game));
                 if (CursorColor != UiKit.Bad) CursorText = (ConfirmMode ? "Tap: one belt piece. Drag: draw a run, a second finger adds a bend point" : "Click: one belt piece (R turns it). Drag: draw a run, right click adds a bend point") + ". " + CursorText;
                 return;
             }
@@ -558,6 +565,95 @@ namespace Hollowtide.UI
             Straighten(into);
         }
 
+        // ----- one belt tile at a time (PlaceBeltPiece) -----
+        PlaceBeltPiece pendingPiece;   // on touch: the piece waiting for Place
+
+        static int SideOf(Vector2 d) => Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x >= 0 ? 1 : 3) : (d.y >= 0 ? 0 : 2);
+        public static Vector2 SideVec(int side) => side == 0 ? Vector2.up : side == 1 ? Vector2.right : side == 2 ? Vector2.down : Vector2.left;
+
+        // Where the click's piece starts and which way it runs, from the same rules as before: carry
+        // on from the open belt end it touches, feed into a belt's open start, leave a free output
+        // socket it stands at, or point the way R turned it.
+        PlaceBeltPiece PieceAt(Vector2 q, IUiGame game)
+        {
+            PiecePoints(q, game, pts);
+            // pts is [socket?] a b [socket?]; the tile starts at the first point that is not a socket end
+            // unless the piece leaves a socket, in which case it starts on the socket.
+            var a = pts[0]; var b = pts.Count > 1 ? pts[1] : pts[0] + Facing2(Rotation);
+            return new PlaceBeltPiece { pos = a, toSide = SideOf(b - a) };
+        }
+
+        void SendPiece(IUiGame game, PlaceBeltPiece piece)
+        {
+            var shape = new Pending { line = true, size = Row.size, height = 0.25f };
+            shape.pts.Add(piece.pos); shape.pts.Add(piece.pos + SideVec(piece.toSide) * Snap);
+            SendNow(game, piece, piece.pos, shape);
+        }
+
+        static readonly Color ChangedGhost = new Color(0.75f, 1f, 0.75f, 0.4f);
+
+        // The piece as the game will draw it: every tile it adds (green, red when refused) and every
+        // old tile whose look changes (pale), each in its final shape, straight, curved or capped.
+        void ShowPiece(IUiGame game, PlaceBeltPiece piece)
+        {
+            var r = Ask(game, piece, out bool known);
+            var col = !known ? PlainGhost : r.ok ? GreenGhost : RedGhost;
+            if (known && r.tiles != null && r.tiles.Count > 0)
+                foreach (var tile in r.tiles) DrawTile(ghost, tile, Row.size, 0.25f, tile.isNew ? col : (r.ok ? ChangedGhost : col));
+            else
+                DrawTile(ghost, new UiTile { pos = piece.pos, fromSide = (piece.toSide + 2) % 4, toSide = piece.toSide, isNew = true }, Row.size, 0.25f, col);
+            CursorText = r.ok ? LineCostText(1f) : catalog.ReasonText(r.reason);
+            CursorColor = r.ok ? UiKit.Text : UiKit.Bad;
+        }
+
+        // A tile centred on its point: from the middle of the side items come in to the middle of
+        // the side they leave by, a quarter circle when those sides are not opposite, a half tile
+        // with a small cap at an open end.
+        public static void DrawTile(Ghost g, UiTile t, float width, float height, Color col)
+        {
+            var vin = SideVec(t.fromSide); var vout = SideVec(t.toSide);
+            var inP = t.pos + vin * 0.5f; var outP = t.pos + vout * 0.5f;
+            if (t.openEnd)
+            {
+                g.Bar(inP, t.pos, width, height, col);
+                g.Box(Ghost.Ground(t.pos, height * 0.75f), new Vector3(width + 0.1f, height * 1.5f, width + 0.1f), 0, col);
+                return;
+            }
+            if (!t.IsCorner) { g.Bar(inP, outP, width, height, col); return; }
+            var centre = t.pos + (vin + vout) * 0.5f;
+            var prev = inP;
+            for (int k = 1; k <= 5; k++)
+            {
+                float a = k / 5f * Mathf.PI / 2f;
+                var q = centre + (-vout * Mathf.Cos(a) - vin * Mathf.Sin(a)) * 0.5f;
+                g.Bar(prev, q, width, height, col);
+                prev = q;
+            }
+        }
+
+        // ----- the belt fork -----
+        int forkOn;          // the belt piece the fork sits on this frame, -1 when none
+        UiBelt forkBelt;
+
+        // The nearest whole metre point of any belt within 1 m (its corners and the points next to
+        // sockets included), so a fork always lands on the belt and cuts it there.
+        Vector2? ForkSnap(UiState s, Vector2 g, out int pieceId)
+        {
+            pieceId = -1; float best = 1.0f; Vector2? at = null;
+            foreach (var b in s.belts)
+            {
+                var d = b.to - b.from; float len = d.magnitude; if (len < 0.01f) continue;
+                int n = Mathf.RoundToInt(len / Snap);
+                for (int k = 0; k <= n; k++)
+                {
+                    var q = b.from + d * (k / (float)Mathf.Max(1, n));
+                    float dist = (q - g).magnitude;
+                    if (dist < best) { best = dist; at = q; pieceId = b.id; forkBelt = b; }
+                }
+            }
+            return at;
+        }
+
         static bool OneStep(Vector2 a, Vector2 b) { var d = b - a; return Mathf.Abs(d.magnitude - Snap) < 0.05f && (Mathf.Abs(d.x) < 0.05f || Mathf.Abs(d.y) < 0.05f); }
 
         // Rotation 0 faces north and turns clockwise: 90 is east.
@@ -721,10 +817,9 @@ namespace Hollowtide.UI
                 routeFrom = 0; linePending = false; routed = false;
                 if (wasRouting) return;
                 // One belt piece where the click is, joined to the belt end it touches.
-                PiecePoints(SnapPoint(g), game, pts);
-                BuildLineCommands();
-                dragFrom = new End { p = pts[0], side = -1 }; dragTo = new End { p = pts[pts.Count - 1], side = -1 }; usingRoad = false; roadReason = null;
-                if (ConfirmMode) linePending = true; else ApplyAll(game, pts[pts.Count - 1]);
+                var piece = PieceAt(SnapPoint(g), game);
+                if (ConfirmMode) { pendingPiece = piece; linePending = true; return; }
+                SendPiece(game, piece);
                 return;
             }
             string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Hearthfire" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
@@ -882,10 +977,25 @@ namespace Hollowtide.UI
                 ghost.Bar(p - d, p + d, 0.6f, 1.6f, col);
                 return;
             }
+            if (Row.mode == PlaceMode.Splitter)
+            {
+                // A full 1 m square that covers the belt under it, and the belt cut there: the half
+                // that comes in and the half that goes on, both shown joined to the fork.
+                ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), 0, col);
+                if (forkOn >= 0)
+                {
+                    var bl = forkBelt;
+                    var d = (bl.to - bl.from).normalized;
+                    ghost.Bar(p - d * 1.5f, p - d * 0.5f, 0.6f, 0.3f, InColor);
+                    ghost.Bar(p + d * 0.5f, p + d * 1.5f, 0.6f, 0.3f, OutColor);
+                }
+                return;
+            }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
             ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rotation, col);
-            // Towers are drawn at 70 percent in the world, so their ghost body matches.
-            float k = Row.isTower ? 0.7f : 1f;
+            // Towers are drawn at 70 percent in the world, so their ghost body matches; the belt merge
+            // is a full 1 m square so it always covers the belt under it.
+            float k = Row.isTower ? 0.7f : Row.kind == "belt_merge" ? 1.34f : 1f;
             ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rotation, col);
             // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
             // arrow going out where they leave, turned with the building. Without sides, a white

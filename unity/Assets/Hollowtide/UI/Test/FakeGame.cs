@@ -272,6 +272,7 @@ namespace Hollowtide.UI.Test
                 case PlaceBuilding b: return "PlaceBuilding " + b.kind + " at " + P(b.pos) + " rotation " + b.rotation;
                 case PlaceBelt b: { var sb = new StringBuilder("PlaceBelt"); foreach (var p in b.points) sb.Append(' ').Append(P(p)); return sb.ToString(); }
                 case PlaceSplitter s: return "PlaceSplitter at " + P(s.pos) + " rotation " + s.rotation;
+                case PlaceBeltPiece bp: return "PlaceBeltPiece at " + P(bp.pos) + " to side " + bp.toSide;
                 case PlaceWall w: return "PlaceWall " + w.kind + " " + P(w.from) + " to " + P(w.to);
                 case Remove r: return "Remove " + r.id;
                 case SetTargetRule t: return "SetTargetRule " + t.id + " " + t.rule;
@@ -575,6 +576,19 @@ namespace Hollowtide.UI.Test
                 case DebugSetSpawnRate dr:
                     if (commit) State.spawnRates[dr.kind] = dr.perMinute;
                     return UiResult.Ok;
+                case PlaceBeltPiece bp:
+                {
+                    // As a 1 m belt, with the tiles a real Check gives: the start tile and the new open end.
+                    var d = PlacementTool.SideVec(bp.toSide);
+                    var pb2 = new PlaceBelt(); pb2.points.Add(bp.pos); pb2.points.Add(bp.pos + d);
+                    var r2 = Judge(pb2, commit);
+                    r2.tiles = new List<UiTile>
+                    {
+                        new UiTile { pos = bp.pos, fromSide = (bp.toSide + 2) % 4, toSide = bp.toSide, isNew = !State.belts.Exists(x => (x.to - bp.pos).sqrMagnitude < 0.01f) },
+                        new UiTile { pos = bp.pos + d, fromSide = (bp.toSide + 2) % 4, toSide = bp.toSide, openEnd = true, isNew = true },
+                    };
+                    return r2;
+                }
                 case MoveBuilding mv:
                 {
                     var mb = State.buildings.Find(x => x.id == mv.id);

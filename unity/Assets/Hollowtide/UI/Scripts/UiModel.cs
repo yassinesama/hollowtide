@@ -222,6 +222,9 @@ namespace Hollowtide.UI
     public sealed class DebugFillHoppers : UiCommand { }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
+    // One belt tile: 1 m from pos toward toSide (0 north, 1 east, 2 south, 3 west); joins an open
+    // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
+    public sealed class PlaceBeltPiece : UiCommand { public Vector2 pos; public int toSide; }
     // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
     public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }
 
@@ -234,6 +237,18 @@ namespace Hollowtide.UI
     // reason), or a gap where the wall goes round a building ("skipped").
     public struct UiWallPiece { public Vector2 from, to; public bool gate; public string status; public string reason; public int buildingId; public int leg; }
 
+    // One 1 m tile of belt, centred on pos (the sim's BeltTile). Sides: 0 north, 1 east, 2 south,
+    // 3 west. Items come in at fromSide and leave at toSide; when those are not opposite it is a curve.
+    public struct UiTile
+    {
+        public Vector2 pos;
+        public int fromSide, toSide;
+        public bool sideJoin;   // straight, with another belt joining from a side
+        public bool openEnd;    // leads nowhere: a half tile with an end cap
+        public bool isNew;      // in a Check answer: a tile this piece adds (the others change their look)
+        public bool IsCorner => (fromSide + 2) % 4 != toSide;
+    }
+
     public struct UiResult
     {
         public bool ok;
@@ -241,6 +256,7 @@ namespace Hollowtide.UI
         public Dictionary<string, int> refund;   // for Remove: what went back to the pile, may be null
         public List<UiWallPiece> plan;            // for PlaceWall: the pieces along the line, may be null
         public Dictionary<string, int> cost;      // for PlaceWall: what the ok pieces cost, may be null
+        public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
     }

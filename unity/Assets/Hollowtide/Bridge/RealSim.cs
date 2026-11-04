@@ -180,6 +180,7 @@ namespace Hollowtide.Bridge
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 case U.Remove r: return new G.Remove(r.id);
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
+                case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
@@ -221,12 +222,24 @@ namespace Hollowtide.Bridge
             LastRefund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { LastRefund = new Dictionary<string, int>(); foreach (var kv in r.Refund) LastRefund[kv.Key] = kv.Value; }
             (LastPlan, LastCost) = PlanOf(r);
+            LastTiles = TilesOf(r);
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
         float outpostSees = 14f;
         public List<U.UiWallPiece> LastPlan;
         public Dictionary<string, int> LastCost;
+        public List<U.UiTile> LastTiles;
+
+        // A belt piece's tiles from a Check or Apply answer, copied (the sim reuses its list).
+        static List<U.UiTile> TilesOf(G.Result r)
+        {
+            if (r.Tiles == null) return null;
+            var list = new List<U.UiTile>(r.Tiles.Count);
+            foreach (var t in r.Tiles)
+                list.Add(new U.UiTile { pos = new UnityEngine.Vector2(t.Pos.x, t.Pos.y), fromSide = t.FromSide, toSide = t.ToSide, sideJoin = t.SideJoin, openEnd = t.OpenEnd, isNew = t.IsNew });
+            return list;
+        }
 
         // A full check for the UI (a wall's plan and cost with it). Call on the sim thread (SimRunner.Ask).
         public U.UiResult CheckFull(object command)
@@ -235,7 +248,7 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost };
+            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r) };
         }
 
         // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".

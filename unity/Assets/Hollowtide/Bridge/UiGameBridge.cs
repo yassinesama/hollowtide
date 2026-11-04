@@ -195,6 +195,7 @@ namespace Hollowtide.Bridge
                 case PlaceSplitter a when lastKeyed is PlaceSplitter b: return a.rotation == b.rotation && Close(a.pos, b.pos);
                 case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to) && SamePoints(a.points, b.points);
                 case Remove a when lastKeyed is Remove b: return a.id == b.id;
+                case PlaceBeltPiece a when lastKeyed is PlaceBeltPiece b: return a.toSide == b.toSide && Close(a.pos, b.pos);
                 case MoveBuilding a when lastKeyed is MoveBuilding b: return a.id == b.id && a.rotation == b.rotation && Close(a.pos, b.pos);
                 default: return false;
             }
@@ -214,6 +215,7 @@ namespace Hollowtide.Bridge
             PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to, points = a.points != null ? new List<Vector2>(a.points) : null },
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
+            PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },
             _ => null,
         };
         static string MakeKey(object c)
@@ -300,7 +302,7 @@ namespace Hollowtide.Bridge
             socketCache.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
             SimRunner.ApplyExtra extra = null;
-            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost }));
+            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost, tiles = extra?.Tiles }));
         }
 
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.

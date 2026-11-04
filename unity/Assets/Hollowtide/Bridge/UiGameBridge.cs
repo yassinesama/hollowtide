@@ -339,6 +339,7 @@ namespace Hollowtide.Bridge
             st.hearthfire.hp = s.HearthHp; st.hearthfire.maxHp = s.HearthMaxHp;
             var h = st.hero;
             h.pos = new Vector2(s.HeroX, s.HeroY);
+            st.waveMultiplier = s.WaveMultiplier;
             h.hasMoveTo = s.HeroHasMoveTo; h.moveTo = new Vector2(s.HeroMoveToX, s.HeroMoveToY);
             h.hp = s.HeroHp01; h.maxHp = 1;
             h.weapon = (UiWeapon)s.HeroWeapon;

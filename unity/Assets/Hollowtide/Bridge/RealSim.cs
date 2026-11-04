@@ -179,6 +179,7 @@ namespace Hollowtide.Bridge
                 }
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 case U.Remove r: return new G.Remove(r.id);
+                case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
@@ -332,7 +333,7 @@ namespace Hollowtide.Bridge
             float total = 0f;
             for (int i = 0; i < s.SpawnRates.Length; i++) { float r = i < rates.Length ? rates[i] : 0f; s.SpawnRates[i] = r; total += r; }
             s.EndlessPerMinute = total;
-            s.HeroShooting = hero.Shooting; s.HeroState = (byte)hero.State; s.AuraRadius = hero.AuraRadius; s.HeroRespawnIn = hero.RespawnIn;
+            s.WaveMultiplier = st.WaveMultiplier; s.HeroShooting = hero.Shooting; s.HeroState = (byte)hero.State; s.AuraRadius = hero.AuraRadius; s.HeroRespawnIn = hero.RespawnIn;
 
             // Enemies by slot
             var en = st.Enemies;
@@ -400,6 +401,13 @@ namespace Hollowtide.Bridge
                     s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; s.BeltMerge[b] = p.NextType == Hollowtide.Core.BeltNext.Merge; b++;
                 }
                 s.BeltCount = b; s.BeltVersion = beltVersion;
+                int cc = 0;
+                foreach (var t in st.BeltTiles)
+                {
+                    if (!t.IsCorner || cc >= s.CornerX.Length) continue;
+                    s.CornerX[cc] = t.Pos.x; s.CornerY[cc] = t.Pos.y; s.CornerFrom[cc] = t.FromSide; s.CornerTo[cc] = t.ToSide; cc++;
+                }
+                s.CornerCount = cc;
             }
             var bi = st.BeltItems;
             int ic = 0;

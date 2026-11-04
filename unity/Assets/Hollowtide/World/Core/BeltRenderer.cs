@@ -46,7 +46,10 @@ namespace Hollowtide.World
                 if (!view.Contains(new Vector2(x, y))) continue;
                 if (!FogRenderer.Revealed(cur, x, y)) continue;   // seen before but not in sight: nothing moving
                 var look = Looks[k];
-                var rot = Quaternion.LookRotation(new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i])) * look.Turn;
+                var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
+                // In a corner tile the sim moves it in to the middle and out again; drawn on the curve.
+                if (corners.TryGetValue(new Vector2Int(Mathf.RoundToInt(x), Mathf.RoundToInt(y)), out var ci)) OnCurve(cur, ci, ref x, ref y, ref dir);
+                var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, Top + look.Lift), rot, look.Scale));
             }
             foreach (var b in batches) b.Draw();
@@ -65,11 +68,14 @@ namespace Hollowtide.World
             cornerMat ??= WorldKit.Toon(new Color(0.22f, 0.2f, 0.18f), null, 0f);
             if (stripeMat == null) { stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f); }
             moving.Add(stripeMat);
-            var ends = new Dictionary<Vector2Int, int>();
-            for (int i = 0; i < s.BeltCount; i++)
+            // Corner tiles from the sim: each 1 m tile gets a curved piece, and the straight pieces stop
+            // at its edge (half a metre short of the point). A straight joint (two pieces in a line) has
+            // no tile of its own: the pieces simply meet.
+            corners.Clear();
+            for (int c = 0; c < s.CornerCount; c++)
             {
-                Count(ends, s.BeltFromX[i], s.BeltFromY[i]);
-                Count(ends, s.BeltToX[i], s.BeltToY[i]);
+                corners[new Vector2Int(Mathf.RoundToInt(s.CornerX[c]), Mathf.RoundToInt(s.CornerY[c]))] = c;
+                Curve(s, c);
             }
             for (int i = 0; i < s.BeltCount; i++)
             {
@@ -77,9 +83,9 @@ namespace Hollowtide.World
                 var b = WorldKit.ToWorld(s.BeltToX[i], s.BeltToY[i]);
                 var dir = (b - a).normalized;
                 if (dir == Vector3.zero) continue;
-                // Shorten by half a width where another piece meets this one (a corner square sits there).
-                if (Shared(ends, s.BeltFromX[i], s.BeltFromY[i])) a += dir * Width * 0.5f;
-                if (Shared(ends, s.BeltToX[i], s.BeltToY[i])) b -= dir * Width * 0.5f;
+                // Shorten by half a metre where a corner tile sits (its curve fills the tile).
+                if (IsCorner(s.BeltFromX[i], s.BeltFromY[i])) a += dir * 0.5f;
+                if (IsCorner(s.BeltToX[i], s.BeltToY[i])) b -= dir * 0.5f;
                 // A merge into the side of another piece (a T): stop at that piece's edge and put a
                 // joint square on it, so the two read as joined.
                 else if (s.BeltMerge[i])
@@ -105,18 +111,96 @@ namespace Hollowtide.World
                 top.AddComponent<MeshRenderer>().sharedMaterial = stripeMat;
 
             }
-            foreach (var kv in ends)
-                if (kv.Value > 1)
-                {
-                    var p = new Vector3(kv.Key.x / 10f, 0, kv.Key.y / 10f);
-                    WorldKit.Box(pieces, p + Vector3.up * (Top / 2f - 0.01f), Quaternion.identity, new Vector3(Width, Top - 0.02f, Width), frameMat);
-                    WorldKit.Box(pieces, p + Vector3.up * (Top - 0.005f), Quaternion.identity, new Vector3(Width - 0.16f, 0.02f, Width - 0.16f), cornerMat);
-                }
         }
 
-        static Vector2Int Key(float x, float y) => new Vector2Int(Mathf.RoundToInt(x * 10f), Mathf.RoundToInt(y * 10f));
-        static void Count(Dictionary<Vector2Int, int> d, float x, float y) { var k = Key(x, y); d[k] = d.TryGetValue(k, out var n) ? n + 1 : 1; }
-        static bool Shared(Dictionary<Vector2Int, int> d, float x, float y) => d.TryGetValue(Key(x, y), out var n) && n > 1;
+        readonly Dictionary<Vector2Int, int> corners = new Dictionary<Vector2Int, int>();
+        bool IsCorner(float x, float y) => Mathf.Abs(x - Mathf.Round(x)) < 0.05f && Mathf.Abs(y - Mathf.Round(y)) < 0.05f && corners.ContainsKey(new Vector2Int(Mathf.RoundToInt(x), Mathf.RoundToInt(y)));
+
+        // A side as a map direction: 0 north (+y), 1 east (+x), 2 south, 3 west.
+        static Vector2 SideVec(byte side) => side == 0 ? Vector2.up : side == 1 ? Vector2.right : side == 2 ? Vector2.down : Vector2.left;
+
+        // The quarter circle through a corner tile: centred on the tile's corner between the two sides,
+        // radius half a metre, from the middle of the side items come in by to the middle of the side
+        // they leave by. Returns the point and the way along it at u (0 in, 1 out), in map metres.
+        static Vector2 Arc(Vector2 c, byte from, byte to, float u, out Vector2 along)
+        {
+            var sf = SideVec(from); var st = SideVec(to);
+            var k = c + (sf + st) * 0.5f;
+            Vector2 a0 = -st * 0.5f, a1 = -sf * 0.5f;
+            float t = u * Mathf.PI / 2f;
+            along = (-a0 * Mathf.Sin(t) + a1 * Mathf.Cos(t)).normalized;
+            return k + a0 * Mathf.Cos(t) + a1 * Mathf.Sin(t);
+        }
+
+        // An item the sim has inside a corner tile, moved onto the curve: how far along the in leg and
+        // the out leg it is (each half a metre) becomes how far round the quarter circle.
+        static void OnCurve(RenderSnapshot s, int ci, ref float x, ref float y, ref Vector3 dir)
+        {
+            var c = new Vector2(s.CornerX[ci], s.CornerY[ci]);
+            var d = new Vector2(x, y) - c;
+            byte from = s.CornerFrom[ci], to = s.CornerTo[ci];
+            float pin = Vector2.Dot(d, SideVec(from)), pout = Vector2.Dot(d, SideVec(to));
+            float u = pin > pout ? 0.5f - Mathf.Clamp(pin, 0f, 0.5f) : 0.5f + Mathf.Clamp(pout, 0f, 0.5f);
+            var p = Arc(c, from, to, u, out var along);
+            x = p.x; y = p.y; dir = new Vector3(along.x, 0, along.y);
+        }
+
+        // The curved piece in one tile: a frame band with its outer and inner walls, and the striped
+        // top following the curve (two stripes a metre along the middle line, like the straights).
+        void Curve(RenderSnapshot s, int ci)
+        {
+            var c = new Vector2(s.CornerX[ci], s.CornerY[ci]);
+            byte from = s.CornerFrom[ci], to = s.CornerTo[ci];
+            const int Seg = 10;
+            float half = Width / 2f, inner = 0.5f - half, outer = 0.5f + half;
+            float th = (Width - 0.16f) / 2f;
+            var frame = new List<Vector3>(); var frameTri = new List<int>();
+            var top = new List<Vector3>(); var uv = new List<Vector2>(); var topTri = new List<int>();
+            for (int i = 0; i <= Seg; i++)
+            {
+                float u = (float)i / Seg;
+                var mid = Arc(c, from, to, u, out var along);
+                var side = new Vector2(along.y, -along.x);   // across the belt
+                var k = c + (SideVec(from) + SideVec(to)) * 0.5f;
+                var outDir = (mid - k).normalized;
+                Vector3 W(Vector2 p, float h) => WorldKit.ToWorld(p.x, p.y, h);
+                var pIn = k + outDir * Mathf.Max(0.001f, inner); var pOut = k + outDir * outer;
+                // frame: top in, top out, bottom in, bottom out
+                frame.Add(W(pIn, Top - 0.02f)); frame.Add(W(pOut, Top - 0.02f)); frame.Add(W(pIn, 0f)); frame.Add(W(pOut, 0f));
+                top.Add(W(k + outDir * (0.5f - th), Top + 0.005f)); top.Add(W(k + outDir * (0.5f + th), Top + 0.005f));
+                float v = u * (Mathf.PI / 4f) * 2f;   // arc length at the middle (pi/4 m) times two stripes a metre
+                uv.Add(new Vector2(0, v)); uv.Add(new Vector2(1, v));
+                if (i == 0) continue;
+                int a = (i - 1) * 4, b = i * 4;
+                // top face, outer wall, inner wall (both windings: the toon shader culls back faces)
+                Quad(frameTri, a + 0, a + 1, b + 1, b + 0);
+                Quad(frameTri, a + 1, a + 3, b + 3, b + 1);
+                Quad(frameTri, a + 2, a + 0, b + 0, b + 2);
+                int ta = (i - 1) * 2, tb = i * 2;
+                Quad(topTri, ta, ta + 1, tb + 1, tb);
+            }
+            Piece("belt curve", frame, null, frameTri, frameMat);
+            Piece("belt curve top", top, uv, topTri, stripeMat);
+        }
+
+        static void Quad(List<int> t, int a, int b, int c, int d)
+        {
+            t.Add(a); t.Add(b); t.Add(c); t.Add(a); t.Add(c); t.Add(d);
+            t.Add(a); t.Add(c); t.Add(b); t.Add(a); t.Add(d); t.Add(c);
+        }
+
+        void Piece(string name, List<Vector3> v, List<Vector2> uv, List<int> tri, Material mat)
+        {
+            var m = new Mesh();
+            m.SetVertices(v);
+            if (uv != null) m.SetUVs(0, uv);
+            m.SetTriangles(tri, 0);
+            m.RecalculateNormals();
+            var go = new GameObject(name);
+            go.transform.SetParent(pieces, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        }
 
         Material frameMat, railMat, cornerMat, stripeMat;
 

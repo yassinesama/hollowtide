@@ -443,7 +443,7 @@ namespace Hollowtide.World
             if (crowd != null) crowd.Marks = marks;
             if (shots != null) shots.Marks = marks;
             bolts = Add<BoltRenderer>("lightning");
-            towers = new TowerMotion(marks);
+            towers = new TowerMotion(marks, transform);
             booms = Add<HitEffects>("fire bursts");
             booms.Color = new Color(1f, 0.55f, 0.12f, 0.9f); booms.Size = 0.4f; booms.Reach = 1.6f; booms.Life = 0.4f;
             frosts = Add<HitEffects>("frost bursts");

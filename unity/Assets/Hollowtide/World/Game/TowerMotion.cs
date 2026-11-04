@@ -23,10 +23,13 @@ namespace Hollowtide.World
         readonly List<int> gone = new List<int>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly GroundMarks marks;
+        Transform container;
 
-        public TowerMotion(GroundMarks marks)
+        readonly Transform parent;
+        public TowerMotion(GroundMarks marks, Transform parent)
         {
             this.marks = marks;
+            this.parent = parent;
             FeelHooks.TowerFired += (id, shot, left, target, at) =>
             {
                 if (!parts.TryGetValue(id, out var p) || p.Root == null) return;
@@ -50,8 +53,14 @@ namespace Hollowtide.World
                 var root = buildings.Find(id);
                 if (root == null) continue;
                 seen.Add(id);
-                if (!parts.TryGetValue(id, out var p) || p.Root != root || p.Kind != kind) { p = Make(root, kind); parts[id] = p; }
-                Animate(p, t, dt, night, s.BuildingFed[i] > 0f || s.BuildingHopper[i] > 0);
+                if (!parts.TryGetValue(id, out var p) || p.Root != root || p.Kind != kind)
+                {
+                    if (p != null && p.Turn != null) Object.Destroy(p.Turn.gameObject);
+                    p = Make(root, kind); parts[id] = p;
+                }
+                bool shown = root.gameObject.activeInHierarchy;
+                if (p.Turn.gameObject.activeSelf != shown) p.Turn.gameObject.SetActive(shown);
+                if (shown) Animate(p, t, dt, night, s.BuildingFed[i] > 0f || s.BuildingHopper[i] > 0);
             }
             gone.Clear();
             foreach (var id in parts.Keys) if (!seen.Contains(id)) gone.Add(id);
@@ -66,14 +75,20 @@ namespace Hollowtide.World
             float top = 0f;
             foreach (var r in root.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y - root.position.y);
             var p = new Part { Root = root, Kind = kind, Roof = top };
+            // The parts live in their own container at plain scale (not under the tower, whose
+            // hierarchy may be scaled), placed on the tower's roof and shown while the tower is.
+            if (container == null)
+            {
+                container = new GameObject("tower motions").transform;
+                container.SetParent(parent, false);
+                var ls = parent != null ? parent.lossyScale : Vector3.one;
+                container.localScale = new Vector3(1f / Mathf.Max(0.001f, ls.x), 1f / Mathf.Max(0.001f, ls.y), 1f / Mathf.Max(0.001f, ls.z));
+            }
             var turn = new GameObject("motion").transform;
-            turn.SetParent(root, false);
-            // Undo the model's scale, so the parts below are made in plain metres.
-            var ls = root.lossyScale;
-            turn.localScale = new Vector3(1f / Mathf.Max(0.001f, ls.x), 1f / Mathf.Max(0.001f, ls.y), 1f / Mathf.Max(0.001f, ls.z));
+            turn.SetParent(container, false);
             turn.position = root.position + Vector3.up * (kind == "catapult" ? top * 0.55f : top - 0.05f);
             p.Turn = turn;
-            p.HomeY = turn.localPosition.y;
+            p.HomeY = turn.position.y;
             var at = turn.position;
             switch (kind)
             {
@@ -83,7 +98,7 @@ namespace Hollowtide.World
                     var bow = WorldKit.Toon(new Color(0.45f, 0.28f, 0.12f), null, 1f);
                     for (int a = -1; a <= 1; a += 2)
                     {
-                        var body = WorldKit.Box(turn, at + turn.right * 0.3f * a + Vector3.up * 0.3f, turn.rotation, new Vector3(0.28f, 0.3f, 0.28f), skin, PrimitiveType.Capsule).transform;
+                        var body = WorldKit.Box(turn, at + turn.right * 0.3f * a + Vector3.up * 0.3f, turn.rotation, new Vector3(0.14f, 0.15f, 0.14f), skin, PrimitiveType.Capsule).transform;
                         WorldKit.Box(turn, body.position + turn.forward * 0.2f + Vector3.up * 0.05f, turn.rotation, new Vector3(0.05f, 0.45f, 0.05f), bow);
                     }
                     break;
@@ -106,9 +121,9 @@ namespace Hollowtide.World
                 case "tesla_tower":
                 {
                     var copper = WorldKit.Toon(new Color(0.75f, 0.45f, 0.2f), null, 2f);
-                    WorldKit.Box(turn, at + Vector3.up * 0.3f, Quaternion.identity, new Vector3(0.12f, 0.6f, 0.12f), copper, PrimitiveType.Cylinder);
+                    WorldKit.Box(turn, at + Vector3.up * 0.3f, Quaternion.identity, new Vector3(0.12f, 0.3f, 0.12f), copper, PrimitiveType.Cylinder);
                     p.Glow = WorldKit.Toon(new Color(1f, 0.95f, 0.6f), null, 0f, new Color(0.8f, 0.75f, 0.4f));
-                    p.Moving = WorldKit.Box(turn, at + Vector3.up * 0.95f, Quaternion.identity, Vector3.one * 0.3f, p.Glow, PrimitiveType.Sphere).transform;
+                    p.Moving = WorldKit.Box(turn, at + Vector3.up * 0.72f, Quaternion.identity, Vector3.one * 0.3f, p.Glow, PrimitiveType.Sphere).transform;
                     p.Reload = 1f;
                     break;
                 }
@@ -190,8 +205,8 @@ namespace Hollowtide.World
                     p.Moving.localRotation = Quaternion.Euler(-60f * back, 0, 0);
                     // The whole building dips 5 cm on the snap.
                     float dip = since < 0.15f ? -0.05f * (1f - since / 0.15f) : 0f;
-                    var lp = p.Turn.localPosition;
-                    p.Turn.localPosition = new Vector3(lp.x, p.HomeY + dip / Mathf.Max(0.001f, p.Root.lossyScale.y), lp.z);
+                    var wp = p.Turn.position;
+                    p.Turn.position = new Vector3(wp.x, p.HomeY + dip, wp.z);
                     break;
                 }
             }

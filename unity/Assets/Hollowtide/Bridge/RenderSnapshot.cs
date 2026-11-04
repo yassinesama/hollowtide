@@ -48,6 +48,7 @@ namespace Hollowtide.Bridge
         public int HeroStackItemA = -1, HeroStackCountA, HeroStackItemB = -1, HeroStackCountB;
         public float EndlessPerMinute;
         public readonly float[] SpawnRates = new float[64];
+        public float WaveMultiplier = 1f;   // the admin wave size (State.WaveMultiplier)
         public bool HeroShooting;   // he shoots this moment, also while walking (State.Hero.Shooting)
         public byte HeroState;      // 0 idle, 1 walking, 2 gathering, 3 loading, 4 unloading, 5 shooting, 6 dead
         public float AuraRadius = 6f;
@@ -74,6 +75,12 @@ namespace Hollowtide.Bridge
         // Things that change rarely. Each list has a version that goes up when it changes, so a
         // renderer rebuilds only then.
         public int BeltVersion;
+        // The belt's quarter turns (the sim's BeltTiles that are corners): the 1 m tile's middle and the
+        // side items come in through and leave through (0 north, 1 east, 2 south, 3 west). Drawn as a
+        // curve; items in the tile follow it. Changes with BeltVersion.
+        public int CornerCount;
+        public readonly float[] CornerX = new float[4096], CornerY = new float[4096];
+        public readonly byte[] CornerFrom = new byte[4096], CornerTo = new byte[4096];
         public int BeltCount;
         public readonly float[] BeltFromX, BeltFromY, BeltToX, BeltToY;
         // DeadEnd: the "to" end touches nothing. Merge: the end joins the side of another piece (a T).
@@ -160,7 +167,7 @@ namespace Hollowtide.Bridge
             for (int r = 0; r < o.RiftCount; r++) { RiftOpen[r] = o.RiftOpen[r]; RiftVisible[r] = o.RiftVisible[r]; RiftWave[r].Clear(); RiftWave[r].AddRange(o.RiftWave[r]); }
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
-            HeroShooting = o.HeroShooting; HeroHasMoveTo = o.HeroHasMoveTo; HeroMoveToX = o.HeroMoveToX; HeroMoveToY = o.HeroMoveToY;
+            WaveMultiplier = o.WaveMultiplier; HeroShooting = o.HeroShooting; HeroHasMoveTo = o.HeroHasMoveTo; HeroMoveToX = o.HeroMoveToX; HeroMoveToY = o.HeroMoveToY;
             HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;
             HeroStackMax = o.HeroStackMax;
             HeroStackItemA = o.HeroStackItemA; HeroStackCountA = o.HeroStackCountA; HeroStackItemB = o.HeroStackItemB; HeroStackCountB = o.HeroStackCountB;
@@ -181,6 +188,9 @@ namespace Hollowtide.Bridge
             if (BeltVersion != o.BeltVersion)
             {
                 BeltVersion = o.BeltVersion; BeltCount = o.BeltCount;
+                CornerCount = o.CornerCount;
+                Array.Copy(o.CornerX, CornerX, o.CornerCount); Array.Copy(o.CornerY, CornerY, o.CornerCount);
+                Array.Copy(o.CornerFrom, CornerFrom, o.CornerCount); Array.Copy(o.CornerTo, CornerTo, o.CornerCount);
                 Array.Copy(o.BeltFromX, BeltFromX, o.BeltCount); Array.Copy(o.BeltFromY, BeltFromY, o.BeltCount);
                 Array.Copy(o.BeltDeadEnd, BeltDeadEnd, o.BeltCount); Array.Copy(o.BeltMerge, BeltMerge, o.BeltCount);
                 Array.Copy(o.BeltId, BeltId, o.BeltCount);

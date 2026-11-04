@@ -130,6 +130,6 @@
   "walls": {
     "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "ring": 0, "costPerMetre": {"wood": 2},  "hp": 100, "burns": true,  "repairItem": "wood",  "repairPerItem": 10},
     "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with stone.", "ring": 1, "costPerMetre": {"stone": 3}, "hp": 400, "burns": false, "repairItem": "stone", "repairPerItem": 10},
-    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with wood.", "ring": 1, "cost": {"wood": 10},         "hp": 150, "burns": true, "width": 3.0, "repairItem": "wood", "repairPerItem": 10}
+    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with wood.", "ring": 0, "cost": {"wood": 10},         "hp": 150, "burns": true, "width": 3.0, "repairItem": "wood", "repairPerItem": 10}
   }
 }

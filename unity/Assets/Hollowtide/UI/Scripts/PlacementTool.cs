@@ -282,10 +282,11 @@ namespace Hollowtide.UI
             }
 
             forkOn = -1;
-            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapPoint(ground.Value);
+            entrySide = -1;
+            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? EntrySnap(game, ground.Value) ?? SnapPoint(ground.Value);
             // The belt merge sits on the belt's own point like the fork (the sim centres a 1 m building
             // on a whole metre, on the belt line); off a belt it takes the nearest whole metre.
-            else if (Row.kind == "belt_merge") p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapPoint(ground.Value);
+            else if (Row.kind == "belt_merge") p = ForkSnap(game.State, ground.Value, out forkOn) ?? EntrySnap(game, ground.Value) ?? SnapPoint(ground.Value);
             else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
@@ -299,6 +300,13 @@ namespace Hollowtide.UI
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
             if (Reinforced && check.ok) CursorText += ". Reinforced: " + ReinforcedCost();
+            // At a building's entrance: say when no out side faces it yet, so R is the fix.
+            if (entrySide >= 0)
+            {
+                bool faces = false;
+                foreach (var side in Row.outputs) if (((RowSide(side) - entrySide) % 360 + 360) % 360 == 180) faces = true;
+                if (!faces) { CursorText = (check.ok ? CursorText + ". " : catalog.ReasonText(check.reason) + ". ") + "R until a blue arrow points into the building"; CursorColor = check.ok ? UiKit.Text : UiKit.Bad; }
+            }
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
@@ -725,6 +733,29 @@ namespace Hollowtide.UI
             foreach (var nd in s.nodes)
                 if ((nd.kind == "woods") == trees && nd.remaining > 0 && (nd.pos - p).magnitude <= r + nd.radius) n++;   // the circle reaches its edge, like the sim
             return n;
+        }
+
+        // A fork or merge dropped at a building's entrance: its centre half a metre outside a free
+        // input socket, on that socket's line, so its out side sits on the socket point (half metres
+        // included). Only within 0.75 m of that spot; entrySide is the socket's side, -1 when none.
+        int entrySide = -1;
+        readonly List<UiSocket> entrySockets = new List<UiSocket>();
+        Vector2? EntrySnap(IUiGame game, Vector2 g)
+        {
+            var s = game.State; float best = 0.75f; Vector2? at = null;
+            foreach (var b in s.buildings)
+            {
+                if ((b.pos - g).sqrMagnitude > 25f || b.kind == "splitter" || b.kind == "belt_merge") continue;
+                if (!game.TrySockets(b.id, entrySockets)) continue;
+                foreach (var so in entrySockets)
+                {
+                    if (!so.input || !so.free) continue;
+                    var c = so.pos + Dir(so.side) * 0.5f;
+                    float d = (c - g).magnitude;
+                    if (d < best) { best = d; at = c; entrySide = so.side; }
+                }
+            }
+            return at;
         }
 
         // ----- the belt fork -----

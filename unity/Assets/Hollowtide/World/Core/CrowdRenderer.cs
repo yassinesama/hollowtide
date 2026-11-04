@@ -68,6 +68,8 @@ namespace Hollowtide.World
             if (stop) { holdUntil[slot] = Time.time + 0.05f; heldFrame[slot] = -1; }
         }
         readonly float[] holdUntil = new float[8192];
+        // A wind-up (the sim's AttackWindup): the body holds its frame, weapon raised, until the blow.
+        public void Hold(int slot, float seconds) { if (slot >= 0 && slot < holdUntil.Length) { holdUntil[slot] = Time.time + seconds; heldFrame[slot] = -1; } }
         readonly int[] heldFrame = new int[8192];
         readonly bool[] wasFrozen = new bool[8192];
 

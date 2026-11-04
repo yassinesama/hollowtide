@@ -289,7 +289,7 @@ namespace Hollowtide.Bridge
         public const int BuildingPlaced = 1, BuildingDestroyed = 2, ShotFired = 3, Hit = 4, Died = 5,
             ItemArrived = 6, ItemProduced = 7, UnitMade = 8, WallDestroyed = 9,
             SunburnStarted = 11, BuildingDamaged = 12, BeltDestroyed = 13, TowerFrozen = 14,
-            PileAdded = 15, PileSpent = 16, NodeDry = 17, Bounced = 18, ProjectileLanded = 19, EnemySpawned = 20, WallRepaired = 21, NodeRegrown = 22;
+            PileAdded = 15, PileSpent = 16, NodeDry = 17, Bounced = 18, ProjectileLanded = 19, EnemySpawned = 20, WallRepaired = 21, NodeRegrown = 22, AttackWindup = 23;
         // The sim's own numbers (Hollowtide.Game.EventType), checked 2026-11-04.
         public const int HeroLoaded = 101, HeroUnloaded = 102, PhaseChanged = 103, SeasonChanged = 104,
             WavePreview = 105, WaveStarted = 106, HearthfireLevel = 107, HearthfireOut = 108, RiftClosed = 109,

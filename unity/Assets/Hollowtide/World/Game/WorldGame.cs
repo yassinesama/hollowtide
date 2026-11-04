@@ -178,6 +178,17 @@ namespace Hollowtide.World
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
                 if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y), e.Kind == 2 || e.Kind == 5 || e.Kind == 6);
                 if (e.Type == EventTypes.ItemProduced) CampChips(cur, e);
+                // A wind-up before a blow: the enemy holds still; the warden's reach grows as a red
+                // ring over the wind-up, so the player sees where the spin will land and has time to step out.
+                if (e.Type == EventTypes.AttackWindup && ((e.Id >> 16) & 0xF) == 1)
+                {
+                    float secs = e.Other / 20f;   // ticks to seconds (20 ticks a second)
+                    int ws = e.Id & 0xFFFF;
+                    crowd.Hold(ws, secs);
+                    if (e.Kind >= 0 && e.Kind < runner.Sim.EnemyNames.Count && runner.Sim.EnemyNames[e.Kind] == "rift_warden" && ws < cur.Enemies.High && cur.Enemies.Alive[ws]
+                        && FogRenderer.Revealed(cur, cur.Enemies.X[ws], cur.Enemies.Y[ws]))
+                        marks.Spawn(GroundMarks.Kind.WarnRing, WorldKit.ToWorld(cur.Enemies.X[ws], cur.Enemies.Y[ws]), 1f, 8f, secs + 0.1f, secs, 0.1f);
+                }
                 // A bare tree or rock has grown back: a small puff where it stands.
                 if (e.Type == EventTypes.NodeRegrown && FogRenderer.Revealed(cur, e.X, e.Y))
                     marks.Spawn(GroundMarks.Kind.Mist, WorldKit.ToWorld(e.X, e.Y), 0.5f, 1.4f, 0.8f, 0.8f, 0.5f, default, 0.4f);

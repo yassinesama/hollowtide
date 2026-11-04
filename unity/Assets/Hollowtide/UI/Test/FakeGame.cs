@@ -357,6 +357,7 @@ namespace Hollowtide.UI.Test
                     return r;
                 }
                 case Remove rm: return RemoveThing(rm.id, commit);
+                case RemoveBeltRun rr: return RemoveThing(rr.id, commit);
                 case SetTargetRule t:
                 {
                     var b = State.buildings.Find(x => x.id == t.id);

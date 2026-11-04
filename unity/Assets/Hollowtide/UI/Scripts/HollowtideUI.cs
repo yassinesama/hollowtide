@@ -215,6 +215,31 @@ namespace Hollowtide.UI
                         Game.Send(cmd, r => Debug.Log("ui shot: belt " + a + " " + corner + " " + end + " -> ok " + r.ok + " " + r.reason));
                     }
                 }
+                else if (key == "routebelt")
+                {
+                    // A lumber camp on the woods nearest the fire, then the belt tool: click the camp,
+                    // click the fire, and the game's route waits for Enter (the picture shows it).
+                    Send(new DebugGive { item = "wood", count = 100 }); Send(new DebugGive { item = "stone", count = 100 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var rs = Game.State; UiNode near = null;
+                    foreach (var n in rs.nodes) if (n.kind == "woods" && (near == null || (n.pos - rs.hearthfire.pos).sqrMagnitude < (near.pos - rs.hearthfire.pos).sqrMagnitude)) near = n;
+                    if (near != null)
+                    {
+                        var spot = PlacementTool.SnapBuilding(near.pos, 2f);
+                        Game.Send(new PlaceBuilding { kind = "drill", pos = spot, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + spot + " -> ok " + r.ok + " " + r.reason));
+                        yield return new WaitForSecondsRealtime(1f);
+                        PickTool("belt");
+                        foreach (var target in new[] { spot, rs.hearthfire.pos })
+                        {
+                            var sp = Cam.WorldToScreenPoint(Ghost.Ground(target));
+                            var m = new Vector2(sp.x, sp.y);
+                            ScriptedInput = new UiInput { mouse = m, leftDown = true, leftHeld = true }; yield return null;
+                            ScriptedInput = new UiInput { mouse = m, leftUp = true }; yield return null;
+                            ScriptedInput = new UiInput { mouse = m }; yield return new WaitForSecondsRealtime(0.8f);
+                        }
+                        Debug.Log("ui shot: route proposed " + Placement.Proposed + ", label: " + Placement.CursorText);
+                    }
+                }
                 else if (key == "rate" && val != null)
                 {
                     var kr = val.Split(',');

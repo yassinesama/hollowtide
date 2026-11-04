@@ -106,7 +106,7 @@ namespace Hollowtide.UI
             Row = row; Dragging = false;
         }
 
-        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routed = false; routeNote = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -248,6 +248,8 @@ namespace Hollowtide.UI
         string routeNote;              // the game's reason when it could not route
         readonly List<UiSocket> sockets = new List<UiSocket>();
         public bool Proposed => routed && linePending;
+        int routeAskTo;                // the second building, while the game is still planning the route
+        float routeAskSince;
 
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
         {
@@ -280,6 +282,13 @@ namespace Hollowtide.UI
             }
 
             // The building picked first: outlined, its free output sockets glowing.
+            if (routeAskTo != 0) { AskRoute(game); if (routeAskTo != 0) return; }
+            // Hovering a building with the belt: ask for its sockets, the world draws them.
+            if (Row.mode == PlaceMode.Belt && !Dragging)
+            {
+                var over = Picked.At(state, groundRaw, catalog, false);
+                if (over.kind == Picked.Kind.Building) game.TrySockets(over.id, sockets);
+            }
             if (routeFrom != 0)
             {
                 var from = state.buildings.Find(x => x.id == routeFrom);
@@ -358,17 +367,30 @@ namespace Hollowtide.UI
                 return;
             }
             if (hit.id == routeFrom) { routeFrom = 0; return; }
+            routeAskTo = hit.id; routeAskSince = Time.unscaledTime;
+            AskRoute(game);
+        }
+
+        // The game answers a route a frame or two later ("unchecked" until then): keep asking for
+        // up to two seconds, then say why it failed in words.
+        void AskRoute(IUiGame game)
+        {
+            var s = game.State;
             var fromB = s.buildings.Find(x => x.id == routeFrom);
             string fromName = fromB != null ? (catalog.Row(fromB.kind)?.label ?? fromB.kind) : "building";
-            if (game.TryRouteBelt(routeFrom, hit.id, pts, out string reason) && pts.Count >= 2)
+            var toB = s.buildings.Find(x => x.id == routeAskTo);
+            string toName = routeAskTo == s.hearthfire.id ? "Hearthfire" : toB != null ? (catalog.Row(toB.kind)?.label ?? toB.kind) : "building";
+            if (game.TryRouteBelt(routeFrom, routeAskTo, pts, out string reason) && pts.Count >= 2)
             {
                 BuildLineCommands();
-                routed = true; linePending = true; routeFrom = 0;
+                routed = true; linePending = true; routeFrom = 0; routeAskTo = 0;
                 return;
             }
-            routeNote = reason == "no_input" ? "No free input on the " + Name(hit).ToLower()
+            if (reason == "unchecked" && Time.unscaledTime - routeAskSince < 2f) { CursorText = "Planning the belt..."; CursorColor = UiKit.Text; return; }
+            routeAskTo = 0;
+            routeNote = reason == "no_input" ? "No free input on the " + toName.ToLower()
                 : reason == "no_output" ? "No free output on the " + fromName.ToLower()
-                : reason == "no_route" ? "No way through from the " + fromName.ToLower() + " to the " + Name(hit).ToLower()
+                : reason == "no_route" ? "No way through from the " + fromName.ToLower() + " to the " + toName.ToLower()
                 : reason == "unchecked" ? "The game cannot plan a belt here yet. Draw it by hand"
                 : catalog.ReasonText(reason);
             routeFrom = 0;
@@ -535,13 +557,14 @@ namespace Hollowtide.UI
             if (hit.kind == Picked.Kind.Building) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
             else ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, red);
             var check = Ask(game, new Remove { id = hit.id }, out _);
-            string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : isBelt ? "belt piece" : "wall";
+            // One straight drawn in one drag is a single piece, so "this straight", not "this piece".
+            string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : isBelt ? "belt straight" : "wall";
             if (!check.ok) { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
             else if (TargetIsBelt)
             {
                 CursorText = ConfirmMode
-                    ? "Take down this piece, or the whole run (" + run.Count + " pieces)"
-                    : "Click: this piece. Shift click: the whole run (" + run.Count + " pieces)";
+                    ? "Take down this straight, or the whole run (" + run.Count + " straights)"
+                    : "Click: this straight. Shift click: the whole run (" + run.Count + " straights)";
                 CursorColor = UiKit.Text;
             }
             else { CursorText = "Take down the " + name.ToLower(); CursorColor = UiKit.Text; }
@@ -552,7 +575,11 @@ namespace Hollowtide.UI
             confirmRequested = false; runRequested = false;
             if (!take) return;
             if (whole)
-                foreach (var b in run) SendNow(game, new Remove { id = b.id }, (b.from + b.to) / 2f, new Pending { a = (b.from + b.to) / 2f, size = 0.5f, height = 0.1f });
+            {
+                var shape = new Pending { line = true, size = 0.8f, height = 0.1f };
+                foreach (var b in run) { shape.pts.Add(b.from); shape.pts.Add(b.to); }
+                SendNow(game, new RemoveBeltRun { id = hit.id }, hit.pos, shape);
+            }
             else
                 SendNow(game, new Remove { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
         }

@@ -168,6 +168,7 @@ namespace Hollowtide.UI
     public sealed class PlaceSplitter : UiCommand { public Vector2 pos; public int rotation; }
     public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; }
     public sealed class Remove : UiCommand { public int id; }   // dismantle, refunds the full cost
+    public sealed class RemoveBeltRun : UiCommand { public int id; }   // every belt piece joined end to end with this one
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
     public sealed class SetSpeed : UiCommand { public int speed; }

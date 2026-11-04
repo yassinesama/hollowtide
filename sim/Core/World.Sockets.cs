@@ -226,19 +226,25 @@ namespace Hollowtide.Core
         /// </summary>
         public List<Vec2> RouteBelt(int fromId, int toId, out string reason)
         {
-            routeStarts.Clear(); routeGoals.Clear(); routeIgnore.Clear();
-            reason = EndsOf(fromId, false, routeStarts);
+            routeStarts.Clear(); routeGoals.Clear(); routeIgnore.Clear(); routeStartDirs.Clear(); routeGoalDirs.Clear();
+            reason = EndsOf(fromId, false, routeStarts, routeStartDirs);
             if (reason != null) return null;
-            reason = EndsOf(toId, true, routeGoals);
+            reason = EndsOf(toId, true, routeGoals, routeGoalDirs);
             if (reason != null) return null;
             routeIgnore.Add(fromId); routeIgnore.Add(toId);
-            var path = RouteLattice(routeStarts, routeGoals, routeIgnore, Options.PlaceOnlyInRevealed, default, 0);
+            // Out of the output square to its side and into the input square to its side; any way only when that is impossible.
+            var path = RouteLattice(routeStarts, routeGoals, routeIgnore, Options.PlaceOnlyInRevealed, default, 0, routeStartDirs, routeGoalDirs)
+                    ?? RouteLattice(routeStarts, routeGoals, routeIgnore, Options.PlaceOnlyInRevealed, default, 0);
             if (path == null) reason = "no_route";
             else SnapBeltEnds(path); // the ends sit exactly on the sockets, not a step short
             return path;
         }
 
         readonly List<Vec2> pointStarts = new List<Vec2>(), pointGoals = new List<Vec2>();
+        readonly List<int> routeStartDirs = new List<int>(), routeGoalDirs = new List<int>(), pointStartDirs = new List<int>(), pointGoalDirs = new List<int>();
+
+        /// <summary>The lattice direction (0 east, 1 north, 2 west, 3 south) pointing out of a side (0 north, 1 east, 2 south, 3 west).</summary>
+        static int OutDir(int side) => side == 0 ? 1 : side == 1 ? 0 : side == 2 ? 3 : 2;
         readonly HashSet<int> pointIgnore = new HashSet<int>();
 
         /// <summary>
@@ -248,27 +254,30 @@ namespace Hollowtide.Core
         /// </summary>
         public List<Vec2> RouteBeltPoints(Vec2 from, Vec2 to, out string reason)
         {
-            pointStarts.Clear(); pointGoals.Clear(); pointIgnore.Clear();
-            reason = PointEnd(from, false, pointStarts);
+            pointStarts.Clear(); pointGoals.Clear(); pointIgnore.Clear(); pointStartDirs.Clear(); pointGoalDirs.Clear();
+            reason = PointEnd(from, false, pointStarts, pointStartDirs);
             if (reason != null) return null;
-            reason = PointEnd(to, true, pointGoals);
+            reason = PointEnd(to, true, pointGoals, pointGoalDirs);
             if (reason != null) return null;
             if (pointStarts.Count == 1 && pointGoals.Count == 1 && Vec2.DistSq(pointStarts[0], pointGoals[0]) < 0.01f) { reason = "bad_shape"; return null; }
-            var path = RouteLattice(pointStarts, pointGoals, pointIgnore, Options.PlaceOnlyInRevealed, default, 0);
+            var path = RouteLattice(pointStarts, pointGoals, pointIgnore, Options.PlaceOnlyInRevealed, default, 0, pointStartDirs, pointGoalDirs)
+                    ?? RouteLattice(pointStarts, pointGoals, pointIgnore, Options.PlaceOnlyInRevealed, default, 0);
             if (path == null) { reason = "no_route"; return null; }
             SnapBeltEnds(path);
             return path;
         }
 
         /// <summary>The lattice points one end of a dragged belt may use: a fork's point, the points by a free socket, or the point itself.</summary>
-        string PointEnd(Vec2 p, bool input, List<Vec2> into)
+        string PointEnd(Vec2 p, bool input, List<Vec2> into, List<int> dirs)
         {
             int sp = NearestSplitter(p);
-            if (sp >= 0) { into.Add(Splitters.items[sp].Pos); pointIgnore.Add(Splitters.items[sp].Id); return null; }
-            if (NearestSocket(p, input, true, out int bs, out _, out Vec2 sock))
+            if (sp >= 0) { into.Add(Splitters.items[sp].Pos); dirs.Add(-1); pointIgnore.Add(Splitters.items[sp].Id); return null; }
+            if (NearestSocket(p, input, true, out int bs, out int side, out Vec2 sock))
             {
                 ref readonly Building b = ref Buildings.items[bs];
                 LatticeNear(sock, b.Pos, b.Half, into);
+                int d = input ? (OutDir(side) + 2) % 4 : OutDir(side);
+                while (dirs.Count < into.Count) dirs.Add(d);
                 pointIgnore.Add(b.Id);
                 if (into.Count > 0) return null;
             }
@@ -279,22 +288,29 @@ namespace Hollowtide.Core
             if (!Buildable(c)) return Unbuildable(c);
             if (input && BuildingAt(q, 0.05f) >= 0) return "no_input";
             into.Add(q);
+            dirs.Add(-1);
             return null;
         }
 
-        string EndsOf(int id, bool input, List<Vec2> into)
+        string EndsOf(int id, bool input, List<Vec2> into, List<int> dirs)
         {
             if (Ids.Kind(id) == Ids.KindSplitter)
             {
                 if (!Splitters.TryResolve(id, out int ss)) return "not_found";
                 into.Add(Splitters.items[ss].Pos);
+                dirs.Add(-1);
                 return null;
             }
             if (!Buildings.TryResolve(id, out int bs)) return "not_found";
             ref readonly Building b = ref Buildings.items[bs];
             SocketsOf(bs, routeSockets);
             foreach (var so in routeSockets)
-                if (so.In == input && so.Free) LatticeNear(so.Pos, b.Pos, b.Half, into);
+                if (so.In == input && so.Free)
+                {
+                    LatticeNear(so.Pos, b.Pos, b.Half, into);
+                    int d = input ? (OutDir(so.Side) + 2) % 4 : OutDir(so.Side);
+                    while (dirs.Count < into.Count) dirs.Add(d);
+                }
             return into.Count == 0 ? (input ? "no_input" : "no_output") : null;
         }
 
@@ -305,7 +321,8 @@ namespace Hollowtide.Core
         /// The router underneath: from any start point to any goal point, both on whole metres. Ignored ids are free ground, except that
         /// a building's inside is never crossed. avoidHalf above 0 also keeps out of a square not built yet. Null when there is no way.
         /// </summary>
-        public List<Vec2> RouteLattice(IReadOnlyList<Vec2> starts, IReadOnlyList<Vec2> goals, ICollection<int> ignore, bool revealedOnly, Vec2 avoidCenter, float avoidHalf)
+        public List<Vec2> RouteLattice(IReadOnlyList<Vec2> starts, IReadOnlyList<Vec2> goals, ICollection<int> ignore, bool revealedOnly, Vec2 avoidCenter, float avoidHalf,
+            IReadOnlyList<int> startDirs = null, IReadOnlyList<int> goalDirs = null)
         {
             if (starts.Count == 0 || goals.Count == 0) return null;
             float lox = float.MaxValue, loy = float.MaxValue, hix = float.MinValue, hiy = float.MinValue;
@@ -313,18 +330,28 @@ namespace Hollowtide.Core
             foreach (var p in goals) { lox = Math.Min(lox, p.x); loy = Math.Min(loy, p.y); hix = Math.Max(hix, p.x); hiy = Math.Max(hiy, p.y); }
             int minX = (int)Math.Floor(lox) - 25, maxX = (int)Math.Ceiling(hix) + 25, minY = (int)Math.Floor(loy) - 25, maxY = (int)Math.Ceiling(hiy) + 25;
             int w = maxX - minX + 1, h = maxY - minY + 1;
-            var goalCells = new HashSet<int>();
-            foreach (var g in goals) goalCells.Add(((int)Math.Round(g.y) - minY) * w + ((int)Math.Round(g.x) - minX));
+            // Each goal cell with the direction a belt must arrive moving in (square into a socket), or -1 for any.
+            var goalCells = new Dictionary<int, int>();
+            for (int gi = 0; gi < goals.Count; gi++)
+            {
+                var g = goals[gi];
+                int gc = ((int)Math.Round(g.y) - minY) * w + ((int)Math.Round(g.x) - minX);
+                int need = goalDirs != null && gi < goalDirs.Count ? goalDirs[gi] : -1;
+                goalCells[gc] = goalCells.TryGetValue(gc, out int had) && had != need ? -1 : need;
+            }
             int[] dx = { 1, 0, -1, 0 }, dy = { 0, 1, 0, -1 };
             var cost = new int[w * h * 4];
             for (int i = 0; i < cost.Length; i++) cost[i] = int.MaxValue;
             var prev = new int[w * h * 4];
             var open = new SortedSet<(int c, int state)>();
-            foreach (var sp in starts)
+            for (int si = 0; si < starts.Count; si++)
             {
+                var sp = starts[si];
                 int cell = ((int)Math.Round(sp.y) - minY) * w + ((int)Math.Round(sp.x) - minX);
+                int only = startDirs != null && si < startDirs.Count ? startDirs[si] : -1;
                 for (int d = 0; d < 4; d++)
                 {
+                    if (only >= 0 && d != only) continue; // leave a socket square to its side
                     int state = cell * 4 + d;
                     if (cost[state] == 0) continue;
                     cost[state] = 0; prev[state] = -1;
@@ -349,7 +376,7 @@ namespace Hollowtide.Core
                 var mid = (a + b) * 0.5f;
                 if (avoidHalf > 0 && Math.Abs(mid.x - avoidCenter.x) < avoidHalf - 0.05f && Math.Abs(mid.y - avoidCenter.y) < avoidHalf - 0.05f) continue;
                 int ncell = (ny - minY) * w + (nx - minX);
-                bool goal = goalCells.Contains(ncell);
+                bool goal = goalCells.TryGetValue(ncell, out int needDir) && (needDir < 0 || needDir == dir);
                 if (!StepFree(a, b, goal, ignore, revealedOnly)) continue;
                 if (goal)
                 {

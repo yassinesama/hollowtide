@@ -447,22 +447,8 @@ namespace Hollowtide.UI
             return true;
         }
 
-        // Every leg checks out and the pile pays for all of them together.
-        bool WholeWallFits(IUiGame game, out string reason)
-        {
-            reason = null;
-            var total = new Dictionary<string, int>();
-            foreach (var c in cmds)
-            {
-                if (!game.TryCheck(c, out var r)) continue;   // not known yet: the game decides
-                if (!r.ok) { reason = r.reason; return false; }
-                if (r.cost != null) foreach (var kv in r.cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
-            }
-            foreach (var kv in total) if (game.State.Pile(kv.Key) < kv.Value) { reason = "not_enough_" + kv.Key; return false; }
-            return true;
-        }
-
-        string BlockText(string reason) => reason == "out_of_fog" ? "you cannot see that part yet"
+        string BlockText(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + catalog.ItemName(reason.Substring(11)) + " for the whole wall"
+            : reason == "out_of_fog" ? "you cannot see that part yet"
             : reason == "bad_shape" ? "walls run north, south, east or west only"
             : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
             : catalog.ReasonText(reason).ToLower();
@@ -556,9 +542,14 @@ namespace Hollowtide.UI
                 cmds.Add(belt);
             }
             else
-                for (int i = 1; i < pts.Count; i++)
-                    if ((pts[i] - pts[i - 1]).sqrMagnitude > 0.01f)
-                        cmds.Add(new PlaceWall { from = pts[i - 1], to = pts[i], kind = Row.kind });
+            {
+                // One command for the whole line, corners included: the game plans, pays and lays it
+                // as one, so an L is never half built.
+                var wall = new PlaceWall { kind = Row.kind };
+                for (int i = 0; i < pts.Count; i++)
+                    if (i == 0 || (pts[i] - pts[i - 1]).sqrMagnitude > 0.01f) wall.points.Add(pts[i]);
+                if (wall.points.Count >= 2) { wall.from = wall.points[0]; wall.to = wall.points[wall.points.Count - 1]; cmds.Add(wall); }
+            }
         }
 
         UiResult CheckAll(IUiGame game, out bool known)
@@ -578,18 +569,13 @@ namespace Hollowtide.UI
         // one, the other may still stand, and the refusal floats over the spot.
         void ApplyAll(IUiGame game, Vector2 at)
         {
-            if (Row.mode == PlaceMode.Wall && cmds.Count > 1 && !WholeWallFits(game, out string why))
-            {
-                // Nothing is sent: the two legs of an L go together or not at all.
-                OnApplied?.Invoke(cmds[0], UiResult.No(why), at);
-                return;
-            }
+
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
             foreach (var c in cmds)
             {
                 var shape = new Pending { line = true, size = Row.size, height = h };
                 if (c is PlaceBelt b) shape.pts.AddRange(b.points);
-                else if (c is PlaceWall w) { shape.pts.Add(w.from); shape.pts.Add(w.to); }
+                else if (c is PlaceWall w) { if (w.points.Count >= 2) shape.pts.AddRange(w.points); else { shape.pts.Add(w.from); shape.pts.Add(w.to); } }
                 SendNow(game, c, at, shape);
             }
         }

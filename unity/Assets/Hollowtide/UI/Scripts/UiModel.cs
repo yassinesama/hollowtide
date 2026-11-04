@@ -181,7 +181,9 @@ namespace Hollowtide.UI
     public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; }
     public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); }
     public sealed class PlaceSplitter : UiCommand { public Vector2 pos; public int rotation; }
-    public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; }
+    // A wall line: points is the whole line with its corners (two or more points, straight
+    // north, south, east or west), planned, paid and laid as one; from and to are a gate's ends.
+    public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; public List<Vector2> points = new List<Vector2>(); }
     public sealed class Remove : UiCommand { public int id; }   // dismantle, refunds the full cost
     public sealed class RemoveBeltRun : UiCommand { public int id; }   // every belt piece joined end to end with this one
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
@@ -218,7 +220,7 @@ namespace Hollowtide.UI
     // One piece of a planned wall (the sim's Check and Apply of PlaceWall): a stretch of wall or
     // a gate that will be laid ("ok"), a stretch that stops the whole line ("blocked", with the
     // reason), or a gap where the wall goes round a building ("skipped").
-    public struct UiWallPiece { public Vector2 from, to; public bool gate; public string status; public string reason; public int buildingId; }
+    public struct UiWallPiece { public Vector2 from, to; public bool gate; public string status; public string reason; public int buildingId; public int leg; }
 
     public struct UiResult
     {

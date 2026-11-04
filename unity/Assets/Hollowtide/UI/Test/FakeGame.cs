@@ -362,6 +362,26 @@ namespace Hollowtide.UI.Test
                 }
                 case PlaceWall w when w.kind != "gate":
                 {
+                    if (w.points.Count >= 2)
+                    {
+                        // A polyline: each leg planned in turn, all paid together.
+                        var legs = new List<UiWallPiece>(); var sum = new Dictionary<string, int>(); string bad = null;
+                        for (int l = 1; l < w.points.Count; l++)
+                        {
+                            var leg = Judge(new PlaceWall { from = w.points[l - 1], to = w.points[l], kind = w.kind }, false);
+                            if (leg.plan != null) foreach (var pc in leg.plan) { var q = pc; q.leg = l - 1; legs.Add(q); }
+                            if (leg.cost != null) foreach (var kv in leg.cost) sum[kv.Key] = (sum.TryGetValue(kv.Key, out var v0) ? v0 : 0) + kv.Value;
+                            if (!leg.ok && bad == null && !(leg.reason ?? "").StartsWith("not_enough_")) bad = leg.reason;
+                        }
+                        if (bad == null) foreach (var kv in sum) if (State.Pile(kv.Key) < kv.Value) bad = "not_enough_" + kv.Key;
+                        if (bad != null) return new UiResult { ok = false, reason = bad, plan = legs, cost = sum };
+                        if (commit)
+                        {
+                            foreach (var kv in sum) State.pile[kv.Key] -= kv.Value;
+                            foreach (var pc in legs) if (pc.status == "ok") Wall(pc.gate ? "gate" : w.kind, pc.from, pc.to, 100, 100);
+                        }
+                        return new UiResult { ok = true, plan = legs, cost = sum };
+                    }
                     // Like the sim's plan: walk the line in 1 m steps; a building is skipped (a gap), a
                     // belt gets a gate, anything else blocks; cost only for the wall pieces.
                     var row = catalog.Row(w.kind);

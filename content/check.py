@@ -356,6 +356,25 @@ def check_view(folder, label, walk_maps):
     # Clean rates, items per minute.
     print("Rates per minute at normal purity:")
     nodes = load(folder, "nodes.json")
+    # Every node kind an extractor names exists in nodes.json and on at least one map, and every node kind on a map is
+    # in nodes.json and worked by some extractor (a mine that "finds no rocks" because of a name mismatch, 4 Nov).
+    on_maps = set()
+    for mname in os.listdir(os.path.join(folder, "maps")):
+        if mname.endswith(".json"):
+            on_maps |= {n["kind"] for n in load(folder, os.path.join("maps", mname))["nodes"]}
+    worked = set()
+    for bname, b in buildings.items():
+        for k in (b.get("nodeKinds", []) if isinstance(b, dict) else []):
+            worked.add(k)
+            if k not in nodes:
+                errors.append(f"{bname}: nodeKinds names {k}, which is not in nodes.json")
+            if k not in on_maps:
+                errors.append(f"{bname}: nodeKinds names {k}, which no map has")
+    for k in sorted(on_maps):
+        if k not in nodes:
+            errors.append(f"node kind {k} is on a map but not in nodes.json")
+        if k not in worked:
+            errors.append(f"node kind {k} is on a map but no extractor works it")
     for kind, row in nodes.items():
         need_item(row.get("item", ""), f"node kind {kind}")
         ext = next((bn for bn, bb in buildings.items() if isinstance(bb, dict) and kind in bb.get("nodeKinds", [])), None)

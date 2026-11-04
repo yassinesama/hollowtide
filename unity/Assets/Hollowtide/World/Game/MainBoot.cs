@@ -95,6 +95,9 @@ namespace Hollowtide.World
                 if (k == "night" && v == "1") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
                 // splitter=-26_17: give wood and place a splitter there, for a look at one.
                 if (k == "splitter") { var xy = v.Split('_'); if (xy.Length == 2 && float.TryParse(xy[0], out var sx) && float.TryParse(xy[1], out var sy)) { ui.Send(new DebugGive { item = "wood", count = 50 }, null); ui.Send(new PlaceSplitter { pos = new Vector2(sx, sy) }, r => Debug.Log("splitter: " + (r.ok ? "ok" : r.reason))); } }
+                // wall=palisade_-11_8_-5_8: a wall from (-11, 8) to (-5, 8) six seconds in, for a look at a gate.
+                if (k == "wallat" && float.TryParse(v, out var wat)) wallAt = wat;
+                if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallToLay = new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }; }
                 if (k == "spawn") { var kc = v.Split('_'); if (kc.Length == 2 && int.TryParse(kc[1], out var c)) { spawnKind = kc[0]; spawnCount = c; } }
             }
             // The same switches when the Mac app is started from the command line, for checks:
@@ -138,9 +141,21 @@ namespace Hollowtide.World
         float shotAt;
         bool spawned, shot;
 
+        PlaceWall wallToLay;
+        float wallAt = 6f;
+
         void Update()
         {
             Steer();
+            if (wallToLay != null && Time.time > wallAt)
+            {
+                var w = wallToLay; wallToLay = null;
+                ui.Send(new DebugGive { item = "wood", count = 100 }, null);
+                ui.Send(new DebugGive { item = "stone", count = 100 }, null);
+                if (ui.TryCheck(w, out var check) && check.plan != null)
+                    foreach (var piece in check.plan) Debug.Log($"wall plan: ({piece.from.x:F0}, {piece.from.y:F0}) to ({piece.to.x:F0}, {piece.to.y:F0}) {(piece.gate ? "gate " : "")}{piece.status} {piece.reason}");
+                ui.Send(w, r => Debug.Log($"wall: {(r.ok ? "ok" : r.reason)}, {r.plan?.Count ?? 0} pieces, gates {r.plan?.FindAll(x => x.gate).Count ?? 0}"));
+            }
             if (spawnKind != null && !spawned && Time.time > 3f)
             {
                 spawned = true;

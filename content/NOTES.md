@@ -112,7 +112,7 @@ Result with `--ring 0`: the bot builds its two arrow towers in the first minute 
 
 A row in the normal files holds one value for every ring, so numbers that are for ring 0 only live in content/rings.json: per ring, a patch per file. Objects merge key by key, anything else (a number, a list) is replaced whole. content/ring_view.py writes the merged view a ring sees, for checking and for headless until the sim merges it itself.
 
-- Fletcher at ring 0: 1 wood makes 10 arrows (2 s). The belt (120 a minute) is then the limit, not the wood.
+- Fletcher at ring 0: 1 wood makes 4 arrows (2 s), so 120 arrows a minute, exactly what one ring 0 arrow tower fires (2 shots a second). It was 1 wood to 10 arrows (300 a minute, enough for 2.5 towers) until 2026-11-04, when Codex's review (docs/reviews/codex-C-world-content-2026-11-04.md) found that broke the one maker per tower rule. Measured after the change: ring 0 still wins 18 of 18 (first and gen-1 to gen-5, seeds 1 to 3, shift-sim 51df8fd). check.py now runs every check on each ring's merged view too, so a ring 0 number can no longer slip past the rate checks.
 - Arrow tower at ring 0: 2 shots a second (ring 1 keeps 1).
 - Runner at ring 0: 16 hp and no weakness to physical, so a plain arrow (8) kills it in exactly 2 hits, and so does the hero's bow (10). Ring 1 keeps 30 hp and the 1.5x weakness.
 - Ring 0 waves: 4, 6, 8 runners per rift on nights 1 to 3, then 10, 12, 14 (about 20 percent a night), written out because the sim only uses nightlyGrowth past the end of the list.
@@ -433,6 +433,10 @@ After shift-sim fixed the wall chain (51df8fd: one lane wall per belt piece, non
 I have not changed the generator for that: it waits for a full ring bot that can win first.json.
 
 Seeds 1 to 5 all came out good within 2 tries (seed 4 now takes 7 with the road rule). The bot cannot play them yet: its opening places drills at the first map's fixed spots. I asked shift-sim for an opening that picks the nearest node of each kind, plus `run --map`. Until then the generated maps are proved to load and route, not to be balanced.
+
+## The Hearthfire's heal per level was ignored by the sim (found 2026-11-04)
+
+Codex's review found that the sim read only the top level healPerSecondByDay (2.75) and ignored the per level values in "levels" (3.44, 4.13, 4.81, 5.5). So every full ring rerun in these notes up to 2026-11-04 healed the fire at 2.75 a second at every level. A level 5 fire healed half as fast as written, which made the later nights harder than the content says. shift-sim is fixing it. Once that is synced, rerun the full ring (first and gen-1 to gen-5) before reading any full ring result above as a balance verdict.
 
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 

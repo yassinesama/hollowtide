@@ -7,6 +7,9 @@ that shift-sim keeps in sim-tests (dotnet test); it checks the game rules the sc
 every item named anywhere exists, every enemy in a wave exists, every recipe makes a known thing,
 and for each enemy the towers DESIGN.md says it "dies to" really hurt it, and the ones it "shrugs off"
 really do nothing (immune or cannot reach it). It also prints the clean rates per minute.
+
+It runs twice over: once on the base files, then on every ring's merged view (content/ring_view.py lays the
+ring's patch from rings.json on top, the way the sim does), so a ring 0 number is held to the same rules.
 """
 
 import importlib.util
@@ -14,10 +17,14 @@ import json
 import math
 import os
 import sys
+import tempfile
 
 _spec = importlib.util.spec_from_file_location("terrain", os.path.join(os.path.dirname(os.path.abspath(__file__)), "terrain.py"))
 TERRAIN = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(TERRAIN)
+_spec = importlib.util.spec_from_file_location("ring_view", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ring_view.py"))
+RING_VIEW = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(RING_VIEW)
 
 DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "rock"}
 
@@ -58,6 +65,13 @@ MATRIX = {
         "dies": [("catapult", "stone"), ("holy_tower", "silver"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
         "shrugs": [],
     },
+}
+
+
+# Ring view exceptions to "dies means a weakness": here full damage is enough, on purpose.
+DIES_AT_FULL_DAMAGE = {
+    # Yassine's ring 0 runner: 16 hp and no weakness, so a plain arrow (8) kills it in exactly two hits (NOTES.md).
+    ("ring 0 view", "runner", "arrow_tower"),
 }
 
 
@@ -117,7 +131,29 @@ def check_terrain(m, mname, errors):
 
 
 def main():
+    """Check the base files, then every ring's merged view (rings.json laid on top, as the sim sees it)."""
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+    errors = check_view(folder, "base files", walk_maps=None)
+    with open(os.path.join(folder, "rings.json")) as f:
+        rings = sorted(json.load(f))
+    for ring in rings:
+        with tempfile.TemporaryDirectory() as view:
+            patched = RING_VIEW.write_view(folder, ring, view, say=lambda s: None)
+            # The terrain walk is slow; in a ring view only the maps that ring patches are walked again.
+            maps = [p[len("maps/"):] + ".json" for p in patched if p.startswith("maps/")]
+            errors += check_view(view, f"ring {ring} view", walk_maps=maps)
+    if errors:
+        print(f"\n{len(errors)} problem(s):")
+        for e in errors:
+            print("  " + e)
+        sys.exit(1)
+    print("\nall content checks passed (base files and ring views " + ", ".join(rings) + ")")
+
+
+def check_view(folder, label, walk_maps):
+    """Every check on one folder; walk_maps None walks every map, else only the listed ones. Returns the problems,
+    each starting with label."""
+    print(f"\n== {label} ==")
     items = load(folder, "items.json")
     buildings = load(folder, "buildings.json")
     enemies = load(folder, "enemies.json")
@@ -230,7 +266,7 @@ def main():
             errors.append(f"map node {n['id']}: purity must be 0.5, 1 or 2")
 
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
-        if mname.endswith(".json"):
+        if mname.endswith(".json") and (walk_maps is None or mname in walk_maps):
             check_terrain(load(folder, os.path.join("maps", mname)), mname, errors)
 
     # The counter matrix.
@@ -245,6 +281,8 @@ def main():
                 m = multiplier(e, feed["damageKind"]) if reach else 0.0
                 ok = m >= 1.5 if verdict == "dies" else m == 0.0
                 if verdict == "dies" and ename == "rift_mother":
+                    ok = m >= 1.0
+                if verdict == "dies" and (label, ename, tower) in DIES_AT_FULL_DAMAGE:
                     ok = m >= 1.0
                 mark = "ok " if ok else "BAD"
                 print(f"  {mark} {ename:15s} {verdict:6s} {tower}+{feed_item}: x{m:g}{'' if reach else ' (cannot reach)'}")
@@ -266,12 +304,17 @@ def main():
             eats = ", ".join(f"{60 * f['shotsPerSecond']:g} {k}" for k, f in t["feeds"].items())
             print(f"  {tname} at full fire eats {eats}")
 
-    if errors:
-        print(f"\n{len(errors)} problem(s):")
-        for e in errors:
-            print("  " + e)
-        sys.exit(1)
-    print("\nall content checks passed")
+    # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
+    tower = buildings["arrow_tower"]["feeds"]
+    for r in buildings["fletcher"]["recipes"]:
+        for item, n in r["out"].items():
+            if item in tower:
+                made = 60 * n / r["seconds"]
+                used = 60 * tower[item]["shotsPerSecond"]
+                if abs(made - used) > 0.01:
+                    errors.append(f"the arrow maker makes {made:g} {item} a minute but an arrow tower at full fire uses {used:g}: one maker per tower is not true")
+
+    return [f"{label}: {e}" for e in errors]
 
 
 if __name__ == "__main__":

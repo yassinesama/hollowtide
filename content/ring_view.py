@@ -25,7 +25,12 @@ def merge(base, patch):
 
 
 def main():
-    src, ring, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    write_view(sys.argv[1], sys.argv[2], sys.argv[3])
+
+
+def write_view(src, ring, out, say=print):
+    """Write ring's merged view of the content folder src into out; returns the names of the patched files and maps."""
+    patched = []
     with open(os.path.join(src, "rings.json")) as f:
         patches = json.load(f).get(ring, {})
     os.makedirs(out, exist_ok=True)
@@ -37,7 +42,8 @@ def main():
             key = name[:-5]
             if key in patches:
                 data = merge(data, patches[key])
-                print(f"{name}: ring {ring} overrides applied")
+                patched.append(name)
+                say(f"{name}: ring {ring} overrides applied")
             with open(os.path.join(out, name), "w") as f:
                 json.dump(data, f, indent=1)
         elif name == "maps":
@@ -51,10 +57,12 @@ def main():
                 key = "maps/" + m[:-5]
                 if key in patches:
                     data = merge(data, patches[key])
-                    print(f"{key}.json: ring {ring} overrides applied")
+                    patched.append(key)
+                    say(f"{key}.json: ring {ring} overrides applied")
                 with open(os.path.join(out, "maps", m), "w") as f:
                     json.dump(data, f, indent=1)
-    print(f"wrote ring {ring} view to {out}")
+    say(f"wrote ring {ring} view to {out}")
+    return patched
 
 
 if __name__ == "__main__":

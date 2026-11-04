@@ -390,6 +390,16 @@ Field shapes agreed with shift-sim:
 
 check.py now runs the terrain walk on every map: rock and forest 30 m or more from the fire, nothing placed in rock, forest or water, every rift reaching the fire in both seasons, and every node and ruin reachable. Plateau ramps must lie on the edge and be at least 4 m long.
 
+Knobs, so Yassine's taste can become a flag once he picks (asked by shift-game-design). Leaving them out gives byte-for-byte the same maps as before (checked against gen-1 to gen-5):
+- `--barrier NEAR FAR`: how far out the barriers stand, 40 to 60 m (default 42 to 52). The lake moves in or out with it. At 36 m there was no room for a lake between the barrier and the start light, so 40 is the floor.
+- `--forest-share S`: share of barrier stretches that are forest rather than rock (default about a third).
+- `--plateaus FEWEST MOST`: 0 to 3 (default 1 to 2).
+- `--plateau-size SMALL BIG`: radius 5 to 12 m (default 7 to 9.5).
+- `--lake any|east|west`: which rift's side the lake sits on.
+- `--name STEM`: so a knobbed map never overwrites a picked one.
+
+Tried at the extremes: all forest with three big plateaus at 40 to 44 m, and all rock with no plateau at 55 to 60 m. Both came out proved.
+
 Seeds 1 to 5 all came out good within 2 tries. The bot cannot play them yet: its opening places drills at the first map's fixed spots. I asked shift-sim for an opening that picks the nearest node of each kind, plus `run --map`. Until then the generated maps are proved to load and route, not to be balanced.
 
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design

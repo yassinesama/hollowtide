@@ -1,6 +1,15 @@
 """Make a Hollowtide map from a seed: content/maps/gen-<seed>.json plus its picture docs/map/gen-<seed>.png.
 
-Usage: python3 -I mapgen.py <seed> [<seed> ...]
+Usage: python3 -I -B mapgen.py <seed> [<seed> ...] [knobs]
+
+Knobs (all optional; leave them out and a seed gives the same map it always gave):
+  --barrier NEAR FAR        how far out the two barriers stand, metres (default 42 52, allowed 40 to 60)
+  --forest-share S          share of barrier stretches that are dense forest rather than rock, 0 to 1 (default about a third)
+  --plateaus FEWEST MOST    how many plateaus (default 1 2, allowed 0 to 3)
+  --plateau-size SMALL BIG  plateau radius, metres (default 7 9.5, allowed 5 to 12)
+  --lake any|east|west      which rift's side the lake sits on (default any)
+  --name STEM               file name, {seed} replaced (default gen-{seed}); give knobbed maps their own name
+Example: python3 -I -B mapgen.py 7 8 --forest-share 1 --plateaus 3 3 --lake west --name forest-{seed}
 
 The same seed always gives the same map. How a map is built:
 1. Two rifts on opposite sides of the keep (the Hearthfire at the centre), far apart.
@@ -57,11 +66,15 @@ def blob(rng, cx, cy, radius, n):
     return pts
 
 
+DEFAULT_KNOBS = {"barrier": (42, 52), "forest_share": None, "plateaus": (1, 2), "plateau_size": (7, 9.5), "lake": "any"}
+
+
 class Fail(Exception):
     pass
 
 
-def make(seed, attempt):
+def make(seed, attempt, knobs=None):
+    k_ = knobs or DEFAULT_KNOBS
     rng = random.Random(f"{seed}:{attempt}")
     hw, hh = W / 2, H / 2
 
@@ -80,7 +93,7 @@ def make(seed, attempt):
     for k, rift in enumerate(rifts):
         ux, uy = rift["u"]
         vx, vy = -uy, ux
-        d = rng.uniform(42, 52)
+        d = rng.uniform(*k_["barrier"])
         if rift["dist"] < d + 18:
             raise Fail("rift too close to its barrier")
         phase, amp, wl = rng.uniform(0, 6.3), rng.uniform(1.5, 3.5), rng.uniform(25, 45)
@@ -106,7 +119,10 @@ def make(seed, attempt):
             edges = [lo] + cuts + [hi]
             for s in range(n):
                 a, b = edges[s], edges[s + 1]
-                kind = rng.choice(["mountain", "mountain", "forest"])
+                if k_["forest_share"] is None:  # the default, about a third forest (kept as it was so old seeds give the same map)
+                    kind = rng.choice(["mountain", "mountain", "forest"])
+                else:
+                    kind = "forest" if rng.random() < k_["forest_share"] else "mountain"
                 half = 3.5 if kind == "mountain" else 5.0
                 # Overlap the next stretch by 2 m so no crack opens between them; never into the gap.
                 a2 = a - (2 if s > 0 else 0)
@@ -147,14 +163,14 @@ def make(seed, attempt):
                 return False
         return True
 
-    for i in range(rng.randint(1, 2)):
+    for i in range(rng.randint(*k_["plateaus"])):
         for _ in range(200):
             side = rng.choice([1, -1])
             ux, uy = rifts[0]["u"]
             ang = math.atan2(uy, ux) + side * math.radians(90 + rng.uniform(-35, 35))
             dist = rng.uniform(27, 40)
             x, y = dist * math.cos(ang), dist * math.sin(ang)
-            r = rng.uniform(7, 9.5)
+            r = rng.uniform(*k_["plateau_size"])
             if region((x, y)) == "middle" and free(x, y, r + 1) and math.hypot(x, y) - r > 21:
                 break
         else:
@@ -177,10 +193,14 @@ def make(seed, attempt):
         placed.append((x, y, r + 1))
 
     # 4. The lake, between the keep and one rift, off the straight line so the summer road bends round it.
-    lake_rift = rng.randrange(2)
+    lake_rift = rng.randrange(2)  # always drawn, so a fixed side leaves the rest of the map as it was
+    if k_["lake"] != "any":
+        lake_rift = [r["id"] for r in rifts].index("rift_" + k_["lake"])
     ux, uy = rifts[lake_rift]["u"]
     for _ in range(200):
         along = rng.uniform(28, 34)
+        if k_["barrier"] != DEFAULT_KNOBS["barrier"]:  # keep the lake in step with a nearer or further barrier
+            along *= sum(k_["barrier"]) / sum(DEFAULT_KNOBS["barrier"])
         side = rng.uniform(5, 10) * rng.choice([1, -1])
         x, y = along * ux - side * uy, along * uy + side * ux
         r = rng.uniform(6, 9)
@@ -358,10 +378,10 @@ def prove(m, gaps):
     return roads
 
 
-def draw(m, roads, seed):
+def draw(m, roads, stem):
     dm = load_module(os.path.join(REPO, "docs", "map", "draw_map.py"), "draw_map")
-    svg = os.path.join(REPO, "docs", "map", f"gen-{seed}.svg")
-    png = os.path.join(REPO, "docs", "map", f"gen-{seed}.png")
+    svg = os.path.join(REPO, "docs", "map", f"{stem}.svg")
+    png = os.path.join(REPO, "docs", "map", f"{stem}.png")
     with open(svg, "w") as f:
         f.write(dm.draw(m, roads=roads))
     width = int(m["width"] * dm.SCALE + dm.LEGEND_W)
@@ -371,24 +391,53 @@ def draw(m, roads, seed):
     return png
 
 
+def parse(argv):
+    import argparse
+    ap = argparse.ArgumentParser(description="Make Hollowtide maps from seeds. With no options, the default knobs below.")
+    ap.add_argument("seeds", nargs="+", type=int, help="one map per seed")
+    ap.add_argument("--barrier", nargs=2, type=float, metavar=("NEAR", "FAR"), default=[42, 52],
+                    help="how far from the keep each barrier stands, in metres, picked between NEAR and FAR (default 42 52; 40 to 60 allowed)")
+    ap.add_argument("--forest-share", type=float, default=None,
+                    help="share of the barrier stretches that are dense forest instead of rock, 0 to 1 (default about a third)")
+    ap.add_argument("--plateaus", nargs=2, type=int, metavar=("FEWEST", "MOST"), default=[1, 2],
+                    help="how many plateaus, between FEWEST and MOST (default 1 2; 0 to 3 allowed)")
+    ap.add_argument("--plateau-size", nargs=2, type=float, metavar=("SMALL", "BIG"), default=[7, 9.5],
+                    help="plateau radius in metres, between SMALL and BIG (default 7 9.5; 5 to 12 allowed)")
+    ap.add_argument("--lake", choices=["any", "east", "west"], default="any",
+                    help="which rift's side the lake sits on (default any)")
+    ap.add_argument("--name", default="gen-{seed}",
+                    help="file name for the map and its picture, {seed} is replaced (default gen-{seed}); use another name when knobs change, so a picked map is never overwritten")
+    a = ap.parse_args(argv)
+    if not (40 <= a.barrier[0] <= a.barrier[1] <= 60):
+        ap.error("--barrier must be between 40 and 60, NEAR first")
+    if a.forest_share is not None and not 0 <= a.forest_share <= 1:
+        ap.error("--forest-share must be between 0 and 1")
+    if not (0 <= a.plateaus[0] <= a.plateaus[1] <= 3):
+        ap.error("--plateaus must be between 0 and 3, FEWEST first")
+    if not (5 <= a.plateau_size[0] <= a.plateau_size[1] <= 12):
+        ap.error("--plateau-size must be between 5 and 12, SMALL first")
+    knobs = {"barrier": tuple(a.barrier), "forest_share": a.forest_share, "plateaus": tuple(a.plateaus),
+             "plateau_size": tuple(a.plateau_size), "lake": a.lake}
+    return a.seeds, knobs, a.name
+
+
 def main():
-    if len(sys.argv) < 2:
-        sys.exit("usage: mapgen.py <seed> [<seed> ...]")
-    for arg in sys.argv[1:]:
-        seed = int(arg)
+    seeds, knobs, name = parse(sys.argv[1:])
+    for seed in seeds:
         why = {}
         for attempt in range(60):
             try:
-                m, roads = make(seed, attempt)
+                m, roads = make(seed, attempt, knobs)
                 break
             except Fail as e:
                 why[str(e)] = why.get(str(e), 0) + 1
         else:
             sys.exit(f"seed {seed}: no good map in 60 tries: {why}")
-        path = os.path.join(HERE, "maps", f"gen-{seed}.json")
+        stem = name.replace("{seed}", str(seed))
+        path = os.path.join(HERE, "maps", f"{stem}.json")
         with open(path, "w") as f:
             f.write(dump(m))
-        png = draw(m, roads, seed)
+        png = draw(m, roads, stem)
         print(f"seed {seed}: try {attempt}, {len(m['nodes'])} nodes, {len(m['mountains'])} mountain and {len(m['forest'])} forest stretches, "
               f"{len(m['plateaus'])} plateau(s); wrote {path} and {png}")
 

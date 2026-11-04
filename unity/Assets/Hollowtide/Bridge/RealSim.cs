@@ -95,7 +95,6 @@ namespace Hollowtide.Bridge
             var layout = new Newtonsoft.Json.Linq.JObject { ["map"] = runMap, ["tick"] = sim.World.Tick, ["buildings"] = buildings, ["belts"] = belts, ["splitters"] = forks };
             string path = log.Path.Replace(".jsonl", $"-layout-{sim.World.Tick}.json");
             System.IO.File.WriteAllText(path, layout.ToString());
-            log.Note("layout", path);
             return path;
         }
 
@@ -261,8 +260,9 @@ namespace Hollowtide.Bridge
         {
             var c = ToSim(command);
             if (c == null) { reason = "unknown_command"; return false; }
+            int tickNow = sim.TickCount;
             var r = sim.Apply(c);
-            log?.Command(sim.World.Tick, c, r.Ok, r.Reason);
+            log?.Command(tickNow, c);
             reason = RockOr(command, r.Reason);
             // What a Remove gave back and a wall's plan and cost, copied out (the sim reuses its lists),
             // read by SimRunner right after, on the same thread.

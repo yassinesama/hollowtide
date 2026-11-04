@@ -233,6 +233,9 @@ namespace Hollowtide.UI
 
             forkOn = -1;
             if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapBuilding(ground.Value, Row.size);
+            // The belt merge sits on the belt's own point like the fork (the sim centres a 1 m building
+            // on a whole metre, on the belt line); off a belt it takes the nearest whole metre.
+            else if (Row.kind == "belt_merge") p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapPoint(ground.Value);
             else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
@@ -241,7 +244,10 @@ namespace Hollowtide.UI
             string facing = Row.mode == PlaceMode.Gate ? "" : ", facing " + Facing(Rotation);
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? ". R turns it, Escape puts it back" : ". R turns it") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
-            if (Row.workRadius > 0f && MovingId == 0) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
+            // The same circles placing and moving: what it works, how far it shoots, what it shows.
+            if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
+            if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
+            if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
             bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
             if (place)
@@ -639,19 +645,24 @@ namespace Hollowtide.UI
         void WorkCircle(UiState s, Vector2 p, UiResult check, bool sure)
         {
             float r = Row.workRadius;
-            const int N = 48;
-            var col = !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost;
-            for (int i = 0; i < N; i++)
-            {
-                float a0 = i * Mathf.PI * 2f / N, a1 = (i + 1) * Mathf.PI * 2f / N;
-                ghost.Bar(p + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * r, p + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * r, 0.12f, 0.06f, col);
-            }
+            Ring(p, r, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
             bool trees = Row.label.StartsWith("Lumber");
             int n = check.inReach ?? CountInReach(s, p, r, trees);
             string what = trees ? (n == 1 ? "tree" : "trees") : (n == 1 ? "rock" : "rocks");
             if (n == 0 || check.reason == "no_node") { CursorText = "No " + (trees ? "trees" : "rocks") + " in reach: move it closer"; CursorColor = UiKit.Bad; return; }
             CursorText = check.ok || !sure ? n + " " + what + " in reach" + (ConfirmMode ? "" : ". Click to build") : catalog.ReasonText(check.reason);
             CursorColor = check.ok || !sure ? UiKit.Text : UiKit.Bad;
+        }
+
+        // A thin ring on the ground.
+        void Ring(Vector2 p, float r, Color col)
+        {
+            int n = Mathf.Clamp(Mathf.RoundToInt(r * 4f), 32, 128);
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                ghost.Bar(p + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * r, p + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * r, 0.12f, 0.06f, col);
+            }
         }
 
         static int CountInReach(UiState s, Vector2 p, float r, bool trees)

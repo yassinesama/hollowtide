@@ -855,7 +855,16 @@ namespace Hollowtide.UI
             // Space pauses and comes back to the speed before; 1, 2, 3 pick a speed.
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
             if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
-            if (!ended && input.speedKey > 0) Send(new SetSpeed { speed = input.speedKey });
+            // 1 to 3 are the speeds, except in build mode, where the numbers pick the towers.
+            if (!ended && input.speedKey > 0 && !BuildMode) Send(new SetSpeed { speed = input.speedKey });
+            // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
+            if (!ended && ScriptedInput == null && (touch == null || touch.DrawerOpen))
+            {
+                var keyed = bar.KeyPressed(BuildMode);
+                if (keyed != null) PickRow(keyed);
+            }
+            if (Input.GetKeyDown(KeyCode.F12)) SaveScreenshot();
+            ToastFrame();
             if (input.admin) admin.Toggle();
 
             if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
@@ -904,6 +913,42 @@ namespace Hollowtide.UI
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
             HoverCard(s, input);
             SocketArrows(s);
+        }
+
+        // ----- F12: a picture of the whole screen -----
+        // Saved to ~/Desktop/hollowtide-shots/hollowtide-<date>-<time>.png (no spaces, so a click on the
+        // path opens it), then a short "Saved" toast. Not on the web build, which has no desktop.
+        Text toast;
+        float toastShowAt = -1f, toastUntil = -1f;
+
+        void SaveScreenshot()
+        {
+            if (Application.platform == RuntimePlatform.WebGLPlayer) return;
+            try
+            {
+                string dir = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Desktop), "hollowtide-shots");
+                System.IO.Directory.CreateDirectory(dir);
+                string file = System.IO.Path.Combine(dir, "hollowtide-" + System.DateTime.Now.ToString("yyyy-MM-dd-HH-mm-ss") + ".png");
+                ScreenCapture.CaptureScreenshot(file);
+                Debug.Log("[ui] screenshot " + file);
+                toastShowAt = Time.unscaledTime + 0.15f;   // after the capture, so the toast is not in the picture
+                toastUntil = toastShowAt + 1.5f;
+            }
+            catch (System.Exception e) { Debug.LogWarning("[ui] screenshot failed: " + e.Message); }
+        }
+
+        void ToastFrame()
+        {
+            if (toast == null)
+            {
+                toast = UiKit.Label("toast", safeRoot, "Saved", 18, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                toast.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(200, 30));
+                toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
+            }
+            float now = Time.unscaledTime;
+            bool on = now >= toastShowAt && now < toastUntil;
+            toast.gameObject.SetActive(on);
+            if (on) { var c = toast.color; c.a = Mathf.Clamp01((toastUntil - now) / 0.4f); toast.color = c; }
         }
 
         // ----- the building card over the world, socket arrows, edit mode -----

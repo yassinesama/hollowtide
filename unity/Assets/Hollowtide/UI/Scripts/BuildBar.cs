@@ -57,6 +57,11 @@ namespace Hollowtide.UI
             bar.raycastTarget = true; // clicks on the bar never reach the world
             Root = bar.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(width, ButtonH + LabelH + 18f));
 
+            // One key per button, in bar order (BarKeys).
+            var allShown = new List<BarRow>();
+            foreach (var g in groups) allShown.AddRange(catalog.rows.FindAll(r => r.group == g && shown(r)));
+            BarKeys.Assign(allShown);
+
             float x = 10f;
             foreach (var g in groups)
             {
@@ -105,7 +110,18 @@ namespace Hollowtide.UI
             if (row.mode == PlaceMode.Dismantle)
                 UiKit.Label("x", icon.transform, "X", 22, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
 
-            var name = UiKit.Label("name", frame.transform, row.label, 13, UiKit.Text, TextAnchor.MiddleCenter, true);
+            var name = UiKit.Label("name", frame.transform, BarKeys.Highlighted(row), 13, UiKit.Text, TextAnchor.MiddleCenter, true);
+            name.supportRichText = true;
+            // The key in the icon's top left corner.
+            string corner = BarKeys.Corner(row);
+            if (corner.Length > 0)
+            {
+                var kb = UiKit.Image("key", frame.transform, new Color(0, 0, 0, 0.7f));
+                var kt = UiKit.Label("k", kb.transform, corner, 10, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, true);
+                float kw = Mathf.Max(14f, kt.preferredWidth + 6f);
+                kb.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(3, -3), new Vector2(kw, 13));
+                kt.rectTransform.Fill();
+            }
             // Plain names can be long ("Lightning tower"): the text shrinks to fit the button.
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
             name.verticalOverflow = VerticalWrapMode.Truncate;
@@ -148,6 +164,23 @@ namespace Hollowtide.UI
             exit.callback.AddListener(_ => { if (hovered == s) hovered = null; });
             trigger.triggers.Add(enter); trigger.triggers.Add(exit);
             return s;
+        }
+
+        // The row whose key was pressed this frame, or null. Letters that are also hero keys (L loads)
+        // and the tower numbers (1 to 3 are also the speeds) only pick a button in build mode.
+        public BarRow KeyPressed(bool buildMode)
+        {
+            foreach (var s in slots)
+            {
+                var r = s.row;
+                // Until Yassine picks how bar letters and the camera share keys, a letter the camera also
+                // uses (W A S D Q E) picks its button only while a tool is already in hand.
+                bool shared = r.keyCode == HeroControls.LoadKey || r.keyCode == KeyCode.W || r.keyCode == KeyCode.A || r.keyCode == KeyCode.S
+                    || r.keyCode == KeyCode.D || r.keyCode == KeyCode.Q || r.keyCode == KeyCode.E;
+                if (r.keyCode != KeyCode.None && Input.GetKeyDown(r.keyCode) && (buildMode || !shared)) return r;
+                if (r.towerDigit > 0 && buildMode && Input.GetKeyDown(KeyCode.Alpha0 + r.towerDigit)) return r;
+            }
+            return null;
         }
 
         // For the screenshot run: show the tooltip of one button as if hovered.

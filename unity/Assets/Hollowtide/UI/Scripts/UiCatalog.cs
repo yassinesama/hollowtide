@@ -62,6 +62,13 @@ namespace Hollowtide.UI
         public bool takesAnything;
         // A lumber camp or mine works the trees or rocks inside this circle (metres); 0 for the rest.
         public float workRadius;
+        // Rings on the ghost: a tower's range (and the catapult's dead zone inside), what it lets
+        // you see (revealRadius; shown for the outpost). 0 means no ring.
+        public float range, minRange, sight;
+        // Its key (BarKeys): the letter, its KeyCode, where it sits in the name, and a tower's 1 to 6.
+        public string key;
+        public KeyCode keyCode;
+        public int keyLetter = -1, towerDigit;
         // What upgrading it to stone costs (empty: it cannot be upgraded), and short notes after an
         // item it eats, like "1 = 10 arrows".
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
@@ -307,6 +314,7 @@ namespace Hollowtide.UI
                         break;
                     case "barracks": row.recipes.Add(new UiRecipe { unit = "archer" }.In("wood", 5).In("iron", 5)); break;
                     case "storehouse": row.takesAnything = true; break;
+                    case "outpost": row.sight = 14f; break;
                     case "arrow_tower":
                         row.eats.AddRange(new[] { "wood", "stone" }); row.shotsPerItem["wood"] = 10; row.shotsPerItem["stone"] = 10;
                         row.feedNote["wood"] = "1 = 10 arrows"; row.feedNote["stone"] = "1 = 10 stone tips, double damage";
@@ -318,6 +326,13 @@ namespace Hollowtide.UI
                     case "holy_tower": row.eats.Add("silver"); break;
                     case "catapult": row.eats.AddRange(new[] { "stone", "fire_pot", "ice_pot" }); break;
                 }
+            }
+
+            // Placeholder ranges, from content on 4 Nov (the bridge reads "range", "minRange", "revealRadius").
+            foreach (var (k, rg, mn) in new[] { ("arrow_tower", 18f, 0f), ("flame_tower", 10f, 0f), ("frost_tower", 14f, 0f), ("tesla_tower", 16f, 0f), ("holy_tower", 12f, 0f), ("catapult", 32f, 5f) })
+            {
+                var tr = c.Row(k);
+                if (tr != null) { tr.range = rg; tr.minRange = mn; }
             }
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge

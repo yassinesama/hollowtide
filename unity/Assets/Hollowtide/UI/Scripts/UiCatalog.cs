@@ -92,6 +92,13 @@ namespace Hollowtide.UI
         public List<BarRow> rows = new List<BarRow>();
         // Rows with a higher ring than this do not appear on the bar (the sim's MaxRing, set by the bridge).
         public int maxRing = int.MaxValue;
+        // Every building kind this run loaded (the sim's State.LoadedBuildings, filled by the bridge).
+        // A building button whose kind is not here is not shown, so no button can name a kind the
+        // game does not have. Empty: the game did not say (the fake test scene), every row shows.
+        // Bump loadedVersion when it changes, and the bar is built again.
+        public readonly HashSet<string> loaded = new HashSet<string>();
+        public int loadedVersion;
+        public bool Shows(BarRow r) => r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
         public List<string> groups = new List<string>();
         public List<string> pileOrder = new List<string>();
         public Dictionary<string, Color> itemColors = new Dictionary<string, Color>();

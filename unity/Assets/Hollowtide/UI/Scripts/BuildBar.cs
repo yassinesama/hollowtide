@@ -46,7 +46,7 @@ namespace Hollowtide.UI
             // Width from the table: every button plus the gaps between groups.
             var groups = new List<string>();
             // Only the rows of the rings the game has opened; the others are absent, not greyed.
-            System.Predicate<BarRow> shown = r => r.ring <= catalog.maxRing;
+            System.Predicate<BarRow> shown = catalog.Shows;
             foreach (var g in catalog.groups) if (catalog.rows.Exists(r => r.group == g && shown(r))) groups.Add(g);
             float width = 20f;
             foreach (var g in groups) width += catalog.rows.FindAll(r => r.group == g && shown(r)).Count * (ButtonW + Gap) - Gap + GroupGap;

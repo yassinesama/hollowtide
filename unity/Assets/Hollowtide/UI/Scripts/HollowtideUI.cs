@@ -44,7 +44,7 @@ namespace Hollowtide.UI
         HeroControls hero;
         TouchLayout touch;
         RectTransform safeRoot;
-        int builtRing = int.MinValue;
+        int builtRing = int.MinValue, builtLoaded;
         float stripHeight = 44f;
 
         // The phone layout is on (see TouchLayout). ForceTouch turns it on for testing.
@@ -201,7 +201,7 @@ namespace Hollowtide.UI
             yield return new WaitForSecondsRealtime(2f);
             var far = Game.State.hearthfire.pos + new Vector2(5000f, 5000f);
             var asks = new System.Collections.Generic.List<BarRow>();
-            foreach (var r in Catalog.rows) if (r.mode == PlaceMode.Point && r.kind != "dismantle") asks.Add(r);
+            foreach (var r in Catalog.rows) if (r.mode == PlaceMode.Point && r.kind != "dismantle" && Catalog.Shows(r)) asks.Add(r);
             int bad = 0;
             foreach (var r in asks)
             {
@@ -878,7 +878,7 @@ namespace Hollowtide.UI
             var s = Game.State;
             FitSafeArea();
             PortraitSign();
-            if (Catalog.maxRing != builtRing) RebuildForRing();
+            if (Catalog.maxRing != builtRing || Catalog.loadedVersion != builtLoaded) { builtLoaded = Catalog.loadedVersion; RebuildForRing(); }
             var input = ScriptedInput ?? UiInput.FromMouse();
             if (touch != null && ScriptedInput == null)
                 input = touch.Shape(input, s, Placement, id => selection.Select(id, s.units != null && System.Array.Exists(s.units, u => u.id == id && id != 0)),

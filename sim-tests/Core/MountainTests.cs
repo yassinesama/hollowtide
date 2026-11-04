@@ -79,10 +79,74 @@ namespace Hollowtide.Sim.Tests.Core
         public void Nothing_is_built_on_a_mountain_and_no_belt_or_wall_crosses_one()
         {
             var w = Ridge();
-            Assert.Equal("blocked", w.CheckBuilding(TinyGame.Tower, new Vec2(18, 20), out _));
-            Assert.Equal("blocked", w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(10, 20), new Vec2(26, 20) }, out _));
+            Assert.Equal("rock", w.CheckBuilding(TinyGame.Tower, new Vec2(18, 20), out _));
+            Assert.Equal("rock", w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(10, 20), new Vec2(26, 20) }, out _));
             Assert.Null(w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(10, 43), new Vec2(26, 43) }, out _)); // through the gap
-            Assert.Equal("blocked", w.CheckWall(TinyGame.Fence, new Vec2(10, 20), new Vec2(26, 20)));
+            Assert.Equal("rock", w.CheckWall(TinyGame.Fence, new Vec2(10, 20), new Vec2(26, 20)));
+        }
+    
+        [Fact]
+        public void Forest_is_solid_and_says_forest()
+        {
+            var w = TinyGame.MakeWorld();
+            w.Grid.MarkForest(new[] { new Vec2(16, 0), new Vec2(20, 0), new Vec2(20, 64), new Vec2(16, 64) });
+            w.MarkFlowDirty();
+            Assert.Equal("forest", w.CheckBuilding(TinyGame.Tower, new Vec2(18, 20), out _));
+            Assert.Equal("forest", w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(10, 20), new Vec2(26, 20) }, out _));
+            TinyGame.Run(w, 1);
+            Assert.Equal(FlowField.Unreachable, w.Flow.Distance[w.Grid.CellOf(new Vec2(5, 32))]); // the woods cut the west off
+            Assert.Equal(0, w.CountGroundRoutes(new Vec2(5, 32), false));
+        }
+
+        /// <summary>The goal on a plateau from x 24 to 40, y 24 to 40, with one ramp on its west edge at y 30 to 34.</summary>
+        static World Plateau(Tables t = null)
+        {
+            var w = t == null ? TinyGame.MakeWorld() : new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            if (t != null) { w.Fog.RevealAll(); w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1)); }
+            w.Grid.MarkPlateau(new[] { new Vec2(24, 24), new Vec2(40, 24), new Vec2(40, 40), new Vec2(24, 40) }, 1);
+            w.Grid.MarkRamp(new Vec2(24, 30), new Vec2(24, 34));
+            w.MarkFlowDirty();
+            return w;
+        }
+
+        [Fact]
+        public void Walkers_climb_a_plateau_only_by_its_ramp_and_climbers_anywhere()
+        {
+            var t = TinyGame.MakeTables();
+            t.Enemies.Add(new EnemyKind { Name = "golem", Hp = 300, Speed = 4, Damage = 5, AttacksPerSecond = 1, Climbs = true });
+            var w = Plateau(t);
+            int walker = w.SpawnEnemy(TinyGame.Walker, new Vec2(32, 56));
+            int climber = w.SpawnEnemy(t.Enemies.Count - 1, new Vec2(30, 56));
+            var ev = new EventBuffer(4096);
+            Vec2 walkerIn = default, climberIn = default;
+            bool wIn = false, cIn = false;
+            for (int i = 0; i < 20 * 60 && !(wIn && cIn); i++)
+            {
+                ev.Clear(); w.Step(ev);
+                foreach (var (id, isWalker) in new[] { (walker, true), (climber, false) })
+                {
+                    if (!w.Enemies.TryResolve(id, out int es)) continue;
+                    var p = new Vec2(w.Enemies.X[es], w.Enemies.Y[es]);
+                    bool on = w.Grid.level[w.Grid.CellOf(p)] == 1;
+                    if (on && isWalker && !wIn) { wIn = true; walkerIn = p; }
+                    if (on && !isWalker && !cIn) { cIn = true; climberIn = p; }
+                }
+            }
+            Assert.True(wIn && cIn, "both got up");
+            Assert.True(walkerIn.x < 27f && walkerIn.y > 27f && walkerIn.y < 37f, $"the walker came up at {walkerIn}, not by the west ramp");
+            Assert.True(climberIn.y > 37f, $"the climber went straight up the north cliff, came up at {climberIn}");
+            Assert.Equal(1, w.CountGroundRoutes(new Vec2(32, 56), false, plugMetres: 10)); // a small test map: a 10 m plug
+            Assert.Equal(8, w.CountGroundRoutes(new Vec2(32, 56), true, plugMetres: 10));     // open for a climber
+        }
+
+        [Fact]
+        public void A_belt_or_a_building_crosses_a_cliff_only_at_the_ramp()
+        {
+            var w = Plateau();
+            Assert.Equal("cliff", w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(32, 50), new Vec2(32, 38) }, out _));
+            Assert.Null(w.CheckBelt(new System.Collections.Generic.List<Vec2> { new Vec2(14, 32), new Vec2(29, 32) }, out _)); // up the ramp
+            Assert.Equal("cliff", w.CheckBuilding(TinyGame.Tower, new Vec2(40, 36), out _));   // astride the east edge
+            Assert.Null(w.CheckBuilding(TinyGame.Tower, new Vec2(36, 36), out _));            // on top
         }
     }
 }

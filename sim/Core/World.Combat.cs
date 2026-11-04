@@ -320,7 +320,7 @@ namespace Hollowtide.Core
                     var dir = UnitDirection(pos, order, d);
                     // Walls (not gates) and open water stop our own people: never step into one from outside it.
                     int here = Grid.CellOf(pos), there = Grid.CellOf(pos.x + dir.x * step, pos.y + dir.y * step);
-                    if (there != here && StopsUnits(there) && !StopsUnits(here)) { u.state[s] = (byte)UnitState.Idle; continue; }
+                    if (there != here && ((StopsUnits(there) && !StopsUnits(here)) || Grid.CliffBetween(here, there))) { u.state[s] = (byte)UnitState.Idle; continue; }
                     u.x[s] += dir.x * step; u.y[s] += dir.y * step;
                     u.facing[s] = dir.AngleDegrees;
                     u.state[s] = (byte)UnitState.Walking;
@@ -420,7 +420,7 @@ namespace Hollowtide.Core
         bool StopsUnits(int cell)
         {
             byte t = Grid.terrain[cell];
-            if (t == Grid.Water || t == Grid.Mountain || (t == Grid.FreezingWater && !lakesFrozen)) return true;
+            if (Grid.SolidTerrain(t, lakesFrozen)) return true;
             int b = Grid.blocker[cell];
             return b != 0 && Ids.Kind(b) == Ids.KindWall && !Grid.gate[cell];
         }
@@ -639,11 +639,31 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>Can a walker of this kind step from a to b? Not into rock, woods or open water, and not over a cliff unless it climbs.</summary>
+        bool CanStep(EnemyKind k, Vec2 a, Vec2 b)
+        {
+            if (!Grid.InMap(b)) return !Grid.InMap(a); // spawned outside the map: free to walk in
+            int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
+            if (ca == cb) return true;
+            if (Grid.SolidTerrain(Grid.terrain[cb], lakesFrozen) && !Grid.SolidTerrain(Grid.terrain[ca], lakesFrozen)) return false;
+            return k.Climbs || !Grid.CliffBetween(ca, cb);
+        }
+
         void MoveEnemy(int s, EnemyKind k, Vec2 pos, Vec2 dir, float step, EventBuffer events)
         {
             var e = Enemies;
-            e.x[s] = pos.x + dir.x * step;
-            e.y[s] = pos.y + dir.y * step;
+            var to = new Vec2(pos.x + dir.x * step, pos.y + dir.y * step);
+            if (!k.Flies && !CanStep(k, pos, to))
+            {
+                // Rock, woods, water or a cliff ahead (a walker with no road heads straight on): slide along it, or stand.
+                var alongX = new Vec2(to.x, pos.y);
+                var alongY = new Vec2(pos.x, to.y);
+                if (CanStep(k, pos, alongX)) to = alongX;
+                else if (CanStep(k, pos, alongY)) to = alongY;
+                else to = pos;
+            }
+            e.x[s] = to.x;
+            e.y[s] = to.y;
             if (k.IgnitesOnTouch) IgniteBelts(new Vec2(e.x[s], e.y[s]), k.Radius + 0.4f, e.IdOf(s), events);
             if (dir.LengthSq > 0) e.facing[s] = dir.AngleDegrees;
             e.state[s] = (byte)EnemyState.Walking;
@@ -775,7 +795,8 @@ namespace Hollowtide.Core
                 {
                     int c = Grid.CellOf(nx, ny);
                     byte t = Grid.terrain[c];
-                    if (t == Grid.Water || t == Grid.Mountain || (t == Grid.FreezingWater && !lakesFrozen)) continue;
+                    if (Grid.SolidTerrain(t, lakesFrozen)) continue;
+                    if (!k.Climbs && Grid.CliffBetween(Grid.CellOf(pos), c)) continue;
                     int bl = Grid.blocker[c];
                     if (bl != 0 && bl != GoalId && !k.Ethereal && bl != Grid.blocker[Grid.CellOf(pos)]) continue; // never pushed into a wall
                 }

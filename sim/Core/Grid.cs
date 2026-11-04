@@ -12,6 +12,19 @@ namespace Hollowtide.Core
         public const byte Water = 1;          // never walkable
         public const byte FreezingWater = 2;  // walkable while the world says lakes are frozen
         public const byte Mountain = 3;       // solid rock: nobody walks it, nothing is built on it, it never freezes; flyers pass over
+        public const byte Forest = 4;         // thick woods: solid like rock for walking, building and belts; flyers pass over
+
+        /// <summary>Terrain no one on foot may enter: water (unless frozen), rock, thick woods.</summary>
+        public static bool SolidTerrain(byte t, bool lakesFrozen) => t == Water || t == Mountain || t == Forest || (t == FreezingWater && !lakesFrozen);
+
+        /// <summary>
+        /// Per cell: which raised plateau it is on (0 for the low ground), and whether it is part of a ramp. Stepping between two cells of
+        /// different levels crosses a cliff, which only climbers can do, unless one of the two cells is a ramp.
+        /// </summary>
+        public readonly byte[] level;
+        public readonly bool[] ramp;
+
+        public bool CliffBetween(int a, int b) => level[a] != level[b] && !ramp[a] && !ramp[b];
 
         public readonly Vec2 Origin;
         public readonly float CellSize;
@@ -37,6 +50,8 @@ namespace Hollowtide.Core
             Width = Math.Max(1, (int)Math.Ceiling(worldWidth / cellSize));
             Height = Math.Max(1, (int)Math.Ceiling(worldHeight / cellSize));
             terrain = new byte[Width * Height];
+            level = new byte[Width * Height];
+            ramp = new bool[Width * Height];
             blocker = new int[Width * Height];
             blockerCost = new int[Width * Height];
             gate = new bool[Width * Height];
@@ -70,6 +85,41 @@ namespace Hollowtide.Core
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
                     if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = t;
+                }
+        }
+
+        /// <summary>Marks every cell whose centre is inside the polygon as thick forest.</summary>
+        public void MarkForest(Vec2[] polygon)
+        {
+            for (int cy = 0; cy < Height; cy++)
+                for (int cx = 0; cx < Width; cx++)
+                {
+                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
+                    if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = Forest;
+                }
+        }
+
+        /// <summary>Raises every cell whose centre is inside the polygon to this plateau (1 to 255).</summary>
+        public void MarkPlateau(Vec2[] polygon, byte id)
+        {
+            for (int cy = 0; cy < Height; cy++)
+                for (int cx = 0; cx < Width; cx++)
+                {
+                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
+                    if (PointInPolygon(c, polygon)) level[cy * Width + cx] = id;
+                }
+        }
+
+        /// <summary>A ramp: the cells on both sides of this stretch of cliff (centres within 1.5 m of it) can be walked up and down.</summary>
+        public void MarkRamp(Vec2 a, Vec2 b)
+        {
+            for (int cy = 0; cy < Height; cy++)
+                for (int cx = 0; cx < Width; cx++)
+                {
+                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
+                    var ab = b - a;
+                    float t = ab.LengthSq < 1e-6f ? 0 : Math.Max(0, Math.Min(1, ((c.x - a.x) * ab.x + (c.y - a.y) * ab.y) / ab.LengthSq));
+                    if (Vec2.Dist(c, a + ab * t) <= 1.5f) ramp[cy * Width + cx] = true;
                 }
         }
 
@@ -136,7 +186,7 @@ namespace Hollowtide.Core
         internal bool OpenForUnits(int cell, bool lakesFrozen, int exceptId)
         {
             byte t = terrain[cell];
-            if (t == Water || t == Mountain || (t == FreezingWater && !lakesFrozen)) return false;
+            if (SolidTerrain(t, lakesFrozen)) return false;
             int b = blocker[cell];
             return b == 0 || b == exceptId || gate[cell];
         }
@@ -187,6 +237,10 @@ namespace Hollowtide.Core
 
         bool solidMode;
         int ignoreId;
+        /// <summary>For the next Build: walkers who climb cross cliffs anywhere (not rock or woods).</summary>
+        public bool Climbs;
+
+        bool Cliff(int a, int b) => !Climbs && grid.CliffBetween(a, b);
 
         bool Walkable(int cell, bool lakesFrozen)
         {
@@ -242,12 +296,14 @@ namespace Hollowtide.Core
                     if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                     int nc = ny * w + nx;
                     if (!Walkable(nc, lakesFrozen)) continue;
+                    if (Cliff(cell, nc)) continue;
                     bool diagonal = (d & 1) == 1;
                     if (diagonal)
                     {
-                        // No cutting corners: both side cells must be free plain ground.
+                        // No cutting corners: both side cells must be free plain ground, on the same level.
                         int s1 = cy * w + nx, s2 = ny * w + cx;
                         if (!Walkable(s1, lakesFrozen) || !Walkable(s2, lakesFrozen)) continue;
+                        if (Cliff(cell, s1) || Cliff(cell, s2) || Cliff(s1, nc) || Cliff(s2, nc)) continue;
                         if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
@@ -276,10 +332,12 @@ namespace Hollowtide.Core
                         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                         int nc = ny * w + nx;
                         if (dist[nc] >= best) continue;
+                        if (Cliff(c, nc)) continue;
                         if ((d & 1) == 1)
                         {
                             int s1 = cy * w + nx, s2 = ny * w + cx;
                             if (dist[s1] == Unreachable || dist[s2] == Unreachable) continue;
+                            if (Cliff(c, s1) || Cliff(c, s2) || Cliff(s1, nc) || Cliff(s2, nc)) continue;
                             if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                         }
                         best = dist[nc];

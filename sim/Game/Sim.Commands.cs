@@ -14,6 +14,17 @@ namespace Hollowtide.Game
         /// <summary>The answer Apply would give, without changing anything (for the placement ghost).</summary>
         public Result Check(Command command) => Run(command, apply: false);
 
+        /// <summary>
+        /// Separate ground roads from each rift to the Hearthfire for an ordinary walker (no climbing): two roads are separate when no
+        /// single 16 m plug blocks both, so 1 means one pass. 0 means the rift's walkers cannot reach the fire at all. For map checks.
+        /// </summary>
+        public int[] GroundRoutesPerRift(float plugMetres = 16f)
+        {
+            var r = new int[rifts.Count];
+            for (int i = 0; i < rifts.Count; i++) r[i] = World.CountGroundRoutes(rifts[i].Pos, false, plugMetres);
+            return r;
+        }
+
         // ----- sockets and the belt router (read only, for the build preview) -----
 
         readonly List<Socket> socketList = new List<Socket>();

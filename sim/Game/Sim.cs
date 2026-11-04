@@ -98,6 +98,12 @@ namespace Hollowtide.Game
 
             foreach (var w in map.Water) World.Grid.MarkWater(w.Polygon, w.Freezes);
             foreach (var mt in map.Mountains) World.Grid.MarkMountain(mt.Polygon);
+            foreach (var fo in map.Forest) World.Grid.MarkForest(fo.Polygon);
+            for (int i = 0; i < map.Plateaus.Count; i++)
+            {
+                World.Grid.MarkPlateau(map.Plateaus[i].Polygon, (byte)(i + 1));
+                foreach (var (ra, rb) in map.Plateaus[i].Ramps) World.Grid.MarkRamp(ra, rb);
+            }
             foreach (var n in map.Nodes)
             {
                 int nk = t.NodeKinds.Find(n.Kind);

@@ -219,6 +219,8 @@ namespace Hollowtide.Core
             if (!Grid.InMap(a) || !Grid.InMap(b)) return false;
             if (revealedOnly && (!Fog.IsRevealed(mid) || !Fog.IsRevealed(b))) return false;
             if (!Buildable(Grid.CellOf(mid)) || !Buildable(Grid.CellOf(b))) return false;
+            int ca = Grid.CellOf(a), cm = Grid.CellOf(mid), cb = Grid.CellOf(b);
+            if (Grid.CliffBetween(ca, cm) || Grid.CliffBetween(cm, cb)) return false;
             for (int s = 0; s < Buildings.High; s++)
             {
                 if (!Buildings.IsAlive(s)) continue;

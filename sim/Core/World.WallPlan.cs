@@ -191,3 +191,104 @@ namespace Hollowtide.Core
         }
     }
 }
+
+namespace Hollowtide.Core
+{
+    // How many separate ground roads lead from a point to the goal, for map checks (not used while playing).
+    public sealed partial class World
+    {
+        /// <summary>
+        /// Separate ground roads from "from" to the goal, for a walker that does (or does not) climb cliffs, ignoring walls and buildings
+        /// (they can be broken) but not water, rock, woods or cliffs. Two roads are separate when no single round plug of plugMetres across
+        /// blocks both: the answer is how many plugs it takes to cut "from" off, placed greedily where each one makes the way round longest.
+        /// 0 means no road at all. Stops counting at cap.
+        /// </summary>
+        public int CountGroundRoutes(Vec2 from, bool climbs, float plugMetres = 16f, int cap = 8)
+        {
+            int n = Grid.CellCount;
+            var plugged = new bool[n];
+            var dist = new int[n];
+            var prev = new int[n];
+            var queue = new int[n];
+            int start = Grid.CellOf(from);
+            float keepClear = plugMetres * 0.5f + 2f; // plugs sit away from both ends, or they would just bury the start or the goal
+            int routes = 0;
+            while (routes < cap)
+            {
+                int end = RouteSearch(start, climbs, plugged, dist, prev, queue);
+                if (end < 0) break;
+                routes++;
+                // Walk the road back and try a plug on each of its cells; keep the one that cuts it off, or makes the way round longest.
+                // Candidate plug centres: every cell within a plug's radius of the road (the narrowest spot may sit beside it).
+                var onRoad = new bool[n];
+                for (int c = end; c >= 0; c = prev[c]) onRoad[c] = true;
+                float r = plugMetres * 0.5f;
+                var candidates = new System.Collections.Generic.List<int>();
+                for (int c = 0; c < n; c++)
+                {
+                    if (plugged[c] || Grid.SolidTerrain(Grid.terrain[c], false)) continue;
+                    var p = Grid.CellCentre(c);
+                    if (Vec2.Dist(p, from) < keepClear || Vec2.Dist(p, GoalPos) < keepClear + goalHalf) continue;
+                    bool near = false;
+                    int cx = c % Grid.Width, cy = c / Grid.Width, reach = (int)Math.Ceiling(r / Grid.CellSize);
+                    for (int dy = -reach; dy <= reach && !near; dy++)
+                        for (int dx = -reach; dx <= reach && !near; dx++)
+                        {
+                            int x = cx + dx, y = cy + dy;
+                            if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
+                            int q = y * Grid.Width + x;
+                            if (onRoad[q] && Vec2.Dist(Grid.CellCentre(q), p) <= r) near = true;
+                        }
+                    if (near) candidates.Add(c);
+                }
+                int bestCell = -1, bestScore = -1;
+                var tryPlug = new bool[n];
+                foreach (int c in candidates)
+                {
+                    Array.Copy(plugged, tryPlug, n);
+                    Plug(tryPlug, Grid.CellCentre(c), r);
+                    int e2 = RouteSearch(start, climbs, tryPlug, dist, prev, queue);
+                    int score = e2 < 0 ? int.MaxValue : dist[e2];
+                    if (score > bestScore) { bestScore = score; bestCell = c; }
+                    if (e2 < 0) break;
+                }
+                if (bestCell < 0) { routes = cap; break; } // the road is too short to plug: call it wide open
+                Plug(plugged, Grid.CellCentre(bestCell), plugMetres * 0.5f);
+            }
+            return routes;
+        }
+
+        void Plug(bool[] plugged, Vec2 at, float radius)
+        {
+            for (int c = 0; c < plugged.Length; c++) if (Vec2.Dist(Grid.CellCentre(c), at) <= radius) plugged[c] = true;
+        }
+
+        /// <summary>Breadth first over cells (four ways) from start to any cell touching the goal; returns that cell or -1.</summary>
+        int RouteSearch(int start, bool climbs, bool[] plugged, int[] dist, int[] prev, int[] queue)
+        {
+            int w = Grid.Width, h = Grid.Height;
+            for (int i = 0; i < dist.Length; i++) { dist[i] = -1; prev[i] = -1; }
+            int head = 0, tail = 0;
+            dist[start] = 0; queue[tail++] = start;
+            var gmin = new Vec2(GoalPos.x - goalHalf - Grid.CellSize, GoalPos.y - goalHalf - Grid.CellSize);
+            var gmax = new Vec2(GoalPos.x + goalHalf + Grid.CellSize, GoalPos.y + goalHalf + Grid.CellSize);
+            while (head < tail)
+            {
+                int c = queue[head++];
+                var cc = Grid.CellCentre(c);
+                if (cc.x >= gmin.x && cc.x <= gmax.x && cc.y >= gmin.y && cc.y <= gmax.y) return c;
+                int cx = c % w, cy = c / w;
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = cx + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = cy + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                    int nc = ny * w + nx;
+                    if (dist[nc] >= 0 || plugged[nc] || Grid.SolidTerrain(Grid.terrain[nc], false)) continue;
+                    if (!climbs && Grid.CliffBetween(c, nc)) continue;
+                    dist[nc] = dist[c] + 1; prev[nc] = c; queue[tail++] = nc;
+                }
+            }
+            return -1;
+        }
+    }
+}

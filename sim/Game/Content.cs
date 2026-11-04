@@ -87,6 +87,8 @@ namespace Hollowtide.Game
     public sealed class MapWater { public string Name; public Vec2[] Polygon; public bool Freezes; }
     /// <summary>Solid rock: walked round by everyone on the ground, flown over by flyers, never built on.</summary>
     public sealed class MapMountain { public string Name; public Vec2[] Polygon; }
+    /// <summary>A raised plateau: its top is ground, its edge a cliff walkable only on the ramps (segments on the edge).</summary>
+    public sealed class MapPlateau { public string Name; public Vec2[] Polygon; public List<(Vec2 a, Vec2 b)> Ramps = new List<(Vec2, Vec2)>(); }
     public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); }
 
     /// <summary>Things standing on the map from tick 0, for free (an equilibrium or showcase map).</summary>
@@ -123,6 +125,8 @@ namespace Hollowtide.Game
         public readonly List<MapNode> Nodes = new List<MapNode>();
         public readonly List<MapWater> Water = new List<MapWater>();
         public readonly List<MapMountain> Mountains = new List<MapMountain>();
+        public readonly List<MapMountain> Forest = new List<MapMountain>();
+        public readonly List<MapPlateau> Plateaus = new List<MapPlateau>();
         public readonly List<MapMarker> Rifts = new List<MapMarker>();
         public readonly List<MapMarker> Ruins = new List<MapMarker>();
         /// <summary>Items in the pile at the start. Default wood 40, stone 20 when the file has none.</summary>
@@ -184,6 +188,32 @@ namespace Hollowtide.Game
                     for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
                     m.Mountains.Add(new MapMountain { Name = (string)mt["id"], Polygon = pts });
                 }
+            if (j["forest"] is JArray forest)
+                foreach (JObject fo in forest)
+                {
+                    var poly = (JArray)fo["polygon"];
+                    if (poly == null || poly.Count < 3) throw new ContentException($"forest {(string)fo["id"]}: a polygon needs at least three points");
+                    var pts = new Vec2[poly.Count];
+                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    m.Forest.Add(new MapMountain { Name = (string)fo["id"], Polygon = pts });
+                }
+            if (j["plateaus"] is JArray plateaus)
+                foreach (JObject pl in plateaus)
+                {
+                    var poly = (JArray)pl["polygon"];
+                    if (poly == null || poly.Count < 3) throw new ContentException($"plateau {(string)pl["id"]}: a polygon needs at least three points");
+                    var pts = new Vec2[poly.Count];
+                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    var p = new MapPlateau { Name = (string)pl["id"], Polygon = pts };
+                    if (pl["ramps"] is JArray ramps)
+                        foreach (JArray r in ramps)
+                        {
+                            if (r.Count != 2) throw new ContentException($"plateau {p.Name}: a ramp is two points");
+                            p.Ramps.Add((J.V(r[0]), J.V(r[1])));
+                        }
+                    m.Plateaus.Add(p);
+                }
+            if (m.Plateaus.Count > 255) throw new ContentException("at most 255 plateaus on a map");
             if (j["rifts"] is JArray rifts)
                 foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = J.V(r["pos"]) });
             if (j["ruins"] is JArray ruins)
@@ -349,7 +379,7 @@ namespace Hollowtide.Game
                 {
                     Name = p.Name, Hp = J.F(e, "hp", 10), Speed = J.F(e, "speed", 3), Damage = J.F(e, "damage", 1),
                     AttacksPerSecond = J.F(e, "attacksPerSecond", 1), Armor = J.F(e, "armor", 0),
-                    Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false),
+                    Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false), Climbs = J.B(e, "climbs", false),
                     AttackRange = J.F(e, "range", J.F(e, "attackRange", J.F(e, "reach", 1.0f))), // metres beyond its own edge; default contact
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),

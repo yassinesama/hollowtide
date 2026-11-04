@@ -63,6 +63,8 @@ namespace Hollowtide.Core
         public float Hp = 10, Speed = 3, Damage = 1, AttacksPerSecond = 1, Armor = 0;
         public float Radius = 0.4f, AttackRange = 1.0f;
         public bool Flies, Ethereal;
+        /// <summary>Crosses cliff edges anywhere (not rock, woods or water).</summary>
+        public bool Climbs;
         /// <summary>Stands still and never walks to the goal (a guard). Still fights what comes in range.</summary>
         public bool Stationary;
         /// <summary>Damage multiplier per damage kind (weakness times what the resistance lets through). 0 means immune.</summary>

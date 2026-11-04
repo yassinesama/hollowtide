@@ -63,7 +63,13 @@ namespace Hollowtide.Headless
                 try
                 {
                     var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(f), set, 1);
-                    Console.WriteLine($"ok     {f} (ring {sim.State.Ring})");
+                    // Ground roads per rift (separate when no 16 m plug blocks both); a rift with none fails the map.
+                    var routes = sim.GroundRoutesPerRift();
+                    var names = new System.Collections.Generic.List<string>();
+                    bool cut = false;
+                    for (int i = 0; i < routes.Length; i++) { names.Add($"{sim.State.Rifts[i].Name} {(routes[i] >= 8 ? "open" : routes[i].ToString())}"); if (routes[i] == 0) cut = true; }
+                    if (cut) { bad++; Console.WriteLine($"ERROR  {f} (ring {sim.State.Ring}): a rift has no ground road to the fire; roads per rift: {string.Join(", ", names)}"); }
+                    else Console.WriteLine($"ok     {f} (ring {sim.State.Ring}), roads per rift: {string.Join(", ", names)}");
                 }
                 catch (Exception e)
                 {

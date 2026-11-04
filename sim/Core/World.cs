@@ -283,10 +283,11 @@ namespace Hollowtide.Core
                 if (k.Ethereal) { kindClass[i] = -1; continue; } // given its own field below
                 float c = CostPerHpFor(k);
                 int found = -1;
+                // Same class: within 10 percent on cost, and the same answer on climbing cliffs.
                 for (int j = 0; j < classCostPerHp.Count; j++)
-                    if (Math.Abs(classCostPerHp[j] - c) <= 0.1f * Math.Max(c, classCostPerHp[j])) { found = j; break; } // within 10 percent: same class
-                if (found < 0 && first) { classCostPerHp[0] = c; found = 0; }
-                else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(c); }
+                    if (classFields[j].Climbs == k.Climbs && Math.Abs(classCostPerHp[j] - c) <= 0.1f * Math.Max(c, classCostPerHp[j])) { found = j; break; }
+                if (found < 0 && first) { classCostPerHp[0] = c; classFields[0].Climbs = k.Climbs; found = 0; }
+                else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid) { Climbs = k.Climbs }); classCostPerHp.Add(c); }
                 first = false;
                 kindClass[i] = found;
             }

@@ -780,12 +780,46 @@ namespace Hollowtide.Sim.Tests.Game
     public class MountainMapTests
     {
         [Fact]
+        public void A_sealed_pass_keeps_that_rifts_runners_away_and_check_maps_sees_no_road()
+        {
+            // shift-content's repro: a rock plug in the west pass, the coal node there removed.
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
+            ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-56,-15],[-45,-15],[-45,3],[-56,3]]}"));
+            var nodes = (Newtonsoft.Json.Linq.JArray)j["nodes"];
+            for (int i = nodes.Count - 1; i >= 0; i--) if ((string)nodes[i]["id"] == "coal_far") nodes.RemoveAt(i);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            int west = -1;
+            for (int i = 0; i < sim.State.Rifts.Count; i++) if (sim.State.Rifts[i].Pos.x < 0) west = i;
+            var routes = sim.GroundRoutesPerRift();
+            Assert.Equal(0, routes[west]);
+            Assert.Equal(1, routes[1 - west]);
+            sim.Apply(new DebugSetPhase("night"));                       // no sunburn: they must be stopped by the rock
+            var e = sim.State.Enemies;
+            var before = new HashSet<int>();
+            for (int s2 = 0; s2 < e.High; s2++) if (e.IsAlive(s2)) before.Add(e.IdOf(s2));
+            sim.Apply(new DebugSpawnEnemy("runner", west, 6));
+            sim.Tick();                                                     // they appear on the next tick
+            var mine = new List<int>();
+            for (int s2 = 0; s2 < e.High; s2++) if (e.IsAlive(s2) && !before.Contains(e.IdOf(s2)) && e.X[s2] < -30f) mine.Add(e.IdOf(s2));
+            Assert.True(mine.Count >= 6, $"{mine.Count} at the west rift"); // the six, and maybe the first of the night wave there
+            float closest = float.MaxValue;
+            for (int t = 0; t < 20 * 40; t++)
+            {
+                sim.Tick();
+                foreach (int id in mine)
+                    if (e.TryResolve(id, out int es)) closest = System.Math.Min(closest, Vec2.Dist(new Vec2(e.X[es], e.Y[es]), Vec2.Zero));
+            }
+            Assert.True(closest > 30f, $"a runner from the sealed rift got to {closest:0} m from the fire");
+            Assert.All(mine, id => Assert.True(e.TryResolve(id, out _), "still out there, stopped by the rock"));
+        }
+
+        [Fact]
         public void The_first_maps_ridges_stop_the_hero_and_refuse_buildings()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("wood", 200)); sim.Apply(new DebugGive("stone", 200));
             Assert.NotEmpty(sim.Map.Mountains);                           // content added four ridges to the first map
-            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(63, -20), 0)).Reason);
+            Assert.Equal("rock", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(63, -20), 0)).Reason);
             sim.Apply(new HeroMove(new Vec2(50, 40)));                    // round the lake to the foot of ridge_east_north
             G.Run(sim, 20 * 40);
             Assert.True(Vec2.Dist(sim.State.Hero.Pos, new Vec2(50, 40)) < 2f, $"he walked to {sim.State.Hero.Pos}");

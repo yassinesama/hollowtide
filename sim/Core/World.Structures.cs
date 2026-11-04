@@ -48,11 +48,13 @@ namespace Hollowtide.Core
 
             // Water and walls under the footprint.
             int x0 = Grid.CellX(min.x + 0.01f), x1 = Grid.CellX(max.x - 0.01f), y0 = Grid.CellY(min.y + 0.01f), y1 = Grid.CellY(max.y - 0.01f);
+            int footLevel = Grid.level[y0 * Grid.Width + x0];
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (!Buildable(c)) return "blocked";
+                    if (!Buildable(c)) return Unbuildable(c);
+                    if (Grid.level[c] != footLevel) return "cliff"; // astride a cliff edge
                 }
             // Walls: only one that runs through the inside blocks; a building may touch a wall or sit in the gap a wall left for it.
             var innerA = new Vec2(min.x + 0.05f, min.y + 0.05f);
@@ -135,6 +137,7 @@ namespace Hollowtide.Core
         {
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(2, (int)Math.Ceiling(len / 0.25f));
+            int prevCell = -1;
             for (int i = 0; i <= steps; i++)
             {
                 float t = (float)i / steps;
@@ -142,7 +145,9 @@ namespace Hollowtide.Core
                 if (!Grid.InMap(p)) return "blocked";
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
                 int c = Grid.CellOf(p);
-                if (!Buildable(c)) return "blocked";
+                if (!Buildable(c)) return Unbuildable(c);
+                if (prevCell >= 0 && c != prevCell && Grid.CliffBetween(prevCell, c)) return "cliff"; // a belt crosses a cliff only at a ramp
+                prevCell = c;
                 int bl = Grid.blocker[c];
                 if (bl != 0 && Ids.Kind(bl) == Ids.KindWall && Walls.TryResolve(bl, out int ws) && !Tables.Walls[Walls.items[ws].Kind].BeltsCross)
                 {
@@ -202,7 +207,7 @@ namespace Hollowtide.Core
         {
             if (!Grid.InMap(pos)) return "blocked";
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
-            if (!Buildable(Grid.CellOf(pos))) return "blocked";
+            if (!Buildable(Grid.CellOf(pos))) return Unbuildable(Grid.CellOf(pos));
             for (int s = 0; s < Splitters.High; s++)
                 if (Splitters.IsAlive(s) && Vec2.DistSq(Splitters.items[s].Pos, pos) < 0.5f) return "blocked";
             for (int s = 0; s < Buildings.High; s++)
@@ -298,7 +303,7 @@ namespace Hollowtide.Core
                 var p = new Vec2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 if (!Grid.InMap(p)) return "blocked";
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-                if (!Buildable(Grid.CellOf(p))) return "blocked";
+                if (!Buildable(Grid.CellOf(p))) return Unbuildable(Grid.CellOf(p));
                 if (!gate)
                 {
                     for (int s = 0; s < BeltPieces.High; s++)
@@ -603,6 +608,9 @@ namespace Hollowtide.Core
 
         /// <summary>Ground, or a lake while it is frozen: in winter the ice is ground and what is built on it stays.</summary>
         bool Buildable(int cell) => Grid.terrain[cell] == Grid.Ground || (Grid.terrain[cell] == Grid.FreezingWater && lakesFrozen);
+
+        /// <summary>Why a cell cannot be built on, in the player's words: rock, forest, or blocked (water).</summary>
+        string Unbuildable(int cell) => Grid.terrain[cell] == Grid.Mountain ? "rock" : Grid.terrain[cell] == Grid.Forest ? "forest" : "blocked";
 
         bool TakesInput(int kind)
         {

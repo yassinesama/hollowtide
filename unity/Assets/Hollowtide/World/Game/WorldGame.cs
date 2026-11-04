@@ -602,8 +602,8 @@ namespace Hollowtide.World
             }
             // A rock node is one big boulder, tree sized (about the node's radius), drawn instanced in
             // ShowNodes through three sizes by the stone left; no heaps of small rocks (Yassine).
-            if (n.SimId != 0) { nodeRoots[n.SimId] = root; nodeRadius[n.SimId] = Mathf.Max(0.8f, n.Radius); }
-            nodeLooks.Add(new NodeLook { Woods = false, Boulder = true, Kind = n.Kind, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = Mathf.Max(0.8f, n.Radius) * 2f });
+            if (n.SimId != 0) { nodeRoots[n.SimId] = root; nodeRadius[n.SimId] = Mathf.Clamp(n.Radius, 0.8f, 1.2f); }
+            nodeLooks.Add(new NodeLook { Woods = false, Boulder = true, Kind = n.Kind, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = Mathf.Clamp(n.Radius, 0.8f, 1.2f) * 2f });   // tree sized: a 2.5 m ore node gets a 2.4 m boulder, not 5 m
             return;
         }
 
@@ -1187,8 +1187,10 @@ namespace Hollowtide.World
                 {
                     if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) continue;
                     var stamp = BoulderStamp(look.Kind);
-                    // Big, half, a low flat rock; spent: a small stone that stays (ores do not regrow).
-                    var size = want == 3 ? new Vector3(1f, 1f, 1f) : want == 2 ? new Vector3(0.75f, 0.6f, 0.75f) : want == 1 ? new Vector3(0.6f, 0.3f, 0.6f) : new Vector3(0.3f, 0.15f, 0.3f);
+                    // Scaled by the stone left, smoothly (Yassine): full is the whole boulder, it shrinks
+                    // and flattens as it is mined, and grows back as it regrows; spent: a small stone.
+                    float lf = Mathf.Clamp01(left);
+                    var size = lf <= 0f ? new Vector3(0.3f, 0.15f, 0.3f) : new Vector3(0.35f + 0.65f * lf, 0.2f + 0.8f * lf, 0.35f + 0.65f * lf);
                     stamp.Add(Matrix4x4.TRS(look.Pos, look.Rot, size * look.Scale));
                     continue;
                 }

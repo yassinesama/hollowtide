@@ -482,21 +482,76 @@ namespace Hollowtide.UI
             g.Bar(tip, tip + back - side, 0.22f, 0.14f, col);
         }
 
+        // Take down. On a belt piece it offers this piece or the whole run: every piece joined to it
+        // end to end (a run stops at a building, a splitter or an open end). With a mouse, a click
+        // takes the piece and Shift click the run; on touch, Place takes the piece and Whole run the run.
+        readonly List<UiBelt> run = new List<UiBelt>();
+        bool runRequested;
+        public bool TargetIsBelt { get; private set; }
+        public int RunCount => run.Count;
+        public void ConfirmRun() { runRequested = true; confirmRequested = true; }
+
+        void FindRun(UiState s, UiBelt start)
+        {
+            run.Clear();
+            run.Add(start);
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (var b in s.belts)
+                {
+                    if (run.Contains(b)) continue;
+                    foreach (var r in run)
+                        if ((b.from - r.to).sqrMagnitude < 0.01f || (b.to - r.from).sqrMagnitude < 0.01f) { run.Add(b); grew = true; break; }
+                }
+            }
+        }
+
         void DismantleFrame(UiInput input, Vector2 g, IUiGame game)
         {
             var state = game.State;
             var hit = Picked.At(state, g, catalog, false);
-            if (hit.kind == Picked.Kind.None || hit.kind == Picked.Kind.Node || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Gap) { CursorText = "Click a building, a belt or a wall"; CursorColor = UiKit.Text; return; }
+            TargetIsBelt = false;
+            if (hit.kind == Picked.Kind.None || hit.kind == Picked.Kind.Node || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Gap)
+            {
+                CursorText = ConfirmMode ? "Tap a building, a belt or a wall" : "Click a building, a belt or a wall"; CursorColor = UiKit.Text;
+                runRequested = false;
+                return;
+            }
             var red = new Color(1f, 0.25f, 0.2f, 0.55f);
+            var pale = new Color(1f, 0.45f, 0.35f, 0.3f);
+            bool isBelt = hit.kind == Picked.Kind.Belt;
+            if (isBelt)
+            {
+                var piece = state.belts.Find(b => b.id == hit.id);
+                if (piece != null) FindRun(state, piece); else run.Clear();
+                TargetIsBelt = run.Count > 1;
+                foreach (var b in run) if (b != piece) ghost.Bar(b.from, b.to, 0.7f, 0.4f, pale);
+            }
             if (hit.kind == Picked.Kind.Building) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
             else ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, red);
             var check = Ask(game, new Remove { id = hit.id }, out _);
-            string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : hit.kind == Picked.Kind.Belt ? "belt" : "wall";
-            CursorText = check.ok ? "Take down the " + name.ToLower() : catalog.ReasonText(check.reason);
-            CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
+            string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : isBelt ? "belt piece" : "wall";
+            if (!check.ok) { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
+            else if (TargetIsBelt)
+            {
+                CursorText = ConfirmMode
+                    ? "Take down this piece, or the whole run (" + run.Count + " pieces)"
+                    : "Click: this piece. Shift click: the whole run (" + run.Count + " pieces)";
+                CursorColor = UiKit.Text;
+            }
+            else { CursorText = "Take down the " + name.ToLower(); CursorColor = UiKit.Text; }
+
+            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             bool take = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
-            confirmRequested = false;
-            if (take) SendNow(game, new Remove { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
+            bool whole = TargetIsBelt && (ConfirmMode ? runRequested : shift);
+            confirmRequested = false; runRequested = false;
+            if (!take) return;
+            if (whole)
+                foreach (var b in run) SendNow(game, new Remove { id = b.id }, (b.from + b.to) / 2f, new Pending { a = (b.from + b.to) / 2f, size = 0.5f, height = 0.1f });
+            else
+                SendNow(game, new Remove { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
         }
     }
 }

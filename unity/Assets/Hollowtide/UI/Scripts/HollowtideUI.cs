@@ -195,6 +195,26 @@ namespace Hollowtide.UI
                     Send(new HeroLoad { storehouseId = Game.State.hearthfire.id, item = val });
                     yield return new WaitForSecondsRealtime(1.5f);
                 }
+                else if (key == "laybelt")
+                {
+                    // A lumber camp on the woods nearest the fire and a belt from it to the fire.
+                    Send(new DebugGive { item = "wood", count = 100 }); Send(new DebugGive { item = "stone", count = 100 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var ls = Game.State; UiNode wood = null;
+                    foreach (var n in ls.nodes) if (n.kind == "woods" && (wood == null || (n.pos - ls.hearthfire.pos).sqrMagnitude < (wood.pos - ls.hearthfire.pos).sqrMagnitude)) wood = n;
+                    if (wood != null)
+                    {
+                        var camp = PlacementTool.SnapBuilding(wood.pos, 2f);
+                        Game.Send(new PlaceBuilding { kind = "drill", pos = camp, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + camp + " -> ok " + r.ok + " " + r.reason));
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        var fire = ls.hearthfire.pos;
+                        var a = PlacementTool.SnapPoint(camp + new Vector2(camp.x < fire.x ? 1.5f : -1.5f, 0));
+                        var corner = PlacementTool.SnapPoint(new Vector2(fire.x, a.y));
+                        var end = PlacementTool.SnapPoint(new Vector2(fire.x, fire.y + (a.y > fire.y ? 2f : -2f)));
+                        var cmd = new PlaceBelt(); cmd.points.Add(a); cmd.points.Add(corner); cmd.points.Add(end);
+                        Game.Send(cmd, r => Debug.Log("ui shot: belt " + a + " " + corner + " " + end + " -> ok " + r.ok + " " + r.reason));
+                    }
+                }
                 else if (key == "rate" && val != null)
                 {
                     var kr = val.Split(',');
@@ -210,6 +230,29 @@ namespace Hollowtide.UI
             if (steps.Exists(x => x.StartsWith("tool=") || x.StartsWith("at=")))
                 ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * at.x, Screen.height * at.y) };
             float rest = Mathf.Max(0.5f, wait - Mathf.Min(2f, wait / 2f));
+            if (steps.Contains("takebelt"))
+            {
+                // Reproduce "a full belt cannot be taken down": the dismantle tool on a middle piece of
+                // the busiest-looking run, with the id sent and the game's exact answers in the log.
+                yield return new WaitForSecondsRealtime(Mathf.Max(0f, rest - 3f));
+                rest = 3f;
+                var bs = Game.State.belts;
+                Debug.Log("ui shot: belts in state " + bs.Count);
+                if (bs.Count > 0)
+                {
+                    var piece = bs[bs.Count / 2];
+                    var mid = (piece.from + piece.to) / 2f;
+                    PickTool("dismantle");
+                    var sp = Cam.WorldToScreenPoint(Ghost.Ground(mid));
+                    ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) };
+                    yield return null; yield return null;
+                    var hit = Picked.At(Game.State, mid, Catalog, false);
+                    Debug.Log("ui shot: belt piece id " + piece.id + " from " + piece.from + " to " + piece.to + "; picked under it: " + hit.kind + " id " + hit.id);
+                    bool known = Game.TryCheck(new Remove { id = piece.id }, out var chk);
+                    Debug.Log("ui shot: check Remove " + piece.id + " -> known " + known + " ok " + chk.ok + " reason " + chk.reason);
+                    Game.Send(new Remove { id = piece.id }, r => Debug.Log("ui shot: Remove " + piece.id + " answered ok " + r.ok + " reason " + r.reason));
+                }
+            }
             if (steps.Contains("worstwall"))
             {
                 yield return new WaitForSecondsRealtime(Mathf.Max(0f, rest - 2f));

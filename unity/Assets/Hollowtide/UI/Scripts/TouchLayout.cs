@@ -23,6 +23,7 @@ namespace Hollowtide.UI
         readonly RectTransform root, stickBase, knob;
         readonly Button act, weapon, build, place, cancel, rotate, findHero;
         public bool GhostDragging => dragging;
+        bool rotateIsRun;
         readonly Text actText, weaponText;
         public Vector2 StickDirection { get; private set; }
         public bool DrawerOpen { get; private set; }
@@ -195,10 +196,20 @@ namespace Hollowtide.UI
             build.gameObject.SetActive(!tool);
             place.gameObject.SetActive(tool);
             cancel.gameObject.SetActive(tool);
-            rotate.gameObject.SetActive(tool && placement.Row.mode != PlaceMode.Dismantle);
+            // Take down on a belt: the Rotate slot becomes Whole run.
+            bool dismantle = tool && placement.Row.mode == PlaceMode.Dismantle;
+            rotate.gameObject.SetActive(tool && (!dismantle || placement.TargetIsBelt));
+            rotate.GetComponentInChildren<Text>().text = dismantle ? "Whole run" : "Rotate";
+            if (dismantle != rotateIsRun)
+            {
+                rotateIsRun = dismantle;
+                rotate.onClick.RemoveAllListeners();
+                if (dismantle) rotate.onClick.AddListener(() => ui.Placement.ConfirmRun());
+                else rotate.onClick.AddListener(() => ui.Placement.Rotate());
+            }
             cancel.GetComponentInChildren<Text>().text = placement.placedSome ? "Done" : "Cancel";
             place.interactable = tool && placement.WaitingForPlace;
-            place.GetComponentInChildren<Text>().text = tool && placement.Row.mode == PlaceMode.Dismantle ? "Take down" : "Place";
+            place.GetComponentInChildren<Text>().text = tool && placement.Row.mode == PlaceMode.Dismantle ? (placement.TargetIsBelt ? "This piece" : "Take down") : "Place";
             // The bar is a drawer: shown only while open, above the Build button.
             bar.Root.gameObject.SetActive(DrawerOpen);
             // The open drawer owns the bottom of the screen: the stick and the round buttons step

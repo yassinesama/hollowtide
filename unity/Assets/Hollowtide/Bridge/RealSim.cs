@@ -149,12 +149,41 @@ namespace Hollowtide.Bridge
             if (c == null) { reason = "unknown_command"; return false; }
             var r = sim.Apply(c);
             reason = r.Reason;
-            // What a Remove gave back, copied out (read by SimRunner right after, on the same thread).
+            // What a Remove gave back and a wall's plan and cost, copied out (the sim reuses its lists),
+            // read by SimRunner right after, on the same thread.
             LastRefund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { LastRefund = new Dictionary<string, int>(); foreach (var kv in r.Refund) LastRefund[kv.Key] = kv.Value; }
+            (LastPlan, LastCost) = PlanOf(r);
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
+        public List<U.UiWallPiece> LastPlan;
+        public Dictionary<string, int> LastCost;
+
+        // A full check for the UI (a wall's plan and cost with it). Call on the sim thread (SimRunner.Ask).
+        public U.UiResult CheckFull(object command)
+        {
+            var c = ToSim(command);
+            if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
+            var r = sim.Check(c);
+            var (plan, cost) = PlanOf(r);
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, plan = plan, cost = cost };
+        }
+
+        static readonly string[] PieceStatus = { "ok", "blocked", "skipped" };
+        static (List<U.UiWallPiece>, Dictionary<string, int>) PlanOf(G.Result r)
+        {
+            List<U.UiWallPiece> plan = null;
+            Dictionary<string, int> cost = null;
+            if (r.Plan != null)
+            {
+                plan = new List<U.UiWallPiece>(r.Plan.Count);
+                foreach (var w in r.Plan)
+                    plan.Add(new U.UiWallPiece { from = new UnityEngine.Vector2(w.From.x, w.From.y), to = new UnityEngine.Vector2(w.To.x, w.To.y), gate = w.Gate, status = (int)w.Status < PieceStatus.Length ? PieceStatus[(int)w.Status] : w.Status.ToString().ToLowerInvariant(), reason = w.Reason, buildingId = w.BuildingId });
+            }
+            if (r.Cost != null) { cost = new Dictionary<string, int>(); foreach (var kv in r.Cost) cost[kv.Key] = kv.Value; }
+            return (plan, cost);
+        }
 
         public bool Check(object command, out string reason)
         {

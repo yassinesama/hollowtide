@@ -40,7 +40,41 @@ namespace Hollowtide.World
                     spot.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0);
                     look.Piece(spot);
                 }
+                AddEnd(s.WallFromX[i], s.WallFromY[i], dir, kind);
+                AddEnd(s.WallToX[i], s.WallToY[i], -dir, kind);
             }
+            // Posts: one at every end of a wall line (where the sim stops a wall at a building's edge
+            // it stands flush against it), one at every corner where two lines meet at an angle.
+            // Gates get none of their own; the wall next to them carries the post.
+            foreach (var kv in ends)
+            {
+                var (count, kind, d0, d1) = kv.Value;
+                bool corner = count >= 2 && Mathf.Abs(Vector3.Dot(d0, d1)) < 0.7f;
+                bool end = count == 1;
+                if (!corner && !end) continue;
+                if (kind == "gate") continue;
+                var at = new Vector3(kv.Key.x / 10f, 0, kv.Key.y / 10f);
+                bool stone = kind == "stone";
+                var mat = stone ? (stoneMat ??= WorldKit.Toon(new Color(0.62f, 0.6f, 0.57f))) : (woodMat ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f)));
+                var size = stone ? new Vector3(0.75f, 2.1f, 0.75f) : new Vector3(0.32f, 1.5f, 0.32f);
+                WorldKit.Box(root, at + Vector3.up * size.y / 2f, Quaternion.LookRotation(d0), size, mat);
+                if (stone) WorldKit.Box(root, at + Vector3.up * (size.y + 0.08f), Quaternion.LookRotation(d0), new Vector3(0.95f, 0.16f, 0.95f), mat);
+            }
+            ends.Clear();
+        }
+
+        readonly Dictionary<Vector2Int, (int count, string kind, Vector3 d0, Vector3 d1)> ends = new Dictionary<Vector2Int, (int, string, Vector3, Vector3)>();
+        Material stoneMat, woodMat;
+
+        // Counts the wall lines meeting at a point and keeps their directions (to tell a corner from
+        // a straight join). A gate never decides the post's look over a wall.
+        void AddEnd(float x, float y, Vector3 dir, string kind)
+        {
+            var key = new Vector2Int(Mathf.RoundToInt(x * 10f), Mathf.RoundToInt(y * 10f));
+            if (ends.TryGetValue(key, out var e))
+                ends[key] = (e.count + 1, e.kind == "gate" ? kind : e.kind, e.d0, dir);
+            else
+                ends[key] = (1, kind, dir, dir);
         }
     }
 }

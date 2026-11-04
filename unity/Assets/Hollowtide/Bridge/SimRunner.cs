@@ -134,9 +134,11 @@ namespace Hollowtide.Bridge
 
         // Send, and also hear what a Remove gave back to the pile (item name to count); refund comes
         // just before done, on the main thread, only when there was one.
-        readonly System.Collections.Concurrent.ConcurrentDictionary<object, Action<Dictionary<string, int>>> refundFor = new System.Collections.Concurrent.ConcurrentDictionary<object, Action<Dictionary<string, int>>>();
-        readonly Queue<(Action<Dictionary<string, int>> tell, Dictionary<string, int> refund)> refundsOut = new Queue<(Action<Dictionary<string, int>>, Dictionary<string, int>)>();
-        public void Send(object command, Action<Dictionary<string, int>> refund, Action<bool, string> done)
+        // What an applied command brought back besides ok and reason: a Remove's refund, a wall's plan and cost.
+        public sealed class ApplyExtra { public Dictionary<string, int> Refund; public List<Hollowtide.UI.UiWallPiece> Plan; public Dictionary<string, int> Cost; }
+        readonly System.Collections.Concurrent.ConcurrentDictionary<object, Action<ApplyExtra>> refundFor = new System.Collections.Concurrent.ConcurrentDictionary<object, Action<ApplyExtra>>();
+        readonly Queue<(Action<ApplyExtra> tell, ApplyExtra refund)> refundsOut = new Queue<(Action<ApplyExtra>, ApplyExtra)>();
+        public void Send(object command, Action<ApplyExtra> refund, Action<bool, string> done)
         {
             if (refund != null) refundFor[command] = refund;
             Send(command, done);
@@ -191,7 +193,8 @@ namespace Hollowtide.Bridge
                 {
                     var (cmd, done) = commands.Dequeue();
                     bool ok = Sim.Apply(cmd, out var reason);
-                    var refund = (Sim as RealSim)?.LastRefund;
+                    var real = Sim as RealSim;
+                    var refund = real == null ? null : new ApplyExtra { Refund = real.LastRefund, Plan = real.LastPlan, Cost = real.LastCost };
                     // The refund first, in the same lock as the result, so done always sees it.
                     lock (results)
                     {

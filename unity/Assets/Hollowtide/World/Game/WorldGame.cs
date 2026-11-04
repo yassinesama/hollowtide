@@ -524,7 +524,7 @@ namespace Hollowtide.World
         {
             ("palisade", "fence_wood_straight", 1.2f),
             ("stone", "wall_straight", 1.6f),
-            ("gate", "fence_wood_straight_gate", 2f),
+            ("gate", "fence_wood_straight_gate", 3f),      // the sim lays a 3 m gate where a wall crosses a belt
         };
 
         public static BeltRenderer.ItemLook ItemLook(string name, Color c)

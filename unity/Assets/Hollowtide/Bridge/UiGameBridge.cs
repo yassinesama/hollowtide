@@ -48,6 +48,7 @@ namespace Hollowtide.Bridge
             if (runner.Sim == null || command == null) return false;
             if (!runner.IsThreaded)
             {
+                if (runner.Sim is RealSim direct) { result = direct.CheckFull(command); return true; }
                 bool ok = runner.Sim.Check(command, out var reason);
                 result = new UiResult { ok = ok, reason = reason };
                 return true;
@@ -57,13 +58,23 @@ namespace Hollowtide.Bridge
             if ((!have || Time.unscaledTime - hit.at > 0.5f) && checkAsked.Add(key))
             {
                 int run = runner.RunNumber;
-                runner.Check(command, (ok, reason) =>
-                {
-                    checkAsked.Remove(key);
-                    if (run != runner.RunNumber) return;
-                    if (checkCache.Count > 512) checkCache.Clear();
-                    checkCache[key] = (new UiResult { ok = ok, reason = reason }, Time.unscaledTime);
-                });
+                // The full check (a wall's plan and cost with it) for any real sim; a plain check otherwise.
+                if (runner.Sim is RealSim real)
+                    runner.Ask(() => real.CheckFull(command), a =>
+                    {
+                        checkAsked.Remove(key);
+                        if (run != runner.RunNumber || !(a is UiResult full)) return;
+                        if (checkCache.Count > 512) checkCache.Clear();
+                        checkCache[key] = (full, Time.unscaledTime);
+                    });
+                else
+                    runner.Check(command, (ok, reason) =>
+                    {
+                        checkAsked.Remove(key);
+                        if (run != runner.RunNumber) return;
+                        if (checkCache.Count > 512) checkCache.Clear();
+                        checkCache[key] = (new UiResult { ok = ok, reason = reason }, Time.unscaledTime);
+                    });
             }
             if (!have) return false;
             result = hit.result;
@@ -206,8 +217,8 @@ namespace Hollowtide.Bridge
             routeCache.Clear();
             socketCache.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
-            Dictionary<string, int> refund = null;
-            runner.Send(command, r => refund = r, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = refund }));
+            SimRunner.ApplyExtra extra = null;
+            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost }));
         }
 
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.

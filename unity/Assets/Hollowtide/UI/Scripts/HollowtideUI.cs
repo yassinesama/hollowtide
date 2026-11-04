@@ -597,6 +597,13 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: fork in state " + (fk != null ? fk.id.ToString() : "none") + "; picked under it: " + under.kind + " id " + under.id);
                     if (fk != null) Game.Send(new Remove { id = fk.id }, r => Debug.Log("ui shot: Remove fork " + fk.id + " -> ok " + r.ok + " " + r.reason + " belts now " + Game.State.belts.Count));
                 }
+                else if (key == "wave" && val != null)
+                {
+                    // wave=3: every night's waves three times as big, through the same command as the admin slider.
+                    Send(new DebugWaveMultiplier { multiplier = float.Parse(val, System.Globalization.CultureInfo.InvariantCulture) });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    Debug.Log("ui shot: wave size now " + Game.State.waveMultiplier);
+                }
                 else if (key == "rate" && val != null)
                 {
                     var kr = val.Split(',');

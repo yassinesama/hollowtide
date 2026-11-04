@@ -429,6 +429,16 @@ namespace Hollowtide.Bridge
                 }
                 s.CornerCount = cc;
             }
+            // Which pieces stand still this tick (backed up or on fire), every tick: the stripes stop with them.
+            {
+                int b = 0;
+                for (int i = 0; i < belts.High && b < s.BeltStopped.Length; i++)
+                {
+                    if (!belts.IsAlive(i)) continue;
+                    ref readonly var p = ref belts.Get(i);
+                    s.BeltStopped[b++] = p.Stopped || p.BurnLeft > 0f;
+                }
+            }
             var bi = st.BeltItems;
             int ic = 0;
             var piece = bi.Piece; var item = bi.Item;

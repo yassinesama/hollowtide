@@ -85,6 +85,7 @@ namespace Hollowtide.Bridge
         public readonly float[] BeltFromX, BeltFromY, BeltToX, BeltToY;
         // DeadEnd: the "to" end touches nothing. Merge: the end joins the side of another piece (a T).
         public readonly bool[] BeltDeadEnd, BeltMerge;
+        public readonly bool[] BeltStopped;   // per piece, every tick: backed up or burning, nothing moves on it
         public readonly int[] BeltId;   // the sim's belt piece id (what Remove takes), not the list position
         // The season's belt speed (1 normal, 0.8 in winter).
         public float BeltSpeedScale = 1f;
@@ -146,7 +147,7 @@ namespace Hollowtide.Bridge
             ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems]; ItemSpeed = new float[caps.BeltItems];
             ItemKind = new int[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltMerge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltMerge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
@@ -201,6 +202,7 @@ namespace Hollowtide.Bridge
                 Array.Copy(o.BeltId, BeltId, o.BeltCount);
                 Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
             }
+            Array.Copy(o.BeltStopped, BeltStopped, o.BeltCount);
             Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
             NodeCount = o.NodeCount; Array.Copy(o.NodeLeft, NodeLeft, o.NodeCount);
             SplitterCount = o.SplitterCount; SplitterVersion = o.SplitterVersion;

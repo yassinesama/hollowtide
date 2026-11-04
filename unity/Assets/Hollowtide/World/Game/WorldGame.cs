@@ -665,10 +665,11 @@ namespace Hollowtide.World
             return go;
         }
 
-        // Forks: a full 1 m square over the point, as tall as a belt, covering the belt tiles under
-        // it (Yassine: it must never look like half a piece), the crate on top, and an arrow on each
-        // side a belt leaves by. Redrawn when the forks or the belts change.
+        // Forks: a full 1 m square centred on the belt line at its point, a box on the strip (the belt
+        // pieces stop at its edge, items pass under it), the crate on top, and big arrows: red on the
+        // side a belt comes in by, blue on the three giving sides, dim where no belt leaves yet.
         int splitterBelts = int.MinValue;
+        Material forkFrame, forkPlate, forkIn, forkOut, forkDim;
         void ShowSplitters(RenderSnapshot s)
         {
             if (s.SplitterVersion == splitterVersion && s.BeltVersion == splitterBelts && splitterRoot != null) return;
@@ -676,33 +677,58 @@ namespace Hollowtide.World
             if (splitterRoot != null) Destroy(splitterRoot.gameObject);
             splitterRoot = new GameObject("splitters").transform;
             splitterRoot.SetParent(transform, false);
-            var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
-            var plate = WorldKit.Toon(new Color(0.45f, 0.4f, 0.33f));
-            var arrow = WorldKit.Flat(new Color(0.3f, 0.6f, 1f, 0.95f));
+            forkFrame ??= WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
+            forkPlate ??= WorldKit.Toon(new Color(0.45f, 0.4f, 0.33f));
+            forkIn ??= WorldKit.Flat(new Color(0.95f, 0.25f, 0.2f, 1f));
+            forkOut ??= WorldKit.Flat(new Color(0.3f, 0.65f, 1f, 1f));
+            forkDim ??= WorldKit.Flat(new Color(0.3f, 0.65f, 1f, 0.35f));
             for (int i = 0; i < s.SplitterCount; i++)
             {
                 float sx = s.SplitterX[i], sy = s.SplitterY[i];
-                var at = WorldKit.ToWorld(sx, sy);
-                WorldKit.Box(splitterRoot, at + Vector3.up * (BeltRenderer.Top / 2f + 0.01f), Quaternion.identity, new Vector3(1.02f, BeltRenderer.Top + 0.02f, 1.02f), frame);
-                WorldKit.Box(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.03f), Quaternion.identity, new Vector3(0.92f, 0.02f, 0.92f), plate);
-                var crate = new GameObject("splitter").transform;
-                crate.SetParent(splitterRoot, false);
-                crate.position = at + Vector3.up * (BeltRenderer.Top + 0.04f);
-                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.55f);
-                // Out sides: belts that start on this point.
+                // Which sides have a belt going in and out (belts that end or start on this point).
+                var ins = new List<Vector3>(); var outs = new List<Vector3>();
+                Vector2 onLine = new Vector2(sx, sy);
                 for (int b = 0; b < s.BeltCount; b++)
                 {
-                    if (Mathf.Abs(s.BeltFromX[b] - sx) > 0.6f || Mathf.Abs(s.BeltFromY[b] - sy) > 0.6f) continue;
+                    bool from = Mathf.Abs(s.BeltFromX[b] - sx) < 0.6f && Mathf.Abs(s.BeltFromY[b] - sy) < 0.6f;
+                    bool to = Mathf.Abs(s.BeltToX[b] - sx) < 0.6f && Mathf.Abs(s.BeltToY[b] - sy) < 0.6f;
+                    if (!from && !to) continue;
                     var d = new Vector3(s.BeltToX[b] - s.BeltFromX[b], 0, s.BeltToY[b] - s.BeltFromY[b]);
                     if (d.sqrMagnitude < 0.0001f) continue;
                     d = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? new Vector3(Mathf.Sign(d.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(d.z));
-                    var rot = Quaternion.LookRotation(d);
-                    // A small chevron near the edge, pointing out.
-                    var tip = at + d * 0.42f + Vector3.up * (BeltRenderer.Top + 0.05f);
-                    foreach (float sgn in new[] { -1f, 1f })
-                        WorldKit.Box(splitterRoot, tip - d * 0.08f + rot * Vector3.right * (sgn * 0.08f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.06f, 0.02f, 0.24f), arrow);
+                    if (from) { outs.Add(d); onLine = new Vector2(s.BeltFromX[b], s.BeltFromY[b]); }
+                    else { ins.Add(-d); onLine = new Vector2(s.BeltToX[b], s.BeltToY[b]); }
+                }
+                // Centred on the belt's own point (a belt can run on a half metre line), so the box
+                // sits on the strip, never beside it.
+                var at = WorldKit.ToWorld(onLine.x, onLine.y);
+                float h = 0.55f;   // tall enough to hide the items passing under it
+                WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(1f, h, 1f), forkFrame);
+                WorldKit.Box(splitterRoot, at + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(0.9f, 0.02f, 0.9f), forkPlate);
+                var crate = new GameObject("splitter").transform;
+                crate.SetParent(splitterRoot, false);
+                crate.position = at + Vector3.up * (h + 0.02f);
+                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.4f);
+                // Arrows on all four sides: in (red, pointing in), out (blue, pointing out), and the
+                // free giving sides dim blue.
+                var inSide = ins.Count > 0 ? ins[0] : (Vector3?)null;
+                foreach (var side in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
+                {
+                    bool isIn = inSide.HasValue && Vector3.Dot(side, inSide.Value) > 0.9f;
+                    bool isOut = outs.Exists(o => Vector3.Dot(o, side) > 0.9f);
+                    Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), side, isIn, isIn ? forkIn : isOut ? forkOut : forkDim);
                 }
             }
+        }
+
+        // A big chevron lying on top of a fork or merge near one side: pointing out of that side, or in.
+        static void Chevron(Transform parent, Vector3 centre, Vector3 side, bool inward, Material m)
+        {
+            var point = inward ? -side : side;
+            var rot = Quaternion.LookRotation(point);
+            var tip = centre + side * 0.36f + point * 0.08f;
+            foreach (float sgn in new[] { -1f, 1f })
+                WorldKit.Box(parent, tip - point * 0.12f + rot * Vector3.right * (sgn * 0.12f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.1f, 0.03f, 0.36f), m);
         }
 
         // Socket notches on the building the UI is looking at (selected or hovered in build mode):

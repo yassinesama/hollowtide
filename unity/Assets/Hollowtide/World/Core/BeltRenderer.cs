@@ -30,8 +30,17 @@ namespace Hollowtide.World
             if (cur.BeltVersion != version) Rebuild(cur);
             // The stripes move at the sim's belt speed for the season (slower in winter); the phase
             // adds up so a speed change does not make them jump.
-            stripePhase = Mathf.Repeat(stripePhase - Time.deltaTime * Speed * cur.BeltSpeedScale * 2f, 1f);
+            stripePhase = Mathf.Repeat(stripePhase - Time.deltaTime * Speed * cur.BeltSpeedScale * StripesPerMetre, 1f);
             foreach (var m in moving) m.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
+            // A backed up piece stands still (Yassine: a stopped belt looks stopped): its top swaps to
+            // the still material, which keeps the offset it had.
+            for (int i = 0; i < pieceTops.Count && i < cur.BeltCount; i++)
+            {
+                var r = pieceTops[i];
+                if (r == null) continue;
+                var want = cur.BeltStopped[i] ? stillMat : stripeMat;
+                if (r.sharedMaterial != want) { if (want == stillMat) stillMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase)); r.sharedMaterial = want; }
+            }
 
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
             foreach (var b in batches) b.Clear();
@@ -62,11 +71,12 @@ namespace Hollowtide.World
             pieces = new GameObject("belt pieces").transform;
             pieces.SetParent(transform, false);
             moving.Clear();
+            pieceTops.Clear();
             // Shared by every piece, made once: frame, rails, corners and the striped top.
             frameMat ??= WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
             railMat ??= WorldKit.Toon(new Color(0.42f, 0.37f, 0.3f), null, 0f);
             cornerMat ??= WorldKit.Toon(new Color(0.22f, 0.2f, 0.18f), null, 0f);
-            if (stripeMat == null) { stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f); }
+            if (stripeMat == null) { stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f); stillMat = WorldKit.Toon(Color.white, Stripes(), 0f); }
             moving.Add(stripeMat);
             // Corner tiles from the sim: each 1 m tile gets a curved piece, and the straight pieces stop
             // at its edge (half a metre short of the point). A straight joint (two pieces in a line) has
@@ -83,9 +93,9 @@ namespace Hollowtide.World
                 var b = WorldKit.ToWorld(s.BeltToX[i], s.BeltToY[i]);
                 var dir = (b - a).normalized;
                 if (dir == Vector3.zero) continue;
-                // Shorten by half a metre where a corner tile sits (its curve fills the tile).
-                if (IsCorner(s.BeltFromX[i], s.BeltFromY[i])) a += dir * 0.5f;
-                if (IsCorner(s.BeltToX[i], s.BeltToY[i])) b -= dir * 0.5f;
+                // Shorten by half a metre where a corner tile or a fork sits (its curve or square fills it).
+                if (IsCorner(s.BeltFromX[i], s.BeltFromY[i]) || AtFork(s, s.BeltFromX[i], s.BeltFromY[i])) a += dir * 0.5f;
+                if (IsCorner(s.BeltToX[i], s.BeltToY[i]) || AtFork(s, s.BeltToX[i], s.BeltToY[i])) b -= dir * 0.5f;
                 // A merge into the side of another piece (a T): stop at that piece's edge and put a
                 // joint square on it, so the two read as joined.
                 else if (s.BeltMerge[i])
@@ -111,12 +121,20 @@ namespace Hollowtide.World
                 top.transform.SetParent(pieces, false);
                 top.transform.SetPositionAndRotation(mid + Vector3.up * (Top + 0.005f), rot);
                 top.AddComponent<MeshFilter>().sharedMesh = StripeQuad(Width - 0.16f, len);
-                top.AddComponent<MeshRenderer>().sharedMaterial = stripeMat;
+                var topR = top.AddComponent<MeshRenderer>();
+                topR.sharedMaterial = stripeMat;
+                while (pieceTops.Count < i) pieceTops.Add(null);
+                pieceTops.Add(topR);
 
             }
         }
 
         readonly Dictionary<Vector2Int, int> corners = new Dictionary<Vector2Int, int>();
+        static bool AtFork(RenderSnapshot s, float x, float y)
+        {
+            for (int k = 0; k < s.SplitterCount; k++) if (Mathf.Abs(s.SplitterX[k] - x) < 0.6f && Mathf.Abs(s.SplitterY[k] - y) < 0.6f) return true;
+            return false;
+        }
         bool IsCorner(float x, float y) => Mathf.Abs(x - Mathf.Round(x)) < 0.05f && Mathf.Abs(y - Mathf.Round(y)) < 0.05f && corners.ContainsKey(new Vector2Int(Mathf.RoundToInt(x), Mathf.RoundToInt(y)));
 
         // A side as a map direction: 0 north (+y), 1 east (+x), 2 south, 3 west.
@@ -171,7 +189,7 @@ namespace Hollowtide.World
                 // frame: top in, top out, bottom in, bottom out
                 frame.Add(W(pIn, Top - 0.02f)); frame.Add(W(pOut, Top - 0.02f)); frame.Add(W(pIn, 0f)); frame.Add(W(pOut, 0f));
                 top.Add(W(k + outDir * (0.5f - th), Top + 0.005f)); top.Add(W(k + outDir * (0.5f + th), Top + 0.005f));
-                float v = u * (Mathf.PI / 4f) * 2f;   // arc length at the middle (pi/4 m) times two stripes a metre
+                float v = u * (Mathf.PI / 4f) * StripesPerMetre;   // arc length at the middle (pi/4 m), one seam a metre
                 uv.Add(new Vector2(0, v)); uv.Add(new Vector2(1, v));
                 if (i == 0) continue;
                 int a = (i - 1) * 4, b = i * 4;
@@ -205,7 +223,10 @@ namespace Hollowtide.World
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        Material frameMat, railMat, cornerMat, stripeMat;
+        Material frameMat, railMat, cornerMat, stripeMat, stillMat;
+        readonly List<MeshRenderer> pieceTops = new List<MeshRenderer>();
+        // One seam a metre: each 1 m by 0.9 m tile reads as a near square, not thin slats.
+        const float StripesPerMetre = 1f;
 
         // A flat quad lying on the belt, its v running 2 per metre along the piece.
         static Mesh StripeQuad(float width, float length)
@@ -213,7 +234,7 @@ namespace Hollowtide.World
             var m = new Mesh();
             float w = width / 2f, l = length / 2f;
             m.SetVertices(new List<Vector3> { new Vector3(-w, 0, -l), new Vector3(w, 0, -l), new Vector3(w, 0, l), new Vector3(-w, 0, l) });
-            m.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, length * 2f), new Vector2(0, length * 2f) });
+            m.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, length * StripesPerMetre), new Vector2(0, length * StripesPerMetre) });
             m.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
             m.RecalculateNormals();
             return m;
@@ -225,7 +246,7 @@ namespace Hollowtide.World
             stripes = new Texture2D(2, 8) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 2; x++)
-                    stripes.SetPixel(x, y, y < 2 ? new Color(0.2f, 0.19f, 0.18f) : new Color(0.36f, 0.34f, 0.31f));
+                    stripes.SetPixel(x, y, y < 1 ? new Color(0.2f, 0.19f, 0.18f) : new Color(0.36f, 0.34f, 0.31f));
             stripes.Apply();
             return stripes;
         }

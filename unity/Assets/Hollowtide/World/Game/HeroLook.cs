@@ -234,9 +234,16 @@ namespace Hollowtide.World
             if (current != this) Hook();
             while (stackBatches.Count < looks.Looks.Count) { var l = looks.Looks[stackBatches.Count]; stackBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
             foreach (var b in stackBatches) b.Clear();
-            bool both = cur.HeroStackCountA > 0 && cur.HeroStackCountB > 0;
-            Column(cur.HeroStackItemA, cur.HeroStackCountA, both ? -0.2f : 0f, looks, 0f);
-            Column(cur.HeroStackItemB, cur.HeroStackCountB, both ? 0.2f : 0f, looks, 0.7f);
+            // Two kinds: the second column stands behind the first (along his facing), same item
+            // size, ten high each (Yassine: the first must not shrink to make room).
+            Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
+            float behind = 0f;
+            if (cur.HeroStackCountA > 0 && cur.HeroStackItemA >= 0 && cur.HeroStackItemA < looks.Looks.Count)
+            {
+                var la = looks.Looks[cur.HeroStackItemA].Scale;
+                behind = Mathf.Max(la.x, Mathf.Max(la.y, la.z)) * 0.75f + 0.06f;
+            }
+            Column(cur.HeroStackItemB, cur.HeroStackCountB, behind, looks, 0.7f);
 
             float dt = Time.deltaTime / FlightSeconds;
             for (int i = flyers.Count - 1; i >= 0; i--)
@@ -256,17 +263,17 @@ namespace Hollowtide.World
             foreach (var b in stackBatches) b.Draw();
         }
 
-        void Column(int k, int count, float side, BeltRenderer looks, float phaseShift)
+        void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
         {
             if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
             var look = looks.Looks[k];
             var b = stackBatches[k];
             var fwd = root.forward;
             var right = root.right;
-            var basePos = root.position + Vector3.up * (1.25f * scale / 0.62f) - fwd * 0.4f + right * side;
+            var basePos = root.position + Vector3.up * (1.25f * scale / 0.62f) - fwd * (0.4f + behind);
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.
-            float shrink = side != 0f ? 0.62f : 0.75f;
+            const float shrink = 0.75f;
             float step = Mathf.Min(look.Scale.x, Mathf.Min(look.Scale.y, look.Scale.z)) * shrink + 0.03f;
             // The ones still flying in are not on his back yet.
             int inAir = 0;

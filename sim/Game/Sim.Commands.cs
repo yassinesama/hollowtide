@@ -212,19 +212,35 @@ namespace Hollowtide.Game
             return Result.Made(sid);
         }
 
+        readonly List<WallPiece> wallPlan = new List<WallPiece>();
+
         Result DoPlaceWall(PlaceWall c, bool apply)
         {
             int kind = Content.Tables.FindWall(c.Kind);
             if (kind < 0) return Result.Fail(Reasons.UnknownKind);
-            string why = World.CheckWall(kind, c.From, c.To);
-            if (why != null) return Result.Fail(why);
-            var cost = World.WallCost(kind, c.From, c.To, out float scale);
-            why = World.MissingReason(cost, scale);
-            if (why != null) return Result.Fail(why);
-            if (!apply) return Result.Success;
-            int wid = World.AddWall(kind, c.From, c.To);
-            World.Pay(cost, scale, wid, (c.From + c.To) * 0.5f);
-            return Result.Made(wid);
+            // The line skips buildings (they close it) and lays a gate over each belt it crosses.
+            int gateKind = -1;
+            for (int i = 0; i < Content.Tables.Walls.Count; i++) if (Content.Tables.Walls[i].BeltsCross) { gateKind = i; break; }
+            var pieces = wallPlan;
+            string why = World.PlanWall(kind, c.From, c.To, gateKind, pieces);
+            var totals = new int[Content.Tables.Items.Count];
+            World.PlanCost(pieces, totals);
+            var cost = new Dictionary<string, int>();
+            for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
+            if (why != null) return new Result(false, why) { Plan = pieces, Cost = cost };
+            for (int i = 0; i < totals.Length; i++)
+                if (World.PileOf(i) < totals[i]) return new Result(false, "not_enough_" + Content.Tables.Items[i]) { Plan = pieces, Cost = cost };
+            if (!apply) return new Result(true, null) { Plan = pieces, Cost = cost };
+            int first = 0;
+            foreach (var p in pieces)
+            {
+                if (p.Status != WallPieceStatus.Ok) continue; // skipped buildings lay nothing
+                int wid = World.AddWall(p.Kind, p.From, p.To);
+                var pc = World.WallCost(p.Kind, p.From, p.To, out float scale);
+                World.Pay(pc, scale, wid, (p.From + p.To) * 0.5f);
+                if (first == 0) first = wid;
+            }
+            return new Result(true, null, null, first) { Plan = pieces, Cost = cost };
         }
 
         Result DoRemoveBeltRun(RemoveBeltRun c, bool apply)

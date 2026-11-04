@@ -73,8 +73,16 @@ namespace Hollowtide.Game
         public string Reason { get; }
         /// <summary>What a successful Remove gave back to the pile, item name to count. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Refund { get; }
-        /// <summary>The id of the thing just made (first belt piece for a belt), or 0.</summary>
+        /// <summary>The id of the thing just made (first belt piece for a belt, first wall piece for a wall), or 0.</summary>
         public int Id { get; }
+        /// <summary>
+        /// PlaceWall (Check and Apply, also when refused): the line in order from its start, one entry per stretch: a wall piece, a gate over
+        /// a belt (Gate), or a building it skips (Status SkippedBuilding, BuildingId). A Blocked entry carries its Reason and refuses the line.
+        /// The list is reused by the next PlaceWall: copy it to keep it. Null for other commands.
+        /// </summary>
+        public IReadOnlyList<WallPiece> Plan { get; internal set; }
+        /// <summary>PlaceWall: what exactly the pieces to lay cost, item name to count (also when refused for want of it). Null otherwise.</summary>
+        public IReadOnlyDictionary<string, int> Cost { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)
         {

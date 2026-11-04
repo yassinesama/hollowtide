@@ -53,9 +53,12 @@ namespace Hollowtide.Core
                 {
                     int c = y * Grid.Width + x;
                     if (!Buildable(c)) return "blocked";
-                    int bl = Grid.blocker[c];
-                    if (bl != 0 && Ids.Kind(bl) == Ids.KindWall) return "blocked";
                 }
+            // Walls: only one that runs through the inside blocks; a building may touch a wall or sit in the gap a wall left for it.
+            var innerA = new Vec2(min.x + 0.05f, min.y + 0.05f);
+            var innerB = new Vec2(max.x - 0.05f, max.y - 0.05f);
+            for (int s = 0; s < Walls.High; s++)
+                if (Walls.IsAlive(s) && ClipSegment(Walls.items[s].From, Walls.items[s].To, innerA, innerB, out _, out _)) return "blocked";
 
             // Belts may touch the edge but not run through the inside.
             var innerMin = new Vec2(min.x + 0.05f, min.y + 0.05f);
@@ -285,6 +288,9 @@ namespace Hollowtide.Core
             float len = Vec2.Dist(a, b);
             if (len < 0.5f) return "bad_shape";
             bool gate = Tables.Walls[kind].BeltsCross;
+            // A wall may run up to a building's edge (the building closes the line) but not through its inside.
+            for (int s = 0; s < Buildings.High; s++)
+                if (Buildings.IsAlive(s) && WallCutsBuilding(a, b, Buildings.items[s])) return "blocked";
             int steps = Math.Max(2, (int)Math.Ceiling(len / 0.25f));
             for (int i = 0; i <= steps; i++)
             {
@@ -293,12 +299,6 @@ namespace Hollowtide.Core
                 if (!Grid.InMap(p)) return "blocked";
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
                 if (!Buildable(Grid.CellOf(p))) return "blocked";
-                for (int s = 0; s < Buildings.High; s++)
-                {
-                    if (!Buildings.IsAlive(s)) continue;
-                    ref readonly Building bd = ref Buildings.items[s];
-                    if (p.x > bd.Pos.x - bd.Half - 0.2f && p.x < bd.Pos.x + bd.Half + 0.2f && p.y > bd.Pos.y - bd.Half - 0.2f && p.y < bd.Pos.y + bd.Half + 0.2f) return "blocked";
-                }
                 if (!gate)
                 {
                     for (int s = 0; s < BeltPieces.High; s++)

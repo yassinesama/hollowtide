@@ -294,6 +294,9 @@ namespace Hollowtide.UI
         bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }
         // The sockets of a placed building (sim.Sockets). False when the game cannot answer.
         bool TrySockets(int buildingId, List<UiSocket> into) { into.Clear(); return false; }
+        // Frames a second the game draws at, 30 or 60 (admin row "Frame cap"); a phone runs cooler at 30.
+        void SetFrameCap(int fps) { }
+        int FrameCap => 60;
         // The game's belt road between two points (sim RouteBeltPoints): fewest bends, ends snapped
         // onto a socket or fork within 1 m. false with "unchecked" while the game is still working.
         bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }

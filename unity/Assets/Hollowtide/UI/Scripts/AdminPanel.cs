@@ -58,6 +58,8 @@ namespace Hollowtide.UI
         public void Toggle() => root.gameObject.SetActive(!Open);
 
         public System.Action<int> RestartAtRing;
+        // The game, for the frame cap (set by the entry component).
+        public IUiGame game;
         readonly Image[] ringFrames = new Image[4];
 
         public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send, System.Action<string> restartOn, bool touch = false)
@@ -190,6 +192,16 @@ namespace Hollowtide.UI
             Toggle("Fire cannot go out", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
             Toggle("Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
             Toggle("Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
+
+            // Frame cap: 30 saves battery and heat, 60 is smoother.
+            Header("Frame cap");
+            var capRow = Row();
+            foreach (var fps in new[] { 30, 60 })
+            {
+                int f = fps;
+                var b = SmallButton(capRow, fps + " a second", () => game?.SetFrameCap(f));
+                refreshers.Add(() => Highlight(b, game != null && game.FrameCap == f));
+            }
 
             Header("Fight");
             Wide("Kill all enemies", () => send(new DebugKillAllEnemies()));

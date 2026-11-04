@@ -290,7 +290,7 @@ namespace Hollowtide.UI
                     float sz = fr != null ? fr.size : 2f;
                     ghost.Square(from.pos, sz + 0.5f, OutColor);
                     if (game.TrySockets(from.id, sockets)) { foreach (var so in sockets) if (!so.input && so.free) DrawSocketOn(ghost, from.pos, sz, so.side, false); }
-                    else if (fr != null) foreach (var side in fr.outputs) DrawSocketOn(ghost, from.pos, sz, (BarRow.SideAngle(side) + from.rotation) % 360, false);
+                    else if (fr != null) foreach (var side in fr.outputs) DrawSocketOn(ghost, from.pos, sz, BarRow.Turned(side, from.rotation), false);
                     CursorText = "Now tap where it should go";
                     CursorColor = UiKit.Text;
                 }
@@ -461,7 +461,7 @@ namespace Hollowtide.UI
 
         public static readonly Color InColor = new Color(0.3f, 1f, 0.35f, 0.95f), OutColor = new Color(1f, 0.6f, 0.15f, 0.95f);
 
-        int RowSide(string side) => (BarRow.SideAngle(side) + Rotation) % 360;
+        int RowSide(string side) => BarRow.Turned(side, Rotation);
 
         // One socket at the middle of a side: a notch on the edge and an arrow (in or out).
         public void DrawSocket(Vector2 centre, float size, int angle, bool input) => DrawSocketOn(ghost, centre, size, angle, input);

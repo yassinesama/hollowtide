@@ -47,6 +47,9 @@ namespace Hollowtide.UI
         public List<string> inputs = new List<string>(), outputs = new List<string>();
 
         public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
+        // A side after the building is turned: rotation goes clockwise seen from above (90 takes
+        // north to east), while side angles count counter clockwise from east, so it subtracts.
+        public static int Turned(string side, int rotation) => ((SideAngle(side) - rotation) % 360 + 360) % 360;
         public bool Gives => outputs.Count > 0;
         public bool Takes => inputs.Count > 0;
     }
@@ -226,16 +229,20 @@ namespace Hollowtide.UI
             var dis = R("Tools", "dismantle", "Take down", "Removes a building. You get everything it cost back.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
 
-            // Placeholder sides (the bridge sets the real ones from content): things flow west to east.
+            // Placeholder sides, the sim's defaults (the bridge sets the real ones from content):
+            // refiners take north and south and give east and west, drills give south, towers,
+            // storehouses and barracks take all four.
+            string[] all = { "north", "east", "south", "west" };
             foreach (var row in c.rows)
             {
                 switch (row.kind)
                 {
-                    case "drill": row.outputs.Add("east"); break;
-                    case "forge": case "fletcher": case "kiln": case "pot_maker": row.inputs.Add("west"); row.outputs.Add("east"); break;
-                    case "storehouse": case "barracks": row.inputs.Add("west"); break;
+                    case "drill": row.outputs.Add("south"); break;
+                    case "forge": case "fletcher": case "kiln": case "pot_maker":
+                        row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
+                    case "storehouse": case "barracks": row.inputs.AddRange(all); break;
                     case "splitter": row.inputs.Add("west"); row.outputs.Add("north"); row.outputs.Add("south"); break;
-                    default: if (row.isTower) row.inputs.Add("south"); break;
+                    default: if (row.isTower) row.inputs.AddRange(all); break;
                 }
             }
 

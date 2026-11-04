@@ -303,7 +303,7 @@ namespace Hollowtide.UI
                 {
                     case "lumber_camp": case "mine": case "drill":
                         row.workRadius = 6f;   // placeholder; the bridge reads content "workRadius"
-                        if (WorksTrees(row)) row.makes.Add("wood");
+                        if (BarRow.WorksTrees(row)) row.makes.Add("wood");
                         else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });
                         break;
                     case "forge": row.recipes.Add(Rc().In("iron_ore", 1).Out("iron", 1)); break;

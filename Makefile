@@ -135,10 +135,10 @@ DOTNET ?= /Users/yassineboujida/.dotnet/dotnet
 # Only shift-world runs it, right before a build, with the hash shift-sim announced. The copy is gitignored.
 SIM_REF ?= HEAD
 sim-sync:
-	mkdir -p unity/Assets/Hollowtide/Bridge/Sim unity/.build-lock/sim-sync
-	find unity/.build-lock/sim-sync -mindepth 1 -delete
-	git archive $(SIM_REF) sim/Core sim/Game | tar -x -C unity/.build-lock/sim-sync --strip-components=1
-	rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" unity/.build-lock/sim-sync/Core unity/.build-lock/sim-sync/Game unity/Assets/Hollowtide/Bridge/Sim/
+	mkdir -p unity/Assets/Hollowtide/Bridge/Sim unity/Temp/sim-sync
+	find unity/Temp/sim-sync -mindepth 1 -delete
+	git archive $(SIM_REF) sim/Core sim/Game | tar -x -C unity/Temp/sim-sync --strip-components=1
+	rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" unity/Temp/sim-sync/Core unity/Temp/sim-sync/Game unity/Assets/Hollowtide/Bridge/Sim/
 	git rev-parse --short $(SIM_REF) > unity/Assets/Hollowtide/Bridge/Sim/SYNCED_FROM
 
 # Build and test the sim. It no longer copies into Unity: commit, then tell the hash; shift-world syncs it.

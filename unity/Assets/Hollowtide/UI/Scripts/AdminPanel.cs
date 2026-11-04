@@ -140,7 +140,7 @@ namespace Hollowtide.UI
                 row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
                 waveLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
                 waveLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
-                waveSlider = UiKit.Slider(row, 0f, 5f, v => { wavePending = Mathf.Round(v * 4f) / 4f; waveTouched = Time.unscaledTime; });
+                waveSlider = UiKit.Slider(row, 0f, 10f, v => { wavePending = Mathf.Round(v * 4f) / 4f; waveTouched = Time.unscaledTime; });
                 waveSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
             }
             Wide("Stop all spawning", () =>

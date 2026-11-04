@@ -356,7 +356,7 @@ namespace Hollowtide.UI
                 PiecePoints(SnapPoint(groundRaw), game, pts);
                 BuildLineCommands();
                 ShowLine(game, "");
-                if (CursorColor != UiKit.Bad) CursorText = (ConfirmMode ? "Tap: one belt piece. Drag: draw a run" : "Click: one belt piece (R turns it). Drag: draw a run") + ". " + CursorText;
+                if (CursorColor != UiKit.Bad) CursorText = (ConfirmMode ? "Tap: one belt piece. Drag: draw a run, a second finger adds a bend point" : "Click: one belt piece (R turns it). Drag: draw a run, right click adds a bend point") + ". " + CursorText;
                 return;
             }
             if (routeFrom == 0 && routeNote == null)

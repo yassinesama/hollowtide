@@ -122,6 +122,10 @@ namespace Hollowtide.UI
                 return o;
             }
             ghostScreen = new Vector2(-1, -1);
+            // Drawing a belt: a second finger tapping the screen drops a waypoint where the drawing
+            // finger is now (the phone's right click), for a deliberate detour.
+            if (placement.Active && placement.Dragging && placement.Row.mode == PlaceMode.Belt && Input.touchCount >= 2 && Input.GetTouch(1).phase == TouchPhase.Began)
+                o.rightDown = true;
             if (placement.Active) return o;   // belts and walls: the finger draws; dismantle: the finger points
 
             // No tool: a long press opens the panel of what is under the finger; a short tap on empty

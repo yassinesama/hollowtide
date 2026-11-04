@@ -610,9 +610,13 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Works out what every belt end feeds into and which belts leave each building and splitter.</summary>
+        /// <summary>Goes up every time the belt links are worked out again (after a layout change, at the next tick).</summary>
+        public int LinkVersion { get; private set; }
+
         void Relink()
         {
             linksDirty = false;
+            LinkVersion++;
             for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) Buildings.items[s].OutPieceCount = 0;
             for (int s = 0; s < Splitters.High; s++) if (Splitters.IsAlive(s)) Splitters.items[s].OutCount = 0;
 

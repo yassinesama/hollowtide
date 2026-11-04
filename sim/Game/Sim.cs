@@ -337,11 +337,18 @@ namespace Hollowtide.Game
             {
                 foreach (var e in found.PerRift) into.Add(new WaveEntry { Enemy = e.Enemy, Count = e.Count });
                 boss = found.Boss; bossRift = found.BossRift;
-                return;
             }
-            double grow = Math.Pow(Content.Waves.NightlyGrowth, Math.Max(0, night - last.Night));
-            foreach (var e in last.PerRift) into.Add(new WaveEntry { Enemy = e.Enemy, Count = (int)Math.Round(e.Count * grow) });
+            else
+            {
+                double grow = Math.Pow(Content.Waves.NightlyGrowth, Math.Max(0, night - last.Night));
+                foreach (var e in last.PerRift) into.Add(new WaveEntry { Enemy = e.Enemy, Count = (int)Math.Round(e.Count * grow) });
+            }
+            // The admin wave size slider (DebugWaveMultiplier): every count of the night, the preview included. The boss stays one.
+            if (waveMultiplier != 1f) foreach (var e in into) e.Count = Math.Max(0, (int)Math.Round(e.Count * waveMultiplier));
         }
+
+        /// <summary>The admin wave size: 1 is the content's waves, 2 doubles every night's counts and the live spawn rates.</summary>
+        internal float waveMultiplier = 1f;
 
         void PreviewWaves()
         {
@@ -409,7 +416,7 @@ namespace Hollowtide.Game
         {
             for (int k = 0; k < spawnRates.Length; k++)
             {
-                float rate = spawnRates[k];
+                float rate = spawnRates[k] * waveMultiplier;
                 if (rate <= 0) continue;
                 rateTimers[k] += SimTime.Dt;
                 float every = 60f / rate;

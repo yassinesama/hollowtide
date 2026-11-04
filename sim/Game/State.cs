@@ -65,7 +65,7 @@ namespace Hollowtide.Game
     /// What the screen reads. A read-only view over the sim's live arrays, valid until the next Tick(); it allocates nothing.
     /// Lists of moving things are the Core stores: loop slot 0 to High, skip slots where IsAlive is false.
     /// </summary>
-    public sealed class State
+    public sealed partial class State
     {
         readonly Sim sim;
         readonly Tables t;
@@ -99,6 +99,8 @@ namespace Hollowtide.Game
         public ReadOnlySpan<float> SpawnRates => sim.spawnRates;
         /// <summary>The live spawn rate of one kind by name (0 when unknown).</summary>
         public float SpawnRate(string kind) { int k = t.FindEnemy(kind); return k < 0 ? 0 : sim.spawnRates[k]; }
+        /// <summary>The admin wave size (DebugWaveMultiplier): 1 is the content's waves.</summary>
+        public float WaveMultiplier => sim.waveMultiplier;
         /// <summary>Stretches of belt the enemies destroyed. Offer PlaceBelt([gap.From, gap.To]) to lay just that piece again.</summary>
         public IReadOnlyList<BeltGap> BeltGaps => sim.World.BeltGaps;
         public IReadOnlyList<Ruin> Ruins => sim.ruins;

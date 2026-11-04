@@ -130,6 +130,12 @@ namespace Hollowtide.Game
                         }
                         return Result.Success;
                     }
+                case DebugWaveMultiplier c:
+                    if (c.Multiplier < 0 || c.Multiplier > 10 || float.IsNaN(c.Multiplier)) return Result.Fail(Reasons.BadShape);
+                    if (!apply) return Result.Success;
+                    waveMultiplier = c.Multiplier;
+                    if (phase == Phase.Dusk) PreviewWaves(); // the shown wave follows the slider
+                    return Result.Success;
                 case DebugSetSpawnRate c:
                     {
                         int k = t.FindEnemy(c.Kind);

@@ -389,6 +389,40 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_bent_belt_shows_as_tiles_with_their_in_and_out_sides_and_one_corner()
+        {
+            var sim = RichSim();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-6, -6), new Vec2(-3, -6), new Vec2(-3, -3) })).Ok);
+            G.Run(sim, 1);
+            var tiles = sim.State.BeltTiles;
+            Assert.Equal(7, tiles.Count);                                                   // 4 along the first leg (its end is the corner), 3 up the second
+            var corner = tiles.Single(t => t.IsCorner);
+            Assert.Equal(new Vec2(-3, -6), corner.Pos);
+            Assert.Equal(3, corner.FromSide);                                                // in from the west
+            Assert.Equal(0, corner.ToSide);                                                  // out to the north
+            var first = tiles.Single(t => t.Pos.Equals(new Vec2(-6, -6)));
+            Assert.Equal(3, first.FromSide); Assert.Equal(1, first.ToSide);                  // straight west to east
+            var end = tiles.Single(t => t.Pos.Equals(new Vec2(-3, -3)));
+            Assert.Equal(2, end.FromSide); Assert.Equal(0, end.ToSide);                      // the open end, straight south to north
+            Assert.Same(tiles, sim.State.BeltTiles);                                         // kept while nothing changes
+        }
+
+        [Fact]
+        public void The_admin_wave_size_scales_every_night_and_the_live_rates()
+        {
+            var sim = G.New();
+            var one = new List<WaveEntry>();
+            sim.WaveFor(3, one, out _, out _);
+            int before = one.Sum(e => e.Count);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(2f)).Ok);
+            Assert.Equal(2f, sim.State.WaveMultiplier);
+            var two = new List<WaveEntry>();
+            sim.WaveFor(3, two, out _, out _);
+            Assert.InRange(two.Sum(e => e.Count), before * 2 - two.Count, before * 2 + two.Count);
+            Assert.Equal("bad_shape", sim.Apply(new DebugWaveMultiplier(-1f)).Reason);
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

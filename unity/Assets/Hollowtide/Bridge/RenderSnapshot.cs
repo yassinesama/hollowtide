@@ -117,7 +117,8 @@ namespace Hollowtide.Bridge
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
         public readonly int[] BuildingLastShot;
-        public readonly int[] BuildingWorkNode;   // a lumber camp or mine: the node id it is working now (0 none)
+        public readonly int[] BuildingWorkNode;
+        public readonly bool[] BuildingStone;     // upgraded to stone (level 2); false: the level 1 wooden look   // a lumber camp or mine: the node id it is working now (0 none)
         public readonly float[] BuildingMaxHp, BuildingRallyX, BuildingRallyY;
         public readonly byte[] BuildingRule;   // a tower's last shot's item, -1 before the first
         // Up to MaxHoppers hoppers per building: building i uses slots i*MaxHoppers onward, HopperN[i] of them.
@@ -149,7 +150,7 @@ namespace Hollowtide.Bridge
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
@@ -218,7 +219,7 @@ namespace Hollowtide.Bridge
             Array.Copy(o.BuildingX, BuildingX, n); Array.Copy(o.BuildingY, BuildingY, n);
             Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
             Array.Copy(o.BuildingHopperItem, BuildingHopperItem, n); Array.Copy(o.BuildingFed, BuildingFed, n);
-            Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n); Array.Copy(o.BuildingLastShot, BuildingLastShot, n); Array.Copy(o.BuildingWorkNode, BuildingWorkNode, n);
+            Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n); Array.Copy(o.BuildingLastShot, BuildingLastShot, n); Array.Copy(o.BuildingWorkNode, BuildingWorkNode, n); Array.Copy(o.BuildingStone, BuildingStone, n);
             Array.Copy(o.BuildingMaxHp, BuildingMaxHp, n); Array.Copy(o.BuildingRallyX, BuildingRallyX, n); Array.Copy(o.BuildingRallyY, BuildingRallyY, n); Array.Copy(o.BuildingRule, BuildingRule, n);
             Array.Copy(o.HopperN, HopperN, n); Array.Copy(o.HopperItem, HopperItem, n * MaxHoppers); Array.Copy(o.HopperCount, HopperCount, n * MaxHoppers);
             BeltSpeedScale = o.BeltSpeedScale;

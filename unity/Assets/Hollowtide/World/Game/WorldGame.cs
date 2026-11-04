@@ -387,7 +387,10 @@ namespace Hollowtide.World
                 // Towers fill their tile exactly (Yassine, 2026-11-04 second batch: ten in a row read as
                 // a wall, touching, no gap): the model's widest part is the tile plus 5 percent.
                 float scale = k.EndsWith("_tower") || k == "catapult" ? 1.05f / BuildingScale : 1f;
-                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, t, Size(k) * scale);
+                // Level 1 is wooden (Yassine, 4 Nov afternoon): the stone models get a warm wood tint
+                // until the building is upgraded to stone, then their own colours.
+                bool stoneModel = StoneModel(k);
+                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, stoneModel && !buildings.MakingStone ? WoodTint : t, Size(k) * scale);
             }
             // The outpost: the tent with a fence round it and a red flag (PICKS.md).
             buildings.Makers["outpost"] = root =>
@@ -410,6 +413,17 @@ namespace Hollowtide.World
             };
             // A drill on woods is the lumber camp: the lumber mill. On any other node, the mine.
             buildings.Makers["belt_merge"] = root => MergeLook(root, hexTex);
+            // The upgrade to stone: a dust burst and a sound where it stands.
+            buildings.Upgraded = at =>
+            {
+                marks.Spawn(GroundMarks.Kind.DustRing, at, 1f, 5f, 0.6f, 0.4f, 0.3f);
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * Mathf.PI / 3f;
+                    marks.Spawn(GroundMarks.Kind.Chip, at + Vector3.up * 1.5f, 0.25f, 0.25f, 0.6f, 0f, 0.3f, new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * 2.5f);
+                }
+                Sounds?.PlayUi("place", new Vector2(at.x, at.z));
+            };
             buildings.Makers["drill"] = root =>
             {
                 string near = null; float best = 9f;
@@ -1328,6 +1342,10 @@ namespace Hollowtide.World
             }
         }
 
+        static readonly Color WoodTint = new Color(0.82f, 0.6f, 0.4f);
+        // The kinds whose model is stone: drawn wooden at level 1.
+        static bool StoneModel(string kind) => kind.EndsWith("_tower") || kind == "catapult" || kind == "storehouse" || kind == "barracks" || kind == "forge";
+
         static bool IsUnitId(int id) => ((id >> 16) & 0xF) == 2;
 
         // The flame cone (VFX brief 2b): flame pictures thrown from the mouth toward the target, each
@@ -1352,7 +1370,7 @@ namespace Hollowtide.World
         {
             Color c = name switch
             {
-                "arrow" => new Color(0.85f, 0.7f, 0.45f), "ironArrow" => new Color(0.55f, 0.6f, 0.7f), "fireArrow" => new Color(1f, 0.45f, 0.1f),
+                "arrow" => new Color(0.85f, 0.7f, 0.45f), "ironArrow" => new Color(0.55f, 0.6f, 0.7f), "stoneArrow" => new Color(0.6f, 0.6f, 0.62f), "fireArrow" => new Color(1f, 0.45f, 0.1f),
                 "flame" => new Color(1f, 0.5f, 0.1f), "frost" => new Color(0.6f, 0.9f, 1f), "arc" => new Color(1f, 0.95f, 0.4f),
                 "holyPulse" => new Color(1f, 1f, 0.8f), "rock" => new Color(0.55f, 0.53f, 0.5f), "firePot" => new Color(0.8f, 0.2f, 0.1f),
                 "icePot" => new Color(0.2f, 0.6f, 0.75f), _ => Color.white,

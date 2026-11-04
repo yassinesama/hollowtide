@@ -16,7 +16,11 @@ namespace Hollowtide.World
         public Func<Transform, GameObject> Wreck;
         public IReadOnlyList<string> KindNames;
 
-        sealed class Entry { public Transform Root, Model; public bool Wrecked; public Vector3 Home; public float Shake; }
+        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; }
+        // Set while a maker runs: the building being made is stone (level 2), not the wooden level 1.
+        public bool MakingStone;
+        // Called when a standing building turns from wood to stone (the upgrade): where it stands.
+        public System.Action<Vector3> Upgraded;
         readonly Dictionary<int, Entry> byId = new Dictionary<int, Entry>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<int> gone = new List<int>();
@@ -46,7 +50,9 @@ namespace Hollowtide.World
                         var at = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
                         bool moved = (new Vector2(have.Root.position.x, have.Root.position.z) - new Vector2(at.x, at.z)).sqrMagnitude > 0.0001f
                             || Mathf.Abs(Mathf.DeltaAngle(have.Root.eulerAngles.y, s.BuildingRotation[i])) > 0.5f;
-                        if (have.Wrecked == wrecked && !moved) continue;
+                        bool stoneNow = s.BuildingStone[i];
+                        if (have.Wrecked == wrecked && !moved && have.Stone == stoneNow) continue;
+                        if (!have.Wrecked && !wrecked && !have.Stone && stoneNow) Upgraded?.Invoke(at);
                         Destroy(have.Root.gameObject);
                         byId.Remove(id);
                     }
@@ -57,9 +63,9 @@ namespace Hollowtide.World
                     string kind = KindNames != null && s.BuildingKind[i] >= 0 && s.BuildingKind[i] < KindNames.Count ? KindNames[s.BuildingKind[i]] : null;
                     GameObject model;
                     if (wrecked && Wreck != null) model = Wreck(root);
-                    else if (kind != null && Makers.TryGetValue(kind, out var make)) model = make(root);
+                    else if (kind != null && Makers.TryGetValue(kind, out var make)) { MakingStone = s.BuildingStone[i]; model = make(root); MakingStone = false; }
                     else model = Fallback?.Invoke(root);
-                    byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Home = model != null ? model.transform.localPosition : Vector3.zero };
+                    byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Home = model != null ? model.transform.localPosition : Vector3.zero };
                 }
                 gone.Clear();
                 foreach (var id in byId.Keys) if (!seen.Contains(id)) gone.Add(id);

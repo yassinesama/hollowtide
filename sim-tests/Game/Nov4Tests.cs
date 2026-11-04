@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hollowtide.Core;
@@ -570,6 +571,91 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 30);
             sim.State.Buildings.TryResolve(tower, out int ts);
             Assert.True(sim.State.Buildings.Items[ts].Stock[sim.State.ItemIndex("wood")] > 0, "no wood reached the tower");
+        }
+
+        /// <summary>
+        /// A merge at (20.5, 20.5) (1 m, in on north, east and west, out on south) into a store at (20, 8). Mines on ore, bolt and gem
+        /// make one item every secondsPerItem[i] (0 leaves that input out). The belt carries at most 4 items a second (2 m/s, 0.5 m apart).
+        /// </summary>
+        static (World w, int[] items) MergeWorld(float[] secondsPerItem)
+        {
+            var t = TinyGame.MakeTables();
+            int gem = t.Items.Add("gem");
+            t.Buildings[TinyGame.Mine].SecondsPerItem = 1f;
+            int merge = t.Buildings.Count;
+            t.Buildings.Add(new BuildingKind { Name = "merge", Role = BuildingRole.Merge, Hp = 60, Size = 1, InSides = Sides.North | Sides.East | Sides.West, OutSides = Sides.South });
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(56, 56), 0, -1));
+            int m = w.AddBuilding(merge, new Vec2(20.5f, 20.5f), 0, -1);
+            int store = w.AddBuilding(TinyGame.Store, new Vec2(20, 8), 0, -1);
+            var outPath = w.RouteBelt(m, store, out string why);
+            Assert.True(outPath != null, why);
+            w.AddBelt(outPath);
+            var items = new[] { TinyGame.Ore, TinyGame.Bolt, gem };
+            var spots = new[] { new Vec2(6, 20), new Vec2(20, 34), new Vec2(36, 22) };
+            for (int i = 0; i < 3; i++)
+            {
+                if (secondsPerItem[i] <= 0) continue;
+                // Each mine kind gets its own rate: a copy of the mine row per input.
+                var mk = new BuildingKind { Name = "mine" + i, Role = BuildingRole.Extractor, Hp = 100, Size = 2, SecondsPerItem = secondsPerItem[i], OutSides = Sides.East };
+                int kind = w.Tables.Buildings.Count;
+                w.Tables.Buildings.Add(mk);
+                w.AddNode(0, items[i], spots[i], 2f, 100000, 1f);
+                w.CheckBuilding(kind, spots[i], out int node);
+                int mine = w.AddBuilding(kind, spots[i], 0, node);
+                var path = w.RouteBelt(mine, m, out why);
+                Assert.True(path != null, $"input {i}: {why}");
+                w.AddBelt(path);
+            }
+            return (w, items);
+        }
+
+        static int[] CountOverAMinute(World w, int[] items)
+        {
+            TinyGame.Run(w, 20 * 45);                                                       // fill the belts first (the longest is 56 m, 28 s)
+            var before = items.Select(i => w.Pile[i]).ToArray();
+            TinyGame.Run(w, 20 * 60);
+            return items.Select((it, i) => w.Pile[it] - before[i]).ToArray();
+        }
+
+        [Fact]
+        public void A_merge_with_three_full_inputs_gives_each_a_third_of_the_output()
+        {
+            var (w, items) = MergeWorld(new[] { 0.1f, 0.1f, 0.1f });
+            var got = CountOverAMinute(w, items);
+            int total = got.Sum();
+            Assert.InRange(total, 225, 241);                                                // the output belt runs full: 4 a second
+            Assert.True(got.All(n => Math.Abs(n - total / 3) <= 1), "a third each, to one item: " + string.Join(",", got));
+
+            // Nothing vanishes: everything mined is in the pile, on a belt, or waiting in a mine.
+            int mined = 0;
+            for (int s = 0; s < w.Nodes.High; s++) if (w.Nodes.IsAlive(s) && w.Nodes.Items[s].Kind >= 0) mined += (int)Math.Round(w.Nodes.Items[s].Initial - w.Nodes.Items[s].Remaining);
+            int inMines = 0;
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s)) inMines += w.Buildings.Items[s].OutTotal + w.Buildings.Items[s].StockTotal;
+            int pile = items.Sum(i => w.Pile[i]);
+            Assert.Equal(mined, pile + w.BeltItems.Count + inMines);
+
+            // The same again gives the same counts.
+            var (w2, items2) = MergeWorld(new[] { 0.1f, 0.1f, 0.1f });
+            Assert.Equal(got, CountOverAMinute(w2, items2));
+        }
+
+        [Fact]
+        public void A_merge_with_one_input_at_a_third_of_the_belt_passes_everything()
+        {
+            var (w, items) = MergeWorld(new[] { 0.75f, 0f, 0f });                            // 1.33 a second, a third of the belt
+            var got = CountOverAMinute(w, items);
+            Assert.InRange(got[0], 78, 82);                                                  // 80 a minute in, 80 out: no slowing
+        }
+
+        [Fact]
+        public void A_merge_with_two_inputs_at_two_thirds_saturates_and_shares_half_each()
+        {
+            var (w, items) = MergeWorld(new[] { 0.375f, 0.375f, 0f });                        // 2.67 a second each, 5.33 in all
+            var got = CountOverAMinute(w, items);
+            Assert.InRange(got[0] + got[1], 225, 241);                                       // the output belt is full
+            Assert.InRange(got[0] - got[1], -1, 1);                                          // half each, both backing up
         }
 
         [Fact]

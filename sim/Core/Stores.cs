@@ -257,6 +257,9 @@ namespace Hollowtide.Core
         public float FrozenLeft;
         public int[] OutPieces;          // belt piece slots that leave this building
         public int OutPieceCount;
+        /// <summary>A merge's input belts: the piece slots that end at its input sockets, and whose turn is next.</summary>
+        public int[] InPieces;
+        public int InPieceCount, InRoundRobin;
         /// <summary>A fork sitting on this building's output socket (slot, or -1): the building hands items straight to it.</summary>
         public int OutSplitter;
         public int OutRoundRobin;

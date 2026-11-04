@@ -58,10 +58,14 @@ namespace Hollowtide.Core
                 }
         }
 
+        /// <summary>How close a belt end must be to a socket to take it.</summary>
+        public const float SocketTaken = 0.3f;
+
         /// <summary>A belt already ends at this input point (or starts at this output point).</summary>
         bool SocketUsed(Vec2 p, bool input)
         {
-            float r2 = SnapTolerance * SnapTolerance;
+            // Belt ends sit exactly on their socket (placing snaps them), and a 1 m building's sockets are only 0.7 m apart: a tight reach.
+            float r2 = SocketTaken * SocketTaken;
             for (int s = 0; s < BeltPieces.High; s++)
             {
                 if (!BeltPieces.IsAlive(s)) continue;

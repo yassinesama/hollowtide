@@ -95,7 +95,7 @@ namespace Hollowtide.Core
                 Hp = k.Hp, MaxHp = k.Hp, Half = k.Size * 0.5f,
                 Stock = new int[items], Out = new int[items], Shots = new int[items],
                 Ammo = -1, LastShotItem = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
-                RateScale = 1f, OutPieces = new int[4], NodeSlot = nodeSlot, OutSplitter = -1,
+                RateScale = 1f, OutPieces = new int[4], InPieces = new int[4], NodeSlot = nodeSlot, OutSplitter = -1,
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,
             };
@@ -617,7 +617,7 @@ namespace Hollowtide.Core
         {
             linksDirty = false;
             LinkVersion++;
-            for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) { Buildings.items[s].OutPieceCount = 0; Buildings.items[s].OutSplitter = -1; }
+            for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) { Buildings.items[s].OutPieceCount = 0; Buildings.items[s].InPieceCount = 0; Buildings.items[s].OutSplitter = -1; }
             for (int s = 0; s < Splitters.High; s++)
             {
                 if (!Splitters.IsAlive(s)) continue;
@@ -648,7 +648,12 @@ namespace Hollowtide.Core
                     if (Vec2.DistSq(BeltPieces.items[q].From, end) <= 0.05f * 0.05f) { piece.NextType = BeltNext.Piece; piece.NextSlot = q; }
                 }
                 // The building whose input socket is nearest the end.
-                if (piece.NextType == BeltNext.None && NearestSocket(end, true, false, out int intoSlot, out _, out _)) { piece.NextType = BeltNext.Building; piece.NextSlot = intoSlot; }
+                if (piece.NextType == BeltNext.None && NearestSocket(end, true, false, out int intoSlot, out _, out _))
+                {
+                    piece.NextType = BeltNext.Building; piece.NextSlot = intoSlot;
+                    ref Building into = ref Buildings.items[intoSlot];
+                    if (Tables.Buildings[into.Kind].Role == BuildingRole.Merge && into.InPieceCount < into.InPieces.Length) into.InPieces[into.InPieceCount++] = p;
+                }
                 // Ending into the side of another piece: a merge, its items join that belt where they touch.
                 for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
                 {
@@ -730,13 +735,13 @@ namespace Hollowtide.Core
         bool TakesInput(int kind)
         {
             var r = Tables.Buildings[kind].Role;
-            return r == BuildingRole.Tower || r == BuildingRole.Refiner || r == BuildingRole.Storehouse || r == BuildingRole.Barracks || r == BuildingRole.Sink;
+            return r == BuildingRole.Tower || r == BuildingRole.Refiner || r == BuildingRole.Storehouse || r == BuildingRole.Barracks || r == BuildingRole.Sink || r == BuildingRole.Merge;
         }
 
         bool GivesOutput(int kind)
         {
             var r = Tables.Buildings[kind].Role;
-            return r == BuildingRole.Extractor || r == BuildingRole.Refiner;
+            return r == BuildingRole.Extractor || r == BuildingRole.Refiner || r == BuildingRole.Merge;
         }
 
         // ----- small geometry helpers -----

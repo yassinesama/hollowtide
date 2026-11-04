@@ -484,7 +484,7 @@ namespace Hollowtide.Game
                     continue;
                 }
                 if (J.I(b, "ring", 1) > maxRing) continue;
-                string kind = J.S(b, "kind");
+                string kind = J.S(b, "kind") ?? (p.Name == "belt_merge" ? "merge" : null);
                 var bk = new BuildingKind
                 {
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "size", 2),
@@ -525,6 +525,7 @@ namespace Hollowtide.Game
                     case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
                     case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
                     case "extractor": bk.Role = BuildingRole.Extractor; break;
+                    case "merge": bk.Role = BuildingRole.Merge; break;
                     case "storehouse": bk.Role = BuildingRole.Storehouse; break;
                     case "outpost":
                         bk.Role = BuildingRole.Storehouse;

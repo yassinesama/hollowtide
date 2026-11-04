@@ -206,6 +206,32 @@ namespace Hollowtide.Core
                 }
             }
 
+            // 2b. Merges: for each free slot at the start of the output belt, the waiting item at the end of the next input in turn
+            // (inputs with nothing waiting are skipped). Nothing is held inside; an input whose item cannot go yet simply waits, full belt rule.
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Working(s)) continue;
+                ref Building m = ref Buildings.items[s];
+                if (m.InPieceCount == 0 || m.OutPieceCount == 0 || Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
+                int outP = m.OutPieces[0];
+                if (!CanAppend(outP, spacing)) continue;
+                for (int tries = 0; tries < m.InPieceCount; tries++)
+                {
+                    int idx = (m.InRoundRobin + tries) % m.InPieceCount;
+                    int p = m.InPieces[idx];
+                    if (!BeltPieces.IsAlive(p)) continue;
+                    ref BeltPiece inp = ref BeltPieces.items[p];
+                    int h = inp.Head;
+                    if (h == -1 || BeltItems.dist[h] < inp.Length - 0.02f) continue; // nothing waiting at its end yet
+                    int item = BeltItems.item[h];
+                    PopHead(ref inp);
+                    BeltItems.slots.Free(h);
+                    AppendItem(outP, item, 0f);
+                    m.InRoundRobin = idx + 1;
+                    break;
+                }
+            }
+
             // 3. Items move forward. The front item of a piece tries to leave; the others keep their spacing.
             for (int p = 0; p < BeltPieces.High; p++)
             {

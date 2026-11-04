@@ -170,6 +170,7 @@ namespace Hollowtide.UI
             // Let the game run a moment first, then set the scene, then wait and shoot.
             yield return new WaitForSecondsRealtime(Mathf.Min(2f, wait / 2f));
             Vector2 at = new Vector2(0.62f, 0.5f);
+            bool keepHeld = false;
             var mapStep = steps.Find(x => x.StartsWith("map="));
             if (mapStep != null)
             {
@@ -263,6 +264,45 @@ namespace Hollowtide.UI
                     foreach (var b in Game.State.buildings)
                         if ((b.pos - spot).sqrMagnitude < 4f) Debug.Log("ui shot: placed " + b.kind + " id " + b.id + " rotation in state " + b.rotation);
                 }
+                else if (key == "drawwall")
+                {
+                    // An arrow tower east of the fire, then a palisade dragged across it and on: the
+                    // picture shows the plan (a gap round the tower). The log has every piece.
+                    Send(new DebugGive { item = "wood", count = 200 }); Send(new DebugGive { item = "stone", count = 100 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var fire = Game.State.hearthfire.pos;
+                    var towerAt = PlacementTool.SnapBuilding(fire + new Vector2(6, 4), 2f);
+                    Game.Send(new PlaceBuilding { kind = "arrow_tower", pos = towerAt, rotation = 0 }, r => Debug.Log("ui shot: tower -> ok " + r.ok + " " + r.reason));
+                    yield return new WaitForSecondsRealtime(1f);
+                    PickTool("palisade");
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    var a0 = towerAt + new Vector2(-6, 0); var b0 = towerAt + new Vector2(6, 0);
+                    ScriptedInput = new UiInput { mouse = Scr(a0), leftDown = true, leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(a0 + new Vector2(1, 0)), leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(b0), leftHeld = true }; yield return new WaitForSecondsRealtime(1f);
+                    var wcmd = new PlaceWall { from = PlacementTool.SnapPoint(a0), to = PlacementTool.SnapPoint(b0), kind = "palisade" };
+                    if (Game.TryCheck(wcmd, out var wr) && wr.plan != null)
+                        foreach (var wp in wr.plan) Debug.Log("ui shot: wall piece " + wp.from + " to " + wp.to + " " + wp.status + (wp.gate ? " gate" : "") + " " + wp.reason);
+                    Debug.Log("ui shot: wall hint: " + Placement.CursorText);
+                    keepHeld = true;
+                }
+                else if (key == "fork")
+                {
+                    // A belt fork dropped in the middle of a fresh belt, then taken down by its own id.
+                    Send(new DebugGive { item = "wood", count = 100 }); Send(new DebugGive { item = "iron", count = 20 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var f0 = PlacementTool.SnapPoint(Game.State.hearthfire.pos + new Vector2(-10, -6));
+                    var bc = new PlaceBelt(); bc.points.Add(f0); bc.points.Add(f0 + new Vector2(8, 0));
+                    Game.Send(bc, r => Debug.Log("ui shot: belt for the fork -> ok " + r.ok + " " + r.reason));
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    var forkAt = PlacementTool.SnapBuilding(f0 + new Vector2(4, 0), 1f);
+                    Game.Send(new PlaceSplitter { pos = forkAt, rotation = 0 }, r => Debug.Log("ui shot: fork at " + forkAt + " -> ok " + r.ok + " " + r.reason));
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    var fk = Game.State.buildings.Find(x => x.kind == "splitter");
+                    var under = Picked.At(Game.State, forkAt, Catalog, false);
+                    Debug.Log("ui shot: fork in state " + (fk != null ? fk.id.ToString() : "none") + "; picked under it: " + under.kind + " id " + under.id);
+                    if (fk != null) Game.Send(new Remove { id = fk.id }, r => Debug.Log("ui shot: Remove fork " + fk.id + " -> ok " + r.ok + " " + r.reason + " belts now " + Game.State.belts.Count));
+                }
                 else if (key == "rate" && val != null)
                 {
                     var kr = val.Split(',');
@@ -275,7 +315,7 @@ namespace Hollowtide.UI
                     at = new Vector2(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
                 }
             }
-            if (steps.Exists(x => x.StartsWith("tool=") || x.StartsWith("at=")))
+            if (!keepHeld && steps.Exists(x => x.StartsWith("tool=") || x.StartsWith("at=")))
                 ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * at.x, Screen.height * at.y) };
             float rest = Mathf.Max(0.5f, wait - Mathf.Min(2f, wait / 2f));
             if (steps.Contains("takebelt"))

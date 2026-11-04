@@ -43,6 +43,8 @@
 
 - Build for Yassine at the end of the night: Mac app 04:31, phone 04:34 (https://hollowtide-4n8.pages.dev), on sim 6610270, with every review and journeys fix above, restart at any ring, the recoloured rift arch. The world worker starts the look pass from docs/art/VFX-BRIEF.md next.
 
+- Look pass, VFX brief sections 2, 3 and 6 (world, 0fc4a1e): fireball with a six step tail and smoke, flame cone of growing flames with a muzzle flash, jagged lightning bolt through every target with sparks, status looks (two flames and smoke when burning, mist when slowed, an ice block that breaks into chips, three stars when stunned, warm wisps at sunburn), a 50 ms hit stop, one moving part per tower (turning archers, a smoking nozzle, a charging crystal, a spark climbing ball, a breathing light with a night shaft, a catapult arm). Mac app 05:05, phone 05:07.
+
 ### Next
 
 - Yassine plays on the phone from the home screen icon and on the Mac (make play); the three picks (tesla look, levels look, the name) whenever he likes; start the shift-feel session (Opus) for the hero, unit and enemy animations and the per item piles.

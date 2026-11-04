@@ -91,7 +91,13 @@ namespace Hollowtide.World.Editor
             // File names carry a hash of their content: a phone can keep them for good, and a new
             // build has new names, so the home screen icon always gets the latest game.
             PlayerSettings.WebGL.nameFilesAsHashes = true;
-            Build(BuildTarget.WebGL, "build/web-main");
+            // Like the Mac app: built aside, swapped in only when whole and not refused, so the
+            // served folder never holds a half or refused build.
+            FileUtil.DeleteFileOrDirectory("build/web-staging");
+            Build(BuildTarget.WebGL, "build/web-staging");
+            FileUtil.DeleteFileOrDirectory("build/web-main");
+            Directory.Move("build/web-staging", "build/web-main");
+            Debug.Log("web build: swapped in build/web-main");
         }
 
         // A development web build: full stack traces in the console, for playtest bug hunting.

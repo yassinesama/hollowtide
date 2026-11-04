@@ -240,6 +240,7 @@ namespace Hollowtide.Bridge
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
+                    s.BeltId[b] = p.Id;
                     s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; s.BeltMerge[b] = p.NextType == Hollowtide.Core.BeltNext.Merge; b++;
                 }
                 s.BeltCount = b; s.BeltVersion = beltVersion;

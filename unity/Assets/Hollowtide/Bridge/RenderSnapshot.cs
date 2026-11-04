@@ -63,6 +63,7 @@ namespace Hollowtide.Bridge
         public readonly float[] BeltFromX, BeltFromY, BeltToX, BeltToY;
         // DeadEnd: the "to" end touches nothing. Merge: the end joins the side of another piece (a T).
         public readonly bool[] BeltDeadEnd, BeltMerge;
+        public readonly int[] BeltId;   // the sim's belt piece id (what Remove takes), not the list position
         // The season's belt speed (1 normal, 0.8 in winter).
         public float BeltSpeedScale = 1f;
 
@@ -115,7 +116,7 @@ namespace Hollowtide.Bridge
             ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
             ItemKind = new int[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltMerge = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltMerge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
@@ -155,6 +156,7 @@ namespace Hollowtide.Bridge
                 BeltVersion = o.BeltVersion; BeltCount = o.BeltCount;
                 Array.Copy(o.BeltFromX, BeltFromX, o.BeltCount); Array.Copy(o.BeltFromY, BeltFromY, o.BeltCount);
                 Array.Copy(o.BeltDeadEnd, BeltDeadEnd, o.BeltCount); Array.Copy(o.BeltMerge, BeltMerge, o.BeltCount);
+                Array.Copy(o.BeltId, BeltId, o.BeltCount);
                 Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
             }
             Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;

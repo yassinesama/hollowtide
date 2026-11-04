@@ -97,6 +97,9 @@ namespace Hollowtide.Bridge
             Restart(done);
         }
 
+        // Set when a map failed to load and the first map was started instead: one line for the UI.
+        public static string LastMapError;
+
         // The catalog the UI was bound with; a map change sets its maxRing to the new map's own ring.
         public UiCatalog Catalog;
 
@@ -111,7 +114,17 @@ namespace Hollowtide.Bridge
         public void Restart(Action done)
         {
             mapLabel = null;
-            runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });
+            try { runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); }); }
+            catch (Exception e)
+            {
+                // A map that fails to load must never stall the game: say why, go back to the first map.
+                string failed = runner.MapName;
+                LastMapError = $"{failed.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
+                Debug.LogError("map load failed, back to the first map: " + LastMapError);
+                runner.MapName = "maps/first";
+                if (Catalog != null) Catalog.maxRing = MapRing(runner.MapName, 0);
+                runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });
+            }
         }
 
         // The phone stick: walk this way (length 0 to 1) until it changes; zero stops.
@@ -167,7 +180,7 @@ namespace Hollowtide.Bridge
             st.spawnRates.Clear();
             for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
             st.endlessPerMinute = s.EndlessPerMinute;
-            st.mapName = mapLabel ??= sim.Map.Name + BuildStamp();
+            st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
             h.dead = s.HeroState == 6;
             h.respawnIn = s.HeroRespawnIn;
             h.leadingUnits = s.HeroLeading;
@@ -213,7 +226,7 @@ namespace Hollowtide.Bridge
             if (st.belts.Count > s.BeltCount) st.belts.RemoveRange(s.BeltCount, st.belts.Count - s.BeltCount);
             for (int i = 0; i < s.BeltCount; i++)
             {
-                st.belts[i].id = i + 1;
+                st.belts[i].id = s.BeltId[i];   // the sim's id: Take down sends Remove with it
                 st.belts[i].from = new Vector2(s.BeltFromX[i], s.BeltFromY[i]);
                 st.belts[i].to = new Vector2(s.BeltToX[i], s.BeltToY[i]);
                 st.belts[i].deadEnd = s.BeltDeadEnd[i];

@@ -52,7 +52,16 @@ namespace Hollowtide.World
             }
             var allContent = ContentSource.LoadAll();
             MaxRing = UiGameBridge.MapRing(runner.MapName, MaxRing);
-            runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
+            try { runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot }); }
+            catch (Exception e)
+            {
+                // A map that fails to load never stops the game: say why, start the first map.
+                UiGameBridge.LastMapError = $"{runner.MapName.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
+                Debug.LogError("map load failed, starting the first map: " + UiGameBridge.LastMapError);
+                runner.MapName = "maps/first";
+                MaxRing = UiGameBridge.MapRing(runner.MapName, 0);
+                runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
+            }
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
             ui = new UiGameBridge(runner);
             var hud = FindAnyObjectByType<HollowtideUI>();

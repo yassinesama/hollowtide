@@ -254,6 +254,15 @@ The factory proof showed items flying one by one onto the hero's back and off in
 
 Owned by a dedicated session, shift-feel, in unity/Assets/Hollowtide/World/Feel/, on hooks shift-world exposes (building placed, item moved, hero load and unload, gather tick, stall). Nothing in Feel touches the sim.
 
+## 11g. Settled after the journeys walk (4 Nov, all assumed)
+
+- Night 1's wave is always shown at dusk, on every map and ring (a gift for the first night); from night 2 you need an outpost in sight of the rift, except at ring 0 where every rift stays visible.
+- A tower never spends ammo on an enemy it cannot hurt: if its best ammo does nothing to the target it aims at another enemy in range it can hurt, and if there is none it holds its fire and keeps the ammo. The tink stays for the hero's own arrows and for a hit that lands while the enemy's resistance changes.
+- Ring 0 has no rift warden on purpose; its only win is dawn after night 6. From ring 2 the second win exists.
+- The admin panel can restart the current map at any ring (0 to 3), so every journey can be played and tested before the full game is the default.
+- A belt started within one grid step of a fork's point counts as that fork's output.
+- Night 1 at ring 0 is spawned over the whole first minute so at least one tower fires before it is over.
+
 ## 12. Still open and deferred
 
 - The real name. Hollowtide is a placeholder and the folder follows the name.

@@ -1,0 +1,53 @@
+== Journey 6: winter (ring 0, first map) ==
+  skip night: ok
+  day 2 Day 119s left, summer frozen False
+  skip night: ok
+  day 3 Day 119s left, summer frozen False
+  skip night: ok
+  day 4 Day 89s left, winter frozen True
+[works] 6.1 winter starts on day 4: day 4 Day 89s left, winter, lakes frozen True
+  winter day length 89 s (design: 1 min 30)
+[works] 6.1b winter day is 90 s: 89 s
+  jump to Night: ok
+  winter night length 150 s (design: 2 min 30)
+[works] 6.1c winter night is 150 s: 150 s
+  night 4 wave at ring 0: 
+  gave 300 of everything
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  summer: belt 16 m, first item at the fire after 11.6 s
+  gave 300 of everything
+  DebugSetSeason: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  winter: belt 16 m, first item at the fire after 14.3 s
+[works] 6.2 belts carry 20 percent slower in winter: first item at the fire: summer 11.6 s, winter 14.3 s (the drill's own time is part of both)
+  gave 300 of everything
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  Remove: ok refund 15 wood
+  DebugSetSeason: ok
+[works] 6.3 woods regrow in summer and stop in winter: remaining 392.0 -> 394.0 after a summer minute (content: 2 a minute) -> 394.0 after a winter minute
+  spawn 6 runner at rift 1: ok
+  summer: runner samples on the lake 0 of 181, first hit on the fire at 26 s
+[works] 6.4 in summer the runners walk round the lake: 0 position samples on the lake, fire reached at 26 s
+  DebugSetSeason: ok
+  spawn 6 runner at rift 1: ok
+  winter: runner samples on the lake 39 of 156, first hit on the fire at 22 s
+[works] 6.4b in winter the runners cross the frozen lake: 39 position samples on the lake, fire reached at 22 s
+  hero walks to the lake's middle: ok
+[broken] 6.5 the hero stops at the shore in summer: hero at (27.79, -0.56), on the lake True
+  DebugSetSeason: ok
+  hero walks to the lake's middle: ok
+[works] 6.5b the hero walks on the ice: hero at (40.17, 0.53), on the lake True
+  HeroMove: ok
+  DebugSetSeason: ok
+  HeroMove: ok
+[works] 6.6 the hero walks 20 percent slower in winter: 3 s of walking: summer 18.0 m, winter 14.4 m
+  DebugSetSeason: ok
+  DebugSetSeason: ok
+[works] 6.7 the season buttons freeze and thaw the lake at once: winter True summer False
+  DebugSetSeason: ok
+  spawn 6 runner at rift 1: ok
+  DebugSetSeason: ok
+[works (none left standing in water)] 6.7b runners on the ice when it thaws: 6 runners, 0 still inside the lake 20 s after the thaw: 

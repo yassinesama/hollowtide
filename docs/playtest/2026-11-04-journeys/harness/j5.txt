@@ -1,0 +1,165 @@
+== Journey 5: night (ring 3) ==
+  jump to Dusk: ok
+  rift rift_west visible False next: 
+  rift rift_east visible False next: 
+[illogical] 5.1 dusk preview at ring 3 with no outpost: map riftsAlwaysVisible False: the design says only an outpost that sees a rift shows the wave
+  dusk lasts 30 s
+[works] 5.1b dusk length: 30 s (design says 30)
+  day 1 Night 119s left, summer, wave started events 2, 2 rift_warden, 2 runner
+  70 s into night 1: 2 rift_warden, 3 runner, pending spawns, fire hp 430
+[works] 5.2 night 1 wave spawns (8 runners per rift over 60 s): wave events 2, 2 rift_warden, 3 runner
+  DebugKillAllEnemies: ok
+  after kill all: day 2 Day 117s left, summer
+[works] 5.3 a cleared night ends at once: day 2 Day 117s left, summer
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 4 runner at rift 0: ok
+    runner at 30 s: (-3,-1) 1
+    runner at 60 s: (-3,-1) 1
+    runner at 90 s: (-3,-1) 1
+    runner at 120 s: (-3,-1) 1
+  runner: 135 s watched, died 3, alive 3, first hit on the fire at 22 s, fire hp 95, walls hurt 0, hits: 114 hearthfire
+  runner: 135 s, died 3, alive 3, first fire hit 22 s, fire hp 95, walls hurt 0, hits: 114 hearthfire
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 4 bat at rift 0: ok
+    bat at 30 s: 
+    bat at 60 s: 
+    bat at 90 s: 
+    bat at 120 s: 
+  bat: 135 s watched, died 4, alive 0, first hit on the fire at 28 s, fire hp 500, walls hurt 0, hits: 1 building wrecked, 10 drill, 2 hearthfire
+  bat: 135 s, died 4, alive 0, first fire hit 28 s, fire hp 500, walls hurt 0, hits: 1 building wrecked, 10 drill, 2 hearthfire
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 4 fire_elemental at rift 0: ok
+    fire_elemental at 30 s: (-13,-6) 0 (-14,-7) 0 (-13,-6) 0 (-15,-7) 0
+    fire_elemental at 60 s: (-3,-2) 1 (-2,-1) 1 (-3,-1) 1
+    fire_elemental at 90 s: (-3,-2) 1 (-2,-1) 1 (-3,-1) 1
+    fire_elemental at 120 s: (-3,-2) 1 (-2,-1) 1 (-3,-1) 1
+  fire_elemental: 135 s watched, died 1, alive 3, first hit on the fire at 35 s, fire hp 0, walls hurt 0, hits: 101 hearthfire
+  fire_elemental: 135 s, died 1, alive 3, first fire hit 35 s, fire hp 0, walls hurt 0, hits: 101 hearthfire
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 4 husk at rift 0: ok
+    husk at 30 s: (-43,-7) 0 (-46,-7) 0 (-42,-7) 0 (-45,-7) 0
+    husk at 60 s: (-9,-1) 1 (-11,-2) 0 (-10,-1) 0 (-11,-1) 0
+    husk at 90 s: (-2,-2) 1 (-3,-1) 1 (-2,-0) 1 (-3,0) 1
+    husk at 120 s: (-2,-2) 1 (-3,-1) 1 (-2,-0) 1 (-3,0) 1
+  husk: 135 s watched, died 0, alive 4, first hit on the fire at 66 s, fire hp 0, walls hurt 0, hits: 5 arrow_tower, 2 belt broken, 1 building wrecked, 70 hearthfire, 1 wall broken
+  husk: 135 s, died 0, alive 4, first fire hit 66 s, fire hp 0, walls hurt 0, hits: 5 arrow_tower, 2 belt broken, 1 building wrecked, 70 hearthfire, 1 wall broken
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 4 ice_elemental at rift 0: ok
+    ice_elemental at 30 s: (-13,-6) 0 (-14,-7) 0 (-13,-6) 0 (-15,-7) 0
+    ice_elemental at 60 s: (-3,-2) 1 (-2,-1) 1 (-3,-1) 1
+    ice_elemental at 90 s: (-3,-2) 1 (-2,-1) 1 (-3,-1) 1
+    ice_elemental at 120 s: (-3,-2) 1 (-2,-1) 1 (-3,-1) 1
+  ice_elemental: 135 s watched, died 1, alive 3, first hit on the fire at 35 s, fire hp 0, walls hurt 0, hits: 101 hearthfire, 1 tower frozen
+  ice_elemental: 135 s, died 1, alive 3, first fire hit 35 s, fire hp 0, walls hurt 0, hits: 101 hearthfire, 1 tower frozen
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 4 ghost at rift 0: ok
+    ghost at 30 s: (-3,-1) 0 (-2,-2) 1 (-3,-0) 1 (-2,-1) 1
+    ghost at 60 s: (-3,-1) 1 (-2,-2) 1 (-3,-0) 1 (-2,-1) 1
+    ghost at 90 s: (-3,-1) 1 (-2,-2) 1 (-3,-0) 1 (-2,-1) 1
+    ghost at 120 s: (-3,-1) 1 (-2,-2) 1 (-3,-0) 1 (-2,-1) 1
+  ghost: 135 s watched, died 0, alive 4, first hit on the fire at 29 s, fire hp 0, walls hurt 0, hits: 107 hearthfire
+  ghost: 135 s, died 0, alive 4, first fire hit 29 s, fire hp 0, walls hurt 0, hits: 107 hearthfire
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 1 golem at rift 0: ok
+    golem at 30 s: (-52,-7) 0
+    golem at 60 s: (-17,-5) 0
+    golem at 90 s: (-3,-1) 1
+    golem at 120 s: (-3,-1) 1
+  golem: 135 s watched, died 0, alive 1, first hit on the fire at 80 s, fire hp 0, walls hurt 0, hits: 2 arrow_tower, 2 belt broken, 1 building wrecked, 19 hearthfire, 1 wall broken
+  golem: 135 s, died 0, alive 1, first fire hit 80 s, fire hp 0, walls hurt 0, hits: 2 arrow_tower, 2 belt broken, 1 building wrecked, 19 hearthfire, 1 wall broken
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  tower: ok id 1310722
+  HeroLoad: ok
+  HeroUnload: ok
+  wall palisade (-16, -6) -> (-16, 6): ok id 1507328
+    plan: piece (-16, -6)->(-16, 6) cost 24 wood
+  hero walks out of the way (an invulnerable hero in the lane holds every walker forever): ok
+  spawn 1 rift_mother at rift 0: ok
+    rift_mother at 30 s: (-63,-7) 0
+    rift_mother at 60 s: (-39,-7) 0
+    rift_mother at 90 s: (-17,-5) 0
+    rift_mother at 120 s: (-4,-0) 0
+  rift_mother: 135 s watched, died 0, alive 1, first hit on the fire at 99 s, fire hp 0, walls hurt 0, hits: 4 arrow_tower, 2 belt broken, 1 building wrecked, 32 hearthfire, 1 wall broken, runners she dropped alive 6
+  rift_mother: 135 s, died 0, alive 1, first fire hit 99 s, fire hp 0, walls hurt 0, hits: 4 arrow_tower, 2 belt broken, 1 building wrecked, 32 hearthfire, 1 wall broken, her runners alive 6
+  jump to Night: ok
+  spawn 10 runner at rift -1: ok
+  spawn 1 rift_mother at rift 0: ok
+  jump to day with monsters alive: ok
+  5.5 admin spawned monsters at dawn: 34 alive before, 18 after 8 s of day, sunburn events 19 (admin spawns are spared on purpose)
+  DebugSetPhase: ok
+  dawn while the wave is out: ok
+  5.5 wave monsters at dawn: 4 alive before, per second after: 4 6 6 6 4 4 2 2 4 4 4 4 4 2, sunburn events 6 (wardens count as enemies: 2)
+[works] 5.5 dawn burns the wave away within 5 s: 4 -> 2 after 14 s (of which wardens 2)
+  gave 100 of everything
+  HeroLoad: ok
+  hero stands in the west lane: ok
+  spawn 12 runner at rift 0: ok
+  spawn 2 husk at rift 0: ok
+  hero died at 19 s, pile arrows 90 -> 100, respawn in 20
+[works] 5.6 the hero dies, his stack returns to the pile, he is back in 20 s: died 19 s, back 39 s, arrows 90 -> 100

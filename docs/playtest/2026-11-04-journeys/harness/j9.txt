@@ -1,0 +1,66 @@
+== Journey 8: equilibrium world and admin commands ==
+  ring 3, buildings 30, belts 46, walls 4, rifts 2, rates: 11.4 runner, 1.9 bat, 1.9 fire_elemental, 1 husk, 1.9 ice_elemental, 1.9 ghost
+  2 min: killed 27, alive 10, fire hp 500, towers lost 0, walls lost 0, day 1 Dusk 30s left, summer
+[works] 8.1 the equilibrium world runs by itself: killed 27 in 2 min, fire hp 500
+  runner slider to 0: ok
+  DebugKillAllEnemies: ok
+[works] 8.2 sliders at 0 stop the flow: enemies 2 -> 2 after 30 s (wardens stay)
+  DebugSetSpawnRate: ok
+[works] 8.2b a slider at 60 a minute gives 30 in 30 s: spawned 34 in 30 s (the towers killed some: 15 alive)
+  slider past 120: bad_shape
+[works] 8.2c a rate above 120 is refused: bad_shape
+  DebugSetSpawnRate: ok
+  DebugKillAllEnemies: ok
+  DebugGive: ok
+[works] 8.3 give 100 wood: pile wood 200
+  give minus a lot: ok
+[works] 8.3b a negative give cannot go below zero: wood 0
+  DebugFillHoppers: ok
+[works] 8.4 fill every hopper: 9 of 9 towers full
+  DebugRevealAll: ok
+  DebugRevealAll: ok
+[works] 8.5 reveal all on and off: far corner revealed on True, after off False
+  DebugSetPhase: ok
+  DebugSetPhase: ok
+[works] 8.6 day and night buttons on the endless map: 
+  DebugSkipNight: ok
+[works] 8.6b skip the night advances the day: day 2 -> 3, day 3 Day 119s left, summer
+  DebugHeroGodMode: ok
+  DebugSetSpawnRate: ok
+  HeroMove: ok
+[works] 8.7 hero god mode: hero Shooting at (-69.85, -0) hp 150 carrying 0 - + 0 -
+  DebugSetSpawnRate: ok
+  DebugKillAllEnemies: ok
+== Journey 9: losing and winning ==
+  spawn 40 runner at rift -1: ok
+  fire hp 0, lit False, outcome Lost after 120 s, lost events 1, out events 1
+[works] 9.1 the fire goes out and the run is lost: outcome Lost after 120 s with 80 runners
+  place after the loss: run_over
+  move the hero after the loss: run_over
+[works] 9.1b commands after the loss: place run_over, move run_over: the sim answers ok and nothing moves, Tick stops; the UI must block or say run_over
+  stats: enemiesKilled 17, itemsProduced 0, towersLost 0, buildingsLost 0, wallsLost 0, unitsLost 0, shotsFired 36, nightsSurvived 0, wreckedRebuilt 0, spawnsDelayed 0, endlessSpawned 0, projectilesSkipped 0
+  DebugSkipNight: ok
+  day 2 Day 119s left, summer outcome Running
+  DebugSkipNight: ok
+  day 3 Day 119s left, summer outcome Running
+  DebugSkipNight: ok
+  day 4 Day 89s left, winter outcome Running
+  DebugSkipNight: ok
+  day 5 Day 89s left, winter outcome Running
+  DebugSkipNight: ok
+  day 6 Day 89s left, winter outcome Running
+  DebugSkipNight: ok
+  day 6 Night 150s left, winter outcome Won
+[works] 9.2 dawn after night 6 wins: outcome Won, nights survived 6
+  DebugHeroGodMode: ok
+  sword out: ok
+  walk to rift rift_west: ok
+  rift rift_west open True after the hero's visit, day 2 Dusk 20s left, summer, hero Idle at (-86.65, -5.99) hp 150 carrying 0 - + 0 -
+  walk to rift rift_east: ok
+  rift rift_east open True after the hero's visit, day 3 Night 10s left, summer, hero Idle at (86.58, 6.08) hp 150 carrying 0 - + 0 -
+[unclear (the hero alone could not close both in time)] 9.3 closing both rifts wins the run: outcome Running, rifts open True,True, day 3 Night 8s left, summer
+[works] 9.4 map gen-1 loads and the bot plays a minute: buildings 7, belts 9, day 1 Day 60s left, summer
+[works] 9.4 map gen-2 loads and the bot plays a minute: buildings 8, belts 11, day 1 Day 60s left, summer
+[works] 9.4 map gen-3 loads and the bot plays a minute: buildings 7, belts 4, day 1 Day 60s left, summer
+[works] 9.4 map gen-4 loads and the bot plays a minute: buildings 7, belts 7, day 1 Day 60s left, summer
+[works] 9.4 map gen-5 loads and the bot plays a minute: buildings 7, belts 6, day 1 Day 60s left, summer

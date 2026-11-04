@@ -1,0 +1,269 @@
+  gave 500 of everything
+== Journey 3: walls ==
+  tower north of the fire: ok id 1310721
+  wall palisade (-3, 7) -> (3, 7): ok id 1507328
+    plan: piece (-3, 7)->(3, 7) cost 12 wood
+  wall palisade (3, 7) -> (3, 13): ok id 1507329
+    plan: piece (3, 7)->(3, 13) cost 12 wood
+  wall palisade (3, 13) -> (-3, 13): ok id 1507330
+    plan: piece (3, 13)->(-3, 13) cost 12 wood
+  wall palisade (-3, 13) -> (-3, 7): ok id 1507331
+    plan: piece (-3, 13)->(-3, 7) cost 12 wood
+[works] 3.1 a ring round a tower (four lines 3 m out): walls 0 -> 4
+  wall palisade (-5, 10) -> (5, 10): ok id 1507332
+    plan: piece (-5, 10)->(-1, 10), SkippedBuilding (-1, 10)->(1, 10), piece (1, 10)->(5, 10) cost 16 wood
+[works] 3.1b a line drawn across a building skips it: ok
+  place drill on woods at (-8, 11): ok id 1310722
+  auto belt 1310722->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  wall palisade (-12, 5) -> (-4, 5): ok id 1507334
+    plan: piece (-12, 5)->(-9.5, 5), gate (-9.5, 5)->(-6.5, 5), piece (-6.5, 5)->(-4, 5) cost 20 wood
+[works] 3.2 a wall across a belt puts a gate over it: gates 0 -> 1, cost 20 wood
+[works] 3.2b items still pass under the gate: wood +19 in 30 s
+  a belt along the ring wall's south side line: blocked
+[works] 3.2c a belt along a wall line is refused: blocked
+  wall palisade (40, 40) -> (46, 40): out_of_fog
+    plan: Blocked(out_of_fog) (40, 40)->(46, 40) cost 12 wood
+[works] 3.3 a wall in the fog: out_of_fog
+  reveal all: ok
+  wall palisade (-53.31, 34.85) -> (-49.31, 34.85): rock
+    plan: Blocked(rock) (-53.31, 34.85)->(-49.31, 34.85) cost 8 wood
+[works] 3.4 a wall on rock: rock at (-51,35) inside ridge_west_north
+  a tower on rock: rock
+[works] 3.4b a building on rock: 
+  wall palisade (37.36, 0.55) -> (43.36, 0.55): blocked
+    plan: Blocked(blocked) (37.36, 0.55)->(43.36, 0.55) cost 12 wood
+[works] 3.5 a wall on open water in summer: blocked
+  winter: ok
+  lakes frozen True
+  wall palisade (37.36, 0.55) -> (43.36, 0.55): ok id 1507337
+    plan: piece (37.36, 0.55)->(43.36, 0.55) cost 12 wood
+[works] 3.5b a wall on the frozen lake in winter: ok
+  a tower on the ice: ok id 1310723
+[works] 3.5c a building on the ice: 
+  back to summer: ok
+  lakes frozen False, wall on the lake still there: True, tower on the lake still there: True
+[works (design says it stays)] 3.5d what was built on the ice stays when it thaws: 
+  fog back: ok
+  wall palisade (-14, -12) -> (-14, 12): ok id 1507338
+    plan: piece (-14, -12)->(-14, 12) cost 48 wood
+  long palisade: ok
+  gave 500 of everything
+  wall palisade (-14, -12) -> (-14, 12): ok id 1507328
+    plan: piece (-14, -12)->(-14, 12) cost 48 wood
+  wall stone (-14, 12) -> (-14, 22): ok id 1507329
+    plan: piece (-14, 12)->(-14, 22) cost 30 stone
+  tower behind the wall: ok id 1310721
+  place drill on woods at (-12, -9): ok id 1310722
+  auto belt 1310722->1310720 (3 points, (-12, -10) .. (0, -2)): ok id 1376256
+  spawn 6 runner at rift 0: ok
+  runner: after 110 s alive 0 at , fire hp 328, walls damaged 0 (weakest 100%), events: 21 building hearthfire
+  runner: alive 0, fire hp 328, walls damaged 0 weakest 100%, 21 building hearthfire
+  gave 500 of everything
+  wall palisade (-14, -12) -> (-14, 12): ok id 1507328
+    plan: piece (-14, -12)->(-14, 12) cost 48 wood
+  wall stone (-14, 12) -> (-14, 22): ok id 1507329
+    plan: piece (-14, 12)->(-14, 22) cost 30 stone
+  tower behind the wall: ok id 1310721
+  place drill on woods at (-12, -9): ok id 1310722
+  auto belt 1310722->1310720 (3 points, (-12, -10) .. (0, -2)): ok id 1376256
+  spawn 2 husk at rift 0: ok
+  husk: after 110 s alive 0 at , fire hp 495, walls damaged 0 (weakest 100%), events: 1 wall destroyed, 19 building drill, 2 building destroyed, 1 belt destroyed, 10 building arrow_tower, 2 building hearthfire
+  husk: alive 0, fire hp 495, walls damaged 0 weakest 100%, 1 wall destroyed, 19 building drill, 2 building destroyed, 1 belt destroyed, 10 building arrow_tower, 2 building hearthfire
+  gave 500 of everything
+  wall palisade (-14, -12) -> (-14, 12): ok id 1507328
+    plan: piece (-14, -12)->(-14, 12) cost 48 wood
+  wall stone (-14, 12) -> (-14, 22): ok id 1507329
+    plan: piece (-14, 12)->(-14, 22) cost 30 stone
+  tower behind the wall: ok id 1310721
+  place drill on woods at (-12, -9): ok id 1310722
+  auto belt 1310722->1310720 (3 points, (-12, -10) .. (0, -2)): ok id 1376256
+  spawn 6 ghost at rift 0: ok
+  ghost: after 110 s alive 6 at (-3,-1) (-2,-0) (-3,0) (-3,-1), fire hp 0, walls damaged 0 (weakest 100%), events: 82 building hearthfire
+  ghost: alive 6, fire hp 0, walls damaged 0 weakest 100%, 82 building hearthfire
+  gave 500 of everything
+  wall palisade (-14, -12) -> (-14, 12): ok id 1507328
+    plan: piece (-14, -12)->(-14, 12) cost 48 wood
+  wall stone (-14, 12) -> (-14, 22): ok id 1507329
+    plan: piece (-14, 12)->(-14, 22) cost 30 stone
+  tower behind the wall: ok id 1310721
+  place drill on woods at (-12, -9): ok id 1310722
+  auto belt 1310722->1310720 (3 points, (-12, -10) .. (0, -2)): ok id 1376256
+  spawn 6 bat at rift 0: ok
+  bat: after 110 s alive 0 at , fire hp 438, walls damaged 0 (weakest 100%), events: 7 building drill, 1 building destroyed, 10 building hearthfire
+  bat: alive 0, fire hp 438, walls damaged 0 weakest 100%, 7 building drill, 1 building destroyed, 10 building hearthfire
+  gave 500 of everything
+  wall palisade (-14, -12) -> (-14, 12): ok id 1507328
+    plan: piece (-14, -12)->(-14, 12) cost 48 wood
+  wall stone (-14, 12) -> (-14, 22): ok id 1507329
+    plan: piece (-14, 12)->(-14, 22) cost 30 stone
+  tower behind the wall: ok id 1310721
+  place drill on woods at (-12, -9): ok id 1310722
+  auto belt 1310722->1310720 (3 points, (-12, -10) .. (0, -2)): ok id 1376256
+  spawn 2 golem at rift 0: ok
+  golem: after 110 s alive 2 at (-3,-1) (-3,1), fire hp 4, walls damaged 0 (weakest 100%), events: 1 wall destroyed, 2 building arrow_tower, 1 building destroyed, 25 building hearthfire
+  golem: alive 2, fire hp 4, walls damaged 0 weakest 100%, 1 wall destroyed, 2 building arrow_tower, 1 building destroyed, 25 building hearthfire
+  gave 500 of everything
+  wall palisade (-14, -12) -> (-14, 12): ok id 1507328
+    plan: piece (-14, -12)->(-14, 12) cost 48 wood
+  wall stone (-14, 12) -> (-14, 22): ok id 1507329
+    plan: piece (-14, 12)->(-14, 22) cost 30 stone
+  tower behind the wall: ok id 1310721
+  place drill on woods at (-12, -9): ok id 1310722
+  auto belt 1310722->1310720 (3 points, (-12, -10) .. (0, -2)): ok id 1376256
+  spawn 6 fire_elemental at rift 0: ok
+  fire_elemental: after 110 s alive 4 at (-0,-3) (-1,-3) (-0,-2) (-2,-2), fire hp 7, walls damaged 0 (weakest 100%), events: 2 belt ignited, 63 building hearthfire
+  fire_elemental: alive 4, fire hp 7, walls damaged 0 weakest 100%, 2 belt ignited, 63 building hearthfire
+  gave 500 of everything
+  wall palisade (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 32 wood
+  wall palisade (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 32 wood
+  wall palisade (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 32 wood
+  wall palisade (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 32 wood
+  DebugHeroGodMode: ok
+  spawn 6 runner at rift 0: ok
+  ring, runner: after 100 s alive 0, fire hits 14, walls lost 1, damaged: 
+  gave 500 of everything
+  wall palisade (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 32 wood
+  wall palisade (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 32 wood
+  wall palisade (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 32 wood
+  wall palisade (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 32 wood
+  DebugHeroGodMode: ok
+  spawn 3 husk at rift 0: ok
+  ring, husk: after 100 s alive 0, fire hits 16, walls lost 1, damaged: 
+  gave 500 of everything
+  wall palisade (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 32 wood
+  wall palisade (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 32 wood
+  wall palisade (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 32 wood
+  wall palisade (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 32 wood
+  DebugHeroGodMode: ok
+  spawn 6 ghost at rift 0: ok
+  ring, ghost: after 100 s alive 6, fire hits 72, walls lost 0, damaged: 
+  gave 500 of everything
+  wall palisade (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 32 wood
+  wall palisade (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 32 wood
+  wall palisade (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 32 wood
+  wall palisade (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 32 wood
+  take the west piece down: ok refund 32 wood
+  wall palisade (-8, 8) -> (-8, 1.5): ok id 1507332
+    plan: piece (-8, 8)->(-8, 1.5) cost 13 wood
+  wall gate (-8, 1.5) -> (-8, -1.5): ok id 1507333
+    plan: gate (-8, 1.5)->(-8, -1.5) cost 10 wood
+  wall palisade (-8, -1.5) -> (-8, -8): ok id 1507334
+    plan: piece (-8, -1.5)->(-8, -8) cost 13 wood
+  DebugHeroGodMode: ok
+  spawn 6 runner at rift 0: ok
+  ring with a gate, runner: after 100 s alive 0, fire hits 14, walls lost 1, damaged: 
+  gave 500 of everything
+  wall palisade (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 32 wood
+  wall palisade (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 32 wood
+  wall palisade (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 32 wood
+  wall palisade (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 32 wood
+  take the west piece down: ok refund 32 wood
+  wall palisade (-8, 8) -> (-8, 1.5): ok id 1507332
+    plan: piece (-8, 8)->(-8, 1.5) cost 13 wood
+  wall gate (-8, 1.5) -> (-8, -1.5): ok id 1507333
+    plan: gate (-8, 1.5)->(-8, -1.5) cost 10 wood
+  wall palisade (-8, -1.5) -> (-8, -8): ok id 1507334
+    plan: piece (-8, -1.5)->(-8, -8) cost 13 wood
+  DebugHeroGodMode: ok
+  spawn 3 husk at rift 0: ok
+  ring with a gate, husk: after 100 s alive 0, fire hits 8, walls lost 3, damaged: 
+  gave 500 of everything
+  wall palisade (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 32 wood
+  wall palisade (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 32 wood
+  wall palisade (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 32 wood
+  wall palisade (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 32 wood
+  take the west piece down: ok refund 32 wood
+  wall palisade (-8, 8) -> (-8, 1.5): ok id 1507332
+    plan: piece (-8, 8)->(-8, 1.5) cost 13 wood
+  wall gate (-8, 1.5) -> (-8, -1.5): ok id 1507333
+    plan: gate (-8, 1.5)->(-8, -1.5) cost 10 wood
+  wall palisade (-8, -1.5) -> (-8, -8): ok id 1507334
+    plan: piece (-8, -1.5)->(-8, -8) cost 13 wood
+  DebugHeroGodMode: ok
+  spawn 6 ghost at rift 0: ok
+  ring with a gate, ghost: after 100 s alive 6, fire hits 72, walls lost 0, damaged: 
+  gave 500 of everything
+  wall stone (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 48 stone
+  wall stone (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 48 stone
+  wall stone (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 48 stone
+  wall stone (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 48 stone
+  DebugHeroGodMode: ok
+  spawn 6 runner at rift 0: ok
+  ring of stone, runner: after 100 s alive 0, fire hits 4, walls lost 1, damaged: 
+  gave 500 of everything
+  wall stone (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 48 stone
+  wall stone (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 48 stone
+  wall stone (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 48 stone
+  wall stone (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 48 stone
+  DebugHeroGodMode: ok
+  spawn 3 husk at rift 0: ok
+  ring of stone, husk: after 100 s alive 0, fire hits 4, walls lost 1, damaged: 
+  gave 500 of everything
+  wall stone (-8, -8) -> (8, -8): ok id 1507328
+    plan: piece (-8, -8)->(8, -8) cost 48 stone
+  wall stone (8, -8) -> (8, 8): ok id 1507329
+    plan: piece (8, -8)->(8, 8) cost 48 stone
+  wall stone (8, 8) -> (-8, 8): ok id 1507330
+    plan: piece (8, 8)->(-8, 8) cost 48 stone
+  wall stone (-8, 8) -> (-8, -8): ok id 1507331
+    plan: piece (-8, 8)->(-8, -8) cost 48 stone
+  DebugHeroGodMode: ok
+  spawn 6 ghost at rift 0: ok
+  ring of stone, ghost: after 100 s alive 6, fire hits 72, walls lost 0, damaged: 
+  gave 300 of everything
+  DebugHeroGodMode: ok
+  wall palisade (-6, -6) -> (6, -6): ok id 1507328
+    plan: piece (-6, -6)->(6, -6) cost 24 wood
+  wall palisade (6, -6) -> (6, 6): ok id 1507329
+    plan: piece (6, -6)->(6, 6) cost 24 wood
+  wall palisade (6, 6) -> (-6, 6): ok id 1507330
+    plan: piece (6, 6)->(-6, 6) cost 24 wood
+  wall palisade (-6, 6) -> (-6, -6): ok id 1507331
+    plan: piece (-6, 6)->(-6, -6) cost 24 wood
+  spawn 4 runner at rift 0: ok
+  weakest wall piece 1507331: hp 45/100, walls lost 0, runners alive 2
+  kill all: ok
+  hero loads wood at the fire: ok
+  hero Idle at (0, -2.7) hp 150 carrying 10 wood + 0 -
+  hero unloads wood into the damaged wall: ok
+  wall 1507331: hp 45 -> 100, hero Idle at (-3.56, -1.1) hp 150 carrying 4 wood + 0 -, repaired events 6
+[works] 3.7 repair a wall by hand with wood: hp 45 -> 100, 1 wood mends 10
+  unload again on a whole wall: not_damaged
+[works] 3.7b unloading on a whole wall is refused with a reason: not_damaged
+  load stone: ok
+  spawn 4 runner at rift 1: ok
+  DebugKillAllEnemies: ok
+  stone into a damaged wooden wall: ok
+[broken] 3.7c the wrong material is refused: ok (wall hp 55/100)

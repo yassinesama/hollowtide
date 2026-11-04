@@ -1,0 +1,86 @@
+  gave 500 of everything
+  DebugHeroGodMode: ok
+== Journey 7: ring 2 and 3 (barracks, units, outposts, rifts) ==
+  unit cap at fire level 1: 5
+  barracks south of the fire: ok id 1310721
+  HeroLoad: ok
+  HeroLoad: ok
+  both columns into the barracks: ok
+  barracks 5 wood, 5 iron progress 0.33
+  after 25 s: units 1 (1 archers), barracks empty progress 0.58, unit made events 1
+[works] 7.1 wood plus iron in a barracks makes an archer in 20 s: archers 1 after 35 s with 10 wood and 10 iron
+  after 30 s more: units 2 archers 2, barracks empty
+  HeroLoad: ok
+  HeroLoad: ok
+  HeroUnload: ok
+  knights 1, barracks empty
+[works] 7.1b iron plus stone makes a knight: knights 1
+  HeroLoad: ok
+  HeroUnload: ok
+[works] 7.1c coal makes a pyromancer (ring 3): pyromancers 1, barracks empty
+  HeroLoad: ok
+  HeroLoad: ok
+  HeroUnload: ok
+  HeroLoad: ok
+  HeroLoad: ok
+  HeroUnload: ok
+  HeroLoad: ok
+  HeroLoad: ok
+  HeroUnload: ok
+  HeroLoad: stack_full
+  HeroLoad: stack_full
+  HeroUnload: ok
+  HeroLoad: stack_full
+  HeroLoad: stack_full
+  HeroUnload: ok
+  HeroLoad: stack_full
+  HeroLoad: stack_full
+  HeroUnload: ok
+  units 5 cap 5, barracks 20 wood, 20 iron progress 0.00
+[works] 7.2 the barracks stops at the unit cap: units 5 cap 5
+  grow the fire: ok
+[works] 7.2b growing the fire raises the cap and the barracks goes on: cap 10, units 6
+  rally flag at (-15, 0): ok
+  HeroLoad: stack_full
+  HeroLoad: stack_full
+  HeroUnload: ok
+[works] 7.3 new units walk to the rally flag: 1 units within 4 m of the flag
+  unit target rule strongest: ok
+  a tower: ok id 1310722
+  tower target rule weakest: ok
+  a rule on a barracks: no_target
+[works] 7.3b target rules on a unit and a tower, refused on a barracks: ok / ok / no_target
+  gave 500 of everything
+  map riftsAlwaysVisible at ring 3: False
+  jump to Dusk: ok
+  jump to Day: ok
+  outpost 12 m from the west rift: ok id 1310721
+  jump to Dusk: ok
+  rifts visible before outpost False,False, after True,False, west preview: 8 runner
+[works] 7.4 an outpost within 14 m of a rift shows its wave at dusk: visible True,False (before False,False)
+[works] 7.4c an outpost reveals fog round it: point 8 m from the outpost revealed (revealAll is on in this harness, so this proves nothing: screen step)
+  gave 500 of everything
+  DebugHeroGodMode: ok
+  8 archers at the fire: ok
+  4 knights: ok
+  hero calls units within 12 m: ok
+[works] 7.5 call units: 12 following
+  march to 6 m from the west rift: ok
+  hero reached the rift at 14 s with 12 units, hero Shooting at (-81.85, -5.99) hp 150 carrying 0 - + 0 -
+  after 45 s: rift open False, warden hp low point 62, units alive 11, units lost 1, rift closed events 1, hero Idle at (-81.85, -5.99) hp 150 carrying 0 - + 0 -
+[works] 7.5b the warden fights back: units lost 1 (warden: 60 damage every 20 s within 4 m)
+[works] 7.5c the strike closes the rift: closed after 45 s of march and fight
+  DebugKillAllEnemies: ok
+  jump to Night: ok
+  rifts open: False,True
+  night 1 wave after closing the west rift: 12 from the open rift (base 8 runners)
+[works] 7.5d the other rift's wave grows by half: 12 spawned by the east rift (8 times 1.5 = 12)
+  admin spawn at the closed rift: no_target
+[works] 7.5e admin spawn at a closed rift is refused: no_target
+  DebugHeroGodMode: ok
+  DebugSpawnUnit: ok
+  spawn 6 runner at rift 0: ok
+[works] 7.6 standing archers shoot runners on their own: killed 6, archers alive 2
+  DebugHeroGodMode: ok
+  walk to the ruin ruin_sw at (-26, -48): ok
+[works] 7.7 a ruin gives its reward on the first visit: looted True, iron 0 -> 20, reward 20 iron 20 coal, looted events 1, hero Idle at (-25.96, -47.94) hp 150 carrying 0 - + 0 -

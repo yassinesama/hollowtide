@@ -1,0 +1,63 @@
+  gave 500 of everything
+== Journey 2: belts in every shape ==
+  belt (-10, 20) (-2, 20): ok id 1376256
+[works] 2.1 hand drawn belt in the open: a belt from nothing to nothing is allowed
+  belt (2, 20) (8, 20) (8, 26): ok id 1376257
+[works] 2.2 a corner in one stroke: pieces now 3
+  a diagonal belt: bad_shape
+[works] 2.2b a diagonal is refused with a reason: bad_shape
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt camp -> fire: ok id 1376259
+[works] 2.3 auto connect camp to fire: 
+  route 1310721->1310720: no_output
+[works] 2.4 a drill has one output: the router says no_output when the only socket is taken (expected, the UI must say it)
+  fletcher in the open: ok id 1310722
+  fletcher sockets: north in free (0, 33), south in free (0, 31), east out free (1, 32), west out free (-1, 32)
+  belt into the fletcher's north side: ok id 1376261
+[works] 2.5 belt into north side of a refiner: ok (input side)
+  belt into the fletcher's south side: ok id 1376262
+[works] 2.5 belt into south side of a refiner: ok (input side)
+  belt into the fletcher's east side: no_input
+[works] 2.5 belt into east side of a refiner: no_input (output side, must refuse)
+  belt into the fletcher's west side: no_input
+[works] 2.5 belt into west side of a refiner: no_input (output side, must refuse)
+  fletcher rotated 90: ok id 1310723
+[works] 2.5b rotation turns the sides: east in, west in, north out, south out
+  place drill on woods at (-12, -9): ok id 1310724
+  trunk pieces >= 4 m: 2
+  a belt ending into the side of piece 1376259 at (-8, 5): ok id 1376263
+[works] 2.6 a merge into a side: ok
+  merge piece next type Merge slot 3 merge dist 5
+[works] 2.6b the merge is linked: Merge
+  take the test merge belt down: ok refund 3 wood
+  place drill on woods at (9, 13): ok id 1310725
+  belt camp 3 -> side of the trunk (9, 12) (9, 9) (-8, 9): ok id 1376264
+  gave 500 of everything
+  place drill on woods at (-8, 11): ok id 1310721
+  auto belt 1310721->1310720 (3 points, (-8, 10) .. (-2, 0)): ok id 1376256
+  60 s with the merge: wood +60 at the fire (one camp alone gives +60), camp 3 out 10 wood, merge belt holds 5
+[broken] 2.6c items cross the merge into the trunk and reach the fire: wood +60 a minute with two camps on one trunk against +60 with one
+  take down camp 3 again: ok refund 25 wood
+  drop a fork on piece 1376260 at (-5, 0): ok id 1441792
+[works] 2.7 a fork dropped on a belt cuts it in two: ok pieces 9 -> 10
+  belt starting 1 m beside the fork: ok id 1376267
+  fork outs after the 1 m belt: 1
+[illogical] 2.7b a belt starting 1 m beside the fork is NOT an output: the sim links a belt to a fork only within 0.55 m; a grid snapped start 1 m away is a loose belt (outs 1)
+  take that loose belt down: ok refund 2 wood
+  belt out of the fork north, from its own point: ok id 1376268
+  belt out of the fork south: ok id 1376269
+[works] 2.7c a fork with three outputs (the cut belt plus two sides from its point): ok / ok outs 3
+  after 60 s: fork outs 3, items on belts 53, pile wood 584 -> 630, open ended pieces with items 2 holding 14, stopped pieces 4
+[works] 2.8 a belt ending in the open fills and stops: 2 open ended pieces holding 14 items; wood still reaches the fire: +46
+  after 60 s more: open pieces hold 14 items, wood 690
+[works] 2.8b when the side belts are full everything goes on to the fire: wood 584 -> 690 over 2 min
+  place drill on quarry at (14, -4): ok id 1310726
+  auto belt mine -> fire: ok id 1376270
+[works] 2.9 wood and stone both flow (two drills to the fire): wood +30 stone +30 in 30 s
+  take down one piece: ok refund 2 wood 2 stone
+[works] 2.10 take down one piece refunds: ok
+  take down the mine's whole run: ok refund 7 wood 10 stone
+[works] 2.10b take down a run: pieces 13 -> 12, ok
+  take down the fork: ok refund 8 wood
+[works] 2.10c take down a fork: ok, do the two halves of the cut belt join again: pieces 12
+  (repair a cut is checked in journey 3 with real enemies)

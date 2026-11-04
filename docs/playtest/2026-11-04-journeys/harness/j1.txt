@@ -1,0 +1,46 @@
+== Journey 1: first minute at ring 0 ==
+start: day 1 Day 120s left, summer, pile 20 stone 40 wood, hero Idle at (0, -3) hp 150 carrying 0 - + 0 -, hearth (0, 0) level 1 hp 500
+nearest woods (-8, 11) remaining 450 dist 13.6
+  right click the tree: ok
+  after 25 s: hero Idle at (-5.6, 6.69) hp 150 carrying 10 wood + 0 -, node remaining 440.73853, gathered events 10, stack full events 1
+[works] 1.1 gather by hand: carrying 10 after 25 s (1 item per second after the walk, stops at 10)
+  right click the fire: ok
+  after 8 s: hero Idle at (-2.13, 2.55) hp 150 carrying 0 - + 0 -, pile 20 stone 50 wood
+[works] 1.2 carry to the fire, pile goes up: pile wood 40 -> 50
+  right click the rocks: ok
+  hero Idle at (10.85, -2.69) hp 150 carrying 10 stone + 0 -
+  right click the tree while carrying stone: ok
+  hero Idle at (-3.96, 8.07) hp 150 carrying 10 stone + 10 wood
+[works] 1.3 two columns, stone then wood: hero Idle at (-3.96, 8.07) hp 150 carrying 10 stone + 10 wood
+  right click a tree with both columns full: stack_full
+  unload both at the fire: ok
+  hero Idle at (-1.32, 2.68) hp 150 carrying 0 - + 0 -, pile 30 stone 60 wood
+[works] 1.4 the fire takes both columns: pile 30 stone 60 wood
+  place a lumber camp on the tree: ok id 1310721
+  pile 30 stone 45 wood
+  auto belt camp -> fire: ok id 1376256
+  pile 30 stone 37 wood, belts 2
+  after 40 s: pile 30 stone 66 wood, items on belts 11, camp empty, arrived events 59
+[works] 1.5 camp and belt feed the pile: wood 37 -> 66 in 40 s
+  give 60 wood: ok
+  place a second lumber camp: ok id 1310722
+  place an arrow maker 6 m south of it: ok id 1310723
+  auto belt camp 2 -> arrow maker: ok id 1376258
+  place an arrow tower at (-5, -15): blocked
+  place an arrow tower at (-12, -8): blocked
+  place an arrow tower at (-5, -8): ok id 1310724
+  auto belt arrow maker -> tower: ok id 1376259
+  after 60 s: arrow maker 10 wood, out 8 arrow progress 1.00, tower 10 arrow ammo 8, items on belts 35, produced 133
+[works] 1.6 arrows reach the tower by belt: tower hopper 10 arrow
+  give 40 wood: ok
+  wall palisade (-9, -13) -> (-9, -3): ok id 1507328
+    plan: piece (-9, -13)->(-9, -3) cost 20 wood
+[works] 1.7 a palisade: ok walls now 1
+  jump to Dusk: ok
+  rift rift_west at (-88, -6) visible True next wave: 4 runner
+  rift rift_east at (88, 6) visible True next wave: 4 runner
+[works] 1.8 dusk preview: both rifts show tonight's wave at ring 0 (riftsAlwaysVisible)
+  day 1 Night 120s left, summer
+  day 2 Day 38s left, summer, no enemies, killed 8, shots 20, fire hp 500 -> 500, tower 10 arrow, hero hero Idle at (-1.32, 2.68) hp 150 carrying 0 - + 0 -, buildings lost 0, walls lost 0
+[works] 1.9 first night: day 2 Day 38s left, summer fire hp 500
+  hits on the fire: 0 damage events

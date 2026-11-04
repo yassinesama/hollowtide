@@ -1,0 +1,223 @@
+== Journey 4: towers and ammo (ring 3) ==
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  arrow_tower 7 m south of the fire: ok id 1310721
+  hero loads arrow at the fire: ok
+  hero unloads arrow into the arrow_tower: ok
+[works] 4.1 arrow_tower takes arrow by hand: hopper 10 arrow, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 10 wood 10 stone 10 arrow
+  put it back: ok id 1310722
+  hero loads iron_arrow at the fire: ok
+  hero unloads iron_arrow into the arrow_tower: ok
+[works] 4.1 arrow_tower takes iron_arrow by hand: hopper 10 iron_arrow, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 10 wood 10 stone 10 iron_arrow
+  put it back: ok id 1310723
+  hero loads fire_arrow at the fire: ok
+  hero unloads fire_arrow into the arrow_tower: ok
+[works] 4.1 arrow_tower takes fire_arrow by hand: hopper 10 fire_arrow, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 10 wood 10 stone 10 fire_arrow
+  put it back: ok id 1310724
+  hero loads wood: ok
+  wood into the arrow_tower: wrong_item
+[works] 4.1b arrow_tower refuses wood with a reason: wrong_item
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  flame_tower 7 m south of the fire: ok id 1310721
+  hero loads coal at the fire: ok
+  hero unloads coal into the flame_tower: ok
+[works] 4.1 flame_tower takes coal by hand: hopper 10 coal, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 15 stone 10 coal 10 iron
+  put it back: ok id 1310722
+  hero loads fire_pot at the fire: ok
+  hero unloads fire_pot into the flame_tower: ok
+[works] 4.1 flame_tower takes fire_pot by hand: hopper 10 fire_pot, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 15 stone 10 iron 10 fire_pot
+  put it back: ok id 1310723
+  hero loads wood: ok
+  wood into the flame_tower: wrong_item
+[works] 4.1b flame_tower refuses wood with a reason: wrong_item
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  frost_tower 7 m south of the fire: ok id 1310721
+  hero loads lapis at the fire: ok
+  hero unloads lapis into the frost_tower: ok
+[works] 4.1 frost_tower takes lapis by hand: hopper 10 lapis, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 15 stone 20 lapis
+  put it back: ok id 1310722
+  hero loads frost_crystal at the fire: ok
+  hero unloads frost_crystal into the frost_tower: ok
+[works] 4.1 frost_tower takes frost_crystal by hand: hopper 10 frost_crystal, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 15 stone 10 lapis 10 frost_crystal
+  put it back: ok id 1310723
+  hero loads wood: ok
+  wood into the frost_tower: wrong_item
+[works] 4.1b frost_tower refuses wood with a reason: wrong_item
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  tesla_tower 7 m south of the fire: ok id 1310721
+  hero loads copper at the fire: ok
+  hero unloads copper into the tesla_tower: ok
+[works] 4.1 tesla_tower takes copper by hand: hopper 10 copper, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 20 stone 25 copper
+  put it back: ok id 1310722
+  hero loads silver at the fire: ok
+  hero unloads silver into the tesla_tower: ok
+[works] 4.1 tesla_tower takes silver by hand: hopper 10 silver, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 20 stone 15 copper 10 silver
+  put it back: ok id 1310723
+  hero loads wood: ok
+  wood into the tesla_tower: wrong_item
+[works] 4.1b tesla_tower refuses wood with a reason: wrong_item
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  holy_tower 7 m south of the fire: ok id 1310721
+  hero loads silver at the fire: ok
+  hero unloads silver into the holy_tower: ok
+[works] 4.1 holy_tower takes silver by hand: hopper 10 silver, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 20 stone 20 silver
+  put it back: ok id 1310722
+  hero loads wood: ok
+  wood into the holy_tower: wrong_item
+[works] 4.1b holy_tower refuses wood with a reason: wrong_item
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  catapult 7 m south of the fire: ok id 1310721
+  hero loads stone at the fire: ok
+  hero unloads stone into the catapult: ok
+[works] 4.1 catapult takes stone by hand: hopper 10 stone, hero Idle at (0.11, -4.5) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 30 wood 30 stone 10 iron
+  put it back: ok id 1310722
+  hero loads fire_pot at the fire: ok
+  hero unloads fire_pot into the catapult: ok
+[works] 4.1 catapult takes fire_pot by hand: hopper 10 fire_pot, hero Idle at (0.15, -4.5) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 30 wood 20 stone 10 iron 10 fire_pot
+  put it back: ok id 1310723
+  hero loads ice_pot at the fire: ok
+  hero unloads ice_pot into the catapult: ok
+[works] 4.1 catapult takes ice_pot by hand: hopper 10 ice_pot, hero Idle at (0.16, -4.49) hp 150 carrying 0 - + 0 -
+  take it down: ok refund 30 wood 20 stone 10 iron 10 ice_pot
+  put it back: ok id 1310724
+  hero loads wood: ok
+  wood into the catapult: wrong_item
+[works] 4.1b catapult refuses wood with a reason: wrong_item
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  arrow tower west of the fire: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  HeroLoad: ok
+  HeroUnload: ok
+  tower holds 10 iron_arrow, 10 fire_arrow
+  spawn 1 husk at rift 0: ok
+  against a husk: shots 6 ironArrow, bounced 0, alive 0, tower now 4 iron_arrow, 10 fire_arrow
+[works] 4.2 ammo pick against a husk: fired ironArrow (wanted ironArrow)
+  DebugKillAllEnemies: ok
+  spawn 1 ghost at rift 0: ok
+  against a ghost: shots 10 fireArrow, 4 ironArrow, bounced 3, alive 0, tower now empty
+[broken] 4.2 ammo pick against a ghost: fired fireArrow/ironArrow (wanted fireArrow)
+  DebugKillAllEnemies: ok
+  spawn 1 runner at rift 0: ok
+  against a runner: shots , bounced 0, alive 0, tower now empty
+[broken] 4.2 ammo pick against a runner: fired  (wanted any)
+  DebugKillAllEnemies: ok
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  arrow_tower: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  spawn 1 husk at rift 0: ok
+  arrow_tower with arrow vs husk: shots 10, hits 10, bounced 10, victim alive 0, hopper empty
+[broken] 4.3 arrow_tower (arrow) against a husk bounces: shots 10 hits 10 bounced 10
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  arrow_tower: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  spawn 1 ghost at rift 0: ok
+  arrow_tower with arrow vs ghost: shots 10, hits 0, bounced 10, victim alive 1, hopper empty
+[works] 4.3 arrow_tower (arrow) against a ghost bounces: shots 10 hits 0 bounced 10
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  flame_tower: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  spawn 1 fire_elemental at rift 0: ok
+  flame_tower with coal vs fire_elemental: shots 6, hits 6, bounced 6, victim alive 0, hopper 4 coal
+[broken] 4.3 flame_tower (coal) against a fire_elemental bounces: shots 6 hits 6 bounced 6
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  frost_tower: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  spawn 1 ice_elemental at rift 0: ok
+  frost_tower with lapis vs ice_elemental: shots 2, hits 8, bounced 2, victim alive 0, hopper 8 lapis
+[broken] 4.3 frost_tower (lapis) against a ice_elemental bounces: shots 2 hits 8 bounced 2
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  tesla_tower: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  spawn 1 ghost at rift 0: ok
+  tesla_tower with copper vs ghost: shots 10, hits 0, bounced 10, victim alive 1, hopper empty
+[works] 4.3 tesla_tower (copper) against a ghost bounces: shots 10 hits 0 bounced 10
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  arrow_tower: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  spawn 1 runner at rift 0: ok
+  arrow_tower with arrow vs runner: shots 2, hits 3, bounced 0, victim alive 0, hopper 8 arrow
+[works] 4.3 arrow_tower (arrow) against a runner hurts: shots 2 hits 3 bounced 0
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  arrow tower on the west road: ok id 1310721
+  HeroLoad: ok
+  HeroUnload: ok
+  spawn 2 ice_elemental at rift 0: ok
+  frozen events 1, longest frozen 5.0 s, shots while frozen 0, ice elementals alive 2, fire hp 0
+[works] 4.4 an ice elemental freezes a tower it passes: 1 freezes, longest 5.0 s (content says 5 s), shots while frozen 0
+  gave 200 of everything
+  empty arrow tower: ok id 1310721
+  spawn 4 runner at rift 0: ok
+[works] 4.5 an empty tower stays silent: shots 0, runners alive 0
+  gave 200 of everything
+  DebugHeroGodMode: ok
+  arrow tower: ok id 1310721
+  HeroLoad: ok
+  HeroLoad: ok
+  hero Idle at (0, -2.7) hp 150 carrying 10 arrow + 10 fire_arrow
+  HeroUnload: ok
+  tower 10 arrow, 10 fire_arrow, hero Idle at (-9.95, -0.46) hp 150 carrying 0 - + 0 -
+[works] 4.6 both columns go into one tower: hopper 10 arrow, 10 fire_arrow (hopperMax 10 is shared by every item, so 10 arrows fill it and the fire arrows stay on his back)
+-- journey 4 verdicts --
+[works] 4.1 arrow_tower takes arrow by hand: hopper 10 arrow, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1 arrow_tower takes iron_arrow by hand: hopper 10 iron_arrow, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1 arrow_tower takes fire_arrow by hand: hopper 10 fire_arrow, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1b arrow_tower refuses wood with a reason: wrong_item
+[works] 4.1 flame_tower takes coal by hand: hopper 10 coal, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1 flame_tower takes fire_pot by hand: hopper 10 fire_pot, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1b flame_tower refuses wood with a reason: wrong_item
+[works] 4.1 frost_tower takes lapis by hand: hopper 10 lapis, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1 frost_tower takes frost_crystal by hand: hopper 10 frost_crystal, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1b frost_tower refuses wood with a reason: wrong_item
+[works] 4.1 tesla_tower takes copper by hand: hopper 10 copper, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1 tesla_tower takes silver by hand: hopper 10 silver, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1b tesla_tower refuses wood with a reason: wrong_item
+[works] 4.1 holy_tower takes silver by hand: hopper 10 silver, hero Idle at (0, -4.8) hp 150 carrying 0 - + 0 -
+[works] 4.1b holy_tower refuses wood with a reason: wrong_item
+[works] 4.1 catapult takes stone by hand: hopper 10 stone, hero Idle at (0.11, -4.5) hp 150 carrying 0 - + 0 -
+[works] 4.1 catapult takes fire_pot by hand: hopper 10 fire_pot, hero Idle at (0.15, -4.5) hp 150 carrying 0 - + 0 -
+[works] 4.1 catapult takes ice_pot by hand: hopper 10 ice_pot, hero Idle at (0.16, -4.49) hp 150 carrying 0 - + 0 -
+[works] 4.1b catapult refuses wood with a reason: wrong_item
+[works] 4.2 ammo pick against a husk: fired ironArrow (wanted ironArrow)
+[broken] 4.2 ammo pick against a ghost: fired fireArrow/ironArrow (wanted fireArrow)
+[broken] 4.2 ammo pick against a runner: fired  (wanted any)
+[broken] 4.3 arrow_tower (arrow) against a husk bounces: shots 10 hits 10 bounced 10
+[works] 4.3 arrow_tower (arrow) against a ghost bounces: shots 10 hits 0 bounced 10
+[broken] 4.3 flame_tower (coal) against a fire_elemental bounces: shots 6 hits 6 bounced 6
+[broken] 4.3 frost_tower (lapis) against a ice_elemental bounces: shots 2 hits 8 bounced 2
+[works] 4.3 tesla_tower (copper) against a ghost bounces: shots 10 hits 0 bounced 10
+[works] 4.3 arrow_tower (arrow) against a runner hurts: shots 2 hits 3 bounced 0
+[works] 4.4 an ice elemental freezes a tower it passes: 1 freezes, longest 5.0 s (content says 5 s), shots while frozen 0
+[works] 4.5 an empty tower stays silent: shots 0, runners alive 0
+[works] 4.6 both columns go into one tower: hopper 10 arrow, 10 fire_arrow (hopperMax 10 is shared by every item, so 10 arrows fill it and the fire arrows stay on his back)

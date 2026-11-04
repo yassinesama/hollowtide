@@ -1,0 +1,17 @@
+  DebugHeroGodMode: ok
+  sword out: ok
+  weapon Sword
+  stand on the fire's west side where the runners arrive: ok
+  spawn 3 runner at rift 0: ok
+  runners alive 0, physical hits on enemies 3, shots fired 3, hero Idle at (-2.56, -0.16) hp 150 carrying 0 - + 0 -, killed 3
+[works] 9.3b the sword swings by itself at a passing enemy: 3 sword hits, 3 killed in 60 s
+  DebugHeroGodMode: ok
+  HeroToggleWeapon: ok
+  weapon Sword, ring 3 warden id 1114112
+  HeroMove: ok
+  warden hp 1025 -> 150 in 30 s, hits 35, hero Shooting at (-86.65, -5.99) hp 150 carrying 0 - + 0 -, dist 1.4
+[works] 9.3c the sword hits the rift warden: warden hp 1025 -> 150, hero state Shooting at 1.4 m
+  DebugHeroGodMode: ok
+  HeroMove: ok
+[works] 9.3d the bow hits the rift warden: 30 hits in 30 s, hero Shooting
+[illogical] 9.3e rifts at ring 0 have no warden: warden ids 0,0: at ring 0 a rift can never be closed, the only win is dawn after night 6

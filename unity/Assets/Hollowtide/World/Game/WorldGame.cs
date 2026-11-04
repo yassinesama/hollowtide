@@ -137,7 +137,8 @@ namespace Hollowtide.World
             ShowRiftsAndRuins(cur);
             ShowPiles(cur);
             ShowSplitters(cur);
-            ShowSockets();
+            // Socket arrows on placed buildings are drawn by the UI now (shift-ui, 2026-11-04): not here too.
+            // ShowSockets();
             ShowStuck();
             ShowFlashes();
             fog.Show(cur);
@@ -344,8 +345,9 @@ namespace Hollowtide.World
             foreach (var (kind, file, tint) in BuildingModels)
             {
                 string k = kind, f = file; var t = tint;
-                // Towers drawn at 70 percent (Yassine): the footprint, sockets and counters stay the sim's.
-                float scale = k.EndsWith("_tower") || k == "catapult" ? 0.7f : 1f;
+                // Towers fill their tile exactly (Yassine, 2026-11-04 second batch: ten in a row read as
+                // a wall, touching, no gap): the model's widest part is the tile plus 5 percent.
+                float scale = k.EndsWith("_tower") || k == "catapult" ? 1.05f / BuildingScale : 1f;
                 buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, t, Size(k) * scale);
             }
             // The outpost: the tent with a fence round it and a red flag (PICKS.md).
@@ -376,7 +378,21 @@ namespace Hollowtide.World
                     float d = (new Vector2(n.X, n.Y) - new Vector2(root.position.x, root.position.z)).sqrMagnitude;
                     if (d < best) { best = d; near = n.Kind; }
                 }
-                return WorldKit.Model(root, "World/Hex/" + (near == "woods" ? "building_lumbermill_blue" : "building_mine_blue"), hexTex, Color.white, Size("drill"));
+                if (near != "woods") return WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("drill"));
+                // A lumber camp on a tree: the chopped trunk with an axe stuck in it (the chopping
+                // itself waits for shift-feel), and a small log pile beside it.
+                var camp = new GameObject("lumber camp");
+                camp.transform.SetParent(root, false);
+                WorldKit.Model(camp.transform, "World/Hex/trees_A_cut", hexTex, Color.white, Size("drill") * 0.6f);
+                var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
+                var iron = WorldKit.Toon(new Color(0.6f, 0.62f, 0.66f), null, 2f);
+                var top = root.position + Vector3.up * 0.9f;
+                var lean = Quaternion.Euler(0, 35f, 35f);
+                WorldKit.Box(camp.transform, top + lean * Vector3.up * 0.35f, lean, new Vector3(0.07f, 0.8f, 0.07f), wood);
+                WorldKit.Box(camp.transform, top + lean * new Vector3(0.12f, 0.02f, 0f), lean, new Vector3(0.3f, 0.2f, 0.05f), iron);
+                for (int i = 0; i < 3; i++)
+                    WorldKit.Box(camp.transform, root.position + new Vector3(1.1f, 0.15f + 0.22f * (i / 2), -0.5f + 0.25f * i - 0.25f * (i / 2)), Quaternion.Euler(0, 0, 90), new Vector3(0.2f, 0.45f, 0.2f), wood, PrimitiveType.Cylinder);
+                return camp;
             };
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
@@ -504,7 +520,8 @@ namespace Hollowtide.World
         // across, no disc. It thins as the node is used: 3 pieces above two thirds left, 2 above one
         // third, 1 below, then a stump or gravel when dry. Purity (0.5, 1, 2) makes the cluster a
         // little smaller or bigger.
-        sealed class NodeLook { public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
+        ModelStamp[] treeStamps;
+        sealed class NodeLook { public bool Woods, Known = true; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
         int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
@@ -515,7 +532,15 @@ namespace Hollowtide.World
             bool woods = n.Kind == "woods";
             float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
             float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
-            var look = new NodeLook { Root = root.gameObject, Pieces = new GameObject[3] };
+            if (woods)
+            {
+                // One big tree per node, drawn instanced in ShowNodes (thousands on the wooded maps):
+                // no GameObject per tree.
+                nodeLooks.Add(new NodeLook { Woods = true, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = scale });
+                if (n.SimId != 0) nodeRoots[n.SimId] = root;
+                return;
+            }
+            var look = new NodeLook { Woods = false, Root = root.gameObject, Pos = root.position, Pieces = new GameObject[3] };
             float turn = (float)rng.NextDouble() * Mathf.PI * 2;
             for (int i = 0; i < 3; i++)
             {
@@ -524,7 +549,13 @@ namespace Hollowtide.World
                 spot.SetParent(root, false);
                 spot.position = root.position + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * spread;
                 spot.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
-                if (woods) WorldKit.Model(spot, i == 1 ? "Hex/tree_single_B" : "Hex/tree_single_A", hexTex, Color.white, 1.5f * scale);
+                // Wood: one big tree per node (Yassine, second batch; nodes stand in small groves). It
+                // thins as it is cut: the big tree, then a smaller one, then a sapling.
+                if (woods)
+                {
+                    spot.position = root.position;
+                    WorldKit.Model(spot, i == 0 ? "Hex/tree_single_A" : i == 1 ? "Hex/tree_single_B" : "Hex/tree_single_A", hexTex, Color.white, (i == 0 ? 3.6f : i == 1 ? 2.8f : 2f) * scale, true);
+                }
                 else if (n.Kind == "quarry") WorldKit.Model(spot, "World/Hex/rock_single_D", hexTex, Color.white, 1.0f * scale);
                 else WorldKit.Model(spot, "World/Hex/rock_single_E", hexTex, Color.Lerp(NodeColor(n.Kind), Color.white, 0.25f) * 1.4f, 0.9f * scale);
                 look.Pieces[i] = spot.gameObject;
@@ -949,21 +980,41 @@ namespace Hollowtide.World
                 nodeFog = s.FogVersion;
                 foreach (var nl in nodeLooks)
                 {
-                    var p = nl.Root.transform.position;
+                    var p = nl.Pos;
                     bool known = FogRenderer.Off || FogRenderer.Known(s, p.x, p.z);
-                    if (nl.Root.activeSelf != known) nl.Root.SetActive(known);
+                    nl.Known = known;
+                    if (!nl.Woods && nl.Root.activeSelf != known) nl.Root.SetActive(known);
                 }
             }
+            // Trees: drawn instanced, one stamp per look (big tree, smaller, sapling, stump).
+            if (treeStamps == null)
+                treeStamps = new[]
+                {
+                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 3.6f, true),
+                    new ModelStamp("Hex/tree_single_B", hexTex, Color.white, 2.8f, true),
+                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 2.0f, true),
+                    new ModelStamp("World/Hex/trees_A_cut", hexTex, Color.white, 1.6f),
+                };
+            foreach (var st in treeStamps) st.Clear();
+            var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 8f);
             for (int i = 0; i < n; i++)
             {
                 float left = s.NodeLeft[i];
                 int want = left <= 0f ? 0 : left > 2f / 3f ? 3 : left > 1f / 3f ? 2 : 1;
                 var look = nodeLooks[i];
+                if (look.Woods)
+                {
+                    if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) continue;
+                    treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
+                    continue;
+                }
                 if (look.Shown == want) continue;
                 look.Shown = want;
+                // Rock: one piece per third left.
                 for (int k = 0; k < 3; k++) look.Pieces[k].SetActive(k < want);
                 look.Dry.SetActive(want == 0);
             }
+            foreach (var st in treeStamps) st.Draw();
         }
 
         // Which model each building and wall kind uses. One table for the game and the bar icons
@@ -979,6 +1030,7 @@ namespace Hollowtide.World
             ("tesla_tower", "building_tower_A_yellow", Color.white),
             ("drill", "building_mine_blue", Color.white),             // on woods the lumber mill instead, see Build
             ("forge", "building_blacksmith_blue", Color.white),
+            ("combiner", "building_lumbermill_blue", Color.white),   // no workshop in the kits: the mill, free since lumber camps show a cut trunk
             ("fletcher", "building_archeryrange_blue", Color.white),
             ("kiln", "building_home_A_blue", Color.white),
             ("pot_maker", "building_tavern_blue", Color.white),

@@ -41,8 +41,13 @@ namespace Hollowtide.World
                     seen.Add(id);
                     if (byId.TryGetValue(id, out var have))
                     {
-                        if (have.Wrecked == wrecked) continue;
-                        Destroy(have.Root.gameObject);   // it fell: rebuild it as a wreck
+                        // Same state and same place: keep it. Fell, or moved (the sim's MoveBuilding):
+                        // made again where the snapshot says, so nothing about it is remembered by id.
+                        var at = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                        bool moved = (new Vector2(have.Root.position.x, have.Root.position.z) - new Vector2(at.x, at.z)).sqrMagnitude > 0.0001f
+                            || Mathf.Abs(Mathf.DeltaAngle(have.Root.eulerAngles.y, s.BuildingRotation[i])) > 0.5f;
+                        if (have.Wrecked == wrecked && !moved) continue;
+                        Destroy(have.Root.gameObject);
                         byId.Remove(id);
                     }
                     var root = new GameObject("building " + id).transform;

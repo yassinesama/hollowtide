@@ -94,7 +94,7 @@ namespace Hollowtide.Bridge
         public readonly System.Collections.Generic.Dictionary<string, int> Stats = new System.Collections.Generic.Dictionary<string, int>();
         // Each resource node's share left, 0 to 1, in the order of MapView.Nodes.
         public int NodeCount;
-        public readonly float[] NodeLeft = new float[512];
+        public readonly float[] NodeLeft = new float[8192];   // the sim's node cap (wooded maps carry about 3100 trees)
         // Splitters: where each one stands and its turn; Version changes when one is added or removed.
         public int SplitterCount, SplitterVersion;
         public readonly int[] SplitterId = new int[1024], SplitterRotation = new int[1024];

@@ -109,6 +109,33 @@ namespace Hollowtide.Bridge
             return true;
         }
 
+        // A belt between two free points: asked on the sim thread, cached per pair (to a quarter metre)
+        // like the other answers; false with "unchecked" until the first answer.
+        readonly Dictionary<(int, int, int, int), (bool ok, string reason, List<Vector2> points, float at)> pointRouteCache = new Dictionary<(int, int, int, int), (bool, string, List<Vector2>, float)>();
+        readonly HashSet<(int, int, int, int)> pointRouteAsked = new HashSet<(int, int, int, int)>();
+        public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = "unchecked";
+            if (!(runner.Sim is RealSim real)) return false;
+            var key = (Mathf.RoundToInt(from.x * 4), Mathf.RoundToInt(from.y * 4), Mathf.RoundToInt(to.x * 4), Mathf.RoundToInt(to.y * 4));
+            bool have = pointRouteCache.TryGetValue(key, out var hit) && Time.unscaledTime - hit.at < 1f;
+            if ((!have || Time.unscaledTime - hit.at > 0.3f) && pointRouteAsked.Add(key))
+            {
+                int run = runner.RunNumber;
+                runner.Ask(() => real.RoutePoints(from, to), a =>
+                {
+                    pointRouteAsked.Remove(key);
+                    if (run != runner.RunNumber || !(a is ValueTuple<bool, string, List<Vector2>> r)) return;
+                    if (pointRouteCache.Count > 512) pointRouteCache.Clear();
+                    pointRouteCache[key] = (r.Item1, r.Item2, r.Item3, Time.unscaledTime);
+                });
+            }
+            if (!have) return false;
+            reason = hit.reason;
+            into.AddRange(hit.points);
+            return hit.ok;
+        }
+
         public bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason)
         {
             into.Clear(); reason = "unchecked";
@@ -168,6 +195,7 @@ namespace Hollowtide.Bridge
                 case PlaceSplitter a when lastKeyed is PlaceSplitter b: return a.rotation == b.rotation && Close(a.pos, b.pos);
                 case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to) && SamePoints(a.points, b.points);
                 case Remove a when lastKeyed is Remove b: return a.id == b.id;
+                case MoveBuilding a when lastKeyed is MoveBuilding b: return a.id == b.id && a.rotation == b.rotation && Close(a.pos, b.pos);
                 default: return false;
             }
         }
@@ -185,6 +213,7 @@ namespace Hollowtide.Bridge
             PlaceSplitter a => new PlaceSplitter { pos = a.pos, rotation = a.rotation },
             PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to, points = a.points != null ? new List<Vector2>(a.points) : null },
             Remove a => new Remove { id = a.id },
+            MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
             _ => null,
         };
         static string MakeKey(object c)
@@ -244,7 +273,7 @@ namespace Hollowtide.Bridge
         public void Restart(Action done)
         {
             mapLabel = null;
-            checkCache.Clear(); checkAsked.Clear(); routeCache.Clear(); routeAsked.Clear(); socketCache.Clear(); socketAsked.Clear();
+            checkCache.Clear(); checkAsked.Clear(); routeCache.Clear(); routeAsked.Clear(); pointRouteCache.Clear(); pointRouteAsked.Clear(); socketCache.Clear(); socketAsked.Clear();
             try { runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); }); }
             catch (Exception e)
             {
@@ -267,7 +296,7 @@ namespace Hollowtide.Bridge
             // Anything sent can change what fits where: old answers go, so a ghost on the spot just
             // built is neutral until the sim answers again, never green from before.
             checkCache.Clear();
-            routeCache.Clear();
+            routeCache.Clear(); pointRouteCache.Clear();
             socketCache.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
             SimRunner.ApplyExtra extra = null;

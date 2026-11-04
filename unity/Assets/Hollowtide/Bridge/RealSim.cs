@@ -50,6 +50,15 @@ namespace Hollowtide.Bridge
             return (r.Ok, r.Reason, pts);
         }
 
+        // A belt from any point to any point, the way the sim would lay it (RouteBeltPoints).
+        public (bool ok, string reason, List<UnityEngine.Vector2> points) RoutePoints(UnityEngine.Vector2 from, UnityEngine.Vector2 to)
+        {
+            var r = sim.RouteBeltPoints(new Vec2(from.x, from.y), new Vec2(to.x, to.y));
+            var pts = new List<UnityEngine.Vector2>();
+            if (r.Points != null) foreach (var p in r.Points) pts.Add(new UnityEngine.Vector2(p.x, p.y));
+            return (r.Ok, r.Reason, pts);
+        }
+
         public string EventName(int type) => ((G.EventType)type).ToString();
         int wallSig = int.MinValue, wallVersion;
         public MapView Map { get; } = new MapView();
@@ -170,6 +179,7 @@ namespace Hollowtide.Bridge
                 }
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 case U.Remove r: return new G.Remove(r.id);
+                case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
                 case U.SetSpeed s: return new G.SetSpeed(s.speed);
@@ -457,7 +467,7 @@ namespace Hollowtide.Bridge
             {
                 if (!bs.IsAlive(i)) continue;
                 ref readonly var b = ref bs.Get(i);
-                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0);
+                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation;   // a move changes it too
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStall[bc] = (byte)b.Stall;
                 s.BuildingLastShot[bc] = b.LastShotItem;

@@ -24,7 +24,11 @@ namespace Hollowtide.Bridge.Editor
 
         public static void Copy(bool log)
         {
-            var src = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "content"));
+            // HOLLOWTIDE_CONTENT_DIR: build from another content folder (an export of a content commit,
+            // when shift-content's working tree is half edited). Default: the repo's content/.
+            var over = System.Environment.GetEnvironmentVariable("HOLLOWTIDE_CONTENT_DIR");
+            var src = !string.IsNullOrEmpty(over) ? Path.GetFullPath(over) : Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "content"));
+            if (log) Debug.Log("content source: " + src);
             var dst = Path.Combine(Application.dataPath, "Hollowtide", "Bridge", "Resources", "Content");
             if (!Directory.Exists(src)) { Debug.LogError("content folder not found at " + src); return; }
             Directory.CreateDirectory(dst);

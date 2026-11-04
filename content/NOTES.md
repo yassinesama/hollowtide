@@ -438,6 +438,16 @@ Seeds 1 to 5 all came out good within 2 tries (seed 4 now takes 7 with the road 
 
 Codex's review found that the sim read only the top level healPerSecondByDay (2.75) and ignored the per level values in "levels" (3.44, 4.13, 4.81, 5.5). So every full ring rerun in these notes up to 2026-11-04 healed the fire at 2.75 a second at every level. A level 5 fire healed half as fast as written, which made the later nights harder than the content says. shift-sim is fixing it. Once that is synced, rerun the full ring (first and gen-1 to gen-5) before reading any full ring result above as a balance verdict.
 
+Rerun after shift-sim a7bc502 (heal per level read): full ring, seeds 1 to 3. The results are the same as before, cell for cell:
+- first: L5 L5 L6
+- gen-1: L4 L3 L3
+- gen-2: L5 L4 L5
+- gen-3: L3 L3 L3
+- gen-4: L3 L3 L3
+- gen-5: L4 L5 L5
+
+The reason: in these runs the fire is back to 500 at every nightfall at either heal rate, and each loss happens inside one night, while healing only works by day. So the old results stand. The heal per level only matters once a night leaves the fire hurt but alive into the next day.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

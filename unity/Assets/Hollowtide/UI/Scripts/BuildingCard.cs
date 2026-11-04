@@ -76,6 +76,12 @@ namespace Hollowtide.UI
             if (b.wrecked) return "Ruined: rebuild or clear it";
             var sb = new System.Text.StringBuilder();
             sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
+            if (b.stone) sb.Insert(0, "Stone. ");
+            if (b.arrows >= 0)
+            {
+                sb.Append(". ").Append(b.arrows).Append(" arrows, ").Append(Mathf.Max(0, b.tips)).Append(" stone tips");
+                return sb.ToString();
+            }
             if (b.hasHopper)
             {
                 if (b.hopper.item != null && b.hopper.count > 0)

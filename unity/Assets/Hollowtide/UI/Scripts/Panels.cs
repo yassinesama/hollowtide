@@ -31,6 +31,10 @@ namespace Hollowtide.UI
         readonly Image picture;
         readonly GameObject edit;
         public System.Action OnEdit;
+        // Upgrade to stone: the button and what happens on click (the bridge sends UpgradeBuilding).
+        readonly Button upgrade;
+        readonly Text upgradeText;
+        public System.Action<int> OnUpgrade;
         public bool SelectedIsUnit { get; private set; }
 
         // Asks the game (read only) whether a command would work; null result means it cannot tell.
@@ -74,6 +78,9 @@ namespace Hollowtide.UI
             var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
             e.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
             edit = e.gameObject;
+            upgrade = UiKit.Button("upgrade", t, "Upgrade to stone", 13, () => OnUpgrade?.Invoke(SelectedId));
+            upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
+            upgradeText = upgrade.GetComponentInChildren<Text>();
             dismantleText = d.GetComponentInChildren<Text>();
             rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => onRebuild());
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
@@ -136,6 +143,7 @@ namespace Hollowtide.UI
             facts.Root.gameObject.SetActive(false);
             picture.enabled = false;
             edit.SetActive(false);
+            upgrade.gameObject.SetActive(false);
             float factsH = 0f;
             info.rectTransform.sizeDelta = new Vector2(-70, 20);
             UiTargetRule rule = default;
@@ -242,7 +250,9 @@ namespace Hollowtide.UI
                 edit.SetActive(true);
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
-                if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");
+                if (b.stone) sb.Insert(0, "Stone. ");
+                if (b.arrows >= 0) sb.Append(",  ").Append(b.arrows).Append(" of ").Append(b.arrowsMax).Append(" arrows, ").Append(Mathf.Max(0, b.tips)).Append(" of ").Append(b.tipsMax).Append(" stone tips");
+                else if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");
                 if (b.hasHopper && row != null && row.isTower && b.hopper.item != null)
                     sb.Append(" (").Append(b.hopper.count * (row.shotsPerItem.TryGetValue(b.hopper.item, out int per) ? per : 1)).Append(" shots)");
                 foreach (var h in b.moreHoppers) sb.Append(" and ").Append(h.count).Append(" of ").Append(h.max).Append(' ').Append(h.item != null ? catalog.ItemName(h.item) : "inside");
@@ -258,6 +268,17 @@ namespace Hollowtide.UI
                 bool canTake = check == null || check.Value.ok;
                 dismantle.GetComponent<Button>().interactable = canTake;
                 dismantleText.text = canTake ? "Take down" : catalog.ReasonText(check.Value.reason);
+                // Upgrade to stone, with the game's price and its reason when it says no.
+                var price = b.upgradeCost.Count > 0 ? b.upgradeCost : row != null ? row.upgradeCost : null;
+                if (!b.stone && price != null && price.Count > 0)
+                {
+                    var up = Check?.Invoke(new UpgradeBuilding { id = b.id });
+                    bool canUp = up == null || up.Value.ok;
+                    upgradeText.text = canUp ? "Upgrade to stone: " + CostText(price, s, out _) : "Upgrade to stone: " + catalog.ReasonText(up.Value.reason).ToLower();
+                    upgrade.interactable = canUp;
+                    upgrade.gameObject.SetActive(true);
+                    factsH += 34f;
+                }
                 var stall = catalog.StallText(b.stall);
                 if (stall != null) info.text += "\nQuiet: " + stall;
                 // The lines sit under the info, however many lines it has; the long description

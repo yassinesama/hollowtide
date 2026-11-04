@@ -150,7 +150,7 @@ namespace Hollowtide.UI
             foreach (var item in store.arriving)
                 foreach (var t in s.buildings)
                 {
-                    if (t.wrecked || !t.hasHopper || t.hopper.count > 0) continue;
+                    if (t.wrecked || !t.hasHopper || (t.arrows >= 0 ? t.arrows > 0 : t.hopper.count > 0)) continue;
                     var row = catalog.Row(t.kind);
                     if (row == null || !row.isTower || !t.accepts.Contains(item)) continue;
                     string tower = "the " + row.label.ToLower();
@@ -189,6 +189,16 @@ namespace Hollowtide.UI
             var ic = icon.color; ic.a = a; icon.color = ic;
             var tc = text.color; tc.a = a; text.color = tc;
             icon.rectTransform.localScale = lit ? new Vector3(1.35f, 1.35f, 1) : Vector3.one;
+        }
+
+        void AmmoBar(Vector2 at, int n, int max, Color col)
+        {
+            var b = bars.Take();
+            b.rect.anchoredPosition = at;
+            b.rect.sizeDelta = new Vector2(44, 6);
+            float f = max > 0 ? Mathf.Clamp01(n / (float)max) : 0f;
+            b.fill.rectTransform.sizeDelta = new Vector2(42 * f, -2);
+            b.fill.color = col;
         }
 
         void HealthBar(Vector3 world, float hp, float maxHp, float width)
@@ -233,7 +243,8 @@ namespace Hollowtide.UI
                 var top = Ghost.Ground(b.pos, height + 0.4f);
                 HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
                 if (row == null) continue;
-                bool empty = b.hasHopper && b.hopper.count <= 0;
+                // An arrow tower is empty when it has no arrows; stone tips alone shoot nothing.
+                bool empty = b.arrows >= 0 ? b.arrows <= 0 : b.hasHopper && b.hopper.count <= 0;
                 if (row.isTower && night && empty)
                 {
                     if (ToCanvas(top, out var ap))
@@ -243,6 +254,14 @@ namespace Hollowtide.UI
                         a.rect.anchoredPosition = ap + new Vector2(0, 10);
                         a.rect.localScale = new Vector3(pulse, pulse, 1);
                     }
+                    continue;
+                }
+                if (b.arrows >= 0)
+                {
+                    // Two thin bars: brown for arrows, grey for stone tips.
+                    if (!ToCanvas(top, out var ap2)) continue;
+                    AmmoBar(ap2 + new Vector2(0, 14), b.arrows, b.arrowsMax, new Color(0.62f, 0.4f, 0.2f));
+                    AmmoBar(ap2 + new Vector2(0, 7), Mathf.Max(0, b.tips), b.tipsMax, new Color(0.72f, 0.72f, 0.74f));
                     continue;
                 }
                 if ((row.showsHopper && b.hasHopper) || row.showsPile)

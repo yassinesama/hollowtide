@@ -589,6 +589,15 @@ namespace Hollowtide.UI.Test
                     };
                     return r2;
                 }
+                case UpgradeBuilding ug:
+                {
+                    var u = State.buildings.Find(x => x.id == ug.id);
+                    if (u == null) return UiResult.No("no_target");
+                    if (u.stone) return UiResult.No("already_stone");
+                    if (State.Pile("stone") < 12) return UiResult.No("no_stone");
+                    if (commit) { State.pile["stone"] -= 12; u.stone = true; u.maxHp *= 2; u.hp *= 2; }
+                    return UiResult.Ok;
+                }
                 case MoveBuilding mv:
                 {
                     var mb = State.buildings.Find(x => x.id == mv.id);

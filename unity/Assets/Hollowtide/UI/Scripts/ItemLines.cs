@@ -100,6 +100,12 @@ namespace Hollowtide.UI
                 foreach (var kv in row.cost)
                     Item(kv.Key, row.costIsPerMetre ? row.Rate(kv.Key).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " a metre" : kv.Value + " " + catalog.ItemName(kv.Key));
             }
+            if (withCost && row.upgradeCost.Count > 0)
+            {
+                Line("Upgrade");
+                foreach (var kv in row.upgradeCost) Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
+                Words("to stone, double health", UiKit.TextDim);
+            }
             if (row.makes.Count > 0)
             {
                 Line("Makes");
@@ -119,7 +125,9 @@ namespace Hollowtide.UI
             if (row.eats.Count > 0)
             {
                 Line("Eats");
-                foreach (var e in row.eats) Item(e, row.shotsPerItem.TryGetValue(e, out int shots) && shots > 1 ? catalog.ItemName(e) + " (1 = " + shots + " shots)" : null);
+                foreach (var e in row.eats)
+                    Item(e, row.feedNote.TryGetValue(e, out var note) ? catalog.ItemName(e) + " (" + note + ")"
+                        : row.shotsPerItem.TryGetValue(e, out int shots) && shots > 1 ? catalog.ItemName(e) + " (1 = " + shots + " shots)" : null);
             }
             if (row.takesAnything) { Line("Takes"); Words("anything, into your pile"); }
         }

@@ -62,6 +62,10 @@ namespace Hollowtide.UI
         public bool takesAnything;
         // A lumber camp or mine works the trees or rocks inside this circle (metres); 0 for the rest.
         public float workRadius;
+        // What upgrading it to stone costs (empty: it cannot be upgraded), and short notes after an
+        // item it eats, like "1 = 10 arrows".
+        public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
+        public Dictionary<string, string> feedNote = new Dictionary<string, string>();
 
         public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
         // A side after the building is turned: rotation goes clockwise seen from above (90 takes
@@ -201,6 +205,9 @@ namespace Hollowtide.UI
             c.reasons["forest"] = "That is a wall of trees";
             c.reasons["occupied"] = "A camp works this one already";
             c.ammoPer[("arrow_tower", "wood")] = ("arrows", 10);
+            c.ammoPer[("arrow_tower", "stone")] = ("stone tips", 10);
+            c.reasons["no_stone"] = "Not enough stone";
+            c.reasons["already_stone"] = "Already stone";
             c.reasons["no_node"] = "Nothing to work within reach";
             c.reasons["cliff"] = "A cliff edge, build on a ramp or beside it";
 
@@ -300,7 +307,11 @@ namespace Hollowtide.UI
                         break;
                     case "barracks": row.recipes.Add(new UiRecipe { unit = "archer" }.In("wood", 5).In("iron", 5)); break;
                     case "storehouse": row.takesAnything = true; break;
-                    case "arrow_tower": row.eats.AddRange(new[] { "iron_arrow", "fire_arrow", "wood" }); row.shotsPerItem["wood"] = 10; break;
+                    case "arrow_tower":
+                        row.eats.AddRange(new[] { "wood", "stone" }); row.shotsPerItem["wood"] = 10; row.shotsPerItem["stone"] = 10;
+                        row.feedNote["wood"] = "1 = 10 arrows"; row.feedNote["stone"] = "1 = 10 stone tips, double damage";
+                        row.upgradeCost["stone"] = 12;
+                        break;
                     case "flame_tower": row.eats.AddRange(new[] { "coal", "fire_pot" }); break;
                     case "frost_tower": row.eats.AddRange(new[] { "lapis", "frost_crystal" }); break;
                     case "tesla_tower": row.eats.AddRange(new[] { "copper", "silver" }); break;

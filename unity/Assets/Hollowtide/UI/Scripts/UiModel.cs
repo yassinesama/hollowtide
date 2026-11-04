@@ -46,6 +46,12 @@ namespace Hollowtide.UI
         // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
         // Negative when the sim does not say.
         public float fedPercent = -1f;
+        // An arrow tower's two stores (the sim's Arrows and Tips): arrows it shoots, stone tips that
+        // double the damage of as many shots. -1 when the building has none.
+        public int arrows = -1, tips = -1, arrowsMax = 100, tipsMax = 100;
+        // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
+        public bool stone;
+        public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
         // Destroyed: it stays on the map as a ruin (hp 0) until the player rebuilds or clears it.
         public bool wrecked;
         // A ruin: what Rebuild costs and what Clear gives back (half the cost each). The bridge
@@ -224,6 +230,8 @@ namespace Hollowtide.UI
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
     // One belt tile: 1 m from pos toward toSide (0 north, 1 east, 2 south, 3 west); joins an open
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
+    // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.
+    public sealed class UpgradeBuilding : UiCommand { public int id; }
     public sealed class PlaceBeltPiece : UiCommand { public Vector2 pos; public int toSide; }
     // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
     public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }

@@ -224,7 +224,9 @@ namespace Hollowtide.UI
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
             DrawPointGhost(p, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
-            CursorText = check.ok ? Row.label : catalog.ReasonText(check.reason);
+            // Say which way it faces, so a turn shows even on a building that looks the same all round.
+            string facing = Row.mode == PlaceMode.Gate ? "" : ", facing " + Facing(Rotation);
+            CursorText = check.ok ? Row.label + facing + (ConfirmMode ? "" : ". R turns it") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
@@ -457,6 +459,9 @@ namespace Hollowtide.UI
                 SendNow(game, c, at, shape);
             }
         }
+
+        // Rotation 0 faces north and turns clockwise, as in the sim.
+        public static string Facing(int rotation) => ((rotation % 360) + 360) % 360 == 90 ? "east" : rotation % 360 == 180 ? "south" : rotation % 360 == 270 ? "west" : "north";
 
         static Vector2 Dir(int deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
 

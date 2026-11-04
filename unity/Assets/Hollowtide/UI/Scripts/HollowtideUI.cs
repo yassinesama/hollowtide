@@ -240,6 +240,29 @@ namespace Hollowtide.UI
                         Debug.Log("ui shot: route proposed " + Placement.Proposed + ", label: " + Placement.CursorText);
                     }
                 }
+                else if (key == "placerot")
+                {
+                    // Rotation through the real R key path: pick the arrow tower, press R once (scripted
+                    // input, as the keyboard would), click to place, and log what the command carried.
+                    Send(new DebugGive { item = "wood", count = 100 }); Send(new DebugGive { item = "stone", count = 100 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    PickTool(val ?? "arrow_tower");
+                    var spot = Game.State.hearthfire.pos + new Vector2(6, 0);
+                    var sp = Cam.WorldToScreenPoint(Ghost.Ground(spot));
+                    var m = new Vector2(sp.x, sp.y);
+                    ScriptedInput = new UiInput { mouse = m }; yield return null;
+                    Debug.Log("ui shot: rotation before R " + Placement.Rotation);
+                    ScriptedInput = new UiInput { mouse = m, rotate = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = m }; yield return null;
+                    Debug.Log("ui shot: rotation after R " + Placement.Rotation + ", hint: " + Placement.CursorText);
+                    var cmd = new PlaceBuilding { kind = Placement.Row.kind, pos = PlacementTool.SnapBuilding(spot, Placement.Row.size), rotation = Placement.Rotation };
+                    Debug.Log("ui shot: PlaceBuilding would carry rotation " + cmd.rotation);
+                    ScriptedInput = new UiInput { mouse = m, leftDown = true, leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = m, leftUp = true }; yield return null;
+                    yield return new WaitForSecondsRealtime(1f);
+                    foreach (var b in Game.State.buildings)
+                        if ((b.pos - spot).sqrMagnitude < 4f) Debug.Log("ui shot: placed " + b.kind + " id " + b.id + " rotation in state " + b.rotation);
+                }
                 else if (key == "rate" && val != null)
                 {
                     var kr = val.Split(',');
@@ -275,7 +298,18 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: belt piece id " + piece.id + " from " + piece.from + " to " + piece.to + "; picked under it: " + hit.kind + " id " + hit.id);
                     bool known = Game.TryCheck(new Remove { id = piece.id }, out var chk);
                     Debug.Log("ui shot: check Remove " + piece.id + " -> known " + known + " ok " + chk.ok + " reason " + chk.reason);
-                    Game.Send(new Remove { id = piece.id }, r => Debug.Log("ui shot: Remove " + piece.id + " answered ok " + r.ok + " reason " + r.reason));
+                    if (steps.Contains("wholerun"))
+                    {
+                        int before = bs.Count;
+                        Game.Send(new RemoveBeltRun { id = piece.id }, r =>
+                        {
+                            var refund = new System.Text.StringBuilder();
+                            if (r.refund != null) foreach (var kv in r.refund) refund.Append(kv.Value).Append(' ').Append(kv.Key).Append(' ');
+                            Debug.Log("ui shot: RemoveBeltRun " + piece.id + " answered ok " + r.ok + " reason " + r.reason + " refund " + refund + "; belts before " + before);
+                        });
+                    }
+                    else
+                        Game.Send(new Remove { id = piece.id }, r => Debug.Log("ui shot: Remove " + piece.id + " answered ok " + r.ok + " reason " + r.reason));
                 }
             }
             if (steps.Contains("worstwall"))
@@ -296,6 +330,8 @@ namespace Hollowtide.UI
                 }
             }
             yield return new WaitForSecondsRealtime(rest);
+            if (steps.Contains("takebelt")) Debug.Log("ui shot: belts in state at the picture " + Game.State.belts.Count);
+            if (steps.Contains("findhero")) { FindHero(); yield return new WaitForSecondsRealtime(1.5f); }
             ScreenCapture.CaptureScreenshot(path);
             Debug.Log("ui screenshot saved: " + path);
             yield return new WaitForSecondsRealtime(1f);

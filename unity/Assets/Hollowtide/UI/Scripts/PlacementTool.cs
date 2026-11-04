@@ -287,7 +287,9 @@ namespace Hollowtide.UI
 
             forkOn = -1;
             entrySide = -1; fitRot = -1; entryWrongSide = false;
-            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? EntrySnap(game, ground.Value) ?? SnapPoint(ground.Value);
+            // The fork is a point: a belt point within 0.5 m, else any free socket point of a building
+            // within 0.5 m (it feeds an entrance or takes from an exit), else the whole metre.
+            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? SocketPointSnap(game, ground.Value) ?? SnapPoint(ground.Value);
             // The belt merge sits on the belt's own point like the fork (the sim centres a 1 m building
             // on a whole metre, on the belt line); off a belt it takes the nearest whole metre.
             else if (Row.kind == "belt_merge")
@@ -772,6 +774,23 @@ namespace Hollowtide.UI
                     foreach (var side in Row.outputs) if (((RowSide(side) - so.side) % 360 + 360) % 360 == 180) faces = true;
                     if (!faces) { entryWrongSide = true; continue; }
                     best = d; at = c; entrySide = so.side;
+                }
+            }
+            return at;
+        }
+
+        Vector2? SocketPointSnap(IUiGame game, Vector2 g)
+        {
+            float best = 0.5f; Vector2? at = null;
+            foreach (var b in game.State.buildings)
+            {
+                if ((b.pos - g).sqrMagnitude > 25f || b.kind == "splitter") continue;
+                if (!game.TrySockets(b.id, entrySockets)) continue;
+                foreach (var so in entrySockets)
+                {
+                    if (!so.free) continue;
+                    float d = (so.pos - g).magnitude;
+                    if (d < best) { best = d; at = so.pos; }
                 }
             }
             return at;

@@ -1161,6 +1161,27 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void Check_tells_the_ghost_which_links_a_fork_or_merge_would_make()
+        {
+            var sim = RichSim();
+            var t0 = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-30, 0), 0));
+            var t1 = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-30, 2), 0));
+            Assert.True(sim.Apply(new PlaceSplitter(new Vec2(-29, 0), 0)).Ok);                  // bottom fork on the tower's east socket
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-22, 0), new Vec2(-29, 0) })).Ok);
+            G.Run(sim, 1);
+            // The fork above: it feeds the tower on its west and is fed by the fork below.
+            var check = sim.Check(new PlaceSplitter(new Vec2(-29, 2), 0));
+            Assert.True(check.Ok, check.ToString());
+            Assert.Contains(check.Links, l => l.OtherId == t1.Id && l.Out && l.Side == 3);
+            Assert.Contains(check.Links, l => l.OtherKind == "fork" && !l.Out && l.Side == 2);
+            // A merge dropped on the belt: the arriving half on its east side, the leaving half on its west side.
+            var m = sim.Check(new PlaceBuilding("belt_merge", new Vec2(-26, 0), 0));
+            Assert.True(m.Ok, m.ToString());
+            Assert.Contains(m.Links, l => l.OtherKind == "belt" && !l.Out && l.Side == 1);
+            Assert.Contains(m.Links, l => l.OtherKind == "belt" && l.Out && l.Side == 3);
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

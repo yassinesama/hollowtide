@@ -180,14 +180,22 @@ namespace Hollowtide.Game
             {
                 case PlaceBuilding c:
                     {
-                        var r = DoPlaceBuilding(c, apply);
                         int pk = Content.Tables.FindBuilding(c.Kind);
+                        bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
+                        var links = merge ? new List<PieceLink>(MergeLinks(pk, c.Pos, Rotation(c.Rotation))) : null; // worked out before it is laid
+                        var r = DoPlaceBuilding(c, apply);
+                        if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links };
                         if (pk < 0 || Content.Tables.Buildings[pk].WorkRadius <= 0) return r;
                         return new Result(r.Ok, r.Reason, r.Refund, r.Id) { InReach = World.lastInReach }; // the ghost's "7 trees in reach"
                     }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
-                case PlaceSplitter c: return DoPlaceSplitter(c, apply);
+                case PlaceSplitter c:
+                    {
+                        var links = new List<PieceLink>(ForkLinks(c.Pos)); // worked out before it is laid
+                        var r = DoPlaceSplitter(c, apply);
+                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links };
+                    }
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);

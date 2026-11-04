@@ -149,6 +149,11 @@ sim-check:
 headless:
 	$(DOTNET) run -c Release --project tools/headless
 
+# Replay a run log from the Mac app (~/Library/Logs/hollowtide/runs/<date>-<map>.jsonl): every command at its tick, refusals,
+# belts with what each feeds, forks, buildings, hash. The way to reproduce a bug Yassine met in his own game.
+replay:
+	$(DOTNET) run -c Release --project tools/headless -- replay $(FILE)
+
 # The week one benchmark: 2000 runners, 3000 projectiles, 40 towers, prints ms per tick, p99, GC count, hash twice.
 bench:
 	$(DOTNET) run -c Release --project tools/headless -- bench

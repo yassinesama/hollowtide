@@ -148,7 +148,7 @@ namespace Hollowtide.Bridge
         // Send, and also hear what a Remove gave back to the pile (item name to count); refund comes
         // just before done, on the main thread, only when there was one.
         // What an applied command brought back besides ok and reason: a Remove's refund, a wall's plan and cost.
-        public sealed class ApplyExtra { public Dictionary<string, int> Refund; public List<Hollowtide.UI.UiWallPiece> Plan; public Dictionary<string, int> Cost; public List<Hollowtide.UI.UiTile> Tiles; public int? InReach; }
+        public sealed class ApplyExtra { public Dictionary<string, int> Refund; public List<Hollowtide.UI.UiWallPiece> Plan; public Dictionary<string, int> Cost; public List<Hollowtide.UI.UiTile> Tiles; public int? InReach; public List<Hollowtide.UI.UiPieceLink> Links; }
         readonly System.Collections.Concurrent.ConcurrentDictionary<object, Action<ApplyExtra>> refundFor = new System.Collections.Concurrent.ConcurrentDictionary<object, Action<ApplyExtra>>();
         readonly Queue<(Action<ApplyExtra> tell, ApplyExtra refund)> refundsOut = new Queue<(Action<ApplyExtra>, ApplyExtra)>();
         public void Send(object command, Action<ApplyExtra> refund, Action<bool, string> done)
@@ -207,7 +207,7 @@ namespace Hollowtide.Bridge
                     var (cmd, done) = commands.Dequeue();
                     bool ok = Sim.Apply(cmd, out var reason);
                     var real = Sim as RealSim;
-                    var refund = real == null ? null : new ApplyExtra { Refund = real.LastRefund, Plan = real.LastPlan, Cost = real.LastCost, Tiles = real.LastTiles, InReach = real.LastInReach };
+                    var refund = real == null ? null : new ApplyExtra { Refund = real.LastRefund, Plan = real.LastPlan, Cost = real.LastCost, Tiles = real.LastTiles, InReach = real.LastInReach, Links = real.LastLinks };
                     // The refund first, in the same lock as the result, so done always sees it.
                     lock (results)
                     {

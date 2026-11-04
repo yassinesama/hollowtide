@@ -271,6 +271,7 @@ namespace Hollowtide.Bridge
             (LastPlan, LastCost) = PlanOf(r);
             LastTiles = TilesOf(r);
             LastInReach = InReachOf(command, r);
+            LastLinks = LinksOf(r);
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
@@ -279,6 +280,16 @@ namespace Hollowtide.Bridge
         public Dictionary<string, int> LastCost;
         public List<U.UiTile> LastTiles;
         public int? LastInReach;
+        public List<U.UiPieceLink> LastLinks;
+
+        // What a fork or merge would join (Check) or joined (Apply), copied (the sim reuses its list).
+        static List<U.UiPieceLink> LinksOf(G.Result r)
+        {
+            if (r.Links == null) return null;
+            var list = new List<U.UiPieceLink>(r.Links.Count);
+            foreach (var l in r.Links) list.Add(new U.UiPieceLink { otherId = l.OtherId, otherKind = l.OtherKind, outFlow = l.Out, side = l.Side });
+            return list;
+        }
 
         // A lumber camp or mine: how many trees or rocks of its kind lie inside its circle (the sim's
         // count); null for anything else.
@@ -301,7 +312,7 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r) };
+            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r) };
         }
 
         // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".

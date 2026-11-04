@@ -51,11 +51,11 @@ unity-mac:
 
 # Run the Mac app in a window.
 unity-run:
-	open $(UPROJ)/build/mac/CastShowcase.app
+	open $(UPROJ)/build/showcase/CastShowcase.app
 
 # Take the Unity screenshots into game/docs/screenshots (named unity-*.png), then quit.
 unity-shots:
-	SHOTS_DIR=$(CURDIR)/game/docs/screenshots $(UPROJ)/build/mac/CastShowcase.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -shots -logFile $(ULOGS)/shots.log
+	SHOTS_DIR=$(CURDIR)/game/docs/screenshots $(UPROJ)/build/showcase/CastShowcase.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -shots -logFile $(ULOGS)/shots.log
 
 # Build the UI test scene (the UI with a fake game) as a Mac app into unity/build/ui-mac.
 unity-ui-mac:
@@ -130,16 +130,20 @@ docs-serve:
 # dotnet is not on PATH on this Mac.
 DOTNET ?= /Users/yassineboujida/.dotnet/dotnet
 
-# Copy the pure sim source into the Unity project. Run it only when `dotnet test` is green, so a half written
-# sim never breaks the Unity build. The copy is gitignored; the truth is sim/.
+# Copy the pure sim source into the Unity project, from a COMMIT, never from the working tree (a half written
+# sim once reached a Unity build mid-edit and three builds were refused). SIM_REF picks the commit, default HEAD.
+# Only shift-world runs it, right before a build, with the hash shift-sim announced. The copy is gitignored.
+SIM_REF ?= HEAD
 sim-sync:
-	mkdir -p unity/Assets/Hollowtide/Bridge/Sim
-	rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" sim/Core sim/Game unity/Assets/Hollowtide/Bridge/Sim/
+	mkdir -p unity/Assets/Hollowtide/Bridge/Sim unity/.build-lock/sim-sync
+	find unity/.build-lock/sim-sync -mindepth 1 -delete
+	git archive $(SIM_REF) sim/Core sim/Game | tar -x -C unity/.build-lock/sim-sync --strip-components=1
+	rsync -a --delete --exclude bin --exclude obj --exclude .build --exclude .gitignore --exclude "*.csproj" --exclude "*.meta" unity/.build-lock/sim-sync/Core unity/.build-lock/sim-sync/Game unity/Assets/Hollowtide/Bridge/Sim/
+	git rev-parse --short $(SIM_REF) > unity/Assets/Hollowtide/Bridge/Sim/SYNCED_FROM
 
-# Build and test the sim, then copy it into Unity. The one command shift-sim runs before saying a step is done.
+# Build and test the sim. It no longer copies into Unity: commit, then tell the hash; shift-world syncs it.
 sim-check:
 	$(DOTNET) test Hollowtide.sln
-	$(MAKE) sim-sync
 
 # Play the first map headless with the bot, twice, and compare the hashes. The sim without Unity.
 headless:

@@ -523,3 +523,13 @@ Bot on the wooded maps (sim de909b7, seeds 1 to 3):
 - Ring 0: 18 of 18 won.
 - Full ring: night 6 on first, gen-2, gen-3, gen-4 and gen-5 (all seeds) and gen-1 seed 1; night 5 on gen-1 seeds 2 and 3. Same as on the groves maps before the woods.
 - gen-1 seed 2: the bot's forge (12, 3), iron drill (15, 7) and arrow maker (7, 2) stand beside the east road; husks (breakers) smash them on night 3 and night 4, the arrow maker loses its wood belt ("waits: blocked"), the iron arrow tower runs dry, and husks reach the fire on night 5. The Hearthfire also stays at level 1 all run, with the pile near 50 wood, since wood now goes to ammo.
+
+## Extractors work a circle, trees regrow (2026-11-04, Yassine; sim 67bb28a)
+
+- The drill row (lumber camp and mine) has "workRadius": 6.0. A camp works the nearest tree of its kind inside that circle, moves on by itself when one is bare, and is refused when none is in reach; built on a tree, it clears the trees under its own footprint.
+- content/nodes.json (new) has one row per node kind. woods: "regrowPerSecond" 0.0625 (1 wood every 16 s per tree) and "maxAmount" 40, so a bare tree is full again in about 11 minutes. The rock kinds have no regrowth. seasons.json has "regrowMultiplier": summer 1, winter 0 (the old woodsRegrow fields are gone).
+- Every tree starts at 40 wood. Every resource grove has 9 trees: one in the middle and 8 on a 4.5 m ring (content/groves.py CAMP_TREES). A camp on the middle tree clears it and keeps exactly 8 trees in its circle, and 8 trees regrow 8/16 = 0.5 wood a second, the camp's own rate, so a camp in a resource grove runs for ever in summer. Checked on all 7 maps: every resource grove gives 8. Out in the filler woods, 97% of trees already have 8 or more neighbours within 6 m.
+- On first and equilibrium, the groves near the fire leave their south side open (the ring trees share the other 300 degrees): a camp's belt leaves south, and the first-map bot's storehouse at (-7.5, 4.5) stands just south of the north grove. With a closed ring it was refused and the bot never started (lost day 4).
+- check.py now refuses a tree overlapping a rock node; one north-grove tree on first was moved inward off the coal node.
+- A mistake on the way: I first committed the 40-wood groves (4e74da3) before the sim had the work circle and before reading the run. A camp drained one tree in 80 s and ring 0 lost day 1. Reverted in 63c9fef, the safe fields went in alone in e5ddb81, and the groves came back in 2ba5c54 on the sim with the circle.
+- Battery rule (shift-game-design): only first, seed 1, ring 0 was run: won day 6, the fire at 500 every dawn. No ring tables.

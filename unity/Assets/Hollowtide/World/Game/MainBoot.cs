@@ -74,6 +74,7 @@ namespace Hollowtide.World
             {
                 // One test for "is this spot seen", shared by the world renderers and every UI sign.
                 hud.IsSeen = p => UiGameBridge.Visible(runner.Cur, p.x, p.y);
+                CameraRig.EditKeyTaken = () => hud != null && hud.EditKeyTaken;
                 hud.SnapPoint = RealSim.SnapPoint;
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;

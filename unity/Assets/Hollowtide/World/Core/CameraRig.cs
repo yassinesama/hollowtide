@@ -13,6 +13,8 @@ namespace Hollowtide.World
     // look more from the side when close.
     public sealed class CameraRig : MonoBehaviour
     {
+        // Set by MainBoot: true while the UI uses E for Edit (a building selected, no tool in hand).
+        public static System.Func<bool> EditKeyTaken;
         public Vector3 Focus;
         public float Distance = 40f, Yaw, MinDistance = 8f, MaxDistance = 110f, PanSpeed = 30f;
         public Rect Bounds = new Rect(-100, -70, 200, 140);
@@ -57,7 +59,8 @@ namespace Hollowtide.World
             if (Input.GetKeyDown(KeyCode.Home) && HomeFocus != null) Focus = HomeFocus();
             // Turn on Q and E (Yassine vetoed moving them; the bar letters moved instead).
             if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
-            if (Input.GetKey(KeyCode.E)) Yaw += 70f * dt;
+            // E is Edit while a building is selected and no tool is in hand: then it does not turn.
+            if (Input.GetKey(KeyCode.E) && (EditKeyTaken == null || !EditKeyTaken())) Yaw += 70f * dt;
             // Drag with the middle mouse button slides the map under the cursor.
             var ground = new Plane(Vector3.up, Vector3.zero);
             if (Input.GetMouseButtonDown(2) && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d0)) { dragging = true; dragAnchor = cam.ScreenPointToRay(Input.mousePosition).GetPoint(d0); }

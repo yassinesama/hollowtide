@@ -8,9 +8,9 @@ namespace Hollowtide.Game
     /// A simple player for the first map. It only reads State and sends commands, like the screen would, so two runs with the same seed match.
     /// It builds in groups, in order; a group whose first piece is above the build's ring (unknown_kind) is skipped for good:
     ///   1. wood: a drill on the north woods into a storehouse, so the pile grows
-    ///   2. arrows: a drill on the north east woods, a fletcher, two arrow towers (one per lane)
+    ///   2. arrows: a drill on the north east woods, a belt fork, wood straight into two arrow towers (one per lane; a log is ten arrows)
     ///   3. palisades on three sides of both wood drills
-    ///   4. iron: a drill on the near iron seam and a forge feeding the fletcher, which then makes iron arrows
+    ///   4. iron: a drill on the near iron seam and a forge feeding the fire, so the pile has iron to build with
     ///   5. frost: a drill on the lapis by the lake feeding a frost tower on the east lane
     ///   6. flame: a drill on the coal seam feeding a flame tower on the west lane
     /// Anything the Hollow destroy is rebuilt when the pile allows. By day the hero loots the ruins, gathers what the next build lacks
@@ -79,10 +79,10 @@ namespace Hollowtide.Game
                 new PlaceBuilding("storehouse", V(-7.5f, 4.5f), 0));   // 3 m: centred on a half metre so its edges sit on whole metres
             G("arrows",
                 new PlaceBuilding("drill", V(9, 13), 0),
-                new PlaceBelt(L(V(9, 12), V(9, 8))),
-                new PlaceBuilding("fletcher", V(9, 7), 0),                     // wood in at the north socket, arrows out at the west and east sockets
-                new PlaceBelt(L(V(8, 7), V(-4, 7), V(-4, 0))),
-                new PlaceBelt(L(V(10, 7), V(11, 7), V(11, 0))),
+                new PlaceBelt(L(V(9, 12), V(9, 7))),
+                new PlaceSplitter(V(9, 7), 0),                                 // the arrow tower eats wood (content 160e236): one drill, a fork, two towers
+                new PlaceBelt(L(V(9, 7), V(-4, 7), V(-4, 0))),
+                new PlaceBelt(L(V(9, 7), V(11, 7), V(11, 0))),
                 new PlaceBuilding("arrow_tower", V(-4, -1), 0),
                 new PlaceBuilding("arrow_tower", V(11, -1), 0));
             var walls = new List<Command>();
@@ -99,10 +99,7 @@ namespace Hollowtide.Game
                 new PlaceBuilding("forge", V(-3, -12), 0),                    // ore in at the south socket, iron out at the east socket
                 new PlaceBuilding("drill", V(-3, -17), 180),                  // turned round: gives from its north side
                 new PlaceBelt(L(V(-3, -16), V(-3, -13))),
-                new PlaceBelt(L(V(-2, -12), V(2, -12))),
-                new PlaceSplitter(V(2, -12), 0),
-                new PlaceBelt(L(V(2, -12), V(9, -12), V(9, 6))),                  // half the iron into the fletcher's south socket: iron arrows
-                new PlaceBelt(L(V(2, -12), V(2, -6), V(0, -6), V(0, -2))));       // half into the fire's south socket, so the pile has iron to rebuild with
+                new PlaceBelt(L(V(-2, -12), V(2, -12), V(2, -6), V(0, -6), V(0, -2)))); // into the fire's south socket, so the pile has iron to build with
             G("frost",
                 new PlaceBuilding("frost_tower", V(18, 1), 0),
                 new PlaceBuilding("drill", V(18, 6), 0),

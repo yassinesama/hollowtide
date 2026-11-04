@@ -262,7 +262,7 @@ namespace Hollowtide.Sim.Tests.Game
             var r = sim.Apply(new Remove(tower));
             Assert.True(r.Ok);
             Assert.Equal(wood + 5, sim.State.Pile["wood"]);
-            Assert.Equal(stone + 5, sim.State.Pile["stone"]);
+            Assert.Equal(stone, sim.State.Pile["stone"]);                  // the arrow tower cost no stone (content 160e236)
             Assert.Empty(sim.State.Wrecks);
         }
 

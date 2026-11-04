@@ -142,7 +142,7 @@ namespace Hollowtide.Sim.Tests.Game
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.Equal(10, sim.State.Buildings.Items[ts].StockTotal);
+            Assert.Equal(sim.State.BuildingKindOf(sim.State.Buildings.Items[ts]).HopperMax, sim.State.Buildings.Items[ts].StockTotal); // full, whatever content sets
             Assert.True(sim.Apply(new DebugSpawnUnit("archer", new Vec2(3, 3), 4)).Ok);
             Assert.Equal(4, Enumerable.Range(0, sim.State.Units.High).Count(s => sim.State.Units.IsAlive(s) && !sim.State.Units.Special[s]));
             Assert.Equal("unknown_kind", sim.Apply(new DebugSpawnUnit("hero", new Vec2(3, 3), 1)).Reason);

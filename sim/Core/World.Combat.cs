@@ -81,7 +81,12 @@ namespace Hollowtide.Core
                 b.Ammo = ammo;
                 b.LastShotItem = ammo;
                 var shot = k.FeedByItem[ammo];
-                if (!InfiniteAmmo) { b.Stock[ammo]--; b.StockTotal--; }
+                if (!InfiniteAmmo)
+                {
+                    // One item gives ShotsPerItem shots: open a new one only when the last one is spent.
+                    if (b.Shots[ammo] > 0) b.Shots[ammo]--;
+                    else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; }
+                }
                 Fire(shot, shot.Damage, b.Id, b.Pos, target, k.HitsAir, k.Range, events);
                 b.Cooldown += 1f / Math.Max(0.01f, shot.ShotsPerSecond);
             }
@@ -124,7 +129,7 @@ namespace Hollowtide.Core
             float bestDamage = -1f;
             for (int i = 0; i < b.Stock.Length; i++)
             {
-                if (b.Stock[i] <= 0 || k.FeedByItem[i] == null) continue;
+                if (!Holds(b, i) || k.FeedByItem[i] == null) continue;
                 float d = ExpectedDamage(k.FeedByItem[i], e);
                 int rank = System.Array.IndexOf(k.FeedPriority, i);
                 if (rank < 0) rank = 1000 + i;
@@ -139,7 +144,7 @@ namespace Hollowtide.Core
             var k = Tables.Buildings[b.Kind];
             var e = Tables.Enemies[enemyKind];
             for (int i = 0; i < b.Stock.Length; i++)
-                if (b.Stock[i] > 0 && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e) > 0) return true;
+                if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e) > 0) return true;
             return false;
         }
 
@@ -157,10 +162,13 @@ namespace Hollowtide.Core
         /// <summary>The ammo a tower fires now: the first item of its feed priority it holds, or -1.</summary>
         internal static int BestAmmo(in Building b, BuildingKind k)
         {
-            for (int i = 0; i < k.FeedPriority.Length; i++) { int it = k.FeedPriority[i]; if (b.Stock[it] > 0) return it; }
-            for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0 && k.FeedByItem[i] != null) return i;
+            for (int i = 0; i < k.FeedPriority.Length; i++) { int it = k.FeedPriority[i]; if (Holds(b, it)) return it; }
+            for (int i = 0; i < b.Stock.Length; i++) if (Holds(b, i) && k.FeedByItem[i] != null) return i;
             return -1;
         }
+
+        /// <summary>The tower can fire this item: one in the hopper, or shots left from one already opened.</summary>
+        internal static bool Holds(in Building b, int item) => b.Stock[item] > 0 || (b.Shots != null && b.Shots[item] > 0);
 
         /// <summary>Mends walls in range a little every tick; once a second each wall being mended says so (WallRepaired, a second's worth).</summary>
         void RepairWalls(Vec2 pos, float range, float amount, int byId, float perSecond, EventBuffer events)

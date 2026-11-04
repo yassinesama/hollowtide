@@ -170,6 +170,33 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void One_log_gives_ten_shots_when_the_feed_says_shots_per_item_ten()
+        {
+            var t = TinyGame.MakeTables();
+            t.Buildings[TinyGame.Tower].FeedByItem[TinyGame.Ore] = new ShotKind { Projectile = 0, Damage = 1, ShotsPerSecond = 4, ProjectileSpeed = 30, ShotsPerItem = 10 };
+            t.Enemies[TinyGame.Walker].Speed = 0.1f;                                         // it stays in range the whole time
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(60, 32), 0, -1));
+            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(20, 32), 0, -1);
+            w.Buildings.TryResolve(tower, out int ts);
+            var ev = new EventBuffer(4096);
+            Assert.True(w.Insert(ref w.Buildings.items[ts], TinyGame.Ore, ev));
+            int e = w.SpawnEnemy(TinyGame.Walker, new Vec2(24, 32));
+            w.Enemies.TryResolve(e, out int es);
+            w.Enemies.hp[es] = 1000;
+            int shots = 0;
+            for (int i = 0; i < 20 * 6; i++)
+            {
+                ev.Clear(); w.Step(ev);
+                foreach (var x in ev.Span.ToArray()) if (x.Type == CoreEvents.ShotFired) shots++;
+                if (shots == 1) Assert.Equal(0, w.Buildings.Items[ts].StockTotal);     // the log is opened at the first shot
+            }
+            Assert.Equal(10, shots);                                                         // ten from one log, then it is empty
+            Assert.Equal(0, w.Buildings.Items[ts].Shots[TinyGame.Ore]);
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

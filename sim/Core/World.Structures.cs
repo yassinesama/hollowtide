@@ -86,7 +86,7 @@ namespace Hollowtide.Core
             {
                 Id = id, Kind = kind, Pos = pos, Rotation = rotation,
                 Hp = k.Hp, MaxHp = k.Hp, Half = k.Size * 0.5f,
-                Stock = new int[items], Out = new int[items],
+                Stock = new int[items], Out = new int[items], Shots = new int[items],
                 Ammo = -1, LastShotItem = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
                 RateScale = 1f, OutPieces = new int[4], NodeSlot = nodeSlot,
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
@@ -121,10 +121,26 @@ namespace Hollowtide.Core
             }
             // A belt may start in the open or at a building that gives items out, and end in the open or at a building that takes items in.
             // Only at a free socket: an output socket to start, an input socket to end.
-            int startAt = BuildingAt(points[0], SnapTolerance), endAt = BuildingAt(points[points.Count - 1], SnapTolerance);
-            if (startAt >= 0 && SocketAt(startAt, points[0], false, true) < 0) return "no_output";
-            if (endAt >= 0 && SocketAt(endAt, points[points.Count - 1], true, true) < 0) return "no_input";
+            // An end that joins another belt (end to end, or into its side) or a fork is linked to that, whatever building stands near.
+            Vec2 first = points[0], last = points[points.Count - 1];
+            int startAt = JoinsBelt(first, false) || NearestSplitter(first) >= 0 ? -1 : BuildingAt(first, SnapTolerance);
+            int endAt = JoinsBelt(last, true) || NearestSplitter(last) >= 0 ? -1 : BuildingAt(last, SnapTolerance);
+            if (startAt >= 0 && SocketAt(startAt, first, false, true) < 0) return "no_output";
+            if (endAt >= 0 && SocketAt(endAt, last, true, true) < 0) return "no_input";
             return null;
+        }
+
+        /// <summary>A belt end at p joins an existing belt: at the end, a piece starts there or p lies on a piece's side; at the start, a piece ends there.</summary>
+        bool JoinsBelt(Vec2 p, bool atEnd)
+        {
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece q = ref BeltPieces.items[s];
+                if (atEnd ? Vec2.DistSq(q.From, p) <= 0.0025f || (DistPointSegment(p, q.From, q.To) <= 0.05f && Vec2.DistSq(q.To, p) > 0.0025f)
+                          : Vec2.DistSq(q.To, p) <= 0.0025f) return true;
+            }
+            return false;
         }
 
         /// <summary>The slot of the building whose footprint (grown by pad) holds the point, or -1.</summary>
@@ -429,6 +445,7 @@ namespace Hollowtide.Core
             b.Wrecked = true;
             b.Hp = 0;
             Array.Clear(b.Stock, 0, b.Stock.Length);
+            Array.Clear(b.Shots, 0, b.Shots.Length);
             Array.Clear(b.Out, 0, b.Out.Length);
             b.StockTotal = 0; b.OutTotal = 0; b.Ammo = -1; b.Recipe = -1; b.Progress = 0; b.Cooldown = 0; b.FrozenLeft = 0; b.TargetId = 0;
             b.PendingDamage = 0; b.ExtractCarry = 0; b.FedPercent = 0;

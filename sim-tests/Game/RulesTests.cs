@@ -190,14 +190,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var gc = GameContent.Build(RingZero(), maxRing: 0);
             var t = gc.Tables;
-            Assert.Equal(new[] { "arrow_tower", "drill", "fletcher", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x));
+            // Since content 160e236 the fletcher only makes iron and fire arrows, which ring 0 has not got: it does not load.
+            Assert.Equal(new[] { "arrow_tower", "drill", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x));
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
             Assert.Equal(new[] { "palisade", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one
-            var fletcher = t.Buildings[t.FindBuilding("fletcher")];
-            Assert.Single(fletcher.Recipes);
-            Assert.Equal("arrow", t.Items[fletcher.Recipes[0].Out[0]]);
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
-            Assert.Equal(1, tower.FeedByItem.Count(f => f != null));
+            Assert.NotNull(tower.FeedByItem[t.Items.Find("wood")]);                  // the arrow tower eats wood at ring 0
             Assert.True(gc.Waves.Nights.All(n => n.PerRift.All(e => t.Enemies[e.Enemy].Name == "runner")));
             Assert.True(gc.Waves.Nights.All(n => n.Boss < 0));
         }
@@ -206,14 +204,12 @@ namespace Hollowtide.Sim.Tests.Game
         public void Ring_zero_takes_its_numbers_from_rings_json()
         {
             var t = GameContent.Build(G.Content(), maxRing: 0).Tables;
-            var fletcher = t.Buildings[t.FindBuilding("fletcher")];
-            Assert.Single(fletcher.Recipes);
-            Assert.Equal(10, fletcher.Recipes[0].OutCount[0]);
+            Assert.Equal(-1, t.FindBuilding("fletcher"));            // ring 1 since content 160e236
             Assert.Equal(16f, t.Enemies[t.FindEnemy("runner")].Hp);
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
-            var feed = tower.FeedByItem[t.Items.Find("arrow")];
-            Assert.Equal(2f, feed.ShotsPerSecond);
-            Assert.Equal(8f, feed.Damage);                       // a patch on one key keeps the others
+            var feed = tower.FeedByItem[t.Items.Find("wood")];
+            Assert.Equal(2f, feed.ShotsPerSecond);               // the ring 0 patch
+            Assert.Equal(10, feed.ShotsPerItem);                 // a patch on one key keeps the others
             // Ring 3 is untouched by the ring 0 patch.
             var full = GameContent.Build(G.Content(), maxRing: 3).Tables;
             Assert.Equal(30f, full.Enemies[full.FindEnemy("runner")].Hp);

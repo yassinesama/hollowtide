@@ -151,13 +151,13 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New();
             var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(r.Ok, r.ToString());
-            Assert.Equal(30, sim.State.Pile["wood"]);
-            Assert.Equal(10, sim.State.Pile["stone"]);
+            Assert.Equal(30, sim.State.Pile["wood"]);                      // the arrow tower costs 10 wood (content 160e236)
+            Assert.Equal(20, sim.State.Pile["stone"]);
             Assert.Equal("blocked", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.5f, -6), 0)).Reason);
             Assert.Equal("out_of_fog", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("castle", new Vec2(-6, -3), 0)).Reason);
             Assert.Equal("not_a_node", sim.Apply(new PlaceBuilding("drill", new Vec2(-4, -4), 0)).Reason);
-            Assert.Equal("not_enough_stone", sim.Apply(new PlaceBuilding("flame_tower", new Vec2(-6, -4), 0)).Reason); // stone 10 left, it costs 15
+            Assert.Equal("not_enough_iron", sim.Apply(new PlaceBuilding("flame_tower", new Vec2(-6, -4), 0)).Reason); // it costs stone 5 and iron 5, there is no iron
             Assert.Equal("bad_shape", sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(0, 5), new Vec2(3, 8) })).Reason);
         }
 
@@ -181,7 +181,7 @@ namespace Hollowtide.Sim.Tests.Game
             var rm = sim.Apply(new Remove(r.Id));
             Assert.True(rm.Ok);
             Assert.Equal(10, rm.Refund["wood"]);
-            Assert.Equal(10, rm.Refund["stone"]);
+            Assert.False(rm.Refund.ContainsKey("stone"));                  // it cost no stone
             Assert.Equal(40, sim.State.Pile["wood"]);
             Assert.Equal("not_removable", sim.Apply(new Remove(sim.State.Hearthfire.Id)).Reason);
             Assert.Equal("no_target", sim.Apply(new Remove(r.Id)).Reason);

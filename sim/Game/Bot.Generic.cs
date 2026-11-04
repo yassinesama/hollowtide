@@ -74,19 +74,18 @@ namespace Hollowtide.Game
             int store = Step(g, new PlaceBuilding("storehouse", storePos, 0));
             RouteStep(g, wDrill, store);
 
-            // 2. arrows: the next woods into a fletcher, its two outputs to one arrow tower per lane.
-            var w2 = NearestNode("woods", fire) ?? w1.Value;
-            var fletcherPos = Spot("fletcher", w2 + (fire - w2).Normalized * 5f);
+            // 2. arrows: the arrow tower eats wood (a log is ten arrows), so the next two woods each feed one arrow tower per lane.
             var t1 = Spot("arrow_tower", Lane(0));
             var t2 = Spot("arrow_tower", Lane(1) + (lanes.Count < 2 ? Side(1) * 2f : Vec2.Zero));
+            var w2 = NearestNode("woods", t1) ?? w1.Value;
             g = NewGroup("arrows");
-            int aDrill = Step(g, Drill(w2, fletcherPos));
-            int fletcher = Step(g, new PlaceBuilding("fletcher", fletcherPos, 0));
-            RouteStep(g, aDrill, fletcher);
             int tower1 = Step(g, new PlaceBuilding("arrow_tower", t1, 0));
+            int aDrill = Step(g, Drill(w2, t1));
+            RouteStep(g, aDrill, tower1);
+            var w3 = NearestNode("woods", t2) ?? w2;
             int tower2 = Step(g, new PlaceBuilding("arrow_tower", t2, 0));
-            RouteStep(g, fletcher, tower1);
-            RouteStep(g, fletcher, tower2);
+            int bDrill = Step(g, Drill(w3, t2));
+            RouteStep(g, bDrill, tower2);
 
             // Palisades across the gaps, once there is wood to spare: the walkers must break them under the towers' fire.
             if (gapWalls.Count > 0)
@@ -96,16 +95,16 @@ namespace Hollowtide.Game
                 foreach (var (wa, wb) in gapWalls) Step(g, new PlaceWall(wa, wb, "palisade"));
             }
 
-            // 3. iron: a forge by the nearest iron, its iron into the fletcher's second input (iron arrows).
+            // 3. iron: a forge by the nearest iron, its iron into the storehouse, so the pile has iron to build with.
             var iron = NearestNode("iron", fire);
             if (iron != null)
             {
-                var forgePos = Spot("forge", iron.Value + (fletcherPos - iron.Value).Normalized * 5f);
+                var forgePos = Spot("forge", iron.Value + (storePos - iron.Value).Normalized * 5f);
                 g = NewGroup("iron");
                 int forge = Step(g, new PlaceBuilding("forge", forgePos, 0));
                 int iDrill = Step(g, Drill(iron.Value, forgePos));
                 RouteStep(g, iDrill, forge);
-                RouteStep(g, forge, StepRef("arrows", fletcher));
+                RouteStep(g, forge, StepRef("wood", store));
             }
 
             // 4. frost: the nearest lapis into a frost tower beside the second lane's arrow tower.
@@ -129,7 +128,7 @@ namespace Hollowtide.Game
                 int cDrill = Step(g, Drill(coal.Value, flamePos));
                 RouteStep(g, cDrill, flame);
             }
-            Log.Add($"plan for {sim.Map.Key}: woods at {w1.Value} and {w2}, store {storePos}, fletcher {fletcherPos}, towers {t1} and {t2}" +
+            Log.Add($"plan for {sim.Map.Key}: woods at {w1.Value}, {w2} and {w3}, store {storePos}, towers {t1} and {t2}" +
                     $"{(iron != null ? $", iron {iron.Value}" : "")}{(lapis != null ? $", lapis {lapis.Value}" : "")}{(coal != null ? $", coal {coal.Value}" : "")}");
         }
 

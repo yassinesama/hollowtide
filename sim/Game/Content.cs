@@ -664,6 +664,7 @@ namespace Hollowtide.Game
                 Effect = Effect(J.S(f, "effect"), out bool pierce),
                 EffectSeconds = J.F(f, "effectSeconds", 2), Splash = J.F(f, "splashRadius", 0),
                 ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0),
+                ShotsPerItem = Math.Max(1, J.I(f, "shotsPerItem", 1)),
             };
             s.ArmorPierce = pierce;
             s.ProjectileSpeed = proj == null ? 0 : Speed(proj, f);

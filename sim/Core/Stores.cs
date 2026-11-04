@@ -234,6 +234,8 @@ namespace Hollowtide.Core
         /// <summary>Items waiting inside (a tower's hopper, a refiner's inputs, a fire's count), indexed by item.</summary>
         public int[] Stock;
         public int StockTotal;
+        /// <summary>A tower's shots left from an item already opened (wood gives ten arrows a log), indexed by item. Not counted in Stock.</summary>
+        public int[] Shots;
         /// <summary>Items made and waiting to leave on a belt, indexed by item.</summary>
         public int[] Out;
         public int OutTotal;

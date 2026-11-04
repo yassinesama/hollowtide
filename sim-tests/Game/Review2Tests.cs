@@ -29,7 +29,8 @@ namespace Hollowtide.Sim.Tests.Game
             ref var b = ref sim.World.Buildings.items[ts];
             var ev = new EventBuffer(64);
             int arrow = sim.State.ItemIndex("arrow"), iron = sim.State.ItemIndex("iron_arrow");
-            for (int i = 0; i < 10; i++) Assert.True(sim.World.Insert(ref b, arrow, ev));
+            int max = sim.Content.Tables.Buildings[b.Kind].HopperMax;
+            for (int i = 0; i < max; i++) Assert.True(sim.World.Insert(ref b, arrow, ev));
             Assert.False(sim.World.Insert(ref b, arrow, ev), "the arrow hopper is full: that belt waits");
             Assert.True(sim.World.Insert(ref b, iron, ev), "but iron arrows have their own hopper");
             var k = sim.Content.Tables.Buildings[b.Kind];
@@ -86,10 +87,12 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-6, -10), 0)).Reason);
             // Since DESIGN.md 11b (second rule): a wall line across a belt is laid with a gate over it (WallLineTests).
             Assert.Contains(sim.Check(new PlaceWall(new Vec2(-6, -14), new Vec2(-6, -6), "palisade")).Plan, p => p.Gate);
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(4, -14), new Vec2(4, -6), "palisade")).Ok);
-            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(10, -10), 0)).Ok);
+            var wall = sim.Apply(new PlaceWall(new Vec2(4, -14), new Vec2(4, -6), "palisade"));
+            Assert.True(wall.Ok, wall.ToString());
+            var tw = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(14, -10), 0)); // clear of the south grove
+            Assert.True(tw.Ok, tw.ToString());
             Assert.Equal("blocked", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(2, -10), new Vec2(6, -10) })).Reason);
-            Assert.Equal("blocked", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(10, -13), new Vec2(10, -7) })).Reason); // straight through the tower
+            Assert.Equal("blocked", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(14, -13), new Vec2(14, -7) })).Reason); // straight through the tower
         }
 
         [Fact]
@@ -189,14 +192,15 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Buildings.TryResolve(t, out int ts);
             var ev = new EventBuffer(64);
             int arrow = sim.State.ItemIndex("arrow");
-            for (int i = 0; i < 6; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], arrow, ev);
+            int max = sim.State.BuildingKindOf(sim.State.Buildings.Items[ts]).HopperMax;
+            for (int i = 0; i < max - 4; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], arrow, ev);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));
             Assert.True(sim.Apply(new HeroLoad(store.Id, "arrow")).Ok);
             G.Run(sim, 20 * 5);
             Assert.Equal(10, sim.State.Hero.StackCount);
             Assert.True(sim.Apply(new HeroUnload(t)).Ok);
             G.Run(sim, 20 * 5);
-            Assert.Equal(10, sim.State.Buildings.Items[ts].Stock[arrow]);
+            Assert.Equal(max, sim.State.Buildings.Items[ts].Stock[arrow]);
             Assert.Equal(6, sim.State.Hero.StackCount); // 4 fitted, 6 stay on his back
         }
 
@@ -407,10 +411,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 7), new Vec2(-7, 2) })).Reason);      // the east socket is taken
             G.Run(sim, 20 * 20);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.True(sim.State.Buildings.Items[ts].StockTotal == 0, "a tower does not shoot wood, but the belt is linked"); // linked: the wood waits at its socket
-            int carried = 0;
-            for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) carried += sim.State.Belts.Items[i].ItemCount;
-            Assert.True(carried > 0);
+            Assert.True(sim.State.Buildings.Items[ts].Stock[sim.State.ItemIndex("wood")] > 0, "linked: the arrow tower takes wood as ammo (content 160e236)");
         }
 
         [Fact]
@@ -1067,8 +1068,9 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Two_real_lumber_camps_merged_onto_one_belt_both_get_through()
         {
-            // The real content's rhythm: a drill makes one wood a second, the belt runs 1.5 m a second with 0.75 m between items.
-            var sim = Rich();
+            // The real belt (1.5 m a second, 0.75 m between items) with drills at one wood a second, the old rate: since content 160e236 a
+            // drill takes 2 s, which leaves gaps enough that even a blind merge passes; a second a wood is the load that proves the turn-taking.
+            var sim = Rich(c => c.Tables.Buildings[c.Tables.FindBuilding("drill")].SecondsPerItem = 1f);
             Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(9, 13), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(0.5f, 8.5f), 0));                      // east socket (2, 8.5)

@@ -102,6 +102,8 @@ namespace Hollowtide.Core
         public int Projectile = -1;          // index in Tables.Projectiles; -1 means an instant melee hit
         public float Damage = 1;
         public float ShotsPerSecond = 1;
+        /// <summary>Shots one item of this ammo gives (a log of wood is ten arrows). The opened item's shots wait in Building.Shots.</summary>
+        public int ShotsPerItem = 1;
         public DamageKind DamageKind = DamageKind.Physical;
         public OnHit Effect = OnHit.None;
         public float EffectSeconds = 2;

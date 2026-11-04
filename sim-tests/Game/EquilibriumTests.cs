@@ -19,10 +19,9 @@ namespace Hollowtide.Sim.Tests.Game
             j["prebuilt"] = JObject.Parse(@"{
                 ""buildings"": [
                     {""kind"": ""drill"", ""pos"": [-8, 11]},
-                    {""kind"": ""fletcher"", ""pos"": [-8, 4]},
                     {""kind"": ""arrow_tower"", ""pos"": [-8, -3]}
                 ],
-                ""belts"": [ [[-8, 10], [-8, 5]], [[-7, 4], [-6, 4], [-6, -3], [-7, -3]] ],
+                ""belts"": [ [[-8, 10], [-8, 5]], [[-8, 5], [-6, 5], [-6, -3], [-7, -3]] ],
                 ""walls"": [ {""from"": [-30, -16], ""to"": [-30, 10], ""kind"": ""stone"", ""unbreakable"": true} ]
             }");
             j["endless"] = JObject.Parse($@"{{ ""perMinute"": {perMinute}, ""mix"": {{""runner"": 3, ""husk"": 1}}, ""breakerShare"": 0.25 }}");
@@ -37,11 +36,11 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Make(MapJson());
             int towers = Enumerable.Range(0, sim.State.Buildings.High).Count(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
             Assert.Equal(1, towers);
-            Assert.Equal(4, sim.State.Belts.Count); // pieces: one, then three
+            Assert.Equal(4, sim.State.Belts.Count); // pieces: one, then three (wood straight from the drill: the tower eats wood since content 160e236)
             Assert.Equal(40, sim.State.Pile["wood"]); // nothing was charged
             G.Run(sim, 20 * 30);
             var tower = Enumerable.Range(0, sim.State.Buildings.High).First(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
-            Assert.True(sim.State.Buildings.Items[tower].StockTotal > 0, "arrows reach the prebuilt tower");
+            Assert.True(sim.State.Buildings.Items[tower].StockTotal > 0, "wood reaches the prebuilt tower");
         }
 
         [Fact]
@@ -50,7 +49,7 @@ namespace Hollowtide.Sim.Tests.Game
             var j = MapJson();
             ((JArray)j["prebuilt"]["buildings"]).Add(JObject.Parse(@"{""kind"": ""arrow_tower"", ""pos"": [-8, -3]}"));
             var ex = Assert.Throws<ContentException>(() => Make(j));
-            Assert.Contains("prebuilt buildings[3] arrow_tower", ex.Message);
+            Assert.Contains("prebuilt buildings[2] arrow_tower", ex.Message); // the third entry, after the drill and the tower
             Assert.Contains("blocked", ex.Message);
         }
 

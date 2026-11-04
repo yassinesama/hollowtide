@@ -232,7 +232,7 @@ namespace Hollowtide.UI
             }
 
             forkOn = -1;
-            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapBuilding(ground.Value, Row.size);
+            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapPoint(ground.Value);
             // The belt merge sits on the belt's own point like the fork (the sim centres a 1 m building
             // on a whole metre, on the belt line); off a belt it takes the nearest whole metre.
             else if (Row.kind == "belt_merge") p = ForkSnap(game.State, ground.Value, out forkOn) ?? SnapPoint(ground.Value);
@@ -685,10 +685,12 @@ namespace Hollowtide.UI
             foreach (var b in s.belts)
             {
                 var d = b.to - b.from; float len = d.magnitude; if (len < 0.01f) continue;
-                int n = Mathf.RoundToInt(len / Snap);
-                for (int k = 0; k <= n; k++)
+                // Like the sim: every whole metre along the piece from its start, and its end.
+                var dir = d / len;
+                int n = Mathf.FloorToInt(len / Snap + 0.001f);
+                for (int k = 0; k <= n + 1; k++)
                 {
-                    var q = b.from + d * (k / (float)Mathf.Max(1, n));
+                    var q = k <= n ? b.from + dir * (k * Snap) : b.to;
                     float dist = (q - g).magnitude;
                     if (dist < best) { best = dist; at = q; pieceId = b.id; forkBelt = b; }
                 }

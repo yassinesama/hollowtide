@@ -10,6 +10,11 @@ namespace Hollowtide.Game
     public record PlaceBuilding(string Kind, Vec2 Pos, int Rotation) : Command;
     /// <summary>A polyline of straight, axis aligned segments. The sim splits it into pieces.</summary>
     public record PlaceBelt(List<Vec2> Points) : Command;
+    /// <summary>
+    /// One 1 m belt tile at a whole metre point, its items leaving through ToSide (0 north, 1 east, 2 south, 3 west). It joins a belt whose
+    /// open end is at Pos, and its end links like any belt end. Check and Apply return Tiles: the new tiles and the existing ones whose look changes.
+    /// </summary>
+    public record PlaceBeltPiece(Vec2 Pos, int ToSide) : Command;
     public record PlaceSplitter(Vec2 Pos, int Rotation) : Command;
     /// <summary>
     /// kind: palisade, stone or gate. From and To: one straight line in any direction. Or a polyline (Points, at least two, every leg north,
@@ -95,6 +100,8 @@ namespace Hollowtide.Game
         public IReadOnlyList<WallPiece> Plan { get; internal set; }
         /// <summary>PlaceWall: what exactly the pieces to lay cost, item name to count (also when refused for want of it). Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Cost { get; internal set; }
+        /// <summary>PlaceBeltPiece (Check and Apply, also when refused): the tiles it adds (IsNew) and the existing ones whose look changes, in their final look. Reused: copy to keep.</summary>
+        public IReadOnlyList<BeltTile> Tiles { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)
         {

@@ -395,7 +395,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-6, -6), new Vec2(-3, -6), new Vec2(-3, -3) })).Ok);
             G.Run(sim, 1);
             var tiles = sim.State.BeltTiles;
-            Assert.Equal(7, tiles.Count);                                                   // 4 along the first leg (its end is the corner), 3 up the second
+            Assert.Equal(7, tiles.Count);                                                   // 3 along the first leg, the corner, 2 up the second, the open end
             var corner = tiles.Single(t => t.IsCorner);
             Assert.Equal(new Vec2(-3, -6), corner.Pos);
             Assert.Equal(3, corner.FromSide);                                                // in from the west
@@ -420,6 +420,59 @@ namespace Hollowtide.Sim.Tests.Game
             sim.WaveFor(3, two, out _, out _);
             Assert.InRange(two.Sum(e => e.Count), before * 2 - two.Count, before * 2 + two.Count);
             Assert.Equal("bad_shape", sim.Apply(new DebugWaveMultiplier(-1f)).Reason);
+        }
+
+        static string TileSet(Hollowtide.Game.Sim sim) =>
+            string.Join(" ", sim.State.BeltTiles.Select(t => $"{t.Pos}:{t.FromSide}>{t.ToSide}{(t.OpenEnd ? "e" : "")}{(t.SideJoin ? "j" : "")}").OrderBy(x => x));
+
+        static readonly (Vec2 at, int side)[] LPieces =
+            { (new Vec2(-6, -6), 1), (new Vec2(-5, -6), 1), (new Vec2(-4, -6), 1), (new Vec2(-3, -6), 0), (new Vec2(-3, -5), 0), (new Vec2(-3, -4), 0) };
+
+        [Fact]
+        public void An_L_laid_piece_by_piece_in_either_order_gives_the_same_tiles_as_one_drag()
+        {
+            string Lay(IEnumerable<(Vec2 at, int side)> order)
+            {
+                var sim = RichSim();
+                foreach (var (at, side) in order) { var r = sim.Apply(new PlaceBeltPiece(at, side)); Assert.True(r.Ok, $"{at} {side}: {r}"); }
+                G.Run(sim, 1);
+                return TileSet(sim);
+            }
+            string forward = Lay(LPieces), backward = Lay(LPieces.Reverse());
+            Assert.Equal(forward, backward);
+            var drag = RichSim();
+            Assert.True(drag.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-6, -6), new Vec2(-3, -6), new Vec2(-3, -3) })).Ok);
+            G.Run(drag, 1);
+            Assert.Equal(TileSet(drag), forward);
+            Assert.Contains("(-3, -6):3>0", forward);                                       // the corner: in from the west, out north
+            Assert.Contains("(-3, -3):2>0e", forward);                                      // the open end
+        }
+
+        [Fact]
+        public void A_straight_fed_from_the_side_curves_and_goes_straight_again_with_a_piece_behind()
+        {
+            var sim = RichSim();
+            Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(-6, -10), 1)).Ok);
+            Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(-5, -10), 1)).Ok);
+            G.Run(sim, 1);
+            BeltTile At(Vec2 p) => sim.State.BeltTiles.Single(t => t.Pos.Equals(p) && !t.OpenEnd);
+            Assert.False(At(new Vec2(-6, -10)).IsCorner);
+
+            // From the south: the ghost shows the new tile and the existing one turning into a curve, before the click.
+            var check = sim.Check(new PlaceBeltPiece(new Vec2(-6, -11), 0));
+            Assert.True(check.Ok, check.ToString());
+            Assert.Contains(check.Tiles, t => t.IsNew && t.Pos.Equals(new Vec2(-6, -11)));
+            Assert.Contains(check.Tiles, t => !t.IsNew && t.Pos.Equals(new Vec2(-6, -10)) && t.IsCorner && t.FromSide == 2 && t.ToSide == 1);
+            Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(-6, -11), 0)).Ok);
+            G.Run(sim, 1);
+            Assert.True(At(new Vec2(-6, -10)).IsCorner);
+            Assert.Equal(2, At(new Vec2(-6, -10)).FromSide);
+
+            // And a piece behind it: straight again, with the south belt joining from the side.
+            Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(-7, -10), 1)).Ok);
+            G.Run(sim, 1);
+            Assert.False(At(new Vec2(-6, -10)).IsCorner);
+            Assert.True(At(new Vec2(-6, -10)).SideJoin);
         }
 
         [Fact]

@@ -153,6 +153,7 @@ namespace Hollowtide.Game
             {
                 case PlaceBuilding c: return DoPlaceBuilding(c, apply);
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
+                case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
                 case PlaceSplitter c: return DoPlaceSplitter(c, apply);
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);

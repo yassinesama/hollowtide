@@ -250,6 +250,14 @@ def make(seed, attempt, knobs=None):
                                       turn=g.uniform(0, 2 * math.pi), r=r1))
             placed.append((x, y, groves.GROVE_R))
             return
+        if kind == "quarry":
+            # A rock group (Yassine, 2026-11-04): one boulder in the middle for the mine, 3 on a 4 m ring, each a full
+            # 60 stone that grows back; its own random stream for the turn, like the groves.
+            g = random.Random(f"{seed}:{attempt}:rocks:{tag}:{counter[kind]}")
+            nodes.extend(groves.rock_nodes(f"quarry_{tag}_{counter[kind]}", x, y, groves.ROCK_STONE, purity,
+                                           turn=g.uniform(0, 2 * math.pi), r=r1))
+            placed.append((x, y, groves.ROCK_GROUP_R))
+            return
         nodes.append({"id": f"{kind}_{tag}_{counter[kind]}", "kind": kind, "pos": [r1(x), r1(y)], "radius": radius,
                       "amount": amount, "purity": purity})
         placed.append((x, y, radius))
@@ -257,6 +265,8 @@ def make(seed, attempt, knobs=None):
     def place(kind, radius, amount, purity, tag, dmin, dmax, want="middle", near=None, near_r=None):
         if kind == "woods":
             radius = groves.GROVE_R
+        if kind == "quarry":
+            radius = groves.ROCK_GROUP_R
         for _ in range(600):
             if near is not None:
                 a = rng.uniform(0, 2 * math.pi)
@@ -306,12 +316,12 @@ def make(seed, attempt, knobs=None):
         sgn = 1 if k == outside else -1
         cx, cy = gx + sgn * 11 * ux, gy + sgn * 11 * uy
         kind = kinds[k]
-        radius = 4.0 if kind == "woods" else 3.0
+        radius = 4.0 if kind == "woods" else groves.ROCK_GROUP_R if kind == "quarry" else 3.0
         want = f"outer_{k}" if k == outside else "middle"
         place(kind, radius, 600 if kind != "iron" else 800, 2.0, "pass", 30, 120, want=want, near=(cx, cy), near_r=(0, 5))
     for p in plateaus:
         kind = rng.choice(["lapis", "quarry", "iron", "woods", "coal"])
-        radius = groves.GROVE_R if kind == "woods" else 2.5
+        radius = groves.GROVE_R if kind == "woods" else groves.ROCK_GROUP_R if kind == "quarry" else 2.5
         cx, cy = p["centre"]
         # On the plateau: drop the plateau's own spacing for this one.
         placed.remove((cx, cy, p["r"] + 1))
@@ -373,6 +383,9 @@ def make(seed, attempt, knobs=None):
     # clearings round the fire, the rifts, the roads and the way to every resource (content/clusters.py).
     # Their own random stream, so everything above stays as it was for a seed.
     m["trees_summary"] = clusters.add(m, random.Random(f"{seed}:{attempt}:trees"), terrain, groves, share=k_["trees"], say=lambda s: None)
+    far = clusters.far_from_trees(m, terrain.Terrain(m))
+    if far:
+        raise Fail(f"{len(far)} open points with no tree within {clusters.NEAR:g} m")
     roads = prove(m, gaps)
     return m, roads
 

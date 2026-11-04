@@ -173,6 +173,13 @@ def draw(m, roads=None):
         endless = node["amount"] >= 100000
         if node["kind"] == "woods":
             continue  # one tree of a grove: the grove gets one label below
+        if node["kind"] == "quarry" and node["radius"] <= 1.5 and not endless:
+            # A boulder: a rock group is labelled once on its middle rock; ring rocks and loose rocks get no label.
+            ring = [n for n in m["nodes"] if n["kind"] == "quarry" and re.sub(r"_\d+$", "", n["id"]) == node["id"] and n is not node]
+            if ring:
+                words = f'{len(ring) + 1} rocks x {node["amount"]}, {node.get("purity", 1.0):g}x'
+                add(f'<text x="{nx}" y="{ny + r + 14}" font-size="11" fill="#10220a" text-anchor="middle">{esc(words)}</text>')
+            continue
         if not pre:
             add(f'<text x="{nx}" y="{ny + 5}" font-size="13" fill="{text_colour}" text-anchor="middle" font-weight="bold">{node.get("purity", 1.0):g}x</text>')
         label = node["kind"] if endless else f'{node["kind"]} {node["amount"]}'
@@ -244,6 +251,7 @@ def draw(m, roads=None):
     lines = [
         ("number on a node", "purity: 0.5x poor, 1x normal, 2x rich"),
         ("small green dots", "trees, one dot each; packed dots block"),
+        ("small grey dots", "boulders: stone, a group of 4 for a mine"),
         ("yellow ring", "a rich node (2x)"),
         ("number under it", "how many items it holds"),
         ("pale yellow circle", "the start light, seen from minute one"),
@@ -281,7 +289,8 @@ def draw(m, roads=None):
     add(f'<text x="{lx}" y="{y}" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>')
     y += 20
     top, col = y, 0
-    rows = [(n["pos"], n["kind"], n.get("purity", 1.0)) for n in m["nodes"] if n["kind"] != "woods"]
+    rows = [(n["pos"], n["kind"], n.get("purity", 1.0)) for n in m["nodes"] if n["kind"] != "woods"
+            and not (n["kind"] == "quarry" and (re.search(r"_\d+$", n["id"]) or "_loose_" in n["id"]))]
     for gid, trees in groves.items():  # a resource grove is listed once, at its middle; lane, cut and loose clusters are not
         if any(k in gid for k in ("_wood_", "_lane_", "_cut_", "_loose_")):
             continue

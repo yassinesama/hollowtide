@@ -1,6 +1,6 @@
 {
   "woods":  {"item": "wood",     "secondsPerItem": 2.0, "regrowPerSecond": 0.0625, "maxAmount": 40},
-  "quarry": {"item": "stone", "secondsPerItem": 6.0},
+  "quarry": {"item": "stone", "secondsPerItem": 6.0, "regrowPerSecond": 0.0556, "maxAmount": 60},
   "iron":   {"item": "iron_ore", "secondsPerItem": 6.0},
   "coal":   {"item": "coal", "secondsPerItem": 6.0},
   "copper": {"item": "copper", "secondsPerItem": 6.0},

@@ -53,3 +53,28 @@ def nodes(gid, cx, cy, n, amount, purity, turn=0.0, skip=None, r=lambda v: round
     """The grove as map nodes, ids gid_1 .. gid_n, each tree holding `amount` wood."""
     return [{"id": f"{gid}_{i + 1}", "kind": "woods", "pos": [r(x), r(y)], "radius": TREE_R, "amount": amount, "purity": purity}
             for i, (x, y) in enumerate(spots(cx, cy, n, turn, skip))]
+
+
+# Rocks go the way of the trees (Yassine, 2026-11-04): a quarry node is one boulder, about a tree's size, and they
+# come in groups of 4: one in the middle for the mine, 3 on a ring. Stone regrows (nodes.json), 1 every 18 s per rock,
+# so the 3 ring rocks feed one mine at its rate of 1 every 6 s. The mine sits on the middle rock and keeps it.
+ROCK_R = 1.0         # radius of one boulder
+ROCK_RING_R = 4.0    # the 3 ring rocks, this far from the middle one (inside the mine's 6 m circle)
+ROCK_STONE = 60      # stone in a full boulder (nodes.json maxAmount)
+ROCK_GROUP_R = ROCK_RING_R + ROCK_R
+
+
+def rock_spots(cx, cy, turn=0.0, angles=None):
+    """The middle boulder and 3 on the ring (evenly spaced from turn, or at the given angles in radians)."""
+    if angles is None:
+        angles = [turn + 2 * math.pi * i / 3 for i in range(3)]
+    return [(cx, cy)] + [(cx + ROCK_RING_R * math.cos(a), cy + ROCK_RING_R * math.sin(a)) for a in angles]
+
+
+def rock_nodes(gid, cx, cy, amount, purity, turn=0.0, angles=None, r=lambda v: round(v, 1)):
+    """A rock group as map nodes: the middle boulder keeps gid, the ring ones are gid_2 .. gid_4."""
+    out = []
+    for i, (x, y) in enumerate(rock_spots(cx, cy, turn, angles)):
+        out.append({"id": gid if i == 0 else f"{gid}_{i + 1}", "kind": "quarry", "pos": [r(x), r(y)], "radius": ROCK_R,
+                    "amount": amount, "purity": purity})
+    return out

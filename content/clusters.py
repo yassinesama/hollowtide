@@ -28,6 +28,7 @@ ROAD_HALF = 3.5     # a monster road keeps this much open ground either side
 PATH_HALF = 2.5     # the hero's way to a resource or ruin keeps this much either side (the sim's path cells are 2 m)
 NODE_RING = 2.0     # open ground round every node and ruin
 NEAR = 12.0         # from any open point, a tree within this many metres
+LOOSE_ROCKS_PER_HECTARE = 4.0  # loose boulders: 11 on a 200 by 140 m map
 
 
 def honeycomb(rng, cx, cy, n, stretch=1.0, angle=0.0):
@@ -138,6 +139,26 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
     t = terrain.Terrain(m)
     ground = open_ground(t, m)
 
+    # 0. Loose boulders (Yassine, 2026-11-04: "plus loose ones about"): single quarry nodes in the open, beyond the fire's
+    # clearing, off the roads, apart from every other node. Placed first, so the woods below keep a ring and a path.
+    lanes = grow(roads(m, t), ROAD_HALF + 2)
+    solid0 = t.rock | t.water | set(t.plateau_of) | t.trees
+    want_rocks = max(4, round(LOOSE_ROCKS_PER_HECTARE * m["width"] * m["height"] / 10000))
+    loose_rocks = 0
+    for _ in range(4000):
+        if loose_rocks >= want_rocks:
+            break
+        x, y = rng.uniform(-hw + 4, hw - 4), rng.uniform(-hh + 4, hh - 4)
+        if math.dist((x, y), fire) < FIRE_CLEAR + 3 or any(math.dist((x, y), r["pos"]) < RIFT_CLEAR + 3 for r in m["rifts"]):
+            continue
+        if (round(x), round(y)) in lanes or disc(x, y, groves.ROCK_R + 1) & solid0:
+            continue
+        if any(math.dist((x, y), n["pos"]) < n["radius"] + 6 for n in m["nodes"]) or any(math.dist((x, y), r["pos"]) < 6 for r in m.get("ruins", [])):
+            continue
+        loose_rocks += 1
+        m["nodes"].append({"id": f"quarry_loose_{loose_rocks}", "kind": "quarry", "pos": [round(x, 1), round(y, 1)],
+                           "radius": groves.ROCK_R, "amount": groves.ROCK_STONE, "purity": 1.0})
+
     # 1. What stays clear.
     keep = disc(fire[0], fire[1], FIRE_CLEAR)
     for r in m["rifts"]:
@@ -223,5 +244,5 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
                     break
     left = len(far_from_trees(m, t))
     n_trees = sum(1 for n in m["nodes"] if n["kind"] == "woods")
-    return (f"{n_trees} trees, woods over {100 * len(covered & ground) / len(ground):.0f}% of the open ground "
+    return (f"{loose_rocks} loose boulders, {n_trees} trees, woods over {100 * len(covered & ground) / len(ground):.0f}% of the open ground "
             f"({dense} dense clusters, {loose} loose groves), {left} open points with no tree within {NEAR:g} m")

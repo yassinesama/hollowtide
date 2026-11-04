@@ -96,7 +96,7 @@ def multiplier(enemy, kind):
     return max(0.0, 1.0 - enemy["resist"].get(kind, 0.0)) * enemy["weakTo"].get(kind, 1.0)
 
 
-def check_terrain(m, mname, errors):
+def check_terrain(m, mname, errors, buildings=None):
     """Mountains, dense forest, plateaus and water, walked on a 1 m grid with content/terrain.py (the same walk mapgen.py
     uses). Rock and forest stay 30 m or more from the fire; nothing is placed inside rock, forest or water; every rift
     reaches the fire in summer (water solid) and in winter (lakes frozen); every node and ruin can be reached on foot.
@@ -127,6 +127,17 @@ def check_terrain(m, mname, errors):
     for what, (x, y) in things:
         if (round(x), round(y)) in solid:
             errors.append(f"{mname}: {what} is inside rock, forest or water")
+    # Rock groups (2026-11-04): a mine on the middle boulder of every quarry group has at least 3 more boulders inside its
+    # work circle (reach is to a node's edge), so the 3 ring rocks' regrowth keeps it running. Loose boulders are single,
+    # and an endless rock (equilibrium) needs no ring.
+    mine = (buildings or {}).get("mine", {})
+    reach = mine.get("workRadius", 6.0)
+    quarries = [n for n in m["nodes"] if n["kind"] == "quarry"]
+    heads = [n for n in quarries if "_loose_" not in n["id"] and not re.search(r"_\d+$", n["id"]) and n["amount"] < 100000]
+    for h in heads:
+        ring = [n for n in quarries if n is not h and math.dist(n["pos"], h["pos"]) <= reach + n["radius"]]
+        if len(ring) < 3:
+            errors.append(f"{mname}: a mine on rock {h['id']} has {len(ring)} other rocks in reach, 3 needed")
     # No tree overlaps a stone, ore or crystal node: a mine there would sit in a tree.
     rocks = [n for n in m["nodes"] if n["kind"] != "woods"]
     for n in m["nodes"]:
@@ -331,7 +342,7 @@ def check_view(folder, label, walk_maps):
 
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
         if mname.endswith(".json") and (walk_maps is None or mname in walk_maps):
-            check_terrain(load(folder, os.path.join("maps", mname)), mname, errors)
+            check_terrain(load(folder, os.path.join("maps", mname)), mname, errors, buildings)
 
     # The counter matrix.
     print("Counter matrix (damage multiplier, 0 means nothing happens):")

@@ -58,6 +58,8 @@ namespace Hollowtide.Game
     public record DebugHeroGodMode(bool On) : Command;
     /// <summary>Every tower full of its first feed.</summary>
     public record DebugFillHoppers() : Command;
+    /// <summary>Removes every belt piece joined end to end with this one, up to the buildings, splitters or open ends at both ends; same refund as Remove.</summary>
+    public record RemoveBeltRun(int Id) : Command;
     /// <summary>Enemies a minute of one kind, 0 to 120, evenly over time and across the open rifts, day and night, on top of the map's own waves.</summary>
     public record DebugSetSpawnRate(string Kind, float PerMinute) : Command;
 
@@ -126,6 +128,10 @@ namespace Hollowtide.Game
         BeltDestroyed = CoreEvents.BeltDestroyed,      // Id belt piece or splitter, Kind 0 belt piece, 1 splitter; items on it are lost
         TowerFrozen = CoreEvents.TowerFrozen,          // Id tower, Amount seconds it stays frozen (it does not shoot)
         SunburnStarted = CoreEvents.LightBurnStarted,  // Id enemy, Kind enemy kind: it dies within 5 s
+        PileAdded = CoreEvents.PileAdded,              // Id where the items came from (building, belt piece, splitter, wall, ruin, the hero's unit id, or 0), Kind item, Other count, Pos that place
+        PileSpent = CoreEvents.PileSpent,              // Id where they went (the new building, belt, wall, the Hearthfire, the hero's unit id, or 0), Kind item, Other count, Pos that place
+        NodeDry = CoreEvents.NodeEmptied,              // Id node, Kind item, Other who emptied it (a drill or the hero's unit id), Pos node
+        Bounced = CoreEvents.Bounced,                  // Id target, Kind projectile kind, Other shooter, Pos: a hit that did no damage (immune or armour)
 
         HeroLoaded = 101,          // Kind item
         HeroUnloaded = 102,        // Kind item, Other target id
@@ -142,6 +148,8 @@ namespace Hollowtide.Game
         RunLost = 113,
         RuinLooted = 114,          // Id ruin
         WallRepaired = 115,        // Id wall, Amount hit points mended
+        HeroGathered = 116,        // Id hero unit, Kind item, Other node id, Pos node: one item taken from a node (he keeps going)
+        HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
     }
 
     public enum Phase : byte { Day = 0, Dusk = 1, Night = 2 }

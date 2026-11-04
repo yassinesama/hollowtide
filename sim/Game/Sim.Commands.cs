@@ -103,6 +103,7 @@ namespace Hollowtide.Game
                 case PlaceSplitter c: return DoPlaceSplitter(c, apply);
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
+                case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
                 case SetRally c: return DoSetRally(c, apply);
                 case HeroMove c: return DoHeroMove(c, apply);
@@ -131,7 +132,7 @@ namespace Hollowtide.Game
                         why = World.MissingReason(cost, 0.5f);
                         if (why != null) return Result.Fail(why);
                         if (!apply) return Result.Success;
-                        World.Pay(cost, 0.5f);
+                        World.Pay(cost, 0.5f, c.Id, World.Buildings.items[rs].Pos);
                         World.Rebuild(c.Id);
                         events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
                         return Result.Made(c.Id);
@@ -142,7 +143,7 @@ namespace Hollowtide.Game
                         if (need <= 0) return Result.Fail(Reasons.MaxLevel);
                         if (Content.Wood < 0 || World.PileOf(Content.Wood) < need) return Result.Fail("not_enough_wood");
                         if (!apply) return Result.Success;
-                        World.AddToPile(Content.Wood, -need);
+                        World.AddToPile(Content.Wood, -need, hearthfireId, Map.Hearthfire);
                         hearthfireLevel++;
                         ApplyHearthfireLevel(silent: false);
                         State.Refresh();
@@ -178,8 +179,8 @@ namespace Hollowtide.Game
             why = World.MissingReason(k.Cost);
             if (why != null) return Result.Fail(why);
             if (!apply) return Result.Success;
-            World.Pay(k.Cost);
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
+            World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             if (kind == Content.OutpostKind) World.Fog.Reveal(c.Pos, Content.OutpostReveal);
             return Result.Made(id);
@@ -193,8 +194,8 @@ namespace Hollowtide.Game
             why = World.MissingReason(Content.Tables.Belt.CostPerMetre, length);
             if (why != null) return Result.Fail(why);
             if (!apply) return Result.Success;
-            World.Pay(Content.Tables.Belt.CostPerMetre, length);
             var ids = World.AddBelt(c.Points);
+            World.Pay(Content.Tables.Belt.CostPerMetre, length, ids[0], c.Points[0]);
             return Result.Made(ids[0]);
         }
 
@@ -206,8 +207,9 @@ namespace Hollowtide.Game
             why = World.MissingReason(Content.Tables.Belt.SplitterCost);
             if (why != null) return Result.Fail(why);
             if (!apply) return Result.Success;
-            World.Pay(Content.Tables.Belt.SplitterCost);
-            return Result.Made(World.AddSplitter(c.Pos, Rotation(c.Rotation)));
+            int sid = World.AddSplitter(c.Pos, Rotation(c.Rotation));
+            World.Pay(Content.Tables.Belt.SplitterCost, 1f, sid, c.Pos);
+            return Result.Made(sid);
         }
 
         Result DoPlaceWall(PlaceWall c, bool apply)
@@ -220,8 +222,48 @@ namespace Hollowtide.Game
             why = World.MissingReason(cost, scale);
             if (why != null) return Result.Fail(why);
             if (!apply) return Result.Success;
-            World.Pay(cost, scale);
-            return Result.Made(World.AddWall(kind, c.From, c.To));
+            int wid = World.AddWall(kind, c.From, c.To);
+            World.Pay(cost, scale, wid, (c.From + c.To) * 0.5f);
+            return Result.Made(wid);
+        }
+
+        Result DoRemoveBeltRun(RemoveBeltRun c, bool apply)
+        {
+            if (Ids.Kind(c.Id) != Ids.KindBelt || !World.BeltPieces.TryResolve(c.Id, out int first)) return Result.Fail(Reasons.NoTarget);
+            if (!apply) return Result.Success;
+            // Walk both ways along pieces that meet end to end (one piece's end on the next one's start). A splitter, a building or a merge ends the run.
+            var run = new List<int> { first };
+            var seen = new HashSet<int> { first };
+            for (int k = 0; k < run.Count; k++)
+            {
+                ref readonly BeltPiece p = ref World.BeltPieces.items[run[k]];
+                for (int q = 0; q < World.BeltPieces.High; q++)
+                {
+                    if (!World.BeltPieces.IsAlive(q) || seen.Contains(q)) continue;
+                    ref readonly BeltPiece o = ref World.BeltPieces.items[q];
+                    bool next = Vec2.DistSq(o.From, p.To) < 0.0025f, prev = Vec2.DistSq(o.To, p.From) < 0.0025f;
+                    if (!next && !prev) continue;
+                    if (next && SplitterAt(p.To)) continue;
+                    if (prev && SplitterAt(p.From)) continue;
+                    seen.Add(q); run.Add(q);
+                }
+            }
+            var before = World.Pile.ToArray();
+            var ids = new List<int>();
+            foreach (int slot in run) ids.Add(World.BeltPieces.items[slot].Id);
+            foreach (int id in ids) World.Remove(id, true, events);
+            var refund = new Dictionary<string, int>();
+            var after = World.Pile;
+            for (int i = 0; i < after.Length; i++)
+                if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            return new Result(true, null, refund);
+        }
+
+        bool SplitterAt(Vec2 p)
+        {
+            for (int s = 0; s < World.Splitters.High; s++)
+                if (World.Splitters.IsAlive(s) && Vec2.DistSq(World.Splitters.items[s].Pos, p) <= World.LinkTolerance * World.LinkTolerance) return true;
+            return false;
         }
 
         Result DoRemove(Remove c, bool apply)

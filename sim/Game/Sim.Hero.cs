@@ -139,6 +139,10 @@ namespace Hollowtide.Game
                             AddToSlot(gs, n.Item);
                             World.Stats.ItemsProduced++;
                             events.Add((int)EventType.HeroLoaded, heroUnitId, n.Item, n.Id, 1, heroPos);
+                            events.Add((int)EventType.HeroGathered, heroUnitId, n.Item, n.Id, 1, n.Pos);
+                            // He keeps going item after item; these say why he stops.
+                            if (slotCount[gs] >= h.StackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, n.Item, n.Id, 0, heroPos);
+                            if (n.Remaining < 1f) events.Add((int)EventType.NodeDry, n.Id, n.Item, heroUnitId, 0, n.Pos);
                         }
                         break;
                     }
@@ -155,8 +159,9 @@ namespace Hollowtide.Game
                         if (taskTimer >= h.LoadSecondsPerItem)
                         {
                             taskTimer -= h.LoadSecondsPerItem;
-                            World.AddToPile(taskItem, -1);
+                            World.AddToPile(taskItem, -1, heroUnitId, heroPos);
                             AddToSlot(ls, taskItem);
+                            if (slotCount[ls] >= h.StackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, taskItem, 0, 0, heroPos);
                             events.Add((int)EventType.HeroLoaded, heroUnitId, taskItem, taskTarget, 1, heroPos);
                         }
                         break;
@@ -251,7 +256,7 @@ namespace Hollowtide.Game
                 heroRespawnTicks = Math.Max(1, (int)Math.Round(h.RespawnSeconds * SimTime.TicksPerSecond));
                 for (int i = 0; i < 2; i++)
                 {
-                    if (slotCount[i] > 0 && slotItem[i] >= 0) World.AddToPile(slotItem[i], slotCount[i]); // what he carried goes back to the pile
+                    if (slotCount[i] > 0 && slotItem[i] >= 0) World.AddToPile(slotItem[i], slotCount[i], heroUnitId, heroPos); // what he carried goes back to the pile
                     slotCount[i] = 0; slotItem[i] = -1;
                 }
                 task = HeroTask.None;
@@ -285,7 +290,7 @@ namespace Hollowtide.Game
                 foreach (var kv in r.Reward)
                 {
                     int item = Content.Tables.Items.Find(kv.Key);
-                    if (item >= 0) World.AddToPile(item, kv.Value);
+                    if (item >= 0) World.AddToPile(item, kv.Value, r.Id, r.Pos);
                 }
                 events.Add((int)EventType.RuinLooted, r.Id, 0, 0, 0, r.Pos);
             }

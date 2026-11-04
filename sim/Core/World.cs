@@ -158,7 +158,20 @@ namespace Hollowtide.Core
 
         public ReadOnlySpan<int> Pile => pile;
         public int PileOf(int item) => pile[item];
-        public void AddToPile(int item, int count) { pile[item] += count; }
+        /// <summary>
+        /// When set, every change to the pile is written here as a PileAdded or PileSpent event: Id where the items came from or went to
+        /// (a building, belt piece, splitter, wall, unit, or 0), Kind the item, Other and Amount the count, Pos that place.
+        /// </summary>
+        public EventBuffer PileLog;
+
+        void LogPile(int item, int count, int otherId, Vec2 pos)
+        {
+            if (PileLog == null || count == 0) return;
+            PileLog.Add(count > 0 ? CoreEvents.PileAdded : CoreEvents.PileSpent, otherId, item, Math.Abs(count), Math.Abs(count), pos);
+        }
+
+        /// <summary>Adds (or with a negative count takes) items; otherId and pos say where they came from or went to.</summary>
+        public void AddToPile(int item, int count, int otherId = 0, Vec2 pos = default) { pile[item] += count; LogPile(item, count, otherId, pos); }
 
         public bool CanAfford(Cost c, float scale = 1f)
         {
@@ -175,14 +188,14 @@ namespace Hollowtide.Core
             return null;
         }
 
-        public void Pay(Cost c, float scale = 1f)
+        public void Pay(Cost c, float scale = 1f, int toId = 0, Vec2 toPos = default)
         {
-            for (int i = 0; i < c.Items.Length; i++) pile[c.Items[i]] -= Need(c.Counts[i], scale);
+            for (int i = 0; i < c.Items.Length; i++) AddToPile(c.Items[i], -Need(c.Counts[i], scale), toId, toPos);
         }
 
-        public void Refund(Cost c, float scale = 1f)
+        public void Refund(Cost c, float scale = 1f, int fromId = 0, Vec2 fromPos = default)
         {
-            for (int i = 0; i < c.Items.Length; i++) pile[c.Items[i]] += Need(c.Counts[i], scale);
+            for (int i = 0; i < c.Items.Length; i++) AddToPile(c.Items[i], Need(c.Counts[i], scale), fromId, fromPos);
         }
 
         static int Need(float count, float scale) => Cost.Charge(count, scale);

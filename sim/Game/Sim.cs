@@ -126,6 +126,7 @@ namespace Hollowtide.Game
             InitSpawnRates();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
+            World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
             State.Refresh();
         }

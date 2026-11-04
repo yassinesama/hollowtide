@@ -450,3 +450,145 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 }
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    public class BeltRemovalTests
+    {
+        static int PieceFrom(Hollowtide.Game.Sim sim, Vec2 from)
+        {
+            var b = sim.State.Belts;
+            for (int s = 0; s < b.High; s++) if (b.IsAlive(s) && Vec2.DistSq(b.Items[s].From, from) < 0.01f) return b.Items[s].Id;
+            return 0;
+        }
+
+        [Fact]
+        public void A_middle_piece_of_a_running_belt_comes_off_with_its_items_and_a_run_comes_off_whole()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6), new Vec2(-14, 6), new Vec2(-14, 3), new Vec2(-19, 3) })).Ok);
+            G.Run(sim, 20 * 15); // running: wood on every piece
+            int middle = PieceFrom(sim, new Vec2(-14, 6));
+            sim.State.Belts.TryResolve(middle, out int ms);
+            int onIt = sim.State.Belts.Items[ms].ItemCount;
+            Assert.True(onIt > 0, "items on the middle piece");
+            Assert.True(sim.Check(new Remove(middle)).Ok);
+            var r = sim.Apply(new Remove(middle));
+            Assert.True(r.Ok, r.ToString());                                  // no under_attack, not_removable or blocked for a belt piece
+            Assert.Equal(2 + onIt, r.Refund["wood"]);                         // 3 m at half a wood a metre (1.5, rounded up like the cost) plus the wood that was on it
+            Assert.Equal(3, sim.State.Belts.Count);
+            G.Run(sim, 20 * 10);                                               // the first part now stops at its open end and fills; nothing breaks
+            var run = sim.Apply(new RemoveBeltRun(PieceFrom(sim, new Vec2(-8, 10))));
+            Assert.True(run.Ok, run.ToString());
+            Assert.Equal(1, sim.State.Belts.Count);                            // the two pieces before the gap, not the one after it
+            Assert.True(run.Refund["wood"] > 5);
+            Assert.True(sim.Apply(new RemoveBeltRun(PieceFrom(sim, new Vec2(-14, 3)))).Ok);
+            Assert.Equal(0, sim.State.Belts.Count);
+            Assert.Equal("no_target", sim.Apply(new RemoveBeltRun(middle)).Reason);
+        }
+    }
+}
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    public class GatherAndPileEventTests
+    {
+        static int NearestNodeSlot(Hollowtide.Game.Sim sim, string item, int skip = -1)
+        {
+            var n = sim.State.Nodes;
+            int it = sim.State.ItemIndex(item), best = -1;
+            float bd = float.MaxValue;
+            for (int s = 0; s < n.High; s++)
+            {
+                if (!n.IsAlive(s) || s == skip || n.Items[s].Item != it) continue;
+                float d = Vec2.DistSq(n.Items[s].Pos, sim.State.Hero.Pos);
+                if (d < bd) { bd = d; best = s; }
+            }
+            return best;
+        }
+
+        [Fact]
+        public void One_gather_order_keeps_going_until_the_column_is_full_or_the_node_is_dry()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            int hero = sim.State.Hero.Id;
+            // A wood node with 4 left: four items, then NodeDry, and he stops.
+            int dry = NearestNodeSlot(sim, "wood");
+            sim.World.Nodes.items[dry].Remaining = 4;
+            Assert.True(sim.Apply(new HeroGather(sim.World.Nodes.items[dry].Id)).Ok);
+            var ev = G.Run(sim, 20 * 30);
+            Assert.Equal(4, ev.Count(e => e.Type == (int)EventType.HeroGathered && e.Id == hero));
+            Assert.Single(ev, e => e.Type == (int)EventType.NodeDry && e.Id == sim.World.Nodes.items[dry].Id && e.Other == hero);
+            Assert.Equal(4, sim.State.Hero.StackCounts.Sum());
+            Assert.NotEqual(HeroState.Gathering, sim.State.Hero.State);
+            // Another wood node: one order, six more items until the wood column holds 10, then HeroStackFull once.
+            int full = NearestNodeSlot(sim, "wood", dry);
+            Assert.True(sim.Apply(new HeroGather(sim.World.Nodes.items[full].Id)).Ok);
+            ev = G.Run(sim, 20 * 60);
+            Assert.Equal(6, ev.Count(e => e.Type == (int)EventType.HeroGathered));
+            Assert.Single(ev, e => e.Type == (int)EventType.HeroStackFull && e.Id == hero);
+            Assert.Equal(10, sim.State.Hero.StackCounts.Max());
+        }
+
+        [Fact]
+        public void Every_pile_change_says_where_the_items_came_from_or_went()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            sim.Apply(new DebugGive("arrow", 30));
+            sim.Apply(new DebugGive("wood", 100));
+            G.Run(sim, 1);
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));
+            var ev = G.Run(sim, 1);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 20 && Vec2.DistSq(e.Pos, new Vec2(-5.5f, -5.5f)) < 0.01f);
+            sim.Apply(new HeroLoad(store.Id, "arrow"));
+            ev = G.Run(sim, 20 * 6);
+            int hero = sim.State.Hero.Id;
+            Assert.Equal(10, ev.Count(e => e.Type == (int)EventType.PileSpent && e.Id == hero && e.Kind == sim.State.ItemIndex("arrow")));
+            var removed = sim.Apply(new Remove(store.Id));
+            ev = G.Run(sim, 1);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Other == 20);
+            // Wood that arrives by belt into the fire (a storehouse too) comes from the fire.
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(0, 4), new Vec2(0, 2) })).Ok);
+            ev = G.Run(sim, 20 * 30);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == sim.hearthfireId && e.Kind == sim.State.ItemIndex("wood"));
+        }
+    }
+}
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    public class BounceAndArcTests
+    {
+        [Fact]
+        public void An_arrow_on_a_ghost_bounces_and_a_flying_arrow_knows_where_it_started_and_its_age()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 200));
+            sim.Apply(new DebugFireImmortal(true));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 4), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            sim.Apply(new DebugFillHoppers());
+            sim.Apply(new DebugSpawnEnemy("ghost", 0, 2));
+            int bounced = 0;
+            float oldest = 0;
+            for (int t = 0; t < 20 * 90 && bounced == 0; t++)
+            {
+                foreach (var e in sim.Tick())
+                    if (e.Type == (int)EventType.Bounced && e.Other == tower.Id) bounced++;
+                var p = sim.State.Projectiles;
+                for (int s = 0; s < p.High; s++)
+                    if (p.IsAlive(s) && p.SourceId[s] == tower.Id)
+                    {
+                        Assert.True(Vec2.Dist(new Vec2(p.StartX[s], p.StartY[s]), new Vec2(4, 4)) < 2f, "it starts at the tower");
+                        oldest = System.Math.Max(oldest, p.Age[s]);
+                    }
+            }
+            Assert.True(bounced > 0, "a plain arrow does nothing to a ghost: Bounced, from the tower");
+            Assert.True(oldest > 0f, "a flying arrow ages");
+        }
+    }
+}

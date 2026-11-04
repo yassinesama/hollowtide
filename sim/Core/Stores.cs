@@ -84,6 +84,7 @@ namespace Hollowtide.Core
         internal readonly int[] sourceId;
         internal readonly float[] damage;
         internal readonly bool[] hitsAir;
+        internal readonly float[] startX, startY, age;
 
         public ProjectileStore(int capacity)
         {
@@ -94,6 +95,7 @@ namespace Hollowtide.Core
             targetId = new int[capacity]; sourceId = new int[capacity];
             damage = new float[capacity];
             hitsAir = new bool[capacity];
+            startX = new float[capacity]; startY = new float[capacity]; age = new float[capacity];
         }
 
         public int High => slots.High;
@@ -102,6 +104,15 @@ namespace Hollowtide.Core
         public bool IsAlive(int slot) => slots.IsAlive(slot);
         public int IdOf(int slot) => slots.IdOf(slot);
 
+        /// <summary>Where it was fired from, and seconds since (for drawing an arc).</summary>
+        public ReadOnlySpan<float> StartX => startX;
+        public ReadOnlySpan<float> StartY => startY;
+        public ReadOnlySpan<float> Age => age;
+        /// <summary>Where it is headed now (the target's position, updated while the target lives).</summary>
+        public ReadOnlySpan<float> TargetX => targetX;
+        public ReadOnlySpan<float> TargetY => targetY;
+        /// <summary>Who fired it (a building or unit id).</summary>
+        public ReadOnlySpan<int> SourceId => sourceId;
         public ReadOnlySpan<int> Kind => kind;
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;

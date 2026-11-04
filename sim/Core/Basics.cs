@@ -242,6 +242,10 @@ namespace Hollowtide.Core
         public const int BeltDestroyed = 13;     // Id belt piece or splitter, Kind 0 for a belt piece and 1 for a splitter, Pos
         public const int TowerFrozen = 14;       // Id tower, Other the enemy, Amount seconds
         public const int LightBurnStarted = 11;  // Id enemy, Kind enemy kind, Pos: daylight will kill it within LightKillSeconds
+        public const int PileAdded = 15;         // Id where from (building, belt piece, splitter, wall, unit, or 0), Kind item, Other count, Pos there
+        public const int PileSpent = 16;         // Id where to (or 0), Kind item, Other count, Pos there
+        public const int NodeEmptied = 17;       // Id node, Kind item, Pos: nothing left to dig or gather
+        public const int Bounced = 18;           // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune or armoured)
     }
 
     /// <summary>A fixed size list of events. When it is full, extra events are dropped: they are only for sound and effects.</summary>

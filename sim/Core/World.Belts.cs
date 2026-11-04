@@ -32,6 +32,7 @@ namespace Hollowtide.Core
                                 b.OutTotal++;
                                 Stats.ItemsProduced++;
                                 events.Add(CoreEvents.ItemProduced, b.Id, n.Item, 0, 1, b.Pos);
+                                if (n.Remaining < 1f) events.Add(CoreEvents.NodeEmptied, n.Id, n.Item, b.Id, 0, n.Pos);
                             }
                             break;
                         }
@@ -123,7 +124,7 @@ namespace Hollowtide.Core
         {
             if (!Accepts(b, item)) return false;
             var role = Tables.Buildings[b.Kind].Role;
-            if (role == BuildingRole.Storehouse) pile[item]++;
+            if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
             else
             {
                 b.Stock[item]++;

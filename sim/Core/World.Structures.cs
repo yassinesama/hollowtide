@@ -316,8 +316,8 @@ namespace Hollowtide.Core
                         if (refund)
                         {
                             // An intact building gives everything back; clearing a ruin gives back half its cost (rounded up).
-                            Refund(Tables.Buildings[b.Kind].Cost, b.Wrecked ? 0.5f : 1f);
-                            for (int i = 0; i < b.Stock.Length; i++) pile[i] += b.Stock[i] + b.Out[i];
+                            Refund(Tables.Buildings[b.Kind].Cost, b.Wrecked ? 0.5f : 1f, b.Id, b.Pos);
+                            for (int i = 0; i < b.Stock.Length; i++) AddToPile(i, b.Stock[i] + b.Out[i], b.Id, b.Pos);
                         }
                         if (b.Wrecked) wrecks.Remove(b.Id);
                         DestroyBuilding(s, events, false);
@@ -327,11 +327,12 @@ namespace Hollowtide.Core
                     {
                         if (!BeltPieces.TryResolve(id, out int s)) return "no_target";
                         ref BeltPiece p = ref BeltPieces.items[s];
-                        if (refund) Refund(Tables.Belt.CostPerMetre, p.Length);
+                        var mid = (p.From + p.To) * 0.5f;
+                        if (refund) Refund(Tables.Belt.CostPerMetre, p.Length, id, mid);
                         for (int it = p.Head; it != -1;)
                         {
                             int nx = BeltItems.next[it];
-                            if (refund) pile[BeltItems.item[it]]++;
+                            if (refund) AddToPile(BeltItems.item[it], 1, id, mid);
                             BeltItems.slots.Free(it);
                             it = nx;
                         }
@@ -344,8 +345,8 @@ namespace Hollowtide.Core
                         if (!Splitters.TryResolve(id, out int s)) return "no_target";
                         if (refund)
                         {
-                            Refund(Tables.Belt.SplitterCost);
-                            if (Splitters.items[s].Held >= 0) pile[Splitters.items[s].Held]++;
+                            Refund(Tables.Belt.SplitterCost, 1f, id, Splitters.items[s].Pos);
+                            if (Splitters.items[s].Held >= 0) AddToPile(Splitters.items[s].Held, 1, id, Splitters.items[s].Pos);
                         }
                         Splitters.slots.Free(s);
                         LinksChanged();
@@ -358,7 +359,7 @@ namespace Hollowtide.Core
                         if (refund)
                         {
                             var c = WallCost(w.Kind, w.From, w.To, out float scale);
-                            Refund(c, scale);
+                            Refund(c, scale, id, (w.From + w.To) * 0.5f);
                         }
                         Walls.slots.Free(s);
                         StructureChanged();

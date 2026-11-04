@@ -164,6 +164,7 @@ namespace Hollowtide.Core
         public void Fire(ShotKind shot, float damage, int sourceId, Vec2 from, int targetSlot, bool hitsAir, float range, EventBuffer events)
         {
             Stats.ShotsFired++;
+            hitSource = sourceId;
             var tp = new Vec2(Enemies.x[targetSlot], Enemies.y[targetSlot]);
             events.Add(CoreEvents.ShotFired, sourceId, shot.Projectile, Enemies.IdOf(targetSlot), 0, from);
             if (shot.ConeDegrees > 0)
@@ -187,6 +188,7 @@ namespace Hollowtide.Core
             ps.kind[p] = shot.Projectile;
             ps.shot[p] = shot.Index;
             ps.x[p] = from.x; ps.y[p] = from.y;
+            ps.startX[p] = from.x; ps.startY[p] = from.y; ps.age[p] = 0;
             var dir = (tp - from).Normalized;
             ps.vx[p] = dir.x * shot.ProjectileSpeed; ps.vy[p] = dir.y * shot.ProjectileSpeed;
             ps.targetX[p] = tp.x; ps.targetY[p] = tp.y;
@@ -264,6 +266,9 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>Who fired the shot being applied now (set by Fire and by a landing projectile), for the Bounced event.</summary>
+        int hitSource;
+
         /// <summary>Applies one hit: weakness, resistance and immunity per damage kind, armour, then the status effect.</summary>
         public float DamageEnemy(int s, float damage, ShotKind shot, EventBuffer events)
         {
@@ -274,6 +279,7 @@ namespace Hollowtide.Core
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
             events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, 0, amount, pos);
+            if (amount <= 0f && damage > 0f) events.Add(CoreEvents.Bounced, Enemies.IdOf(s), shot.Projectile, hitSource, 0, pos); // the tink: immune or armoured
             if (mult <= 0f) return amount; // immune: the effect does not stick either
             float sec = shot.EffectSeconds;
             switch (shot.Effect)
@@ -938,10 +944,12 @@ namespace Hollowtide.Core
                 {
                     // Arrived. A lost target (it died first) only matters for splash shots, which still burst on the spot.
                     var at = new Vec2(p.targetX[s], p.targetY[s]);
+                    hitSource = p.sourceId[s];
                     if (target >= 0 || shot.Splash > 0) Land(shot, p.damage[s], target, at, p.hitsAir[s], events);
                     p.slots.Free(s);
                     continue;
                 }
+                p.age[s] += dt;
                 p.vx[s] = dx / d * shot.ProjectileSpeed;
                 p.vy[s] = dy / d * shot.ProjectileSpeed;
                 p.x[s] += dx / d * step;

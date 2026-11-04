@@ -18,7 +18,7 @@ The same seed always gives the same map. How a map is built:
    from the keep. So each rift's road to the keep goes through exactly one gap: two lanes to defend, not a circle.
 3. One or two plateaus (high ground) in the middle: a cliff all round except at their ramps. A rich node sits on top.
 4. One lake between the keep and one of the rifts. It freezes in winter, so that rift gets a shortcut over the ice.
-5. Nodes: the start light (20 m) holds wood, stone, iron, coal and lapis; more of each a little further out; rich (2x)
+5. Nodes: wood comes as groves of 3 to 6 single trees, one node per tree (content/groves.py). The start light (20 m) holds wood, stone, iron, coal and lapis; more of each a little further out; rich (2x)
    nodes near the gaps and on the plateaus; copper and silver far away. Two ruins.
 
 Every map is proved before it is written, with a walk on a 1 m grid (content/terrain.py): each rift reaches the keep in
@@ -50,6 +50,7 @@ def load_module(path, name):
 
 
 terrain = load_module(os.path.join(HERE, "terrain.py"), "terrain")
+groves = load_module(os.path.join(HERE, "groves.py"), "groves")
 
 
 def r1(v):
@@ -235,11 +236,23 @@ def make(seed, attempt, knobs=None):
 
     def add_node(kind, x, y, radius, amount, purity, tag):
         counter[kind] = counter.get(kind, 0) + 1
+        if kind == "woods":
+            # A grove of 3 to 6 single trees (Yassine, 2026-11-04). Its own random stream, so the grove's shape never
+            # moves anything placed after it. Each tree holds a third of what the old 3-tree cluster held, so a grove
+            # of 4 to 6 holds more wood than the cluster it replaces; the near and mid groves have 4 to 6 trees.
+            g = random.Random(f"{seed}:{attempt}:grove:{tag}:{counter[kind]}")
+            n = g.randint(4, 6) if tag in ("near", "mid") else g.randint(3, 6)
+            nodes.extend(groves.nodes(f"woods_{tag}_{counter[kind]}", x, y, n, int(round(amount / 3 / 10) * 10), purity,
+                                      turn=g.uniform(0, 2 * math.pi), r=r1))
+            placed.append((x, y, groves.GROVE_R))
+            return
         nodes.append({"id": f"{kind}_{tag}_{counter[kind]}", "kind": kind, "pos": [r1(x), r1(y)], "radius": radius,
                       "amount": amount, "purity": purity})
         placed.append((x, y, radius))
 
     def place(kind, radius, amount, purity, tag, dmin, dmax, want="middle", near=None, near_r=None):
+        if kind == "woods":
+            radius = groves.GROVE_R
         for _ in range(600):
             if near is not None:
                 a = rng.uniform(0, 2 * math.pi)
@@ -294,7 +307,7 @@ def make(seed, attempt, knobs=None):
         place(kind, radius, 600 if kind != "iron" else 800, 2.0, "pass", 30, 120, want=want, near=(cx, cy), near_r=(0, 5))
     for p in plateaus:
         kind = rng.choice(["lapis", "quarry", "iron", "woods", "coal"])
-        radius = 3.5 if kind == "woods" else 2.5
+        radius = groves.GROVE_R if kind == "woods" else 2.5
         cx, cy = p["centre"]
         # On the plateau: drop the plateau's own spacing for this one.
         placed.remove((cx, cy, p["r"] + 1))
@@ -324,7 +337,7 @@ def make(seed, attempt, knobs=None):
 
     # Ruins.
     ruins = []
-    rewards = [{"wood": 40, "arrow": 60}, {"stone": 30, "arrow": 60}]
+    rewards = [{"wood": 50}, {"stone": 30, "wood": 10}]  # wood, not arrows: arrow towers eat wood (2026-11-04)
     for i in range(2):
         for _ in range(400):
             a = rng.uniform(0, 2 * math.pi)

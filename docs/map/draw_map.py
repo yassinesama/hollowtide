@@ -10,6 +10,7 @@ showing the summer road from each rift to the keep around the lake. A legend sit
 
 import json
 import math
+import re
 import sys
 
 SCALE = 7  # pixels per metre
@@ -63,6 +64,16 @@ def to_px(m, pos):
 
 def esc(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def groves_of(nodes):
+    """Wood comes as groves of single trees (content/groves.py): node ids <grove>_1 .. <grove>_n. Returns
+    {grove id: [tree nodes]} for the woods, so a grove is labelled once and listed once."""
+    out = {}
+    for n in nodes:
+        if n["kind"] == "woods":
+            out.setdefault(re.sub(r"_\d+$", "", n["id"]), []).append(n)
+    return out
 
 
 def draw(m, roads=None):
@@ -148,6 +159,7 @@ def draw(m, roads=None):
 
     # Nodes, under anything built on them. An endless node (100000 or more) shows its kind only.
     pre = m.get("prebuilt", {})
+    groves = groves_of(m["nodes"])
     for node in m["nodes"]:
         nx, ny = to_px(m, node["pos"])
         r = node["radius"] * SCALE
@@ -158,10 +170,22 @@ def draw(m, roads=None):
         sw = 4 if rich else 2
         add(f'<circle cx="{nx}" cy="{ny}" r="{r}" fill="{colour}" stroke="{stroke}" stroke-width="{sw}"/>')
         endless = node["amount"] >= 100000
+        if node["kind"] == "woods":
+            continue  # one tree of a grove: the grove gets one label below
         if not pre:
             add(f'<text x="{nx}" y="{ny + 5}" font-size="13" fill="{text_colour}" text-anchor="middle" font-weight="bold">{node.get("purity", 1.0):g}x</text>')
         label = node["kind"] if endless else f'{node["kind"]} {node["amount"]}'
         add(f'<text x="{nx}" y="{ny + r + 14}" font-size="11" fill="#10220a" text-anchor="middle">{esc(label)}</text>')
+
+    # One label per grove: under its lowest tree, how many trees, the wood in each, the purity.
+    for gid, trees in groves.items():
+        gx = sum(t["pos"][0] for t in trees) / len(trees)
+        low = min(t["pos"][1] for t in trees)
+        px, py = to_px(m, (gx, low))
+        t0 = trees[0]
+        each = "" if t0["amount"] >= 100000 else f' x {t0["amount"]}'
+        words = f"{len(trees)} trees{each}, {t0.get('purity', 1.0):g}x"
+        add(f'<text x="{px}" y="{py + t0["radius"] * SCALE + 14}" font-size="11" fill="#10220a" text-anchor="middle">{esc(words)}</text>')
 
     # Prebuilt pieces (the equilibrium map): belts under buildings, then walls, buildings and splitters.
     for belt in pre.get("belts", []):
@@ -216,6 +240,7 @@ def draw(m, roads=None):
     y += 8
     lines = [
         ("number on a node", "purity: 0.5x poor, 1x normal, 2x rich"),
+        ("small green dots", "a grove: one dot per tree"),
         ("yellow ring", "a rich node (2x)"),
         ("number under it", "how many items it holds"),
         ("pale yellow circle", "the start light, seen from minute one"),
@@ -253,11 +278,15 @@ def draw(m, roads=None):
     add(f'<text x="{lx}" y="{y}" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>')
     y += 20
     top, col = y, 0
-    for node in sorted(m["nodes"], key=lambda n: math.dist(n["pos"], m["hearthfire"]["pos"])):
+    rows = [(n["pos"], n["kind"], n.get("purity", 1.0)) for n in m["nodes"] if n["kind"] != "woods"]
+    for trees in groves.values():  # a grove is listed once, at its middle
+        mid = (sum(t["pos"][0] for t in trees) / len(trees), sum(t["pos"][1] for t in trees) / len(trees))
+        rows.append((mid, f"grove of {len(trees)}", trees[0].get("purity", 1.0)))
+    for pos, kind, purity in sorted(rows, key=lambda r: math.dist(r[0], m["hearthfire"]["pos"])):
         if y > h - 8:  # second column when the first is full
             y, col = top, col + 1
-        d = math.dist(node["pos"], m["hearthfire"]["pos"])
-        add(f'<text x="{lx + col * 135}" y="{y}" font-size="12" fill="#333">{d:5.0f} m  {esc(node["kind"])} {node.get("purity", 1.0):g}x</text>')
+        d = math.dist(pos, m["hearthfire"]["pos"])
+        add(f'<text x="{lx + col * 135}" y="{y}" font-size="12" fill="#333">{d:5.0f} m  {esc(kind)} {purity:g}x</text>')
         y += 15
     add("</svg>")
     return "\n".join(out)

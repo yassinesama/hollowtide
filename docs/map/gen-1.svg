@@ -59,12 +59,17 @@
 <polyline points="70.0,588.0 70.0,546.0 77.0,511.0 119.0,511.0 161.0,511.0 203.0,511.0 245.0,511.0 287.0,511.0 329.0,511.0 364.0,504.0 392.0,490.0 434.0,490.0 476.0,490.0 518.0,490.0 560.0,490.0 602.0,490.0 644.0,490.0 686.0,490.0 700.0,490.0" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
 <polyline points="1330.0,350.0 1330.0,392.0 1330.0,434.0 1295.0,441.0 1253.0,441.0 1211.0,441.0 1169.0,441.0 1127.0,441.0 1085.0,441.0 1043.0,441.0 1008.0,448.0 1008.0,490.0 966.0,490.0 924.0,490.0 882.0,490.0 840.0,490.0 798.0,490.0 756.0,490.0 714.0,490.0 700.0,490.0" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>
 <circle cx="700.0" cy="490.0" r="140" fill="#ffe9a8" fill-opacity="0.35" stroke="#f2b632" stroke-width="3"/>
-<circle cx="660.1" cy="389.90000000000003" r="24.5" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<text x="660.1" y="394.90000000000003" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="660.1" y="428.40000000000003" font-size="11" fill="#10220a" text-anchor="middle">woods 450</text>
-<circle cx="780.5" cy="550.1999999999999" r="24.5" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<text x="780.5" y="555.1999999999999" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="780.5" y="588.6999999999999" font-size="11" fill="#10220a" text-anchor="middle">woods 450</text>
+<circle cx="660.1" cy="389.90000000000003" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="667.1" cy="368.2" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="641.9" cy="376.59999999999997" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="642.6" cy="403.2" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="667.8000000000001" cy="410.90000000000003" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="682.5" cy="389.2" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="780.5" cy="550.1999999999999" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="770.6999999999999" cy="529.9" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="760.1999999999999" cy="560.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="789.6" cy="570.5" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="800.8000000000001" cy="541.1" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="742.0" cy="421.40000000000003" r="17.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <text x="742.0" y="426.40000000000003" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
 <text x="742.0" y="452.90000000000003" font-size="11" fill="#10220a" text-anchor="middle">quarry 400</text>
@@ -74,49 +79,62 @@
 <circle cx="621.6" cy="536.1999999999999" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
 <text x="621.6" y="541.1999999999999" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
 <text x="621.6" y="567.6999999999999" font-size="11" fill="#10220a" text-anchor="middle">coal 400</text>
-<circle cx="714.0" cy="558.6" r="17.5" fill="#2563eb" stroke="#111" stroke-width="2"/>
-<text x="714.0" y="563.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="714.0" y="590.1" font-size="11" fill="#10220a" text-anchor="middle">lapis 300</text>
-<circle cx="508.90000000000003" cy="402.5" r="24.5" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<text x="508.90000000000003" y="407.5" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">0.5x</text>
-<text x="508.90000000000003" y="441.0" font-size="11" fill="#10220a" text-anchor="middle">woods 300</text>
-<circle cx="683.9" cy="740.6" r="28.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<text x="683.9" y="745.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="683.9" y="782.6" font-size="11" fill="#10220a" text-anchor="middle">woods 450</text>
-<circle cx="722.4" cy="279.3" r="17.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
-<text x="722.4" y="284.3" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
-<text x="722.4" y="310.8" font-size="11" fill="#10220a" text-anchor="middle">quarry 300</text>
-<circle cx="487.19999999999993" cy="341.59999999999997" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
-<text x="487.19999999999993" y="346.59999999999997" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
-<text x="487.19999999999993" y="373.09999999999997" font-size="11" fill="#10220a" text-anchor="middle">iron 500</text>
-<circle cx="919.8000000000001" cy="410.2" r="21.0" fill="#8a4b2a" stroke="#ffd400" stroke-width="4"/>
-<text x="919.8000000000001" y="415.2" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
-<text x="919.8000000000001" y="445.2" font-size="11" fill="#10220a" text-anchor="middle">iron 800</text>
-<circle cx="267.40000000000003" cy="550.1999999999999" r="28.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
-<text x="267.40000000000003" y="555.1999999999999" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
-<text x="267.40000000000003" y="592.1999999999999" font-size="11" fill="#10220a" text-anchor="middle">woods 600</text>
-<circle cx="836.5" cy="725.9" r="17.5" fill="#2563eb" stroke="#ffd400" stroke-width="4"/>
-<text x="836.5" y="730.9" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
-<text x="836.5" y="757.4" font-size="11" fill="#10220a" text-anchor="middle">lapis 600</text>
-<circle cx="390.59999999999997" cy="325.5" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
-<text x="390.59999999999997" y="330.5" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
-<text x="390.59999999999997" y="357.0" font-size="11" fill="#10220a" text-anchor="middle">copper 500</text>
-<circle cx="394.09999999999997" cy="261.09999999999997" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
-<text x="394.09999999999997" y="266.09999999999997" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
-<text x="394.09999999999997" y="292.59999999999997" font-size="11" fill="#10220a" text-anchor="middle">copper 400</text>
-<circle cx="635.6" cy="872.1999999999999" r="17.5" fill="#d9dde3" stroke="#ffd400" stroke-width="4"/>
-<text x="635.6" y="877.1999999999999" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
-<text x="635.6" y="903.6999999999999" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
-<circle cx="653.1" cy="64.40000000000002" r="17.5" fill="#d9dde3" stroke="#111" stroke-width="2"/>
-<text x="653.1" y="69.40000000000002" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
-<text x="653.1" y="95.90000000000002" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
-<circle cx="963.8999999999999" cy="688.8000000000001" r="31.5" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
-<text x="963.8999999999999" y="693.8000000000001" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
-<text x="963.8999999999999" y="734.3000000000001" font-size="11" fill="#10220a" text-anchor="middle">woods 600</text>
-<rect x="849.6999999999999" y="149.0" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 861.6999999999999 161.0)"/>
-<text x="861.6999999999999" y="191.0" font-size="12" fill="#10220a" text-anchor="middle">ruin: 40 wood, 60 arrow</text>
-<rect x="464.0" y="640.4" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 476.0 652.4)"/>
-<text x="476.0" y="682.4" font-size="12" fill="#10220a" text-anchor="middle">ruin: 30 stone, 60 arrow</text>
+<circle cx="692.3000000000001" cy="608.3000000000001" r="17.5" fill="#2563eb" stroke="#111" stroke-width="2"/>
+<text x="692.3000000000001" y="613.3000000000001" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="692.3000000000001" y="639.8000000000001" font-size="11" fill="#10220a" text-anchor="middle">lapis 300</text>
+<circle cx="721.6999999999999" cy="289.09999999999997" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="714.0" cy="310.8" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="739.1999999999999" cy="302.40000000000003" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="739.9" cy="276.5" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="714.6999999999999" cy="268.09999999999997" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="699.3000000000001" cy="289.09999999999997" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="499.09999999999997" cy="349.3" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="483.0" cy="333.90000000000003" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="483.0" cy="365.40000000000003" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="515.1999999999999" cy="365.40000000000003" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="514.5" cy="333.90000000000003" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="529.1999999999999" cy="551.6" r="17.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<text x="529.1999999999999" y="556.6" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
+<text x="529.1999999999999" y="583.1" font-size="11" fill="#10220a" text-anchor="middle">quarry 300</text>
+<circle cx="800.1" cy="308.7" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
+<text x="800.1" y="313.7" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="800.1" y="340.2" font-size="11" fill="#10220a" text-anchor="middle">iron 500</text>
+<circle cx="1096.8999999999999" cy="403.2" r="21.0" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
+<text x="1096.8999999999999" y="408.2" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
+<text x="1096.8999999999999" y="438.2" font-size="11" fill="#10220a" text-anchor="middle">quarry 600</text>
+<circle cx="434.7" cy="507.5" r="21.0" fill="#222222" stroke="#ffd400" stroke-width="4"/>
+<text x="434.7" y="512.5" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
+<text x="434.7" y="542.5" font-size="11" fill="#10220a" text-anchor="middle">coal 600</text>
+<circle cx="835.8000000000001" cy="709.1" r="17.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
+<text x="835.8000000000001" y="714.1" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
+<text x="835.8000000000001" y="740.6" font-size="11" fill="#10220a" text-anchor="middle">quarry 600</text>
+<circle cx="655.9" cy="91.0" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="655.9" y="96.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
+<text x="655.9" y="122.5" font-size="11" fill="#10220a" text-anchor="middle">copper 500</text>
+<circle cx="1160.6000000000001" cy="312.2" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="1160.6000000000001" y="317.2" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
+<text x="1160.6000000000001" y="343.7" font-size="11" fill="#10220a" text-anchor="middle">copper 400</text>
+<circle cx="959.0" cy="898.8000000000001" r="17.5" fill="#d9dde3" stroke="#ffd400" stroke-width="4"/>
+<text x="959.0" y="903.8000000000001" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
+<text x="959.0" y="930.3000000000001" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
+<circle cx="733.6" cy="870.8000000000001" r="17.5" fill="#d9dde3" stroke="#111" stroke-width="2"/>
+<text x="733.6" y="875.8000000000001" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
+<text x="733.6" y="902.3000000000001" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
+<circle cx="868.0" cy="255.5" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
+<circle cx="854.6999999999999" cy="273.7" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
+<circle cx="881.3000000000001" cy="274.40000000000003" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
+<circle cx="889.6999999999999" cy="249.20000000000002" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
+<circle cx="868.6999999999999" cy="233.09999999999997" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
+<circle cx="847.0" cy="248.5" r="7.0" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
+<text x="660.3333333333333" y="431.90000000000003" font-size="11" fill="#10220a" text-anchor="middle">6 trees x 150, 1x</text>
+<text x="780.36" y="591.5" font-size="11" fill="#10220a" text-anchor="middle">5 trees x 150, 1x</text>
+<text x="721.4666666666667" y="331.8" font-size="11" fill="#10220a" text-anchor="middle">6 trees x 100, 0.5x</text>
+<text x="498.96000000000004" y="386.40000000000003" font-size="11" fill="#10220a" text-anchor="middle">5 trees x 150, 1x</text>
+<text x="868.2333333333333" y="295.40000000000003" font-size="11" fill="#10220a" text-anchor="middle">6 trees x 200, 2x</text>
+<rect x="431.09999999999997" y="569.0" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 443.09999999999997 581.0)"/>
+<text x="443.09999999999997" y="611.0" font-size="12" fill="#10220a" text-anchor="middle">ruin: 50 wood</text>
+<rect x="847.6" y="135.0" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 859.6 147.0)"/>
+<text x="859.6" y="177.0" font-size="12" fill="#10220a" text-anchor="middle">ruin: 30 stone, 10 wood</text>
 <circle cx="1330.0" cy="348.59999999999997" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
 <text x="1330.0" y="390.59999999999997" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift east</text>
 <circle cx="70.0" cy="591.5" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
@@ -142,43 +160,45 @@
 <text x="1448" y="248" font-size="14" fill="#111">silver vein (silver)</text>
 <text x="1420" y="282" font-size="13" fill="#111" font-weight="bold">number on a node</text>
 <text x="1420" y="299" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
-<text x="1420" y="323" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
-<text x="1420" y="340" font-size="13" fill="#333">a rich node (2x)</text>
-<text x="1420" y="364" font-size="13" fill="#111" font-weight="bold">number under it</text>
-<text x="1420" y="381" font-size="13" fill="#333">how many items it holds</text>
-<text x="1420" y="405" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
-<text x="1420" y="422" font-size="13" fill="#333">the start light, seen from minute one</text>
-<text x="1420" y="446" font-size="13" fill="#111" font-weight="bold">red dashes</text>
-<text x="1420" y="463" font-size="13" fill="#333">summer road from a rift</text>
-<text x="1420" y="487" font-size="13" fill="#111" font-weight="bold">white dashes</text>
-<text x="1420" y="504" font-size="13" fill="#333">winter road over the ice</text>
-<text x="1420" y="528" font-size="13" fill="#111" font-weight="bold">purple circle</text>
-<text x="1420" y="545" font-size="13" fill="#333">a rift</text>
-<text x="1420" y="569" font-size="13" fill="#111" font-weight="bold">grey rock</text>
-<text x="1420" y="586" font-size="13" fill="#333">mountain: no walking, no building</text>
-<text x="1420" y="610" font-size="13" fill="#111" font-weight="bold">dark green</text>
-<text x="1420" y="627" font-size="13" fill="#333">dense forest: a wall of trees</text>
-<text x="1420" y="651" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
-<text x="1420" y="668" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
-<text x="1420" y="692" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
-<text x="1420" y="709" font-size="13" fill="#333">a ruin and what it gives</text>
-<text x="1420" y="739" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
-<text x="1420" y="759" font-size="12" fill="#333">   10 m  lapis 1x</text>
-<text x="1420" y="774" font-size="12" fill="#333">   11 m  quarry 1x</text>
-<text x="1420" y="789" font-size="12" fill="#333">   13 m  coal 1x</text>
-<text x="1420" y="804" font-size="12" fill="#333">   14 m  woods 1x</text>
-<text x="1420" y="819" font-size="12" fill="#333">   15 m  woods 1x</text>
-<text x="1420" y="834" font-size="12" fill="#333">   16 m  iron 1x</text>
-<text x="1420" y="849" font-size="12" fill="#333">   30 m  woods 0.5x</text>
-<text x="1420" y="864" font-size="12" fill="#333">   30 m  quarry 0.5x</text>
-<text x="1420" y="879" font-size="12" fill="#333">   33 m  iron 2x</text>
-<text x="1420" y="894" font-size="12" fill="#333">   36 m  woods 1x</text>
-<text x="1420" y="909" font-size="12" fill="#333">   37 m  iron 1x</text>
-<text x="1420" y="924" font-size="12" fill="#333">   39 m  lapis 2x</text>
-<text x="1420" y="939" font-size="12" fill="#333">   47 m  woods 2x</text>
-<text x="1420" y="954" font-size="12" fill="#333">   50 m  copper 1x</text>
-<text x="1420" y="969" font-size="12" fill="#333">   55 m  copper 0.5x</text>
-<text x="1555" y="759" font-size="12" fill="#333">   55 m  silver 2x</text>
-<text x="1555" y="774" font-size="12" fill="#333">   61 m  silver 1x</text>
-<text x="1555" y="789" font-size="12" fill="#333">   62 m  woods 2x</text>
+<text x="1420" y="323" font-size="13" fill="#111" font-weight="bold">small green dots</text>
+<text x="1420" y="340" font-size="13" fill="#333">a grove: each dot is one tree, one lumber camp each</text>
+<text x="1420" y="364" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
+<text x="1420" y="381" font-size="13" fill="#333">a rich node (2x)</text>
+<text x="1420" y="405" font-size="13" fill="#111" font-weight="bold">number under it</text>
+<text x="1420" y="422" font-size="13" fill="#333">how many items it holds</text>
+<text x="1420" y="446" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
+<text x="1420" y="463" font-size="13" fill="#333">the start light, seen from minute one</text>
+<text x="1420" y="487" font-size="13" fill="#111" font-weight="bold">red dashes</text>
+<text x="1420" y="504" font-size="13" fill="#333">summer road from a rift</text>
+<text x="1420" y="528" font-size="13" fill="#111" font-weight="bold">white dashes</text>
+<text x="1420" y="545" font-size="13" fill="#333">winter road over the ice</text>
+<text x="1420" y="569" font-size="13" fill="#111" font-weight="bold">purple circle</text>
+<text x="1420" y="586" font-size="13" fill="#333">a rift</text>
+<text x="1420" y="610" font-size="13" fill="#111" font-weight="bold">grey rock</text>
+<text x="1420" y="627" font-size="13" fill="#333">mountain: no walking, no building</text>
+<text x="1420" y="651" font-size="13" fill="#111" font-weight="bold">dark green</text>
+<text x="1420" y="668" font-size="13" fill="#333">dense forest: a wall of trees</text>
+<text x="1420" y="692" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
+<text x="1420" y="709" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
+<text x="1420" y="733" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="1420" y="750" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="1420" y="780" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
+<text x="1420" y="800" font-size="12" fill="#333">   11 m  quarry 1x</text>
+<text x="1420" y="815" font-size="12" fill="#333">   13 m  coal 1x</text>
+<text x="1420" y="830" font-size="12" fill="#333">   14 m  grove of 5 1x</text>
+<text x="1420" y="845" font-size="12" fill="#333">   15 m  grove of 6 1x</text>
+<text x="1420" y="860" font-size="12" fill="#333">   16 m  iron 1x</text>
+<text x="1420" y="875" font-size="12" fill="#333">   17 m  lapis 1x</text>
+<text x="1420" y="890" font-size="12" fill="#333">   26 m  quarry 0.5x</text>
+<text x="1420" y="905" font-size="12" fill="#333">   29 m  grove of 6 0.5x</text>
+<text x="1420" y="920" font-size="12" fill="#333">   30 m  iron 1x</text>
+<text x="1420" y="935" font-size="12" fill="#333">   35 m  grove of 5 1x</text>
+<text x="1420" y="950" font-size="12" fill="#333">   37 m  quarry 2x</text>
+<text x="1420" y="965" font-size="12" fill="#333">   38 m  coal 2x</text>
+<text x="1555" y="800" font-size="12" fill="#333">   41 m  grove of 6 2x</text>
+<text x="1555" y="815" font-size="12" fill="#333">   55 m  silver 1x</text>
+<text x="1555" y="830" font-size="12" fill="#333">   57 m  copper 1x</text>
+<text x="1555" y="845" font-size="12" fill="#333">   58 m  quarry 2x</text>
+<text x="1555" y="860" font-size="12" fill="#333">   69 m  silver 2x</text>
+<text x="1555" y="875" font-size="12" fill="#333">   71 m  copper 0.5x</text>
 </svg>

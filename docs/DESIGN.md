@@ -54,6 +54,7 @@ Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
 - Towers side by side form a wall: the footprint is the full tile so neighbours touch, the base is drawn wide enough that ten in a row read as a wall, and enemies treat a tower row like a wall (break through or go round by time cost).
 - Admin: the spawn sliders per monster kind and a wave size multiplier are available on every map, not only the equilibrium world.
 - After all of it, ring 0 is re-tuned by content and played again.
+- No overkill (my call after the doubled range made two towers waste a quarter of their arrows on the same lead runner): a tower does not aim at an enemy whose remaining health is already covered by shots in flight; it takes the next enemy by its rule. Splash shots are not counted as covering anyone.
 
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 

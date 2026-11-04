@@ -754,11 +754,22 @@ namespace Hollowtide.Core
                 // fork also grab the belt's other end one metre away, and loop).
                 int endFork = SplitterAt(end);
                 if (endFork >= 0) { piece.NextType = BeltNext.Splitter; piece.NextSlot = endFork; }
-                // A corner (the next piece starts right here) stays a corner, even beside a building's socket.
-                for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
+                // A corner (the next piece starts right here) stays a corner, even beside a building's socket. When two pieces start here
+                // (an old crossing laid before belts could not cross), the one carrying straight on wins: each belt keeps one road.
+                if (piece.NextType == BeltNext.None)
                 {
-                    if (q == p || !BeltPieces.IsAlive(q)) continue;
-                    if (Vec2.DistSq(BeltPieces.items[q].From, end) <= 0.05f * 0.05f) { piece.NextType = BeltNext.Piece; piece.NextSlot = q; }
+                    var dir = piece.To - piece.From;
+                    int straight = -1, any = -1;
+                    for (int q = 0; q < BeltPieces.High; q++)
+                    {
+                        if (q == p || !BeltPieces.IsAlive(q)) continue;
+                        if (Vec2.DistSq(BeltPieces.items[q].From, end) > 0.05f * 0.05f) continue;
+                        if (any < 0) any = q;
+                        var d2 = BeltPieces.items[q].To - BeltPieces.items[q].From;
+                        if (straight < 0 && dir.x * d2.x + dir.y * d2.y > 0) straight = q;
+                    }
+                    int next = straight >= 0 ? straight : any;
+                    if (next >= 0) { piece.NextType = BeltNext.Piece; piece.NextSlot = next; }
                 }
                 // The building whose input socket is nearest the end.
                 if (piece.NextType == BeltNext.None && NearestSocket(end, true, false, out int intoSlot, out _, out _))

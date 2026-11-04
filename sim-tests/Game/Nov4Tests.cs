@@ -1118,6 +1118,49 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_belt_ending_on_another_belts_joint_is_a_side_join_with_one_road()
+        {
+            foreach (bool byPieces in new[] { false, true })
+            {
+                var sim = RichSim();
+                // The main belt west to east, then a side belt coming down onto its joint at (-30, 4).
+                if (byPieces) { for (int x = -34; x < -26; x++) Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(x, 4), 1)).Ok); }
+                else Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-34, 4), new Vec2(-30, 4), new Vec2(-26, 4) })).Ok);
+                var side = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-30, 8), new Vec2(-30, 4) }));
+                Assert.True(side.Ok, side.ToString());
+                Assert.Equal("belt_crossing", sim.Check(new PlaceBeltPiece(new Vec2(-30, 4), 2)).Reason); // nothing may leave the joint the other way
+                G.Run(sim, 1);
+                sim.World.BeltPieces.TryResolve(side.Id, out int sp);
+                var next = sim.World.BeltPieces.Items[sp];
+                Assert.Equal(BeltNext.Piece, next.NextType);
+                var into = sim.World.BeltPieces.Items[next.NextSlot];
+                Assert.Equal(new Vec2(-30, 4), into.From);                                    // into the main belt's next piece, going east
+                Assert.True(into.To.x > into.From.x);
+            }
+        }
+
+        [Fact]
+        public void An_old_crossing_keeps_each_belt_on_its_own_road()
+        {
+            // Laid without checks, as a layout from before belt_crossing: two belts through the same point (-30, 4).
+            var w = TinyGame.MakeWorld();
+            w.AddBelt(new List<Vec2> { new Vec2(10, 20), new Vec2(15, 20) });
+            w.AddBelt(new List<Vec2> { new Vec2(15, 20), new Vec2(20, 20) });                 // west to east, a joint at (15, 20)
+            w.AddBelt(new List<Vec2> { new Vec2(15, 25), new Vec2(15, 20) });
+            w.AddBelt(new List<Vec2> { new Vec2(15, 20), new Vec2(15, 15) });                 // north to south through the same point
+            TinyGame.Run(w, 1);
+            for (int p = 0; p < w.BeltPieces.High; p++)
+            {
+                if (!w.BeltPieces.IsAlive(p)) continue;
+                var piece = w.BeltPieces.Items[p];
+                if (!piece.To.Equals(new Vec2(15, 20))) continue;
+                var next = w.BeltPieces.Items[piece.NextSlot];
+                var d1 = piece.To - piece.From; var d2 = next.To - next.From;
+                Assert.True(d1.x * d2.x + d1.y * d2.y > 0, "each belt carries straight on");
+            }
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

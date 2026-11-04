@@ -215,8 +215,53 @@ namespace Hollowtide.Core
         {
             if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
             Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp };
+            // Dropped on the middle of a belt piece: cut the piece there, so the belt runs into the splitter and on out of it.
+            for (int q = 0; q < BeltPieces.High; q++)
+            {
+                if (!BeltPieces.IsAlive(q)) continue;
+                ref readonly BeltPiece bp = ref BeltPieces.items[q];
+                if (DistPointSegment(pos, bp.From, bp.To) > 0.05f || Vec2.DistSq(pos, bp.From) < 0.01f || Vec2.DistSq(pos, bp.To) < 0.01f) continue;
+                SplitPiece(q, pos);
+                break;
+            }
             LinksChanged();
             return id;
+        }
+
+        /// <summary>Cuts a piece in two at a point on it. Items keep their place: those past the point ride on the second piece.</summary>
+        void SplitPiece(int q, Vec2 at)
+        {
+            if (!BeltPieces.slots.TryAlloc(out int q2, out int id2)) return;
+            ref BeltPiece first = ref BeltPieces.items[q];
+            float cut = Vec2.Dist(first.From, at);
+            BeltPieces.items[q2] = new BeltPiece
+            {
+                Id = id2, From = at, To = first.To, Length = first.Length - cut, Speed = first.Speed,
+                Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
+                Hp = first.Hp, MaxHp = first.MaxHp, BurnLeft = first.BurnLeft,
+            };
+            first.To = at;
+            first.Length = cut;
+            // The list runs front (head, furthest along) to back. The front items past the cut move to the second piece.
+            ref BeltPiece second = ref BeltPieces.items[q2];
+            int it = first.Head, last = -1;
+            while (it != -1 && BeltItems.dist[it] > cut)
+            {
+                BeltItems.piece[it] = q2;
+                BeltItems.dist[it] -= cut;
+                second.ItemCount++;
+                first.ItemCount--;
+                last = it;
+                it = BeltItems.next[it];
+            }
+            if (last != -1)
+            {
+                second.Head = first.Head;
+                second.Tail = last;
+                BeltItems.next[last] = -1;
+                first.Head = it;
+                if (it == -1) first.Tail = -1;
+            }
         }
 
         // ----- walls -----

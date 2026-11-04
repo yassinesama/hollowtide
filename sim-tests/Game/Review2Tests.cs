@@ -592,3 +592,63 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 }
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    public class SplitterPlayerPathTests
+    {
+        [Fact]
+        public void A_fork_dropped_on_a_running_belt_splits_it_feeds_two_belts_in_turn_and_comes_off_again()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            var a = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));     // north socket at (-8, -4)
+            var b = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-2.5f, 4.5f), 0));   // west socket at (-4, 4.5)
+            Assert.True(a.Ok && b.Ok, a + " " + b);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, -4) })).Ok); // one straight piece into A
+            G.Run(sim, 20 * 15);
+            int onBelt = sim.State.Belts.Items[0].ItemCount;
+
+            // The player drops the fork in the middle of that belt: the piece is cut in two around it, no item lost.
+            Assert.True(sim.Check(new PlaceSplitter(new Vec2(-8, 4), 0)).Ok);
+            var fork = sim.Apply(new PlaceSplitter(new Vec2(-8, 4), 0));
+            Assert.True(fork.Ok, fork.ToString());
+            Assert.Equal(2, sim.State.Belts.Count);
+            int carried = 0;
+            for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) carried += sim.State.Belts.Items[i].ItemCount;
+            Assert.Equal(onBelt, carried);
+            // Then draws a second belt out of it, east to B.
+            var second = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 4), new Vec2(-4, 4) }));
+            Assert.True(second.Ok, second.ToString());
+            G.Run(sim, 20 * 15);                                               // what was already past the cut reaches A first
+            int toA = 0, toB = 0;
+            for (int t = 0; t < 20 * 60; t++)
+                foreach (var e in sim.Tick())
+                    if (e.Type == (int)EventType.PileAdded) { if (e.Id == a.Id) toA++; else if (e.Id == b.Id) toB++; }
+            Assert.True(toA > 10 && toB > 10, $"both get wood: A {toA}, B {toB}");
+            Assert.InRange(toA - toB, -3, 3);                                 // in turn
+
+            // And it comes off: refund, the belts around it become open ends, they stop and fill.
+            var off = sim.Apply(new Remove(fork.Id));
+            Assert.True(off.Ok, off.ToString());
+            Assert.True(off.Refund["wood"] >= 8);
+            Assert.Equal(0, sim.State.Splitters.Count);
+            Assert.Equal(3, sim.State.Belts.Count);
+            G.Run(sim, 20 * 10);
+        }
+
+        [Fact]
+        public void A_fork_in_the_open_is_allowed_and_the_refusals_are_plain_words()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            sim.Apply(new DebugGive("wood", 100));
+            Assert.True(sim.Check(new PlaceSplitter(new Vec2(-20, 10), 0)).Ok);   // belts can be drawn into and out of it later
+            Assert.Equal("blocked", sim.Check(new PlaceSplitter(new Vec2(0, 0), 0)).Reason); // on the fire
+            sim.Apply(new PlaceSplitter(new Vec2(-20, 10), 0));
+            Assert.Equal("blocked", sim.Check(new PlaceSplitter(new Vec2(-20, 10), 0)).Reason); // already one there
+            sim.Apply(new DebugGive("wood", -1000));
+            Assert.Equal("not_enough_wood", sim.Check(new PlaceSplitter(new Vec2(-24, 10), 0)).Reason);
+        }
+    }
+}

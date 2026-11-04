@@ -425,6 +425,13 @@ What is left is the bot, not the map:
 
 The working tree's newer bot (towers inside the gaps, unfinished) loses on day 1 on old and new maps alike, so I measured with be5deb3 in a scratch copy.
 
+After shift-sim fixed the wall chain (51df8fd: one lane wall per belt piece, none within 8 m of another), with these maps, seeds 1 to 3:
+- Ring 0: W6 on every seed on all five generated maps and first.json, 18 of 18.
+- Full ring: everything loses, first.json included (L5 L5 L6), so that says more about the bot than the maps.
+- At the full ring, gen-3 and gen-4 are the hardest generated maps (day 3 on every seed), and gen-2 and gen-5 the easiest (days 4 to 5).
+
+I have not changed the generator for that: it waits for a full ring bot that can win first.json.
+
 Seeds 1 to 5 all came out good within 2 tries (seed 4 now takes 7 with the road rule). The bot cannot play them yet: its opening places drills at the first map's fixed spots. I asked shift-sim for an opening that picks the nearest node of each kind, plus `run --map`. Until then the generated maps are proved to load and route, not to be balanced.
 
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design

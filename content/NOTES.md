@@ -506,3 +506,20 @@ Why the full ring fell on night 4 (sim 0d6849c, full ring, seeds 1 to 3, first a
 - the old tower ranges: worse (gen-3 and gen-5 lose night 1)
 - the old maps, before the groves: about the same as today
 So the cause is husks: they are immune to plain (physical) arrows, and with wood ammo the bot no longer builds an arrow maker, so the forge's iron piles up (381 unused by night 4 on gen-1) and no iron arrow is ever made. The fix is in the bot (build the ring 1 arrow maker or combiner on wood and the forge's iron); no content number moves. To re-measure when shift-sim has it.
+
+## Wooded maps, 2026-11-04 (Yassine: "more than tripling", "trees almost everywhere")
+
+content/clusters.py grows the woods, on every generated map (mapgen.py, knob --trees, default 0.33) and once on first and equilibrium:
+- Kept clear: 22 m round the fire, 15 m round each rift, 3.5 m either side of every summer and winter monster road, 2.5 m either side of the hero's way to every resource and ruin (ruins a ring adds included), 2 m round every node and ruin, and every prebuilt piece on equilibrium.
+- Dense clusters (ids woods_wood_k_i, trees 1.7 m apart on a honeycomb, 6 to 30 trees) grow everywhere else until trees cover a third of the open ground. A tree that would break the clear zones is dropped, so the woods hug the roads: lanes come out about 7 m wide.
+- Loose groves (woods_loose_k_i) then fill until every open point outside the clearings and the lanes has a tree within 12 m. check.py now fails a map that breaks this.
+- Result: about 3100 trees on each 200 by 140 m map (first 3071, gen-1 to gen-5 3063 to 3138), 1972 on equilibrium, against about 30 before. shift-sim raised the node cap from 1024 to 8192 (de909b7); a run is still well under a second.
+- Trees block by the sim's rule (shift-sim 2e49f21): its path grid is 2 m, and a tree blocks the 2 m cell holding its centre plus any cell whose centre is within its radius, until it runs dry or a camp stands on it. content/terrain.py copies that. A lumber camp may stand over neighbouring trees (its placement ignores other woods nodes). The filler woods need not be reachable on foot (cut your way in); every resource, resource grove and ruin must be.
+- Not done as separate pieces: clusters placed on purpose to split a lane, or to be cut for a shortcut. With woods everywhere every straight line is blocked anyway, so cutting is how a player shortens any route.
+
+Combiner now takes belts on three sides, north, south and west, and gives on east (cae7ae3). Items carry "name", "plural" and "icon" for the building cards (f1de244).
+
+Bot on the wooded maps (sim de909b7, seeds 1 to 3):
+- Ring 0: 18 of 18 won.
+- Full ring: night 6 on first, gen-2, gen-3, gen-4 and gen-5 (all seeds) and gen-1 seed 1; night 5 on gen-1 seeds 2 and 3. Same as on the groves maps before the woods.
+- gen-1 seed 2: the bot's forge (12, 3), iron drill (15, 7) and arrow maker (7, 2) stand beside the east road; husks (breakers) smash them on night 3 and night 4, the arrow maker loses its wood belt ("waits: blocked"), the iron arrow tower runs dry, and husks reach the fire on night 5. The Hearthfire also stays at level 1 all run, with the pile near 50 wood, since wood now goes to ammo.

@@ -6,7 +6,7 @@
   },
   "bat": {
     "behaviour": "walker", "ring": 1, "hp": 20, "speed": 5.0, "size": 0.6, "damage": 10, "attacksPerSecond": 1.0,
-    "flies": true, "ethereal": false, "armor": 0, "targets": "extractor",
+    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "extractor",
     "resist": {}, "immune": ["rock", "frost"], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
   },
   "fire_elemental": {
@@ -31,7 +31,7 @@
   },
   "golem": {
     "behaviour": "breaker", "ring": 3, "hp": 600, "speed": 1.2, "size": 2.0, "damage": 140, "attacksPerSecond": 0.33,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "flies": false, "climbs": true, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "resist": {"holy": 0.5}, "immune": ["physical", "pierce", "fire", "frost"], "weakTo": {"rock": 2.0, "lightning": 1.5}
   },
   "rift_mother": {

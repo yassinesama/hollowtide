@@ -9,9 +9,15 @@ and for each enemy the towers DESIGN.md says it "dies to" really hurt it, and th
 really do nothing (immune or cannot reach it). It also prints the clean rates per minute.
 """
 
+import importlib.util
 import json
+import math
 import os
 import sys
+
+_spec = importlib.util.spec_from_file_location("terrain", os.path.join(os.path.dirname(os.path.abspath(__file__)), "terrain.py"))
+TERRAIN = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(TERRAIN)
 
 DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "rock"}
 
@@ -67,54 +73,47 @@ def multiplier(enemy, kind):
     return max(0.0, 1.0 - enemy["resist"].get(kind, 0.0)) * enemy["weakTo"].get(kind, 1.0)
 
 
-def inside(poly, x, y):
-    """Point in polygon, the even-odd rule."""
-    hit = False
-    j = len(poly) - 1
-    for i in range(len(poly)):
-        xi, yi = poly[i]
-        xj, yj = poly[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            hit = not hit
-        j = i
-    return hit
-
-
-def check_mountains(m, mname, errors):
-    """Mountains: solid rock, far from the fire, nothing placed in them, and every rift still has a way to the fire,
-    in summer (water solid) and in winter (water frozen). Walked on a 1 m grid."""
-    rocks = [r["polygon"] for r in m.get("mountains", [])]
-    if not rocks:
+def check_terrain(m, mname, errors):
+    """Mountains, dense forest, plateaus and water, walked on a 1 m grid with content/terrain.py (the same walk mapgen.py
+    uses). Rock and forest stay 30 m or more from the fire; nothing is placed inside rock, forest or water; every rift
+    reaches the fire in summer (water solid) and in winter (lakes frozen); every node and ruin can be reached on foot."""
+    if not (m.get("mountains") or m.get("forest") or m.get("plateaus")):
         return
-    for r in m["mountains"]:
+    t = TERRAIN.Terrain(m)
+    for r in m.get("mountains", []):
         if r.get("passable", False):
             errors.append(f"{mname} mountain {r['id']}: passable must be false")
+    for p in m.get("plateaus", []):
+        if not p.get("ramps"):
+            errors.append(f"{mname} plateau {p['id']}: no ramp, nobody could get up")
+        for a, b in p.get("ramps", []):
+            if math.dist(a, b) < 4:
+                errors.append(f"{mname} plateau {p['id']}: a ramp shorter than 4 m")
+            if min(TERRAIN.seg_dist(a[0], a[1], q, r) for q, r in zip(p["polygon"], p["polygon"][1:] + p["polygon"][:1])) > 0.2:
+                errors.append(f"{mname} plateau {p['id']}: a ramp does not lie on the edge")
     fx, fy = m["hearthfire"]["pos"]
-    for r in m["mountains"]:
-        for x, y in r["polygon"]:
-            if (x - fx) ** 2 + (y - fy) ** 2 < 40 ** 2:
-                errors.append(f"{mname} mountain {r['id']}: corner ({x}, {y}) is closer than 40 m to the fire")
+    for c in t.rock:
+        if (c[0] - fx) ** 2 + (c[1] - fy) ** 2 < 30 ** 2:
+            errors.append(f"{mname}: rock or forest at {c}, closer than 30 m to the fire")
+            break
+    solid = t.rock | t.water
     things = [(f"node {n['id']}", n["pos"]) for n in m["nodes"]] + [(f"rift {r['id']}", r["pos"]) for r in m["rifts"]]
     things += [(f"ruin {r['id']}", r["pos"]) for r in m.get("ruins", [])]
     for what, (x, y) in things:
-        if any(inside(p, x, y) for p in rocks):
-            errors.append(f"{mname}: {what} is inside a mountain")
-    hw, hh = m["width"] / 2, m["height"] / 2
-    lakes = [w["polygon"] for w in m.get("water", [])]
-    for season, solid in (("summer", rocks + lakes), ("winter", rocks)):
-        open_cells = {(x, y) for x in range(int(-hw), int(hw) + 1) for y in range(int(-hh), int(hh) + 1)
-                      if not any(inside(p, x + 0.01, y + 0.01) for p in solid)}
-        start = (round(fx), round(fy))
-        seen, todo = {start}, [start]
-        while todo:
-            x, y = todo.pop()
-            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if n in open_cells and n not in seen:
-                    seen.add(n)
-                    todo.append(n)
+        if (round(x), round(y)) in solid:
+            errors.append(f"{mname}: {what} is inside rock, forest or water")
+    for season in ("summer", "winter"):
+        seen = t.flood((fx, fy), season)
         for r in m["rifts"]:
-            if (round(r["pos"][0]), round(r["pos"][1])) not in seen:
+            if not t.reaches(seen, r["pos"]):
                 errors.append(f"{mname}: rift {r['id']} has no way to the fire in {season}")
+        if season == "summer":
+            for n in m["nodes"]:
+                if not t.reaches(seen, n["pos"], slack=n["radius"] + 1.5):
+                    errors.append(f"{mname}: node {n['id']} cannot be reached on foot")
+            for r in m.get("ruins", []):
+                if not t.reaches(seen, r["pos"]):
+                    errors.append(f"{mname}: ruin {r['id']} cannot be reached on foot")
 
 
 def main():
@@ -232,7 +231,7 @@ def main():
 
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
         if mname.endswith(".json"):
-            check_mountains(load(folder, os.path.join("maps", mname)), mname, errors)
+            check_terrain(load(folder, os.path.join("maps", mname)), mname, errors)
 
     # The counter matrix.
     print("Counter matrix (damage multiplier, 0 means nothing happens):")

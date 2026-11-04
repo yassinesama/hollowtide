@@ -353,6 +353,45 @@ Headless before shift-sim reads mountains (the sim ignores the field today, so e
 
 This is the risk the pass is meant to carry, but the bot does not weigh it. The real lane test waits for shift-sim to make the ridges solid.
 
+Rerun after shift-sim 1e97529 (mountains solid):
+- check-maps counts one ground road per rift on the first map.
+- A copy with the west pass sealed fails to load ("rift_west 0").
+- The honest full run is unchanged, hash for hash. Both passes sit on the straight line from each rift to the fire, so walkers never had to go round anything; each rift's monsters already used its own pass. So the day-earlier loss comes only from the coal node moving into the pass (the bot builds a mine on the road). shift-game-design's call: tune the bot, not the map.
+
+Ghosts changed in the same commit. They now walk a road of their own that goes through walls and buildings without breaking them, but round mountains and open water. Before, they floated straight over the lake. So in summer a ghost from the east rift goes round the lake like everyone else, and only takes the ice in winter.
+
+## Map generator (content/mapgen.py, DESIGN.md section 7, asked by Yassine through shift-game-design)
+
+`python3 -I content/mapgen.py 1 2 3` writes content/maps/gen-<seed>.json and its picture docs/map/gen-<seed>.png. The same seed always gives the same map. How a map is made, in order:
+1. Two rifts on opposite sides, 85 m or more from the keep, each up to about 28 degrees off the east-west line.
+2. A barrier between the keep and each rift, from map edge to map edge, 42 to 52 m out. Each barrier is a wavy band made of stretches of mountain (solid rock) and dense forest (a solid wall of trees, the new "forest" field, not the cuttable woods nodes). It has one gap, 9 to 13 m wide, facing its rift.
+3. One or two plateaus (high ground, the new "plateaus" field) out to the sides: a cliff all round except at 4.5 m ramps. The first ramp faces the keep, and sometimes a second faces away. A rich node sits on top.
+4. One lake between the keep and one rift, clear of the barrier, off the straight line so the summer road bends round it. It freezes, so in winter that rift gets a shortcut over the ice.
+5. Nodes:
+   - inside the 20 m start light: two woods, then stone, iron, coal and lapis;
+   - 20 to 38 m out: more woods, stone and iron;
+   - a rich (2x) node at each gap: one on the keep side, the other just outside, on the monsters' side;
+   - a rich node on each plateau;
+   - copper and silver 45 m or more out, plus one rich woods;
+   - two ruins, giving wood or stone plus arrows (all ring 0 items, so every ring loads).
+
+Before writing, the script walks the map on a 1 m grid (content/terrain.py, shared with check.py) and retries the seed on any failure. It proves:
+- each rift reaches the keep in summer and in winter;
+- plugging one rift's gap cuts that rift off and leaves the other alone, so there is exactly one gap per rift;
+- both gaps are 30 m or more from the keep;
+- every node and ruin can be reached on foot.
+
+shift-sim's check-maps agrees: one road per rift on all five maps.
+
+Field shapes agreed with shift-sim:
+- "forest": [{"id", "polygon"}]. Solid like mountains, never freezes.
+- "plateaus": [{"id", "polygon", "ramps": [[a, b], ...]}]. The edge is a cliff, crossed only within 1 m of a ramp; ramps lie on the edge and are at least 4 m long.
+- Enemies get "climbs": true for golem and bat. A climber crosses cliffs anywhere, but not rock or forest.
+
+check.py now runs the terrain walk on every map: rock and forest 30 m or more from the fire, nothing placed in rock, forest or water, every rift reaching the fire in both seasons, and every node and ruin reachable. Plateau ramps must lie on the edge and be at least 4 m long.
+
+Seeds 1 to 5 all came out good within 2 tries. The bot cannot play them yet: its opening places drills at the first map's fixed spots. I asked shift-sim for an opening that picks the nearest node of each kind, plus `run --map`. Until then the generated maps are proved to load and route, not to be balanced.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

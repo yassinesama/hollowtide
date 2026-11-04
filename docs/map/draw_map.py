@@ -65,7 +65,8 @@ def esc(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def draw(m):
+def draw(m, roads=None):
+    """roads, when given (mapgen.py does): {(rift id, "summer" or "winter"): [points from the rift to the keep]}."""
     w = m["width"] * SCALE
     h = m["height"] * SCALE
     out = []
@@ -100,10 +101,28 @@ def draw(m):
     for rock in m.get("mountains", []):
         pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in rock["polygon"]))
         add(f'<polygon points="{pts}" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>')
+    # Dense forest: a wall of trees nobody walks through (not the woods you cut).
+    for wood in m.get("forest", []):
+        pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in wood["polygon"]))
+        add(f'<polygon points="{pts}" fill="#1f4a1c" stroke="#0f2a0d" stroke-width="3"/>')
+    # Plateaus: high ground, a cliff all round except at the ramps (pale thick lines).
+    for hill in m.get("plateaus", []):
+        pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in hill["polygon"]))
+        add(f'<polygon points="{pts}" fill="#c9b27c" stroke="#5a4426" stroke-width="5"/>')
+        for a, b in hill.get("ramps", []):
+            (ax, ay), (bx, by) = to_px(m, a), to_px(m, b)
+            add(f'<line x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>')
 
+    if roads is not None:
+        for (rid, season), path in roads.items():
+            pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in path))
+            if season == "summer":
+                add(f'<polyline points="{pts}" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>')
+            elif path != roads.get((rid, "summer")):
+                add(f'<polyline points="{pts}" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>')
     # Summer roads, drawn as a rough guide: rift to keep, through its pass and around the lake when they are in the way.
     rocky = bool(m.get("mountains"))
-    for rift in m["rifts"]:
+    for rift in (m["rifts"] if roads is None else []):
         rx, ry = rift["pos"]
         path = [rift["pos"]]
         if rx < 0 and rocky:  # first map: the west pass
@@ -117,7 +136,7 @@ def draw(m):
         add(f'<polyline points="{pts}" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>')
     # Winter road for the east rift, straight over the ice.
     east = [r for r in m["rifts"] if r["pos"][0] > 0]
-    if east and m.get("water"):
+    if east and m.get("water") and roads is None:
         path = [east[0]["pos"]] + ([[63, 9]] if rocky else []) + [m["hearthfire"]["pos"]]
         pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in path))
         add(f'<polyline points="{pts}" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>')
@@ -204,6 +223,8 @@ def draw(m):
         ("white dashes", "winter road over the ice"),
         ("purple circle", "a rift"),
         ("grey rock", "mountain: no walking, no building"),
+        ("dark green", "dense forest: a wall of trees"),
+        ("tan with a dark rim", "high ground; pale bar = ramp up"),
         ("brown diamond", "a ruin and what it gives"),
     ]
     for head, text in lines:
@@ -231,9 +252,12 @@ def draw(m):
     y += 6
     add(f'<text x="{lx}" y="{y}" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>')
     y += 20
+    top, col = y, 0
     for node in sorted(m["nodes"], key=lambda n: math.dist(n["pos"], m["hearthfire"]["pos"])):
+        if y > h - 8:  # second column when the first is full
+            y, col = top, col + 1
         d = math.dist(node["pos"], m["hearthfire"]["pos"])
-        add(f'<text x="{lx}" y="{y}" font-size="12" fill="#333">{d:5.0f} m  {esc(node["kind"])} {node.get("purity", 1.0):g}x</text>')
+        add(f'<text x="{lx + col * 135}" y="{y}" font-size="12" fill="#333">{d:5.0f} m  {esc(node["kind"])} {node.get("purity", 1.0):g}x</text>')
         y += 15
     add("</svg>")
     return "\n".join(out)

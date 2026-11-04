@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="980" viewBox="0 0 1700 980" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1400" height="980" fill="#7da35a"/>
+<rect x="1400" y="0" width="300" height="980" fill="#f4f1ea"/>
+<line x1="0" y1="0" x2="0" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="70" y1="0" x2="70" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="140" y1="0" x2="140" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="210" y1="0" x2="210" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="280" y1="0" x2="280" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="350" y1="0" x2="350" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="420" y1="0" x2="420" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="490" y1="0" x2="490" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="560" y1="0" x2="560" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="630" y1="0" x2="630" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="700" y1="0" x2="700" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="770" y1="0" x2="770" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="840" y1="0" x2="840" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="910" y1="0" x2="910" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="980" y1="0" x2="980" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="1050" y1="0" x2="1050" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="1120" y1="0" x2="1120" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="1190" y1="0" x2="1190" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="1260" y1="0" x2="1260" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="1330" y1="0" x2="1330" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="1400" y1="0" x2="1400" y2="980" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="0" x2="1400" y2="0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="70" x2="1400" y2="70" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="140" x2="1400" y2="140" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="210" x2="1400" y2="210" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="280" x2="1400" y2="280" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="350" x2="1400" y2="350" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="420" x2="1400" y2="420" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="490" x2="1400" y2="490" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="560" x2="1400" y2="560" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="630" x2="1400" y2="630" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="700" x2="1400" y2="700" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="770" x2="1400" y2="770" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="840" x2="1400" y2="840" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="910" x2="1400" y2="910" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="980" x2="1400" y2="980" stroke="#6b9150" stroke-width="1"/>
+<circle cx="700.0" cy="490.0" r="280" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="704.0" y="226.0" font-size="14" fill="#2d4520">40 m</text>
+<circle cx="700.0" cy="490.0" r="490" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="704.0" y="16.0" font-size="14" fill="#2d4520">70 m</text>
+<polygon points="941.5,513.1 940.8,495.6 931.7,471.1 903.7,473.9 884.1,474.6 863.1,499.8 866.6,525.7 883.4,541.8 905.1,546.7 923.3,545.3 934.5,533.4" fill="#4a90c8" stroke="#1e5a8a" stroke-width="3"/>
+<text x="907.0727272727272" y="511.0" font-size="16" fill="white" text-anchor="middle" font-weight="bold">lake</text>
+<text x="907.0727272727272" y="529.0" font-size="13" fill="white" text-anchor="middle">frozen in winter</text>
+<polygon points="1043.7,544.6 1064.0,509.6 1070.3,471.1 1054.9,442.4 1010.8,451.5 1022.0,483.0 1011.5,519.4 998.9,555.8" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
+<polygon points="1003.1,385.0 1002.4,368.9 1002.4,355.6 958.3,365.4 956.2,380.8 959.0,394.8" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
+<polygon points="1002.4,383.6 1008.7,348.6 1026.9,308.0 1020.6,272.3 1000.3,241.5 973.7,212.1 957.6,179.2 977.2,140.7 985.6,101.5 975.1,70.0 942.2,39.9 917.0,9.8 928.2,-26.6 879.2,-16.8 875.0,20.3 896.0,51.1 926.8,79.8 939.4,112.7 927.5,151.2 914.9,189.7 925.4,223.3 955.5,252.0 978.6,282.8 976.5,318.5 960.4,358.4 959.0,394.1" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
+<polygon points="235.2,-24.5 224.0,11.2 228.9,46.2 238.0,76.3 257.6,107.8 268.8,141.4 264.6,175.7 252.0,210.7 263.2,244.3 280.0,275.1 296.1,306.6 301.0,340.2 291.9,373.8 291.2,410.9 336.0,402.5 343.7,366.8 350.0,331.8 343.0,298.9 324.1,268.1 308.0,236.6 305.2,203.0 312.9,168.0 318.5,133.0 309.4,100.1 290.5,69.3 275.1,37.8 274.4,4.2 282.8,-31.5" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
+<polygon points="356.3,702.1 366.8,735.7 361.2,770.7 351.4,807.1 359.8,839.3 376.6,872.2 395.5,903.7 396.9,938.7 381.5,974.4 380.8,1008.7 429.8,1001.0 433.3,966.0 442.4,930.3 441.0,896.0 425.6,863.8 406.0,832.3 398.3,798.7 403.9,763.7 412.3,728.0 407.4,693.7" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
+<polygon points="1199.1,995.4 1164.1,966.7 1141.7,938.7 1141.0,905.1 1152.9,868.0 1159.9,833.0 1141.0,801.5 1110.9,773.5 1097.6,744.8 1108.1,707.7 1122.8,672.0 1117.2,636.3 1099.7,606.9 1061.9,581.0 1057.0,549.5 1064.0,511.7 998.9,527.1 987.7,564.2 998.2,595.7 1026.9,623.7 1050.7,652.4 1050.7,686.7 1036.0,723.8 1029.7,759.5 1047.9,789.6 1078.0,816.9 1094.8,847.7 1088.5,883.4 1073.1,920.5 1074.5,954.8 1098.3,983.5 1127.0,1010.8" fill="#1f4a1c" stroke="#0f2a0d" stroke-width="3"/>
+<polygon points="283.5,382.2 271.6,415.8 277.2,446.6 296.1,476.0 321.3,505.4 385.7,494.9 368.2,465.5 351.4,435.4 345.8,404.6 352.1,371.0" fill="#1f4a1c" stroke="#0f2a0d" stroke-width="3"/>
+<polygon points="306.6,588.7 309.4,620.2 318.5,646.8 336.0,674.1 348.6,702.8 357.7,730.1 422.8,719.6 417.2,690.9 402.5,663.6 385.7,636.3 377.3,608.3 380.1,578.2" fill="#1f4a1c" stroke="#0f2a0d" stroke-width="3"/>
+<polygon points="883.4,728.7 872.9,688.8 829.5,680.4 798.7,689.5 792.4,732.2 799.4,762.3 833.7,769.3 872.2,770.7" fill="#c9b27c" stroke="#5a4426" stroke-width="5"/>
+<line x1="798.0" y1="695.1" x2="793.1" y2="726.6" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>
+<line x1="837.2" y1="769.3" x2="868.7" y2="770.7" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>
+<polyline points="1330.0,350.0 1330.0,392.0 1330.0,434.0 1295.0,441.0 1253.0,441.0 1211.0,441.0 1169.0,441.0 1127.0,441.0 1085.0,441.0 1043.0,441.0 1008.0,448.0 987.0,469.0 945.0,469.0 903.0,469.0 875.0,483.0 840.0,490.0 798.0,490.0 756.0,490.0 714.0,490.0 700.0,490.0" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+<polyline points="70.0,588.0 70.0,546.0 77.0,511.0 119.0,511.0 161.0,511.0 203.0,511.0 245.0,511.0 287.0,511.0 329.0,511.0 364.0,504.0 392.0,490.0 434.0,490.0 476.0,490.0 518.0,490.0 560.0,490.0 602.0,490.0 644.0,490.0 686.0,490.0 700.0,490.0" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+<polyline points="1330.0,350.0 1330.0,392.0 1330.0,434.0 1295.0,441.0 1253.0,441.0 1211.0,441.0 1169.0,441.0 1127.0,441.0 1085.0,441.0 1043.0,441.0 1008.0,448.0 1008.0,490.0 966.0,490.0 924.0,490.0 882.0,490.0 840.0,490.0 798.0,490.0 756.0,490.0 714.0,490.0 700.0,490.0" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>
+<circle cx="700.0" cy="490.0" r="140" fill="#ffe9a8" fill-opacity="0.35" stroke="#f2b632" stroke-width="3"/>
+<circle cx="660.1" cy="389.90000000000003" r="24.5" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<text x="660.1" y="394.90000000000003" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="660.1" y="428.40000000000003" font-size="11" fill="#10220a" text-anchor="middle">woods 450</text>
+<circle cx="780.5" cy="550.1999999999999" r="24.5" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<text x="780.5" y="555.1999999999999" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="780.5" y="588.6999999999999" font-size="11" fill="#10220a" text-anchor="middle">woods 450</text>
+<circle cx="618.8000000000001" cy="479.5" r="17.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<text x="618.8000000000001" y="484.5" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
+<text x="618.8000000000001" y="511.0" font-size="11" fill="#10220a" text-anchor="middle">quarry 400</text>
+<circle cx="772.8000000000001" cy="453.59999999999997" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
+<text x="772.8000000000001" y="458.59999999999997" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="772.8000000000001" y="485.09999999999997" font-size="11" fill="#10220a" text-anchor="middle">iron 400</text>
+<circle cx="757.4" cy="394.09999999999997" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
+<text x="757.4" y="399.09999999999997" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="757.4" y="425.59999999999997" font-size="11" fill="#10220a" text-anchor="middle">coal 400</text>
+<circle cx="621.6" cy="536.1999999999999" r="17.5" fill="#2563eb" stroke="#111" stroke-width="2"/>
+<text x="621.6" y="541.1999999999999" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="621.6" y="567.6999999999999" font-size="11" fill="#10220a" text-anchor="middle">lapis 300</text>
+<circle cx="506.09999999999997" cy="565.6" r="24.5" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<text x="506.09999999999997" y="570.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">0.5x</text>
+<text x="506.09999999999997" y="604.1" font-size="11" fill="#10220a" text-anchor="middle">woods 300</text>
+<circle cx="735.6999999999999" cy="662.9" r="28.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<text x="735.6999999999999" y="667.9" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="735.6999999999999" y="704.9" font-size="11" fill="#10220a" text-anchor="middle">woods 450</text>
+<circle cx="498.40000000000003" cy="397.59999999999997" r="17.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<text x="498.40000000000003" y="402.59999999999997" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
+<text x="498.40000000000003" y="429.09999999999997" font-size="11" fill="#10220a" text-anchor="middle">quarry 300</text>
+<circle cx="480.19999999999993" cy="472.5" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
+<text x="480.19999999999993" y="477.5" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1x</text>
+<text x="480.19999999999993" y="504.0" font-size="11" fill="#10220a" text-anchor="middle">iron 500</text>
+<circle cx="921.1999999999999" cy="416.5" r="21.0" fill="#222222" stroke="#ffd400" stroke-width="4"/>
+<text x="921.1999999999999" y="421.5" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
+<text x="921.1999999999999" y="451.5" font-size="11" fill="#10220a" text-anchor="middle">coal 600</text>
+<circle cx="277.90000000000003" cy="571.1999999999999" r="21.0" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
+<text x="277.90000000000003" y="576.1999999999999" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
+<text x="277.90000000000003" y="606.1999999999999" font-size="11" fill="#10220a" text-anchor="middle">quarry 600</text>
+<circle cx="831.6" cy="725.1999999999999" r="17.5" fill="#2563eb" stroke="#ffd400" stroke-width="4"/>
+<text x="831.6" y="730.1999999999999" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
+<text x="831.6" y="756.6999999999999" font-size="11" fill="#10220a" text-anchor="middle">lapis 600</text>
+<circle cx="384.3" cy="188.29999999999998" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="384.3" y="193.29999999999998" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
+<text x="384.3" y="219.79999999999998" font-size="11" fill="#10220a" text-anchor="middle">copper 500</text>
+<circle cx="715.4" cy="44.79999999999999" r="17.5" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="715.4" y="49.79999999999999" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">0.5x</text>
+<text x="715.4" y="76.29999999999998" font-size="11" fill="#10220a" text-anchor="middle">copper 400</text>
+<circle cx="826.0" cy="107.79999999999998" r="17.5" fill="#d9dde3" stroke="#ffd400" stroke-width="4"/>
+<text x="826.0" y="112.79999999999998" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2x</text>
+<text x="826.0" y="139.29999999999998" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
+<circle cx="689.5" cy="105.70000000000002" r="17.5" fill="#d9dde3" stroke="#111" stroke-width="2"/>
+<text x="689.5" y="110.70000000000002" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1x</text>
+<text x="689.5" y="137.20000000000002" font-size="11" fill="#10220a" text-anchor="middle">silver 300</text>
+<circle cx="681.8000000000001" cy="811.3000000000001" r="31.5" fill="#2f7d32" stroke="#ffd400" stroke-width="4"/>
+<text x="681.8000000000001" y="816.3000000000001" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2x</text>
+<text x="681.8000000000001" y="856.8000000000001" font-size="11" fill="#10220a" text-anchor="middle">woods 600</text>
+<rect x="579.5" y="738.4" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 591.5 750.4)"/>
+<text x="591.5" y="780.4" font-size="12" fill="#10220a" text-anchor="middle">ruin: 40 wood, 60 arrow</text>
+<rect x="750.3000000000001" y="195.20000000000002" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 762.3000000000001 207.20000000000002)"/>
+<text x="762.3000000000001" y="237.20000000000002" font-size="12" fill="#10220a" text-anchor="middle">ruin: 30 stone, 60 arrow</text>
+<circle cx="1330.0" cy="348.59999999999997" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
+<text x="1330.0" y="390.59999999999997" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift east</text>
+<circle cx="70.0" cy="591.5" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
+<text x="70.0" y="633.5" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift west</text>
+<rect x="686.0" y="476.0" width="28" height="28" fill="#5a4632" stroke="#111" stroke-width="3"/>
+<circle cx="700.0" cy="490.0" r="7" fill="#ff7a1a"/>
+<text x="700.0" y="522.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">Hearthfire</text>
+<text x="1420" y="36" font-size="20" font-weight="bold" fill="#111">Generated 1</text>
+<text x="1420" y="58" font-size="13" fill="#333">200 m by 140 m, grid 10 m</text>
+<circle cx="1430" cy="87" r="9" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<text x="1448" y="92" font-size="14" fill="#111">woods (wood)</text>
+<circle cx="1430" cy="113" r="9" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<text x="1448" y="118" font-size="14" fill="#111">quarry (stone)</text>
+<circle cx="1430" cy="139" r="9" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
+<text x="1448" y="144" font-size="14" fill="#111">iron seam (iron ore)</text>
+<circle cx="1430" cy="165" r="9" fill="#222222" stroke="#111" stroke-width="2"/>
+<text x="1448" y="170" font-size="14" fill="#111">coal seam (coal)</text>
+<circle cx="1430" cy="191" r="9" fill="#2563eb" stroke="#111" stroke-width="2"/>
+<text x="1448" y="196" font-size="14" fill="#111">lapis vein (lapis)</text>
+<circle cx="1430" cy="217" r="9" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="1448" y="222" font-size="14" fill="#111">copper seam (copper)</text>
+<circle cx="1430" cy="243" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
+<text x="1448" y="248" font-size="14" fill="#111">silver vein (silver)</text>
+<text x="1420" y="282" font-size="13" fill="#111" font-weight="bold">number on a node</text>
+<text x="1420" y="299" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
+<text x="1420" y="323" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
+<text x="1420" y="340" font-size="13" fill="#333">a rich node (2x)</text>
+<text x="1420" y="364" font-size="13" fill="#111" font-weight="bold">number under it</text>
+<text x="1420" y="381" font-size="13" fill="#333">how many items it holds</text>
+<text x="1420" y="405" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
+<text x="1420" y="422" font-size="13" fill="#333">the start light, seen from minute one</text>
+<text x="1420" y="446" font-size="13" fill="#111" font-weight="bold">red dashes</text>
+<text x="1420" y="463" font-size="13" fill="#333">summer road from a rift</text>
+<text x="1420" y="487" font-size="13" fill="#111" font-weight="bold">white dashes</text>
+<text x="1420" y="504" font-size="13" fill="#333">winter road over the ice</text>
+<text x="1420" y="528" font-size="13" fill="#111" font-weight="bold">purple circle</text>
+<text x="1420" y="545" font-size="13" fill="#333">a rift</text>
+<text x="1420" y="569" font-size="13" fill="#111" font-weight="bold">grey rock</text>
+<text x="1420" y="586" font-size="13" fill="#333">mountain: no walking, no building</text>
+<text x="1420" y="610" font-size="13" fill="#111" font-weight="bold">dark green</text>
+<text x="1420" y="627" font-size="13" fill="#333">dense forest: a wall of trees</text>
+<text x="1420" y="651" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
+<text x="1420" y="668" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
+<text x="1420" y="692" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="1420" y="709" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="1420" y="739" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
+<text x="1420" y="759" font-size="12" fill="#333">   12 m  iron 1x</text>
+<text x="1420" y="774" font-size="12" fill="#333">   12 m  quarry 1x</text>
+<text x="1420" y="789" font-size="12" fill="#333">   13 m  lapis 1x</text>
+<text x="1420" y="804" font-size="12" fill="#333">   14 m  woods 1x</text>
+<text x="1420" y="819" font-size="12" fill="#333">   15 m  woods 1x</text>
+<text x="1420" y="834" font-size="12" fill="#333">   16 m  coal 1x</text>
+<text x="1420" y="849" font-size="12" fill="#333">   25 m  woods 1x</text>
+<text x="1420" y="864" font-size="12" fill="#333">   30 m  woods 0.5x</text>
+<text x="1420" y="879" font-size="12" fill="#333">   31 m  iron 1x</text>
+<text x="1420" y="894" font-size="12" fill="#333">   32 m  quarry 0.5x</text>
+<text x="1420" y="909" font-size="12" fill="#333">   33 m  coal 2x</text>
+<text x="1420" y="924" font-size="12" fill="#333">   39 m  lapis 2x</text>
+<text x="1420" y="939" font-size="12" fill="#333">   46 m  woods 2x</text>
+<text x="1420" y="954" font-size="12" fill="#333">   55 m  silver 1x</text>
+<text x="1420" y="969" font-size="12" fill="#333">   57 m  silver 2x</text>
+<text x="1555" y="759" font-size="12" fill="#333">   61 m  quarry 2x</text>
+<text x="1555" y="774" font-size="12" fill="#333">   62 m  copper 1x</text>
+<text x="1555" y="789" font-size="12" fill="#333">   64 m  copper 0.5x</text>
+</svg>

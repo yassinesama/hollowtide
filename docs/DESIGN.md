@@ -241,6 +241,17 @@ Rotation: every building with a side has four directions. The ghost shows its in
 
 Belt auto-connect (like drawing an arrow between two boxes in Lucidchart): tap a building that gives items, then tap a building that takes them; the game proposes the shortest belt in straight lines and right angles from the nearest free output socket to the nearest free input socket, round buildings, walls, water and other belts, drawn as a ghost with its cost; tap Place to lay it, or drag a corner to adjust, or Cancel. Drawing a belt by hand stays for anything custom. The same router the bot uses does the proposing, so what the player gets is what the bot gets.
 
+## 11f. Feel: the things the proof did and the game lost (asked 4 Nov)
+
+The factory proof showed items flying one by one onto the hero's back and off into a tower, a drill with a visible rhythm, a pile that grew. The real game must do at least that, everywhere:
+
+- Hand gathering: click (or hold Act) on a tree or rock and the hero chops or mines without stopping until he is full; the axe or pick swings, chips fly, each item hops onto his back; when a column is full he raises his arms with a small "full" sign over his head and stops.
+- The lumber camp saws (blade spins, a log slides through), the mine's cart rocks and dust puffs, in rhythm with the sim's output; a stalled building goes still.
+- Piles: one visible pile per material around the Hearthfire (logs stacked, stones heaped, iron bars, coal, lapis, arrows in bundles), each growing in steps as the count climbs (a few tiers, say 10, 50, 200, 500), never a number only. Every item that enters the pile flies in from where it came (the hero's back, the belt end) and every item spent flies out toward the thing being built. The same for a storehouse, with smaller piles.
+- Towers: the shot leaves the hopper visibly (the arrow bundle shrinks), the hopper refills item by item from the belt.
+
+Owned by a dedicated session, shift-feel, in unity/Assets/Hollowtide/World/Feel/, on hooks shift-world exposes (building placed, item moved, hero load and unload, gather tick, stall). Nothing in Feel touches the sim.
+
 ## 12. Still open and deferred
 
 - The real name. Hollowtide is a placeholder and the folder follows the name.

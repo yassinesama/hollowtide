@@ -309,6 +309,7 @@ namespace Hollowtide.UI
             else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
+            linksKnown = sure && check.links != null && (Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge");
             var gcol = !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost;
             // Built reinforced: the ghost takes the grey of stone.
             if (Reinforced) gcol = Color.Lerp(gcol, new Color(0.72f, 0.72f, 0.75f, gcol.a), 0.55f);
@@ -319,6 +320,7 @@ namespace Hollowtide.UI
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
             if (Reinforced && check.ok) CursorText += ". Reinforced: " + ReinforcedCost();
+            if (linksKnown) ShowLinks(p, check.links);
             // At a building's entrance: say when no out side faces it yet, so R is the fix.
             if (entryWrongSide && entrySide < 0) CursorText += ". R until a blue arrow points into the building to feed it directly";
             if (fitRot >= 0 && fitRot != Rotation) CursorText += ". Turned to follow the belt";
@@ -779,6 +781,39 @@ namespace Hollowtide.UI
             return at;
         }
 
+        // ----- the links a fork or merge will make (the game's Check answer) -----
+        bool linksKnown;
+        static readonly Color LinkColor = new Color(0.35f, 1f, 0.4f, 0.95f);
+
+        // Each link the game says it will make: a green arrow on that side (out of the piece when it
+        // feeds the other, into it when fed), and the words "feeds the arrow tower and the fork above".
+        void ShowLinks(Vector2 p, List<UiPieceLink> links)
+        {
+            if (links.Count == 0) { CursorText += ". Links nothing yet"; return; }
+            var feeds = new List<string>(); var fedBy = new List<string>();
+            foreach (var l in links)
+            {
+                int angle = l.side == 0 ? 90 : l.side == 1 ? 0 : l.side == 2 ? 270 : 180;
+                DrawSocketOn(ghost, p, Row.mode == PlaceMode.Splitter ? 1f : Row.size, angle, !l.outFlow, LinkColor);
+                (l.outFlow ? feeds : fedBy).Add(LinkName(l));
+            }
+            var sb = new System.Text.StringBuilder();
+            if (feeds.Count > 0) sb.Append("feeds ").Append(JoinAnd(feeds));
+            if (fedBy.Count > 0) sb.Append(sb.Length > 0 ? ", fed by " : "fed by ").Append(JoinAnd(fedBy));
+            CursorText += ". " + char.ToUpper(sb[0]) + sb.ToString().Substring(1);
+        }
+
+        string LinkName(UiPieceLink l)
+        {
+            string where = l.side == 0 ? " above" : l.side == 2 ? " below" : l.side == 1 ? " to the right" : " to the left";
+            if (l.otherKind == "belt") return "the belt";
+            if (l.otherKind == "fork") return "the fork" + where;
+            var row = catalog.Row(l.otherKind);
+            return "the " + (row != null ? row.label.ToLower() : l.otherKind.Replace('_', ' ')) + (l.otherKind == "belt_merge" ? where : "");
+        }
+
+        static string JoinAnd(List<string> parts) => parts.Count == 1 ? parts[0] : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " and " + parts[parts.Count - 1];
+
         int forkSocketSide = -1;      // the side of the socket the fork sits on, -1 when none
         bool forkSocketFeeds;         // true when that socket is an entrance (the fork feeds it)
         Vector2? SocketPointSnap(IUiGame game, Vector2 g)
@@ -1155,7 +1190,7 @@ namespace Hollowtide.UI
                 ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), 0, col);
                 // A fork has no sides of its own: it links to whatever meets it. On a building's
                 // socket point, one arrow: blue into an entrance, red out of an exit.
-                if (forkSocketSide >= 0) DrawSocketOn(ghost, p, 1f, (forkSocketSide + 180) % 360, !forkSocketFeeds, forkSocketFeeds ? OutColor : InColor);
+                if (forkSocketSide >= 0 && !linksKnown) DrawSocketOn(ghost, p, 1f, (forkSocketSide + 180) % 360, !forkSocketFeeds, forkSocketFeeds ? OutColor : InColor);
                 if (forkOn >= 0)
                 {
                     var bl = forkBelt;

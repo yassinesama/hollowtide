@@ -258,6 +258,11 @@ namespace Hollowtide.UI
         public bool IsCorner => (fromSide + 2) % 4 != toSide;
     }
 
+    // One link a fork or merge will make (the sim's PieceLink): what is at the other end ("belt",
+    // "fork" or a building kind), whether this piece feeds it (outFlow) and on which side of this
+    // piece (0 north, 1 east, 2 south, 3 west).
+    public struct UiPieceLink { public int otherId; public string otherKind; public bool outFlow; public int side; }
+
     public struct UiResult
     {
         public bool ok;
@@ -266,6 +271,7 @@ namespace Hollowtide.UI
         public List<UiWallPiece> plan;            // for PlaceWall: the pieces along the line, may be null
         public Dictionary<string, int> cost;      // for PlaceWall: what the ok pieces cost, may be null
         public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
+        public List<UiPieceLink> links;           // for a fork or merge: the links the placement will make, may be null
         public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };

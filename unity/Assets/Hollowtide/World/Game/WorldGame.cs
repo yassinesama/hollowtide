@@ -310,7 +310,7 @@ namespace Hollowtide.World
         {
             hearth = null;
             nodeLooks.Clear();
-            nodeRoots.Clear(); woodsIds.Clear(); axes.Clear();
+            nodeRoots.Clear(); woodsIds.Clear(); axes.Clear(); nodeRadius.Clear();
             pileBatches.Clear();
             var content = ContentSource.LoadAll();
             woodIndex = -1;
@@ -567,8 +567,20 @@ namespace Hollowtide.World
         // third, 1 below, then a stump or gravel when dry. Purity (0.5, 1, 2) makes the cluster a
         // little smaller or bigger.
         ModelStamp[] treeStamps;
+        // One boulder stamp per rock kind, made at 1 m and scaled per node: grey for stone, the
+        // ore's own colour for the rest.
+        readonly Dictionary<string, ModelStamp> boulderStamps = new Dictionary<string, ModelStamp>();
+        ModelStamp BoulderStamp(string kind)
+        {
+            if (boulderStamps.TryGetValue(kind, out var st)) return st;
+            var tint = kind == "quarry" ? Color.white : Color.Lerp(NodeColor(kind), Color.white, 0.25f) * 1.4f;
+            st = new ModelStamp(kind == "quarry" ? "World/Hex/rock_single_D" : "World/Hex/rock_single_E", hexTex, tint, 1f);
+            boulderStamps[kind] = st;
+            return st;
+        }
         readonly HashSet<int> woodsIds = new HashSet<int>();
-        sealed class NodeLook { public bool Woods, Known = true; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
+        readonly Dictionary<int, float> nodeRadius = new Dictionary<int, float>();
+        sealed class NodeLook { public bool Woods, Boulder, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
         int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
@@ -588,35 +600,11 @@ namespace Hollowtide.World
                 if (n.SimId != 0) nodeRoots[n.SimId] = root;
                 return;
             }
-            var look = new NodeLook { Woods = false, Root = root.gameObject, Pos = root.position, Pieces = new GameObject[3] };
-            float turn = (float)rng.NextDouble() * Mathf.PI * 2;
-            for (int i = 0; i < 3; i++)
-            {
-                float ang = turn + i * Mathf.PI * 2 / 3 + (float)(rng.NextDouble() - 0.5) * 0.5f;
-                var spot = new GameObject("piece " + i).transform;
-                spot.SetParent(root, false);
-                spot.position = root.position + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * spread;
-                spot.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
-                // Wood: one big tree per node (Yassine, second batch; nodes stand in small groves). It
-                // thins as it is cut: the big tree, then a smaller one, then a sapling.
-                if (woods)
-                {
-                    spot.position = root.position;
-                    WorldKit.Model(spot, i == 0 ? "Hex/tree_single_A" : i == 1 ? "Hex/tree_single_B" : "Hex/tree_single_A", hexTex, Color.white, (i == 0 ? 3.6f : i == 1 ? 2.8f : 2f) * scale, true);
-                }
-                else if (n.Kind == "quarry") WorldKit.Model(spot, "World/Hex/rock_single_D", hexTex, Color.white, 1.0f * scale);
-                else WorldKit.Model(spot, "World/Hex/rock_single_E", hexTex, Color.Lerp(NodeColor(n.Kind), Color.white, 0.25f) * 1.4f, 0.9f * scale);
-                look.Pieces[i] = spot.gameObject;
-            }
-            var dry = new GameObject("dry").transform;
-            dry.SetParent(root, false);
-            dry.position = root.position;
-            if (woods) WorldKit.Model(dry, "World/Hex/trees_A_cut", hexTex, Color.white, 1.6f * scale);
-            else WorldKit.Model(dry, "World/Hex/rock_single_A", hexTex, new Color(0.6f, 0.58f, 0.55f), 0.6f * scale);
-            look.Dry = dry.gameObject;
-            look.Dry.SetActive(false);
-            nodeLooks.Add(look);
-            if (n.SimId != 0) nodeRoots[n.SimId] = root;
+            // A rock node is one big boulder, tree sized (about the node's radius), drawn instanced in
+            // ShowNodes through three sizes by the stone left; no heaps of small rocks (Yassine).
+            if (n.SimId != 0) { nodeRoots[n.SimId] = root; nodeRadius[n.SimId] = Mathf.Max(0.8f, n.Radius); }
+            nodeLooks.Add(new NodeLook { Woods = false, Boulder = true, Kind = n.Kind, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = Mathf.Max(0.8f, n.Radius) * 2f });
+            return;
         }
 
         // Splitters: the small crate (P4) on the belt with a belt stub at each opening, like the bar icon.
@@ -1133,7 +1121,9 @@ namespace Hollowtide.World
                 var camp = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
                 var toCamp = Vector3.ProjectOnPlane(camp - tree.position, Vector3.up).normalized;
                 if (toCamp.sqrMagnitude < 0.01f) toCamp = Vector3.forward;
-                axe.position = tree.position + toCamp * 0.35f + Vector3.up * 0.3f;
+                // In the trunk at knee height, or stuck in the boulder's face on the camp's side.
+                float rr = woodNode ? 0.35f : (nodeRadius.TryGetValue(node, out var nr) ? nr * 0.85f : 0.8f);
+                axe.position = tree.position + toCamp * rr + Vector3.up * (woodNode ? 0.3f : rr * 0.6f);
                 axe.rotation = Quaternion.LookRotation(-toCamp) * Quaternion.Euler(-35f, 0, 0);
                 bool shown = FogRenderer.Off || FogRenderer.Known(s, tree.position.x, tree.position.z);
                 if (axe.gameObject.activeSelf != shown) axe.gameObject.SetActive(shown);
@@ -1193,6 +1183,15 @@ namespace Hollowtide.World
                 float left = s.NodeLeft[i];
                 int want = left <= 0f ? 0 : left > 2f / 3f ? 3 : left > 1f / 3f ? 2 : 1;
                 var look = nodeLooks[i];
+                if (look.Boulder)
+                {
+                    if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) continue;
+                    var stamp = BoulderStamp(look.Kind);
+                    // Big, half, a low flat rock; spent: a small stone that stays (ores do not regrow).
+                    var size = want == 3 ? new Vector3(1f, 1f, 1f) : want == 2 ? new Vector3(0.75f, 0.6f, 0.75f) : want == 1 ? new Vector3(0.6f, 0.3f, 0.6f) : new Vector3(0.3f, 0.15f, 0.3f);
+                    stamp.Add(Matrix4x4.TRS(look.Pos, look.Rot, size * look.Scale));
+                    continue;
+                }
                 if (look.Woods)
                 {
                     if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) continue;
@@ -1206,6 +1205,7 @@ namespace Hollowtide.World
                 look.Dry.SetActive(want == 0);
             }
             foreach (var st in treeStamps) st.Draw();
+            foreach (var st in boulderStamps.Values) { st.Draw(); st.Clear(); }
         }
 
         // Which model each building and wall kind uses. One table for the game and the bar icons

@@ -11,11 +11,12 @@ namespace Hollowtide.World
     public sealed class GroundMarks : MonoBehaviour
     {
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
-            Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail }
+            Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
+            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone }
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
-        static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || k >= Kind.Flame;
+        static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || (k >= Kind.Flame && k != Kind.WarmGlow && k != Kind.Shadow && k != Kind.PurpleGlow);
         static float Tall(Kind k) => k == Kind.HolyShaft ? 3f : k == Kind.Crystal || k == Kind.Chip ? 1.6f : k == Kind.Flame ? 1.5f : 1f;
 
         // One frame only: a picture drawn this frame and gone the next (the status looks on an
@@ -77,7 +78,7 @@ namespace Hollowtide.World
                 int step = Mathf.Clamp(Mathf.CeilToInt(alpha * Steps) - 1, 0, Steps - 1);
                 Matrix4x4 mx;
                 var at = m.At + m.Fly * age + Vector3.up * (m.Rise * age);
-                if (m.Kind == Kind.Chip || m.Kind == Kind.IceChip) at += Vector3.down * 6f * age * age;   // thrown out, then falling
+                if (m.Kind == Kind.Chip || m.Kind == Kind.IceChip || m.Kind == Kind.Bone) at += Vector3.down * 6f * age * age;   // thrown out, then falling
                 Batch(m.Kind, step).Add(Place(m.Kind, at, size, m.Turn));
             }
             foreach (var o in once)
@@ -120,6 +121,11 @@ namespace Hollowtide.World
                 case Kind.SpawnHole: return (Blotch(0.6f, 0.25f, 5), new Color(0.15f, 0.03f, 0.2f, 0.9f));
                 case Kind.Flame: return (FlameTex(), new Color(1f, 0.62f, 0.15f, 1f));
                 case Kind.Fireball: return (Hot(), Color.white);
+                case Kind.WarmGlow: return (Disc(0.9f), new Color(1f, 0.55f, 0.2f, 0.45f));
+                case Kind.Shadow: return (Disc(0.6f), new Color(0f, 0f, 0f, 0.4f));
+                case Kind.PurpleGlow: return (Disc(0.9f), new Color(0.6f, 0.2f, 0.9f, 0.45f));
+                case Kind.PurpleWisp: return (Disc(0.7f), new Color(0.75f, 0.4f, 1f, 0.8f));
+                case Kind.Bone: return (Disc(0.2f), new Color(0.92f, 0.9f, 0.82f, 1f));
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));

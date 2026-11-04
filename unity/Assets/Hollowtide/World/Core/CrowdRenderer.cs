@@ -73,6 +73,8 @@ namespace Hollowtide.World
 
         // The status looks (VFX brief 3), drawn with the ground marks' pictures when set.
         public GroundMarks Marks;
+        // The kind names (the sim's enemy names), for the per-kind looks below.
+        public IReadOnlyList<string> KindNames;
         // Slots of ghosts caught in light (SunburnStarted), until when: warm white, shedding wisps.
         public readonly Dictionary<int, float> SunburnUntil = new Dictionary<int, float>();
         const float FlashSeconds = 0.1f, FlinchSeconds = 0.14f;
@@ -123,6 +125,44 @@ namespace Hollowtide.World
                 }
             if (sunburnt && Random.value < dt * 3f)
                 Marks.Spawn(GroundMarks.Kind.Wisp, at + new Vector3(Random.Range(-0.3f, 0.3f), body * 0.6f, Random.Range(-0.3f, 0.3f)), 0.25f, 0.15f, 0.9f, 0.9f, 0.6f, default, 1.5f);
+        }
+
+        // What some enemies carry all the time (VFX brief 5b): the fire elemental its flames, smoke
+        // and a warm glow on the ground; the ice elemental mist and a frost circle; the bat a shadow
+        // (its body is lifted in the air); the ghost wisps trailing behind; the rift mother a purple
+        // glow and wisps, so she is never lost in a crowd.
+        void KindLooks(int kind, int slot, Vector3 at, float scale, float t)
+        {
+            if (KindNames == null || kind >= KindNames.Count) return;
+            string name = KindNames[kind];
+            float dt = Time.deltaTime, body = 1.8f * scale;
+            var ground = new Vector3(at.x, at.y - Looks[kind].Lift, at.z);
+            switch (name)
+            {
+                case "fire_elemental":
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float flick = 0.85f + 0.25f * Mathf.Sin(t * 15f + slot + i * 2.3f);
+                        Marks.Now(GroundMarks.Kind.Flame, at + new Vector3(i == 0 ? -0.2f : 0.2f, body * 0.5f, 0.1f), 0.5f * flick, 0.9f);
+                    }
+                    Marks.Now(GroundMarks.Kind.WarmGlow, ground, 2.2f, 0.9f);
+                    if (Random.value < dt) Marks.Spawn(GroundMarks.Kind.Smoke, at + Vector3.up * body, 0.35f, 0.8f, 1f, 1f, 0.6f, default, 1.2f);
+                    break;
+                case "ice_elemental":
+                    Marks.Now(GroundMarks.Kind.Rime, ground, 2f, 0.8f);
+                    if (Random.value < dt * 2f) Marks.Spawn(GroundMarks.Kind.Mist, at + new Vector3(Random.Range(-0.3f, 0.3f), body * 0.5f, Random.Range(-0.3f, 0.3f)), 0.3f, 0.7f, 1.2f, 1.2f, 0.7f, default, 0.6f);
+                    break;
+                case "bat":
+                    Marks.Now(GroundMarks.Kind.Shadow, ground, 0.9f, 0.9f);
+                    break;
+                case "ghost":
+                    if (Random.value < dt * 3f) Marks.Spawn(GroundMarks.Kind.Wisp, at + new Vector3(Random.Range(-0.2f, 0.2f), body * 0.5f, Random.Range(-0.2f, 0.2f)), 0.35f, 0.15f, 0.8f, 0.8f, 0.6f, default, 0.3f);
+                    break;
+                case "rift_mother":
+                    Marks.Now(GroundMarks.Kind.PurpleGlow, ground, 4f, 0.9f);
+                    if (Random.value < dt * 2f) Marks.Spawn(GroundMarks.Kind.PurpleWisp, at + new Vector3(Random.Range(-0.6f, 0.6f), body * 0.6f, Random.Range(-0.6f, 0.6f)), 0.4f, 0.15f, 1.2f, 1.2f, 0.8f, default, 1.2f);
+                    break;
+            }
         }
 
         public static KindLook Bake(string modelPath, Texture tex, Color tint, Color glow, string walk, string attack, string die, float scale = 1f, float lift = 0f)
@@ -235,7 +275,7 @@ namespace Hollowtide.World
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 drawn++;
-                if (Marks != null && !UseUnits) StatusLooks(slot, fx, sunburnt, pos, look.Scale, t);
+                if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
             }
             for (int i = corpses.Count - 1; i >= 0; i--)
             {

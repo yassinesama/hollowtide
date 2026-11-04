@@ -167,6 +167,7 @@ namespace Hollowtide.World
                 if (e.Type == EventTypes.Died)
                 {
                     if (e.Other == 3) continue;   // the hero has his own look and respawn
+                    if (e.Other == 1) EnemyDeath(e);
                     var movers = e.Other == 2 ? prev.Units : prev.Enemies;
                     int slot = e.Id & 0xFFFF;
                     float face = slot < movers.High && movers.Alive[slot] ? movers.Facing[slot] : 0f;
@@ -416,6 +417,7 @@ namespace Hollowtide.World
 
             // Enemies: the KayKit skeletons baked into flipbooks (bats are a stand in until the Quaternius bat lands)
             crowd = Add<CrowdRenderer>("enemies");
+            crowd.KindNames = sim.EnemyNames;
             var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
             foreach (var name in sim.EnemyNames) crowd.Looks.Add(EnemyLook(name, skel));
             // Our own units from the barracks: a second crowd, drawn from the snapshot's units.
@@ -1124,6 +1126,35 @@ namespace Hollowtide.World
             for (int i = 0; i < s.BuildingCount; i++)
                 if (s.BuildingId[i] == id) return WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i], 3.2f);
             return WorldKit.ToWorld(fx, fy, 1.5f);
+        }
+
+        // How each enemy dies, on top of its death frames (VFX brief 5b): skeletons fall apart in bones,
+        // the fire elemental bursts and scorches, the ice elemental bursts in frost with crystals,
+        // the bat drops with a puff, the rift mother goes in a big purple burst with a shake.
+        void EnemyDeath(WorldEvent e)
+        {
+            var names = runner.Sim.EnemyNames;
+            string name = e.Kind >= 0 && e.Kind < names.Count ? names[e.Kind] : "";
+            var at = WorldKit.ToWorld(e.X, e.Y);
+            switch (name)
+            {
+                case "runner": case "husk":
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float a = i * Mathf.PI / 2f + Random.Range(-0.4f, 0.4f);
+                        marks.Spawn(GroundMarks.Kind.Bone, at + Vector3.up * 0.6f, 0.25f, 0.25f, 1f, 0f, 0.6f, new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * 2.2f);
+                    }
+                    break;
+                case "fire_elemental": Landing.Fire(marks, at, this, 1.5f); break;
+                case "ice_elemental": Landing.Frost(marks, at, this, 1.5f, 2f); break;
+                case "bat": marks.Spawn(GroundMarks.Kind.Smoke, at, 0.4f, 1f, 0.8f, 0.8f, 0.5f, default, 0.5f); break;
+                case "rift_mother":
+                    marks.Spawn(GroundMarks.Kind.SpawnRing, at, 0.5f, 8f, 0.6f, 0.4f, 0.3f);
+                    marks.Spawn(GroundMarks.Kind.PurpleGlow, at, 6f, 6f, 1.2f, 0f, 1f);
+                    Flash(at + Vector3.up, new Color(0.7f, 0.3f, 1f), 0.3f);
+                    rig.Shake(0.5f);
+                    break;
+            }
         }
 
         static bool IsUnitId(int id) => ((id >> 16) & 0xF) == 2;

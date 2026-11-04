@@ -114,6 +114,31 @@ namespace Hollowtide.UI
 
         // Keeps every panel inside the screen's safe area (notches, rounded corners).
         // "-safeinset 0.06" fakes a notch of 6 percent on each side, for testing on a Mac.
+        RectTransform turnSign;
+
+        // Phone held upright: everything hides behind one sign asking to turn it sideways.
+        void PortraitSign()
+        {
+            bool portrait = IsTouch && Screen.height > Screen.width;
+            if (portrait && turnSign == null)
+            {
+                var dim = UiKit.Image("TurnYourPhone", transform, new Color(0.06f, 0.05f, 0.04f, 1f));
+                dim.raycastTarget = true;
+                turnSign = dim.rectTransform.Fill();
+                var phone = UiKit.Framed("phone", dim.transform, UiKit.PanelLight);
+                phone.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(150, 90));
+                var t = UiKit.Label("text", dim.transform, "Turn your phone sideways to play", 34, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(-60, 120));
+            }
+            if (turnSign != null)
+            {
+                turnSign.gameObject.SetActive(portrait);
+                turnSign.SetAsLastSibling();
+            }
+            safeRoot.gameObject.SetActive(!portrait);
+        }
+
         void FitSafeArea()
         {
             var r = Screen.safeArea;
@@ -150,6 +175,7 @@ namespace Hollowtide.UI
                 admin.Destroy();
                 admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                     cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
+            admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
                 if (wasOpen) admin.Toggle();
                 if (IsTouch) { admin.BelowStrip(stripHeight); admin.TouchWords(); }
             }
@@ -485,6 +511,7 @@ namespace Hollowtide.UI
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
+            admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
@@ -533,7 +560,10 @@ namespace Hollowtide.UI
         void PlayAgain() => RestartWith(null);
 
         // Play again (mapId null: same map) or the admin panel's map buttons.
-        public void RestartWith(string mapId)
+        public void RestartWith(string mapId) => RestartWith(mapId, -1);
+
+        // ring -1 keeps the map's own ring.
+        public void RestartWith(string mapId, int ring)
         {
             banners.SetRestarting(true);
             System.Action done = () =>
@@ -547,7 +577,9 @@ namespace Hollowtide.UI
                 admin.ResetRun();
                 OnPlayAgain?.Invoke();
             };
-            if (mapId == null) Game.Restart(done); else Game.RestartOnMap(mapId, done);
+            if (mapId == null) Game.Restart(done);
+            else if (ring >= 0) Game.RestartOnMapAtRing(mapId, ring, done);
+            else Game.RestartOnMap(mapId, done);
         }
 
         void PickRow(BarRow row)
@@ -597,6 +629,7 @@ namespace Hollowtide.UI
             if (Game == null || canvas == null) return;
             var s = Game.State;
             FitSafeArea();
+            PortraitSign();
             if (Catalog.maxRing != builtRing) RebuildForRing();
             var input = ScriptedInput ?? UiInput.FromMouse();
             if (touch != null && ScriptedInput == null)

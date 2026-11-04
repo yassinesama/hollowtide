@@ -260,5 +260,7 @@ namespace Hollowtide.UI
 
         // A new run on another map (an id from the catalog's maps list). Defaults to a plain restart.
         void RestartOnMap(string mapId, System.Action done) => Restart(done);
+        // A new run on a map at a chosen build ring (0 to 3), so every stage of the game can be played.
+        void RestartOnMapAtRing(string mapId, int ring, System.Action done) => RestartOnMap(mapId, done);
     }
 }

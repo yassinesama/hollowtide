@@ -363,6 +363,10 @@ namespace Hollowtide.UI
                 return p;
             }
             if (Row.mode != PlaceMode.Belt) return p;
+            // A belt starting at a fork starts at the fork's own point.
+            if (isStart)
+                foreach (var b in s.buildings)
+                    if (b.kind == "splitter" && (b.pos - p).magnitude <= 1.5f) return b.pos;
             float best = 1.5f; Vector2 snapped = p; bool found = false;
             foreach (var b in s.buildings)
             {

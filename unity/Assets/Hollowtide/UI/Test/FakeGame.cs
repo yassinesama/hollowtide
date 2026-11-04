@@ -35,6 +35,7 @@ namespace Hollowtide.UI.Test
         string map = "first";
 
         public void RestartOnMap(string mapId, System.Action done) { map = mapId; Restart(done); }
+        public void RestartOnMapAtRing(string mapId, int ring, System.Action done) { map = mapId; catalog.maxRing = ring; Restart(done); }
 
         public void Restart(System.Action done)
         {

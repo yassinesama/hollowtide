@@ -56,6 +56,9 @@ namespace Hollowtide.UI
         public void BelowStrip(float stripHeight) => root.offsetMax = new Vector2(root.offsetMax.x, -stripHeight - 6f);
         public void Toggle() => root.gameObject.SetActive(!Open);
 
+        public System.Action<int> RestartAtRing;
+        readonly Image[] ringFrames = new Image[4];
+
         public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send, System.Action<string> restartOn, bool touch = false)
         {
             if (touch) RowH = 48f;
@@ -100,6 +103,10 @@ namespace Hollowtide.UI
             mv.spacing = 4; mv.childControlWidth = true; mv.childControlHeight = true; mv.childForceExpandWidth = true; mv.childForceExpandHeight = false;
             mapBox.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             this.restartOn = restartOn;
+            // Restart this map at a ring: every stage of the game, without playing up to it.
+            Header("Restart this map at ring");
+            var ringRow = Row();
+            for (int r = 0; r < 4; r++) { int ring = r; ringFrames[r] = SmallButton(ringRow, "Ring " + r, () => RestartAtRing?.Invoke(ring)); }
 
             // Enemies.
             Header("Enemies: spawn at the rifts");
@@ -261,6 +268,7 @@ namespace Hollowtide.UI
             foreach (var (i, f) in riftButtons) Highlight(f, riftChoice == i);
             foreach (var r in refreshers) r();
             if (catalog.maps.Count != mapsShown) BuildMapButtons();
+            for (int r = 0; r < 4; r++) Highlight(ringFrames[r], catalog.maxRing == r);
             foreach (var mb in mapButtons)
             {
                 bool here = mb.id == s.mapId;

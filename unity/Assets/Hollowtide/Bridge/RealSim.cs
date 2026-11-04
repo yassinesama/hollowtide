@@ -329,6 +329,7 @@ namespace Hollowtide.Bridge
                 if (!pr.IsAlive(i)) continue;
                 float vx = pr.VX[i], vy = pr.VY[i], len = (float)Math.Sqrt(vx * vx + vy * vy);
                 s.ProjX[pc] = pr.X[i]; s.ProjY[pc] = pr.Y[i]; s.ProjDirX[pc] = len > 0 ? vx / len : 1; s.ProjDirY[pc] = len > 0 ? vy / len : 0; s.ProjKind[pc] = pr.Kind[i];
+                s.ProjSpeed[pc] = len;
                 s.ProjStartX[pc] = psx[i]; s.ProjStartY[pc] = psy[i]; s.ProjTargetX[pc] = ptx[i]; s.ProjTargetY[pc] = pty[i];
                 pc++;
             }
@@ -362,6 +363,7 @@ namespace Hollowtide.Bridge
                 ref readonly var p = ref belts.Get(piece[i]);
                 float dx = p.To.x - p.From.x, dy = p.To.y - p.From.y, len = (float)Math.Sqrt(dx * dx + dy * dy);
                 s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i];
+                s.ItemSpeed[ic] = p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * sim.World.BeltSpeedScale;
                 ic++;
             }
             s.BeltItemCount = ic;

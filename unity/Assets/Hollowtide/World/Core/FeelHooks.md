@@ -21,7 +21,7 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 | PileSpent | item, count, from, to | the pile shrank; from is the fire, to is where they went (the new building, belt or wall) |
 | NodeDry | node id, item, node position, emptied by | a node ran out; emptied by is a drill's id or the hero's |
 | Bounced | target id, projectile kind, where | a hit that did no damage (immune or armoured): the tink, the husk's block |
-| TowerFired | tower id, projectile kind, items left | a tower shot; items left is the total in its hoppers after the shot |
+| TowerFired | tower id, projectile kind, items left, target id, target position | a tower shot; items left is the total in its hoppers after the shot; the target is what it aimed at (turn the archers, the nozzle, the arm toward it) |
 | BuildingStallChanged | building id, before, after | why a building is idle changed: "" (working), node_empty, waiting_for_input, output_full, frozen |
 
 Example: a log flies from the hero into the fire.

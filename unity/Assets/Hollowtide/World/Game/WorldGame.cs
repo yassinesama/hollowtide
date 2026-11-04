@@ -132,12 +132,14 @@ namespace Hollowtide.World
             ShowNodes(cur);
             ShowMountains(cur);
             ShowSplitters(cur);
-            FeelHooks.Raise(cur, runner.Events, runner.Sim);
             ShowSockets();
             ShowStuck();
             ShowFlashes();
             fog.Show(cur);
             buildings.Show(cur);
+            // After the buildings took this snapshot (a hook may look up a building placed this frame),
+            // before the hero (his carry flyers start from these events).
+            FeelHooks.Raise(cur, runner.Events, runner.Sim);
             walls.Show(cur);
             belts.Show(cur, a, view2);
             crowd.Show(prev, cur, a, view2);

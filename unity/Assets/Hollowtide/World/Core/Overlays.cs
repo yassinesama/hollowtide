@@ -36,6 +36,14 @@ namespace Hollowtide.World
                 float hp = Mathf.Clamp01(c.Hp01[slot]);
                 fill.Add(Matrix4x4.TRS(at - right * (Width * (1 - hp) / 2f) - face * Vector3.forward * 0.01f, face, new Vector3(Width * hp, 0.13f, 1)));
             }
+            // The Hearthfire's bar, above the flame, whenever it has taken damage.
+            if (cur.HearthMaxHp > 0f && cur.HearthHp < cur.HearthMaxHp - 0.01f)
+            {
+                var at = WorldKit.ToWorld(cur.HearthX, cur.HearthY, 5.2f);
+                float hp = Mathf.Clamp01(cur.HearthHp / cur.HearthMaxHp), w = 3f;
+                back.Add(Matrix4x4.TRS(at, face, new Vector3(w + 0.12f, 0.32f, 1)));
+                fill.Add(Matrix4x4.TRS(at - right * (w * (1 - hp) / 2f) - face * Vector3.forward * 0.01f, face, new Vector3(w * hp, 0.22f, 1)));
+            }
             back.Draw(); fill.Draw();
         }
     }

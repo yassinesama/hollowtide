@@ -36,8 +36,8 @@ namespace Hollowtide.World
         // A hit that did no damage (immune or armoured): the tink, the husk's block. (target id,
         // projectile kind, where)
         public static event Action<int, string, Vector3> Bounced;
-        // A tower shot. (tower id, projectile kind, items left in its hoppers)
-        public static event Action<int, string, int> TowerFired;
+        // A tower shot. (tower id, projectile kind, items left in its hoppers, target id, target position)
+        public static event Action<int, string, int, int, Vector3> TowerFired;
         // A building's reason to be idle changed. (building id, before, after): "", node_empty,
         // waiting_for_input, output_full, frozen ("" means working).
         public static event Action<int, string, string> BuildingStallChanged;
@@ -139,7 +139,7 @@ namespace Hollowtide.World
                         break;
                     }
                     case EventTypes.ShotFired:
-                        TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0);
+                        TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, TargetAt(s, e.Other, at));
                         break;
                 }
             }
@@ -154,6 +154,14 @@ namespace Hollowtide.World
                 stallBefore[id] = now;
             }
 
+        }
+
+        // Where a target stands: an enemy's slot from its id, else the event's spot.
+        static Vector3 TargetAt(RenderSnapshot s, int id, Vector3 fallback)
+        {
+            int slot = id & 0xFFFF;
+            if (((id >> 16) & 0xF) == 1 && slot < s.Enemies.High && s.Enemies.Alive[slot]) return WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot], 1f);
+            return fallback;
         }
 
         static Vector3 NodeAt(ISimSource sim, int simNodeId, Vector3 fallback)

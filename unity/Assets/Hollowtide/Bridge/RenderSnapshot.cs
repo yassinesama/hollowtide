@@ -60,10 +60,12 @@ namespace Hollowtide.Bridge
         public readonly float[] ProjX, ProjY, ProjDirX, ProjDirY;
         // Where each shot left from and where it is headed, for drawing it on an arc.
         public readonly float[] ProjStartX, ProjStartY, ProjTargetX, ProjTargetY;
+        public readonly float[] ProjSpeed;   // metres a second, from the sim's velocity
         public readonly int[] ProjKind;
 
         public int BeltItemCount;
         public readonly float[] ItemX, ItemY, ItemDirX, ItemDirY;
+        public readonly float[] ItemSpeed;   // metres a second along ItemDir: 0 when the belt is stopped (full output, on fire)
         public readonly int[] ItemKind;
 
         // Things that change rarely. Each list has a version that goes up when it changes, so a
@@ -124,10 +126,10 @@ namespace Hollowtide.Bridge
             ProjX = new float[caps.Projectiles]; ProjY = new float[caps.Projectiles];
             ProjDirX = new float[caps.Projectiles]; ProjDirY = new float[caps.Projectiles];
             ProjStartX = new float[caps.Projectiles]; ProjStartY = new float[caps.Projectiles];
-            ProjTargetX = new float[caps.Projectiles]; ProjTargetY = new float[caps.Projectiles];
+            ProjTargetX = new float[caps.Projectiles]; ProjTargetY = new float[caps.Projectiles]; ProjSpeed = new float[caps.Projectiles];
             ProjKind = new int[caps.Projectiles];
             ItemX = new float[caps.BeltItems]; ItemY = new float[caps.BeltItems];
-            ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
+            ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems]; ItemSpeed = new float[caps.BeltItems];
             ItemKind = new int[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltDeadEnd = new bool[caps.BeltPieces]; BeltMerge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces];
@@ -165,11 +167,12 @@ namespace Hollowtide.Bridge
             Array.Copy(o.ProjX, ProjX, o.ProjectileCount); Array.Copy(o.ProjY, ProjY, o.ProjectileCount);
             Array.Copy(o.ProjStartX, ProjStartX, o.ProjectileCount); Array.Copy(o.ProjStartY, ProjStartY, o.ProjectileCount);
             Array.Copy(o.ProjTargetX, ProjTargetX, o.ProjectileCount); Array.Copy(o.ProjTargetY, ProjTargetY, o.ProjectileCount);
+            Array.Copy(o.ProjSpeed, ProjSpeed, o.ProjectileCount);
             Array.Copy(o.ProjDirX, ProjDirX, o.ProjectileCount); Array.Copy(o.ProjDirY, ProjDirY, o.ProjectileCount);
             Array.Copy(o.ProjKind, ProjKind, o.ProjectileCount);
             BeltItemCount = o.BeltItemCount;
             Array.Copy(o.ItemX, ItemX, o.BeltItemCount); Array.Copy(o.ItemY, ItemY, o.BeltItemCount);
-            Array.Copy(o.ItemDirX, ItemDirX, o.BeltItemCount); Array.Copy(o.ItemDirY, ItemDirY, o.BeltItemCount);
+            Array.Copy(o.ItemDirX, ItemDirX, o.BeltItemCount); Array.Copy(o.ItemDirY, ItemDirY, o.BeltItemCount); Array.Copy(o.ItemSpeed, ItemSpeed, o.BeltItemCount);
             Array.Copy(o.ItemKind, ItemKind, o.BeltItemCount);
             if (BeltVersion != o.BeltVersion)
             {

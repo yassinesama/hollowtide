@@ -36,11 +36,12 @@ namespace Hollowtide.World
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
             foreach (var b in batches) b.Clear();
             // Items move on between ticks along their direction, so they glide instead of stepping.
-            float ahead = Speed * cur.BeltSpeedScale * alpha * 0.05f;
+            // Items glide on between ticks at their own speed; a stopped belt's items stay put.
             for (int i = 0; i < cur.BeltItemCount; i++)
             {
                 int k = cur.ItemKind[i];
                 if (k < 0 || k >= batches.Count) continue;
+                float ahead = cur.ItemSpeed[i] * alpha * 0.05f;
                 float x = cur.ItemX[i] + cur.ItemDirX[i] * ahead, y = cur.ItemY[i] + cur.ItemDirY[i] * ahead;
                 if (!view.Contains(new Vector2(x, y))) continue;
                 var look = Looks[k];

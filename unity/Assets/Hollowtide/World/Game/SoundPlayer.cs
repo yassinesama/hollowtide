@@ -13,7 +13,7 @@ namespace Hollowtide.World
     // A distant howl now and then at night. The UI plays its own clicks.
     public sealed class SoundPlayer : MonoBehaviour
     {
-        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter; public int Max; }
+        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f; public int Max; }
         sealed class Loop { public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
         sealed class RandomSound { public AudioClip Clip; public float Volume, Pitch, Min, Max, Next; public HashSet<string> In = new HashSet<string>(); }
 
@@ -46,7 +46,7 @@ namespace Hollowtide.World
                 {
                     var clips = Clips(p.Value["clip"]);
                     if (clips.Length == 0) continue;
-                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax };
+                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f };
                 }
             if (t["loops"] is JObject lo)
                 foreach (var p in lo.Properties())
@@ -87,18 +87,25 @@ namespace Hollowtide.World
             for (int i = 0; i < Voices; i++)
                 if (voiceKey[i] != null && now >= voiceEnds[i]) { playingPerKey[voiceKey[i]]--; voiceKey[i] = null; }
 
+            // The hero's death comes as HeroDied and as a unit's Died: play it once.
+            int heroDied = 0;
+            foreach (var e in runner.Events) if (e.Type == EventTypes.HeroDied) heroDied = e.Id;
+
             foreach (var e in runner.Events)
             {
-                string name = sim.EventName(e.Type);
-                string detail = null;
-                if (e.Type == EventTypes.ShotFired) detail = Name(sim.ProjectileNames, e.Kind);
-                else if (e.Type == EventTypes.Died) detail = e.Other == 2 ? "unit" : Name(sim.EnemyNames, e.Kind);
-                else if (e.Type == EventTypes.Hit) { if (e.Id == s.HearthId) name = "HearthfireHit"; else detail = e.Kind >= 0 && e.Kind < DamageNames.Length ? DamageNames[e.Kind] : null; }
-                else if (name == "PhaseChanged") detail = e.Kind >= 0 && e.Kind < 3 ? Phases[e.Kind] : null;
-                // Phase sounds play everywhere; everything else only where the fog lets you see.
-                bool everywhere = name == "PhaseChanged" || name == "RunWon" || name == "RunLost" || name == "HearthfireLevel" || name == "WaveStarted";
+                if (e.Type == EventTypes.Died && e.Other == 2 && heroDied != 0 && e.Id == heroDied) continue;
+                // The sound key for this event and its detail, worked out once and reused (no strings
+                // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
+                // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").
+                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged ? e.Kind
+                    : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
+                    : e.Type == EventTypes.Hit ? (e.Id == s.HearthId ? -3 : e.Kind)
+                    : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? -4 : -5)
+                    : -1;
+                long ck = ((long)e.Type << 32) | (uint)(detail + 16);
+                if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
+                bool everywhere = e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted;
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
-                string key = detail != null && shots.ContainsKey(name + "." + detail) ? name + "." + detail : name;
                 Play(key, everywhere ? 1f : Near(e.X, e.Y));
             }
 
@@ -148,7 +155,7 @@ namespace Hollowtide.World
             if (distanceVolume <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
             playingPerKey.TryGetValue(key, out var n);
             if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times
-            PlayClip(key, sh.Clips[Random.Range(0, sh.Clips.Length)], sh.Volume * distanceVolume, 1f, sh.Jitter, 0f);
+            PlayClip(key, sh.Clips[Random.Range(0, sh.Clips.Length)], sh.Volume * distanceVolume, sh.Pitch, sh.Jitter, 0f);
         }
 
         void PlayClip(string key, AudioClip clip, float volume, float pitch, float jitter, float _)
@@ -205,6 +212,19 @@ namespace Hollowtide.World
                 var c = ArtTable.Clip(name);
                 if (c != null) list.Add(c); else Debug.LogWarning("sounds: missing clip " + name);
             }
+        }
+
+        readonly Dictionary<long, string> keyCache = new Dictionary<long, string>();
+        string KeyFor(ISimSource sim, int type, int detail)
+        {
+            string name = sim.EventName(type);
+            string extra = null;
+            if (type == EventTypes.ShotFired) extra = Name(sim.ProjectileNames, detail);
+            else if (type == EventTypes.Died) extra = detail == -2 ? "unit" : Name(sim.EnemyNames, detail);
+            else if (type == EventTypes.Hit) { if (detail == -3) return "HearthfireHit"; extra = detail >= 0 && detail < DamageNames.Length ? DamageNames[detail] : null; }
+            else if (type == EventTypes.PhaseChanged) extra = detail >= 0 && detail < 3 ? Phases[detail] : null;
+            else if (type == EventTypes.WaveStarted) extra = detail == -4 ? "boss" : null;
+            return extra != null && shots.ContainsKey(name + "." + extra) ? name + "." + extra : name;
         }
 
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;

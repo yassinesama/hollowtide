@@ -141,12 +141,15 @@ namespace Hollowtide.World
                 var look = Looks[kind];
                 int st = Mathf.Min(c.State[slot], States - 1);
                 // The slot number shifts each mover's frame, so the crowd does not step in time.
-                int frame = ((int)(t * look.FramesPerSecond[st]) + slot * 3) % Frames;
+                byte fxBits = UseUnits ? (byte)0 : c.Effects[slot];
+                // Frozen (4) or stunned (8): the body stops on its frame; slowed (2): half speed.
+                float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f);
+                int frame = (fxBits & 12) != 0 ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
                 // Hit: a white flash for a tenth of a second and a small flinch away from the shot.
                 // Burning: orange; slowed or frozen: blue (the effect bits: 1 burning, 2 slowed, 4 frozen).
                 float since = t - (slot < hitAt.Length ? hitAt[slot] : -9f);
                 byte fx = UseUnits ? (byte)0 : c.Effects[slot];
-                int tint = since < FlashSeconds ? 1 : (fx & 1) != 0 ? 2 : (fx & 6) != 0 ? 3 : 0;
+                int tint = since < FlashSeconds ? 1 : (fx & 1) != 0 ? 2 : (fx & 14) != 0 ? 3 : 0;
                 var pos = WorldKit.ToWorld(x, y, look.Lift);
                 var size = Vector3.one * look.Scale;
                 if (since < FlinchSeconds && st != 2)
@@ -200,9 +203,12 @@ namespace Hollowtide.World
                 int k = cur.ProjKind[i];
                 if (k < 0 || k >= Looks.Count) continue;
                 var look = Looks[k];
-                float ahead = look.Speed * alpha * 0.05f;
+                // Ahead between ticks at the shot's own speed from the sim (not a guess per kind).
+                float ahead = cur.ProjSpeed[i] * alpha * 0.05f;
                 float x = cur.ProjX[i] + cur.ProjDirX[i] * ahead, y = cur.ProjY[i] + cur.ProjDirY[i] * ahead;
                 if (!view.Contains(new Vector2(x, y))) continue;
+                // A shot over the fog would give the hidden fight away: drawn, and lit, only where seen.
+                if (!FogRenderer.Revealed(cur, x, y)) continue;
                 // How far along: the distance flown over the whole distance, start to target.
                 float sx = cur.ProjStartX[i], sy = cur.ProjStartY[i];
                 float done = Vector2.Distance(new Vector2(sx, sy), new Vector2(x, y));

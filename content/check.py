@@ -120,6 +120,19 @@ def main():
         for field in ("displayName", "what"):
             if not b.get(field):
                 errors.append(f"{bname}: no {field}")
+    # Every building says where belts plug in: "inputs" and "outputs" are lists of sides at rotation 0 (empty allowed).
+    # Belts, the belt fork (a point, not a box) and walls have no sides.
+    for bname, b in buildings.items():
+        if bname in ("walls", "belt", "splitter"):
+            continue
+        for field in ("inputs", "outputs"):
+            sides = b.get(field)
+            if not isinstance(sides, list):
+                errors.append(f"{bname}: no {field} list")
+            elif any(s not in ("north", "east", "south", "west") for s in sides) or len(set(sides)) != len(sides):
+                errors.append(f"{bname}: {field} must be distinct sides out of north, east, south, west")
+        if b.get("kind") == "tower" and b.get("outputs"):
+            errors.append(f"{bname}: a tower gives nothing out")
     # Every status effect carries its own numbers (shift-sim's field names), so nothing rests on a hidden default.
     need = {"burn": ["burnDamagePerSecond", "burnSeconds"], "slow": ["slowFactor", "slowSeconds"],
             "freeze": ["freezeSeconds"], "stun": ["stunSeconds"]}

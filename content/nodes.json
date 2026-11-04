@@ -1,0 +1,9 @@
+{
+  "woods":  {"item": "wood",     "regrowPerSecond": 0.0625, "maxAmount": 40},
+  "quarry": {"item": "stone"},
+  "iron":   {"item": "iron_ore"},
+  "coal":   {"item": "coal"},
+  "copper": {"item": "copper"},
+  "lapis":  {"item": "lapis"},
+  "silver": {"item": "silver"}
+}

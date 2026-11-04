@@ -173,8 +173,7 @@ namespace Hollowtide.UI
             foreach (var s in slots)
             {
                 var r = s.row;
-                // Bar letters win over the camera (it pans with the arrow keys and turns with [ and ]);
-                // only L, also the hero's load menu, waits for build mode.
+                // No bar letter is a camera key (W A S D Q E); L, also the hero's load menu, waits for build mode.
                 bool shared = r.keyCode == HeroControls.LoadKey;
                 if (r.keyCode != KeyCode.None && Input.GetKeyDown(r.keyCode) && (buildMode || !shared)) return r;
                 if (r.towerDigit > 0 && buildMode && Input.GetKeyDown(KeyCode.Alpha0 + r.towerDigit)) return r;

@@ -1042,6 +1042,10 @@ namespace Hollowtide.UI
 
         // Edit mode: the selected building comes up as a ghost (R turns it), a click drops it with
         // the game's MoveBuilding, Escape or right click puts it back where it was.
+        // E picks the selected building up when one is selected and no tool is in hand; otherwise it
+        // stays the camera's turn key (the camera checks this before turning).
+        public bool EditKeyTaken => Placement != null && !Placement.Active && selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit;
+
         public void EditSelected()
         {
             if (selection.SelectedId == 0 || selection.SelectedIsUnit) return;
@@ -1056,7 +1060,7 @@ namespace Hollowtide.UI
         void WorldClicks(UiInput input, Vector2? ground, UiState s, ref string cursorText)
         {
             // E, or the panel's Edit: the selected building in hand as a ghost.
-            if (input.edit && !input.overUi) EditSelected();
+            if (input.edit && !input.overUi && EditKeyTaken) EditSelected();
             if (input.cancel && !hero.LoadMenuOpen) selection.Clear();
             var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
             bool rallyClick = false;

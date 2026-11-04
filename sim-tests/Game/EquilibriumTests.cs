@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
                     {""kind"": ""fletcher"", ""pos"": [-8, 4]},
                     {""kind"": ""arrow_tower"", ""pos"": [-8, -3]}
                 ],
-                ""belts"": [ [[-8, 10], [-8, 5]], [[-8, 3], [-8, -2]] ],
+                ""belts"": [ [[-8, 10], [-8, 5]], [[-7, 4], [-6, 4], [-6, -3], [-7, -3]] ],
                 ""walls"": [ {""from"": [-30, -16], ""to"": [-30, 10], ""kind"": ""stone"", ""unbreakable"": true} ]
             }");
             j["endless"] = JObject.Parse($@"{{ ""perMinute"": {perMinute}, ""mix"": {{""runner"": 3, ""husk"": 1}}, ""breakerShare"": 0.25 }}");
@@ -37,7 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Make(MapJson());
             int towers = Enumerable.Range(0, sim.State.Buildings.High).Count(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
             Assert.Equal(1, towers);
-            Assert.Equal(2, sim.State.Belts.Count);
+            Assert.Equal(4, sim.State.Belts.Count); // pieces: one, then three
             Assert.Equal(40, sim.State.Pile["wood"]); // nothing was charged
             G.Run(sim, 20 * 30);
             var tower = Enumerable.Range(0, sim.State.Buildings.High).First(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));

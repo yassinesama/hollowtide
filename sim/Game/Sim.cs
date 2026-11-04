@@ -433,6 +433,35 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>"ends 1.4 m from kiln (id 12), nearest input socket north at (-26, 11)": helps a map author move a belt end onto a socket.</summary>
+        string NearestSocketNote(Vec2 p, bool input, string verb)
+        {
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int s = 0; s < World.Buildings.High; s++)
+            {
+                if (!World.Buildings.IsAlive(s)) continue;
+                ref readonly Building b = ref World.Buildings.items[s];
+                float dx = Math.Max(0, Math.Abs(p.x - b.Pos.x) - b.Half), dy = Math.Max(0, Math.Abs(p.y - b.Pos.y) - b.Half);
+                float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            if (best < 0) return $"{verb} with no building on the map";
+            ref readonly Building nb = ref World.Buildings.items[best];
+            string name = Content.Tables.Buildings[nb.Kind].Name;
+            var sockets = new List<Socket>();
+            World.SocketsOf(best, sockets);
+            string sock = $"it has no {(input ? "input" : "output")} socket";
+            float sd = float.MaxValue;
+            foreach (var so in sockets)
+            {
+                if (so.In != input) continue;
+                float d = Vec2.Dist(so.Pos, p);
+                if (d < sd) { sd = d; sock = $"nearest {(input ? "input" : "output")} socket {Sides.Names[so.Side]} at {so.Pos}{(so.Free ? "" : " (taken)")}"; }
+            }
+            return $"{verb} {bestD:0.0} m from {name} (id {nb.Id}), {sock}";
+        }
+
         /// <summary>Places the map's prebuilt list for free with the normal rules (snap, no overlap). Fails naming the entry that cannot go.</summary>
         void PlacePrebuilt()
         {
@@ -460,14 +489,22 @@ namespace Hollowtide.Game
                     if (why != null) throw new ContentException($"prebuilt splitters[{i}] at {pos}: {why}");
                     World.AddSplitter(pos, Rotation(p.Splitters[i].rotation));
                 }
+                // Every belt that cannot go is named at once (each with its reason), so a map is fixed in one pass.
+                var bad = new List<string>();
                 for (int i = 0; i < p.Belts.Count; i++)
                 {
                     var pts = new List<Vec2>();
                     foreach (var q in p.Belts[i]) pts.Add(SnapPoint(q));
                     string why = World.CheckBelt(pts, out _);
-                    if (why != null) throw new ContentException($"prebuilt belts[{i}] from {(pts.Count > 0 ? pts[0].ToString() : "nowhere")}: {why}");
+                    if (why != null)
+                    {
+                        string where = pts.Count == 0 ? "" : why == "no_output" ? ", " + NearestSocketNote(pts[0], false, "starts") : ", " + NearestSocketNote(pts[pts.Count - 1], true, "ends");
+                        bad.Add($"prebuilt belts[{i}] from {(pts.Count > 0 ? pts[0].ToString() : "nowhere")} to {(pts.Count > 0 ? pts[pts.Count - 1].ToString() : "nowhere")}: {why}{where}");
+                        continue;
+                    }
                     World.AddBelt(pts);
                 }
+                if (bad.Count > 0) throw new ContentException(string.Join("; ", bad));
                 for (int i = 0; i < p.Walls.Count; i++)
                 {
                     var (from, to, kind, unbreakable) = p.Walls[i];

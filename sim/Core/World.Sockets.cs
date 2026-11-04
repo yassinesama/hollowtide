@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    // Sockets: the points on a building's sides where one belt may end (an input) or start (an output), and the belt router.
+    public sealed partial class World
+    {
+        /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none.</summary>
+        public int InSidesOf(int kind)
+        {
+            var k = Tables.Buildings[kind];
+            if (k.InSides >= 0) return k.InSides;
+            switch (k.Role)
+            {
+                // Front and back in, both flanks out. A recipe of two items (wood and iron) needs two belts, since one mixed belt jams
+                // once one hopper is full; two outputs feed two towers without a splitter.
+                case BuildingRole.Refiner: return Sides.North | Sides.South;
+                case BuildingRole.Extractor: return 0;
+                default: return TakesInput(kind) ? Sides.All : 0; // towers, storehouses, barracks, sinks: any side
+            }
+        }
+
+        /// <summary>The output sides of a kind at rotation 0, with the role's default when content gives none.</summary>
+        public int OutSidesOf(int kind)
+        {
+            var k = Tables.Buildings[kind];
+            if (k.OutSides >= 0) return k.OutSides;
+            if (k.Role == BuildingRole.Refiner) return Sides.East | Sides.West;
+            return k.Role == BuildingRole.Extractor ? Sides.South : 0;
+        }
+
+        /// <summary>The middle of one side (0 north, 1 east, 2 south, 3 west) of a square of this half size.</summary>
+        public static Vec2 SidePoint(Vec2 pos, float half, int side)
+        {
+            switch (side)
+            {
+                case 0: return new Vec2(pos.x, pos.y + half);
+                case 1: return new Vec2(pos.x + half, pos.y);
+                case 2: return new Vec2(pos.x, pos.y - half);
+                default: return new Vec2(pos.x - half, pos.y);
+            }
+        }
+
+        /// <summary>Fills the list with the building's sockets: inputs first, then outputs, each side in order north, east, south, west.</summary>
+        public void SocketsOf(int slot, List<Socket> into)
+        {
+            into.Clear();
+            ref readonly Building b = ref Buildings.items[slot];
+            int ins = Sides.Rotate(InSidesOf(b.Kind), b.Rotation), outs = Sides.Rotate(OutSidesOf(b.Kind), b.Rotation);
+            for (int pass = 0; pass < 2; pass++)
+                for (int side = 0; side < 4; side++)
+                {
+                    bool input = pass == 0;
+                    if (((input ? ins : outs) & (1 << side)) == 0) continue;
+                    var p = SidePoint(b.Pos, b.Half, side);
+                    into.Add(new Socket { Pos = p, Side = side, In = input, Free = !SocketUsed(p, input) });
+                }
+        }
+
+        /// <summary>A belt already ends at this input point (or starts at this output point).</summary>
+        bool SocketUsed(Vec2 p, bool input)
+        {
+            float r2 = LinkTolerance * LinkTolerance;
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece q = ref BeltPieces.items[s];
+                if (Vec2.DistSq(input ? q.To : q.From, p) <= r2) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The side of the building's input (or output) socket within reach of p, or -1. With requireFree, a used socket does not count.</summary>
+        int SocketAt(int slot, Vec2 p, bool input, bool requireFree)
+        {
+            ref readonly Building b = ref Buildings.items[slot];
+            int bits = Sides.Rotate(input ? InSidesOf(b.Kind) : OutSidesOf(b.Kind), b.Rotation);
+            float r2 = LinkTolerance * LinkTolerance;
+            for (int side = 0; side < 4; side++)
+            {
+                if ((bits & (1 << side)) == 0) continue;
+                var sp = SidePoint(b.Pos, b.Half, side);
+                if (Vec2.DistSq(sp, p) > r2) continue;
+                if (requireFree && SocketUsed(sp, input)) continue;
+                return side;
+            }
+            return -1;
+        }
+
+        /// <summary>Whole metre points within reach of a socket and outside the building: where a belt may end or start for it.</summary>
+        public static void LatticeNear(Vec2 socket, Vec2 center, float half, List<Vec2> into)
+        {
+            for (int x = (int)Math.Floor(socket.x); x <= (int)Math.Ceiling(socket.x); x++)
+                for (int y = (int)Math.Floor(socket.y); y <= (int)Math.Ceiling(socket.y); y++)
+                {
+                    var p = new Vec2(x, y);
+                    if (Vec2.DistSq(p, socket) > LinkTolerance * LinkTolerance) continue;
+                    if (Math.Abs(x - center.x) < half - 0.05f && Math.Abs(y - center.y) < half - 0.05f) continue;
+                    if (!into.Contains(p)) into.Add(p);
+                }
+        }
+
+        readonly List<Socket> routeSockets = new List<Socket>();
+        readonly List<Vec2> routeStarts = new List<Vec2>(), routeGoals = new List<Vec2>();
+        readonly HashSet<int> routeIgnore = new HashSet<int>();
+
+        /// <summary>
+        /// The shortest belt from a free output of one building (or a splitter) to a free input of another (or a splitter), on whole metres,
+        /// with as few turns as it can, round buildings, walls, water (unless frozen) and other belts. Null and a reason when there is none:
+        /// no_output, no_input, no_route, or not_found for an id that is not a building or splitter. Read only.
+        /// </summary>
+        public List<Vec2> RouteBelt(int fromId, int toId, out string reason)
+        {
+            routeStarts.Clear(); routeGoals.Clear(); routeIgnore.Clear();
+            reason = EndsOf(fromId, false, routeStarts);
+            if (reason != null) return null;
+            reason = EndsOf(toId, true, routeGoals);
+            if (reason != null) return null;
+            routeIgnore.Add(fromId); routeIgnore.Add(toId);
+            var path = RouteLattice(routeStarts, routeGoals, routeIgnore, Options.PlaceOnlyInRevealed, default, 0);
+            if (path == null) reason = "no_route";
+            return path;
+        }
+
+        string EndsOf(int id, bool input, List<Vec2> into)
+        {
+            if (Ids.Kind(id) == Ids.KindSplitter)
+            {
+                if (!Splitters.TryResolve(id, out int ss)) return "not_found";
+                into.Add(Splitters.items[ss].Pos);
+                return null;
+            }
+            if (!Buildings.TryResolve(id, out int bs)) return "not_found";
+            ref readonly Building b = ref Buildings.items[bs];
+            SocketsOf(bs, routeSockets);
+            foreach (var so in routeSockets)
+                if (so.In == input && so.Free) LatticeNear(so.Pos, b.Pos, b.Half, into);
+            return into.Count == 0 ? (input ? "no_input" : "no_output") : null;
+        }
+
+        /// <summary>
+        /// The router underneath: from any start point to any goal point, both on whole metres. Ignored ids are free ground, except that
+        /// a building's inside is never crossed. avoidHalf above 0 also keeps out of a square not built yet. Null when there is no way.
+        /// </summary>
+        public List<Vec2> RouteLattice(IReadOnlyList<Vec2> starts, IReadOnlyList<Vec2> goals, ICollection<int> ignore, bool revealedOnly, Vec2 avoidCenter, float avoidHalf)
+        {
+            if (starts.Count == 0 || goals.Count == 0) return null;
+            float lox = float.MaxValue, loy = float.MaxValue, hix = float.MinValue, hiy = float.MinValue;
+            foreach (var p in starts) { lox = Math.Min(lox, p.x); loy = Math.Min(loy, p.y); hix = Math.Max(hix, p.x); hiy = Math.Max(hiy, p.y); }
+            foreach (var p in goals) { lox = Math.Min(lox, p.x); loy = Math.Min(loy, p.y); hix = Math.Max(hix, p.x); hiy = Math.Max(hiy, p.y); }
+            int minX = (int)Math.Floor(lox) - 25, maxX = (int)Math.Ceiling(hix) + 25, minY = (int)Math.Floor(loy) - 25, maxY = (int)Math.Ceiling(hiy) + 25;
+            int w = maxX - minX + 1, h = maxY - minY + 1;
+            var goalCells = new HashSet<int>();
+            foreach (var g in goals) goalCells.Add(((int)Math.Round(g.y) - minY) * w + ((int)Math.Round(g.x) - minX));
+            int[] dx = { 1, 0, -1, 0 }, dy = { 0, 1, 0, -1 };
+            var cost = new int[w * h * 4];
+            for (int i = 0; i < cost.Length; i++) cost[i] = int.MaxValue;
+            var prev = new int[w * h * 4];
+            var open = new SortedSet<(int c, int state)>();
+            foreach (var sp in starts)
+            {
+                int cell = ((int)Math.Round(sp.y) - minY) * w + ((int)Math.Round(sp.x) - minX);
+                for (int d = 0; d < 4; d++)
+                {
+                    int state = cell * 4 + d;
+                    if (cost[state] == 0) continue;
+                    cost[state] = 0; prev[state] = -1;
+                    open.Add((0, state));
+                }
+            }
+            while (open.Count > 0)
+            {
+                var top = open.Min;
+                open.Remove(top);
+                int state = top.state, c = top.c;
+                if (c != cost[state]) continue;
+                int cell = state / 4, dir = state % 4;
+                int x = cell % w + minX, y = cell / w + minY;
+                int nx = x + dx[dir], ny = y + dy[dir];
+                if (nx < minX || ny < minY || nx > maxX || ny > maxY) continue;
+                var a = new Vec2(x, y);
+                var b = new Vec2(nx, ny);
+                var mid = (a + b) * 0.5f;
+                if (avoidHalf > 0 && Math.Abs(mid.x - avoidCenter.x) < avoidHalf - 0.05f && Math.Abs(mid.y - avoidCenter.y) < avoidHalf - 0.05f) continue;
+                int ncell = (ny - minY) * w + (nx - minX);
+                bool goal = goalCells.Contains(ncell);
+                if (!StepFree(a, b, goal, ignore, revealedOnly)) continue;
+                if (goal)
+                {
+                    var pts = new List<Vec2> { b };
+                    for (int sidx = state; sidx >= 0; sidx = prev[sidx]) { int sc = sidx / 4; pts.Add(new Vec2(sc % w + minX, sc / w + minY)); }
+                    pts.Reverse();
+                    var clean = new List<Vec2> { pts[0] };
+                    for (int k = 1; k + 1 < pts.Count; k++)
+                    {
+                        var p0 = clean[clean.Count - 1]; var p1 = pts[k]; var p2 = pts[k + 1];
+                        bool straight = (Math.Abs(p0.x - p1.x) < 0.01f && Math.Abs(p1.x - p2.x) < 0.01f) || (Math.Abs(p0.y - p1.y) < 0.01f && Math.Abs(p1.y - p2.y) < 0.01f);
+                        if (!straight) clean.Add(p1);
+                    }
+                    clean.Add(pts[pts.Count - 1]);
+                    return clean;
+                }
+                for (int nd = 0; nd < 4; nd++)
+                {
+                    if (nd == (dir + 2) % 4) continue;
+                    int nstate = ncell * 4 + nd;
+                    int ncost = c + 1 + (nd == dir ? 0 : 4); // a turn costs like four metres: fewer corners
+                    if (ncost < cost[nstate]) { cost[nstate] = ncost; prev[nstate] = state; open.Add((ncost, nstate)); }
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Can a one metre belt step from a to b be laid? At the goal, b may touch another belt (a join or a merge) or a splitter.</summary>
+        bool StepFree(Vec2 a, Vec2 b, bool atGoal, ICollection<int> ignore, bool revealedOnly)
+        {
+            var mid = (a + b) * 0.5f;
+            if (!Grid.InMap(a) || !Grid.InMap(b)) return false;
+            if (revealedOnly && (!Fog.IsRevealed(mid) || !Fog.IsRevealed(b))) return false;
+            if (!Buildable(Grid.CellOf(mid)) || !Buildable(Grid.CellOf(b))) return false;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref readonly Building bd = ref Buildings.items[s];
+                float mx = Math.Abs(mid.x - bd.Pos.x), my = Math.Abs(mid.y - bd.Pos.y);
+                if (ignore != null && ignore.Contains(bd.Id))
+                {
+                    if (mx < bd.Half - 0.05f && my < bd.Half - 0.05f) return false; // never through its inside
+                    continue;
+                }
+                if (mx < bd.Half + 0.05f && my < bd.Half + 0.05f) return false;
+                // Every point can become a corner, and a belt end within reach of another building's socket would feed it (or take from it).
+                if (Math.Abs(b.x - bd.Pos.x) <= bd.Half + LinkTolerance + 0.05f && Math.Abs(b.y - bd.Pos.y) <= bd.Half + LinkTolerance + 0.05f) return false;
+            }
+            for (int s = 0; s < Walls.High; s++)
+            {
+                if (!Walls.IsAlive(s)) continue;
+                ref readonly Wall wl = ref Walls.items[s];
+                if (ignore != null && ignore.Contains(wl.Id)) continue;
+                if (Tables.Walls[wl.Kind].BeltsCross) continue;
+                if (DistPointSegment(mid, wl.From, wl.To) < 0.6f || DistPointSegment(b, wl.From, wl.To) < 0.5f) return false;
+            }
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece bp = ref BeltPieces.items[s];
+                if (DistPointSegment(mid, bp.From, bp.To) < 0.3f) return false;
+                if (!atGoal && DistPointSegment(b, bp.From, bp.To) < 0.3f) return false;
+            }
+            for (int s = 0; s < Splitters.High; s++)
+                if (Splitters.IsAlive(s) && !atGoal && Vec2.Dist(b, Splitters.items[s].Pos) < 0.4f) return false;
+            return true;
+        }
+    }
+}

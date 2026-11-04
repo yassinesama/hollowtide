@@ -11,6 +11,7 @@ namespace Hollowtide.Headless
     ///   dotnet run -c Release --project tools/headless              play a full run twice with the bot, print phases, compare hashes
     ///   dotnet run -c Release --project tools/headless -- run --seed 7 --ring 1
     ///   dotnet run -c Release --project tools/headless -- bench    2000 runners, 40 towers, belts, 1200 timed ticks
+    ///   dotnet run -c Release --project tools/headless -- check-maps   loads every map under content/maps at its own ring: ok or the error
     /// Exit code 0 when everything held, 1 when determinism or the benchmark budget failed.
     /// </summary>
     public static class Program
@@ -39,6 +40,7 @@ namespace Hollowtide.Headless
             try
             {
                 if (mode == "bench") return Bench.Run(content, seed);
+                if (mode == "check-maps") return CheckMaps(content);
                 if (mapFile != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
                 return PlayTwice(content, seed, ring);
             }
@@ -47,6 +49,32 @@ namespace Hollowtide.Headless
                 Console.WriteLine("FAILED: " + e);
                 return 1;
             }
+        }
+
+        /// <summary>Loads every map file at its own ring (its maxRing, or the full build) and prints ok or each problem on its own line. Exit 1 on any problem.</summary>
+        static int CheckMaps(string content)
+        {
+            var set = ContentSet.FromDirectory(content);
+            var files = new System.Collections.Generic.List<string>(Directory.GetFiles(Path.Combine(content, "maps"), "*.json"));
+            files.Sort(StringComparer.Ordinal);
+            int bad = 0;
+            foreach (var f in files)
+            {
+                try
+                {
+                    var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(f), set, 1);
+                    Console.WriteLine($"ok     {f} (ring {sim.State.Ring})");
+                }
+                catch (Exception e)
+                {
+                    bad++;
+                    Console.WriteLine($"ERROR  {f}");
+                    string msg = e is ContentException ? e.Message : e.ToString();
+                    foreach (var line in msg.Split(new[] { "; " }, StringSplitOptions.None)) Console.WriteLine("       " + line);
+                }
+            }
+            Console.WriteLine(bad == 0 ? $"all {files.Count} maps load" : $"{bad} of {files.Count} maps do not load");
+            return bad == 0 ? 0 : 1;
         }
 
         /// <summary>A hash of every content file's bytes, in name order, so two people can tell whether they ran the same content.</summary>

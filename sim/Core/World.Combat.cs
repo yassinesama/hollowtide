@@ -1005,14 +1005,14 @@ namespace Hollowtide.Core
                 beltGaps.Add(new BeltGap { From = piece.From, To = piece.To });
                 for (int it = piece.Head; it != -1;) { int nx = BeltItems.next[it]; BeltItems.slots.Free(it); it = nx; } // the items are lost
                 BeltPieces.slots.Free(p);
-                linksDirty = true;
+                LinksChanged();
             }
             for (int p = 0; p < Splitters.High; p++)
             {
                 if (!Splitters.IsAlive(p) || Splitters.items[p].Hp > 0) continue;
                 events.Add(CoreEvents.BeltDestroyed, Splitters.items[p].Id, 1, 0, 0, Splitters.items[p].Pos);
                 Splitters.slots.Free(p);
-                linksDirty = true;
+                LinksChanged();
             }
             for (int s = 0; s < Walls.High; s++)
             {

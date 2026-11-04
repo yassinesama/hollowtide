@@ -180,6 +180,43 @@ namespace Hollowtide.Core
         // Sink
         public int[] Accepts = new int[0];
         public bool Removable = true;
+        /// <summary>
+        /// Sides where a belt may bring items in (InSides) or take them out (OutSides), as Sides bits at rotation 0.
+        /// -1 means "not given": World picks the default for the role (see World.DefaultSides).
+        /// </summary>
+        public int InSides = -1, OutSides = -1;
+    }
+
+    /// <summary>The four sides of a building, as bits. North is +y. A rotation of 90 degrees turns north to east (clockwise seen from above).</summary>
+    public static class Sides
+    {
+        public const int North = 1, East = 2, South = 4, West = 8, All = 15;
+        public static readonly string[] Names = { "north", "east", "south", "west" };
+
+        /// <summary>The bits turned by a rotation in degrees (0, 90, 180, 270).</summary>
+        public static int Rotate(int bits, int rotation)
+        {
+            int steps = ((rotation / 90) % 4 + 4) % 4;
+            for (int i = 0; i < steps; i++) bits = ((bits << 1) | (bits >> 3)) & All;
+            return bits;
+        }
+
+        /// <summary>The bit of one side name, or 0.</summary>
+        public static int Parse(string name)
+        {
+            for (int i = 0; i < 4; i++) if (Names[i] == name) return 1 << i;
+            return 0;
+        }
+    }
+
+    /// <summary>A point on a building's side where one belt may end (In) or start (not In). Free when no belt uses it yet.</summary>
+    public struct Socket
+    {
+        public Vec2 Pos;
+        /// <summary>0 north, 1 east, 2 south, 3 west (after rotation). Name: Sides.Names[Side].</summary>
+        public int Side;
+        public bool In;
+        public bool Free;
     }
 
     public sealed class WallKind

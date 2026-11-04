@@ -113,9 +113,10 @@ namespace Hollowtide.Core
                 if (r != null) return r;
             }
             // A belt may start in the open or at a building that gives items out, and end in the open or at a building that takes items in.
+            // Only at a free socket: an output socket to start, an input socket to end.
             int startAt = BuildingAt(points[0], LinkTolerance), endAt = BuildingAt(points[points.Count - 1], LinkTolerance);
-            if (startAt >= 0 && !GivesOutput(Buildings.items[startAt].Kind)) return "no_output";
-            if (endAt >= 0 && !TakesInput(Buildings.items[endAt].Kind)) return "no_input";
+            if (startAt >= 0 && SocketAt(startAt, points[0], false, true) < 0) return "no_output";
+            if (endAt >= 0 && SocketAt(endAt, points[points.Count - 1], true, true) < 0) return "no_input";
             return null;
         }
 
@@ -190,7 +191,7 @@ namespace Hollowtide.Core
                     if (DistPointSegment(beltGaps[g].From, points[i], points[i + 1]) < 0.05f && DistPointSegment(beltGaps[g].To, points[i], points[i + 1]) < 0.05f)
                         beltGaps.RemoveAt(g);
             }
-            linksDirty = true;
+            LinksChanged();
             return ids;
         }
 
@@ -214,7 +215,7 @@ namespace Hollowtide.Core
         {
             if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
             Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp };
-            linksDirty = true;
+            LinksChanged();
             return id;
         }
 
@@ -335,7 +336,7 @@ namespace Hollowtide.Core
                             it = nx;
                         }
                         BeltPieces.slots.Free(s);
-                        linksDirty = true;
+                        LinksChanged();
                         return null;
                     }
                 case Ids.KindSplitter:
@@ -347,7 +348,7 @@ namespace Hollowtide.Core
                             if (Splitters.items[s].Held >= 0) pile[Splitters.items[s].Held]++;
                         }
                         Splitters.slots.Free(s);
-                        linksDirty = true;
+                        LinksChanged();
                         return null;
                     }
                 case Ids.KindWall:
@@ -422,8 +423,14 @@ namespace Hollowtide.Core
         }
 
         /// <summary>A wall or building appeared or went away: redo the grid blockers, the belt links and the flow field.</summary>
+        /// <summary>Goes up by one every time a building, belt, splitter or wall is added, removed, wrecked or rebuilt.</summary>
+        public int LayoutVersion { get; private set; }
+
+        void LinksChanged() { linksDirty = true; LayoutVersion++; }
+
         void StructureChanged()
         {
+            LayoutVersion++;
             Grid.ClearBlockers();
             const float perHp = 1f; // the grid holds hit points; each field turns them into time
             for (int s = 0; s < Buildings.High; s++)
@@ -445,7 +452,7 @@ namespace Hollowtide.Core
                 if (Grid.blocker[c] == 0) { Grid.blocker[c] = blockingIds[i]; Grid.blockerCost[c] = blockingHp[i]; }
             }
             flowDirty = true;
-            linksDirty = true;
+            LinksChanged();
             structureVersion++;
         }
 
@@ -501,7 +508,7 @@ namespace Hollowtide.Core
                     if (!Buildings.IsAlive(s)) continue;
                     ref readonly Building b = ref Buildings.items[s];
                     if (!TakesInput(b.Kind)) continue;
-                    if (InExpandedRect(end, b, LinkTolerance)) { piece.NextType = BeltNext.Building; piece.NextSlot = s; }
+                    if (InExpandedRect(end, b, LinkTolerance) && SocketAt(s, end, true, false) >= 0) { piece.NextType = BeltNext.Building; piece.NextSlot = s; }
                 }
                 for (int s = 0; s < Splitters.High && piece.NextType == BeltNext.None; s++)
                 {
@@ -539,7 +546,7 @@ namespace Hollowtide.Core
                     if (!Buildings.IsAlive(s)) continue;
                     ref Building b = ref Buildings.items[s];
                     if (!GivesOutput(b.Kind)) continue;
-                    if (InExpandedRect(start, b, LinkTolerance) && b.OutPieceCount < b.OutPieces.Length)
+                    if (InExpandedRect(start, b, LinkTolerance) && b.OutPieceCount < b.OutPieces.Length && SocketAt(s, start, false, false) >= 0)
                     {
                         b.OutPieces[b.OutPieceCount++] = p;
                         startTaken = true;

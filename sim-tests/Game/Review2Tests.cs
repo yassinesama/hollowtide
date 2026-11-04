@@ -69,7 +69,7 @@ namespace Hollowtide.Sim.Tests.Game
             w.AddNode(0, TinyGame.Ore, new Vec2(20, 30), 2f, 500, 1f);
             w.CheckBuilding(TinyGame.Mine, new Vec2(20, 30), out int n2);
             w.AddBuilding(TinyGame.Mine, new Vec2(20, 30), 0, n2);
-            var side = new List<Vec2> { new Vec2(20, 29), new Vec2(20, 20) };   // ends on the middle of the first belt
+            var side = new List<Vec2> { new Vec2(21, 30), new Vec2(23, 30), new Vec2(23, 20) };   // from its east socket, ends on the middle of the first belt
             Assert.Null(w.CheckBelt(side, out _));
             w.AddBelt(side);
             Assert.Equal("blocked", w.CheckBelt(new List<Vec2> { new Vec2(15, 25), new Vec2(15, 15) }, out _)); // crossing is still refused
@@ -353,6 +353,100 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Enemies.hp[s] = 0;
             G.Run(sim, 2);
             Assert.Equal(1, stats["enemiesKilled"]);
+        }
+    }
+}
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // DESIGN.md section 11e: belts end only at input sockets and start only at output sockets; the router is public.
+    public class SocketTests
+    {
+        static Hollowtide.Game.Sim Rich()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
+            return sim;
+        }
+
+        [Fact]
+        public void Sockets_follow_the_role_defaults_and_turn_with_the_building()
+        {
+            var sim = Rich();
+            var fl = sim.Apply(new PlaceBuilding("fletcher", new Vec2(9, 7), 0));
+            Assert.True(fl.Ok, fl.ToString());
+            var s = sim.Sockets(fl.Id).ToList();
+            Assert.Equal(new[] { "north", "south" }, s.Where(x => x.In).Select(x => Sides.Names[x.Side]));
+            Assert.Equal(new[] { "east", "west" }, s.Where(x => !x.In).Select(x => Sides.Names[x.Side]));
+            Assert.Equal(new Vec2(9, 8), s.First(x => x.In).Pos);
+            var turned = sim.Apply(new PlaceBuilding("fletcher", new Vec2(-8, 4), 90));
+            Assert.True(turned.Ok, turned.ToString());
+            Assert.Equal(new[] { "east", "west" }, sim.Sockets(turned.Id).Where(x => x.In).Select(x => Sides.Names[x.Side]));
+            var drill = sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            Assert.Equal(new[] { "south" }, sim.Sockets(drill.Id).Select(x => (x.In ? "in " : "") + Sides.Names[x.Side]));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-20, 0), 0));
+            Assert.Equal(4, sim.Sockets(tower.Id).Count(x => x.In && x.Free));
+            Assert.Empty(sim.Sockets(12345));
+        }
+
+        [Fact]
+        public void A_belt_ends_only_at_a_free_input_socket_and_starts_only_at_an_output_socket()
+        {
+            var sim = Rich();
+            var drill = sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, 2), 0));
+            Assert.Equal("no_output", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 12), new Vec2(-4, 12) })).Reason);   // the drill's east side
+            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-4, 3), new Vec2(-7, 3) })).Reason);      // the tower's corner, not a socket
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 3) })).Ok);                       // south socket to north socket
+            Assert.False(sim.Sockets(tower.Id).First(x => x.Side == 0).Free);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-4, 2), new Vec2(-7, 2) })).Ok);                        // into the east socket
+            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 7), new Vec2(-7, 2) })).Reason);      // the east socket is taken
+            G.Run(sim, 20 * 20);
+            sim.State.Buildings.TryResolve(tower.Id, out int ts);
+            Assert.True(sim.State.Buildings.Items[ts].StockTotal == 0, "a tower does not shoot wood, but the belt is linked"); // linked: the wood waits at its socket
+            int carried = 0;
+            for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) carried += sim.State.Belts.Items[i].ItemCount;
+            Assert.True(carried > 0);
+        }
+
+        [Fact]
+        public void The_router_finds_a_belt_from_an_output_to_a_free_input_and_it_can_be_laid()
+        {
+            var sim = Rich();
+            var drill = sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0));
+            var r = sim.RouteBelt(drill.Id, store.Id);
+            Assert.True(r.Ok, r.Reason);
+            Assert.Equal(new Vec2(-8, 10), r.Points[0]);                       // the drill's south socket
+            Assert.Same(r, sim.RouteBelt(drill.Id, store.Id));                 // asked again while nothing changed: kept
+            for (int i = 0; i + 1 < r.Points.Count; i++) Assert.True(r.Points[i].x == r.Points[i + 1].x || r.Points[i].y == r.Points[i + 1].y);
+            var laid = sim.Apply(new PlaceBelt(r.Points.ToList()));
+            Assert.True(laid.Ok, laid.ToString());
+            int wood = sim.State.Pile["wood"];
+            G.Run(sim, 20 * 60);
+            Assert.True(sim.State.Pile["wood"] > wood + 20, "wood reaches the storehouse along the routed belt");
+            Assert.Equal("no_output", sim.RouteBelt(drill.Id, store.Id).Reason);  // the drill's one output is used now
+            Assert.Equal("no_output", sim.RouteBelt(store.Id, drill.Id).Reason);
+            var fletcher = sim.Apply(new PlaceBuilding("fletcher", new Vec2(9, 7), 0));
+            Assert.True(fletcher.Ok, fletcher.ToString());
+            Assert.Equal("no_input", sim.RouteBelt(fletcher.Id, drill.Id).Reason);   // a drill takes nothing in
+            Assert.Equal("not_found", sim.RouteBelt(999999, store.Id).Reason);
+        }
+
+        [Fact]
+        public void The_router_answers_no_route_when_walls_close_the_way()
+        {
+            var sim = Rich();
+            var drill = sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-20, 2), 0));
+            Assert.True(sim.RouteBelt(drill.Id, tower.Id).Ok);
+            // A stone box round the tower: no belt gets in.
+            foreach (var (a, b) in new[] { (new Vec2(-24, -2), new Vec2(-16, -2)), (new Vec2(-16, -2), new Vec2(-16, 6)), (new Vec2(-16, 6), new Vec2(-24, 6)), (new Vec2(-24, 6), new Vec2(-24, -2)) })
+                Assert.True(sim.Apply(new PlaceWall(a, b, "stone")).Ok);
+            var r = sim.RouteBelt(drill.Id, tower.Id);
+            Assert.False(r.Ok);
+            Assert.Equal("no_route", r.Reason);
+            Assert.Empty(r.Points);
         }
     }
 }

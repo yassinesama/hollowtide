@@ -31,10 +31,10 @@ namespace Hollowtide.Sim.Tests.Core
             tower.FeedByItem = new ShotKind[2];
             tower.FeedByItem[Bolt] = new ShotKind { Projectile = 0, Damage = 10, ShotsPerSecond = 2, DamageKind = DamageKind.Physical, ProjectileSpeed = 30 };
             t.Buildings.Add(tower);
-            t.Buildings.Add(new BuildingKind { Name = "mine", Role = BuildingRole.Extractor, Hp = 100, Size = 2, SecondsPerItem = 0.5f });
+            t.Buildings.Add(new BuildingKind { Name = "mine", Role = BuildingRole.Extractor, Hp = 100, Size = 2, SecondsPerItem = 0.5f, OutSides = Sides.East });
             t.Buildings.Add(new BuildingKind
             {
-                Name = "press", Role = BuildingRole.Refiner, Hp = 100, Size = 2, InputCap = 10, OutputCap = 10,
+                Name = "press", Role = BuildingRole.Refiner, Hp = 100, Size = 2, InSides = Sides.West, OutSides = Sides.East, InputCap = 10, OutputCap = 10,
                 Recipes = new[] { new Recipe { In = new[] { Ore }, InCount = new[] { 1 }, Out = new[] { Bolt }, OutCount = new[] { 2 }, Seconds = 0.5f } },
             });
             t.Buildings.Add(new BuildingKind { Name = "store", Role = BuildingRole.Storehouse, Hp = 100, Size = 2 });

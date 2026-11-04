@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using Hollowtide.Core;
@@ -12,6 +13,48 @@ namespace Hollowtide.Game
 
         /// <summary>The answer Apply would give, without changing anything (for the placement ghost).</summary>
         public Result Check(Command command) => Run(command, apply: false);
+
+        // ----- sockets and the belt router (read only, for the build preview) -----
+
+        readonly List<Socket> socketList = new List<Socket>();
+
+        /// <summary>
+        /// The building's sockets: where a belt may end (In) or start (not In), on which side (Sides.Names[Side]), and whether it is still free.
+        /// Empty for an unknown id. The list is reused: copy it to keep it.
+        /// </summary>
+        public IReadOnlyList<Socket> Sockets(int buildingId)
+        {
+            socketList.Clear();
+            if (World.Buildings.TryResolve(buildingId, out int slot)) World.SocketsOf(slot, socketList);
+            return socketList;
+        }
+
+        /// <summary>A belt route: the points to pass to PlaceBelt, or Ok false and a reason (no_output, no_input, no_route, not_found).</summary>
+        public sealed class BeltRoute
+        {
+            public bool Ok;
+            public string Reason;
+            public IReadOnlyList<Vec2> Points = new Vec2[0];
+        }
+
+        readonly Dictionary<(int, int), BeltRoute> routeCache = new Dictionary<(int, int), BeltRoute>();
+        (int layout, bool frozen, int fog) routeCacheKey = (-1, false, -1);
+
+        /// <summary>
+        /// The shortest belt from the nearest free output socket of one building (or a splitter) to the nearest free input socket of another,
+        /// on whole metres, round buildings, walls, water (unless frozen) and other belts. Read only, like Check; answers are kept per pair
+        /// until something is built, removed or destroyed, the lakes freeze or thaw, or the fog moves.
+        /// </summary>
+        public BeltRoute RouteBelt(int fromId, int toId)
+        {
+            var key = (World.LayoutVersion, World.LakesFrozen, World.Options.PlaceOnlyInRevealed ? World.Fog.Version : 0);
+            if (key != routeCacheKey) { routeCache.Clear(); routeCacheKey = key; }
+            if (routeCache.TryGetValue((fromId, toId), out var known)) return known;
+            var path = World.RouteBelt(fromId, toId, out string reason);
+            var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray() };
+            routeCache[(fromId, toId)] = answer;
+            return answer;
+        }
 
         /// <summary>
         /// The invisible 1 m grid: a building's lower left corner lands on whole metres (so a 2 m building is centred on a whole metre and a

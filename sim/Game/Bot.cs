@@ -72,7 +72,7 @@ namespace Hollowtide.Game
             G("arrows",
                 new PlaceBuilding("drill", V(9, 13), 0),
                 new PlaceBelt(L(V(9, 12), V(9, 8))),
-                new PlaceBuilding("fletcher", V(9, 7), 0),
+                new PlaceBuilding("fletcher", V(9, 7), 0),                     // wood in at the north socket, arrows out at the west and east sockets
                 new PlaceBelt(L(V(8, 7), V(-4, 7), V(-4, 0))),
                 new PlaceBelt(L(V(10, 7), V(11, 7), V(11, 0))),
                 new PlaceBuilding("arrow_tower", V(-4, -1), 0),
@@ -88,13 +88,13 @@ namespace Hollowtide.Game
             G("palisades", walls.ToArray());
             groups[groups.Count - 1].MinWood = 100;
             G("iron",
-                new PlaceBuilding("forge", V(-3, -12), 0),
-                new PlaceBuilding("drill", V(-3, -17), 0),
+                new PlaceBuilding("forge", V(-3, -12), 0),                    // ore in at the south socket, iron out at the east socket
+                new PlaceBuilding("drill", V(-3, -17), 180),                  // turned round: gives from its north side
                 new PlaceBelt(L(V(-3, -16), V(-3, -13))),
                 new PlaceBelt(L(V(-2, -12), V(2, -12))),
                 new PlaceSplitter(V(2, -12), 0),
-                new PlaceBelt(L(V(2, -12), V(9, -12), V(9, 6))),                  // half the iron into the fletcher (its bottom edge): iron arrows
-                new PlaceBelt(L(V(2, -12), V(2, -6), V(1, -6), V(1, -2))));       // half into the fire, so the pile has iron to rebuild with
+                new PlaceBelt(L(V(2, -12), V(9, -12), V(9, 6))),                  // half the iron into the fletcher's south socket: iron arrows
+                new PlaceBelt(L(V(2, -12), V(2, -6), V(0, -6), V(0, -2))));       // half into the fire's south socket, so the pile has iron to rebuild with
             G("frost",
                 new PlaceBuilding("frost_tower", V(18, 1), 0),
                 new PlaceBuilding("drill", V(18, 6), 0),

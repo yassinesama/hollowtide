@@ -67,6 +67,56 @@ def multiplier(enemy, kind):
     return max(0.0, 1.0 - enemy["resist"].get(kind, 0.0)) * enemy["weakTo"].get(kind, 1.0)
 
 
+def inside(poly, x, y):
+    """Point in polygon, the even-odd rule."""
+    hit = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            hit = not hit
+        j = i
+    return hit
+
+
+def check_mountains(m, mname, errors):
+    """Mountains: solid rock, far from the fire, nothing placed in them, and every rift still has a way to the fire,
+    in summer (water solid) and in winter (water frozen). Walked on a 1 m grid."""
+    rocks = [r["polygon"] for r in m.get("mountains", [])]
+    if not rocks:
+        return
+    for r in m["mountains"]:
+        if r.get("passable", False):
+            errors.append(f"{mname} mountain {r['id']}: passable must be false")
+    fx, fy = m["hearthfire"]["pos"]
+    for r in m["mountains"]:
+        for x, y in r["polygon"]:
+            if (x - fx) ** 2 + (y - fy) ** 2 < 40 ** 2:
+                errors.append(f"{mname} mountain {r['id']}: corner ({x}, {y}) is closer than 40 m to the fire")
+    things = [(f"node {n['id']}", n["pos"]) for n in m["nodes"]] + [(f"rift {r['id']}", r["pos"]) for r in m["rifts"]]
+    things += [(f"ruin {r['id']}", r["pos"]) for r in m.get("ruins", [])]
+    for what, (x, y) in things:
+        if any(inside(p, x, y) for p in rocks):
+            errors.append(f"{mname}: {what} is inside a mountain")
+    hw, hh = m["width"] / 2, m["height"] / 2
+    lakes = [w["polygon"] for w in m.get("water", [])]
+    for season, solid in (("summer", rocks + lakes), ("winter", rocks)):
+        open_cells = {(x, y) for x in range(int(-hw), int(hw) + 1) for y in range(int(-hh), int(hh) + 1)
+                      if not any(inside(p, x + 0.01, y + 0.01) for p in solid)}
+        start = (round(fx), round(fy))
+        seen, todo = {start}, [start]
+        while todo:
+            x, y = todo.pop()
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in open_cells and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        for r in m["rifts"]:
+            if (round(r["pos"][0]), round(r["pos"][1])) not in seen:
+                errors.append(f"{mname}: rift {r['id']} has no way to the fire in {season}")
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
     items = load(folder, "items.json")
@@ -179,6 +229,10 @@ def main():
             errors.append(f"map node {n['id']}: unknown kind {n['kind']}")
         if n.get("purity") not in (0.5, 1.0, 2.0):
             errors.append(f"map node {n['id']}: purity must be 0.5, 1 or 2")
+
+    for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
+        if mname.endswith(".json"):
+            check_mountains(load(folder, os.path.join("maps", mname)), mname, errors)
 
     # The counter matrix.
     print("Counter matrix (damage multiplier, 0 means nothing happens):")

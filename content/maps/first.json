@@ -26,13 +26,19 @@
     {"id": "quarry_far",   "kind": "quarry", "pos": [34, 34],   "radius": 3.0, "amount": 600, "purity": 2.0},
     {"id": "lapis_lake_n", "kind": "lapis",  "pos": [42, 31],   "radius": 2.5, "amount": 400, "purity": 2.0},
 
-    {"id": "silver_sw",    "kind": "silver", "pos": [-58, -38], "radius": 2.5, "amount": 300, "purity": 2.0},
-    {"id": "silver_ne",    "kind": "silver", "pos": [60, 44],   "radius": 2.5, "amount": 300, "purity": 1.0},
-    {"id": "coal_far",     "kind": "coal",   "pos": [-56, 44],  "radius": 3.0, "amount": 600, "purity": 2.0},
-    {"id": "iron_far",     "kind": "iron",   "pos": [62, -42],  "radius": 3.0, "amount": 800, "purity": 2.0}
+    {"id": "silver_sw",    "kind": "silver", "pos": [-40, -40], "radius": 2.5, "amount": 300, "purity": 2.0},
+    {"id": "silver_ne",    "kind": "silver", "pos": [50, 44],   "radius": 2.5, "amount": 300, "purity": 1.0},
+    {"id": "coal_far",     "kind": "coal",   "pos": [-51, -6],  "radius": 3.0, "amount": 600, "purity": 2.0},
+    {"id": "iron_far",     "kind": "iron",   "pos": [63, 9],    "radius": 3.0, "amount": 800, "purity": 2.0}
   ],
   "water": [
     {"id": "lake_east", "freezes": true, "polygon": [[28, -6], [31, -18], [38, -25], [47, -24], [53, -14], [54, 2], [52, 16], [46, 25], [37, 26], [31, 18], [27, 6]]}
+  ],
+  "mountains": [
+    {"id": "ridge_west_north", "passable": false, "polygon": [[-54, 1], [-47, 2], [-48, 10], [-46, 22], [-49, 34], [-47, 48], [-50, 60], [-48, 72], [-56, 72], [-55, 55], [-57, 40], [-54, 25], [-56, 12]]},
+    {"id": "ridge_west_south", "passable": false, "polygon": [[-47, -13], [-46, -20], [-48, -30], [-46, -45], [-49, -58], [-47, -72], [-55, -72], [-57, -55], [-54, -40], [-56, -25], [-54, -14]]},
+    {"id": "ridge_east_north", "passable": false, "polygon": [[61, 16], [67, 17], [66, 30], [68, 45], [66, 58], [67, 72], [59, 72], [61, 56], [58, 42], [60, 28], [58, 20]]},
+    {"id": "ridge_east_south", "passable": false, "polygon": [[59, 2], [66, 1], [68, -12], [65, -28], [68, -45], [66, -60], [67, -72], [59, -72], [61, -55], [58, -40], [61, -25], [58, -10]]}
   ],
   "rifts": [
     {"id": "rift_west", "pos": [-88, -6]},

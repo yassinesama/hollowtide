@@ -333,6 +333,26 @@ Equilibrium broke on load under the new rule (15 belts started or ended on the w
 
 The east coal drill (12, -26) now feeds both the east flame tower and the pot maker through one belt fork at (12, -16), 20 m south east of the fire. Items take turns at the fork: one goes north to the flame tower, the next west to the pot maker's north side. The pot maker's own coal drill and its node (8, -22) are gone, so the fork is doing real work. One drill makes 60 coal a minute; at full fire the flame tower eats 60 and the pot maker 30, so the fork shares a little less than both could eat, and neither tower ran short in the hold. The fork could not go on the west side: the kiln's frost crystal belt runs north at x = -13 and a fork to the kiln would cross it. Same 3 minute hold: fire 500 throughout, 46 killed for 56 spawned, every tower kind 90 to 100 percent full by minute 3, nothing lost, two runs match (hash 75f176bda26f557d).
 
+## Mountains on the first map (2026-11-04, DESIGN.md section 7, asked by Yassine through shift-game-design)
+
+Four rock ridges, two on each side, cut the map into a middle and two outer strips. The west ridges stand about 46 to 57 m from the fire and the east ridges about 58 to 68 m (the east ones sit behind the lake). Each side has one gap: west from y = -13 to 1, facing the west rift at (-88, -6); east from y = 2 to 16, facing the east rift at (88, 6). So each rift reaches the fire through exactly one pass, two lanes in all instead of a circle. The ridges run past the map edge (to y = ±72), so nothing walks round their ends. The lake stays inside the east ridge as the winter shortcut. In summer the east road goes through the pass and north round the lake; in winter it goes straight over the ice. No third way through a ridge.
+
+Rich nodes in the passes, a reward and a risk: rich coal (2x, 600) sits in the west pass at (-51, -6), rich iron (2x, 800) in the east pass at (63, 9). Two silver nodes moved inside the ridges so they stay reachable by belt: silver_sw from (-58, -38) to (-40, -40), silver_ne from (60, 44) to (50, 44).
+
+Map field: "mountains", a list of {"id", "passable": false, "polygon"} in the same shape as water. check.py walks every map on a 1 m grid. It checks:
+- every corner is beyond 40 m from the fire;
+- no node, rift or ruin is inside a ridge;
+- each rift can reach the fire in summer (water solid) and in winter (lake frozen).
+
+A throwaway test that plugs each pass with an extra rock confirms the check then reports that rift as cut off, which also proves each rift has only one way in.
+
+Headless before shift-sim reads mountains (the sim ignores the field today, so enemies still walk straight through the ridges):
+- Ring 0: won on day 6, same as before.
+- Full game, honest run: lost one day earlier than the old map on both seeds tried. Seed 1 lost on day 5 against day 6; seed 2 lost on day 4 against day 5. The full run (fire cannot go out) wins on day 6 either way.
+- Why the loss: when the near coal runs dry, the bot moves its coal mine to the new pass node (52 m away, where the old far coal was 73 m away). That puts a mine and a 50 m belt on the west rift's road, and the monsters wreck it.
+
+This is the risk the pass is meant to carry, but the bot does not weigh it. The real lane test waits for shift-sim to make the ridges solid.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

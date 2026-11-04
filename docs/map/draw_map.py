@@ -96,11 +96,21 @@ def draw(m):
         add(f'<text x="{lx}" y="{ly}" font-size="16" fill="white" text-anchor="middle" font-weight="bold">lake</text>')
         add(f'<text x="{lx}" y="{ly + 18}" font-size="13" fill="white" text-anchor="middle">frozen in winter</text>')
 
-    # Summer roads, drawn as a rough guide: rift to keep, bending around the lake when it is in the way.
+    # Mountains: solid rock nobody walks through (bats fly over).
+    for rock in m.get("mountains", []):
+        pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in rock["polygon"]))
+        add(f'<polygon points="{pts}" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>')
+
+    # Summer roads, drawn as a rough guide: rift to keep, through its pass and around the lake when they are in the way.
+    rocky = bool(m.get("mountains"))
     for rift in m["rifts"]:
         rx, ry = rift["pos"]
         path = [rift["pos"]]
-        if rx > 0 and m.get("water"):  # the east rift has the lake in front of it (first map)
+        if rx < 0 and rocky:  # first map: the west pass
+            path += [[-51, -6]]
+        if rx > 0 and rocky:  # first map: the east pass, then north round the lake
+            path += [[63, 9], [56, 22], [46, 29], [26, 22]]
+        elif rx > 0 and m.get("water"):  # the east rift has the lake in front of it (first map)
             path += [[56, 30], [26, 22]]
         path.append(m["hearthfire"]["pos"])
         pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in path))
@@ -108,8 +118,9 @@ def draw(m):
     # Winter road for the east rift, straight over the ice.
     east = [r for r in m["rifts"] if r["pos"][0] > 0]
     if east and m.get("water"):
-        ax, ay = to_px(m, east[0]["pos"])
-        add(f'<line x1="{ax}" y1="{ay}" x2="{cx}" y2="{cy}" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>')
+        path = [east[0]["pos"]] + ([[63, 9]] if rocky else []) + [m["hearthfire"]["pos"]]
+        pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in path))
+        add(f'<polyline points="{pts}" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>')
 
     # Start light around the keep (only when it is smaller than the map, otherwise it hides everything).
     r0 = m["startRevealRadius"] * SCALE
@@ -192,6 +203,7 @@ def draw(m):
         ("red dashes", "summer road from a rift"),
         ("white dashes", "winter road over the ice"),
         ("purple circle", "a rift"),
+        ("grey rock", "mountain: no walking, no building"),
         ("brown diamond", "a ruin and what it gives"),
     ]
     for head, text in lines:

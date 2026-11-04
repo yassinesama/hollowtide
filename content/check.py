@@ -212,6 +212,17 @@ def check_view(folder, label, walk_maps):
     for bname, b in buildings.items():
         for k in b.get("cost", {}):
             need_item(k, f"{bname} cost")
+        for k in b.get("stoneUpgradeCost", {}):
+            need_item(k, f"{bname} stoneUpgradeCost")
+        # Tips (stone on the arrow tower, 2026-11-04): an item that upgrades the shots of the feeds it names.
+        for item, tip in b.get("tips", {}).items():
+            need_item(item, f"{bname} tip")
+            for f in tip.get("appliesTo", []):
+                if f not in b.get("feeds", {}):
+                    errors.append(f"{bname} tip {item}: appliesTo names {f}, which is not one of its feeds")
+            for field in ("tipsPerItem", "tipsMax", "damageScale", "projectile"):
+                if field not in tip:
+                    errors.append(f"{bname} tip {item}: no {field}")
         for k in b.get("costPerMetre", {}):
             need_item(k, f"{bname} costPerMetre")
         for item, feed in b.get("feeds", {}).items():
@@ -342,7 +353,11 @@ def check_view(folder, label, walk_maps):
 
     # Clean rates, items per minute.
     print("Rates per minute at normal purity:")
-    print(f"  drill makes {60 / buildings['drill']['secondsPerItem']:g}")
+    nodes = load(folder, "nodes.json")
+    for kind, row in nodes.items():
+        need_item(row.get("item", ""), f"node kind {kind}")
+        spi = row.get("secondsPerItem", buildings["drill"]["secondsPerItem"])
+        print(f"  a drill on {kind} makes {60 / spi:g} {row.get('item')}")
     belt = buildings["belt"]
     print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
     for rname in [n for n in ("forge", "fletcher", "kiln", "pot_maker", "combiner") if n in buildings]:

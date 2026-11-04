@@ -646,7 +646,7 @@ namespace Hollowtide.UI
         {
             float r = Row.workRadius;
             Ring(p, r, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
-            bool trees = Row.label.StartsWith("Lumber");
+            bool trees = BarRow.WorksTrees(Row);
             int n = check.inReach ?? CountInReach(s, p, r, trees);
             string what = trees ? (n == 1 ? "tree" : "trees") : (n == 1 ? "rock" : "rocks");
             if (n == 0 || check.reason == "no_node") { CursorText = "No " + (trees ? "trees" : "rocks") + " in reach: move it closer"; CursorColor = UiKit.Bad; return; }

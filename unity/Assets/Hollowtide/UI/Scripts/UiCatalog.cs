@@ -25,6 +25,9 @@ namespace Hollowtide.UI
 
     public class BarRow
     {
+        // A lumber camp works trees; a mine (or the old one-kind drill named Mine) works rocks.
+        public static bool WorksTrees(BarRow r) => r.kind == "lumber_camp" || (r.kind == "drill" && r.label.StartsWith("Lumber"));
+
         public string kind;          // the sim name: arrow_tower, belt, palisade
         public string label;         // what the button says
         public string group;         // Belts, Gather, Refine, Store, Towers, Walls, Tools
@@ -235,8 +238,8 @@ namespace Hollowtide.UI
             var merge = R("Belts", "belt_merge", "Belt merge", "Three belts in, one out. Each gets a fair share when the out belt is full.", "wood", ("wood", 8));
             merge.size = 1f; merge.height = 1f;
 
-            R("Gather", "drill", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
-            R("Gather", "drill", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
+            R("Gather", "lumber_camp", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
+            R("Gather", "mine", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
 
             var comb = R("Refine", "combiner", "Combiner", "Two things in, one new thing out.", "arrow", ("wood", 15));
             R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
@@ -281,7 +284,7 @@ namespace Hollowtide.UI
             {
                 switch (row.kind)
                 {
-                    case "drill": row.outputs.Add("south"); break;
+                    case "lumber_camp": case "mine": case "drill": row.outputs.Add("south"); break;
                     case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.inputs.Add("west"); row.outputs.Add("east"); break;
                     case "forge": case "fletcher": case "kiln": case "pot_maker":
                         row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
@@ -298,9 +301,9 @@ namespace Hollowtide.UI
             {
                 switch (row.kind)
                 {
-                    case "drill":
+                    case "lumber_camp": case "mine": case "drill":
                         row.workRadius = 6f;   // placeholder; the bridge reads content "workRadius"
-                        if (row.label.StartsWith("Lumber")) row.makes.Add("wood");
+                        if (WorksTrees(row)) row.makes.Add("wood");
                         else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });
                         break;
                     case "forge": row.recipes.Add(Rc().In("iron_ore", 1).Out("iron", 1)); break;
@@ -337,7 +340,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "drill", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
+            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

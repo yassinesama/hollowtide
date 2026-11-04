@@ -190,6 +190,39 @@ namespace Hollowtide.UI
         readonly System.Collections.Generic.Dictionary<string, int> lastCarry = new System.Collections.Generic.Dictionary<string, int>();
         readonly System.Collections.Generic.Dictionary<string, int> lastPile = new System.Collections.Generic.Dictionary<string, int>();
 
+        // The lumber camp's kind: its own row since content split the drill, the old drill before.
+        string CampKind => Catalog.rows.Exists(r => r.kind == "lumber_camp") ? "lumber_camp" : "drill";
+
+        // At start, ask the game about every bar button that places a building, far from anything:
+        // a kind it does not know (unknown_kind) is logged by name, so a wrong bar id shows at once
+        // instead of when Yassine presses the button.
+        System.Collections.IEnumerator CheckBarKinds()
+        {
+            yield return new WaitForSecondsRealtime(2f);
+            var far = Game.State.hearthfire.pos + new Vector2(5000f, 5000f);
+            var asks = new System.Collections.Generic.List<BarRow>();
+            foreach (var r in Catalog.rows) if (r.mode == PlaceMode.Point && r.kind != "dismantle") asks.Add(r);
+            int bad = 0;
+            foreach (var r in asks)
+            {
+                var cmd = new PlaceBuilding { kind = r.kind, pos = far, rotation = 0 };
+                UiResult res = default; bool known = false;
+                float until = Time.realtimeSinceStartup + 3f;
+                while (Time.realtimeSinceStartup < until)
+                {
+                    known = Game.TryCheck(cmd, out res) && res.reason != "unchecked";
+                    if (known) break;
+                    yield return null;
+                }
+                if (known && (res.reason == "unknown_kind" || res.reason == "no_kind"))
+                {
+                    bad++;
+                    Debug.LogWarning("[ui] bar button \"" + r.label + "\" sends kind \"" + r.kind + "\", which the game does not know");
+                }
+            }
+            Debug.Log("[ui] bar check: " + asks.Count + " building buttons asked, " + bad + " unknown to the game");
+        }
+
         public void Bind(IUiGame game, UiCatalog catalog = null)
         {
             Game = game;
@@ -197,6 +230,7 @@ namespace Hollowtide.UI
             // The same entry twice (same kind and same name) is shown once.
             var seen = new System.Collections.Generic.HashSet<string>();
             Catalog.rows.RemoveAll(r => !seen.Add(r.kind + "|" + r.label));
+            StartCoroutine(CheckBarKinds());
             if (canvas == null) Build();
             // Start any build with "-uishot <file.png> [seconds] [steps...]" to take one picture of
             // the screen after a wait (default 8 s) and quit. Steps set the scene first:
@@ -279,7 +313,7 @@ namespace Hollowtide.UI
                     if (wood != null)
                     {
                         var camp = PlacementTool.SnapBuilding(wood.pos, 2f);
-                        Game.Send(new PlaceBuilding { kind = "drill", pos = camp, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + camp + " -> ok " + r.ok + " " + r.reason));
+                        Game.Send(new PlaceBuilding { kind = CampKind, pos = camp, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + camp + " -> ok " + r.ok + " " + r.reason));
                         yield return new WaitForSecondsRealtime(0.5f);
                         var fire = ls.hearthfire.pos;
                         var a = PlacementTool.SnapPoint(camp + new Vector2(camp.x < fire.x ? 1.5f : -1.5f, 0));
@@ -300,7 +334,7 @@ namespace Hollowtide.UI
                     if (near != null)
                     {
                         var spot = PlacementTool.SnapBuilding(near.pos, 2f);
-                        Game.Send(new PlaceBuilding { kind = "drill", pos = spot, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + spot + " -> ok " + r.ok + " " + r.reason));
+                        Game.Send(new PlaceBuilding { kind = CampKind, pos = spot, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + spot + " -> ok " + r.ok + " " + r.reason));
                         yield return new WaitForSecondsRealtime(1f);
                         PickTool("belt");
                         foreach (var target in new[] { spot, rs.hearthfire.pos })

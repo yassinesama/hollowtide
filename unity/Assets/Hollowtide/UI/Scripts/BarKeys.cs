@@ -20,6 +20,8 @@ namespace Hollowtide.UI
                 case "belt": return 'B';
                 case "splitter": return 'F';
                 case "belt_merge": return 'M';
+                case "lumber_camp": return 'L';
+                case "mine": return 'I';
                 case "drill": return r.label.StartsWith("Lumber") ? 'L' : 'I';
                 case "storehouse": return 'S';
                 case "arrow_tower": return 'A';

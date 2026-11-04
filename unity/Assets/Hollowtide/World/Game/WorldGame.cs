@@ -380,6 +380,7 @@ namespace Hollowtide.World
             // Buildings
             buildings = Add<BuildingRenderer>("buildings");
             buildings.KindNames = sim.BuildingNames;
+            float SizeOr(string kind, string old) => b[kind] != null ? Size(kind) : Size(old);
             float Size(string kind) => (b[kind]?["size"] != null ? (float)b[kind]["size"] : 2f) * BuildingScale;
             foreach (var (kind, file, tint) in BuildingModels)
             {
@@ -424,6 +425,10 @@ namespace Hollowtide.World
                 }
                 Sounds?.PlayUi("place", new Vector2(at.x, at.z));
             };
+            // The lumber camp and the mine (content splits the old "drill" in two; "drill" still works
+            // for a day, picking the look from the node it stands nearest).
+            buildings.Makers["lumber_camp"] = root => CampLook(root, hexTex, SizeOr("lumber_camp", "drill"));
+            buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, SizeOr("mine", "drill"));
             buildings.Makers["drill"] = root =>
             {
                 string near = null; float best = 9f;
@@ -432,18 +437,7 @@ namespace Hollowtide.World
                     float d = (new Vector2(n.X, n.Y) - new Vector2(root.position.x, root.position.z)).sqrMagnitude;
                     if (d < best) { best = d; near = n.Kind; }
                 }
-                if (near != "woods") return WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("drill"));
-                // A lumber camp on a tree: the chopped trunk with an axe stuck in it (the chopping
-                // itself waits for shift-feel), and a small log pile beside it.
-                var camp = new GameObject("lumber camp");
-                camp.transform.SetParent(root, false);
-                WorldKit.Model(camp.transform, "World/Hex/trees_A_cut", hexTex, Color.white, Size("drill") * 0.6f);
-                var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
-                var iron = WorldKit.Toon(new Color(0.6f, 0.62f, 0.66f), null, 2f);
-                // The axe is not here: it sits in the tree being cut (CampAxes).
-                for (int i = 0; i < 3; i++)
-                    WorldKit.Box(camp.transform, root.position + new Vector3(1.1f, 0.15f + 0.22f * (i / 2), -0.5f + 0.25f * i - 0.25f * (i / 2)), Quaternion.Euler(0, 0, 90), new Vector3(0.2f, 0.45f, 0.2f), wood, PrimitiveType.Cylinder);
-                return camp;
+                return near == "woods" ? buildings.Makers["lumber_camp"](root) : buildings.Makers["mine"](root);
             };
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
@@ -1119,17 +1113,20 @@ namespace Hollowtide.World
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 int node = s.BuildingWorkNode[i];
-                if (node == 0 || !nodeRoots.TryGetValue(node, out var tree) || !woodsIds.Contains(node)) continue;
+                if (node == 0 || !nodeRoots.TryGetValue(node, out var tree)) continue;
+                bool woodNode = woodsIds.Contains(node);
                 int id = s.BuildingId[i];
                 axesSeen.Add(id);
+                if (axes.TryGetValue(id, out var have) && have != null && have.name != (woodNode ? "camp axe" : "mine pick")) { Destroy(have.gameObject); axes.Remove(id); }
                 if (!axes.TryGetValue(id, out var axe) || axe == null)
                 {
                     axeWood ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
                     axeIron ??= WorldKit.Toon(new Color(0.6f, 0.62f, 0.66f), null, 2f);
-                    axe = new GameObject("camp axe").transform;
+                    axe = new GameObject(woodNode ? "camp axe" : "mine pick").transform;
                     axe.SetParent(transform, false);
                     WorldKit.Box(axe, Vector3.zero, Quaternion.identity, new Vector3(0.07f, 0.8f, 0.07f), axeWood).transform.localPosition = Vector3.up * 0.35f;
-                    WorldKit.Box(axe, Vector3.zero, Quaternion.identity, new Vector3(0.3f, 0.2f, 0.05f), axeIron).transform.localPosition = new Vector3(0.12f, 0.72f, 0f);
+                    if (woodNode) WorldKit.Box(axe, Vector3.zero, Quaternion.identity, new Vector3(0.3f, 0.2f, 0.05f), axeIron).transform.localPosition = new Vector3(0.12f, 0.72f, 0f);
+                    else WorldKit.Box(axe, Vector3.zero, Quaternion.identity, new Vector3(0.5f, 0.07f, 0.07f), axeIron).transform.localPosition = new Vector3(0f, 0.75f, 0f);   // a pick: a bar across the top
                     axes[id] = axe;
                 }
                 // Leaning into the trunk on the camp's side, about knee height.
@@ -1371,6 +1368,18 @@ namespace Hollowtide.World
         static readonly Color WoodTint = new Color(0.82f, 0.6f, 0.4f);
         // The kinds whose model is stone: drawn wooden at level 1.
         static bool StoneModel(string kind) => kind.EndsWith("_tower") || kind == "catapult" || kind == "storehouse" || kind == "barracks" || kind == "forge";
+
+        // A lumber camp: the cut trunk and a small log pile (the axe stands in the tree being cut, CampAxes).
+        public static GameObject CampLook(Transform root, Texture hexTex, float size)
+        {
+            var camp = new GameObject("lumber camp");
+            camp.transform.SetParent(root, false);
+            WorldKit.Model(camp.transform, "World/Hex/trees_A_cut", hexTex, Color.white, size * 0.6f);
+            var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
+            for (int i = 0; i < 3; i++)
+                WorldKit.Box(camp.transform, root.position + new Vector3(size * 0.4f, 0.15f + 0.22f * (i / 2), -0.5f + 0.25f * i - 0.25f * (i / 2)), Quaternion.Euler(0, 0, 90), new Vector3(0.2f, 0.45f, 0.2f), wood, PrimitiveType.Cylinder);
+            return camp;
+        }
 
         static bool IsUnitId(int id) => ((id >> 16) & 0xF) == 2;
 

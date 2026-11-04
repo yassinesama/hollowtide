@@ -695,6 +695,9 @@ namespace Hollowtide.Bridge
                     if (!row.eats.Contains(f.Name)) row.eats.Add(f.Name);
                     if (f.Value["note"] != null) row.feedNote[f.Name] = (string)f.Value["note"];
                 }
+            // What an extractor row makes, from the nodes it stands on (lumber_camp, mine).
+            if (spec["nodes"] is JArray nodeKinds && row.makes.Count == 0)
+                foreach (var x in nodeKinds) { var item = NodeItem((string)x); if (item != null && !row.makes.Contains(item)) row.makes.Add(item); }
             // Rings for the ghost: a tower's reach and dead zone, and how far a building sees (the outpost).
             if (spec["range"] != null) row.range = (float)spec["range"];
             if (spec["minRange"] != null) row.minRange = (float)spec["minRange"];

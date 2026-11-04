@@ -236,7 +236,7 @@ namespace Hollowtide.Bridge
 
         // A lumber camp or mine: how many trees or rocks of its kind lie inside its circle (the sim's
         // count); null for anything else.
-        static int? InReachOf(object command, G.Result r) => command is U.PlaceBuilding pb && pb.kind == "drill" ? r.InReach : (int?)null;
+        static int? InReachOf(object command, G.Result r) => command is U.PlaceBuilding pb && (pb.kind == "drill" || pb.kind == "lumber_camp" || pb.kind == "mine") ? r.InReach : (int?)null;
 
         // A belt piece's tiles from a Check or Apply answer, copied (the sim reuses its list).
         static List<U.UiTile> TilesOf(G.Result r)

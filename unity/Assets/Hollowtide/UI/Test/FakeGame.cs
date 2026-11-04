@@ -142,6 +142,49 @@ namespace Hollowtide.UI.Test
 
         // ----- the door -----
 
+        // Sockets from the catalog's sides, turned by the building's rotation; all free here.
+        public bool TrySockets(int id, List<UiSocket> into)
+        {
+            into.Clear();
+            var b = State.buildings.Find(x => x.id == id);
+            var row = b != null ? catalog.Row(b.kind) : null;
+            if (row == null) return false;
+            void Add(string side, bool input)
+            {
+                int a = (BarRow.SideAngle(side) + b.rotation) % 360;
+                var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+                into.Add(new UiSocket { pos = b.pos + d * (row.size / 2f), side = a, input = input, free = true });
+            }
+            foreach (var s in row.inputs) Add(s, true);
+            foreach (var s in row.outputs) Add(s, false);
+            return true;
+        }
+
+        // A toy router: out of the first output, an L to just outside the first input.
+        public bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = null;
+            var outs = new List<UiSocket>(); var ins = new List<UiSocket>();
+            TrySockets(fromId, outs); outs.RemoveAll(x => x.input);
+            if (outs.Count == 0) { reason = "no_output"; return false; }
+            Vector2 end; int endSide;
+            if (toId == State.hearthfire.id) { end = State.hearthfire.pos + new Vector2(0, -2.5f); endSide = 270; }
+            else
+            {
+                TrySockets(toId, ins); ins.RemoveAll(x => !x.input);
+                if (ins.Count == 0) { reason = "no_input"; return false; }
+                end = ins[0].pos; endSide = ins[0].side;
+            }
+            Vector2 D(int a) => new Vector2(Mathf.Round(Mathf.Cos(a * Mathf.Deg2Rad)), Mathf.Round(Mathf.Sin(a * Mathf.Deg2Rad)));
+            var a0 = outs[0].pos + D(outs[0].side) * 0.5f;
+            var b0 = end + D(endSide) * 0.5f;
+            a0 = new Vector2(Mathf.Round(a0.x), Mathf.Round(a0.y)); b0 = new Vector2(Mathf.Round(b0.x), Mathf.Round(b0.y));
+            into.Add(a0);
+            if (Mathf.Abs(a0.x - b0.x) > 0.01f && Mathf.Abs(a0.y - b0.y) > 0.01f) into.Add(new Vector2(b0.x, a0.y));
+            into.Add(b0);
+            return true;
+        }
+
         public bool TryCheck(UiCommand c, out UiResult result) { result = Judge(c, false); return true; }
 
         // Like the real bridge, the answer comes back a little later, not at once.

@@ -106,7 +106,22 @@ namespace Hollowtide.UI
             Row = row; Dragging = false;
         }
 
-        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routed = false; routeNote = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+
+        // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
+        public void Rotate()
+        {
+            if (Row == null) return;
+            if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
+            {
+                cornerFlip = !cornerFlip;
+                if (linePending && !routed && pts.Count == 3) { LinePoints(pts[0], pts[2], cornerFlip, pts); BuildLineCommands(); }
+            }
+            else Rotation = (Rotation + 90) % 360;
+        }
+
+        // Something was placed with this tool: the Cancel button then reads Done.
+        public bool placedSome;
 
         // Touch screens: nothing is built on the tap itself. A line stays drawn after the finger
         // lifts, a building ghost stays where it was dragged, and the Place button calls Confirm.
@@ -138,6 +153,7 @@ namespace Hollowtide.UI
             game.Send(cmd, r =>
             {
                 pending.Remove(shape);
+                if (r.ok && !(cmd is Remove)) placedSome = true;
                 OnApplied?.Invoke(cmd, r, at);
             });
         }
@@ -189,11 +205,7 @@ namespace Hollowtide.UI
             CursorText = null;
             if (Row == null) { ghost.End(); return; }
             if (input.cancel || (input.rightDown && !input.overUi)) { Cancel(); return; }
-            if (input.rotate)
-            {
-                if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall) cornerFlip = !cornerFlip;
-                else Rotation = (Rotation + 90) % 360;
-            }
+            if (input.rotate) Rotate();
             if (ground == null) { ghost.End(); return; }
             var p = SnapPoint(ground.Value);
             var state = game.State;
@@ -203,44 +215,7 @@ namespace Hollowtide.UI
             bool isLine = Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall;
             if (isLine)
             {
-                if (input.leftDown && !input.overUi) { Dragging = true; dragStart = p; linePending = false; }
-                if (!Dragging && linePending)
-                {
-                    // Touch: the line the finger drew waits for Place, drawn from the kept points.
-                    var held = CheckAll(game, out bool sure0);
-                    var c0 = !sure0 ? PlainGhost : held.ok ? GreenGhost : RedGhost;
-                    float h0 = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
-                    for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h0, c0);
-                    CursorText = held.ok ? LineCostText(Length(pts)) + ". Tap Place" : catalog.ReasonText(held.reason);
-                    CursorColor = held.ok ? UiKit.Text : UiKit.Bad;
-                    if (confirmRequested) { confirmRequested = false; linePending = false; ApplyAll(game, pts[pts.Count - 1]); }
-                    ghost.End();
-                    return;
-                }
-                if (!Dragging)
-                {
-                    // Before the drag: a small square shows where the line will start.
-                    var row = Row;
-                    ghost.Box(Ghost.Ground(p, 0.15f), new Vector3(row.size + 0.2f, 0.3f, row.size + 0.2f), 0, GreenGhost);
-                    CursorText = (ConfirmMode ? "Drag a finger to draw a " : "Click and drag to draw a ") + row.label.ToLower();
-                    CursorColor = UiKit.Text;
-                    ghost.End();
-                    return;
-                }
-                LinePoints(dragStart, p, cornerFlip, pts);
-                BuildLineCommands();
-                var res = CheckAll(game, out bool known);
-                var col = !known ? PlainGhost : res.ok ? GreenGhost : RedGhost;
-                float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
-                for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
-                float len = Length(pts);
-                CursorText = res.ok ? LineCostText(len) : catalog.ReasonText(res.reason);
-                CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
-                if (input.leftUp || !input.leftHeld)
-                {
-                    Dragging = false;
-                    if (len >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
-                }
+                LineFrame(input, ground.Value, p, game);
                 ghost.End();
                 return;
             }
@@ -259,6 +234,142 @@ namespace Hollowtide.UI
                 else SendNow(game, cmd, p, new Pending { a = p, size = Row.size, height = Row.height * 0.6f });
             }
             ghost.End();
+        }
+
+        // ----- belts and walls -----
+        // A drag draws by hand (snapped to straight lines and right angles). With the belt, two taps
+        // (a building that gives, then one that takes) ask the game for the shortest route instead.
+        // A drawn or proposed line waits for Place on touch; with a mouse a drawn line is built on
+        // release, a proposed one with a click on it or Enter.
+        bool pressing, drawn;
+        Vector2 pressScreen, pressGround;
+        int routeFrom;                 // building id picked first, 0 when none
+        bool routed;                   // pts hold a route the game proposed
+        string routeNote;              // the game's reason when it could not route
+        readonly List<UiSocket> sockets = new List<UiSocket>();
+        public bool Proposed => routed && linePending;
+
+        void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
+        {
+            var state = game.State;
+            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; pressScreen = input.mouse; pressGround = p; }
+            // The finger or mouse has to move a little before it counts as drawing.
+            if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
+            {
+                drawn = true; Dragging = true; dragStart = pressGround; linePending = false; routed = false; routeFrom = 0; routeNote = null;
+            }
+            if (pressing && (input.leftUp || !input.leftHeld))
+            {
+                pressing = false;
+                if (!drawn) Tap(groundRaw, game);
+                else
+                {
+                    Dragging = false;
+                    LinePoints(dragStart, p, cornerFlip, pts);
+                    BuildLineCommands();
+                    if (Length(pts) >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
+                }
+            }
+
+            if (Dragging)
+            {
+                LinePoints(dragStart, p, cornerFlip, pts);
+                BuildLineCommands();
+                ShowLine(game, "");
+                return;
+            }
+
+            // The building picked first: outlined, its free output sockets glowing.
+            if (routeFrom != 0)
+            {
+                var from = state.buildings.Find(x => x.id == routeFrom);
+                if (from == null) routeFrom = 0;
+                else
+                {
+                    var fr = catalog.Row(from.kind);
+                    float sz = fr != null ? fr.size : 2f;
+                    ghost.Square(from.pos, sz + 0.5f, OutColor);
+                    if (game.TrySockets(from.id, sockets)) { foreach (var so in sockets) if (!so.input && so.free) DrawSocketOn(ghost, from.pos, sz, so.side, false); }
+                    else if (fr != null) foreach (var side in fr.outputs) DrawSocketOn(ghost, from.pos, sz, (BarRow.SideAngle(side) + from.rotation) % 360, false);
+                    CursorText = "Now tap where it should go";
+                    CursorColor = UiKit.Text;
+                }
+            }
+
+            if (linePending)
+            {
+                ShowLine(game, routed ? (ConfirmMode ? ". Tap Place" : ". Click it or press Enter") : (ConfirmMode ? ". Tap Place" : ""));
+                bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+                bool clickOnIt = !ConfirmMode && routed && input.leftUp && !drawn && OnLine(groundRaw);
+                if (confirmRequested || (!ConfirmMode && (enter || clickOnIt)))
+                {
+                    confirmRequested = false; linePending = false; routed = false;
+                    ApplyAll(game, pts[pts.Count - 1]);
+                }
+                return;
+            }
+
+            if (routeNote != null) { CursorText = routeNote; CursorColor = UiKit.Bad; }
+            if (routeFrom == 0 && routeNote == null)
+            {
+                // Before anything: a small square where a hand drawn line would start.
+                ghost.Box(Ghost.Ground(p, 0.15f), new Vector3(Row.size + 0.2f, 0.3f, Row.size + 0.2f), 0, GreenGhost);
+                CursorText = Row.mode == PlaceMode.Belt
+                    ? (ConfirmMode ? "Drag to draw, or tap a building that gives, then one that takes" : "Drag to draw, or click a building that gives, then one that takes")
+                    : (ConfirmMode ? "Drag a finger to draw a " : "Click and drag to draw a ") + Row.label.ToLower();
+                CursorColor = UiKit.Text;
+            }
+        }
+
+        bool OnLine(Vector2 g)
+        {
+            for (int i = 1; i < pts.Count; i++) if (Picked.DistToSegment(g, pts[i - 1], pts[i]) < 1f) return true;
+            return false;
+        }
+
+        void ShowLine(IUiGame game, string tail)
+        {
+            var res = CheckAll(game, out bool known);
+            var col = !known ? PlainGhost : res.ok ? GreenGhost : RedGhost;
+            float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
+            for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
+            CursorText = res.ok ? LineCostText(Length(pts)) + tail : catalog.ReasonText(res.reason);
+            CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
+        }
+
+        // A tap with the belt: first a building that gives, then one that takes.
+        void Tap(Vector2 g, IUiGame game)
+        {
+            if (Row.mode != PlaceMode.Belt) return;
+            var s = game.State;
+            var hit = Picked.At(s, g, catalog, false);
+            routeNote = null;
+            if (hit.kind != Picked.Kind.Building && hit.kind != Picked.Kind.Hearthfire) { routeFrom = 0; linePending = false; routed = false; return; }
+            string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Hearthfire" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
+            if (routeFrom == 0 || linePending)
+            {
+                var row = hit.kind == Picked.Kind.Building ? catalog.Row(hit.building.kind) : null;
+                bool gives = row != null && row.Gives;
+                if (game.TrySockets(hit.id, sockets)) { gives = false; foreach (var so in sockets) if (!so.input) gives = true; }
+                if (!gives) { routeNote = "The " + Name(hit).ToLower() + " gives nothing out. Tap one that does"; return; }
+                routeFrom = hit.id; linePending = false; routed = false;
+                return;
+            }
+            if (hit.id == routeFrom) { routeFrom = 0; return; }
+            var fromB = s.buildings.Find(x => x.id == routeFrom);
+            string fromName = fromB != null ? (catalog.Row(fromB.kind)?.label ?? fromB.kind) : "building";
+            if (game.TryRouteBelt(routeFrom, hit.id, pts, out string reason) && pts.Count >= 2)
+            {
+                BuildLineCommands();
+                routed = true; linePending = true; routeFrom = 0;
+                return;
+            }
+            routeNote = reason == "no_input" ? "No free input on the " + Name(hit).ToLower()
+                : reason == "no_output" ? "No free output on the " + fromName.ToLower()
+                : reason == "no_route" ? "No way through from the " + fromName.ToLower() + " to the " + Name(hit).ToLower()
+                : reason == "unchecked" ? "The game cannot plan a belt here yet. Draw it by hand"
+                : catalog.ReasonText(reason);
+            routeFrom = 0;
         }
 
         string LineCostText(float len)
@@ -336,9 +447,39 @@ namespace Hollowtide.UI
             }
             ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), -Rotation, col);
             ghost.Box(Ghost.Ground(p, Row.height * 0.3f), new Vector3(s * 0.75f, Row.height * 0.6f, s * 0.75f), -Rotation, col);
-            // An arrow on the ground shows which way it faces.
-            var f = Dir(Rotation);
-            ghost.Bar(p + f * (s * 0.5f), p + f * (s * 0.5f + 0.8f), 0.25f, 0.12f, new Color(1f, 1f, 1f, 0.8f));
+            // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
+            // arrow going out where they leave, turned with the building. Without sides, a white
+            // arrow shows which way it faces.
+            foreach (var side in Row.inputs) DrawSocket(p, s, RowSide(side), true);
+            foreach (var side in Row.outputs) DrawSocket(p, s, RowSide(side), false);
+            if (Row.inputs.Count == 0 && Row.outputs.Count == 0)
+            {
+                var f = Dir(Rotation);
+                ghost.Bar(p + f * (s * 0.5f), p + f * (s * 0.5f + 0.8f), 0.25f, 0.12f, new Color(1f, 1f, 1f, 0.8f));
+            }
+        }
+
+        public static readonly Color InColor = new Color(0.3f, 1f, 0.35f, 0.95f), OutColor = new Color(1f, 0.6f, 0.15f, 0.95f);
+
+        int RowSide(string side) => (BarRow.SideAngle(side) + Rotation) % 360;
+
+        // One socket at the middle of a side: a notch on the edge and an arrow (in or out).
+        public void DrawSocket(Vector2 centre, float size, int angle, bool input) => DrawSocketOn(ghost, centre, size, angle, input);
+
+        public static void DrawSocketOn(Ghost g, Vector2 centre, float size, int angle, bool input)
+        {
+            var d = Dir(angle);
+            var edge = centre + d * (size / 2f);
+            var col = input ? InColor : OutColor;
+            g.Box(Ghost.Ground(edge, 0.3f), new Vector3(0.7f, 0.6f, 0.7f), -angle, col);
+            // The shaft from outside towards the edge (in) or from the edge outward (out), with a head.
+            var far = edge + d * 1.6f;
+            g.Bar(edge, far, 0.26f, 0.14f, col);
+            var tip = input ? edge + d * 0.15f : far;
+            var back = input ? d * 0.6f : -d * 0.6f;
+            var side = new Vector2(-d.y, d.x) * 0.45f;
+            g.Bar(tip, tip + back + side, 0.22f, 0.14f, col);
+            g.Bar(tip, tip + back - side, 0.22f, 0.14f, col);
         }
 
         void DismantleFrame(UiInput input, Vector2 g, IUiGame game)

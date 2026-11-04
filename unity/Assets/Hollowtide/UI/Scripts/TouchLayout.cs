@@ -21,7 +21,8 @@ namespace Hollowtide.UI
         readonly UiCatalog catalog;
         readonly HollowtideUI ui;
         readonly RectTransform root, stickBase, knob;
-        readonly Button act, weapon, build, place, cancel;
+        readonly Button act, weapon, build, place, cancel, rotate, findHero;
+        public bool GhostDragging => dragging;
         readonly Text actText, weaponText;
         public Vector2 StickDirection { get; private set; }
         public bool DrawerOpen { get; private set; }
@@ -60,8 +61,12 @@ namespace Hollowtide.UI
 
             // Build, or Place and Cancel while a tool is in hand.
             build = Pill("build", new Vector2(0, 16), new Vector2(190, 64), "Build", () => { DrawerOpen = !DrawerOpen; });
-            place = Pill("place", new Vector2(-105, 16), new Vector2(190, 64), "Place", () => ui.Placement.Confirm());
-            cancel = Pill("cancel", new Vector2(105, 16), new Vector2(190, 64), "Cancel", () => ui.Placement.Cancel());
+            rotate = Pill("rotate", new Vector2(-200, 16), new Vector2(180, 64), "Rotate", () => ui.Placement.Rotate());
+            place = Pill("place", new Vector2(0, 16), new Vector2(180, 64), "Place", () => ui.Placement.Confirm());
+            cancel = Pill("cancel", new Vector2(200, 16), new Vector2(180, 64), "Cancel", () => ui.Placement.Cancel());
+            // Find hero: a small round button above the stick; the camera glides back to him.
+            findHero = Round("find hero", Vector2.zero, 72, "Find hero", 12, () => ui.FindHero());
+            findHero.GetComponent<RectTransform>().Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(60, 270), new Vector2(72, 72));
             place.GetComponent<Image>().color = UiKit.Good;
         }
 
@@ -103,7 +108,8 @@ namespace Hollowtide.UI
             {
                 // The ghost starts at the screen centre and one finger drags it.
                 if (ghostScreen.x < 0) ghostScreen = new Vector2(Screen.width / 2f, Screen.height / 2f);
-                if (raw.leftDown && !raw.overUi) { dragging = true; dragLast = raw.mouse; }
+                // A finger that starts on or near the ghost moves it; anywhere else it pans the map.
+                if (raw.leftDown && !raw.overUi && (raw.mouse - ghostScreen).magnitude < Screen.height * 0.18f) { dragging = true; dragLast = raw.mouse; }
                 if (dragging && raw.leftHeld) { ghostScreen += raw.mouse - dragLast; dragLast = raw.mouse; }
                 if (raw.leftUp || !raw.leftHeld) dragging = false;
                 ghostScreen.x = Mathf.Clamp(ghostScreen.x, 0, Screen.width); ghostScreen.y = Mathf.Clamp(ghostScreen.y, 0, Screen.height);
@@ -185,18 +191,23 @@ namespace Hollowtide.UI
             weaponText.text = s.hero.weapon == UiWeapon.Bow ? "Bow" : "Sword";
             bool tool = placement.Active;
             if (tool) DrawerOpen = false;
+            bool buildMode = tool || DrawerOpen;
             build.gameObject.SetActive(!tool);
-            place.gameObject.SetActive(tool && placement.Row.mode != PlaceMode.Dismantle || tool && placement.Row.mode == PlaceMode.Dismantle);
+            place.gameObject.SetActive(tool);
             cancel.gameObject.SetActive(tool);
+            rotate.gameObject.SetActive(tool && placement.Row.mode != PlaceMode.Dismantle);
+            cancel.GetComponentInChildren<Text>().text = placement.placedSome ? "Done" : "Cancel";
             place.interactable = tool && placement.WaitingForPlace;
             place.GetComponentInChildren<Text>().text = tool && placement.Row.mode == PlaceMode.Dismantle ? "Take down" : "Place";
             // The bar is a drawer: shown only while open, above the Build button.
             bar.Root.gameObject.SetActive(DrawerOpen);
             // The open drawer owns the bottom of the screen: the stick and the round buttons step
             // aside, and the bar shrinks to fit the screen's width.
-            stickBase.gameObject.SetActive(!DrawerOpen);
-            act.gameObject.SetActive(!DrawerOpen);
-            weapon.gameObject.SetActive(!DrawerOpen);
+            // Build mode: the hero takes no order, so his controls step aside.
+            stickBase.gameObject.SetActive(!buildMode);
+            act.gameObject.SetActive(!buildMode);
+            weapon.gameObject.SetActive(!buildMode);
+            if (buildMode) { StickDirection = Vector2.zero; knob.anchoredPosition = Vector2.zero; }
             float room = ((RectTransform)root.parent).rect.width - 16f;
             float k = Mathf.Min(1f, room / Mathf.Max(1f, bar.Root.sizeDelta.x));
             bar.Root.localScale = new Vector3(k, k, 1);

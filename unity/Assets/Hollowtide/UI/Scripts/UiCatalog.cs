@@ -42,6 +42,13 @@ namespace Hollowtide.UI
         public float height = 2f;    // where the world counters sit above it
         public int ring;             // the build ring it belongs to; rows above the catalog's maxRing are not shown at all
         public bool unbreakable;     // a wall that cannot fall: a small lock on its button
+        // Sides where items go in and come out, at rotation 0: "north", "east", "south", "west".
+        // Rotating the building turns them. From content's "inputs" and "outputs".
+        public List<string> inputs = new List<string>(), outputs = new List<string>();
+
+        public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
+        public bool Gives => outputs.Count > 0;
+        public bool Takes => inputs.Count > 0;
     }
 
     // Everything the UI needs to know about names and colours. The bridge can fill costs from
@@ -218,6 +225,19 @@ namespace Hollowtide.UI
 
             var dis = R("Tools", "dismantle", "Take down", "Removes a building. You get everything it cost back.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
+
+            // Placeholder sides (the bridge sets the real ones from content): things flow west to east.
+            foreach (var row in c.rows)
+            {
+                switch (row.kind)
+                {
+                    case "drill": row.outputs.Add("east"); break;
+                    case "forge": case "fletcher": case "kiln": case "pot_maker": row.inputs.Add("west"); row.outputs.Add("east"); break;
+                    case "storehouse": case "barracks": row.inputs.Add("west"); break;
+                    case "splitter": row.inputs.Add("west"); row.outputs.Add("north"); row.outputs.Add("south"); break;
+                    default: if (row.isTower) row.inputs.Add("south"); break;
+                }
+            }
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.

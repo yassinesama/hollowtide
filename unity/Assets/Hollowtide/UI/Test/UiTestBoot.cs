@@ -248,6 +248,25 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-08f-wall.png");
             ui.Select(0);
 
+            // 8g. A forge ghost turned a quarter: its green input and orange output sockets.
+            ui.PickTool("forge");
+            ui.Placement.Rotate();
+            Mouse(new Vector2(-14, -2));
+            yield return Shot(dir, "ui-08g-sockets.png");
+            ui.Placement.Cancel();
+
+            // 8h. Belt auto-connect: click the drill, then the arrow tower; the proposed belt waits.
+            ui.PickTool("belt");
+            Mouse(new Vector2(13, -7), down: true, held: true); yield return Frames(1);
+            Mouse(new Vector2(13, -7), up: true); yield return Frames(2);
+            Mouse(new Vector2(13, -7)); yield return Frames(1);
+            yield return Shot(dir, "ui-08h-route-from.png");
+            Mouse(new Vector2(2, 12), down: true, held: true); yield return Frames(1);
+            Mouse(new Vector2(2, 12), up: true); yield return Frames(2);
+            Mouse(new Vector2(6, 4)); yield return Frames(1);
+            yield return Shot(dir, "ui-08h-route.png");
+            ui.Placement.Cancel();
+
             // 9. Dusk: the banner and tonight's wave over the outpost.
             game.SetPhase(UiPhase.Dusk, 30f);
             game.State.rifts[0].nextWave.Add(new UiWaveEntry { enemyKind = "rift_mother", count = 1 });   // a boss night

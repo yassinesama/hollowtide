@@ -56,6 +56,16 @@ namespace Hollowtide.UI
         // Set by the bridge to CameraRig.Panning: while it is true, no click or touch walks the hero.
         public System.Func<bool> CameraPanning;
 
+        // Two modes, never both (DESIGN 11e). Build mode: a tool in hand, or on touch the drawer
+        // open. The camera detaches and pans, the hero takes no order. Otherwise hero mode: the
+        // camera follows the hero. shift-world reads this every frame.
+        public bool BuildMode => Placement != null && (Placement.Active || (touch != null && touch.DrawerOpen));
+        // The UI owns the current one finger or left drag (moving the ghost, drawing a line): no panning.
+        public bool UsingPointer => Placement != null && (Placement.Dragging || (touch != null && touch.GhostDragging) || (touch == null && Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall));
+        // The small Find hero button: shift-world re-locks the camera on the hero.
+        public System.Action OnFindHero;
+        public void FindHero() => OnFindHero?.Invoke();
+
         static bool WantsTouch()
         {
             foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-touch") return true;
@@ -394,7 +404,9 @@ namespace Hollowtide.UI
             if (ended && Placement.Active) Placement.Cancel();
             bar.Active = Placement.Row;
 
-            hero.AllowWalkClick = !IsTouch && Input.touchCount == 0 && !(CameraPanning != null && CameraPanning());
+            hero.AllowWalkClick = !IsTouch && !BuildMode && Input.touchCount == 0 && !(CameraPanning != null && CameraPanning());
+            // Escape leaves build mode: drops the tool, or closes the drawer.
+            if (input.cancel && touch != null && touch.DrawerOpen && !Placement.Active) touch.Close();
             WatchUnload(s);
             hints.Refresh(s);
             DrawMarks(s);

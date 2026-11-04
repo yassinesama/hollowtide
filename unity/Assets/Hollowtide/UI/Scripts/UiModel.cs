@@ -195,6 +195,10 @@ namespace Hollowtide.UI
     public sealed class DebugFillHoppers : UiCommand { }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
 
+    // One place where a belt can join a building: its spot, which side (0 east, 90 north, 180
+    // west, 270 south), whether items go in or out there, and whether a belt already uses it.
+    public struct UiSocket { public Vector2 pos; public int side; public bool input; public bool free; }
+
     public struct UiResult
     {
         public bool ok;
@@ -222,6 +226,13 @@ namespace Hollowtide.UI
         // The default body only says it is missing, so a game that has not wired it yet still
         // compiles; the button then stays on "Restarting...".
         void Restart(System.Action done) => UnityEngine.Debug.LogWarning("Restart is not wired in this IUiGame yet");
+        // Belt auto-connect: the shortest straight-line belt from a free output of one building to a
+        // free input of the other (sim.RouteBelt). False with a reason: no_output, no_input, no_route,
+        // or unchecked when the game cannot answer.
+        bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }
+        // The sockets of a placed building (sim.Sockets). False when the game cannot answer.
+        bool TrySockets(int buildingId, List<UiSocket> into) { into.Clear(); return false; }
+
         // A new run on another map (an id from the catalog's maps list). Defaults to a plain restart.
         void RestartOnMap(string mapId, System.Action done) => Restart(done);
     }

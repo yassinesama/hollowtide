@@ -526,6 +526,52 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.NotEqual(StallReason.NoRecipe, w.Buildings.Items[s].Stall);              // a bolt makes a pair work again
         }
 
+        static readonly Vec2[] ForkPoints =
+        {
+            new Vec2(-8, 10), new Vec2(-8, 9), new Vec2(-8, 8), new Vec2(-8, 7), new Vec2(-8, 6),
+            new Vec2(-7, 6), new Vec2(-6, 6), new Vec2(-5, 6), new Vec2(-4, 6),
+        };
+
+        public static IEnumerable<object[]> ForkCases() => ForkPoints.Select(p => new object[] { p.x, p.y });
+
+        /// <summary>A drill at (-8, 11) giving south, an L belt (-8, 10) down to (-8, 6) and east into an arrow tower's west socket (-4, 6).</summary>
+        static (Hollowtide.Game.Sim sim, int tower) LBelt()
+        {
+            var sim = RichSim();
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-3, 6), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6), new Vec2(-4, 6) })).Ok);
+            return (sim, tower.Id);
+        }
+
+        [Theory]
+        [MemberData(nameof(ForkCases))]
+        public void A_fork_drops_on_any_point_of_a_belt_and_the_wood_still_reaches_the_tower(float x, float y)
+        {
+            var (sim, tower) = LBelt();
+            var at = new Vec2(x, y);
+            var check = sim.Check(new PlaceSplitter(at, 0));
+            Assert.True(check.Ok, $"fork at {at}: {check}");
+            Assert.True(sim.Apply(new PlaceSplitter(at, 0)).Ok);
+            G.Run(sim, 20 * 30);
+            sim.State.Buildings.TryResolve(tower, out int ts);
+            Assert.True(sim.State.Buildings.Items[ts].Stock[sim.State.ItemIndex("wood")] > 0, $"fork at {at}: no wood reached the tower");
+        }
+
+        [Fact]
+        public void A_fork_drops_on_a_side_join()
+        {
+            var (sim, tower) = LBelt();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-6, 2), new Vec2(-6, 6) })).Ok); // a side belt into the trunk's side
+            var at = new Vec2(-6, 6);
+            Assert.True(sim.Check(new PlaceSplitter(at, 0)).Ok, "fork on the join");
+            Assert.True(sim.Apply(new PlaceSplitter(at, 0)).Ok);
+            G.Run(sim, 20 * 30);
+            sim.State.Buildings.TryResolve(tower, out int ts);
+            Assert.True(sim.State.Buildings.Items[ts].Stock[sim.State.ItemIndex("wood")] > 0, "no wood reached the tower");
+        }
+
         [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {

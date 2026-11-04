@@ -124,6 +124,17 @@ namespace Hollowtide.Core
             return slot >= 0;
         }
 
+        /// <summary>How close a belt end must be to a fork's point to be linked to it (placing a belt snaps ends exactly onto forks).</summary>
+        public const float ForkReach = 0.3f;
+
+        /// <summary>The fork at this point (within ForkReach), or -1.</summary>
+        public int SplitterAt(Vec2 p)
+        {
+            for (int s = 0; s < Splitters.High; s++)
+                if (Splitters.IsAlive(s) && Vec2.DistSq(Splitters.items[s].Pos, p) < ForkReach * ForkReach) return s;
+            return -1;
+        }
+
         /// <summary>The splitter nearest to p within SnapTolerance, or -1.</summary>
         public int NearestSplitter(Vec2 p)
         {

@@ -164,6 +164,13 @@ namespace Hollowtide.Core
             {
                 if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
+                if (b.OutTotal == 0) continue;
+                // Straight into a fork sitting on its output socket.
+                if (b.OutSplitter >= 0 && Splitters.IsAlive(b.OutSplitter) && Splitters.items[b.OutSplitter].Held < 0)
+                {
+                    int fi = FirstStocked(b.Out);
+                    if (fi >= 0) { Splitters.items[b.OutSplitter].Held = fi; b.Out[fi]--; b.OutTotal--; }
+                }
                 if (b.OutTotal == 0 || b.OutPieceCount == 0) continue;
                 for (int tries = 0; tries < b.OutPieceCount && b.OutTotal > 0; tries++)
                 {
@@ -182,11 +189,19 @@ namespace Hollowtide.Core
             {
                 if (!Splitters.IsAlive(s)) continue;
                 ref Splitter sp = ref Splitters.items[s];
-                if (sp.Held < 0 || sp.OutCount == 0) continue;
-                for (int tries = 0; tries < sp.OutCount; tries++)
+                int ways = sp.OutCount + (sp.IntoBuilding >= 0 ? 1 : 0);
+                if (sp.Held < 0 || ways == 0) continue;
+                for (int tries = 0; tries < ways; tries++)
                 {
-                    int p = sp.Outs[sp.RoundRobin % sp.OutCount];
+                    int w = sp.RoundRobin % ways;
                     sp.RoundRobin++;
+                    if (w == sp.OutCount)
+                    {
+                        // The building whose input socket it sits on, as one more way out.
+                        if (Buildings.IsAlive(sp.IntoBuilding) && Insert(ref Buildings.items[sp.IntoBuilding], sp.Held, events)) { sp.Held = -1; break; }
+                        continue;
+                    }
+                    int p = sp.Outs[w];
                     if (CanAppend(p, spacing) && AppendItem(p, sp.Held, 0f)) { sp.Held = -1; break; }
                 }
             }

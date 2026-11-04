@@ -257,6 +257,8 @@ namespace Hollowtide.Core
         public float FrozenLeft;
         public int[] OutPieces;          // belt piece slots that leave this building
         public int OutPieceCount;
+        /// <summary>A fork sitting on this building's output socket (slot, or -1): the building hands items straight to it.</summary>
+        public int OutSplitter;
         public int OutRoundRobin;
         public int NodeSlot;             // an extractor's node, or -1
         public float ExtractCarry;
@@ -328,6 +330,8 @@ namespace Hollowtide.Core
         public int OutCount;
         public int RoundRobin;
         public float Hp, MaxHp;
+        /// <summary>A building whose input socket the fork sits on (slot, or -1): it gives into it like into one more belt.</summary>
+        public int IntoBuilding;
     }
 
     public struct Wall

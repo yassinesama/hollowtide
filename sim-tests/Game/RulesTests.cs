@@ -191,7 +191,7 @@ namespace Hollowtide.Sim.Tests.Game
             var gc = GameContent.Build(RingZero(), maxRing: 0);
             var t = gc.Tables;
             // Since content 160e236 the fletcher only makes iron and fire arrows, which ring 0 has not got: it does not load.
-            Assert.Equal(new[] { "arrow_tower", "drill", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x));
+            Assert.Equal(new[] { "arrow_tower", "belt_merge", "drill", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
             Assert.Equal(new[] { "palisade", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];

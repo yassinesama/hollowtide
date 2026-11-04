@@ -71,7 +71,7 @@ record HeroCallUnits(float radius) : Command;                               // u
 record HeroReleaseUnits() : Command;
 record SetSpeed(int speed) : Command;                                       // 0 pause, 1, 2, 3
 record GrowHearthfire() : Command;
-record Rebuild(int id) : Command;                                           // a wrecked building back at the normal cost; reasons no_target, not_a_ruin, not_enough_<item>; raises BuildingPlaced with Other 1                                         // spend the next level's wood from the pile; reason not_enough_wood or max_level
+record Rebuild(int id) : Command;                                           // a wrecked building back at HALF its cost (clearing it refunds half); reasons no_target, not_a_ruin, not_enough_<item>; raises BuildingPlaced with Other 1                                         // spend the next level's wood from the pile; reason not_enough_wood or max_level
 record Restart(int seed) : Command;
 
 // Queries (read only, answered like Check, 4 Nov): sim.RouteBelt(fromBuildingId, toBuildingId) returns the shortest axis-aligned polyline from the nearest free output socket of one building to the nearest free input socket of the other, round buildings, walls, water and other belts, or an empty list with a reason (no_output, no_input, no_route). sim.Sockets(buildingId) lists each socket as (pos, side, kind in or out, free). Building rows in content carry "inputs" and "outputs" as sides (north, east, south, west) for rotation 0; rotation turns them.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-04
+
+### Shipped
+
+- Phone version has no passphrase any more (the address is not guessable and the page is noindex); the iPhone home screen tip is a closable note remembered on the phone; a web app manifest (fullscreen, landscape, flame icon) and the canvas on the full visible height, so the game opened from the home screen icon runs without browser bars. Redeployed 00:08 to https://hollowtide-4n8.pages.dev
+
+### Next
+
+- Yassine plays on the phone from the home screen icon and on the Mac (make play); the three picks (tesla look, levels look, the name) whenever he likes.
+
 ## 2026-11-03
 
 ### Shipped

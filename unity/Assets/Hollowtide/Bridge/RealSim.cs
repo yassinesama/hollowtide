@@ -96,6 +96,20 @@ namespace Hollowtide.Bridge
                 foreach (var p in m.Polygon) poly.Add((p.x, p.y));
                 Map.Mountains.Add(poly);
             }
+            foreach (var f in mapData.Forest)
+            {
+                var poly = new List<(float, float)>();
+                foreach (var p in f.Polygon) poly.Add((p.x, p.y));
+                Map.Forest.Add(poly);
+            }
+            foreach (var pl in mapData.Plateaus)
+            {
+                var poly = new List<(float, float)>();
+                foreach (var p in pl.Polygon) poly.Add((p.x, p.y));
+                var ramps = new List<(float, float, float, float)>();
+                foreach (var (a, b) in pl.Ramps) ramps.Add((a.x, a.y, b.x, b.y));
+                Map.Plateaus.Add((poly, ramps));
+            }
             foreach (var r in st.Rifts) Map.Rifts.Add((r.Name, r.Pos.x, r.Pos.y));
             foreach (var r in st.Ruins) Map.Ruins.Add((r.Name, r.Pos.x, r.Pos.y));
         }

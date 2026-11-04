@@ -428,12 +428,29 @@ namespace Hollowtide.Bridge
                     float px = s.FogOriginX + (x + 0.5f) * s.FogCell, py = s.FogOriginY + (y + 0.5f) * s.FogCell;
                     byte t = 0;
                     foreach (var poly in map.Mountains) if (Inside(poly, px, py)) { t = 3; break; }
+                    if (t == 0) foreach (var poly in map.Forest) if (Inside(poly, px, py)) { t = 4; break; }
+                    if (t == 0)
+                        foreach (var (poly, ramps) in map.Plateaus)
+                        {
+                            if (Inside(poly, px, py)) { t = 5; break; }
+                            foreach (var (ax, ay, bx, by) in ramps)
+                                if (SegmentDistance(px, py, ax, ay, bx, by) < 4f) { t = 6; break; }
+                            if (t != 0) break;
+                        }
                     if (t == 0)
                         foreach (var water in map.Water)
                             if (Inside(water.Polygon, px, py)) { t = water.Freezes && s.LakesFrozen ? (byte)2 : (byte)1; break; }
                     m.terrain[y * w + x] = t;
                 }
             m.terrainVersion++;
+        }
+
+        static float SegmentDistance(float px, float py, float ax, float ay, float bx, float by)
+        {
+            float dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+            float t = l2 > 0 ? Mathf.Clamp01(((px - ax) * dx + (py - ay) * dy) / l2) : 0f;
+            float qx = ax + dx * t - px, qy = ay + dy * t - py;
+            return Mathf.Sqrt(qx * qx + qy * qy);
         }
 
         static bool Inside(List<(float x, float y)> poly, float px, float py)

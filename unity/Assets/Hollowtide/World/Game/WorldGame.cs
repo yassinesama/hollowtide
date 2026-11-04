@@ -254,8 +254,11 @@ namespace Hollowtide.World
             terrain.Ground = ground;
             terrain.NodeColor = NodeColor;
             terrain.Decorate = DecorateNode;
+            Ground.Build(sim.Map);   // plateau heights first: everything placed after stands on them
             terrain.Build(sim.Map);
             BuildMountains(sim.Map);
+            BuildForest(sim.Map);
+            BuildPlateaus(sim.Map);
             fog = Add<FogRenderer>("fog");
 
             // Belts and their items
@@ -579,6 +582,146 @@ namespace Hollowtide.World
                     for (float y = minY + 3f; y < maxY; y += 6f)
                         if (Inside(poly, x, y)) Piece(WorldKit.ToWorld(x + (float)rng.NextDouble() * 2f - 1f, y + (float)rng.NextDouble() * 2f - 1f), rng.NextDouble() < 0.5 ? "mountain_A" : "mountain_C", 8f + (float)rng.NextDouble() * 4f);
             }
+        }
+
+        // Forest: tall trees packed on a 3 m grid inside each polygon (a wall of trees), at most 2500.
+        void BuildForest(MapView map)
+        {
+            if (map.Forest.Count == 0) return;
+            var parent = new GameObject("forest").transform;
+            parent.SetParent(transform, false);
+            var rng = new System.Random(11);
+            int made = 0;
+            string[] models = { "Hex/tree_single_A", "Hex/tree_single_B", "World/Hex/trees_B_large", "World/Hex/trees_A_medium" };
+            foreach (var poly in map.Forest)
+            {
+                Ground.Bounds(poly, out float minX, out float minY, out float maxX, out float maxY);
+                for (float x = minX + 1.5f; x < maxX && made < 2500; x += 3f)
+                    for (float y = minY + 1.5f; y < maxY && made < 2500; y += 3f)
+                    {
+                        float px = x + (float)rng.NextDouble() * 1.6f - 0.8f, py = y + (float)rng.NextDouble() * 1.6f - 0.8f;
+                        if (!Ground.Inside(poly, px, py)) continue;
+                        var t = new GameObject("tree").transform;
+                        t.SetParent(parent, false);
+                        t.position = WorldKit.ToWorld(px, py);
+                        t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                        int k = rng.Next(models.Length);
+                        WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), k < 2 ? 3.2f + (float)rng.NextDouble() : 4f, k < 2);
+                        made++;
+                    }
+            }
+        }
+
+        // Plateaus: the raised top (the polygon at PlateauHeight), a rock cliff down every edge
+        // except the ramps, and a sloped ramp from each ramp segment out to the plain.
+        void BuildPlateaus(MapView map)
+        {
+            if (map.Plateaus.Count == 0) return;
+            var top = WorldKit.Toon(new Color(0.46f, 0.62f, 0.3f), null, 0f);
+            var cliff = WorldKit.Toon(new Color(0.44f, 0.4f, 0.36f), null, 2f);
+            var ramp = WorldKit.Toon(new Color(0.58f, 0.48f, 0.33f), null, 0f);
+            float H = Ground.PlateauHeight;
+            foreach (var (poly, ramps) in map.Plateaus)
+            {
+                if (poly.Count < 3) continue;
+                // The top: the polygon cut into triangles (ear clipping, works for any simple shape).
+                var verts = new List<Vector3>();
+                foreach (var (x, y) in poly) verts.Add(new Vector3(x, H, y));
+                AddMesh("plateau top", verts, Triangulate(poly), top);
+                // The cliff: one wall per edge, from the top down to the plain, skipping ramp stretches.
+                for (int i = 0; i < poly.Count; i++)
+                {
+                    var a = poly[i]; var b = poly[(i + 1) % poly.Count];
+                    if (OnRamp(ramps, a, b)) continue;
+                    var wall = new List<Vector3> { new Vector3(a.x, H, a.y), new Vector3(b.x, H, b.y), new Vector3(b.x, -0.05f, b.y), new Vector3(a.x, -0.05f, a.y) };
+                    AddMesh("cliff", wall, new List<int> { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }, cliff);
+                }
+                foreach (var (ax, ay, bx, by) in ramps)
+                {
+                    var a = new Vector2(ax, ay); var b = new Vector2(bx, by);
+                    var along = (b - a).normalized;
+                    var outward = new Vector2(-along.y, along.x);
+                    var mid = (a + b) / 2f;
+                    if (Ground.Inside(poly, mid.x + outward.x * 0.5f, mid.y + outward.y * 0.5f)) outward = -outward;
+                    var a2 = a + outward * Ground.RampLength; var b2 = b + outward * Ground.RampLength;
+                    var slope = new List<Vector3> { new Vector3(a.x, H + 0.02f, a.y), new Vector3(b.x, H + 0.02f, b.y), new Vector3(b2.x, 0.02f, b2.y), new Vector3(a2.x, 0.02f, a2.y) };
+                    AddMesh("ramp", slope, new List<int> { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }, ramp);
+                }
+            }
+        }
+
+        static bool OnRamp(List<(float ax, float ay, float bx, float by)> ramps, (float x, float y) a, (float x, float y) b)
+        {
+            // An edge is a ramp's when the ramp's middle lies on it.
+            foreach (var (ax, ay, bx, by) in ramps)
+            {
+                var m = new Vector2((ax + bx) / 2f, (ay + by) / 2f);
+                var p = new Vector2(a.x, a.y); var q = new Vector2(b.x, b.y);
+                var d = q - p;
+                float t = Mathf.Clamp01(Vector2.Dot(m - p, d) / Mathf.Max(0.0001f, d.sqrMagnitude));
+                if (Vector2.Distance(p + d * t, m) < 0.5f) return true;
+            }
+            return false;
+        }
+
+        void AddMesh(string name, List<Vector3> verts, List<int> tris, Material mat)
+        {
+            var mesh = new Mesh();
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        // Ear clipping: triangles for a simple polygon, either winding, facing up.
+        static List<int> Triangulate(List<(float x, float y)> poly)
+        {
+            var idx = new List<int>();
+            for (int i = 0; i < poly.Count; i++) idx.Add(i);
+            float area = 0;
+            for (int i = 0; i < poly.Count; i++) { var a = poly[i]; var b = poly[(i + 1) % poly.Count]; area += a.x * b.y - b.x * a.y; }
+            bool ccw = area > 0;
+            var tris = new List<int>();
+            int guard = 0;
+            while (idx.Count > 3 && guard++ < 10000)
+            {
+                bool cut = false;
+                for (int i = 0; i < idx.Count; i++)
+                {
+                    int i0 = idx[(i + idx.Count - 1) % idx.Count], i1 = idx[i], i2 = idx[(i + 1) % idx.Count];
+                    var a = poly[i0]; var b = poly[i1]; var c = poly[i2];
+                    float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                    if (ccw ? cross <= 0 : cross >= 0) continue;
+                    bool ear = true;
+                    foreach (int j in idx)
+                    {
+                        if (j == i0 || j == i1 || j == i2) continue;
+                        if (InTriangle(poly[j], a, b, c)) { ear = false; break; }
+                    }
+                    if (!ear) continue;
+                    // Facing up in Unity (x, height, y): clockwise seen from above.
+                    if (ccw) { tris.Add(i0); tris.Add(i2); tris.Add(i1); } else { tris.Add(i0); tris.Add(i1); tris.Add(i2); }
+                    idx.RemoveAt(i);
+                    cut = true;
+                    break;
+                }
+                if (!cut) break;
+            }
+            if (idx.Count == 3) { if (ccw) { tris.Add(idx[0]); tris.Add(idx[2]); tris.Add(idx[1]); } else { tris.Add(idx[0]); tris.Add(idx[1]); tris.Add(idx[2]); } }
+            return tris;
+        }
+
+        static bool InTriangle((float x, float y) p, (float x, float y) a, (float x, float y) b, (float x, float y) c)
+        {
+            float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+            float d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
+            float d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+            bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+            return !(neg && pos);
         }
 
         static bool Inside(List<(float x, float y)> poly, float px, float py)

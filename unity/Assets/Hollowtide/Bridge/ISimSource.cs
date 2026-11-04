@@ -53,6 +53,10 @@ namespace Hollowtide.Bridge
         public readonly List<WaterView> Water = new List<WaterView>();
         // Rock ridges nobody walks through (bats fly over): each a polygon of map points.
         public readonly List<List<(float x, float y)>> Mountains = new List<List<(float, float)>>();
+        // Dense forest nobody walks through (bats fly over): each a polygon.
+        public readonly List<List<(float x, float y)>> Forest = new List<List<(float, float)>>();
+        // Raised plateaus: the polygon, and the ramps (segments on its edge) where you can walk up.
+        public readonly List<(List<(float x, float y)> polygon, List<(float ax, float ay, float bx, float by)> ramps)> Plateaus = new List<(List<(float, float)>, List<(float, float, float, float)>)>();
         public readonly List<(string id, float x, float y)> Rifts = new List<(string, float, float)>();
         public readonly List<(string id, float x, float y)> Ruins = new List<(string, float, float)>();
     }

@@ -12,7 +12,8 @@ namespace Hollowtide.World
         static readonly Dictionary<PrimitiveType, Mesh> prims = new Dictionary<PrimitiveType, Mesh>();
 
         // Sim metres (x east, y north) to Unity (x, height, z).
-        public static Vector3 ToWorld(float x, float y, float h = 0f) => new Vector3(x, h, y);
+        // Map point to world point, standing on the ground there (a plateau's top is 2 m up).
+        public static Vector3 ToWorld(float x, float y, float h = 0f) => new Vector3(x, h + Ground.At(x, y), y);
 
         // Sim facing in degrees (0 east, counter clockwise) to a Unity rotation for a model facing +Z.
         public static Quaternion Facing(float degrees) => Quaternion.Euler(0f, 90f - degrees, 0f);

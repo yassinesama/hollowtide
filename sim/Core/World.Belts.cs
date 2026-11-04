@@ -28,6 +28,8 @@ namespace Hollowtide.Core
                             if (b.NodeSlot < 0) break;
                             ref Node n = ref Nodes.items[b.NodeSlot];
                             b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
+                            // Waiting with its item: the next one starts from nothing once that one leaves (a full cycle, its usual spacing).
+                            if (b.Stall == StallReason.OutputFull) { b.ExtractCarry = 0; b.Progress = 0; }
                             if (b.Stall != StallReason.None) break;
                             b.ExtractCarry += dt * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
                             b.Progress = b.ExtractCarry;

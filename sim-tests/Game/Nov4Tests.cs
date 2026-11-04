@@ -911,6 +911,34 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_camp_without_a_belt_holds_one_item_and_its_belt_later_carries_one_every_three_metres()
+        {
+            var sim = RichSim();
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
+            Assert.True(camp.Ok, camp.ToString());
+            G.Run(sim, 20 * 60);                                                             // a minute with no belt
+            sim.State.Buildings.TryResolve(camp.Id, out int cs);
+            Assert.True(sim.State.Buildings.Items[cs].OutTotal <= 1, $"it waits with one item, not {sim.State.Buildings.Items[cs].OutTotal}");
+            var road = sim.RouteBelt(camp.Id, sim.State.Hearthfire.Id);
+            Assert.True(road.Ok, road.Reason);
+            Assert.True(sim.Apply(new PlaceBelt(road.Points.ToList())).Ok);
+            bool queued = false;
+            var arrivals = new List<int>();
+            int wood = sim.State.ItemIndex("wood");
+            for (int t = 0; t < 20 * 40; t++)
+            {
+                foreach (var e in sim.Tick().ToArray())
+                    if (e.Type == (int)EventType.PileAdded && e.Kind == wood && e.Id == sim.State.Hearthfire.Id) arrivals.Add(sim.State.Clock.Tick);
+                for (int p = 0; p < sim.World.BeltPieces.High; p++)
+                    if (sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.Items[p].NextType == BeltNext.Building && sim.World.BeltPieces.Items[p].Stopped) queued = true;
+            }
+            Assert.True(arrivals.Count >= 10, $"{arrivals.Count} arrived");
+            for (int i = 1; i < arrivals.Count; i++)
+                Assert.True(arrivals[i] - arrivals[i - 1] >= 38, $"two arrivals {arrivals[i] - arrivals[i - 1]} ticks apart: one every 2 s (3 m of belt), no burst");
+            Assert.False(queued, "the fire takes items as fast as the belt brings them");
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

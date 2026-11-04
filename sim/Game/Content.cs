@@ -564,7 +564,11 @@ namespace Hollowtide.Game
                         break;
                     case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
                     case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
-                    case "extractor": bk.Role = BuildingRole.Extractor; break;
+                    case "extractor":
+                        bk.Role = BuildingRole.Extractor;
+                        // With no belt (or a full one) it holds one item and stops: nothing is stockpiled to burst out when a belt comes.
+                        bk.OutputCap = J.I(b, "outputCap", 1);
+                        break;
                     case "merge": bk.Role = BuildingRole.Merge; break;
                     case "storehouse": bk.Role = BuildingRole.Storehouse; break;
                     case "outpost":

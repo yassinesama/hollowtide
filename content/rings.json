@@ -3,7 +3,7 @@
     "buildings": {
       "fletcher": {
         "recipes": [
-          {"in": {"wood": 1}, "out": {"arrow": 4}, "seconds": 2.0}
+          {"in": {"wood": 1}, "out": {"arrow": 10}, "seconds": 2.0}
         ]
       },
       "arrow_tower": {

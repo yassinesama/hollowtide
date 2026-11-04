@@ -75,6 +75,10 @@ DIES_AT_FULL_DAMAGE = {
 }
 
 
+# Views where one arrow maker feeds two arrow towers through a belt fork, on purpose (see the rule near the end of check_view).
+ONE_MAKER_FEEDS_TWO = {"ring 0 view"}
+
+
 def load(folder, name):
     with open(os.path.join(folder, name)) as f:
         return json.load(f)
@@ -305,8 +309,10 @@ def check_view(folder, label, walk_maps):
             print(f"  {tname} at full fire eats {eats}")
 
     # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
+    # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is
+    # for, and the belt (120 a minute) is the limit per tower (Yassine: "1 wood = 10 arrows and the tower fires faster").
     tower = buildings["arrow_tower"]["feeds"]
-    for r in buildings["fletcher"]["recipes"]:
+    for r in ([] if label in ONE_MAKER_FEEDS_TWO else buildings["fletcher"]["recipes"]):
         for item, n in r["out"].items():
             if item in tower:
                 made = 60 * n / r["seconds"]

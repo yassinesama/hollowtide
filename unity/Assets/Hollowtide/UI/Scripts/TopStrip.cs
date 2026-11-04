@@ -43,13 +43,15 @@ namespace Hollowtide.UI
         // Phone width: the pile gets its own second line, everything else moves to the first.
         public float UseTwoRows()
         {
-            const float tall = 76f;
+            const float tall = 100f;
             foreach (RectTransform child in stripRect)
             {
                 if (child == pileRow || child.name == "fill") continue;
-                child.anchoredPosition += new Vector2(0, 16);
+                child.anchoredPosition += new Vector2(0, 22);
+                // Buttons at least 48 units tall on a phone, for a thumb.
+                if (child.GetComponent<Button>() != null) child.sizeDelta = new Vector2(child.sizeDelta.x, 48f);
             }
-            pileRow.anchoredPosition = new Vector2(0, -17);
+            pileRow.anchoredPosition = new Vector2(0, -26);
             // Full screen matters most on a phone: it takes the far right corner, under the thumb.
             var fullRect = stripRect.Find("fullscreen") as RectTransform;
             var adminRect = stripRect.Find("admin") as RectTransform;

@@ -116,6 +116,10 @@ namespace Hollowtide.UI
             loadMenu = lm.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(200, 80));
             loadTitle = UiKit.Label("title", lm.transform, "Load onto the hero", 13, UiKit.Gold, TextAnchor.UpperCenter, true);
             loadTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(0, 16));
+            // A Close button, so a phone (no Escape key) can always leave the menu.
+            var close = UiKit.Button("close", lm.transform, "Close", 14, () => CloseLoadMenu());
+            close.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-4, -4), new Vector2(64, 24));
+            closeRect = close.GetComponent<RectTransform>();
             loadMenu.gameObject.SetActive(false);
         }
 
@@ -123,6 +127,10 @@ namespace Hollowtide.UI
         static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
 
         public bool LoadMenuOpen => loadFrom != 0;
+        RectTransform closeRect;
+        // Phone: the menu's buttons at a thumb's size.
+        public void BigButtons() { bigButtons = true; closeRect.sizeDelta = new Vector2(90, 48); }
+        bool bigButtons;
         // Set each frame by HollowtideUI: false on touch, while a finger is down, or while the camera pans.
         public bool AllowWalkClick = true;
         public void CloseLoadMenu() => loadFrom = 0;
@@ -264,7 +272,8 @@ namespace Hollowtide.UI
                 if (n == loadButtons.Count) loadButtons.Add(MakeLoadButton());
                 var (b, icon, text) = loadButtons[n];
                 b.gameObject.SetActive(true);
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * 112, -26 - (n / 3) * 32), new Vector2(108, 28));
+                float rowH = bigButtons ? 52f : 32f, top = bigButtons ? 56f : 32f;
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * 112, -top - (n / 3) * rowH), new Vector2(108, rowH - 4));
                 UiIcons.Apply(icon, UiIcons.Group.Items, item, catalog.ItemColor(item));
                 text.text = catalog.ItemName(item) + "  " + have;
                 b.onClick.RemoveAllListeners();
@@ -274,7 +283,7 @@ namespace Hollowtide.UI
             }
             for (int i = n; i < loadButtons.Count; i++) loadButtons[i].b.gameObject.SetActive(false);
             int rows = Mathf.Max(1, (n + 2) / 3);
-            loadMenu.sizeDelta = new Vector2(16 + 3 * 112, 32 + rows * 32);
+            loadMenu.sizeDelta = new Vector2(16 + 3 * 112, (bigButtons ? 60f : 36f) + rows * (bigButtons ? 52f : 32f));
             loadTitle.text = n > 0 ? "Load onto the hero" : "The pile is empty";
         }
 

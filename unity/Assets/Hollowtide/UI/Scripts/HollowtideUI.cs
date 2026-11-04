@@ -61,12 +61,46 @@ namespace Hollowtide.UI
         // camera follows the hero. shift-world reads this every frame.
         public bool BuildMode => Placement != null && (Placement.Active || (touch != null && touch.DrawerOpen));
         // The UI owns the current one finger or left drag (moving the ghost, drawing a line): no panning.
-        public bool UsingPointer => Placement != null && (Placement.Dragging || (touch != null && touch.GhostDragging) || (touch == null && Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall));
+        public bool UsingPointer => Placement != null && (Placement.Dragging || (touch != null && touch.GhostDragging)
+            || (touch == null && Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall)
+            // Touch: with a belt, a wall or take down in hand, the one finger is the UI's from the
+            // moment it lands, so the camera never pans it and the line's end stays put.
+            || (touch != null && Placement.Active && Input.touchCount == 1 && touch.FingerOnWorld
+                && (Placement.Row.mode == PlaceMode.Belt || Placement.Row.mode == PlaceMode.Wall || Placement.Row.mode == PlaceMode.Dismantle)));
         // The small Find hero button: shift-world re-locks the camera on the hero.
         public System.Action OnFindHero;
         // A tap on the minimap: move the camera to this sim position and detach it from the hero.
         public System.Action<Vector2> OnMinimapGo;
         Minimap minimap;
+
+        // One audio hook (shift-world plays the sounds): "click" for any UI button, "place" when a
+        // build lands, "refused" when the game says no, "dismantle" when something comes down,
+        // "hopper_empty" when a tower's hopper runs dry at night, then every ten seconds while it
+        // stays dry. The position is the sim spot, null for screen sounds.
+        public System.Action<string, Vector2?> OnSound;
+        void Sound(string name, Vector2? at = null) => OnSound?.Invoke(name, at);
+        readonly System.Collections.Generic.Dictionary<int, float> dryTowers = new System.Collections.Generic.Dictionary<int, float>();
+        readonly System.Collections.Generic.List<int> dryGone = new System.Collections.Generic.List<int>();
+
+        void WatchHoppers(UiState s)
+        {
+            bool night = s.clock.phase == UiPhase.Night;
+            dryGone.Clear();
+            foreach (var id in dryTowers.Keys) dryGone.Add(id);
+            if (night)
+                foreach (var b in s.buildings)
+                {
+                    var row = Catalog.Row(b.kind);
+                    if (row == null || !row.isTower || b.wrecked || !b.hasHopper || b.hopper.count > 0) continue;
+                    dryGone.Remove(b.id);
+                    if (!dryTowers.TryGetValue(b.id, out var lastAt) || Time.unscaledTime - lastAt >= 10f)
+                    {
+                        dryTowers[b.id] = Time.unscaledTime;
+                        if (IsSeen == null || IsSeen(b.pos)) Sound("hopper_empty", b.pos);
+                    }
+                }
+            foreach (var id in dryGone) dryTowers.Remove(id);
+        }
         public void FindHero() => OnFindHero?.Invoke();
 
         static bool WantsTouch()
@@ -115,7 +149,7 @@ namespace Hollowtide.UI
                 bool wasOpen = admin.Open;
                 admin.Destroy();
                 admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                    cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith);
+                    cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
                 if (wasOpen) admin.Toggle();
                 if (IsTouch) { admin.BelowStrip(stripHeight); admin.TouchWords(); }
             }
@@ -383,6 +417,7 @@ namespace Hollowtide.UI
 
         void Build()
         {
+            UiKit.OnAnyClick = () => Sound("click");
             canvas = gameObject.GetComponent<Canvas>();
             if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -421,7 +456,7 @@ namespace Hollowtide.UI
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith);
+                cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
             banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
@@ -434,6 +469,7 @@ namespace Hollowtide.UI
                 // Phone: the stick and Act own the bottom corners, so the hero and selection
                 // panels move to the top left, the bar becomes a drawer above the Build button.
                 touch = new TouchLayout(safeRoot, Catalog, this);
+                touch.OnEmptyTap = () => { selection.Clear(); hero.CloseLoadMenu(); };
                 float stripH = top.UseTwoRows();
                 stripHeight = stripH;
                 banners.BelowStrip(stripH);
@@ -443,6 +479,7 @@ namespace Hollowtide.UI
                 selection.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), selection.Root.sizeDelta);
                 bar.Root.anchoredPosition = new Vector2(0, 130);
                 hero.TouchWords();
+                hero.BigButtons();
                 hero.Compact();
                 hints.Touch = true;
                 // Phone: smaller, above the round buttons on the right.
@@ -500,11 +537,13 @@ namespace Hollowtide.UI
 
         void Applied(UiCommand cmd, UiResult r, Vector2 at)
         {
-            if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); return; }
+            if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); Sound("refused", at); return; }
             if (cmd is GrowHearthfire) { overlay.Float("The fire grows", at, UiKit.Flame); return; }
             if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
-            if (cmd is Remove)
+            if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall || cmd is PlaceSplitter) Sound("place", at);
+            if (cmd is Remove || cmd is RemoveBeltRun)
             {
+                Sound("dismantle", at);
                 var sb = new StringBuilder();
                 if (r.refund != null) foreach (var kv in r.refund) { if (sb.Length > 0) sb.Append("  "); sb.Append('+').Append(kv.Value).Append(' ').Append(Catalog.ItemName(kv.Key)); }
                 overlay.Float(sb.Length > 0 ? sb.ToString() : "taken down", at, UiKit.Good);
@@ -560,6 +599,7 @@ namespace Hollowtide.UI
             // Escape leaves build mode: drops the tool, or closes the drawer.
             if (input.cancel && touch != null && touch.DrawerOpen && !Placement.Active) touch.Close();
             WatchUnload(s);
+            WatchHoppers(s);
             hints.Refresh(s);
             DrawMarks(s);
             top.Refresh(s, phaseLength);

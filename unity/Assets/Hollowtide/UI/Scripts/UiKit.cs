@@ -111,6 +111,9 @@ namespace Hollowtide.UI
             return t;
         }
 
+        // Called on every button press made with UiKit.Button, for the click sound.
+        public static System.Action OnAnyClick;
+
         public static Button Button(string name, Transform parent, string text, int size, System.Action onClick)
         {
             var bg = Framed(name, parent, PanelLight);
@@ -121,6 +124,7 @@ namespace Hollowtide.UI
             colors.highlightedColor = new Color(1f, 0.95f, 0.7f);
             colors.pressedColor = new Color(0.7f, 0.6f, 0.4f);
             b.colors = colors;
+            b.onClick.AddListener(() => OnAnyClick?.Invoke());
             if (onClick != null) b.onClick.AddListener(() => onClick());
             if (text != null) Label("text", bg.transform, text, size, Text, TextAnchor.MiddleCenter, true).rectTransform.Fill();
             return b;

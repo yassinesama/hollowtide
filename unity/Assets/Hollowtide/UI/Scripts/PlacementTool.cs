@@ -424,6 +424,15 @@ namespace Hollowtide.UI
                 if (!r.ok && firstReason == null) firstReason = r.reason;
             }
             if (!any) return false;
+            // Both legs of an L must be paid together, or nothing is built (no half walls).
+            if (!blocked && firstReason == null)
+                foreach (var kv in total)
+                    if (game.State.Pile(kv.Key) < kv.Value)
+                    {
+                        CursorText = "Not enough " + catalog.ItemName(kv.Key) + " for the whole wall: you have " + game.State.Pile(kv.Key) + ", need " + kv.Value;
+                        CursorColor = UiKit.Bad;
+                        return true;
+                    }
             if (blocked || firstReason != null)
             {
                 CursorText = "Nothing is laid: " + BlockText(firstReason) + " (the red piece)";
@@ -435,6 +444,21 @@ namespace Hollowtide.UI
             foreach (var kv in total) sb.Append(", ").Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
             CursorText = sb + tail;
             CursorColor = UiKit.Text;
+            return true;
+        }
+
+        // Every leg checks out and the pile pays for all of them together.
+        bool WholeWallFits(IUiGame game, out string reason)
+        {
+            reason = null;
+            var total = new Dictionary<string, int>();
+            foreach (var c in cmds)
+            {
+                if (!game.TryCheck(c, out var r)) continue;   // not known yet: the game decides
+                if (!r.ok) { reason = r.reason; return false; }
+                if (r.cost != null) foreach (var kv in r.cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+            }
+            foreach (var kv in total) if (game.State.Pile(kv.Key) < kv.Value) { reason = "not_enough_" + kv.Key; return false; }
             return true;
         }
 
@@ -554,6 +578,12 @@ namespace Hollowtide.UI
         // one, the other may still stand, and the refusal floats over the spot.
         void ApplyAll(IUiGame game, Vector2 at)
         {
+            if (Row.mode == PlaceMode.Wall && cmds.Count > 1 && !WholeWallFits(game, out string why))
+            {
+                // Nothing is sent: the two legs of an L go together or not at all.
+                OnApplied?.Invoke(cmds[0], UiResult.No(why), at);
+                return;
+            }
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
             foreach (var c in cmds)
             {

@@ -12,7 +12,8 @@ namespace Hollowtide.UI
     public class AdminPanel
     {
         public const KeyCode ToggleKey = KeyCode.BackQuote;
-        const float Width = 300f, RowH = 28f;
+        const float Width = 300f;
+        float RowH = 28f;   // 48 on touch, so every row is big enough for a thumb
 
         readonly UiCatalog catalog;
         readonly System.Action<UiCommand> send;
@@ -55,8 +56,9 @@ namespace Hollowtide.UI
         public void BelowStrip(float stripHeight) => root.offsetMax = new Vector2(root.offsetMax.x, -stripHeight - 6f);
         public void Toggle() => root.gameObject.SetActive(!Open);
 
-        public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send, System.Action<string> restartOn)
+        public AdminPanel(Transform parent, UiCatalog catalog, float top, float bottom, System.Func<UiState> state, System.Action<UiCommand> send, System.Action<string> restartOn, bool touch = false)
         {
+            if (touch) RowH = 48f;
             this.catalog = catalog;
             this.send = send;
             var panel = UiKit.Framed("AdminPanel", parent, UiKit.Panel);
@@ -117,7 +119,7 @@ namespace Hollowtide.UI
                 if (!catalog.Open(kind)) continue;
                 var r = new Rate { kind = kind };
                 var row = UiKit.Rect("rate " + kind, content);
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 34;
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
                 r.label = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
                 r.label.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
                 r.slider = UiKit.Slider(row, 0f, 120f, v => { r.pending = Mathf.Round(v); r.lastTouched = Time.unscaledTime; });

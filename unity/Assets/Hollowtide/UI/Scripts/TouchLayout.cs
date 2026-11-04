@@ -23,6 +23,9 @@ namespace Hollowtide.UI
         readonly RectTransform root, stickBase, knob;
         readonly Button act, weapon, build, place, cancel, rotate, findHero;
         public bool GhostDragging => dragging;
+        public System.Action OnEmptyTap;
+        // A finger is down on the world (not on a button), right now.
+        public bool FingerOnWorld => Input.touchCount > 0 && !EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
         bool rotateIsRun;
         readonly Text actText, weaponText;
         public Vector2 StickDirection { get; private set; }
@@ -121,8 +124,14 @@ namespace Hollowtide.UI
             ghostScreen = new Vector2(-1, -1);
             if (placement.Active) return o;   // belts and walls: the finger draws; dismantle: the finger points
 
-            // No tool: a tap does nothing, a long press opens the panel of what is under the finger.
+            // No tool: a long press opens the panel of what is under the finger; a short tap on empty
+            // ground clears the selection and closes the load menu.
             if (raw.leftDown && !raw.overUi) { pressAt = Time.unscaledTime; pressPos = raw.mouse; pressMoved = false; }
+            if (pressAt > 0 && raw.leftUp && !pressMoved && Time.unscaledTime - pressAt < LongPress)
+            {
+                var tapped = pickAt(raw.mouse);
+                if (tapped.kind == Picked.Kind.None || tapped.kind == Picked.Kind.Node) OnEmptyTap?.Invoke();
+            }
             if (pressAt > 0 && raw.leftHeld && (raw.mouse - pressPos).magnitude > 24f) pressMoved = true;
             if (pressAt > 0 && raw.leftHeld && !pressMoved && Time.unscaledTime - pressAt > LongPress)
             {

@@ -78,6 +78,7 @@ Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
 - Keys (Yassine, 4 Nov, after vetoing a camera change): the camera keeps W A S D to pan and Q E to turn; the bar letters avoid them: Belt B, Fork F, Merge M, Lumber camp L, Mine I, Combiner O, Iron forge N, Arrow maker K, Crystal kiln P, Pot maker J, Storehouse T, Barracks U, Outpost Z, towers 1 to 6, Wooden wall V, Stone wall Y, Gate G, Take down Backspace; Edit E works on a selected building when no tool is in hand; find the hero H.
 - The hero's two columns never shrink: both at the same item size, 10 high, one behind the other on his back along his facing.
 - Frame cap: the game draws at most 60 frames a second with vsync on, 15 while its window is unfocused or the game is paused, and an admin row sets 30 for battery play. Never uncapped (4 Nov: the uncapped Mac app pegged the GPU).
+- Belts never cross: a belt cannot be laid across another belt (refused, the router goes round); joining a belt's side or a merge is the only way to bring two lines together.
 - F12 saves a full-screen picture of the game to ~/Desktop/hollowtide-shots/ (the Mac's own Cmd Shift 3 works too).
 - No overkill (my call after the doubled range made two towers waste a quarter of their arrows on the same lead runner): a tower does not aim at an enemy whose remaining health is already covered by shots in flight; it takes the next enemy by its rule. Splash shots are not counted as covering anyone.
 

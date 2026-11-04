@@ -1,0 +1,15 @@
+00:27:24 opening http://127.0.0.1:8767/index.html?playtest=admin&speed=1&zoom=46, shots into /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/playtest/2026-11-04-0027-admin
+00:27:27 screenshot shot-01-at-2s.png
+00:27:29 playtest: day 1 day starts, Hearthfire level 1, lit True, pile wood 40, arrows 0, buildings 1, belts 0
+00:27:29 screenshot shot-02-at-4s.png
+00:27:32 playtest: admin step 1 DebugSpawnEnemy: ok
+00:27:32 screenshot shot-03-at-8s.png
+00:27:35 playtest: admin step 2 DebugGive: ok
+00:27:35 screenshot shot-04-at-10s.png
+00:27:38 playtest: admin step 3 GrowHearthfire: ok
+00:27:38 screenshot shot-05-at-14s.png
+00:27:42 playtest: admin step 4 DebugSetPhase: ok
+00:27:42 playtest: day 1 day ended, 0 enemies killed (0 in the run), 0 items produced, 0 buildings lost, peak 22 enemies alive, frame 17.1 ms average, 34.0 ms worst (with 20 enemies), sim tick 0.07 ms
+00:27:42 playtest: day 1 night starts, Hearthfire level 2, lit True, pile wood 110, arrows 0, buildings 1, belts 0
+00:27:42 screenshot shot-06-at-18s.png
+00:27:48 screenshot shot-07-at-24s.png

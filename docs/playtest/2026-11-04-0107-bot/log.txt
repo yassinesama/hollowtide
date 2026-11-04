@@ -1,0 +1,86 @@
+01:07:46 opening http://127.0.0.1:8767/index.html?playtest=bot&speed=3&zoom=46, shots into /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/playtest/2026-11-04-0107-bot
+01:07:51 playtest: day 1 placed drill at (-8, 11)
+01:07:51 playtest: day 1 placed storehouse at (-8, 5)
+01:07:51 playtest: day 1 day starts, Hearthfire level 1, lit True, pile wood 3, arrows 0, buildings 3, belts 1
+01:07:51 playtest: bot t=   0s built drill at (-8, 11)
+01:07:51 playtest: bot t=   0s built belt (-8, 10) to (-8, 6)
+01:07:51 playtest: bot t=   0s built storehouse at (-7.5, 4.5)
+01:07:51 playtest: bot t=   0s waiting for wood
+01:07:56 playtest: day 1 placed drill at (9, 13)
+01:07:56 playtest: day 1 placed fletcher at (9, 7)
+01:07:56 playtest: bot t=   9s built drill at (9, 13)
+01:07:56 playtest: bot t=   9s built belt (9, 12) to (9, 8)
+01:07:56 playtest: bot t=   9s built fletcher at (9, 7)
+01:07:56 playtest: bot t=   9s built belt (8, 7) to (-4, 7) to (-4, 0)
+01:07:56 playtest: bot t=   9s built belt (10, 7) to (11, 7) to (11, 0)
+01:07:56 playtest: day 1 placed arrow_tower at (-4, -1)
+01:07:56 playtest: bot t=  16s built arrow_tower at (-4, -1)
+01:08:01 playtest: day 1 placed arrow_tower at (11, -1)
+01:08:01 playtest: bot t=  26s built arrow_tower at (11, -1)
+01:08:01 playtest: bot t=  26s skipping the iron group: forge at (-3, -12) is above this ring
+01:08:01 playtest: bot t=  26s skipping the frost group: frost_tower at (18, 1) is above this ring
+01:08:01 playtest: bot t=  26s skipping the flame group: flame_tower at (-12, -4) is above this ring
+01:08:07 playtest: bot t=  41s palisade across the lane at (15, 7), in front of a belt
+01:08:07 playtest: bot t=  48s palisade across the lane at (13, 11), in front of a belt
+01:08:17 playtest: bot t=  70s built palisade (-11, 14) to (-5, 14)
+01:08:17 playtest: bot t=  78s built palisade (-11, 10) to (-11, 14)
+01:08:22 playtest: bot t=  80s built palisade (-5, 10) to (-5, 14)
+01:08:22 playtest: bot t=  88s built palisade (6, 16) to (12, 16)
+01:08:22 playtest: bot t=  93s built palisade (6, 12) to (6, 16)
+01:08:27 playtest: bot t=  98s built palisade (12, 12) to (12, 16)
+01:08:27 playtest: bot t=  98s waiting for stone
+01:08:27 playtest: bot t= 107s grew the Hearthfire to level 2
+01:08:32 playtest: day 1 day ended, 0 enemies killed (0 in the run), 273 items produced, 0 buildings lost, peak 0 enemies alive, frame 17.2 ms average, 168.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:08:32 playtest: day 1 dusk starts, Hearthfire level 2, lit True, pile wood 94, arrows 120, buildings 7, belts 6
+01:08:43 playtest: day 1 dusk ended, 0 enemies killed (0 in the run), 303 items produced, 0 buildings lost, peak 2 enemies alive, frame 16.9 ms average, 100.0 ms worst (with 0 enemies), sim tick 0.05 ms
+01:08:43 playtest: day 1 night starts, Hearthfire level 2, lit True, pile wood 124, arrows 120, buildings 7, belts 6
+01:08:58 playtest: day 1 night ended, 8 enemies killed (8 in the run), 370 items produced, 0 buildings lost, peak 7 enemies alive, frame 16.8 ms average, 66.0 ms worst (with 3 enemies), sim tick 0.04 ms
+01:08:58 playtest: day 2 day starts, Hearthfire level 2, lit True, pile wood 169, arrows 120, buildings 7, belts 6
+01:08:58 playtest: bot t= 195s grew the Hearthfire to level 3
+01:08:58 playtest: day 2 placed drill at (-12, -9)
+01:08:58 playtest: bot t= 196s third lumber camp at (-12, -9), belt of 15 m to the storehouse laid
+01:08:58 playtest: bot t= 196s palisade across the lane at (-13, 1), in front of a belt
+01:08:58 playtest: bot t= 197s palisade across the lane at (-13, -3), in front of a belt
+01:09:03 playtest: bot t= 208s palisade across the lane at (-17, -7), in front of a belt
+01:09:24 playtest: bot t= 272s grew the Hearthfire to level 4
+01:09:39 playtest: day 2 day ended, 0 enemies killed (8 in the run), 629 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.8 ms average, 67.0 ms worst (with 0 enemies), sim tick 0.04 ms
+01:09:39 playtest: day 2 dusk starts, Hearthfire level 4, lit True, pile wood 174, arrows 120, buildings 8, belts 8
+01:09:50 playtest: day 2 dusk ended, 0 enemies killed (8 in the run), 674 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.8 ms average, 51.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:09:50 playtest: day 2 night starts, Hearthfire level 4, lit True, pile wood 219, arrows 120, buildings 8, belts 8
+01:10:05 playtest: day 2 night ended, 12 enemies killed (20 in the run), 767 items produced, 0 buildings lost, peak 10 enemies alive, frame 16.8 ms average, 84.0 ms worst (with 9 enemies), sim tick 0.04 ms
+01:10:05 playtest: day 3 day starts, Hearthfire level 4, lit True, pile wood 292, arrows 120, buildings 8, belts 8
+01:10:05 playtest: bot t= 396s grew the Hearthfire to level 5
+01:10:15 playtest: day 3 placed drill at (7, -14)
+01:10:15 playtest: bot t= 424s moved the drill from the dry woods at (-8, 11) to (7, -14), belt of 40 m laid
+01:10:46 playtest: day 3 day ended, 0 enemies killed (20 in the run), 1025 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 66.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:10:46 playtest: day 3 dusk starts, Hearthfire level 5, lit True, pile wood 293, arrows 120, buildings 8, belts 13
+01:10:56 playtest: day 3 dusk ended, 0 enemies killed (20 in the run), 1070 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 18.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:10:56 playtest: day 3 night starts, Hearthfire level 5, lit True, pile wood 338, arrows 120, buildings 8, belts 13
+01:11:11 playtest: day 3 night ended, 16 enemies killed (36 in the run), 1167 items produced, 0 buildings lost, peak 13 enemies alive, frame 16.7 ms average, 34.0 ms worst (with 8 enemies), sim tick 0.05 ms
+01:11:11 playtest: day 4 day starts, Hearthfire level 5, lit True, pile wood 413, arrows 120, buildings 8, belts 13
+01:11:11 playtest: bot t= 594s palisade across the lane at (15, 1), in front of a belt
+01:11:37 playtest: day 4 placed drill at (22, -38)
+01:11:37 playtest: bot t= 679s moved the drill from the dry woods at (7, -14) to (22, -38), belt of 39 m laid
+01:11:42 playtest: day 4 day ended, 0 enemies killed (36 in the run), 1353 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 50.0 ms worst (with 0 enemies), sim tick 0.06 ms
+01:11:42 playtest: day 4 dusk starts, Hearthfire level 5, lit True, pile wood 565, arrows 120, buildings 8, belts 15
+01:11:52 playtest: day 4 dusk ended, 0 enemies killed (36 in the run), 1398 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 33.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:11:52 playtest: day 4 night starts, Hearthfire level 5, lit True, pile wood 610, arrows 120, buildings 8, belts 15
+01:12:08 playtest: day 4 night ended, 44 enemies killed (80 in the run), 1549 items produced, 0 buildings lost, peak 30 enemies alive, frame 16.7 ms average, 34.0 ms worst (with 10 enemies), sim tick 0.05 ms
+01:12:08 playtest: day 5 day starts, Hearthfire level 5, lit True, pile wood 652, arrows 120, buildings 8, belts 15
+01:12:18 playtest: bot t= 788s the woods at (-12, -9) is dry: the hero goes to look at the one at (-30, 40)
+01:12:18 playtest: day 5 placed drill at (-30, 40)
+01:12:18 playtest: bot t= 801s moved the drill from the dry woods at (-12, -9) to (-30, 40), belt of 65 m laid
+01:12:38 playtest: day 5 day ended, 0 enemies killed (80 in the run), 1782 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 35.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:12:38 playtest: day 5 dusk starts, Hearthfire level 5, lit True, pile wood 770, arrows 120, buildings 8, belts 17
+01:12:48 playtest: day 5 dusk ended, 0 enemies killed (80 in the run), 1859 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 33.0 ms worst (with 0 enemies), sim tick 0.05 ms
+01:12:48 playtest: day 5 night starts, Hearthfire level 5, lit True, pile wood 823, arrows 120, buildings 8, belts 17
+01:13:04 playtest: day 5 night ended, 60 enemies killed (140 in the run), 2083 items produced, 0 buildings lost, peak 40 enemies alive, frame 16.7 ms average, 18.0 ms worst (with 16 enemies), sim tick 0.04 ms
+01:13:04 playtest: day 6 day starts, Hearthfire level 5, lit True, pile wood 950, arrows 120, buildings 8, belts 17
+01:13:04 playtest: bot t= 933s palisade across the lane at (-17, -11), in front of a belt
+01:13:04 playtest: bot t= 934s palisade across the lane at (-17, 7), in front of a belt
+01:13:34 playtest: day 6 day ended, 0 enemies killed (140 in the run), 2380 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 18.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:13:34 playtest: day 6 dusk starts, Hearthfire level 5, lit True, pile wood 1204, arrows 120, buildings 8, belts 17
+01:13:44 playtest: day 6 dusk ended, 0 enemies killed (140 in the run), 2456 items produced, 0 buildings lost, peak 0 enemies alive, frame 16.7 ms average, 18.0 ms worst (with 0 enemies), sim tick 0.03 ms
+01:13:44 playtest: day 6 night starts, Hearthfire level 5, lit True, pile wood 1280, arrows 120, buildings 8, belts 17
+01:14:00 playtest: RUN WON on day 6
+01:14:00 stopped after 374s real time, 73 screenshots, run ended: True

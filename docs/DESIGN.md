@@ -54,6 +54,9 @@ Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
 - Towers side by side form a wall: the footprint is the full tile so neighbours touch, the base is drawn wide enough that ten in a row read as a wall, and enemies treat a tower row like a wall (break through or go round by time cost).
 - Admin: the spawn sliders per monster kind and a wave size multiplier are available on every map, not only the equilibrium world.
 - After all of it, ring 0 is re-tuned by content and played again.
+- Many more trees (said after seeing the groves): trees everywhere, often in clusters, and a cluster of trees blocks enemies the way a mountain does, so the map's lanes are shaped by woods as much as by the ridge; cutting a cluster down with lumber camps opens a new lane. The hero walks between trees where they stand apart, nobody walks through a dense cluster.
+- Belt routes go the most direct way, Lucidchart style: a drag is a start and an end, the game draws the straightest orthogonal road between them (shortest first, fewest bends, leaving and entering sockets straight), never a snake that follows the finger. A click on the way adds a waypoint when the player wants a detour.
+- A belt can be built with nothing feeding it: start on empty ground, end on empty ground, it sits idle until something connects. The sim no longer refuses a belt for no_output; only a start pressed against a building's socketless side is left unlinked.
 - No overkill (my call after the doubled range made two towers waste a quarter of their arrows on the same lead runner): a tower does not aim at an enemy whose remaining health is already covered by shots in flight; it takes the next enemy by its rule. Splash shots are not counted as covering anyone.
 
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).

@@ -5,6 +5,15 @@
 ### Shipped
 
 - Phone version has no passphrase any more (the address is not guessable and the page is noindex); the iPhone home screen tip is a closable note remembered on the phone; a web app manifest (fullscreen, landscape, flame icon) and the canvas on the full visible height, so the game opened from the home screen icon runs without browser bars. Redeployed 00:08 to https://hollowtide-4n8.pages.dev
+- Sim by shift-sim: the hero carries two columns of two different items (10 each); live spawn rates per enemy kind (DebugSetSpawnRate, State.SpawnRates), the equilibrium map's endless block is now just the starting rates; HeroSteer for the phone stick; walls and open water now stop our own people (they used to walk through when ordered straight at one); State.Ring.
+- Sim by shift-sim: belt sockets. A belt may only end at a free input socket and start at a free output socket, the middle of a side, with 0.55 m of slack. Sides come from content ("inputs", "outputs" at rotation 0, turned with the building) or the role default: towers, storehouses, barracks and the fire take on all four sides; a refiner takes at north and south and gives at east and west; a drill gives at south. sim.Sockets(id) lists them with Free; sim.RouteBelt(from, to) is the bot's router made public (shortest north/south/east/west path, kept per pair until the layout, the ice or the fog changes). Prebuilt belt errors now name the nearest building and socket, and `headless -- check-maps` loads every map. 136 tests green.
+
+### Notes
+
+- Why a refiner takes on two sides and gives on two (not one in, one out): a fletcher needs wood and iron, and one mixed belt jams as soon as one hopper is full (wood waits at the door, iron queues behind it). And a fletcher with one output needs a splitter for two towers; measured, that layout lost ring 0 on 4 of 4 seeds, the two-output one wins 4 of 4. Content can still override any building.
+- The bot's ring 0 wins also lean on moving dry drills: with one output side, a new drill now turns to face its belt's route.
+
+- Sockets: every building has input and output sides (sim measured defaults: refiners take north and south and give east and west, drills give south, towers, storehouses, barracks, Hearthfire and outposts take all four); a belt may only end at a free input socket and start at a free output socket; rotation turns the sides; sim.Sockets and sim.RouteBelt (the bot's router made public, cached per pair) power the UI's belt auto-connect; `make headless -- check-maps` loads every map and names each bad belt with the socket to aim at; the equilibrium map rewired to sockets (content d80c2ac). UI: hero mode and build mode, Rotate with socket notches on the ghost, auto-connect flow, Take down on a belt piece or a whole run; the belt id bug (list position instead of sim id) fixed in the bridge, verified in the 00:40 Mac app. Proof gap audit at docs/PROOF-GAP-2026-11-04.md; feel hooks in World/Core/FeelHooks.cs for the coming shift-feel session.
 
 ### Next
 

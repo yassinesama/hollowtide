@@ -18,6 +18,8 @@ namespace Hollowtide.World
         readonly Transform hand;
         readonly TextMesh fullSign;
         float cheerUntil, signUntil;
+        AnimationState upper;
+        bool upperOn;
         int swing;
         // Set by WorldGame: the kind of the resource node nearest a map point within 4 m, or null.
         public static System.Func<float, float, (string kind, Vector2 pos)?> NodeNear;
@@ -50,6 +52,22 @@ namespace Hollowtide.World
                 if (t.name == "1H_Sword") sword = t.gameObject;
                 if (t.name == "2H_Crossbow") bow = t.gameObject;
                 if (t.name == "handslot.r") hand = t;
+            }
+            // Shooting while walking: a copy of the bow clip on a second layer, limited to the upper
+            // body (the spine and everything under it), so the legs keep walking while the arms shoot.
+            if (anim != null && anim["2H_Ranged_Shoot"] != null)
+            {
+                Transform spine = null;
+                foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                    if (spine == null && t.name.ToLowerInvariant().Contains("spine")) spine = t;
+                if (spine != null)
+                {
+                    anim.AddClip(anim["2H_Ranged_Shoot"].clip, "upper_shoot");
+                    upper = anim["upper_shoot"];
+                    upper.layer = 1;
+                    upper.wrapMode = WrapMode.Loop;
+                    upper.AddMixingTransform(spine, true);
+                }
             }
             // Every action loops while it lasts, except the cheer.
             foreach (var n in new[] { "2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop", "2H_Ranged_Shoot", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Slice_Diagonal" })
@@ -139,6 +157,14 @@ namespace Hollowtide.World
             }
             else clip = "Idle";
             Play(clip, speed);
+            // Walking and shooting at once: the arms shoot over the walk, the bow out.
+            bool walkShoot = walking && cur.HeroShooting && cur.HeroWeapon != 1 && upper != null;
+            if (walkShoot != upperOn)
+            {
+                upperOn = walkShoot;
+                anim.Blend("upper_shoot", walkShoot ? 1f : 0f, walkShoot ? 0.1f : 0.15f);
+            }
+            if (walkShoot) shoot = true;
             bool swordOut = cur.HeroWeapon == 1 && !chop && !mine;
             if (axe != null) axe.SetActive(false);
             if (bigAxe != null) bigAxe.SetActive(chop);

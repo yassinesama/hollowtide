@@ -48,6 +48,7 @@ namespace Hollowtide.Bridge
         public int HeroStackItemA = -1, HeroStackCountA, HeroStackItemB = -1, HeroStackCountB;
         public float EndlessPerMinute;
         public readonly float[] SpawnRates = new float[64];
+        public bool HeroShooting;   // he shoots this moment, also while walking (State.Hero.Shooting)
         public byte HeroState;      // 0 idle, 1 walking, 2 gathering, 3 loading, 4 unloading, 5 shooting, 6 dead
         public float AuraRadius = 6f;
         public float HeroRespawnIn;
@@ -159,7 +160,7 @@ namespace Hollowtide.Bridge
             for (int r = 0; r < o.RiftCount; r++) { RiftOpen[r] = o.RiftOpen[r]; RiftVisible[r] = o.RiftVisible[r]; RiftWave[r].Clear(); RiftWave[r].AddRange(o.RiftWave[r]); }
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
-            HeroHasMoveTo = o.HeroHasMoveTo; HeroMoveToX = o.HeroMoveToX; HeroMoveToY = o.HeroMoveToY;
+            HeroShooting = o.HeroShooting; HeroHasMoveTo = o.HeroHasMoveTo; HeroMoveToX = o.HeroMoveToX; HeroMoveToY = o.HeroMoveToY;
             HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;
             HeroStackMax = o.HeroStackMax;
             HeroStackItemA = o.HeroStackItemA; HeroStackCountA = o.HeroStackCountA; HeroStackItemB = o.HeroStackItemB; HeroStackCountB = o.HeroStackCountB;

@@ -991,6 +991,36 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.State.Arrows(sim.State.Buildings.Items[ts]) > 0, "the tower fills, no belt between them");
         }
 
+        static int TowerArrowsAfter(Hollowtide.Game.Sim sim, int tower, int ticks) { G.Run(sim, ticks); sim.State.Buildings.TryResolve(tower, out int ts); return sim.State.Arrows(sim.State.Buildings.Items[ts]); }
+
+        /// <summary>A lumber camp at (-8, 11) giving south, an L belt down to (-8, 6) and east into an arrow tower's west socket (-4, 6).</summary>
+        static (Hollowtide.Game.Sim sim, int tower) CampToTower()
+        {
+            var sim = RichSim();
+            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-3, 6), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6), new Vec2(-4, 6) })).Ok);
+            return (sim, tower.Id);
+        }
+
+        [Theory]
+        [InlineData(-8f, 8f)]   // mid run on the straight
+        [InlineData(-8f, 6f)]   // on the corner
+        [InlineData(-5f, 6f)]   // the last point before the tower's socket
+        public void A_merge_dropped_on_a_belt_cuts_in_and_items_keep_flowing(float x, float y)
+        {
+            var (sim, tower) = CampToTower();
+            var at = new Vec2(x, y);
+            var m = sim.Apply(new PlaceBuilding("belt_merge", at + new Vec2(0.2f, -0.1f), 0));
+            Assert.True(m.Ok, $"merge at {at}: {m}");
+            sim.State.Buildings.TryResolve(m.Id, out int ms);
+            Assert.Equal(at, sim.State.Buildings.Items[ms].Pos);
+            Assert.True(TowerArrowsAfter(sim, tower, 20 * 40) > 0, $"merge at {at}: wood still reaches the tower");
+            G.Run(sim, 1);
+            Assert.True(sim.World.Buildings.Items[ms].InPieceCount >= 1);
+        }
+
         [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {

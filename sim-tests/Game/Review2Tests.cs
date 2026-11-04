@@ -1149,6 +1149,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int s = 0; s < b.High; s++) if (b.IsAlive(s)) { b.items[s].BurnLeft = 300; break; } // one belt on fire all along
             sim.Apply(new HeroGather(G.NodeId(sim, "woods_s")));
             G.Run(sim, 20 * 2);
+            for (int i = 0; i < 400; i++) sim.Tick();                               // warm up: the runtime's first compiles of new code can allocate once
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 400; i++) sim.Tick();
             long after = GC.GetAllocatedBytesForCurrentThread();

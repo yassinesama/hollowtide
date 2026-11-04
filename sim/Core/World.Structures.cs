@@ -85,6 +85,7 @@ namespace Hollowtide.Core
             {
                 if (!BeltPieces.IsAlive(s)) continue;
                 ref readonly BeltPiece p = ref BeltPieces.items[s];
+                if (onBeltAt.HasValue && DistPointSegment(onBeltAt.Value, p.From, p.To) < 0.05f) continue; // the belt a merge is dropped on
                 if (SegmentHitsRect(p.From, p.To, innerMin, innerMax)) return "blocked";
             }
             return null;

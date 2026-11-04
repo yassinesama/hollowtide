@@ -133,9 +133,11 @@ namespace Hollowtide.Game
                         if (k < 0) return c;
                         float size = Content.Tables.Buildings[k].Size;
                         if (size > 1.01f) return b with { Pos = SnapBuilding(b.Pos, size) };
-                        // A 1 m merge: pressed on a building's entrance when dropped beside it (it then feeds it straight in), else on a belt point like a fork.
+                        // A 1 m merge: on a belt point when dropped within half a metre of one (it cuts in, like a fork), else pressed on a
+                        // building's entrance when dropped beside it (it then feeds it straight in), else the whole metre under it.
+                        if (World.NearestBeltPoint(b.Pos, 0.5f, out var beltPoint)) return b with { Pos = beltPoint };
                         if (World.PressedAgainstInput(k, Rotation(b.Rotation), b.Pos, 0.75f, out var pressed)) return b with { Pos = pressed };
-                        return b with { Pos = OnBelt(b.Pos) };
+                        return b with { Pos = SnapPoint(b.Pos) };
                     }
                 case PlaceBelt b:
                     {
@@ -277,6 +279,23 @@ namespace Hollowtide.Game
             int kind = t.FindBuilding(c.Kind);
             if (kind < 0 || kind == Content.HearthfireKind) return Result.Fail(Reasons.UnknownKind);
             var k = t.Buildings[kind];
+            // A merge dropped on a belt point cuts the belt and joins it, like a fork.
+            if (k.Role == BuildingRole.Merge)
+            {
+                string onBelt = World.CheckMergeOnBelt(kind, c.Pos, Rotation(c.Rotation), out int mergeRot);
+                if (onBelt != "not_on_belt")
+                {
+                    if (onBelt != null) return Result.Fail(onBelt);
+                    string lack = World.MissingReason(k.Cost);
+                    if (lack != null) return Result.Fail(lack);
+                    if (!apply) return Result.Success;
+                    int mid = World.AddMergeOnBelt(kind, c.Pos, mergeRot);
+                    World.Pay(k.Cost, 1f, mid, c.Pos);
+                    events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
+                    UpdateSight();
+                    return Result.Made(mid);
+                }
+            }
             string why = World.CheckBuilding(kind, c.Pos, out int nodeSlot);
             if (why != null) return Result.Fail(why);
             // A drill on a node whose item belongs to a later ring is refused, as if the drill did not know that rock.

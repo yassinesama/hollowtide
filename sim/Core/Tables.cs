@@ -267,7 +267,8 @@ namespace Hollowtide.Core
         public int MaxBeltPieces = 8192;
         public int MaxSplitters = 1024;
         public int MaxWalls = 4096;
-        public int MaxStatics = 1024;
+        /// <summary>Nodes and map markers. Wooded maps carry about 3100 trees (up to 5000 with more trees), so 8192.</summary>
+        public int MaxStatics = 8192;
     }
 
     public sealed class Tables

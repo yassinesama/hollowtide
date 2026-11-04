@@ -260,8 +260,19 @@ namespace Hollowtide.Bridge
             st.hearthfire.level = s.HearthLevel;
             st.hearthfire.lit = s.HearthLit;
 
-            while (st.buildings.Count < s.BuildingCount) st.buildings.Add(new UiBuilding());
-            if (st.buildings.Count > s.BuildingCount) st.buildings.RemoveRange(s.BuildingCount, st.buildings.Count - s.BuildingCount);
+            // Buildings, then the forks (splitters) as buildings of kind "splitter" with the sim's
+            // splitter id, so the UI can select one and Take down reaches the fork, not the belt under it.
+            int total = s.BuildingCount + s.SplitterCount;
+            while (st.buildings.Count < total) st.buildings.Add(new UiBuilding());
+            if (st.buildings.Count > total) st.buildings.RemoveRange(total, st.buildings.Count - total);
+            for (int j = 0; j < s.SplitterCount; j++)
+            {
+                var f = st.buildings[s.BuildingCount + j];
+                f.id = s.SplitterId[j]; f.kind = "splitter";
+                f.pos = new Vector2(s.SplitterX[j], s.SplitterY[j]); f.rotation = s.SplitterRotation[j];
+                f.maxHp = 1; f.hp = 1; f.hasHopper = false; f.wrecked = false; f.stall = null;
+                f.moreHoppers.Clear(); f.accepts.Clear(); f.arriving.Clear(); f.fedPercent = -1f; f.progress = 0;
+            }
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 var b = st.buildings[i];

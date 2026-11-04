@@ -428,6 +428,8 @@ namespace Hollowtide.World
         // a green notch with an arrow pointing in for each input, an orange one pointing out for each
         // output, dimmer when a belt already uses it. Drawn for 0.4 s after the UI last asked.
         InstancedBatch notchIn, notchOut, notchUsed, arrowIn, arrowOut;
+        // Set by MainBoot: true while the belt tool is in hand (every building shows its sockets).
+        public static System.Func<bool> AllSockets;
         readonly List<UiSocket> socketScratch = new List<UiSocket>();
         readonly List<int> socketGone = new List<int>();
         void ShowSockets()
@@ -471,6 +473,15 @@ namespace Hollowtide.World
                 }
             }
             foreach (var id in socketGone) UiGameBridge.Asked.Remove(id);
+            // With the belt tool in hand, every building on screen shows its ins and outs; the
+            // answers are cached, so asking every frame costs one sim question per building per 0.5 s.
+            if (AllSockets != null && AllSockets())
+            {
+                var s = runner.Cur;
+                var view = WorldKit.GroundRect(rig.Cam);
+                for (int i = 0; i < s.BuildingCount; i++)
+                    if (view.Contains(new Vector2(s.BuildingX[i], s.BuildingY[i])) && !s.BuildingWrecked[i]) ui.TrySockets(s.BuildingId[i], socketScratch);
+            }
             notchIn.Draw(); notchOut.Draw(); notchUsed.Draw(); arrowIn.Draw(); arrowOut.Draw();
         }
 

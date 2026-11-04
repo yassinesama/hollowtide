@@ -78,6 +78,8 @@ namespace Hollowtide.World
                 hud.CameraPanning = () => CameraRig.Panning;
                 // Build mode: the camera lets go of the hero; the Find hero button locks it again.
                 CameraRig.InBuildMode = () => hud.BuildMode;
+                // The belt tool in hand: every building on screen shows its ins and outs.
+                WorldGame.AllSockets = () => hud.Placement.Active && hud.Placement.Row != null && hud.Placement.Row.mode == PlaceMode.Belt;
                 hud.OnFindHero = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; r?.Relock(); };
                 ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
                 hud.Bind(ui, ui.Catalog);

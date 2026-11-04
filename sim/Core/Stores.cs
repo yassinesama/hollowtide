@@ -24,6 +24,9 @@ namespace Hollowtide.Core
         /// <summary>What it is heading for when it does not go for the goal (a building or unit id), and when to look again.</summary>
         /// <summary>Seconds left before light kills it, and whether that has started.</summary>
         internal readonly float[] doomLeft;
+        /// <summary>Seconds spent hitting a unit it cannot hurt, and the unit it then gave up on (it walks past that one).</summary>
+        internal readonly float[] futile;
+        internal readonly int[] ignoreUnit;
         internal readonly bool[] doomed;
         internal readonly int[] chaseId;
         /// <summary>For a breaker: the wall or building it is going to smash, or 0.</summary>
@@ -48,6 +51,8 @@ namespace Hollowtide.Core
             smashId = new int[capacity];
             frozenTowers = new int[capacity * FrozenMemory];
             doomLeft = new float[capacity];
+            futile = new float[capacity];
+            ignoreUnit = new int[capacity];
             doomed = new bool[capacity];
             retargetIn = new float[capacity];
         }
@@ -290,6 +295,13 @@ namespace Hollowtide.Core
         public bool Stopped;
         /// <summary>Seconds left on fire. A burning piece stops moving its items until the fire is out.</summary>
         public float BurnLeft;
+        /// <summary>
+        /// A side belt waiting to join this piece: where (metres from its start, -1 none) and on which tick it last asked. When it is the side's
+        /// turn (SideTurn), this piece holds its next item one spacing short of the join so the side item fits; then the trunk goes again.
+        /// </summary>
+        public float MergeWant;
+        public int MergeWantTick;
+        public bool SideTurn;
         public float Hp, MaxHp;
     }
 

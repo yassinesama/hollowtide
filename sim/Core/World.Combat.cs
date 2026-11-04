@@ -13,7 +13,10 @@ namespace Hollowtide.Core
         // ----- picking a target -----
 
         /// <summary>The enemy a shooter at pos picks by its rule, or -1. Uses the bucket grid, allocates nothing.</summary>
-        public int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule)
+        public int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule) => FindTarget(pos, range, minRange, hitsAir, rule, -1);
+
+        /// <summary>The same, but for the tower in this building slot, only enemies its held ammo can hurt (towerSlot -1: any).</summary>
+        int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot)
         {
             int n = enemyBuckets.Query(pos, range, queryBuffer);
             float r2 = range * range, min2 = minRange * minRange;
@@ -29,6 +32,7 @@ namespace Hollowtide.Core
                 float dx = Enemies.x[s] - pos.x, dy = Enemies.y[s] - pos.y;
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2) continue;
+                if (towerSlot >= 0 && !CanHurt(Buildings.items[towerSlot], Enemies.kind[s])) continue;
                 float score;
                 switch (rule)
                 {
@@ -66,6 +70,8 @@ namespace Hollowtide.Core
                 b.Ammo = ammo;
                 if (ammo < 0) { b.TargetId = 0; continue; }
                 int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule);
+                // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
+                if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, s);
                 if (target < 0) { b.TargetId = 0; continue; }
                 b.TargetId = Enemies.IdOf(target);
                 // Of the ammo it holds, the one that hurts this enemy most (feed priority breaks ties).
@@ -123,6 +129,16 @@ namespace Hollowtide.Core
                 if (d > bestDamage + 1e-4f || (Math.Abs(d - bestDamage) <= 1e-4f && rank < bestRank)) { best = i; bestDamage = d; bestRank = rank; }
             }
             return best;
+        }
+
+        /// <summary>Does any ammo this tower holds do damage to an enemy of this kind?</summary>
+        bool CanHurt(in Building b, int enemyKind)
+        {
+            var k = Tables.Buildings[b.Kind];
+            var e = Tables.Enemies[enemyKind];
+            for (int i = 0; i < b.Stock.Length; i++)
+                if (b.Stock[i] > 0 && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e) > 0) return true;
+            return false;
         }
 
         /// <summary>What one shot of this kind does to an enemy of this kind, burn included.</summary>
@@ -498,8 +514,16 @@ namespace Hollowtide.Core
 
                 // 1. A unit within reach: fight it.
                 int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
+                if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
                 if (victim >= 0)
                 {
+                    // Three seconds of hitting something it cannot hurt (an invulnerable unit, or no damage at all): give up on it.
+                    if (Units.invulnerable[victim] || k.Damage <= 0)
+                    {
+                        e.futile[s] += dt;
+                        if (e.futile[s] >= 3f) { e.ignoreUnit[s] = Units.IdOf(victim); e.futile[s] = 0; }
+                    }
+                    else e.futile[s] = 0;
                     e.state[s] = (byte)EnemyState.Attacking;
                     e.targetId[s] = Units.IdOf(victim);
                     e.facing[s] = new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y).AngleDegrees;

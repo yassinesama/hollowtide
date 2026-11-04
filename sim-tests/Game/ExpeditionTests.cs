@@ -61,6 +61,11 @@ namespace Hollowtide.Sim.Tests.Game
         public void An_outpost_lights_its_circle_and_shows_the_rift_wave_at_dusk()
         {
             var sim = G.New();
+            // Night 1 is always shown (JOURNEYS 2026-11-04); the outpost rule starts with night 2.
+            sim.Apply(new DebugSetPhase("Night"));
+            sim.Apply(new DebugSkipNight());
+            G.Run(sim, 2);
+            Assert.Equal(2, sim.State.Clock.Day);
             var east = sim.State.Rifts[1];
             sim.Apply(new DebugGive("wood", 100));
             sim.Apply(new DebugGive("stone", 100));

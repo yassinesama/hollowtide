@@ -323,7 +323,7 @@ namespace Hollowtide.Game
         bool SplitterAt(Vec2 p)
         {
             for (int s = 0; s < World.Splitters.High; s++)
-                if (World.Splitters.IsAlive(s) && Vec2.DistSq(World.Splitters.items[s].Pos, p) <= World.LinkTolerance * World.LinkTolerance) return true;
+                if (World.Splitters.IsAlive(s) && Vec2.DistSq(World.Splitters.items[s].Pos, p) <= World.SnapTolerance * World.SnapTolerance) return true;
             return false;
         }
 

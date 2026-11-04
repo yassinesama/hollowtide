@@ -8,7 +8,9 @@ namespace Hollowtide.Core
     public sealed partial class World
     {
         /// <summary>How close a belt end must be to a building edge, a splitter or another belt start to connect.</summary>
-        public const float LinkTolerance = 0.55f; // belts sit on whole metres; this reaches an edge on a half metre (a map building not on the grid)
+        public const float LinkTolerance = 0.55f;
+        /// <summary>How far a belt end may be from a socket or a fork's point and still link: one grid step, so a belt drawn on the grid lands.</summary>
+        public const float SnapTolerance = 1.0f; // belts sit on whole metres; this reaches an edge on a half metre (a map building not on the grid)
 
         // ----- buildings -----
 
@@ -119,7 +121,7 @@ namespace Hollowtide.Core
             }
             // A belt may start in the open or at a building that gives items out, and end in the open or at a building that takes items in.
             // Only at a free socket: an output socket to start, an input socket to end.
-            int startAt = BuildingAt(points[0], LinkTolerance), endAt = BuildingAt(points[points.Count - 1], LinkTolerance);
+            int startAt = BuildingAt(points[0], SnapTolerance), endAt = BuildingAt(points[points.Count - 1], SnapTolerance);
             if (startAt >= 0 && SocketAt(startAt, points[0], false, true) < 0) return "no_output";
             if (endAt >= 0 && SocketAt(endAt, points[points.Count - 1], true, true) < 0) return "no_input";
             return null;
@@ -191,7 +193,7 @@ namespace Hollowtide.Core
                 {
                     Id = id, From = points[i], To = points[i + 1], Length = Vec2.Dist(points[i], points[i + 1]),
                     Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
-                    Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp,
+                    Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp, MergeWant = -1, SideTurn = true,
                 };
                 ids[i] = id;
                 // A piece laid over a gap fills it.
@@ -246,7 +248,7 @@ namespace Hollowtide.Core
             {
                 Id = id2, From = at, To = first.To, Length = first.Length - cut, Speed = first.Speed,
                 Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
-                Hp = first.Hp, MaxHp = first.MaxHp, BurnLeft = first.BurnLeft,
+                Hp = first.Hp, MaxHp = first.MaxHp, BurnLeft = first.BurnLeft, MergeWant = -1, SideTurn = true,
             };
             first.To = at;
             first.Length = cut;
@@ -554,22 +556,23 @@ namespace Hollowtide.Core
                 piece.NextSlot = -1;
                 Vec2 end = piece.To, start = piece.From;
 
+                for (int s = 0; s < Splitters.High && piece.NextType == BeltNext.None; s++)
+                {
+                    if (!Splitters.IsAlive(s)) continue;
+                    if (Vec2.DistSq(Splitters.items[s].Pos, end) <= SnapTolerance * SnapTolerance) { piece.NextType = BeltNext.Splitter; piece.NextSlot = s; }
+                }
+                // A corner (the next piece starts right here) stays a corner, even beside a building's socket.
+                for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
+                {
+                    if (q == p || !BeltPieces.IsAlive(q)) continue;
+                    if (Vec2.DistSq(BeltPieces.items[q].From, end) <= 0.05f * 0.05f) { piece.NextType = BeltNext.Piece; piece.NextSlot = q; }
+                }
                 for (int s = 0; s < Buildings.High && piece.NextType == BeltNext.None; s++)
                 {
                     if (!Buildings.IsAlive(s)) continue;
                     ref readonly Building b = ref Buildings.items[s];
                     if (!TakesInput(b.Kind)) continue;
-                    if (InExpandedRect(end, b, LinkTolerance) && SocketAt(s, end, true, false) >= 0) { piece.NextType = BeltNext.Building; piece.NextSlot = s; }
-                }
-                for (int s = 0; s < Splitters.High && piece.NextType == BeltNext.None; s++)
-                {
-                    if (!Splitters.IsAlive(s)) continue;
-                    if (Vec2.DistSq(Splitters.items[s].Pos, end) <= LinkTolerance * LinkTolerance) { piece.NextType = BeltNext.Splitter; piece.NextSlot = s; }
-                }
-                for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
-                {
-                    if (q == p || !BeltPieces.IsAlive(q)) continue;
-                    if (Vec2.DistSq(BeltPieces.items[q].From, end) <= 0.05f * 0.05f) { piece.NextType = BeltNext.Piece; piece.NextSlot = q; }
+                    if (InExpandedRect(end, b, SnapTolerance) && SocketAt(s, end, true, false) >= 0) { piece.NextType = BeltNext.Building; piece.NextSlot = s; }
                 }
                 // Ending into the side of another piece: a merge, its items join that belt where they touch.
                 for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
@@ -586,18 +589,21 @@ namespace Hollowtide.Core
                 {
                     if (!Splitters.IsAlive(s)) continue;
                     ref Splitter sp = ref Splitters.items[s];
-                    if (Vec2.DistSq(sp.Pos, start) <= LinkTolerance * LinkTolerance && sp.OutCount < sp.Outs.Length)
+                    if (Vec2.DistSq(sp.Pos, start) <= SnapTolerance * SnapTolerance && sp.OutCount < sp.Outs.Length)
                     {
                         sp.Outs[sp.OutCount++] = p;
                         startTaken = true;
                     }
                 }
+                // A corner (a piece ends right here) is not an output either.
+                for (int q = 0; q < BeltPieces.High && !startTaken; q++)
+                    if (q != p && BeltPieces.IsAlive(q) && Vec2.DistSq(BeltPieces.items[q].To, start) <= 0.05f * 0.05f) startTaken = true;
                 for (int s = 0; s < Buildings.High && !startTaken; s++)
                 {
                     if (!Buildings.IsAlive(s)) continue;
                     ref Building b = ref Buildings.items[s];
                     if (!GivesOutput(b.Kind)) continue;
-                    if (InExpandedRect(start, b, LinkTolerance) && b.OutPieceCount < b.OutPieces.Length && SocketAt(s, start, false, false) >= 0)
+                    if (InExpandedRect(start, b, SnapTolerance) && b.OutPieceCount < b.OutPieces.Length && SocketAt(s, start, false, false) >= 0)
                     {
                         b.OutPieces[b.OutPieceCount++] = p;
                         startTaken = true;

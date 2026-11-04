@@ -190,10 +190,20 @@ namespace Hollowtide.Core
                 int it = piece.Head;
                 bool front = true;
                 piece.Stopped = false;
+                // A side belt waiting (asked this tick or the last): taking turns, the trunk's items wait one spacing short of the join.
+                bool merging = piece.MergeWant >= 0 && piece.MergeWantTick >= Tick - 1;
+                if (!merging) { piece.MergeWant = -1; piece.SideTurn = true; }
+                float holdAt = piece.MergeWant - spacing;
                 while (it != -1)
                 {
                     int behind = bi.next[it];
                     float d = bi.dist[it] + step;
+                    if (merging)
+                    {
+                        float was = bi.dist[it];
+                        if (piece.SideTurn && was <= holdAt + 1e-4f && d > holdAt) d = holdAt;
+                        else if (!piece.SideTurn && was < piece.MergeWant && d >= piece.MergeWant) piece.SideTurn = true; // the trunk had its turn
+                    }
                     if (front && d >= piece.Length)
                     {
                         if (HandOver(ref piece, it, d - piece.Length, events))
@@ -308,9 +318,18 @@ namespace Hollowtide.Core
                     {
                         int q = piece.NextSlot;
                         if (!BeltPieces.IsAlive(q)) return false;
-                        if (!CanInsertAt(q, piece.MergeDist)) return false;
+                        ref BeltPiece trunk = ref BeltPieces.items[q];
+                        if (!CanInsertAt(q, piece.MergeDist))
+                        {
+                            // Ask the trunk for a turn: it will hold its items short of the join until this one is in.
+                            trunk.MergeWant = piece.MergeDist;
+                            trunk.MergeWantTick = Tick;
+                            return false;
+                        }
                         PopHead(ref piece);
                         InsertAt(q, it, piece.MergeDist);
+                        trunk.SideTurn = false; // the trunk's turn next
+                        trunk.MergeWant = -1;
                         return true;
                     }
                 default:

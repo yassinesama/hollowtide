@@ -270,6 +270,8 @@ namespace Hollowtide.Game
         public readonly List<WaveEntry> PerRift = new List<WaveEntry>();
         public int Boss = -1;
         public int BossRift;
+        /// <summary>This night's own spawn spread in seconds, or -1 to use the file's spawnOverSeconds.</summary>
+        public float SpawnOverSeconds = -1;
     }
 
     public sealed class WavesConfig
@@ -577,7 +579,7 @@ namespace Hollowtide.Game
             if (wv["nights"] is JArray nights)
                 foreach (JObject n in nights)
                 {
-                    var nw = new NightWaves { Night = J.I(n, "night", g.Waves.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0) };
+                    var nw = new NightWaves { Night = J.I(n, "night", g.Waves.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0), SpawnOverSeconds = J.F(n, "spawnOverSeconds", -1) };
                     if (n["perRift"] is JArray pr)
                         foreach (JObject e in pr)
                         {

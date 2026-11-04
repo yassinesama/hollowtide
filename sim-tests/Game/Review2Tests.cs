@@ -397,7 +397,9 @@ namespace Hollowtide.Sim.Tests.Game
             var drill = sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, 2), 0));
             Assert.Equal("no_output", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 12), new Vec2(-4, 12) })).Reason);   // the drill's east side
-            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-4, 3), new Vec2(-7, 3) })).Reason);      // the tower's corner, not a socket
+            // A 3 m storehouse's corner is 1.5 m from its sockets: past the 1 m reach, so not an input. (A 2 m tower's corner is 1 m from two.)
+            Assert.True(sim.Apply(new PlaceBuilding("storehouse", new Vec2(-24.5f, 10.5f), 0)).Ok);
+            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-20, 12), new Vec2(-23, 12) })).Reason);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 3) })).Ok);                       // south socket to north socket
             Assert.False(sim.Sockets(tower.Id).First(x => x.Side == 0).Free);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-4, 2), new Vec2(-7, 2) })).Ok);                        // into the east socket
@@ -408,6 +410,37 @@ namespace Hollowtide.Sim.Tests.Game
             int carried = 0;
             for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) carried += sim.State.Belts.Items[i].ItemCount;
             Assert.True(carried > 0);
+        }
+
+        [Fact]
+        public void A_building_placed_beside_a_belt_corner_does_not_take_the_belt()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0)).Ok); // east socket (-19, 2.5)
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 2), new Vec2(-19, 2) })).Ok); // a corner at (-8, 2)
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, 0), 0));            // its north socket (-8, 1): 1 m from the corner, within reach
+            Assert.True(tower.Ok, tower.ToString());
+            int wood = sim.State.Pile["wood"];
+            G.Run(sim, 20 * 30);
+            Assert.True(sim.State.Pile["wood"] > wood + 5, "the wood still goes round the corner to the storehouse");
+        }
+
+        [Fact]
+        public void A_belt_drawn_one_grid_step_beside_a_fork_or_a_socket_still_links()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            var fork = sim.Apply(new PlaceSplitter(new Vec2(-8, 6), 0));
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6) })).Ok);
+            // Out of the fork from a grid point 1 m east of it, into a storehouse's west socket from 1 m off its middle.
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-0.5f, 7.5f), 0));       // west socket (-2, 7.5)
+            Assert.True(store.Ok, store.ToString());
+            var drawn = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-7, 6), new Vec2(-4, 6), new Vec2(-4, 7), new Vec2(-2, 7) }));
+            Assert.True(drawn.Ok, drawn.ToString());
+            int wood = sim.State.Pile["wood"];
+            G.Run(sim, 20 * 30);
+            Assert.True(sim.State.Pile["wood"] > wood + 5, "wood gets from the fork into the storehouse");
         }
 
         [Fact]
@@ -565,21 +598,45 @@ namespace Hollowtide.Sim.Tests.Game
     public class BounceAndArcTests
     {
         [Fact]
-        public void An_arrow_on_a_ghost_bounces_and_a_flying_arrow_knows_where_it_started_and_its_age()
+        public void A_tower_holds_its_plain_arrows_while_only_ghosts_are_in_range()
         {
+            // DESIGN 11g: never spend ammo on an enemy it cannot hurt; keep it for one it can.
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 200));
             sim.Apply(new DebugFireImmortal(true));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 4), 0));
-            Assert.True(tower.Ok, tower.ToString());
             sim.Apply(new DebugFillHoppers());
+            sim.State.Buildings.TryResolve(tower.Id, out int ts);
+            int arrows = sim.State.Buildings.Items[ts].StockTotal;
             sim.Apply(new DebugSpawnEnemy("ghost", 0, 2));
-            int bounced = 0;
+            int shots = 0;
+            for (int t = 0; t < 20 * 90; t++)
+                foreach (var e in sim.Tick()) if (e.Type == (int)EventType.ShotFired && e.Id == tower.Id) shots++;
+            Assert.Equal(0, shots);
+            Assert.Equal(arrows, sim.State.Buildings.Items[ts].StockTotal);
+        }
+
+        [Fact]
+        public void A_hit_that_does_nothing_bounces_and_a_flying_arrow_knows_where_it_started_and_its_age()
+        {
+            var w = TinyGame.MakeWorld();
+            int flier = w.SpawnEnemy(TinyGame.Flier, new Vec2(10, 10));          // rock does nothing to it
+            var ev = new EventBuffer(64);
+            w.Enemies.TryResolve(flier, out int fs);
+            w.DamageEnemy(fs, 10, new ShotKind { Projectile = 0, Damage = 10, DamageKind = DamageKind.Rock }, ev);
+            Assert.Contains(ev.Span.ToArray(), e => e.Type == CoreEvents.Bounced && e.Id == flier);
+
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 200));
+            sim.Apply(new DebugFireImmortal(true));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 4), 0));
+            sim.Apply(new DebugFillHoppers());
+            sim.Apply(new DebugSetPhase("night"));
+            sim.Apply(new DebugSpawnEnemy("runner", 0, 3));
             float oldest = 0;
-            for (int t = 0; t < 20 * 90 && bounced == 0; t++)
+            for (int t = 0; t < 20 * 90 && oldest == 0; t++)
             {
-                foreach (var e in sim.Tick())
-                    if (e.Type == (int)EventType.Bounced && e.Other == tower.Id) bounced++;
+                sim.Tick();
                 var p = sim.State.Projectiles;
                 for (int s = 0; s < p.High; s++)
                     if (p.IsAlive(s) && p.SourceId[s] == tower.Id)
@@ -588,7 +645,6 @@ namespace Hollowtide.Sim.Tests.Game
                         oldest = System.Math.Max(oldest, p.Age[s]);
                     }
             }
-            Assert.True(bounced > 0, "a plain arrow does nothing to a ghost: Bounced, from the tower");
             Assert.True(oldest > 0f, "a flying arrow ages");
         }
     }
@@ -923,6 +979,72 @@ namespace Hollowtide.Sim.Tests.Game
             ev = G.Run(sim, 2);
             Assert.Contains(ev, e => e.Type == (int)EventType.HeroDied);
             Assert.Contains(ev, e => e.Type == (int)EventType.Died && e.Id == hero && e.Other == 3);
+        }
+    }
+}
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // docs/JOURNEYS-2026-11-04.md
+    public class JourneysTests
+    {
+        [Fact]
+        public void A_walker_that_cannot_hurt_the_hero_gives_up_and_walks_on()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            sim.Apply(new DebugHeroGodMode(true));
+            sim.Apply(new DebugFireImmortal(true));
+            sim.World.EnemiesImmortal = true;                                    // so his bow cannot end the test
+            int west = sim.State.Rifts[0].Pos.x < 0 ? 0 : 1;
+            var road = sim.World.GroundRoad(sim.State.Rifts[west].Pos);
+            var stand = road.Find(p => Vec2.Dist(p, Vec2.Zero) < 25f);
+            sim.Apply(new HeroMove(stand));
+            G.Run(sim, 20 * 10);
+            sim.Apply(new DebugSetPhase("night"));
+            var e = sim.State.Enemies;
+            // A runner right beside him, on the fire's far side of nothing: it meets him at once.
+            int runner = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), sim.State.Hero.Pos + new Vec2(-1f, 0), -1);
+            Assert.NotEqual(0, runner);
+            int hero = sim.State.Hero.Id;
+            bool fought = false, passed = false;
+            for (int t = 0; t < 20 * 90 && !passed; t++)
+            {
+                sim.Tick();
+                if (!e.TryResolve(runner, out int rs)) break;
+                if (e.State[rs] == (byte)EnemyState.Attacking && e.TargetId[rs] == hero) fought = true;
+                if (fought && Vec2.Dist(new Vec2(e.X[rs], e.Y[rs]), Vec2.Zero) < Vec2.Dist(sim.State.Hero.Pos, Vec2.Zero) - 4f) passed = true;
+            }
+            Assert.True(fought, "it stopped to fight him first");
+            Assert.True(passed, "then it gave up and walked on toward the fire");
+        }
+
+        [Fact]
+        public void Ring_zero_night_one_spreads_its_wave_over_its_own_sixty_seconds_and_is_shown_at_dusk()
+        {
+            var gc = GameContent.Build(G.Content(), 0);
+            Assert.Equal(30f, gc.Waves.SpawnOverSeconds);                                     // the ring 0 file value
+            Assert.Equal(60f, gc.Waves.Nights.Find(n => n.Night == 1).SpawnOverSeconds);      // night 1's own
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true });
+            var seen = new HashSet<int>();
+            int at35 = -1;
+            for (int t = 0; t < 20 * 400 && at35 < 0; t++)
+            {
+                sim.Tick();
+                var en = sim.State.Enemies;
+                for (int s = 0; s < en.High; s++) if (en.IsAlive(s)) seen.Add(en.IdOf(s));
+                if (sim.State.Clock.Phase == Phase.Night && sim.State.Clock.SecondsLeftInPhase <= sim.Content.Calendar.NightSeconds - 35) at35 = seen.Count;
+            }
+            Assert.InRange(at35, 3, 7);                                                       // 35 s in: about half of the 8, not all of them
+
+            // The full game's first map hides the rifts (outposts show them), but night 1 is shown at dusk all the same.
+            var full = G.New();
+            Assert.False(full.Map.RiftsAlwaysVisible);
+            int previews = 0;
+            for (int t = 0; t < 20 * 200 && full.State.Clock.Day == 1; t++)
+                foreach (var e in full.Tick()) if (e.Type == (int)EventType.WavePreview) previews++;
+            Assert.Equal(2, previews);                                                        // both rifts
+            G.Run(full, 20 * 200);
+            Assert.All(full.State.Rifts, r => Assert.False(r.Visible));                       // night 2 on: the outpost rule
         }
     }
 }

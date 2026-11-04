@@ -342,7 +342,7 @@ namespace Hollowtide.Game
         {
             foreach (var r in rifts)
             {
-                r.Visible = r.Open && (Map.RiftsAlwaysVisible || OutpostSees(r.Pos));
+                r.Visible = r.Open && (day == 1 || Map.RiftsAlwaysVisible || OutpostSees(r.Pos)); // night 1 is always shown: the player has no outpost yet
                 r.NextWave.Clear();
                 if (!r.Visible) continue;
                 WaveFor(day, r.NextWave, out _, out _);
@@ -437,6 +437,7 @@ namespace Hollowtide.Game
             if (closed > 0)
                 for (int i = 0; i < waveScratch.Count; i++) waveScratch[i].Count = (int)Math.Round(waveScratch[i].Count * (1 + 0.5 * closed));
             float over = Content.Waves.SpawnOverSeconds;
+            foreach (var n in Content.Waves.Nights) if (n.Night == day && n.SpawnOverSeconds >= 0) over = n.SpawnOverSeconds; // a night may spread its own wave
             for (int i = 0; i < rifts.Count; i++)
             {
                 var r = rifts[i];

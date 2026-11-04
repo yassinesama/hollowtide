@@ -61,12 +61,18 @@ namespace Hollowtide.Core
         /// <summary>A belt already ends at this input point (or starts at this output point).</summary>
         bool SocketUsed(Vec2 p, bool input)
         {
-            float r2 = LinkTolerance * LinkTolerance;
+            float r2 = SnapTolerance * SnapTolerance;
             for (int s = 0; s < BeltPieces.High; s++)
             {
                 if (!BeltPieces.IsAlive(s)) continue;
                 ref readonly BeltPiece q = ref BeltPieces.items[s];
-                if (Vec2.DistSq(input ? q.To : q.From, p) <= r2) return true;
+                var at = input ? q.To : q.From;
+                if (Vec2.DistSq(at, p) > r2) continue;
+                // A corner of a longer belt passing by does not take the socket: only a real end does.
+                bool corner = false;
+                for (int o = 0; o < BeltPieces.High && !corner; o++)
+                    if (o != s && BeltPieces.IsAlive(o) && Vec2.DistSq(input ? BeltPieces.items[o].From : BeltPieces.items[o].To, at) <= 0.0025f) corner = true;
+                if (!corner) return true;
             }
             return false;
         }
@@ -76,7 +82,7 @@ namespace Hollowtide.Core
         {
             ref readonly Building b = ref Buildings.items[slot];
             int bits = Sides.Rotate(input ? InSidesOf(b.Kind) : OutSidesOf(b.Kind), b.Rotation);
-            float r2 = LinkTolerance * LinkTolerance;
+            float r2 = SnapTolerance * SnapTolerance;
             for (int side = 0; side < 4; side++)
             {
                 if ((bits & (1 << side)) == 0) continue;

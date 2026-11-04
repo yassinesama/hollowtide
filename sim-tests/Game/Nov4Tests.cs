@@ -1182,6 +1182,30 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_command_log_written_line_by_line_replays_to_the_same_game()
+        {
+            var cmds = new List<(int, Command)>
+            {
+                (0, new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)),
+                (20, new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4) })),
+                (40, new PlaceSplitter(new Vec2(-8, 6), 0)),
+                (60, new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0) { Material = 1 }),
+                (80, new HeroMove(new Vec2(4, 4))),
+                (100, new PlaceBeltPiece(new Vec2(-8, 4), 1)),
+            };
+            var lines = new List<string> { CommandLog.Header(3, "first.json", 0) };
+            foreach (var (t, c) in cmds) lines.Add(CommandLog.Line(t, c));
+            var log = CommandLog.Read(lines);
+            Assert.Empty(log.Problems);
+            Assert.Equal(3ul, log.Seed);
+            Assert.Equal(0, log.Ring);
+            Assert.Equal(cmds.Count, log.Commands.Count);
+            for (int i = 0; i < cmds.Count; i++) Assert.Equal(cmds[i].Item2.ToString(), log.Commands[i].cmd.ToString());
+            Assert.Equal(1, ((PlaceBuilding)log.Commands[3].cmd).Material);
+            Assert.Contains("unknown command", CommandLog.Read(new[] { "{\"tick\": 1, \"cmd\": \"Teleport\", \"args\": {}}" }).Problems[0]);
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

@@ -727,10 +727,33 @@ namespace Hollowtide.Sim.Tests.Game
             var ev = G.Run(sim, 20 * 30);
             Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == sim.hearthfireId); // wood still arrives
 
-            // Without a gate at this ring, a wall still cannot cross a belt.
+            // Ring 0 has the gate too (content 40d6dd3): the first wall a player draws across a belt gets one.
             var early = Rich(0);
             Assert.True(early.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-20, -10), new Vec2(-8, -10) })).Ok);
-            Assert.Equal("blocked", early.Check(new PlaceWall(new Vec2(-14, -14), new Vec2(-14, -6), "palisade")).Reason);
+            var r0 = early.Check(new PlaceWall(new Vec2(-14, -14), new Vec2(-14, -6), "palisade"));
+            Assert.True(r0.Ok, r0.ToString());
+            Assert.Contains(r0.Plan, p => p.Gate);
+        }
+
+        [Fact]
+        public void A_refused_line_still_answers_its_plan_with_the_reason_on_the_bad_stretch()
+        {
+            // Content with no gate kind at all (a build without one): the stretch over the belt is the blocked one, needs_gate.
+            var gc = GameContent.Build(G.Content(), 3);
+            foreach (var wk in gc.Tables.Walls) wk.BeltsCross = false;
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { IgnoreFog = true });
+            sim.Apply(new DebugGive("wood", 500));
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-20, -10), new Vec2(-8, -10) })).Ok);
+            var r = sim.Check(new PlaceWall(new Vec2(-14, -14), new Vec2(-14, -6), "palisade"));
+            Assert.False(r.Ok);
+            Assert.Equal("needs_gate", r.Reason);
+            Assert.Equal(new[] { WallPieceStatus.Ok, WallPieceStatus.Blocked, WallPieceStatus.Ok }, r.Plan.Select(p => p.Status));
+            Assert.Equal("needs_gate", r.Plan[1].Reason);
+            // A belt lying along the line: one blocked stretch, the whole line.
+            var along = sim.Check(new PlaceWall(new Vec2(-19, -10), new Vec2(-10, -10), "palisade"));
+            Assert.Equal("blocked", along.Reason);
+            Assert.Single(along.Plan);
+            Assert.Equal(WallPieceStatus.Blocked, along.Plan[0].Status);
         }
 
         [Fact]
@@ -748,6 +771,28 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new Remove(tower.Id)).Ok);
             var again = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 2), 0));
             Assert.True(again.Ok, again.ToString());
+        }
+    }
+}
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    public class MountainMapTests
+    {
+        [Fact]
+        public void The_first_maps_ridges_stop_the_hero_and_refuse_buildings()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            sim.Apply(new DebugGive("wood", 200)); sim.Apply(new DebugGive("stone", 200));
+            Assert.NotEmpty(sim.Map.Mountains);                           // content added four ridges to the first map
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(63, -20), 0)).Reason);
+            sim.Apply(new HeroMove(new Vec2(50, 40)));                    // round the lake to the foot of ridge_east_north
+            G.Run(sim, 20 * 40);
+            Assert.True(Vec2.Dist(sim.State.Hero.Pos, new Vec2(50, 40)) < 2f, $"he walked to {sim.State.Hero.Pos}");
+            sim.Apply(new HeroSteer(new Vec2(1, 0)));                    // then east, straight at the rock
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.State.Hero.Pos.x < 61f, $"the hero walked onto the rock to x {sim.State.Hero.Pos.x}");
+            Assert.True(sim.State.Hero.Pos.x > 50f, "he got as far as the foot of it");
         }
     }
 }

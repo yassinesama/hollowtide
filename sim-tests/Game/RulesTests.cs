@@ -192,7 +192,7 @@ namespace Hollowtide.Sim.Tests.Game
             var t = gc.Tables;
             Assert.Equal(new[] { "arrow_tower", "drill", "fletcher", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x));
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
-            Assert.Equal(new[] { "palisade" }, t.Walls.Select(w => w.Name));
+            Assert.Equal(new[] { "palisade", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one
             var fletcher = t.Buildings[t.FindBuilding("fletcher")];
             Assert.Single(fletcher.Recipes);
             Assert.Equal("arrow", t.Items[fletcher.Recipes[0].Out[0]]);

@@ -85,6 +85,8 @@ namespace Hollowtide.Game
 
     public sealed class MapNode { public string Name; public string Kind; public Vec2 Pos; public float Radius; public float Amount; public float Purity = 1; }
     public sealed class MapWater { public string Name; public Vec2[] Polygon; public bool Freezes; }
+    /// <summary>Solid rock: walked round by everyone on the ground, flown over by flyers, never built on.</summary>
+    public sealed class MapMountain { public string Name; public Vec2[] Polygon; }
     public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); }
 
     /// <summary>Things standing on the map from tick 0, for free (an equilibrium or showcase map).</summary>
@@ -120,6 +122,7 @@ namespace Hollowtide.Game
         public EndlessWaves Endless;
         public readonly List<MapNode> Nodes = new List<MapNode>();
         public readonly List<MapWater> Water = new List<MapWater>();
+        public readonly List<MapMountain> Mountains = new List<MapMountain>();
         public readonly List<MapMarker> Rifts = new List<MapMarker>();
         public readonly List<MapMarker> Ruins = new List<MapMarker>();
         /// <summary>Items in the pile at the start. Default wood 40, stone 20 when the file has none.</summary>
@@ -170,6 +173,16 @@ namespace Hollowtide.Game
                     var pts = new Vec2[poly.Count];
                     for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
                     m.Water.Add(new MapWater { Name = (string)w["id"], Polygon = pts, Freezes = J.B(w, "freezes", false) });
+                }
+            if (j["mountains"] is JArray mountains)
+                foreach (JObject mt in mountains)
+                {
+                    if (J.B(mt, "passable", false)) continue; // drawn only: the sim treats it as ground
+                    var poly = (JArray)mt["polygon"];
+                    if (poly == null || poly.Count < 3) throw new ContentException($"mountain {(string)mt["id"]}: a polygon needs at least three points");
+                    var pts = new Vec2[poly.Count];
+                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    m.Mountains.Add(new MapMountain { Name = (string)mt["id"], Polygon = pts });
                 }
             if (j["rifts"] is JArray rifts)
                 foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = J.V(r["pos"]) });

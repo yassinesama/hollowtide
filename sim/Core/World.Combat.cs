@@ -420,7 +420,7 @@ namespace Hollowtide.Core
         bool StopsUnits(int cell)
         {
             byte t = Grid.terrain[cell];
-            if (t == Grid.Water || (t == Grid.FreezingWater && !lakesFrozen)) return true;
+            if (t == Grid.Water || t == Grid.Mountain || (t == Grid.FreezingWater && !lakesFrozen)) return true;
             int b = Grid.blocker[cell];
             return b != 0 && Ids.Kind(b) == Ids.KindWall && !Grid.gate[cell];
         }
@@ -591,7 +591,7 @@ namespace Hollowtide.Core
 
                 // 4. Walk.
                 Vec2 dir;
-                if (k.Flies || k.Ethereal || goalSlot < 0 || chasing)
+                if (k.Flies || goalSlot < 0 || chasing)
                 {
                     dir = (dest - pos).Normalized;
                     e.goalDistance[s] = Vec2.Dist(pos, GoalPos) * (FlowField.StraightCost / cell);
@@ -618,9 +618,9 @@ namespace Hollowtide.Core
                     else
                     {
                         int bl = Grid.blocker[next];
-                        if (bl != 0 && bl != GoalId)
+                        if (bl != 0 && bl != GoalId && !k.Ethereal)
                         {
-                            // Something stands in the way. Walk up to it, then break it.
+                            // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
                             var nc = Grid.CellCentre(next);
                             if (Math.Abs(nc.x - pos.x) <= cell * 0.5f + k.Radius + 0.3f && Math.Abs(nc.y - pos.y) <= cell * 0.5f + k.Radius + 0.3f)
                             {
@@ -775,7 +775,7 @@ namespace Hollowtide.Core
                 {
                     int c = Grid.CellOf(nx, ny);
                     byte t = Grid.terrain[c];
-                    if (t == Grid.Water || (t == Grid.FreezingWater && !lakesFrozen)) continue;
+                    if (t == Grid.Water || t == Grid.Mountain || (t == Grid.FreezingWater && !lakesFrozen)) continue;
                     int bl = Grid.blocker[c];
                     if (bl != 0 && bl != GoalId && !k.Ethereal && bl != Grid.blocker[Grid.CellOf(pos)]) continue; // never pushed into a wall
                 }

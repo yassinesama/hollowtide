@@ -11,6 +11,7 @@ namespace Hollowtide.Core
         public const byte Ground = 0;
         public const byte Water = 1;          // never walkable
         public const byte FreezingWater = 2;  // walkable while the world says lakes are frozen
+        public const byte Mountain = 3;       // solid rock: nobody walks it, nothing is built on it, it never freezes; flyers pass over
 
         public readonly Vec2 Origin;
         public readonly float CellSize;
@@ -72,6 +73,17 @@ namespace Hollowtide.Core
                 }
         }
 
+        /// <summary>Marks every cell whose centre is inside the polygon as mountain.</summary>
+        public void MarkMountain(Vec2[] polygon)
+        {
+            for (int cy = 0; cy < Height; cy++)
+                for (int cx = 0; cx < Width; cx++)
+                {
+                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
+                    if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = Mountain;
+                }
+        }
+
         public static bool PointInPolygon(Vec2 p, Vec2[] poly)
         {
             bool inside = false;
@@ -124,7 +136,7 @@ namespace Hollowtide.Core
         internal bool OpenForUnits(int cell, bool lakesFrozen, int exceptId)
         {
             byte t = terrain[cell];
-            if (t == Water || (t == FreezingWater && !lakesFrozen)) return false;
+            if (t == Water || t == Mountain || (t == FreezingWater && !lakesFrozen)) return false;
             int b = blocker[cell];
             return b == 0 || b == exceptId || gate[cell];
         }

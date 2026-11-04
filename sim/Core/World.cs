@@ -253,7 +253,7 @@ namespace Hollowtide.Core
             ref readonly Building g = ref Buildings.items[goalSlot];
             for (int i = 0; i < classFields.Count; i++)
             {
-                classFields[i].CostPerHp = Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
+                classFields[i].CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
                 classFields[i].Build(g.Min, g.Max, g.Id, lakesFrozen);
             }
         }
@@ -267,6 +267,9 @@ namespace Hollowtide.Core
             return FlowField.StraightCost / secondsPerCell / dps;
         }
 
+        /// <summary>The field of the ghosts (walls cost nothing), or -1 when no ghost kind is loaded.</summary>
+        int ghostClass = -1;
+
         void BuildBreakClasses()
         {
             kindClass = new int[Tables.Enemies.Count];
@@ -276,7 +279,8 @@ namespace Hollowtide.Core
             for (int i = 0; i < Tables.Enemies.Count; i++)
             {
                 var k = Tables.Enemies[i];
-                if (k.Flies || k.Ethereal || k.Stationary) { kindClass[i] = 0; continue; }
+                if (k.Flies || k.Stationary) { kindClass[i] = 0; continue; }
+                if (k.Ethereal) { kindClass[i] = -1; continue; } // given its own field below
                 float c = CostPerHpFor(k);
                 int found = -1;
                 for (int j = 0; j < classCostPerHp.Count; j++)
@@ -285,6 +289,14 @@ namespace Hollowtide.Core
                 else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(c); }
                 first = false;
                 kindClass[i] = found;
+            }
+            // Ghosts pass through walls and buildings (they cost nothing to cross) but go round water and mountains like walkers.
+            ghostClass = -1;
+            for (int i = 0; i < kindClass.Length; i++)
+            {
+                if (kindClass[i] != -1) continue;
+                if (ghostClass < 0) { ghostClass = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(0f); }
+                kindClass[i] = ghostClass;
             }
         }
 

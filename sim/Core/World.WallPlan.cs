@@ -68,13 +68,12 @@ namespace Hollowtide.Core
             if (k.FixedLength > 0)
             {
                 string one = CheckWall(kind, from, to);
-                if (one != null) return one;
                 WallShape(kind, from, to, out var ga, out var gb);
-                into.Add(new WallPiece { From = ga, To = gb, Kind = kind, Gate = k.BeltsCross });
-                return null;
+                into.Add(new WallPiece { From = ga, To = gb, Kind = kind, Gate = k.BeltsCross, Status = one == null ? WallPieceStatus.Ok : WallPieceStatus.Blocked, Reason = one });
+                return one;
             }
             float len = Vec2.Dist(from, to);
-            if (len < 0.5f) return "bad_shape";
+            if (len < 0.5f) { into.Add(new WallPiece { From = from, To = to, Kind = kind, Status = WallPieceStatus.Blocked, Reason = "bad_shape" }); return "bad_shape"; }
             var dir = (to - from) * (1f / len);
             wallSkips.Clear(); wallGates.Clear();
 
@@ -93,11 +92,15 @@ namespace Hollowtide.Core
                 if (!BeltPieces.IsAlive(s)) continue;
                 ref readonly BeltPiece q = ref BeltPieces.items[s];
                 if (!Crossing(from, to, q.From, q.To, out float t, out bool along)) continue;
-                if (along) return "blocked";
+                if (along)
+                {
+                    // A belt lying on the line: the whole line is refused, shown as one blocked stretch.
+                    into.Add(new WallPiece { From = from, To = to, Kind = kind, Status = WallPieceStatus.Blocked, Reason = "blocked" });
+                    return "blocked";
+                }
                 bool inSkip = false;
                 foreach (var sk in wallSkips) if (t >= sk.a - 0.05f && t <= sk.b + 0.05f) inSkip = true;
                 if (inSkip) continue;
-                if (gateKind < 0) return "blocked"; // no gate at this ring: a wall cannot cross a belt
                 bool covered = false;
                 foreach (var g in wallGates) if (t >= g.a && t <= g.b) covered = true;
                 if (covered) continue;
@@ -111,7 +114,7 @@ namespace Hollowtide.Core
                 {
                     if (g0 < g.b && g1 > g.a) { if (t >= g.b) { g0 = g.b; g1 = g0 + gateLen; } else { g1 = g.a; g0 = g1 - gateLen; } }
                 }
-                if (t < g0 - 0.01f || t > g1 + 0.01f) return "blocked";
+                if (t < g0 - 0.01f || t > g1 + 0.01f) { g0 = t - gateLen * 0.5f; g1 = t + gateLen * 0.5f; } // no room: shown blocked below
                 wallGates.Add((g0, g1));
             }
 
@@ -124,7 +127,9 @@ namespace Hollowtide.Core
             foreach (var c in cuts)
             {
                 if (c.a - at >= 0.5f) into.Add(new WallPiece { From = from + dir * at, To = from + dir * c.a, Kind = kind });
-                if (c.gate) into.Add(new WallPiece { From = from + dir * c.a, To = from + dir * c.b, Kind = gateKind, Gate = true });
+                if (c.gate && gateKind < 0)
+                    into.Add(new WallPiece { From = from + dir * c.a, To = from + dir * c.b, Kind = kind, Status = WallPieceStatus.Blocked, Reason = "needs_gate" });
+                else if (c.gate) into.Add(new WallPiece { From = from + dir * c.a, To = from + dir * c.b, Kind = gateKind, Gate = true });
                 else into.Add(new WallPiece { From = from + dir * Math.Max(at, c.a), To = from + dir * c.b, Kind = -1, Status = WallPieceStatus.SkippedBuilding, BuildingId = c.id });
                 at = Math.Max(at, c.b);
             }
@@ -137,6 +142,7 @@ namespace Hollowtide.Core
             {
                 var piece = into[i];
                 if (piece.Status == WallPieceStatus.SkippedBuilding) continue;
+                if (piece.Status == WallPieceStatus.Blocked) { first = first ?? piece.Reason; continue; }
                 laid++;
                 string why = CheckWall(piece.Kind, piece.From, piece.To);
                 if (why == null) continue;

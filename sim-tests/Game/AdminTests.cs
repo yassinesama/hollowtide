@@ -197,13 +197,13 @@ namespace Hollowtide.Sim.Tests.Game
         public void Reveal_all_and_back()
         {
             var sim = G.New();
-            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(60, 40), 0)).Reason);
+            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(50, 40), 0)).Reason);
             sim.Apply(new DebugRevealAll(true));
             Assert.True(sim.State.Fog.IsRevealed(new Vec2(80, 60)));
-            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(60, 40), 0)).Ok);
+            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(50, 40), 0)).Ok);
             sim.Apply(new DebugRevealAll(false));
             Assert.False(sim.State.Fog.IsRevealed(new Vec2(80, 60)));
-            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(60, 40), 0)).Reason);
+            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(50, 40), 0)).Reason);
         }
 
         [Fact]

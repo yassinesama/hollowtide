@@ -1370,14 +1370,28 @@ namespace Hollowtide.World
         static bool StoneModel(string kind) => kind.EndsWith("_tower") || kind == "catapult" || kind == "storehouse" || kind == "barracks" || kind == "forge";
 
         // A lumber camp: the cut trunk and a small log pile (the axe stands in the tree being cut, CampAxes).
-        public static GameObject CampLook(Transform root, Texture hexTex, float size)
+        public static GameObject CampLook(Transform root, Texture hexTex, float size, bool withAxe = false)
         {
+            // One thick stump with a pale cut top, and a small pile of logs beside it (the axe stands
+            // in the tree being cut, CampAxes; the bar icon shows it in the stump).
             var camp = new GameObject("lumber camp");
             camp.transform.SetParent(root, false);
-            WorldKit.Model(camp.transform, "World/Hex/trees_A_cut", hexTex, Color.white, size * 0.6f);
-            var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
+            var bark = WorldKit.Toon(new Color(0.42f, 0.28f, 0.17f), null, 2f);
+            var cut = WorldKit.Toon(new Color(0.86f, 0.7f, 0.48f), null, 2f);
+            var iron = WorldKit.Toon(new Color(0.62f, 0.64f, 0.68f), null, 2f);
+            var p = root.position;
+            float r = size * 0.22f, h = size * 0.18f;
+            WorldKit.Box(camp.transform, p + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(r * 2f, h / 2f, r * 2f), bark, PrimitiveType.Cylinder);
+            WorldKit.Box(camp.transform, p + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(r * 1.8f, 0.01f, r * 1.8f), cut, PrimitiveType.Cylinder);
             for (int i = 0; i < 3; i++)
-                WorldKit.Box(camp.transform, root.position + new Vector3(size * 0.4f, 0.15f + 0.22f * (i / 2), -0.5f + 0.25f * i - 0.25f * (i / 2)), Quaternion.Euler(0, 0, 90), new Vector3(0.2f, 0.45f, 0.2f), wood, PrimitiveType.Cylinder);
+                WorldKit.Box(camp.transform, p + new Vector3(size * 0.32f, 0.12f + 0.2f * (i / 2), -0.25f + 0.25f * i - 0.25f * (i / 2)), Quaternion.Euler(0, 0, 90), new Vector3(0.18f, 0.4f, 0.18f), bark, PrimitiveType.Cylinder);
+            if (withAxe)
+            {
+                var lean = Quaternion.Euler(0, 30f, 30f);
+                var top = p + Vector3.up * (h + 0.02f);
+                WorldKit.Box(camp.transform, top + lean * Vector3.up * 0.35f, lean, new Vector3(0.07f, 0.8f, 0.07f), bark);
+                WorldKit.Box(camp.transform, top + lean * new Vector3(0.12f, 0.02f, 0f), lean, new Vector3(0.3f, 0.2f, 0.05f), iron);
+            }
             return camp;
         }
 

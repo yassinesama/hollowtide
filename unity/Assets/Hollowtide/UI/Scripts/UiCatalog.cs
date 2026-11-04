@@ -220,7 +220,6 @@ namespace Hollowtide.UI
             R("Gather", "drill", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
 
             var comb = R("Refine", "combiner", "Combiner", "Two things in, one new thing out.", "arrow", ("wood", 15));
-            comb.ringHints.Add((0, "What arrives picks the recipe: wood and iron make iron arrows, stone and lapis make ice pots."));
             R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
             R("Refine", "fletcher", "Arrow maker", "Wood in, arrows out. Add iron for iron arrows, coal for fire arrows.", "arrow", ("wood", 15));
             R("Refine", "kiln", "Crystal kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));

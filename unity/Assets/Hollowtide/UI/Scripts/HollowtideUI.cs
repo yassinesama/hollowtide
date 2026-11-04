@@ -390,6 +390,7 @@ namespace Hollowtide.UI
                 else if (key == "hover" && val != null)
                 {
                     // The mouse on the first building of that kind: the hover card and its arrows.
+                    Placement.Cancel();
                     var hb = Game.State.buildings.Find(x => x.kind == val);
                     if (hb != null) { var q = Cam.WorldToScreenPoint(Ghost.Ground(hb.pos)); ScriptedInput = new UiInput { mouse = new Vector2(q.x, q.y) }; keepHeld = true; }
                     Debug.Log("ui shot: hover " + val + " -> " + (hb != null ? hb.id.ToString() : "none"));
@@ -397,6 +398,7 @@ namespace Hollowtide.UI
                 else if (key == "edit" && val != null)
                 {
                     // Select the first building of that kind, press E, move the ghost 4 m east, turn it once.
+                    Placement.Cancel();
                     var eb = Game.State.buildings.Find(x => x.kind == val);
                     if (eb != null)
                     {

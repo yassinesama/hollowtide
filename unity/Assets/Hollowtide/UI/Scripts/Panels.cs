@@ -137,6 +137,7 @@ namespace Hollowtide.UI
             picture.enabled = false;
             edit.SetActive(false);
             float factsH = 0f;
+            info.rectTransform.sizeDelta = new Vector2(-70, 20);
             UiTargetRule rule = default;
             bool showRules = false;
             bool isFire = !SelectedIsUnit && s.hearthfire.id != 0 && SelectedId == s.hearthfire.id;
@@ -237,7 +238,6 @@ namespace Hollowtide.UI
                 facts.Begin(306f);
                 facts.Describe(row, false);
                 factsH = facts.End();
-                facts.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -56), new Vector2(306, factsH));
                 if (factsH > 0) factsH += 6f;
                 edit.SetActive(true);
                 var sb = new StringBuilder();
@@ -260,6 +260,16 @@ namespace Hollowtide.UI
                 dismantleText.text = canTake ? "Take down" : catalog.ReasonText(check.Value.reason);
                 var stall = catalog.StallText(b.stall);
                 if (stall != null) info.text += "\nQuiet: " + stall;
+                // The lines sit under the info, however many lines it has; the long description
+                // stays on the bar's card, so the bottom line is free for the rally hint only.
+                float infoH = Mathf.Max(20f, info.preferredHeight + 2f);
+                info.rectTransform.sizeDelta = new Vector2(-70, infoH);
+                if (factsH > 0)
+                {
+                    facts.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -34 - infoH), new Vector2(306, factsH - 6f));
+                    factsH += infoH - 20f;
+                    if (row == null || !row.hasRally) hint.text = "";
+                }
             }
             rulesBox.SetActive(showRules);
             ((RectTransform)rulesBox.transform).anchoredPosition = new Vector2(0, -58 - factsH);

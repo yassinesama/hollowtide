@@ -485,6 +485,21 @@ namespace Hollowtide.UI
             {
                 if (game.TryRoutePoints(stops[i - 1], stops[i], leg, out string reason) && leg.Count >= 2)
                 {
+                    // After a waypoint the road must carry on, not run back over the last piece: when
+                    // the game's road starts backwards, the other L (turning first) is used instead.
+                    if (into.Count >= 2)
+                    {
+                        var before = into[into.Count - 1] - into[into.Count - 2];
+                        var first = leg[1] - leg[0];
+                        if (Vector2.Dot(before, first) < -0.01f)
+                        {
+                            var a0 = leg[0]; var b0 = leg[leg.Count - 1];
+                            bool wasAcross = Mathf.Abs(before.x) > Mathf.Abs(before.y);
+                            leg.Clear(); leg.Add(a0);
+                            leg.Add(wasAcross ? new Vector2(a0.x, b0.y) : new Vector2(b0.x, a0.y));
+                            leg.Add(b0);
+                        }
+                    }
                     foreach (var q in leg) into.Add(q);
                     continue;
                 }

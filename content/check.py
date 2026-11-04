@@ -15,6 +15,7 @@ ring's patch from rings.json on top, the way the sim does), so a ring 0 number i
 import importlib.util
 import json
 import math
+import re
 import os
 import sys
 import tempfile
@@ -22,6 +23,9 @@ import tempfile
 _spec = importlib.util.spec_from_file_location("terrain", os.path.join(os.path.dirname(os.path.abspath(__file__)), "terrain.py"))
 TERRAIN = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(TERRAIN)
+_spec = importlib.util.spec_from_file_location("clusters", os.path.join(os.path.dirname(os.path.abspath(__file__)), "clusters.py"))
+CLUSTERS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(CLUSTERS)
 _spec = importlib.util.spec_from_file_location("ring_view", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ring_view.py"))
 RING_VIEW = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(RING_VIEW)
@@ -95,8 +99,10 @@ def multiplier(enemy, kind):
 def check_terrain(m, mname, errors):
     """Mountains, dense forest, plateaus and water, walked on a 1 m grid with content/terrain.py (the same walk mapgen.py
     uses). Rock and forest stay 30 m or more from the fire; nothing is placed inside rock, forest or water; every rift
-    reaches the fire in summer (water solid) and in winter (lakes frozen); every node and ruin can be reached on foot."""
-    if not (m.get("mountains") or m.get("forest") or m.get("plateaus")):
+    reaches the fire in summer (water solid) and in winter (lakes frozen); every node and ruin can be reached on foot.
+    Trees are solid too (terrain.py), so a dense cluster is a wall; a tree inside a cluster counts as reached when any
+    tree of its cluster or grove is (you cut your way in from the edge)."""
+    if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
         return
     t = TERRAIN.Terrain(m)
     for r in m.get("mountains", []):
@@ -127,12 +133,24 @@ def check_terrain(m, mname, errors):
             if not t.reaches(seen, r["pos"]):
                 errors.append(f"{mname}: rift {r['id']} has no way to the fire in {season}")
         if season == "summer":
+            reached = {n["id"] for n in m["nodes"] if t.reaches(seen, n["pos"], slack=n["radius"] + 1.5)}
+            group_ok = {re.sub(r"_\d+$", "", i) for i in reached}
             for n in m["nodes"]:
-                if not t.reaches(seen, n["pos"], slack=n["radius"] + 1.5):
-                    errors.append(f"{mname}: node {n['id']} cannot be reached on foot")
+                if n["id"] in reached:
+                    continue
+                if n["kind"] == "woods" and re.sub(r"_\d+$", "", n["id"]) in group_ok:
+                    continue
+                if n["kind"] == "woods" and ("_wood_" in n["id"] or "_loose_" in n["id"]):
+                    continue  # the woods that fill the map (clusters.py) may stand behind other woods: cut your way in
+                errors.append(f"{mname}: node {n['id']} cannot be reached on foot")
             for r in m.get("ruins", []):
                 if not t.reaches(seen, r["pos"]):
                     errors.append(f"{mname}: ruin {r['id']} cannot be reached on foot")
+    # Wood in sight everywhere (Yassine, 2026-11-04): every open point outside the fire's and the rifts' clearings has a
+    # tree within 12 m (clusters.py, the same rule the generator fills to).
+    far = CLUSTERS.far_from_trees(m, t)
+    if far:
+        errors.append(f"{mname}: {len(far)} open points have no tree within {CLUSTERS.NEAR:g} m, for example {far[0]}")
 
 
 def main():

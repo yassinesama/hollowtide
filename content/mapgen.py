@@ -8,6 +8,7 @@ Knobs (all optional; leave them out and a seed gives the same map it always gave
   --plateaus FEWEST MOST    how many plateaus (default 1 2, allowed 0 to 3)
   --plateau-size SMALL BIG  plateau radius, metres (default 7 9.5, allowed 5 to 12)
   --lake any|east|west      which rift's side the lake sits on (default any)
+  --trees SHARE             share of the open ground under trees, 0 to 0.6 (default 0.33; content/clusters.py)
   --name STEM               file name, {seed} replaced (default gen-{seed}); give knobbed maps their own name
 Example: python3 -I -B mapgen.py 7 8 --forest-share 1 --plateaus 3 3 --lake west --name forest-{seed}
 
@@ -32,6 +33,7 @@ import json
 import math
 import os
 import random
+import re
 import subprocess
 import sys
 
@@ -51,6 +53,8 @@ def load_module(path, name):
 
 terrain = load_module(os.path.join(HERE, "terrain.py"), "terrain")
 groves = load_module(os.path.join(HERE, "groves.py"), "groves")
+clusters = load_module(os.path.join(HERE, "clusters.py"), "clusters")
+FILLER = ("_wood_", "_loose_")  # ids of the woods clusters.py adds to fill the map
 
 
 def r1(v):
@@ -67,7 +71,7 @@ def blob(rng, cx, cy, radius, n):
     return pts
 
 
-DEFAULT_KNOBS = {"barrier": (42, 52), "forest_share": None, "plateaus": (1, 2), "plateau_size": (7, 9.5), "lake": "any"}
+DEFAULT_KNOBS = {"barrier": (42, 52), "forest_share": None, "plateaus": (1, 2), "plateau_size": (7, 9.5), "lake": "any", "trees": 0.33}
 
 
 class Fail(Exception):
@@ -365,6 +369,10 @@ def make(seed, attempt, knobs=None):
         "rifts": [{"id": r["id"], "pos": r["pos"]} for r in rifts],
         "ruins": ruins,
     }
+    # A wooded map (2026-11-04): dense clusters over a share of the open ground, loose groves so a tree is always near,
+    # clearings round the fire, the rifts, the roads and the way to every resource (content/clusters.py).
+    # Their own random stream, so everything above stays as it was for a seed.
+    m["trees_summary"] = clusters.add(m, random.Random(f"{seed}:{attempt}:trees"), terrain, groves, share=k_["trees"], say=lambda s: None)
     roads = prove(m, gaps)
     return m, roads
 
@@ -392,8 +400,13 @@ def prove(m, gaps):
                     if math.dist(c, n["pos"]) < n["radius"] + 4:
                         raise Fail(f"node {n['id']} sits on the {season} road from {r['id']}")
         if season == "summer":
+            # A tree inside a dense cluster counts as reached when any tree of its cluster is (cut in from the edge).
+            reached = {n["id"] for n in m["nodes"] if t.reaches(seen, n["pos"], slack=n["radius"] + 1.5)}
+            group_ok = {re.sub(r"_\d+$", "", i) for i in reached}
             for n in m["nodes"]:
-                if not t.reaches(seen, n["pos"], slack=n["radius"] + 1.5):
+                if n["kind"] == "woods" and any(k in n["id"] for k in FILLER):
+                    continue  # the woods that fill the map may stand behind other woods: cut your way in
+                if n["id"] not in reached and not (n["kind"] == "woods" and re.sub(r"_\d+$", "", n["id"]) in group_ok):
                     raise Fail(f"node {n['id']} cannot be reached")
             for r in m["ruins"]:
                 if not t.reaches(seen, r["pos"]):
@@ -448,6 +461,8 @@ def parse(argv):
                     help="plateau radius in metres, between SMALL and BIG (default 7 9.5; 5 to 12 allowed)")
     ap.add_argument("--lake", choices=["any", "east", "west"], default="any",
                     help="which rift's side the lake sits on (default any)")
+    ap.add_argument("--trees", type=float, default=0.33,
+                    help="share of the open ground under trees, 0 to 0.6 (default 0.33); higher is a thicker wood")
     ap.add_argument("--name", default="gen-{seed}",
                     help="file name for the map and its picture, {seed} is replaced (default gen-{seed}); use another name when knobs change, so a picked map is never overwritten")
     a = ap.parse_args(argv)
@@ -459,8 +474,10 @@ def parse(argv):
         ap.error("--plateaus must be between 0 and 3, FEWEST first")
     if not (5 <= a.plateau_size[0] <= a.plateau_size[1] <= 12):
         ap.error("--plateau-size must be between 5 and 12, SMALL first")
+    if not 0 <= a.trees <= 0.6:
+        ap.error("--trees must be between 0 and 0.6")
     knobs = {"barrier": tuple(a.barrier), "forest_share": a.forest_share, "plateaus": tuple(a.plateaus),
-             "plateau_size": tuple(a.plateau_size), "lake": a.lake}
+             "plateau_size": tuple(a.plateau_size), "lake": a.lake, "trees": a.trees}
     return a.seeds, knobs, a.name
 
 
@@ -477,12 +494,13 @@ def main():
         else:
             sys.exit(f"seed {seed}: no good map in 60 tries: {why}")
         stem = name.replace("{seed}", str(seed))
+        trees = m.pop("trees_summary")
         path = os.path.join(HERE, "maps", f"{stem}.json")
         with open(path, "w") as f:
             f.write(dump(m))
         png = draw(m, roads, stem)
         print(f"seed {seed}: try {attempt}, {len(m['nodes'])} nodes, {len(m['mountains'])} mountain and {len(m['forest'])} forest stretches, "
-              f"{len(m['plateaus'])} plateau(s); wrote {path} and {png}")
+              f"{len(m['plateaus'])} plateau(s), {trees}; wrote {path} and {png}")
 
 
 def dump(m):

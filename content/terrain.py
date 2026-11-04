@@ -53,6 +53,21 @@ def cells_in(poly, hw, hh):
     return out
 
 
+def tree_points(x, y, r, hw, hh):
+    """The 1 m points a tree at (x, y) blocks: the sim's 2 m path cell holding its centre, plus any 2 m cell whose
+    centre is within r (shift-sim 2e49f21), each as the four 1 m points inside it."""
+    hwi, hhi = int(hw), int(hh)
+    ci, cj = int(math.floor((x + hwi) / 2)), int(math.floor((y + hhi) / 2))
+    out = set()
+    for i in range(ci - 1, ci + 2):
+        for j in range(cj - 1, cj + 2):
+            mx, my = -hwi + 2 * i + 1, -hhi + 2 * j + 1
+            if (i, j) == (ci, cj) or math.hypot(mx - x, my - y) <= r:
+                x0, y0 = -hwi + 2 * i, -hhi + 2 * j
+                out |= {(x0, y0), (x0 + 1, y0), (x0, y0 + 1), (x0 + 1, y0 + 1)}
+    return out
+
+
 class Terrain:
     def __init__(self, m):
         self.m = m
@@ -61,6 +76,13 @@ class Terrain:
         for key in ("mountains", "forest"):
             for r in m.get(key, []):
                 self.rock |= cells_in(r["polygon"], self.hw, self.hh)
+        # Trees block walkers (Yassine, 2026-11-04), the way the sim does it (shift-sim 2e49f21): its path grid is 2 m,
+        # and a tree blocks the 2 m cell holding its centre plus any 2 m cell whose centre is within its radius. Here
+        # each blocked 2 m cell blocks the four 1 m points inside it. Kept apart from rock so checks can tell them apart.
+        self.trees = set()
+        for n in m.get("nodes", []):
+            if n.get("kind") == "woods" and n.get("amount", 1) > 0:
+                self.trees |= tree_points(n["pos"][0], n["pos"][1], n["radius"], self.hw, self.hh)
         self.water = set()
         self.ice = set()
         for w in m.get("water", []):
@@ -76,7 +98,7 @@ class Terrain:
             self.ramps.append([tuple(map(tuple, r)) for r in p.get("ramps", [])])
 
     def blocked(self, season, extra=frozenset()):
-        b = self.rock | set(extra)
+        b = self.rock | self.trees | set(extra)
         b |= self.water if season == "summer" else (self.water - self.ice)
         return b
 

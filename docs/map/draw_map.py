@@ -179,6 +179,8 @@ def draw(m, roads=None):
 
     # One label per grove: under its lowest tree, how many trees, the wood in each, the purity.
     for gid, trees in groves.items():
+        if any(k in gid for k in ("_wood_", "_lane_", "_cut_", "_loose_")):
+            continue  # the woods that fill the map are drawn but not labelled; only resource groves get a label
         gx = sum(t["pos"][0] for t in trees) / len(trees)
         low = min(t["pos"][1] for t in trees)
         px, py = to_px(m, (gx, low))
@@ -240,7 +242,7 @@ def draw(m, roads=None):
     y += 8
     lines = [
         ("number on a node", "purity: 0.5x poor, 1x normal, 2x rich"),
-        ("small green dots", "a grove: one dot per tree"),
+        ("small green dots", "trees, one dot each; packed dots block"),
         ("yellow ring", "a rich node (2x)"),
         ("number under it", "how many items it holds"),
         ("pale yellow circle", "the start light, seen from minute one"),
@@ -279,7 +281,9 @@ def draw(m, roads=None):
     y += 20
     top, col = y, 0
     rows = [(n["pos"], n["kind"], n.get("purity", 1.0)) for n in m["nodes"] if n["kind"] != "woods"]
-    for trees in groves.values():  # a grove is listed once, at its middle
+    for gid, trees in groves.items():  # a resource grove is listed once, at its middle; lane, cut and loose clusters are not
+        if any(k in gid for k in ("_wood_", "_lane_", "_cut_", "_loose_")):
+            continue
         mid = (sum(t["pos"][0] for t in trees) / len(trees), sum(t["pos"][1] for t in trees) / len(trees))
         rows.append((mid, f"grove of {len(trees)}", trees[0].get("purity", 1.0)))
     for pos, kind, purity in sorted(rows, key=lambda r: math.dist(r[0], m["hearthfire"]["pos"])):

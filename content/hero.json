@@ -14,6 +14,6 @@
   "swordDamageKind": "physical",
   "gatherSecondsPerItem": 1.0,
   "loadSecondsPerItem": 0.2,
-  "revealRadius": 10.0,
+  "revealRadius": 20.0,
   "respawnSeconds": 20
 }

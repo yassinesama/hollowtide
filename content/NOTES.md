@@ -464,3 +464,13 @@ The 2.75 copy gives the same numbers to the hit point on every seed. The reason:
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.
+
+## Towers shoot twice as far, the hero sees twice as far (2026-11-04, Yassine after the 05:05 build)
+
+Tower range, in buildings.json (old to new, in metres): arrow 9 to 18, flame 5 to 10, frost 7 to 14, tesla 8 to 16, holy 6 to 12, catapult 16 to 32. The catapult's minimum range stays 5 m, since only "shoot further" was asked. The hero's sight (`revealRadius` in hero.json) goes from 10 to 20. No ring in rings.json patches a range or a sight, so every ring view carries the change as is.
+
+Tower sight x3 is not in the content yet: no tower row has a sight field, and the sim reveals the map only around the fire, the hero, outposts and the start. Today a tower simply sees what its range covers, so "3 times further" would be 3 times the old range: arrow 27, flame 15, frost 21, tesla 24, holy 18, catapult 48. That needs a new field read by the sim, asked of shift-game-design for shift-sim.
+
+Does a tower now reach a rift from where it starts? No, on any map. On first the rifts are 88 m from the fire; the farthest a tower can be built at the start is the 20 m start sight, plus 32 m for a catapult, so 52 m. On equilibrium the rifts are 70 m out and the prebuilt towers sit within 17 m of the fire; the closest one (the arrow tower at 12, 4) is 58 m from its rift against 18 m of range. One catch that was already true before: equilibrium starts with 60 m of the map visible, so a catapult built at the edge of that could reach a rift (60 plus 32, and before the change 60 plus 16, both past 70).
+
+Checks: check.py passes (base files and ring 0 view), check-maps loads all 7 maps, sim-tests 171 of 171, ring 0 on first seeds 1 to 3 still W6 W6 W6.

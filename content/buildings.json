@@ -2,7 +2,7 @@
   "arrow_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Arrow tower", "what": "Shoots arrows. Plain arrows for runners, iron arrows for husks, fire arrows for ghosts.", 
     "kind": "tower", "ring": 0, "cost": {"wood": 10, "stone": 10}, "hp": 200, "size": 2.0,
-    "hopperMax": 10, "range": 9.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "arrow"],
+    "hopperMax": 10, "range": 18.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "arrow"],
     "feeds": {
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},
@@ -12,7 +12,7 @@
   "flame_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Flame tower", "what": "Burns everything close to it. Feed it coal.", 
     "kind": "tower", "ring": 1, "cost": {"stone": 15, "iron": 10}, "hp": 220, "size": 2.0,
-    "hopperMax": 10, "range": 5.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
+    "hopperMax": 10, "range": 10.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
     "feeds": {
       "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 4, "burnSeconds": 3.0, "coneDegrees": 60},
       "fire_pot": {"projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "burnDamagePerSecond": 5, "burnSeconds": 6.0, "coneDegrees": 60}
@@ -21,7 +21,7 @@
   "frost_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Frost tower", "what": "Slows and freezes. Feed it lapis, or frost crystal to freeze.", 
     "kind": "tower", "ring": 1, "cost": {"stone": 15, "lapis": 10}, "hp": 200, "size": 2.0,
-    "hopperMax": 10, "range": 7.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
+    "hopperMax": 10, "range": 14.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
     "feeds": {
       "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "slowFactor": 0.5, "slowSeconds": 2.0, "splashRadius": 2.0},
       "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 2.5}
@@ -30,7 +30,7 @@
   "tesla_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
     "kind": "tower", "ring": 2, "cost": {"stone": 20, "copper": 15}, "hp": 200, "size": 2.0,
-    "hopperMax": 10, "range": 8.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["silver", "copper"],
+    "hopperMax": 10, "range": 16.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
       "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
@@ -39,7 +39,7 @@
   "holy_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Light tower", "what": "Hurts ghosts and mends walls near it. Feed it silver.", 
     "kind": "tower", "ring": 3, "cost": {"stone": 20, "silver": 10}, "hp": 250, "size": 2.0,
-    "hopperMax": 10, "range": 6.0, "minRange": 0.0, "hitsAir": true,
+    "hopperMax": 10, "range": 12.0, "minRange": 0.0, "hitsAir": true,
     "wallRepairPerSecond": 2.0,
     "feeds": {
       "silver": {"projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 6.0}
@@ -48,7 +48,7 @@
   "catapult": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, or pots of fire or ice.", 
     "kind": "tower", "ring": 2, "cost": {"wood": 30, "stone": 20, "iron": 10}, "hp": 250, "size": 2.5,
-    "hopperMax": 10, "range": 16.0, "minRange": 5.0, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
+    "hopperMax": 10, "range": 32.0, "minRange": 5.0, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
       "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 2.5},
       "fire_pot": {"projectile": "firePot", "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3.0},

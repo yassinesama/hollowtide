@@ -46,6 +46,7 @@ namespace Hollowtide.World.Editor
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WallRow(r, file, hexTex));
             made += Shoot(cam, stage, Path.Combine(buildings, "belt.png"), Belt);
             made += Shoot(cam, stage, Path.Combine(buildings, "splitter.png"), Splitter);
+            made += Shoot(cam, stage, Path.Combine(buildings, "belt_merge.png"), r => WorldGame.MergeLook(r, hexTex, 2.2f));
 
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
             foreach (var p in colors.Properties())

@@ -393,6 +393,7 @@ namespace Hollowtide.World
                 return tent;
             };
             // A drill on woods is the lumber camp: the lumber mill. On any other node, the mine.
+            buildings.Makers["belt_merge"] = root => MergeLook(root, hexTex);
             buildings.Makers["drill"] = root =>
             {
                 string near = null; float best = 9f;
@@ -598,6 +599,43 @@ namespace Hollowtide.World
         // Splitters: the small crate (P4) on the belt with a belt stub at each opening, like the bar icon.
         Transform splitterRoot;
         int splitterVersion = int.MinValue;
+        // The belt merge (the fork mirrored): a full 1 m square at belt height, the crate on top,
+        // arrows pointing in on north, east and west and out on south (at rotation 0; the root is
+        // turned with the building). One builder for the world and the bar icon.
+        public static GameObject MergeLook(Transform root, Texture hexTex, float scale = 1f)
+        {
+            var go = new GameObject("belt merge");
+            go.transform.SetParent(root, false);
+            go.transform.localScale = Vector3.one * scale;
+            var t = go.transform;
+            var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
+            var plate = WorldKit.Toon(new Color(0.45f, 0.4f, 0.33f));
+            var inArrow = WorldKit.Flat(new Color(0.9f, 0.25f, 0.2f, 0.95f));
+            var outArrow = WorldKit.Flat(new Color(0.3f, 0.6f, 1f, 0.95f));
+            float top = BeltRenderer.Top;
+            void Box(Vector3 local, Quaternion rot, Vector3 size, Material m)
+            {
+                var b = WorldKit.Box(t, Vector3.zero, Quaternion.identity, size, m).transform;
+                b.localPosition = local; b.localRotation = rot; b.localScale = size;
+            }
+            Box(Vector3.up * (top / 2f + 0.01f), Quaternion.identity, new Vector3(1.02f, top + 0.02f, 1.02f), frame);
+            Box(Vector3.up * (top + 0.03f), Quaternion.identity, new Vector3(0.92f, 0.02f, 0.92f), plate);
+            var crate = new GameObject("crate").transform;
+            crate.SetParent(t, false);
+            crate.localPosition = Vector3.up * (top + 0.04f);
+            WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.38f * scale);
+            // Chevrons: on a taking side pointing in (red, like a building's input), on the giving side out (blue).
+            foreach (var (dir, inward) in new[] { (Vector3.forward, true), (Vector3.right, true), (Vector3.left, true), (Vector3.back, false) })
+            {
+                var point = inward ? -dir : dir;
+                var rot = Quaternion.LookRotation(point);
+                var tip = dir * 0.4f + point * 0.06f + Vector3.up * (top + 0.05f);
+                foreach (float sgn in new[] { -1f, 1f })
+                    Box(tip - point * 0.08f + rot * Vector3.right * (sgn * 0.08f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.06f, 0.02f, 0.24f), inward ? inArrow : outArrow);
+            }
+            return go;
+        }
+
         // Forks: a full 1 m square over the point, as tall as a belt, covering the belt tiles under
         // it (Yassine: it must never look like half a piece), the crate on top, and an arrow on each
         // side a belt leaves by. Redrawn when the forks or the belts change.

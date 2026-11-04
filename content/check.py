@@ -192,6 +192,16 @@ def check_view(folder, label, walk_maps):
         if name not in items:
             errors.append(f"{where}: unknown item {name}")
 
+    # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural
+    # and an icon, the icon being a picture shift-world rendered into UI/Resources/Icons/<icon>.png.
+    icons = os.path.join(os.path.dirname(os.path.abspath(folder)), "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons")
+    for iname, it in items.items():
+        for field in ("name", "plural", "icon"):
+            if not it.get(field):
+                errors.append(f"item {iname}: no {field}")
+        if it.get("icon") and os.path.isdir(icons) and not os.path.isfile(os.path.join(icons, it["icon"] + ".png")):
+            errors.append(f"item {iname}: icon {it['icon']}.png is not in {icons}")
+
     for bname, b in buildings.items():
         for k in b.get("cost", {}):
             need_item(k, f"{bname} cost")

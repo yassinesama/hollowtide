@@ -70,7 +70,7 @@ namespace Hollowtide.Game
             if (w1 == null) { Log.Add("no woods on this map: the bot builds nothing"); return; }
             var storePos = Spot("storehouse", fire + (w1.Value - fire).Normalized * 6f);
             var g = NewGroup("wood");
-            int wDrill = Step(g, Drill(w1.Value, storePos));
+            int wDrill = Step(g, Drill("woods", w1.Value, storePos));
             int store = Step(g, new PlaceBuilding("storehouse", storePos, 0));
             RouteStep(g, wDrill, store);
 
@@ -80,11 +80,11 @@ namespace Hollowtide.Game
             var w2 = NearestNode("woods", t1) ?? w1.Value;
             g = NewGroup("arrows");
             int tower1 = Step(g, new PlaceBuilding("arrow_tower", t1, 0));
-            int aDrill = Step(g, Drill(w2, t1));
+            int aDrill = Step(g, Drill("woods", w2, t1));
             RouteStep(g, aDrill, tower1);
             var w3 = NearestNode("woods", t2) ?? w2;
             int tower2 = Step(g, new PlaceBuilding("arrow_tower", t2, 0));
-            int bDrill = Step(g, Drill(w3, t2));
+            int bDrill = Step(g, Drill("woods", w3, t2));
             RouteStep(g, bDrill, tower2);
 
             // Palisades across the gaps, once there is wood to spare: the walkers must break them under the towers' fire.
@@ -102,7 +102,7 @@ namespace Hollowtide.Game
                 var forgePos = Spot("forge", iron.Value + (storePos - iron.Value).Normalized * 5f);
                 g = NewGroup("iron");
                 int forge = Step(g, new PlaceBuilding("forge", forgePos, 0));
-                int iDrill = Step(g, Drill(iron.Value, forgePos));
+                int iDrill = Step(g, Drill("iron", iron.Value, forgePos));
                 RouteStep(g, iDrill, forge);
                 if (IronArrowsAvailable()) PlanIronArrows(forgePos + (fire - forgePos).Normalized * 5f, StepRef("iron", forge), StepRef("arrows", tower1), StepRef("arrows", tower2));
                 else RouteStep(g, forge, StepRef("wood", store));
@@ -115,7 +115,7 @@ namespace Hollowtide.Game
                 var frostPos = Spot("frost_tower", Lane(1) + Side(1));
                 g = NewGroup("frost");
                 int frost = Step(g, new PlaceBuilding("frost_tower", frostPos, 0));
-                int lDrill = Step(g, Drill(lapis.Value, frostPos));
+                int lDrill = Step(g, Drill("lapis", lapis.Value, frostPos));
                 RouteStep(g, lDrill, frost);
             }
 
@@ -126,7 +126,7 @@ namespace Hollowtide.Game
                 var flamePos = Spot("flame_tower", Lane(0) - Side(0));
                 g = NewGroup("flame");
                 int flame = Step(g, new PlaceBuilding("flame_tower", flamePos, 0));
-                int cDrill = Step(g, Drill(coal.Value, flamePos));
+                int cDrill = Step(g, Drill("coal", coal.Value, flamePos));
                 RouteStep(g, cDrill, flame);
             }
             Log.Add($"plan for {sim.Map.Key}: woods at {w1.Value}, {w2} and {w3}, store {storePos}, towers {t1} and {t2}" +
@@ -186,7 +186,7 @@ namespace Hollowtide.Game
             if (woods == null) return;
             var g = NewGroup("iron arrows");
             int fletcher = Step(g, new PlaceBuilding("fletcher", fletcherPos, 0));
-            int drill = Step(g, Drill(woods.Value, fletcherPos));
+            int drill = Step(g, Drill("woods", woods.Value, fletcherPos));
             RouteStep(g, drill, fletcher);
             RouteStep(g, forge, fletcher);
             RouteStep(g, fletcher, tower1);
@@ -237,11 +237,11 @@ namespace Hollowtide.Game
         }
 
         /// <summary>A drill on that spot, turned so it gives from the side facing where its belt goes.</summary>
-        static PlaceBuilding Drill(Vec2 at, Vec2 toward)
+        PlaceBuilding Drill(string nodeKind, Vec2 at, Vec2 toward)
         {
             var d = toward - at;
             int rot = Math.Abs(d.x) > Math.Abs(d.y) ? (d.x > 0 ? 270 : 90) : (d.y > 0 ? 180 : 0); // a drill gives from its south side at 0
-            return new PlaceBuilding("drill", at, rot);
+            return new PlaceBuilding(ExtractorFor(nodeKind), at, rot);
         }
 
         /// <summary>The nearest free spot to "near" where this building may stand (fog aside), kept clear of the other planned spots.</summary>

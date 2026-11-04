@@ -177,7 +177,7 @@ namespace Hollowtide.Sim.Tests.Game
             var cs = G.Content();
             void Zero(JObject table, params string[] names) { foreach (var n in names) if (table[n] is JObject o) o["ring"] = 0; }
             Zero(cs.Items, "wood", "arrow");
-            Zero(cs.Buildings, "drill", "fletcher", "storehouse", "arrow_tower", "hearthfire");
+            Zero(cs.Buildings, "lumber_camp", "mine", "fletcher", "storehouse", "arrow_tower", "hearthfire");
             Zero((JObject)cs.Buildings["walls"], "palisade");
             ((JObject)cs.Buildings["belt"])["ring"] = 0;
             ((JObject)cs.Buildings["splitter"])["ring"] = 0;
@@ -191,7 +191,7 @@ namespace Hollowtide.Sim.Tests.Game
             var gc = GameContent.Build(RingZero(), maxRing: 0);
             var t = gc.Tables;
             // Since content 160e236 the fletcher only makes iron and fire arrows, which ring 0 has not got: it does not load.
-            Assert.Equal(new[] { "arrow_tower", "belt_merge", "drill", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
+            Assert.Equal(new[] { "arrow_tower", "belt_merge", "lumber_camp", "mine", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
             Assert.Equal(new[] { "palisade", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
@@ -222,8 +222,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("unknown_kind", sim.Check(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("forge", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceWall(new Vec2(5, -8), new Vec2(9, -8), "stone")).Reason);
-            Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("drill", new Vec2(-3, -17), 0)).Reason); // iron seam: iron ore is above ring 0
-            Assert.True(sim.Check(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);                     // woods are fine
+            Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("mine", new Vec2(-3, -17), 0)).Reason); // iron seam: iron ore is above ring 0
+            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);                     // woods are fine
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
         }
     }

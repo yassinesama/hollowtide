@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
             j["maxRing"] = 3;
             j["prebuilt"] = JObject.Parse(@"{
                 ""buildings"": [
-                    {""kind"": ""drill"", ""pos"": [-8, 11]},
+                    {""kind"": ""lumber_camp"", ""pos"": [-8, 11]},
                     {""kind"": ""arrow_tower"", ""pos"": [-8, -3]}
                 ],
                 ""belts"": [ [[-8, 10], [-8, 5]], [[-8, 5], [-6, 5], [-6, -3], [-7, -3]] ],

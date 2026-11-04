@@ -510,6 +510,12 @@ namespace Hollowtide.Game
                 };
                 bk.InputCap = bk.HopperMax;
                 if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
+                if (b["nodeKinds"] is JArray nkArr)
+                {
+                    var kinds = new List<int>();
+                    foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
+                    bk.NodeKinds = kinds.ToArray();
+                }
                 bk.InSides = SidesOf(b["inputs"], p.Name);
                 bk.OutSides = SidesOf(b["outputs"], p.Name);
                 switch (kind)

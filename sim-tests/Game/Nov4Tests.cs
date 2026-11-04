@@ -539,7 +539,7 @@ namespace Hollowtide.Sim.Tests.Game
         static (Hollowtide.Game.Sim sim, int tower) LBelt()
         {
             var sim = RichSim();
-            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-3, 6), 0));
             Assert.True(tower.Ok, tower.ToString());
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6), new Vec2(-4, 6) })).Ok);
@@ -684,10 +684,10 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_camp_needs_a_tree_in_its_circle_and_check_counts_them()
         {
             var sim = RichSim();
-            var ok = sim.Check(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            var ok = sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             Assert.True(ok.Ok, ok.ToString());
             Assert.True(ok.InReach >= 2, $"{ok.InReach} trees in reach");
-            var none = sim.Check(new PlaceBuilding("drill", new Vec2(4, 0), 0));            // the nearest node is 9.8 m away
+            var none = sim.Check(new PlaceBuilding("lumber_camp", new Vec2(4, 0), 0));            // the nearest node is 9.8 m away
             Assert.Equal("no_node", none.Reason);
             Assert.Equal(0, none.InReach);
         }
@@ -805,7 +805,7 @@ namespace Hollowtide.Sim.Tests.Game
             // A routed belt into a 3 m storehouse ends on half metre points (its socket is on one).
             List<Vec2> Lay(Hollowtide.Game.Sim s)
             {
-                var drill = s.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+                var drill = s.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
                 var store = s.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0));
                 var r = s.RouteBelt(drill.Id, store.Id);
                 Assert.True(r.Ok, r.Reason);
@@ -870,6 +870,19 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 1);
             Assert.Equal(3, sim.World.Buildings.Items[ms].InPieceCount);
             Assert.Equal(1, sim.World.Buildings.Items[ms].OutPieceCount);
+        }
+
+        [Fact]
+        public void A_mine_wants_rock_and_a_lumber_camp_wants_trees()
+        {
+            var sim = RichSim();
+            Assert.Equal("no_node", sim.Check(new PlaceBuilding("mine", new Vec2(-8, 6), 0)).Reason);    // trees all round, no rock within 6 m
+            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 6), 0)).Ok);
+            var mine = sim.Check(new PlaceBuilding("mine", new Vec2(-3, -17), 0));                   // the iron seam
+            Assert.True(mine.Ok, mine.ToString());
+            Assert.Contains("lumber_camp", sim.State.LoadedBuildings);
+            Assert.Contains("mine", sim.State.LoadedBuildings);
+            Assert.DoesNotContain("drill", sim.State.LoadedBuildings);
         }
 
         [Fact]

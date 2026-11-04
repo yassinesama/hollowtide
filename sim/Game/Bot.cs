@@ -74,11 +74,11 @@ namespace Hollowtide.Game
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
             if (sim.Map.Key != "maps/first") { BuildGenericPlan(); return; }
             G("wood",
-                new PlaceBuilding("drill", V(-8, 11), 0),
+                new PlaceBuilding(ExtractorFor("woods"), V(-8, 11), 0),
                 new PlaceBelt(L(V(-8, 10), V(-8, 6))),
                 new PlaceBuilding("storehouse", V(-7.5f, 4.5f), 0));   // 3 m: centred on a half metre so its edges sit on whole metres
             G("arrows",
-                new PlaceBuilding("drill", V(9, 13), 0),
+                new PlaceBuilding(ExtractorFor("woods"), V(9, 13), 0),
                 new PlaceBelt(L(V(9, 12), V(9, 7))),
                 new PlaceSplitter(V(9, 7), 0),                                 // the arrow tower eats wood (content 160e236): one drill, a fork, two towers
                 new PlaceBelt(L(V(9, 7), V(-4, 7), V(-4, 0))),
@@ -97,24 +97,35 @@ namespace Hollowtide.Game
             groups[groups.Count - 1].MinWood = 100;
             G("iron",
                 new PlaceBuilding("forge", V(-3, -12), 0),                    // ore in at the south socket, iron out at the east socket
-                new PlaceBuilding("drill", V(-3, -17), 180),                  // turned round: gives from its north side
+                new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),                  // turned round: gives from its north side
                 new PlaceBelt(L(V(-3, -16), V(-3, -13))));
             // From ring 1 the iron makes iron arrows for both towers (husks shrug off wood); at ring 0 it goes into the fire's south socket.
             if (IronArrowsAvailable()) PlanIronArrows(V(4, -9), ("iron", 0), ("arrows", 5), ("arrows", 6));
             else groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-2, -12), V(2, -12), V(2, -6), V(0, -6), V(0, -2))) });
             G("frost",
                 new PlaceBuilding("frost_tower", V(18, 1), 0),
-                new PlaceBuilding("drill", V(18, 6), 0),
+                new PlaceBuilding(ExtractorFor("lapis"), V(18, 6), 0),
                 new PlaceBelt(L(V(18, 5), V(18, 2))));
             G("flame",
                 new PlaceBuilding("flame_tower", V(-12, -4), 0),
-                new PlaceBuilding("drill", V(-15, 12), 0),
+                new PlaceBuilding(ExtractorFor("coal"), V(-15, 12), 0),
                 new PlaceBelt(L(V(-15, 11), V(-15, 4))),
                 new PlaceSplitter(V(-15, 4), 0),
                 new PlaceBelt(L(V(-15, 4), V(-15, -4), V(-13, -4))),         // coal to the west flame tower
                 new PlaceBelt(L(V(-15, 4), V(-9, 4))),                       // coal into the storehouse (its west edge), for hand feeding in an emergency
                 new PlaceBuilding("flame_tower", V(14, 2), 0));               // east lane, fed by hand from the pile
         }
+
+        /// <summary>The extractor row that works this node kind (a lumber camp on woods, a mine on rock and ores), or the old "drill".</summary>
+        string ExtractorFor(string nodeKind)
+        {
+            var t = sim.Content.Tables;
+            int nk = t.NodeKinds.Find(nodeKind);
+            foreach (var b in t.Buildings) if (b.Role == BuildingRole.Extractor && b.NodeKinds != null && b.Works(nk)) return b.Name;
+            return "drill";
+        }
+
+        bool IsExtractor(string kind) { int k = sim.Content.Tables.FindBuilding(kind); return k >= 0 && sim.Content.Tables.Buildings[k].Role == BuildingRole.Extractor; }
 
         void G(string name, params Command[] cmds)
         {

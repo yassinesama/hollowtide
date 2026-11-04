@@ -23,7 +23,7 @@ namespace Hollowtide.Game
                 for (int i = 0; i < g.Steps.Count; i++)
                 {
                     var step = g.Steps[i];
-                    if (!step.Done || !(step.Command is PlaceBuilding pb) || pb.Kind != "drill") continue;
+                    if (!step.Done || !(step.Command is PlaceBuilding pb) || !IsExtractor(pb.Kind)) continue;
                     if (!st.Buildings.TryResolve(step.Id, out int bs)) continue;
                     var drill = st.Buildings.Items[bs];
                     if (drill.Wrecked || drill.NodeSlot < 0) continue;
@@ -120,7 +120,8 @@ namespace Hollowtide.Game
 
             sim.Apply(new Remove(drill.Id));
             foreach (int wid in palisades) sim.Apply(new Remove(wid));
-            var placed = sim.Apply(new PlaceBuilding("drill", spot, rot));
+            string ext = ExtractorFor(st.NodeKindName(dry.Kind));
+            var placed = sim.Apply(new PlaceBuilding(ext, spot, rot));
             if (!placed.Ok)
             {
                 Log.Add($"t={st.Clock.Tick / 20,4}s could not place the drill at {spot}: {placed.Reason}");
@@ -132,7 +133,7 @@ namespace Hollowtide.Game
             Log.Add($"t={st.Clock.Tick / 20,4}s moved the drill from the dry {st.NodeKindName(dry.Kind)} at {dry.Pos} to {spot}, belt of {length:0} m {(belt.Ok ? "laid" : "refused: " + belt.Reason)}");
 
             // The plan now knows the new drill and its belt, so they are rebuilt if lost; the old palisades leave the plan.
-            g.Steps[stepIndex] = new PlanStep { Command = new PlaceBuilding("drill", spot, rot), Id = placed.Id, Done = true };
+            g.Steps[stepIndex] = new PlanStep { Command = new PlaceBuilding(ext, spot, rot), Id = placed.Id, Done = true };
             g.Steps.Insert(stepIndex + 1, new PlanStep { Command = new PlaceBelt(path), Id = belt.Id, Done = belt.Ok });
             foreach (var other in groups)
                 other.Steps.RemoveAll(x => x.Command is PlaceWall && palisades.Contains(x.Id));
@@ -313,19 +314,20 @@ namespace Hollowtide.Game
             var spot = new Vec2((float)Math.Round(node.Pos.x), (float)Math.Round(node.Pos.y));
             int wood = st.ItemIndex("wood"), stone = st.ItemIndex("stone");
             if (st.PileByItem[stone] < 5) { lacking = "stone"; return; }
-            var check = sim.Check(new PlaceBuilding("drill", spot, 0));
+            string camp = ExtractorFor("woods");
+            var check = sim.Check(new PlaceBuilding(camp, spot, 0));
             if (!check.Ok) { if (check.Reason.StartsWith("not_enough_")) lacking = check.Reason.Substring(12); return; }
             var path = RouteBelt(spot, 1f, Vec2.Zero, new HashSet<int>(), out int campRot, storehouseId);
             if (path == null) { thirdCampDone = true; Log.Add($"t={st.Clock.Tick / 20,4}s no belt route from the woods at {spot} to the storehouse, no third camp"); return; }
             float length = 0;
             for (int k = 0; k + 1 < path.Count; k++) length += Vec2.Dist(path[k], path[k + 1]);
             if (st.PileByItem[wood] < 10 + length + 5) { lacking = "wood"; return; }
-            var placed = sim.Apply(new PlaceBuilding("drill", spot, campRot));
+            var placed = sim.Apply(new PlaceBuilding(camp, spot, campRot));
             if (!placed.Ok) return;
             var belt = sim.Apply(new PlaceBelt(path));
             Log.Add($"t={st.Clock.Tick / 20,4}s third lumber camp at {spot}, belt of {length:0} m to the storehouse {(belt.Ok ? "laid" : "refused: " + belt.Reason)}");
             var g = groups.Find(x => x.Name == "wood");
-            g.Steps.Add(new PlanStep { Command = new PlaceBuilding("drill", spot, campRot), Id = placed.Id, Done = true });
+            g.Steps.Add(new PlanStep { Command = new PlaceBuilding(camp, spot, campRot), Id = placed.Id, Done = true });
             g.Steps.Add(new PlanStep { Command = new PlaceBelt(path), Id = belt.Id, Done = belt.Ok });
             thirdCampDone = true;
         }

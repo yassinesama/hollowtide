@@ -19,11 +19,11 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugGive("wood", 200));
             sim.Apply(new DebugGive("stone", 200));
             // A wood drill into the fletcher's north socket; an iron ore drill and a forge whose iron goes into its south socket.
-            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             var fletcher = sim.Apply(new PlaceBuilding("fletcher", new Vec2(-8, 4), 0));
             Assert.True(fletcher.Ok, fletcher.ToString());
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 5) })).Ok);
-            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-3, -17), 180)).Ok);  // turned round: gives from its north side
+            Assert.True(sim.Apply(new PlaceBuilding("mine", new Vec2(-3, -17), 180)).Ok);  // turned round: gives from its north side
             Assert.True(sim.Apply(new PlaceBuilding("forge", new Vec2(-3, -12), 0)).Ok);    // takes at north and south, gives at east and west
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-3, -16), new Vec2(-3, -13) })).Ok);
             var ironBelt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-4, -12), new Vec2(-8, -12), new Vec2(-8, 3) }));

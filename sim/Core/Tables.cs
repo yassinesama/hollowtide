@@ -208,6 +208,9 @@ namespace Hollowtide.Core
         public float SecondsPerItem = 1;
         /// <summary>Above 0: the extractor works every node of its kind within this many metres of its centre, the nearest first, moving on by itself when one is bare.</summary>
         public float WorkRadius;
+        /// <summary>The node kinds this extractor works (a lumber camp: woods; a mine: rock and ores). Null: any kind.</summary>
+        public int[] NodeKinds;
+        public bool Works(int nodeKind) => NodeKinds == null || Array.IndexOf(NodeKinds, nodeKind) >= 0;
         // Sink
         public int[] Accepts = new int[0];
         public bool Removable = true;

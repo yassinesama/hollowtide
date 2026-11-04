@@ -173,6 +173,12 @@ namespace Hollowtide.Game
         public int ItemIndex(string name) => t.Items.Find(name);
         public int BuildingKindIndex(string name) => t.FindBuilding(name);
         public int ItemCount => t.Items.Count;
+        /// <summary>Every building kind this run loaded (at its ring), by name: the only kinds PlaceBuilding knows. A build bar should list from it.</summary>
+        public IReadOnlyList<string> LoadedBuildings
+        {
+            get { if (loadedBuildings == null) { loadedBuildings = new List<string>(); foreach (var b in t.Buildings) loadedBuildings.Add(b.Name); } return loadedBuildings; }
+        }
+        List<string> loadedBuildings;
 
         public bool IsTower(in Building b) => t.Buildings[b.Kind].Role == BuildingRole.Tower;
         /// <summary>An arrow tower's arrows in store (its store feeds' shots), for the arrows bar.</summary>

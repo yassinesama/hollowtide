@@ -39,7 +39,7 @@ namespace Hollowtide.Core
                 if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0) continue;
-                if (k.Role == BuildingRole.Extractor && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
+                if (k.Role == BuildingRole.Extractor && k.Works(n.Kind) && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
                 {
                     if (n.OccupiedBy != 0 && n.OccupiedBy != moveIgnore) return "blocked";
                     nodeSlot = s;
@@ -57,7 +57,7 @@ namespace Hollowtide.Core
             if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0)
             {
                 // Working a circle: the nearest node to its centre fixes the kind; it needs one of that kind with something left in reach.
-                nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach);
+                nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach, k);
                 if (lastInReach == 0) return "no_node";
             }
             else if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
@@ -130,7 +130,7 @@ namespace Hollowtide.Core
         /// kind of the node nearest the centre), within radius of the centre and not under the footprint (that one is cleared away).
         /// Returns its slot or -1; kind and the number of such nodes come out.
         /// </summary>
-        int CircleNode(Vec2 pos, float half, float radius, int kind, out int nodeKind, out int inReach)
+        int CircleNode(Vec2 pos, float half, float radius, int kind, out int nodeKind, out int inReach, BuildingKind works = null)
         {
             nodeKind = kind; inReach = 0;
             float r2 = radius * radius;
@@ -140,6 +140,8 @@ namespace Hollowtide.Core
                 for (int s = 0; s < Nodes.High; s++)
                 {
                     if (!Nodes.IsAlive(s) || Nodes.items[s].Kind < 0) continue;
+                    if (works != null && !works.Works(Nodes.items[s].Kind)) continue; // a lumber camp only fixes on trees, a mine on rock
+                    if (Nodes.items[s].Remaining < 1f) continue;
                     float d = Vec2.DistSq(Nodes.items[s].Pos, pos);
                     if (d <= r2 && d < bd) { bd = d; nodeKind = Nodes.items[s].Kind; }
                 }

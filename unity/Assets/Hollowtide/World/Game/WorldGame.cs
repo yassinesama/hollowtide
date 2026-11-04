@@ -24,7 +24,36 @@ namespace Hollowtide.World
         CrowdRenderer crowd;
         ProjectileRenderer shots;
         BarLayer bars;
-        HitEffects hits, planks, burns, tinks;
+        HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
+
+        // Arrows that hit stay in the ground at the spot for a second, then go.
+        const int StuckMax = 128;
+        readonly Vector3[] stuckAt = new Vector3[StuckMax];
+        readonly float[] stuckBorn = new float[StuckMax];
+        readonly Quaternion[] stuckTurn = new Quaternion[StuckMax];
+        int stuckNext;
+        InstancedBatch stuckBatch;
+        void StickArrow(float x, float y)
+        {
+            int i = stuckNext++ % StuckMax;
+            stuckAt[i] = WorldKit.ToWorld(x + Random.Range(-0.3f, 0.3f), y + Random.Range(-0.3f, 0.3f), 0.25f);
+            stuckBorn[i] = Time.time;
+            stuckTurn[i] = Quaternion.Euler(Random.Range(55f, 75f), Random.Range(0f, 360f), 0);
+        }
+        void ShowStuck()
+        {
+            if (stuckBatch == null)
+            {
+                var mesh = MeshOf("Props/arrow");
+                if (mesh == null) return;
+                stuckBatch = new InstancedBatch(mesh, WorldKit.Toon(new Color(0.85f, 0.7f, 0.45f), null, 2f), false);
+            }
+            stuckBatch.Clear();
+            float now = Time.time;
+            for (int i = 0; i < StuckMax; i++)
+                if (now - stuckBorn[i] < 1.2f && stuckBorn[i] > 0f) stuckBatch.Add(Matrix4x4.TRS(stuckAt[i], stuckTurn[i], Vector3.one * 1.4f));
+            stuckBatch.Draw();
+        }
 
         // Where a hit came from, for the flinch: the nearest tower to the spot, or the Hearthfire.
         static Vector2 LastShooterNear(RenderSnapshot s, float x, float y)
@@ -77,9 +106,11 @@ namespace Hollowtide.World
 
             terrain.Show(cur);
             ShowNodes(cur);
+            ShowMountains(cur);
             ShowSplitters(cur);
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
             ShowSockets();
+            ShowStuck();
             fog.Show(cur);
             buildings.Show(cur);
             walls.Show(cur);
@@ -96,6 +127,16 @@ namespace Hollowtide.World
                 if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
                 if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y));
+                // Landings: fire, frost and rock hits burst (damage kinds 2 fire, 3 frost, 6 rock);
+                // a rock on screen shakes the camera a little. An arrow (pierce, 1) stays stuck a moment.
+                if (e.Type == EventTypes.Hit)
+                {
+                    var at = WorldKit.ToWorld(e.X, e.Y, 0.6f);
+                    if (e.Kind == 2) booms.Spawn(at);
+                    else if (e.Kind == 3) frosts.Spawn(at);
+                    else if (e.Kind == 6) { dusts.Spawn(at); rig.Shake(0.25f); }
+                    else if (e.Kind == 1) StickArrow(e.X, e.Y);
+                }
                 // A hit that did nothing (immune or armoured): a small grey tink, no flash.
                 if (e.Type == EventTypes.Bounced) tinks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.1f));
                 else if (e.Type == EventTypes.BuildingDamaged) { buildings.Shake(e.Id); hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.6f)); }
@@ -214,6 +255,7 @@ namespace Hollowtide.World
             terrain.NodeColor = NodeColor;
             terrain.Decorate = DecorateNode;
             terrain.Build(sim.Map);
+            BuildMountains(sim.Map);
             fog = Add<FogRenderer>("fog");
 
             // Belts and their items
@@ -230,7 +272,9 @@ namespace Hollowtide.World
             foreach (var (kind, file, tint) in BuildingModels)
             {
                 string k = kind, f = file; var t = tint;
-                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, t, Size(k));
+                // Towers drawn at 70 percent (Yassine): the footprint, sockets and counters stay the sim's.
+                float scale = k.EndsWith("_tower") || k == "catapult" ? 0.7f : 1f;
+                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, t, Size(k) * scale);
             }
             // The outpost: the tent with a fence round it and a red flag (PICKS.md).
             buildings.Makers["outpost"] = root =>
@@ -300,6 +344,12 @@ namespace Hollowtide.World
             hits.Color = new Color(1f, 0.95f, 0.8f, 0.95f); hits.Size = 0.11f; hits.Reach = 0.55f; hits.Life = 0.18f;
             planks = Add<HitEffects>("plank bits");
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
+            booms = Add<HitEffects>("fire bursts");
+            booms.Color = new Color(1f, 0.55f, 0.12f, 0.9f); booms.Size = 0.4f; booms.Reach = 1.6f; booms.Life = 0.4f;
+            frosts = Add<HitEffects>("frost bursts");
+            frosts.Color = new Color(0.65f, 0.9f, 1f, 0.9f); frosts.Size = 0.32f; frosts.Reach = 1.3f; frosts.Life = 0.45f;
+            dusts = Add<HitEffects>("rock dust");
+            dusts.Color = new Color(0.55f, 0.5f, 0.45f, 0.85f); dusts.Size = 0.5f; dusts.Reach = 2.2f; dusts.Fall = 0.6f; dusts.Life = 0.6f;
             tinks = Add<HitEffects>("tinks");
             tinks.Color = new Color(0.85f, 0.88f, 0.92f, 1f); tinks.Size = 0.08f; tinks.Reach = 0.45f; tinks.Life = 0.15f;
             burns = Add<HitEffects>("sun burns");
@@ -485,6 +535,67 @@ namespace Hollowtide.World
             notchIn.Draw(); notchOut.Draw(); notchUsed.Draw(); arrowIn.Draw(); arrowOut.Draw();
         }
 
+        // Mountain ridges: rock along each polygon's outline every 4 m and big peaks filling it,
+        // dark grey, tall enough to read as a wall from the high camera; snow in winter.
+        readonly List<Material> mountainMats = new List<Material>();
+        int mountainSeason = -1;
+        static readonly Color RockGrey = new Color(0.42f, 0.41f, 0.43f), Snowy = new Color(0.88f, 0.9f, 0.95f);
+        void BuildMountains(MapView map)
+        {
+            mountainMats.Clear(); mountainSeason = -1;
+            if (map.Mountains.Count == 0) return;
+            var parent = new GameObject("mountains").transform;
+            parent.SetParent(transform, false);
+            var rng = new System.Random(7);
+            void Piece(Vector3 at, string model, float size)
+            {
+                var t = new GameObject("rock").transform;
+                t.SetParent(parent, false);
+                t.position = at;
+                t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                var go = WorldKit.Model(t, "World/Hex/" + model, hexTex, RockGrey, size);
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) if (!mountainMats.Contains(r.sharedMaterial)) mountainMats.Add(r.sharedMaterial);
+            }
+            foreach (var poly in map.Mountains)
+            {
+                if (poly.Count < 3) continue;
+                // The outline.
+                for (int i = 0; i < poly.Count; i++)
+                {
+                    var a = poly[i]; var b = poly[(i + 1) % poly.Count];
+                    float len = Mathf.Sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+                    int n = Mathf.Max(1, Mathf.RoundToInt(len / 4f));
+                    for (int k = 0; k < n; k++)
+                    {
+                        float t = (k + 0.5f) / n;
+                        Piece(WorldKit.ToWorld(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t), k % 3 == 0 ? "mountain_C" : "rock_single_D", k % 3 == 0 ? 6f : 3.5f);
+                    }
+                }
+                // The inside: peaks on a 6 m grid, wherever the point is inside the polygon.
+                float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+                foreach (var (x, y) in poly) { minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x); minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y); }
+                for (float x = minX + 3f; x < maxX; x += 6f)
+                    for (float y = minY + 3f; y < maxY; y += 6f)
+                        if (Inside(poly, x, y)) Piece(WorldKit.ToWorld(x + (float)rng.NextDouble() * 2f - 1f, y + (float)rng.NextDouble() * 2f - 1f), rng.NextDouble() < 0.5 ? "mountain_A" : "mountain_C", 8f + (float)rng.NextDouble() * 4f);
+            }
+        }
+
+        static bool Inside(List<(float x, float y)> poly, float px, float py)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
+            return inside;
+        }
+
+        void ShowMountains(RenderSnapshot s)
+        {
+            if (mountainMats.Count == 0 || s.Season == mountainSeason) return;
+            mountainSeason = s.Season;
+            var c = s.Season == 1 ? Snowy : RockGrey;   // winter: snow over the ridges
+            foreach (var m in mountainMats) if (m != null && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+        }
+
         void ShowNodes(RenderSnapshot s)
         {
             int n = Mathf.Min(s.NodeCount, nodeLooks.Count);
@@ -565,10 +676,17 @@ namespace Hollowtide.World
                 "holyPulse" => new Color(1f, 1f, 0.8f), "rock" => new Color(0.55f, 0.53f, 0.5f), "firePot" => new Color(0.8f, 0.2f, 0.1f),
                 "icePot" => new Color(0.2f, 0.6f, 0.75f), _ => Color.white,
             };
+            // Trails and lights for the hot, cold and heavy shots; plain arrows fly clean.
+            bool hot = name == "flame" || name == "fireArrow" || name == "firePot";
+            bool cold = name == "frost" || name == "icePot";
+            var trail = hot || cold || name == "rock" ? WorldKit.Flat(new Color(c.r, c.g, c.b, 0.55f)) : null;
+            var light = hot ? new Color(1f, 0.55f, 0.2f, 1f) : cold ? new Color(0.5f, 0.8f, 1f, 1f) : name == "arc" || name == "holyPulse" ? new Color(1f, 0.95f, 0.6f, 1f) : new Color(0, 0, 0, 0);
+            // How high it arcs: arrows a little, pots and rocks a lot, bolts of flame and frost almost flat.
+            float arc = name == "rock" ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
             if (name.Contains("rrow") && arrow != null)
-                return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f };
+                return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = trail, Light = light };
             float size = name == "rock" || name.Contains("Pot") ? 0.5f : 0.35f;
-            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f };
+            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light };
         }
 
         static Mesh MeshOf(string path)

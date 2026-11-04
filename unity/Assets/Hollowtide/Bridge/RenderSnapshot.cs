@@ -50,6 +50,8 @@ namespace Hollowtide.Bridge
         // Projectiles and belt items: a packed list, no slot meaning
         public int ProjectileCount;
         public readonly float[] ProjX, ProjY, ProjDirX, ProjDirY;
+        // Where each shot left from and where it is headed, for drawing it on an arc.
+        public readonly float[] ProjStartX, ProjStartY, ProjTargetX, ProjTargetY;
         public readonly int[] ProjKind;
 
         public int BeltItemCount;
@@ -111,6 +113,8 @@ namespace Hollowtide.Bridge
             Units = new Movers(caps.Units);
             ProjX = new float[caps.Projectiles]; ProjY = new float[caps.Projectiles];
             ProjDirX = new float[caps.Projectiles]; ProjDirY = new float[caps.Projectiles];
+            ProjStartX = new float[caps.Projectiles]; ProjStartY = new float[caps.Projectiles];
+            ProjTargetX = new float[caps.Projectiles]; ProjTargetY = new float[caps.Projectiles];
             ProjKind = new int[caps.Projectiles];
             ItemX = new float[caps.BeltItems]; ItemY = new float[caps.BeltItems];
             ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
@@ -145,6 +149,8 @@ namespace Hollowtide.Bridge
             Units.CopyFrom(o.Units);
             ProjectileCount = o.ProjectileCount;
             Array.Copy(o.ProjX, ProjX, o.ProjectileCount); Array.Copy(o.ProjY, ProjY, o.ProjectileCount);
+            Array.Copy(o.ProjStartX, ProjStartX, o.ProjectileCount); Array.Copy(o.ProjStartY, ProjStartY, o.ProjectileCount);
+            Array.Copy(o.ProjTargetX, ProjTargetX, o.ProjectileCount); Array.Copy(o.ProjTargetY, ProjTargetY, o.ProjectileCount);
             Array.Copy(o.ProjDirX, ProjDirX, o.ProjectileCount); Array.Copy(o.ProjDirY, ProjDirY, o.ProjectileCount);
             Array.Copy(o.ProjKind, ProjKind, o.ProjectileCount);
             BeltItemCount = o.BeltItemCount;

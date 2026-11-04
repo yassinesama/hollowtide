@@ -96,7 +96,16 @@ namespace Hollowtide.World
             float pitch = Mathf.Lerp(68f, 34f, close);
             var rot = Quaternion.Euler(pitch, Yaw, 0);
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
+            // A short shake (a catapult rock landing): a small random nudge that fades out.
+            if (shake > 0f)
+            {
+                shake = Mathf.Max(0f, shake - dt * 2.5f);
+                transform.position += new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-0.5f, 0.5f), UnityEngine.Random.Range(-1f, 1f)) * shake * 0.6f;
+            }
         }
+
+        float shake;
+        public void Shake(float amount) { shake = Mathf.Min(0.6f, Mathf.Max(shake, amount)); }
 
         // Phone: one finger belongs to the UI. Two fingers on the world: pinch zooms toward their
         // middle, sliding them pans. A finger on a UI element (the stick, a button, the drawer) is ignored.

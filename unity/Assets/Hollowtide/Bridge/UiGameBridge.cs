@@ -265,6 +265,7 @@ namespace Hollowtide.Bridge
             st.spawnRates.Clear();
             for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
             st.endlessPerMinute = s.EndlessPerMinute;
+            st.mapId = runner.MapName.StartsWith("maps/") ? runner.MapName.Substring(5) : runner.MapName;
             st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
             h.dead = s.HeroState == 6;
             h.respawnIn = s.HeroRespawnIn;
@@ -471,6 +472,17 @@ namespace Hollowtide.Bridge
                 }
             }
             if (content.TryGetValue("units", out var ut)) { c.unitKinds.Clear(); foreach (var p in JObject.Parse(ut).Properties()) c.unitKinds.Add(p.Name); }
+            // Every map in content/maps (generated gen-<seed> maps included), named by the map's "name".
+            var maps = new List<(string, string)>();
+            foreach (var kv in content)
+            {
+                if (!kv.Key.StartsWith("maps/")) continue;
+                string id = kv.Key.Substring(5), label = id;
+                try { label = (string)JObject.Parse(kv.Value)["name"] ?? id; } catch { }
+                maps.Add((id, label));
+            }
+            maps.Sort((a, b) => a.Item1 == "first" ? -1 : b.Item1 == "first" ? 1 : string.CompareOrdinal(a.Item1, b.Item1));
+            if (maps.Count > 0) { c.maps.Clear(); c.maps.AddRange(maps); }
             if (!content.TryGetValue("buildings", out var text)) return c;
             var b = JObject.Parse(text);
             foreach (var row in c.rows)

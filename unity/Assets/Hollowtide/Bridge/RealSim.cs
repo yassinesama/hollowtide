@@ -90,6 +90,12 @@ namespace Hollowtide.Bridge
                 foreach (var p in w.Polygon) wv.Polygon.Add((p.x, p.y));
                 Map.Water.Add(wv);
             }
+            foreach (var m in mapData.Mountains)
+            {
+                var poly = new List<(float, float)>();
+                foreach (var p in m.Polygon) poly.Add((p.x, p.y));
+                Map.Mountains.Add(poly);
+            }
             foreach (var r in st.Rifts) Map.Rifts.Add((r.Name, r.Pos.x, r.Pos.y));
             foreach (var r in st.Ruins) Map.Ruins.Add((r.Name, r.Pos.x, r.Pos.y));
         }
@@ -148,7 +154,7 @@ namespace Hollowtide.Bridge
             var c = ToSim(command);
             if (c == null) { reason = "unknown_command"; return false; }
             var r = sim.Apply(c);
-            reason = r.Reason;
+            reason = RockOr(command, r.Reason);
             // What a Remove gave back and a wall's plan and cost, copied out (the sim reuses its lists),
             // read by SimRunner right after, on the same thread.
             LastRefund = null;
@@ -167,7 +173,24 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, plan = plan, cost = cost };
+            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost };
+        }
+
+        // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".
+        string RockOr(object command, string reason)
+        {
+            if (reason != "blocked") return reason;
+            UnityEngine.Vector2? at = command is U.PlaceBuilding pb ? pb.pos : command is U.PlaceSplitter ps ? ps.pos : (UnityEngine.Vector2?)null;
+            if (at == null) return reason;
+            foreach (var poly in Map.Mountains) if (InsidePoly(poly, at.Value.x, at.Value.y)) return "rock";
+            return reason;
+        }
+        static bool InsidePoly(List<(float x, float y)> poly, float px, float py)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
+            return inside;
         }
 
         static readonly string[] PieceStatus = { "ok", "blocked", "skipped" };
@@ -269,12 +292,14 @@ namespace Hollowtide.Bridge
 
             // Projectiles
             var pr = st.Projectiles;
+            var psx = pr.StartX; var psy = pr.StartY; var ptx = pr.TargetX; var pty = pr.TargetY;
             int pc = 0;
             for (int i = 0; i < pr.High && pc < s.ProjX.Length; i++)
             {
                 if (!pr.IsAlive(i)) continue;
                 float vx = pr.VX[i], vy = pr.VY[i], len = (float)Math.Sqrt(vx * vx + vy * vy);
                 s.ProjX[pc] = pr.X[i]; s.ProjY[pc] = pr.Y[i]; s.ProjDirX[pc] = len > 0 ? vx / len : 1; s.ProjDirY[pc] = len > 0 ? vy / len : 0; s.ProjKind[pc] = pr.Kind[i];
+                s.ProjStartX[pc] = psx[i]; s.ProjStartY[pc] = psy[i]; s.ProjTargetX[pc] = ptx[i]; s.ProjTargetY[pc] = pty[i];
                 pc++;
             }
             s.ProjectileCount = pc;

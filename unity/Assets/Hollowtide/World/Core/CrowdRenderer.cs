@@ -165,18 +165,36 @@ namespace Hollowtide.World
         }
     }
 
-    // Projectiles from the snapshot, instanced per kind, nudged forward between ticks.
+    // Shots: each one flies on an arc from where it left to where it is headed (the height from how
+    // far along it is), turned along the arc. Flame, frost, fire arrows, pots and rocks leave a short
+    // trail of shrinking balls; the brightest few carry a point light.
     public sealed class ProjectileRenderer : MonoBehaviour
     {
-        public sealed class Look { public Mesh Mesh; public Material Material; public Vector3 Scale = Vector3.one; public Quaternion Turn = Quaternion.identity; public float Speed = 18f; }
+        public sealed class Look
+        {
+            public Mesh Mesh; public Material Material; public Vector3 Scale = Vector3.one; public Quaternion Turn = Quaternion.identity; public float Speed = 18f;
+            public float Arc = 2.5f;            // metres above the straight line at the middle of the flight
+            public Material Trail;              // null: no trail
+            public Color Light;                 // alpha 0: no light
+        }
         public readonly List<Look> Looks = new List<Look>();
         public float Height = 1.6f;
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
+        readonly Dictionary<Material, InstancedBatch> trails = new Dictionary<Material, InstancedBatch>();
+        Light[] lights;
+        const int Lights = 6, TrailBalls = 4;
 
         public void Show(RenderSnapshot cur, float alpha, Rect view)
         {
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
+            if (lights == null)
+            {
+                lights = new Light[Lights];
+                for (int i = 0; i < Lights; i++) { var go = new GameObject("shot light"); go.transform.SetParent(transform, false); lights[i] = go.AddComponent<Light>(); lights[i].type = LightType.Point; lights[i].range = 5f; lights[i].intensity = 2.2f; lights[i].enabled = false; }
+            }
             foreach (var b in batches) b.Clear();
+            foreach (var t in trails.Values) t.Clear();
+            int lit = 0;
             for (int i = 0; i < cur.ProjectileCount; i++)
             {
                 int k = cur.ProjKind[i];
@@ -185,11 +203,36 @@ namespace Hollowtide.World
                 float ahead = look.Speed * alpha * 0.05f;
                 float x = cur.ProjX[i] + cur.ProjDirX[i] * ahead, y = cur.ProjY[i] + cur.ProjDirY[i] * ahead;
                 if (!view.Contains(new Vector2(x, y))) continue;
+                // How far along: the distance flown over the whole distance, start to target.
+                float sx = cur.ProjStartX[i], sy = cur.ProjStartY[i];
+                float done = Vector2.Distance(new Vector2(sx, sy), new Vector2(x, y));
+                float total = done + Vector2.Distance(new Vector2(x, y), new Vector2(cur.ProjTargetX[i], cur.ProjTargetY[i]));
+                float t = total > 0.01f ? Mathf.Clamp01(done / total) : 1f;
+                float arc = look.Arc * Mathf.Min(1f, total / 12f);   // short shots arc less
+                float h = Height + arc * 4f * t * (1f - t);
+                // Turned along the arc: the climb or fall per metre, from the curve's slope.
                 var dir = new Vector3(cur.ProjDirX[i], 0, cur.ProjDirY[i]);
-                var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
-                batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, Height), rot, look.Scale));
+                float slope = total > 0.01f ? arc * 4f * (1f - 2f * t) / total : 0f;
+                var along = dir.sqrMagnitude > 0.0001f ? (dir + Vector3.up * slope).normalized : Vector3.forward;
+                var pos = WorldKit.ToWorld(x, y, h);
+                batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
+                if (look.Trail != null)
+                {
+                    if (!trails.TryGetValue(look.Trail, out var tb)) trails[look.Trail] = tb = new InstancedBatch(WorldKit.Primitive(PrimitiveType.Sphere), look.Trail, false);
+                    for (int b = 1; b <= TrailBalls; b++)
+                        tb.Add(Matrix4x4.TRS(pos - along * (0.35f * b), Quaternion.identity, Vector3.one * (0.26f - 0.05f * b)));
+                }
+                if (look.Light.a > 0f && lit < Lights)
+                {
+                    lights[lit].enabled = true;
+                    lights[lit].color = look.Light;
+                    lights[lit].transform.position = pos;
+                    lit++;
+                }
             }
+            for (int i = lit; i < Lights; i++) lights[i].enabled = false;
             foreach (var b in batches) b.Draw();
+            foreach (var t in trails.Values) t.Draw();
         }
     }
 }

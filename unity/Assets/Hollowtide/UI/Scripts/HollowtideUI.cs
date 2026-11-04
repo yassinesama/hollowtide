@@ -1009,10 +1009,11 @@ namespace Hollowtide.UI
         {
             if (hoverCard == null) return;
             var b = hoverBuilding;
-            if (b == null || IsTouch || input.overUi || Placement.Active || b.kind == "splitter") { hoverCard.Hide(); return; }
+            if (b == null || IsTouch || input.overUi || Placement.Active || (b.kind == "splitter" && !facingIds.Contains(b.id))) { hoverCard.Hide(); return; }
             var row = Catalog.Row(b.kind);
             string live = BuildingCard.LiveLine(b, row, Catalog);
             if (hoverQuiet != null && !b.wrecked) live += "\nQuiet: " + hoverQuiet;
+            if (facingIds.Contains(b.id)) live += "\nNothing flows: two outputs face each other";
             hoverCard.Show(row, row != null ? row.label : b.kind, null, false, live, b.wrecked ? UiKit.Bad : UiKit.Gold);
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
             var size = hoverCard.Root.sizeDelta;
@@ -1046,7 +1047,49 @@ namespace Hollowtide.UI
                     foreach (var side in row.outputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, BarRow.Turned(side, b.rotation), false);
                 }
             }
+            // Two placed pieces whose outputs face each other: nothing can flow. Both blue arrows
+            // flash red, whatever is selected, and the hover card says why.
+            FindFaceOffs(s);
+            var flash = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f ? new Color(1f, 0.15f, 0.1f, 0.95f) : PlacementTool.OutColor;
+            foreach (var (b, angle, size) in faceOffs)
+                if (IsSeen == null || IsSeen(b.pos)) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, flash);
             socketGhost.End();
+        }
+
+        // Outputs of a fork or merge that meet another building's output head on (the same point,
+        // opposite directions), from the catalog's sides turned by each building's rotation.
+        readonly System.Collections.Generic.List<(UiBuilding b, int angle, float size)> faceOffs = new System.Collections.Generic.List<(UiBuilding, int, float)>();
+        readonly System.Collections.Generic.HashSet<int> facingIds = new System.Collections.Generic.HashSet<int>();
+
+        void FindFaceOffs(UiState s)
+        {
+            faceOffs.Clear(); facingIds.Clear();
+            foreach (var a in s.buildings)
+            {
+                if (a.wrecked || (a.kind != "splitter" && a.kind != "belt_merge")) continue;
+                var ra = Catalog.Row(a.kind); if (ra == null) continue;
+                float sa = a.kind == "splitter" ? 1f : ra.size;
+                foreach (var oa in ra.outputs)
+                {
+                    int angA = BarRow.Turned(oa, a.rotation);
+                    var pa = a.pos + new Vector2(Mathf.Cos(angA * Mathf.Deg2Rad), Mathf.Sin(angA * Mathf.Deg2Rad)) * (sa / 2f);
+                    foreach (var b in s.buildings)
+                    {
+                        if (b == a || b.wrecked || (b.pos - a.pos).sqrMagnitude > 16f) continue;
+                        var rb = Catalog.Row(b.kind); if (rb == null) continue;
+                        float sb = b.kind == "splitter" ? 1f : rb.size;
+                        foreach (var ob in rb.outputs)
+                        {
+                            int angB = BarRow.Turned(ob, b.rotation);
+                            if (((angA - angB) % 360 + 360) % 360 != 180) continue;
+                            var pb = b.pos + new Vector2(Mathf.Cos(angB * Mathf.Deg2Rad), Mathf.Sin(angB * Mathf.Deg2Rad)) * (sb / 2f);
+                            if ((pa - pb).sqrMagnitude > 0.01f) continue;
+                            faceOffs.Add((a, angA, sa)); faceOffs.Add((b, angB, sb));
+                            facingIds.Add(a.id); facingIds.Add(b.id);
+                        }
+                    }
+                }
+            }
         }
 
         // Edit mode: the selected building comes up as a ghost (R turns it), a click drops it with

@@ -1193,11 +1193,12 @@ namespace Hollowtide.UI
         // One socket at the middle of a side: a notch on the edge and an arrow (in or out).
         public void DrawSocket(Vector2 centre, float size, int angle, bool input) => DrawSocketOn(ghost, centre, size, angle, input);
 
-        public static void DrawSocketOn(Ghost g, Vector2 centre, float size, int angle, bool input)
+        public static void DrawSocketOn(Ghost g, Vector2 centre, float size, int angle, bool input) => DrawSocketOn(g, centre, size, angle, input, input ? InColor : OutColor);
+
+        public static void DrawSocketOn(Ghost g, Vector2 centre, float size, int angle, bool input, Color col)
         {
             var d = Dir(angle);
             var edge = centre + d * (size / 2f);
-            var col = input ? InColor : OutColor;
             // The shaft from outside towards the edge (in) or from the edge outward (out), with a head.
             var far = edge + d * 1.6f;
             g.Bar(edge, far, 0.3f, 0.3f, col);

@@ -51,7 +51,8 @@ namespace Hollowtide.World
                     if (m.y < 6) move.z -= 1; else if (m.y > Screen.height - 6) move.z += 1;
                 }
             }
-            if (Input.GetKeyDown(KeyCode.F) && HeroFocus != null) Focus = HeroFocus();
+            if (move != Vector3.zero) Unlock();
+            if (Input.GetKeyDown(KeyCode.F)) Relock();
             if (Input.GetKeyDown(KeyCode.Home) && HomeFocus != null) Focus = HomeFocus();
             if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
             if (Input.GetKey(KeyCode.E)) Yaw += 70f * dt;
@@ -59,7 +60,7 @@ namespace Hollowtide.World
             var ground = new Plane(Vector3.up, Vector3.zero);
             if (Input.GetMouseButtonDown(2) && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d0)) { dragging = true; dragAnchor = cam.ScreenPointToRay(Input.mousePosition).GetPoint(d0); }
             if (Input.GetMouseButtonUp(2)) dragging = false;
-            if (dragging && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d1)) Focus += dragAnchor - cam.ScreenPointToRay(Input.mousePosition).GetPoint(d1);
+            if (dragging && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d1)) { Unlock(); Focus += dragAnchor - cam.ScreenPointToRay(Input.mousePosition).GetPoint(d1); }
 
             // Scroll: the wheel, two fingers up and down on the trackpad, and a pinch all zoom. Two
             // fingers slide the map only while Shift is held (or drag with the middle button).
@@ -80,8 +81,12 @@ namespace Hollowtide.World
                         Focus = Vector3.Lerp(Focus, cam.ScreenPointToRay(Input.mousePosition).GetPoint(dm), 1f - target / before);
                 }
                 else
+                {
+                    Unlock();
                     Focus += Quaternion.Euler(0, Yaw, 0) * new Vector3(-sc.x, 0, sc.y) * 0.04f * Distance;
+                }
             }
+            FollowHero(dt);
             Distance = Mathf.Lerp(Distance, target, 1f - Mathf.Exp(-8f * dt));
             Focus += Quaternion.Euler(0, Yaw, 0) * move * PanSpeed * (Distance / 40f) * dt;
             Focus.x = Mathf.Clamp(Focus.x, Bounds.xMin, Bounds.xMax);
@@ -128,6 +133,7 @@ namespace Hollowtide.World
             if (!Panning && (t.position - dragStart).magnitude < 12f * Mathf.Max(1f, Screen.dpi / 160f)) return;
             Panning = true;
             EdgePan = false;
+            Unlock();
             // Keep the ground point first touched under the finger.
             if (ground.Raycast(cam.ScreenPointToRay(t.position), out var dn)) Focus += dragGround - cam.ScreenPointToRay(t.position).GetPoint(dn);
             float pitchNow = Mathf.Lerp(68f, 34f, Mathf.InverseLerp(MaxDistance, MinDistance, Distance));
@@ -145,6 +151,7 @@ namespace Hollowtide.World
             if (es != null && (es.IsPointerOverGameObject(a.fingerId) || es.IsPointerOverGameObject(b.fingerId))) { pinching = false; return; }
             EdgePan = false;
             var mid = (a.position + b.position) / 2f;
+            Unlock();
             float gap = Vector2.Distance(a.position, b.position);
             if (!ground.Raycast(cam.ScreenPointToRay(mid), out var dm)) return;
             var under = cam.ScreenPointToRay(mid).GetPoint(dm);
@@ -160,6 +167,27 @@ namespace Hollowtide.World
             var rotNow = Quaternion.Euler(pitchNow, Yaw, 0);
             transform.SetPositionAndRotation(Focus - rotNow * Vector3.forward * Distance, rotNow);
             if (ground.Raycast(cam.ScreenPointToRay(mid), out var d2)) Focus += pinchAnchor - cam.ScreenPointToRay(mid).GetPoint(d2);
+        }
+
+        // Hero mode: the camera stays on the hero and follows him smoothly. Build mode (the UI's flag,
+        // InBuildMode) lets go so the map can be panned; leaving build mode glides back to him. F,
+        // or the UI's "find the hero" button (Relock), locks it again at any time; a pan in hero mode
+        // lets go until the next lock. ExternalControl (the playtest camera) switches all of it off.
+        public static Func<bool> InBuildMode;
+        public static bool ExternalControl;
+        public bool Locked = true;
+        bool wasBuild;
+        public void Relock() { Locked = true; }
+        void Unlock() { Locked = false; }
+
+        void FollowHero(float dt)
+        {
+            if (ExternalControl || HeroFocus == null) return;
+            bool build = InBuildMode != null && InBuildMode();
+            if (wasBuild && !build) Locked = true;   // out of build mode: back to the hero
+            wasBuild = build;
+            if (!Locked || build) return;
+            Focus = Vector3.Lerp(Focus, HeroFocus(), 1f - Mathf.Exp(-5f * dt));
         }
 
         public void Jump(Vector3 focus, float distance) { Focus = focus; target = distance; Distance = distance; }

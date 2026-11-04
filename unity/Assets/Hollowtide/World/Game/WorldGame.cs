@@ -63,6 +63,7 @@ namespace Hollowtide.World
             terrain.Show(cur);
             ShowNodes(cur);
             ShowSplitters(cur);
+            FeelHooks.Raise(cur, runner.Events, runner.Sim);
             fog.Show(cur);
             buildings.Show(cur);
             walls.Show(cur);
@@ -141,6 +142,7 @@ namespace Hollowtide.World
         {
             hearth = null;
             nodeLooks.Clear();
+            nodeRoots.Clear();
             var content = ContentSource.LoadAll();
             woodIndex = -1;
             for (int i = 0; i < runner.Sim.ItemNames.Count; i++) if (runner.Sim.ItemNames[i] == "wood") woodIndex = i;
@@ -177,6 +179,7 @@ namespace Hollowtide.World
                 fit *= 1.15f;
                 rig.MaxDistance = Mathf.Max(rig.MaxDistance, fit * 1.1f);
                 rig.Jump(WorldKit.ToWorld((minX + maxX) / 2f, (minY + maxY) / 2f), Mathf.Min(fit, rig.MaxDistance));
+                rig.Locked = false;   // the whole world in view; F or "find the hero" goes to him
             }
             ReadAddress(rig);
             var sunGo = new GameObject("Sun");
@@ -280,6 +283,13 @@ namespace Hollowtide.World
             burns = Add<HitEffects>("sun burns");
             burns.Color = new Color(1f, 0.55f, 0.15f, 0.9f); burns.Size = 0.25f; burns.Reach = 0.8f; burns.Life = 1.2f;
             hero = new HeroLook(transform, HeroScale);
+            // The feel layer's lookups (World/Core/FeelHooks.cs).
+            FeelHooks.Reset();
+            FeelHooks.hero = () => hero?.Root;
+            FeelHooks.building = id => buildings.Find(id);
+            FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
+            FeelHooks.itemNames = runner.Sim.ItemNames;
+            FeelHooks.itemLooks = belts.Looks;
 
             Debug.Log($"WorldGame: {sim.ItemNames.Count} item looks, {crowd.Looks.Count} enemy looks, {shots.Looks.Count} projectile looks");
         }
@@ -310,6 +320,7 @@ namespace Hollowtide.World
                     var xy = kv[1].Split('_');
                     if (xy.Length == 2 && float.TryParse(xy[0], System.Globalization.NumberStyles.Float, inv, out var x) && float.TryParse(xy[1], System.Globalization.NumberStyles.Float, inv, out var y))
                         rig.Jump(new Vector3(x, 0, y), rig.Distance);
+                        rig.Locked = false;
                 }
             }
         }
@@ -334,6 +345,7 @@ namespace Hollowtide.World
         // little smaller or bigger.
         sealed class NodeLook { public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
+        readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
 
         void DecorateNode(NodeView n, Transform root)
         {
@@ -363,6 +375,7 @@ namespace Hollowtide.World
             look.Dry = dry.gameObject;
             look.Dry.SetActive(false);
             nodeLooks.Add(look);
+            if (n.SimId != 0) nodeRoots[n.SimId] = root;
         }
 
         // Splitters: the small crate (P4) on the belt with a belt stub at each opening, like the bar icon.

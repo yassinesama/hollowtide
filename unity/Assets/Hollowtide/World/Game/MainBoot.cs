@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hollowtide.Bridge;
 using Hollowtide.UI;
@@ -52,7 +53,7 @@ namespace Hollowtide.World
             var allContent = ContentSource.LoadAll();
             MaxRing = UiGameBridge.MapRing(runner.MapName, MaxRing);
             runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
-            if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; }
+            if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
             ui = new UiGameBridge(runner);
             var hud = FindAnyObjectByType<HollowtideUI>();
             if (hud != null)
@@ -63,8 +64,12 @@ namespace Hollowtide.World
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;
                 this.hud = hud;
-                CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.Placement.Active;
+                // One finger pans unless the UI owns that finger (dragging the ghost, drawing a belt).
+                CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.UsingPointer;
                 hud.CameraPanning = () => CameraRig.Panning;
+                // Build mode: the camera lets go of the hero; the Find hero button locks it again.
+                CameraRig.InBuildMode = () => hud.BuildMode;
+                hud.OnFindHero = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; r?.Relock(); };
                 ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
                 hud.Bind(ui, ui.Catalog);
                 CameraRig.NoEdgePan = hud.IsTouch;   // known only after Bind

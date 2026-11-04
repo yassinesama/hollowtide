@@ -61,6 +61,11 @@ def main():
         say("no web build at " + SRC + ", run make main-web-build first")
         return 1
 
+    names = os.listdir(os.path.join(SRC, "Build"))
+    if any(n.startswith("web-main.") for n in names):
+        say("the Build files are not named by content hash; rebuild with make main-web-build (nameFilesAsHashes)")
+        return 1
+
     say("copying the build")
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
@@ -95,6 +100,7 @@ def main():
 <div id="home-note"><b>Full screen on iPhone, two taps:</b> tap Share
   <svg width="16" height="20" viewBox="0 0 18 22" style="vertical-align:-4px" fill="none" stroke="#f3e6cf" stroke-width="1.8"><path d="M9 14V2M5 6l4-4 4 4"/><path d="M6 9H3v11h12V9h-3"/></svg>
   at the bottom of Safari, then <b>Add to Home Screen</b>, and open Hollowtide from its new icon.
+  The icon always opens the latest version; if it ever looks old, close the app and open it again.
   <button aria-label="Close">&times;</button></div>
 <script>
   (function () {
@@ -157,8 +163,22 @@ def main():
     # Served as plain bytes, the game's loader unpacks them itself (the build's decompression fallback).
     # No Content-Type either: a rule on /Build/* also caught the loader script and the browser
     # refused to run it. Cloudflare's own guess is right for every file there.
-    headers = """/Build/*
-  Cache-Control: public, max-age=3600
+    # Always the latest game: the pages, the manifest and the icons are checked with the server on
+    # every visit (no-cache), and the Build files, whose names carry a hash of their content, are
+    # kept for good, because a new build gives them new names. There is no service worker, so iOS
+    # holds no offline copy of an old version.
+    headers = """/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+/icon-*
+  Cache-Control: no-cache
+/TemplateData/*
+  Cache-Control: no-cache
+/Build/*
+  Cache-Control: public, max-age=31536000, immutable
 /*
   X-Robots-Tag: noindex, nofollow
 """

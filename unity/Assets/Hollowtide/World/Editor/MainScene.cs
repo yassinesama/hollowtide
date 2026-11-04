@@ -88,6 +88,9 @@ namespace Hollowtide.World.Editor
             // make web-deploy lets the browser unpack them itself, faster. The phone needs the smaller files.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
+            // File names carry a hash of their content: a phone can keep them for good, and a new
+            // build has new names, so the home screen icon always gets the latest game.
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
             Build(BuildTarget.WebGL, "build/web-main");
         }
 
@@ -146,6 +149,11 @@ namespace Hollowtide.World.Editor
             // the scene with the wrong field sizes and the app says "level0 is corrupted" at launch
             // (seen in a binary2text dump: every component the wrong length). Start from a fresh one.
             FileUtil.DeleteFileOrDirectory("Library/BuildPlayerData");
+            // The build stamp the game shows after the map name, so anyone can read which build runs.
+            // In Bridge/Resources/Content, which git ignores (ContentCopy fills it).
+            Directory.CreateDirectory("Assets/Hollowtide/Bridge/Resources/Content");
+            File.WriteAllText("Assets/Hollowtide/Bridge/Resources/Content/build-stamp.txt", System.DateTime.Now.ToString("MMM d HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+            AssetDatabase.ImportAsset("Assets/Hollowtide/Bridge/Resources/Content/build-stamp.txt");
             var started = System.DateTime.Now;
             var report = UnityEditor.BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = output, target = target, options = BuildOptions.CleanBuildCache | extra });
             var s = report.summary;

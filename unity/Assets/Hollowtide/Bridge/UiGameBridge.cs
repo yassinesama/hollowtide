@@ -110,6 +110,7 @@ namespace Hollowtide.Bridge
 
         public void Restart(Action done)
         {
+            mapLabel = null;
             runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });
         }
 
@@ -166,7 +167,7 @@ namespace Hollowtide.Bridge
             st.spawnRates.Clear();
             for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
             st.endlessPerMinute = s.EndlessPerMinute;
-            st.mapName = sim.Map.Name;
+            st.mapName = mapLabel ??= sim.Map.Name + BuildStamp();
             h.dead = s.HeroState == 6;
             h.respawnIn = s.HeroRespawnIn;
             h.leadingUnits = s.HeroLeading;
@@ -280,6 +281,14 @@ namespace Hollowtide.Bridge
 
         // The UI's words for the sim's stall reasons; null when it works.
         static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen" };
+        // "First light, build Nov 4 00:31": the map name with the build's date, read once per run.
+        string mapLabel;
+        static string BuildStamp()
+        {
+            var t = Resources.Load<TextAsset>("Content/build-stamp");
+            return t != null ? ", build " + t.text.Trim() : "";
+        }
+
         const float ArrivingSeconds = 5f;
         readonly Dictionary<int, List<(string, float)>> arrived = new Dictionary<int, List<(string, float)>>();
 
@@ -376,6 +385,9 @@ namespace Hollowtide.Bridge
                 // Plain words from content: the button's name and its one-line "what it does".
                 if (spec["displayName"] != null) row.label = (string)spec["displayName"];
                 if (spec["what"] != null) row.hint = (string)spec["what"];
+                // The sides items come in and go out, at rotation 0 (content "inputs" and "outputs").
+                if (spec["inputs"] is JArray ins) { row.inputs.Clear(); foreach (var x in ins) row.inputs.Add((string)x); }
+                if (spec["outputs"] is JArray outs) { row.outputs.Clear(); foreach (var x in outs) row.outputs.Add((string)x); }
             }
             // One building, several buttons (the drill: Lumber camp on trees, Mine on rocks): each
             // entry in "barEntries" becomes its own row of the same kind, with its own words.
@@ -394,6 +406,8 @@ namespace Hollowtide.Bridge
                     r.cost = new Dictionary<string, int>(row.cost);
                     r.perMetre = new Dictionary<string, float>(row.perMetre);
                     r.ringHints = new List<(int, string)>(row.ringHints);
+                    r.inputs = new List<string>(row.inputs);
+                    r.outputs = new List<string>(row.outputs);
                     if (e["displayName"] != null) r.label = (string)e["displayName"];
                     if (e["what"] != null) r.hint = (string)e["what"];
                     copies.Add(r);

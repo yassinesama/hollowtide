@@ -26,7 +26,7 @@ namespace Hollowtide.Editor
             Debug.Log("scene saved: " + ScenePath);
         }
 
-        public static void Mac() => Run(BuildTarget.StandaloneOSX, "build/mac/CastShowcase.app");
+        public static void Mac() => Run(BuildTarget.StandaloneOSX, "build/showcase/CastShowcase.app");
 
         public static void Web()
         {

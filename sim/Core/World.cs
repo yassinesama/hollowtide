@@ -463,6 +463,7 @@ namespace Hollowtide.Core
             e.doomLeft[s] = 0;
             e.futile[s] = 0;
             e.pending[s] = 0;
+            e.windup[s] = 0;
             e.ignoreUnit[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.retargetIn[s] = 0;

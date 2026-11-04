@@ -119,10 +119,10 @@ namespace Hollowtide.Sim.Tests.Game
             var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.3f, -5.8f), 0));
             sim.State.Buildings.TryResolve(r.Id, out int s);
             Assert.Equal(new Vec2(6, -6), sim.State.Buildings.Items[s].Pos);
-            var st = sim.Apply(new PlaceBuilding("storehouse", new Vec2(12.3f, -9.8f), 0));
+            var st = sim.Apply(new PlaceBuilding("storehouse", new Vec2(18.3f, -9.8f), 0)); // clear of the south grove
             Assert.True(st.Ok, st.ToString());
             sim.State.Buildings.TryResolve(st.Id, out int ss);
-            Assert.Equal(new Vec2(12.5f, -9.5f), sim.State.Buildings.Items[ss].Pos); // 3 m: its edges on whole metres
+            Assert.Equal(new Vec2(18.5f, -9.5f), sim.State.Buildings.Items[ss].Pos); // 3 m: its edges on whole metres
             var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(10.2f, 10.4f), new Vec2(14.6f, 10.4f) }));
             Assert.True(belt.Ok, belt.ToString());
             sim.State.Belts.TryResolve(belt.Id, out int bs);
@@ -664,10 +664,10 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
             Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
-            var a = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));     // snaps to (-7.5, -5.5): north socket at (-7.5, -4), the belt jogs onto it
+            var a = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -1.5f), 0));     // snaps to (-7.5, -1.5): north socket at (-7.5, 0), the belt jogs onto it
             var b = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-2.5f, 4.5f), 0));   // west socket at (-4, 4.5)
             Assert.True(a.Ok && b.Ok, a + " " + b);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, -4) })).Ok); // one straight piece into A
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 0) })).Ok); // one straight piece into A
             G.Run(sim, 20 * 15);
             int onBelt = 0;
             for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) onBelt += sim.State.Belts.Items[i].ItemCount;

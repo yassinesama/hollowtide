@@ -687,9 +687,36 @@ namespace Hollowtide.Sim.Tests.Game
             var ok = sim.Check(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
             Assert.True(ok.Ok, ok.ToString());
             Assert.True(ok.InReach >= 2, $"{ok.InReach} trees in reach");
-            var none = sim.Check(new PlaceBuilding("drill", new Vec2(-4, -4), 0));
+            var none = sim.Check(new PlaceBuilding("drill", new Vec2(4, 0), 0));            // the nearest node is 9.8 m away
             Assert.Equal("no_node", none.Reason);
             Assert.Equal(0, none.InReach);
+        }
+
+        [Fact]
+        public void A_wound_up_swing_is_announced_and_lands_when_the_wind_up_ends()
+        {
+            var t = TinyGame.MakeTables();
+            t.Enemies[TinyGame.Walker].WindupSeconds = 0.5f;
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            int goal = w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1);
+            w.SetGoal(goal);
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(30.5f, 32));                              // right at the goal
+            var ev = new EventBuffer(4096);
+            int windupTick = -1, hitTick = -1;
+            for (int i = 0; i < 40 && hitTick < 0; i++)
+            {
+                ev.Clear(); w.Step(ev);
+                foreach (var x in ev.Span.ToArray())
+                {
+                    if (x.Type == CoreEvents.AttackWindup && windupTick < 0) { windupTick = w.Tick; Assert.Equal(10, x.Other); }
+                    if (x.Type == CoreEvents.BuildingDamaged || (x.Type == CoreEvents.Hit && x.Id == goal)) hitTick = w.Tick;
+                }
+                w.Buildings.TryResolve(goal, out int gs);
+                if (hitTick < 0 && w.Buildings.Items[gs].Hp < w.Buildings.Items[gs].MaxHp) hitTick = w.Tick;
+            }
+            Assert.True(windupTick >= 0, "the swing was announced");
+            Assert.InRange(hitTick - windupTick, 9, 11);                                     // half a second later
         }
 
         [Fact]

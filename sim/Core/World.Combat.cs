@@ -588,7 +588,7 @@ namespace Hollowtide.Core
                     e.state[s] = (byte)EnemyState.Attacking;
                     e.targetId[s] = Units.IdOf(victim);
                     e.facing[s] = new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y).AngleDegrees;
-                    if (e.attackCooldown[s] <= 0)
+                    if (ReadyToStrike(s, k, new Vec2(Units.x[victim], Units.y[victim]), events))
                     {
                         if (!Units.invulnerable[victim]) Units.hp[victim] -= k.Damage;
                         events.Add(CoreEvents.Hit, Units.IdOf(victim), (int)DamageKind.Physical, e.IdOf(s), k.Damage, new Vec2(Units.x[victim], Units.y[victim]));
@@ -762,6 +762,7 @@ namespace Hollowtide.Core
 
         void MoveEnemy(int s, EnemyKind k, Vec2 pos, Vec2 dir, float step, EventBuffer events)
         {
+            Enemies.windup[s] = 0; // on the move: a swing being wound up is dropped
             var e = Enemies;
             var to = new Vec2(pos.x + dir.x * step, pos.y + dir.y * step);
             if (!k.Flies && !CanStep(k, pos, to))
@@ -838,11 +839,31 @@ namespace Hollowtide.Core
             return best;
         }
 
+        /// <summary>
+        /// May this enemy's melee hit land now? Its cooldown must be over; a kind with a wind-up then starts the swing (AttackWindup
+        /// event) and lands it only when the wind-up has run out. Walking away cancels a swing (MoveEnemy).
+        /// </summary>
+        bool ReadyToStrike(int s, EnemyKind k, Vec2 target, EventBuffer events)
+        {
+            if (Enemies.attackCooldown[s] > 0) return false;
+            if (k.WindupSeconds <= 0) return true;
+            if (Enemies.windup[s] <= 0)
+            {
+                Enemies.windup[s] = k.WindupSeconds;
+                events.Add(CoreEvents.AttackWindup, Enemies.IdOf(s), Enemies.kind[s], (int)Math.Round(k.WindupSeconds * SimTime.TicksPerSecond), 0, target);
+                return false;
+            }
+            Enemies.windup[s] -= SimTime.Dt;
+            if (Enemies.windup[s] > 0) return false;
+            Enemies.windup[s] = 0;
+            return true;
+        }
+
         void HitBeltThing(int s, EnemyKind k, ref float hp, int id, Vec2 at, EventBuffer events)
         {
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = id;
-            if (Enemies.attackCooldown[s] > 0) return;
+            if (!ReadyToStrike(s, k, at, events)) return;
             hp -= k.Damage;
             Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
             events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, at);
@@ -1010,7 +1031,7 @@ namespace Hollowtide.Core
                 ref Wall w = ref Walls.items[ws];
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
-                if (Enemies.attackCooldown[s] > 0) return;
+                if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
                 w.Hp -= k.Damage;
                 if (w.Unbreakable && w.Hp < 1f) w.Hp = 1f;
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
@@ -1030,7 +1051,7 @@ namespace Hollowtide.Core
                     if (Enemies.futile[s] >= 3f) { Enemies.ignoreUnit[s] = blockerId; Enemies.futile[s] = 0; return; }
                 }
                 else Enemies.futile[s] = 0;
-                if (Enemies.attackCooldown[s] > 0) return;
+                if (!ReadyToStrike(s, k, new Vec2(Units.x[us], Units.y[us]), events)) return;
                 if (!Units.invulnerable[us]) Units.hp[us] -= k.Damage;
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                 events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, new Vec2(Units.x[us], Units.y[us]));
@@ -1048,7 +1069,7 @@ namespace Hollowtide.Core
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = b.Id;
             Enemies.facing[s] = new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]).AngleDegrees;
-            if (Enemies.attackCooldown[s] > 0) return;
+            if (!ReadyToStrike(s, k, b.Pos, events)) return;
             b.Hp -= k.Damage;
             b.PendingDamage += k.Damage;
             b.LastHitTick = Tick;

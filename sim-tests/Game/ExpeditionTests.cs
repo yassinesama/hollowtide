@@ -115,7 +115,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New();
             sim.Apply(new DebugGive("wood", 100));
             sim.Apply(new DebugGive("stone", 100));
-            var r = sim.Apply(new PlaceBuilding("outpost", new Vec2(-6, -8), 0));
+            var r = sim.Apply(new PlaceBuilding("outpost", new Vec2(-2, -8), 0)); // clear of the south west grove
             Assert.True(r.Ok, r.ToString());
             sim.Apply(new HeroGather(G.NodeId(sim, "woods_n")));
             G.Run(sim, 20 * 14);

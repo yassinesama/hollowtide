@@ -62,6 +62,8 @@ namespace Hollowtide.Core
         public string Name;
         public float Hp = 10, Speed = 3, Damage = 1, AttacksPerSecond = 1, Armor = 0;
         public float Radius = 0.4f, AttackRange = 1.0f;
+        /// <summary>Seconds a melee swing is wound up before it lands (0: at once). An AttackWindup event marks the start.</summary>
+        public float WindupSeconds;
         public bool Flies, Ethereal;
         /// <summary>Crosses cliff edges anywhere (not rock, woods or water).</summary>
         public bool Climbs;

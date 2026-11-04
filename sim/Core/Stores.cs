@@ -27,6 +27,8 @@ namespace Hollowtide.Core
         /// <summary>Seconds spent hitting a unit it cannot hurt, and the unit it then gave up on (it walks past that one).</summary>
         internal readonly float[] futile;
         internal readonly int[] ignoreUnit;
+        /// <summary>Seconds left of a swing being wound up (0: none).</summary>
+        internal readonly float[] windup;
         /// <summary>Damage already on its way in single target projectiles (added at launch, removed on arrival): shooters skip an enemy it covers.</summary>
         internal readonly float[] pending;
         internal readonly bool[] doomed;
@@ -56,6 +58,7 @@ namespace Hollowtide.Core
             futile = new float[capacity];
             ignoreUnit = new int[capacity];
             pending = new float[capacity];
+            windup = new float[capacity];
             doomed = new bool[capacity];
             retargetIn = new float[capacity];
         }

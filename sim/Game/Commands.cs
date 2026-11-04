@@ -182,6 +182,7 @@ namespace Hollowtide.Game
         RuinLooted = 114,          // Id ruin
         WallRepaired = CoreEvents.WallRepaired, // Id wall, Other who mended it (a holy tower, the hero's unit id), Amount hit points (a tower: once a second)
         HeroGathered = 116,        // Id hero unit, Kind item, Other node id, Pos node: one item taken from a node (he keeps going)
+        AttackWindup = CoreEvents.AttackWindup, // Id enemy, Kind its kind, Other wind-up length in ticks, Pos its target: play the wind-up, the hit lands when it ends
         NodeRegrown = CoreEvents.NodeRegrown, // Id node, Kind item, Pos node: a bare tree has wood again (it blocks the way again)
         HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
         BuildingMoved = 118,       // Id building, Kind building kind, Other new rotation, Pos new place

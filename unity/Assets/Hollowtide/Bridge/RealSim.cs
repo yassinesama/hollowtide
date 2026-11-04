@@ -149,8 +149,12 @@ namespace Hollowtide.Bridge
             if (c == null) { reason = "unknown_command"; return false; }
             var r = sim.Apply(c);
             reason = r.Reason;
+            // What a Remove gave back, copied out (read by SimRunner right after, on the same thread).
+            LastRefund = null;
+            if (r.Ok && r.Refund != null && r.Refund.Count > 0) { LastRefund = new Dictionary<string, int>(); foreach (var kv in r.Refund) LastRefund[kv.Key] = kv.Value; }
             return r.Ok;
         }
+        public Dictionary<string, int> LastRefund;
 
         public bool Check(object command, out string reason)
         {

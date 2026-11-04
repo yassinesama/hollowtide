@@ -206,7 +206,8 @@ namespace Hollowtide.Bridge
             routeCache.Clear();
             socketCache.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
-            runner.Send(command, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason }));
+            Dictionary<string, int> refund = null;
+            runner.Send(command, r => refund = r, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = refund }));
         }
 
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.

@@ -132,6 +132,16 @@ namespace Hollowtide.Bridge
             lock (commands) commands.Enqueue((command, done));
         }
 
+        // Send, and also hear what a Remove gave back to the pile (item name to count); refund comes
+        // just before done, on the main thread, only when there was one.
+        readonly System.Collections.Concurrent.ConcurrentDictionary<object, Action<Dictionary<string, int>>> refundFor = new System.Collections.Concurrent.ConcurrentDictionary<object, Action<Dictionary<string, int>>>();
+        readonly Queue<(Action<Dictionary<string, int>> tell, Dictionary<string, int> refund)> refundsOut = new Queue<(Action<Dictionary<string, int>>, Dictionary<string, int>)>();
+        public void Send(object command, Action<Dictionary<string, int>> refund, Action<bool, string> done)
+        {
+            if (refund != null) refundFor[command] = refund;
+            Send(command, done);
+        }
+
         // A question, not a command: could this be done now? On the sim thread it is answered between
         // ticks (every millisecond or so, also while paused) and done runs on the main thread next
         // frame. On the main thread it is answered at once.
@@ -181,7 +191,13 @@ namespace Hollowtide.Bridge
                 {
                     var (cmd, done) = commands.Dequeue();
                     bool ok = Sim.Apply(cmd, out var reason);
-                    if (done != null) lock (results) results.Enqueue((done, ok, reason));
+                    var refund = (Sim as RealSim)?.LastRefund;
+                    // The refund first, in the same lock as the result, so done always sees it.
+                    lock (results)
+                    {
+                        if (refundFor.TryRemove(cmd, out var tell) && refund != null) refundsOut.Enqueue((tell, refund));
+                        if (done != null) results.Enqueue((done, ok, reason));
+                    }
                 }
             }
             tickEvents.Clear();
@@ -260,7 +276,10 @@ namespace Hollowtide.Bridge
             if (speed == 0) Alpha = 1f;
 
             lock (results)
+            {
+                while (refundsOut.Count > 0) { var (tell, refund) = refundsOut.Dequeue(); tell(refund); }
                 while (results.Count > 0) { var (done, ok, reason) = results.Dequeue(); done(ok, reason); }
+            }
             lock (answers)
                 while (answers.Count > 0) { var (done, answer) = answers.Dequeue(); done(answer); }
         }

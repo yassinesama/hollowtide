@@ -448,6 +448,15 @@ Rerun after shift-sim a7bc502 (heal per level read): full ring, seeds 1 to 3. Th
 
 The reason: in these runs the fire is back to 500 at every nightfall at either heal rate, and each loss happens inside one night, while healing only works by day. So the old results stand. The heal per level only matters once a night leaves the fire hurt but alive into the next day.
 
+Boss lane, first.json, full ring, seeds 1 to 3, a7bc502 (asked by shift-game-design). Same runs with every level forced back to 2.75 in a scratch copy (the 2.75 era), against the real per level heal:
+
+Fire at dawn, full run (the fire cannot go out):
+- Seed 1: day 4 362, day 5 409, day 6 288. Honest run lost on day 6.
+- Seed 2: day 4 500, day 5 479, day 6 0. Honest run lost on day 5.
+- Seed 3: day 4 500, day 5 490, day 6 423. Honest run lost on day 6.
+
+The 2.75 copy gives the same numbers to the hit point on every seed. The reason: a day lasts long enough that even 2.75 a second refills the worst dawn here (362) to the 500 cap before dusk (about 90 s of day at 2.75 is 247 hp). So both heal rates start every night at 500. Nights 4 to 6 did not move. Nothing now trivially holds or breaks, so no tuning.
+
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 
 Dismantling refunds the full cost; a building destroyed by monsters refunds nothing. Node purity 0.5x, 1x, 2x. Stopped belt is a full belt. Clean rates with a fed percentage. Empty hopper alarm at night. None of these needs a content field beyond `purity` on the nodes.

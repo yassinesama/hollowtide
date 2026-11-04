@@ -496,3 +496,13 @@ Spawn sliders: nothing to do in content. The sim lists every enemy kind in enemi
 Ring 0 re-tune: waits for the bot to belt wood into the arrow towers (shift-sim).
 
 Ring 0 on shift-sim a43531f (the bot belts wood straight into the towers), seeds 1 to 3: first, gen-1, gen-3 and gen-4 win 3 of 3, and the fire never loses a point (500 at every dawn, seed 1 checked on each, all three seeds on first). gen-2 and gen-5 lose on night 5, both for the same bot reason: the belt from the second tower's lumber camp starts at the camp's west side while the camp gives at its south, so it is dropped as no_output and that tower never gets a single wood; one fed tower holds until night 5. No content number changes: ring 0 is comfortable wherever both towers are fed. Full ring (shift-sim's table): lost on night 4 on gen-1, 2, 3 and 5, night 5 on gen-4, night 6 on first.
+
+Correction from shift-sim (0d6849c): the gen-2 and gen-5 ring 0 losses were a sim check, not the bot's plan. The drill's output faced the tower but stood 1 m from the tower's corner, and the belt check only looked at the nearest building. Fixed there; ring 0 is 18 of 18.
+
+Why the full ring fell on night 4 (sim 0d6849c, full ring, seeds 1 to 3, first and gen-1 to gen-5), each variant changing one thing in today's content:
+- today: first L6 L6 L6, gen-1 L4 L4 L4, gen-2 L4 L4 L4, gen-3 L4 L4 L4, gen-4 L5 L5 L5, gen-5 L5 L6 L5
+- wood arrows dealing pierce 14 (standing in for iron arrows): L6 on all 18
+- drills back to one item a second: about the same as today
+- the old tower ranges: worse (gen-3 and gen-5 lose night 1)
+- the old maps, before the groves: about the same as today
+So the cause is husks: they are immune to plain (physical) arrows, and with wood ammo the bot no longer builds an arrow maker, so the forge's iron piles up (381 unused by night 4 on gen-1) and no iron arrow is ever made. The fix is in the bot (build the ring 1 arrow maker or combiner on wood and the forge's iron); no content number moves. To re-measure when shift-sim has it.

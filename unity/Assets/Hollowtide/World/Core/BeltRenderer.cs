@@ -58,9 +58,12 @@ namespace Hollowtide.World
             pieces = new GameObject("belt pieces").transform;
             pieces.SetParent(transform, false);
             moving.Clear();
-            var frameMat = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
-            var railMat = WorldKit.Toon(new Color(0.42f, 0.37f, 0.3f), null, 0f);
-            var cornerMat = WorldKit.Toon(new Color(0.22f, 0.2f, 0.18f), null, 0f);
+            // Shared by every piece, made once: frame, rails, corners and the striped top.
+            frameMat ??= WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
+            railMat ??= WorldKit.Toon(new Color(0.42f, 0.37f, 0.3f), null, 0f);
+            cornerMat ??= WorldKit.Toon(new Color(0.22f, 0.2f, 0.18f), null, 0f);
+            if (stripeMat == null) { stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f); }
+            moving.Add(stripeMat);
             var ends = new Dictionary<Vector2Int, int>();
             for (int i = 0; i < s.BeltCount; i++)
             {
@@ -92,10 +95,14 @@ namespace Hollowtide.World
                 WorldKit.Box(pieces, mid + Vector3.up * (Top / 2f - 0.01f), rot, new Vector3(Width, Top - 0.02f, len), frameMat);
                 foreach (var side in new[] { -1f, 1f })
                     WorldKit.Box(pieces, mid + rot * new Vector3(side * (Width / 2f - 0.04f), Top + 0.02f, 0), rot, new Vector3(0.08f, 0.1f, len), railMat);
-                var m = WorldKit.Toon(Color.white, Stripes(), 0f);
-                m.SetTextureScale("_BaseMap", new Vector2(1f, len * 2f));
-                WorldKit.Box(pieces, mid + Vector3.up * (Top + 0.005f), rot * Quaternion.Euler(90, 0, 0), new Vector3(Width - 0.16f, len, 1f), m, PrimitiveType.Quad);
-                moving.Add(m);
+                // The stripes repeat twice a metre: the piece's own mesh carries that in its UVs, so all
+                // pieces share one material (one offset per frame moves them all).
+                var top = new GameObject("belt top");
+                top.transform.SetParent(pieces, false);
+                top.transform.SetPositionAndRotation(mid + Vector3.up * (Top + 0.005f), rot);
+                top.AddComponent<MeshFilter>().sharedMesh = StripeQuad(Width - 0.16f, len);
+                top.AddComponent<MeshRenderer>().sharedMaterial = stripeMat;
+
             }
             foreach (var kv in ends)
                 if (kv.Value > 1)
@@ -109,6 +116,20 @@ namespace Hollowtide.World
         static Vector2Int Key(float x, float y) => new Vector2Int(Mathf.RoundToInt(x * 10f), Mathf.RoundToInt(y * 10f));
         static void Count(Dictionary<Vector2Int, int> d, float x, float y) { var k = Key(x, y); d[k] = d.TryGetValue(k, out var n) ? n + 1 : 1; }
         static bool Shared(Dictionary<Vector2Int, int> d, float x, float y) => d.TryGetValue(Key(x, y), out var n) && n > 1;
+
+        Material frameMat, railMat, cornerMat, stripeMat;
+
+        // A flat quad lying on the belt, its v running 2 per metre along the piece.
+        static Mesh StripeQuad(float width, float length)
+        {
+            var m = new Mesh();
+            float w = width / 2f, l = length / 2f;
+            m.SetVertices(new List<Vector3> { new Vector3(-w, 0, -l), new Vector3(w, 0, -l), new Vector3(w, 0, l), new Vector3(-w, 0, l) });
+            m.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, length * 2f), new Vector2(0, length * 2f) });
+            m.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+            m.RecalculateNormals();
+            return m;
+        }
 
         Texture2D Stripes()
         {

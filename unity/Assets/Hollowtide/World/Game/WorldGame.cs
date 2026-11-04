@@ -21,7 +21,7 @@ namespace Hollowtide.World
         BeltRenderer belts;
         BuildingRenderer buildings;
         WallRenderer walls;
-        CrowdRenderer crowd;
+        CrowdRenderer crowd, units;
         ProjectileRenderer shots;
         BarLayer bars;
         public static SoundPlayer Sounds;
@@ -131,6 +131,8 @@ namespace Hollowtide.World
             terrain.Show(cur);
             ShowNodes(cur);
             ShowMountains(cur);
+            ShowRiftsAndRuins(cur);
+            ShowPiles(cur);
             ShowSplitters(cur);
             ShowSockets();
             ShowStuck();
@@ -143,6 +145,7 @@ namespace Hollowtide.World
             walls.Show(cur);
             belts.Show(cur, a, view2);
             crowd.Show(prev, cur, a, view2);
+            units.Show(prev, cur, a, view2);
             shots.Show(cur, a, view2);
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
@@ -152,6 +155,15 @@ namespace Hollowtide.World
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
+                if (e.Type == EventTypes.RuinLooted) LootRuinNear(e.X, e.Y);
+                // The death played out where it fell (facing from the last frame it was alive).
+                if (e.Type == EventTypes.Died)
+                {
+                    var movers = e.Other == 2 ? prev.Units : prev.Enemies;
+                    int slot = e.Id & 0xFFFF;
+                    float face = slot < movers.High && movers.Alive[slot] ? movers.Facing[slot] : 0f;
+                    (e.Other == 2 ? units : crowd).AddCorpse(e.Kind, e.X, e.Y, face);
+                }
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
                 if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y));
                 // Landings: fire, frost and rock hits burst (damage kinds 2 fire, 3 frost, 6 rock);
@@ -238,6 +250,7 @@ namespace Hollowtide.World
             hearth = null;
             nodeLooks.Clear();
             nodeRoots.Clear();
+            pileBatches.Clear();
             var content = ContentSource.LoadAll();
             woodIndex = -1;
             for (int i = 0; i < runner.Sim.ItemNames.Count; i++) if (runner.Sim.ItemNames[i] == "wood") woodIndex = i;
@@ -293,6 +306,7 @@ namespace Hollowtide.World
             BuildMountains(sim.Map);
             BuildForest(sim.Map);
             BuildPlateaus(sim.Map);
+            BuildRiftsAndRuins(sim.Map);
             fog = Add<FogRenderer>("fog");
 
             // Belts and their items
@@ -367,6 +381,10 @@ namespace Hollowtide.World
             crowd = Add<CrowdRenderer>("enemies");
             var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
             foreach (var name in sim.EnemyNames) crowd.Looks.Add(EnemyLook(name, skel));
+            // Our own units from the barracks: a second crowd, drawn from the snapshot's units.
+            units = Add<CrowdRenderer>("units");
+            units.UseUnits = true;
+            foreach (var name in sim.UnitNames) units.Looks.Add(UnitLook(name));
 
             // Projectiles
             shots = Add<ProjectileRenderer>("projectiles");
@@ -393,6 +411,12 @@ namespace Hollowtide.World
             tinks.Color = new Color(0.85f, 0.88f, 0.92f, 1f); tinks.Size = 0.08f; tinks.Reach = 0.45f; tinks.Life = 0.15f;
             burns = Add<HitEffects>("sun burns");
             burns.Color = new Color(1f, 0.55f, 0.15f, 0.9f); burns.Size = 0.25f; burns.Reach = 0.8f; burns.Life = 1.2f;
+            HeroLook.NodeNear = (x, y) =>
+            {
+                (string, Vector2)? best = null; float bd = 16f;
+                foreach (var n in sim.Map.Nodes) { float d = (n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y); if (d < bd) { bd = d; best = (n.Kind, new Vector2(n.X, n.Y)); } }
+                return best;
+            };
             hero = new HeroLook(transform, HeroScale);
             // The feel layer's lookups (World/Core/FeelHooks.cs).
             FeelHooks.Reset();
@@ -794,6 +818,100 @@ namespace Hollowtide.World
             foreach (var m in mountainMats) if (m != null && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
         }
 
+        // Rifts: a stone arch over a glowing purple disc where enemies come from, grey once closed;
+        // shown once their spot is seen (or an outpost sees them). Ruins: rubble, dark once looted.
+        readonly List<(GameObject root, Material glow, float x, float y)> riftLooks = new List<(GameObject, Material, float, float)>();
+        readonly List<(GameObject root, float x, float y, bool looted)> ruinLooks = new List<(GameObject, float, float, bool)>();
+        void BuildRiftsAndRuins(MapView map)
+        {
+            riftLooks.Clear(); ruinLooks.Clear();
+            foreach (var (id, x, y) in map.Rifts)
+            {
+                var root = new GameObject("rift " + id).transform;
+                root.SetParent(transform, false);
+                root.position = WorldKit.ToWorld(x, y);
+                WorldKit.Model(root, "World/Hex/arch", hexTex, new Color(0.45f, 0.42f, 0.5f), 4f);
+                var glow = WorldKit.Toon(new Color(0.45f, 0.15f, 0.6f), null, 0f, new Color(0.6f, 0.2f, 0.9f));
+                WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, new Vector3(3.2f, 0.05f, 3.2f), glow, PrimitiveType.Cylinder);
+                riftLooks.Add((root.gameObject, glow, x, y));
+            }
+            foreach (var (id, x, y) in map.Ruins)
+            {
+                var root = new GameObject("ruin " + id).transform;
+                root.SetParent(transform, false);
+                root.position = WorldKit.ToWorld(x, y);
+                WorldKit.Model(root, "World/Hex/rubble_large", hexTex, new Color(0.8f, 0.75f, 0.7f), 3f);
+                ruinLooks.Add((root.gameObject, x, y, false));
+            }
+        }
+
+        int riftFog = -1;
+        void ShowRiftsAndRuins(RenderSnapshot s)
+        {
+            for (int i = 0; i < riftLooks.Count; i++)
+            {
+                var (root, glow, x, y) = riftLooks[i];
+                bool seen = FogRenderer.Off || FogRenderer.Revealed(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
+                if (root.activeSelf != seen) root.SetActive(seen);
+                bool open = i >= s.RiftCount || s.RiftOpen[i];
+                float pulse = open ? 0.75f + 0.25f * Mathf.Sin(Time.time * 3f + i) : 0f;
+                glow.SetColor("_EmissionColor", open ? new Color(0.6f, 0.2f, 0.9f) * pulse : Color.black);
+                glow.SetColor("_BaseColor", open ? new Color(0.45f, 0.15f, 0.6f) : new Color(0.3f, 0.3f, 0.3f));
+            }
+            if (s.FogVersion == riftFog) return;
+            riftFog = s.FogVersion;
+            foreach (var (root, x, y, _) in ruinLooks)
+            {
+                bool seen = FogRenderer.Off || FogRenderer.Revealed(s, x, y);
+                if (root.activeSelf != seen) root.SetActive(seen);
+            }
+        }
+
+        void LootRuinNear(float x, float y)
+        {
+            for (int i = 0; i < ruinLooks.Count; i++)
+            {
+                var r = ruinLooks[i];
+                if (r.looted || (r.x - x) * (r.x - x) + (r.y - y) * (r.y - y) > 25f) continue;
+                foreach (var rend in r.root.GetComponentsInChildren<Renderer>()) rend.material.SetColor("_BaseColor", new Color(0.35f, 0.32f, 0.3f));
+                ruinLooks[i] = (r.root, r.x, r.y, true);
+                break;
+            }
+        }
+
+        // The pile at the fire, one heap per item kind beside the wood stack: each heap a little
+        // pyramid of that item's belt look, one piece per 5 items, up to 15 pieces, in a ring round
+        // the fire so the player sees stone, arrows and iron grow and shrink like the wood.
+        readonly List<InstancedBatch> pileBatches = new List<InstancedBatch>();
+        void ShowPiles(RenderSnapshot s)
+        {
+            while (pileBatches.Count < belts.Looks.Count) { var l = belts.Looks[pileBatches.Count]; pileBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
+            foreach (var b in pileBatches) b.Clear();
+            int slot = 0;
+            var fire = WorldKit.ToWorld(s.HearthX, s.HearthY);
+            for (int k = 0; k < belts.Looks.Count && k < s.Pile.Length; k++)
+            {
+                if (k == woodIndex || s.Pile[k] <= 0) continue;
+                int pieces = Mathf.Clamp(Mathf.CeilToInt(s.Pile[k] / 5f), 1, 15);
+                float a = Mathf.PI * (0.65f + 0.22f * slot++);   // round the back of the fire, away from the wood
+                var centre = fire + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 3.4f;
+                var look = belts.Looks[k];
+                int n = 0;
+                // Layers of 3 by 3, then 2 by 2, then 1: a heap.
+                for (int layer = 0; layer < 3 && n < pieces; layer++)
+                {
+                    int side = 3 - layer;
+                    for (int i = 0; i < side * side && n < pieces; i++, n++)
+                    {
+                        float ox = (i % side - (side - 1) / 2f) * 0.42f, oz = (i / side - (side - 1) / 2f) * 0.42f;
+                        var at = centre + new Vector3(ox, look.Lift + layer * 0.3f, oz);
+                        pileBatches[k].Add(Matrix4x4.TRS(at, Quaternion.Euler(0, a * Mathf.Rad2Deg + i * 25f, 0) * look.Turn, look.Scale));
+                    }
+                }
+            }
+            foreach (var b in pileBatches) b.Draw();
+        }
+
         void ShowNodes(RenderSnapshot s)
         {
             int n = Mathf.Min(s.NodeCount, nodeLooks.Count);
@@ -845,6 +963,19 @@ namespace Hollowtide.World
             else if (name.Contains("crystal") || name == "lapis") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.24f, 0.4f, 0.24f); look.Turn = Quaternion.Euler(0, 45, 15); look.Lift = 0.2f; look.Material.SetColor("_EmissionColor", c * 0.25f); }
             else { look.Mesh = WorldKit.Primitive(PrimitiveType.Sphere); look.Scale = new Vector3(0.42f, 0.34f, 0.42f); look.Lift = 0.17f; }
             return look;
+        }
+
+        // Our units: the archer as the hooded rogue, the knight, the pyromancer as the mage.
+        CrowdRenderer.KindLook UnitLook(string name)
+        {
+            float s = CrowdScale;
+            return name switch
+            {
+                "archer" => CrowdRenderer.Bake("Characters/RogueHooded", Resources.Load<Texture2D>("Characters/rogue_texture"), Color.white, Color.black, "Walking_A", "2H_Ranged_Shoot", "Death_A", s),
+                "knight" => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, "Walking_A", "1H_Melee_Attack_Chop", "Death_A", s),
+                "pyromancer" => CrowdRenderer.Bake("Characters/Mage", Resources.Load<Texture2D>("Characters/mage_texture"), Color.white, new Color(0.4f, 0.12f, 0.02f), "Walking_A", "Spellcast_Shoot", "Death_A", s),
+                _ => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, "Walking_A", "1H_Melee_Attack_Chop", "Death_A", s),
+            };
         }
 
         CrowdRenderer.KindLook EnemyLook(string name, Texture skel)

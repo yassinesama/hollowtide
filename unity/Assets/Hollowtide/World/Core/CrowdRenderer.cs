@@ -49,6 +49,17 @@ namespace Hollowtide.World
         // When each slot was last hit, for the flash and the flinch (slot = the id's low 16 bits).
         readonly float[] hitAt = new float[8192];
         readonly Vector2[] hitFrom = new Vector2[8192];
+        // The dead: the sim frees a slot the tick it dies, so the death is played here, from the Died
+        // event: the dying frames once, then the last frame held a moment, then gone.
+        struct Corpse { public int Kind; public float X, Y, Face, Born; }
+        readonly List<Corpse> corpses = new List<Corpse>();
+        public void AddCorpse(int kind, float x, float y, float face)
+        {
+            if (kind < 0 || kind >= Looks.Count) return;
+            if (corpses.Count > 300) corpses.RemoveAt(0);
+            corpses.Add(new Corpse { Kind = kind, X = x, Y = y, Face = face, Born = Time.time });
+        }
+
         public void Hit(int slot, Vector2 awayFrom) { if (slot >= 0 && slot < hitAt.Length) { hitAt[slot] = Time.time; hitFrom[slot] = awayFrom; } }
         const float FlashSeconds = 0.1f, FlinchSeconds = 0.14f;
 
@@ -162,6 +173,18 @@ namespace Hollowtide.World
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 drawn++;
+            }
+            for (int i = corpses.Count - 1; i >= 0; i--)
+            {
+                var d = corpses[i];
+                var look = Looks[d.Kind];
+                float fps = Mathf.Max(1f, look.FramesPerSecond[2]);
+                float age = t - d.Born, playTime = Frames / fps;
+                if (age > playTime + 1.2f) { corpses.RemoveAt(i); continue; }
+                if (!view.Contains(new Vector2(d.X, d.Y)) || (HideInFog && !FogRenderer.Revealed(cur, d.X, d.Y))) continue;
+                int frame = Mathf.Min(Frames - 1, (int)(age * fps));
+                var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift), WorldKit.Facing(d.Face), Vector3.one * look.Scale);
+                batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }
             Drawn = drawn;
             foreach (var b in batches) b.Draw();

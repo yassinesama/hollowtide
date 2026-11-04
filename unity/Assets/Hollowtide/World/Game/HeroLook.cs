@@ -14,7 +14,13 @@ namespace Hollowtide.World
         readonly Transform root, model;
         public Transform Root => root;
         readonly Animation anim;
-        readonly GameObject axe;
+        readonly GameObject axe, bigAxe, sword, bow, pick;
+        readonly Transform hand;
+        readonly TextMesh fullSign;
+        float cheerUntil, signUntil;
+        int swing;
+        // Set by WorldGame: the kind of the resource node nearest a map point within 4 m, or null.
+        public static System.Func<float, float, (string kind, Vector2 pos)?> NodeNear;
         readonly Transform aura, marker;
         readonly Material auraMat;
         readonly float scale;
@@ -40,13 +46,48 @@ namespace Hollowtide.World
             {
                 foreach (var e in Extras) if (t.name == e) t.gameObject.SetActive(false);
                 if (t.name == "1H_Axe") axe = t.gameObject;
+                if (t.name == "2H_Axe") bigAxe = t.gameObject;
+                if (t.name == "1H_Sword") sword = t.gameObject;
+                if (t.name == "2H_Crossbow") bow = t.gameObject;
+                if (t.name == "handslot.r") hand = t;
             }
+            // Every action loops while it lasts, except the cheer.
+            foreach (var n in new[] { "2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop", "2H_Ranged_Shoot", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Slice_Diagonal" })
+                if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
+            // No pick in the rig: a stick with a bent head, made here, in the right hand.
+            if (hand != null)
+            {
+                pick = new GameObject("pick");
+                pick.transform.SetParent(hand, false);
+                var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f));
+                var iron = WorldKit.Toon(new Color(0.55f, 0.56f, 0.6f));
+                WorldKit.Box(pick.transform, hand.position, hand.rotation, new Vector3(0.05f, 0.5f, 0.05f), wood);
+                WorldKit.Box(pick.transform, hand.position + hand.up * 0.25f, hand.rotation, new Vector3(0.32f, 0.06f, 0.06f), iron);
+                pick.SetActive(false);
+            }
+            // The "full" sign over his head when a column fills.
+            var signGo = new GameObject("full sign");
+            signGo.transform.SetParent(root, false);
+            signGo.transform.localPosition = Vector3.up * 3.4f;
+            fullSign = signGo.AddComponent<TextMesh>();
+            fullSign.text = "FULL";
+            fullSign.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            signGo.GetComponent<MeshRenderer>().sharedMaterial = fullSign.font.material;
+            fullSign.fontSize = 48; fullSign.characterSize = 0.06f; fullSign.anchor = TextAnchor.MiddleCenter;
+            fullSign.color = new Color(1f, 0.85f, 0.3f);
+            signGo.SetActive(false);
             auraMat = WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f));
             aura = WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, Vector3.one, auraMat, PrimitiveType.Cylinder).transform;
             // A round marker on the ground under him, a child of the same object the body moves with,
             // so it can never lag or shake against the body.
             marker = WorldKit.Box(root, root.position + Vector3.up * 0.04f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f)), PrimitiveType.Cylinder).transform;
             WorldKit.Box(marker, marker.position + Vector3.up * 0.005f, Quaternion.identity, new Vector3(0.82f, 1f, 0.82f), WorldKit.Flat(new Color(0.3f, 0.5f, 0.2f, 1f)), PrimitiveType.Cylinder);
+        }
+
+        void Face(float dx, float dy)
+        {
+            if (dx * dx + dy * dy < 0.01f) return;
+            root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg), 0.25f);
         }
 
         void Play(string clip, float speed = 1f)
@@ -72,8 +113,45 @@ namespace Hollowtide.World
             bool walking = cur.HeroState == 1 && (Mathf.Abs(cur.HeroX - prev.HeroX) + Mathf.Abs(cur.HeroY - prev.HeroY)) > 0.0001f;
             if (walking) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha)), 0.3f);
             bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
-            Play(walking ? (loaded ? "Walking_A" : "Running_A") : cur.HeroState == 3 || cur.HeroState == 4 ? "Interact" : "Idle", walking && loaded ? 1.3f : 1f);
-            if (axe != null) axe.SetActive(cur.HeroWeapon == 1);
+            // Each state its clip and what is in his hand (VFX brief 4): the overhead axe chop at a
+            // tree, a low pick swing at a rock, the bow (the crossbow for now) or the sword when he
+            // fights, interact when he loads or unloads, a cheer when a column fills.
+            string clip; float speed = 1f;
+            bool chop = false, mine = false, shoot = false;
+            int st = cur.HeroState;
+            if (Time.time < cheerUntil && !walking) clip = "Cheer";
+            else if (walking) { clip = loaded ? "Walking_A" : "Running_A"; speed = loaded ? 1.3f : 1f; }
+            else if (st == 2)
+            {
+                var node = NodeNear?.Invoke(cur.HeroX, cur.HeroY);
+                chop = node == null || node.Value.kind == "woods";
+                mine = !chop;
+                clip = chop ? "2H_Melee_Attack_Chop" : "1H_Melee_Attack_Chop";
+                if (node != null) Face(node.Value.pos.x - cur.HeroX, node.Value.pos.y - cur.HeroY);
+            }
+            else if (st == 3 || st == 4) clip = "Interact";
+            else if (st == 5)
+            {
+                shoot = true;
+                root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(cur.HeroFacing), 0.3f);
+                if (cur.HeroWeapon == 1) { clip = (swing / 60) % 2 == 0 ? "1H_Melee_Attack_Slice_Horizontal" : "1H_Melee_Attack_Slice_Diagonal"; speed = 1.2f; swing++; }
+                else clip = "2H_Ranged_Shoot";
+            }
+            else clip = "Idle";
+            Play(clip, speed);
+            bool swordOut = cur.HeroWeapon == 1 && !chop && !mine;
+            if (axe != null) axe.SetActive(false);
+            if (bigAxe != null) bigAxe.SetActive(chop);
+            if (pick != null) pick.SetActive(mine);
+            if (sword != null) sword.SetActive(swordOut);
+            if (bow != null) bow.SetActive(shoot && cur.HeroWeapon != 1);
+            if (fullSign != null)
+            {
+                bool showSign = Time.time < signUntil;
+                if (fullSign.gameObject.activeSelf != showSign) fullSign.gameObject.SetActive(showSign);
+                var cam = Camera.main;
+                if (showSign && cam != null) fullSign.transform.rotation = cam.transform.rotation;
+            }
 
             // Lean forward under a load, and sway the column with the steps.
             float dt = Time.deltaTime;
@@ -108,6 +186,8 @@ namespace Hollowtide.World
             hooked = true;
             FeelHooks.HeroLoaded += (item, id, from, to) => current?.Fly(item, from + Vector3.up * 0.6f, true);
             FeelHooks.HeroUnloaded += (item, id, from, to) => current?.Fly(item, to + Vector3.up * 0.8f, false);
+            // A column filled: cheer for 0.8 s, and the "full" sign over his head for 1.5 s.
+            FeelHooks.HeroStackFull += item => { if (current == null) return; current.cheerUntil = Time.time + 0.8f; current.signUntil = Time.time + 1.5f; };
         }
 
         void Fly(string item, Vector3 there, bool incoming)

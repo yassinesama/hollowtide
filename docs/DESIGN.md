@@ -43,6 +43,18 @@ Decided by Yassine, 2026-11-04 (after his first play of the 05:05 build):
 - One song at a time: a season or phase change stops the old loop before the new one starts.
 - Auto-connect searches for a road: when the straight or one-bend belt between two sockets is blocked, the ghost does not stay red, it looks for another way (more bends, round the obstacle) and shows the first green one; red only when no road exists at all, with the reason.
 
+Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
+
+- The arrow tower eats wood directly. One wood is 10 wood arrows; the hopper holds 50 wood (500 shots). The hero unloads his 10 wood into a tower and it has 100 arrows: early on no belt is needed at all. Wood arrows are today's arrow (2 hits kill a runner); the arrow maker's arrows become the better arrow (iron tipped) later, ring 0 teaches wood only.
+- Towers are cheap so you build many: arrow tower 10 wood, no stone (content tunes the rest the same way).
+- A combiner building: two inputs (north and south), one output, and what arrives decides the recipe from a table in content (wood and iron make iron arrows, stone and lapis make ice pots, and so on). Over time it replaces the one-recipe refiners; the old ones stay on the bar until Yassine says.
+- Belts piece by piece: a single belt piece placed against a belt end joins it and takes its direction; a quarter turn fits in one tile and is drawn as a curve, not two straight pieces; click and drag draws the run and the game straightens and snaps it so it looks like what you meant. Complex drags are the tests: an S, a U turn, round a building, into a combiner from both sides.
+- Belt density: an extractor's rate puts one item every 3 belt pieces at belt speed, so a belt shows a few items, not a full queue.
+- Wood: many small groves of single big trees; a lumber camp built on a tree looks like a chopped trunk with an axe in it (the chop animation can wait).
+- Towers side by side form a wall: the footprint is the full tile so neighbours touch, the base is drawn wide enough that ten in a row read as a wall, and enemies treat a tower row like a wall (break through or go round by time cost).
+- Admin: the spawn sliders per monster kind and a wave size multiplier are available on every map, not only the equilibrium world.
+- After all of it, ring 0 is re-tuned by content and played again.
+
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 
 Researched: Game Off 2026 page; the SoundDrout Mindustry video; Kingdom Two Crowns; advancenine production method (research/advancenine/LEARNINGS.md); Tower Factory feel (research/real-civil-engineer/FEEL.md).

@@ -222,6 +222,8 @@ namespace Hollowtide.UI
     public sealed class DebugFillHoppers : UiCommand { }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
+    // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
+    public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }
 
     // One place where a belt can join a building: its spot, which side (0 east, 90 north, 180
     // west, 270 south), whether items go in or out there, and whether a belt already uses it.
@@ -267,6 +269,9 @@ namespace Hollowtide.UI
         bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }
         // The sockets of a placed building (sim.Sockets). False when the game cannot answer.
         bool TrySockets(int buildingId, List<UiSocket> into) { into.Clear(); return false; }
+        // The game's belt road between two points (sim RouteBeltPoints): fewest bends, ends snapped
+        // onto a socket or fork within 1 m. false with "unchecked" while the game is still working.
+        bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }
 
         // A new run on another map (an id from the catalog's maps list). Defaults to a plain restart.
         void RestartOnMap(string mapId, System.Action done) => Restart(done);

@@ -12,6 +12,7 @@ namespace Hollowtide.UI
         public bool rightDown;
         public bool cancel;          // Escape
         public bool rotate;          // R
+        public bool edit;            // E: pick the selected building up to move it
         public bool weapon, call, release, load;   // the hero keys, see HeroControls
         public bool pause;           // Space: pause, or back to the speed before
         public int speedKey;         // 1, 2 or 3 pressed this frame, 0 when none
@@ -30,6 +31,7 @@ namespace Hollowtide.UI
                 rightDown = Input.GetMouseButtonDown(1),
                 cancel = Input.GetKeyDown(KeyCode.Escape),
                 rotate = Input.GetKeyDown(KeyCode.R),
+                edit = Input.GetKeyDown(KeyCode.E),
                 weapon = Input.GetKeyDown(HeroControls.WeaponKey),
                 call = Input.GetKeyDown(HeroControls.CallKey),
                 release = Input.GetKeyDown(HeroControls.ReleaseKey),

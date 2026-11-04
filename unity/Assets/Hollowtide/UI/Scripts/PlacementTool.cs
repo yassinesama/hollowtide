@@ -105,7 +105,17 @@ namespace Hollowtide.UI
             Row = row; Dragging = false;
         }
 
-        public void Cancel() { Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        // Edit mode: the building with this id is in hand as a ghost; a click drops it there.
+        public int MovingId { get; private set; }
+        public void PickUp(UiBuilding b)
+        {
+            var row = catalog.Row(b.kind);
+            if (row == null) return;
+            Cancel();
+            Row = row; Rotation = b.rotation; MovingId = b.id;
+        }
+
+        public void Cancel() { MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -204,6 +214,7 @@ namespace Hollowtide.UI
             DrawPending();
             CursorText = null;
             if (Row == null) { ghost.End(); return; }
+            if (input.rightDown && Dragging && Row.mode == PlaceMode.Belt && ground != null) { AddWaypoint(ground.Value); input.rightDown = false; }
             if (input.cancel || (input.rightDown && !input.overUi)) { Cancel(); return; }
             if (input.rotate) Rotate();
             if (ground == null) { ghost.End(); return; }
@@ -226,7 +237,7 @@ namespace Hollowtide.UI
             DrawPointGhost(p, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
             // Say which way it faces, so a turn shows even on a building that looks the same all round.
             string facing = Row.mode == PlaceMode.Gate ? "" : ", facing " + Facing(Rotation);
-            CursorText = check.ok ? Row.label + facing + (ConfirmMode ? "" : ". R turns it") : catalog.ReasonText(check.reason);
+            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? ". R turns it, Escape puts it back" : ". R turns it") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
@@ -234,6 +245,7 @@ namespace Hollowtide.UI
             {
                 if (cmd is PlaceWall gw) { var g = new Pending { line = true, size = 0.6f, height = 1.6f }; g.pts.Add(gw.from); g.pts.Add(gw.to); SendNow(game, cmd, p, g); }
                 else SendNow(game, cmd, p, new Pending { a = p, size = Row.size, height = Row.height * 0.6f });
+                if (MovingId != 0) Cancel();   // one move, then hands free
             }
             ghost.End();
         }
@@ -261,7 +273,7 @@ namespace Hollowtide.UI
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
                 drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game, true); linePending = false; routed = false; routeFrom = 0; routeNote = null;
-                trail.Clear(); trail.Add(dragFrom.on ? SnapPoint(dragFrom.side >= 0 ? dragFrom.p + Dir(dragFrom.side) * Snap : dragFrom.p) : dragFrom.p);
+                waypoints.Clear();
             }
             if (pressing && (input.leftUp || !input.leftHeld))
             {
@@ -271,7 +283,6 @@ namespace Hollowtide.UI
                 {
                     Dragging = false;
                     dragTo = EndAt(groundRaw, p, game, false);
-                    Grow(groundRaw);
                     FillLine(game);
                     if (Length(pts) >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
                 }
@@ -280,8 +291,8 @@ namespace Hollowtide.UI
             if (Dragging)
             {
                 dragTo = EndAt(groundRaw, p, game, false);
-                Grow(groundRaw);
                 FillLine(game);
+                foreach (var w in waypoints) ghost.Square(w, 0.7f, new Color(1f, 1f, 1f, 0.7f));
                 // The socket or fork the end has glued to: a green notch on it.
                 if (dragTo.on) { if (dragTo.side >= 0) DrawSocketOn(ghost, dragTo.p - Dir(dragTo.side) * 0.5f, 1f, dragTo.side, true); else ghost.Square(dragTo.p, 0.8f, InColor); }
                 if (dragFrom.on && dragFrom.side >= 0) DrawSocketOn(ghost, dragFrom.p - Dir(dragFrom.side) * 0.5f, 1f, dragFrom.side, false);
@@ -452,100 +463,41 @@ namespace Hollowtide.UI
             }
         }
 
-        // ----- belts piece by piece -----
-        // A drag leaves a trail of whole metre points, one step at a time along north, south, east
-        // or west (a diagonal move becomes two steps); going back over the last step takes it off.
-        // So an S, a U turn or a road round a tower comes out the way the finger drew it.
-        // trail: where the cursor went during the drag (unsnapped, a sample every quarter metre),
-        // the first sample being where the belt starts.
-        readonly List<Vector2> trail = new List<Vector2>();
+        // ----- belts: a drag is a start and an end -----
+        // The ghost is the game's road between them (RouteBeltPoints: fewest bends, the ends on a
+        // socket or fork within 1 m), never the finger's path. A right click while dragging (on a
+        // phone, a second finger) drops a waypoint for a deliberate detour: the road goes start,
+        // waypoint, end. Moving back shortens the road, and nothing is laid before the button or
+        // finger lifts. Until the game answers, an L that enters the socket square stands in.
+        readonly List<Vector2> waypoints = new List<Vector2>();
+        readonly List<Vector2> leg = new List<Vector2>();
+        bool roadKnown;          // every leg came from the game
+        string roadRefusal;      // the game's reason when a leg has no road
 
-        void Grow(Vector2 raw)
+        public void AddWaypoint(Vector2 ground) { var w = SnapPoint(ground); if (waypoints.Count == 0 || (waypoints[waypoints.Count - 1] - w).sqrMagnitude > 0.01f) waypoints.Add(w); }
+        public int WaypointCount => waypoints.Count;
+
+        void RoadPoints(IUiGame game, List<Vector2> into)
         {
-            if (Row.mode != PlaceMode.Belt || trail.Count == 0) return;
-            if ((trail[trail.Count - 1] - raw).sqrMagnitude > 0.0625f) trail.Add(raw);
-        }
-
-        // What the drag meant, as straight legs on whole metres. A part of the drag that runs
-        // roughly straight (within 1 m of the line between its ends) is one L: a diagonal swipe means
-        // "go there", not a staircase. A part that strays further is an L if it hugs one (an
-        // obstacle gone round), else it is split at the point that strays most and each half is read
-        // again. So an S, a U turn and a road round a tower keep their turns.
-        const float FitTolerance = 1f;
-        readonly List<Vector2> fitOut = new List<Vector2>();
-
-        void Fit(List<Vector2> r, int i, int j, int depth, bool? firstAcrossHint)
-        {
-            var a = SnapPoint(r[i]); var b = SnapPoint(r[j]);
-            Vector2 c1 = new Vector2(b.x, a.y), c2 = new Vector2(a.x, b.y);   // c1: east or west first
-            float straight = 0f, e1 = 0f, e2 = 0f; int far = i;
-            for (int k = i + 1; k < j; k++)
+            into.Clear(); roadKnown = true; roadRefusal = null;
+            stops.Clear(); stops.Add(dragFrom.p); stops.AddRange(waypoints); stops.Add(dragTo.p);
+            for (int i = 1; i < stops.Count; i++)
             {
-                float ds = Picked.DistToSegment(r[k], a, b);
-                if (ds > straight) { straight = ds; far = k; }
-                e1 = Mathf.Max(e1, Mathf.Min(Picked.DistToSegment(r[k], a, c1), Picked.DistToSegment(r[k], c1, b)));
-                e2 = Mathf.Max(e2, Mathf.Min(Picked.DistToSegment(r[k], a, c2), Picked.DistToSegment(r[k], c2, b)));
-            }
-            bool done = straight <= FitTolerance || Mathf.Min(e1, e2) <= FitTolerance || j - i < 3 || depth > 12;
-            if (done)
-            {
-                bool across;
-                if (Mathf.Min(e1, e2) <= FitTolerance && Mathf.Abs(e1 - e2) > 0.3f) across = e1 < e2;
-                else if (firstAcrossHint.HasValue) across = firstAcrossHint.Value;
-                else across = Mathf.Abs(b.x - a.x) >= Mathf.Abs(b.y - a.y);
-                if (fitOut.Count == 0) fitOut.Add(a);
-                fitOut.Add(across ? c1 : c2);
-                fitOut.Add(b);
-                return;
-            }
-            Fit(r, i, far, depth + 1, firstAcrossHint);
-            Fit(r, far, j, depth + 1, null);
-        }
-
-        // The trail as the belt's points: the glued socket at each end, every leg straight (a
-        // half metre step to a socket gets its own corner), and only the corners kept.
-        void TrailPoints(List<Vector2> into)
-        {
-            // The samples, the last one moved to the cell just outside a glued socket (the cursor may
-            // be inside the building), read as legs, then the sockets themselves at both ends.
-            samples.Clear(); samples.AddRange(trail);
-            if (dragTo.on)
-            {
-                var outside = SnapPoint(dragTo.side >= 0 ? dragTo.p + Dir(dragTo.side) * Snap : dragTo.p);
-                int cut = samples.Count - 1; float bd = float.MaxValue;
-                for (int i = 0; i < samples.Count; i++) { float d = (samples[i] - outside).sqrMagnitude; if (d <= bd) { bd = d; cut = i; } }
-                if (cut + 1 < samples.Count) samples.RemoveRange(cut + 1, samples.Count - cut - 1);
-                samples.Add(outside);
-            }
-            if (samples.Count < 2) samples.Add(samples[0]);
-            fitOut.Clear();
-            bool? hint = dragFrom.on && dragFrom.side >= 0 ? Across(dragFrom.side) : (bool?)null;
-            if (dragTo.on && dragTo.side >= 0 && hint == null) hint = !Across(dragTo.side);
-            Fit(samples, 0, samples.Count - 1, 0, hint);
-            raw.Clear();
-            if (dragFrom.on) raw.Add(dragFrom.p);
-            raw.AddRange(fitOut);
-            if (dragTo.on) raw.Add(dragTo.p);
-            into.Clear();
-            for (int i = 0; i < raw.Count; i++)
-            {
-                var b = raw[i];
-                if (into.Count > 0)
+                if (game.TryRoutePoints(stops[i - 1], stops[i], leg, out string reason) && leg.Count >= 2)
                 {
-                    var a = into[into.Count - 1];
-                    if (Mathf.Abs(a.x - b.x) > 0.01f && Mathf.Abs(a.y - b.y) > 0.01f)
-                    {
-                        bool firstAcross = i == raw.Count - 1 && dragTo.on && dragTo.side >= 0 ? !Across(dragTo.side)
-                            : i == 1 && dragFrom.on && dragFrom.side >= 0 ? Across(dragFrom.side) : true;
-                        into.Add(firstAcross ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
-                    }
+                    foreach (var q in leg) into.Add(q);
+                    continue;
                 }
-                into.Add(b);
+                if (reason != "unchecked") { roadRefusal ??= reason; }
+                roadKnown = false;
+                // Stand-in: one bend, square into a glued socket at either end.
+                BeltPoints(stops[i - 1], i == 1 ? dragFrom.side : -1, stops[i], i == stops.Count - 1 ? dragTo.side : -1, cornerFlip, leg);
+                foreach (var q in leg) into.Add(q);
             }
             Straighten(into);
         }
 
-        readonly List<Vector2> raw = new List<Vector2>(), samples = new List<Vector2>();
+        readonly List<Vector2> stops = new List<Vector2>();
 
         // Drops repeated points and the middle of three in a row on one line.
         public static void Straighten(List<Vector2> pts)
@@ -605,7 +557,8 @@ namespace Hollowtide.UI
                 foreach (var q in pts) sb.Append('(').Append(q.x.ToString("0.##")).Append(',').Append(q.y.ToString("0.##")).Append(") ");
                 sb.Append("start glued ").Append(dragFrom.on ? dragFrom.id + " side " + dragFrom.side : "no");
                 sb.Append(", end glued ").Append(dragTo.on ? dragTo.id + " side " + dragTo.side : "no");
-                sb.Append(usingRoad ? ", the game's road" : ", hand drawn").Append(roadReason != null ? ", no road: " + roadReason : "");
+                sb.Append(waypoints.Count > 0 ? ", " + waypoints.Count + " waypoints" : "");
+                sb.Append(usingRoad ? ", the game's road" : ", stand-in L").Append(roadReason != null ? ", no road: " + roadReason : "");
                 return sb.ToString();
             }
         }
@@ -643,10 +596,11 @@ namespace Hollowtide.UI
         // (any number of bends) is drawn instead.
         void FillLine(IUiGame game)
         {
-            if (Row.mode == PlaceMode.Belt && trail.Count > 0) TrailPoints(pts);
+            if (Row.mode == PlaceMode.Belt) RoadPoints(game, pts);
             else BeltPoints(dragFrom.p, dragFrom.side, dragTo.p, dragTo.side, cornerFlip, pts);
             BuildLineCommands();
-            usingRoad = false; roadReason = null;
+            usingRoad = Row.mode == PlaceMode.Belt && roadKnown; roadReason = Row.mode == PlaceMode.Belt ? roadRefusal : null;
+            if (Row.mode == PlaceMode.Belt) return;
             if (Row.mode != PlaceMode.Belt || dragFrom.id == 0 || dragTo.id == 0 || dragFrom.id == dragTo.id || cmds.Count == 0) return;
             var r = Ask(game, cmds[0], out bool known);
             if (!known || r.ok) return;
@@ -807,6 +761,7 @@ namespace Hollowtide.UI
 
         UiCommand PointCommand(Vector2 p)
         {
+            if (MovingId != 0) return new MoveBuilding { id = MovingId, pos = p, rotation = Rotation };
             switch (Row.mode)
             {
                 case PlaceMode.Splitter: return new PlaceSplitter { pos = p, rotation = Rotation };
@@ -896,7 +851,8 @@ namespace Hollowtide.UI
             }
         }
 
-        public static readonly Color InColor = new Color(0.3f, 1f, 0.35f, 0.95f), OutColor = new Color(1f, 0.6f, 0.15f, 0.95f);
+        // A red arrow points in on every side that takes, a blue arrow points out on every side that gives.
+        public static readonly Color InColor = new Color(0.92f, 0.18f, 0.15f, 0.95f), OutColor = new Color(0.2f, 0.45f, 1f, 0.95f);
 
         int RowSide(string side) => BarRow.Turned(side, Rotation);
 
@@ -908,15 +864,14 @@ namespace Hollowtide.UI
             var d = Dir(angle);
             var edge = centre + d * (size / 2f);
             var col = input ? InColor : OutColor;
-            g.Box(Ghost.Ground(edge, 0.3f), new Vector3(0.7f, 0.6f, 0.7f), -angle, col);
             // The shaft from outside towards the edge (in) or from the edge outward (out), with a head.
             var far = edge + d * 1.6f;
-            g.Bar(edge, far, 0.26f, 0.14f, col);
+            g.Bar(edge, far, 0.3f, 0.3f, col);
             var tip = input ? edge + d * 0.15f : far;
             var back = input ? d * 0.6f : -d * 0.6f;
             var side = new Vector2(-d.y, d.x) * 0.45f;
-            g.Bar(tip, tip + back + side, 0.22f, 0.14f, col);
-            g.Bar(tip, tip + back - side, 0.22f, 0.14f, col);
+            g.Bar(tip, tip + back + side, 0.26f, 0.3f, col);
+            g.Bar(tip, tip + back - side, 0.26f, 0.3f, col);
         }
 
         // Take down. On a belt piece it offers this piece or the whole run: every piece joined to it

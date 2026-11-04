@@ -220,6 +220,18 @@ namespace Hollowtide.UI.Test
 
         public bool TryCheck(UiCommand c, out UiResult result) { result = Judge(c, false); return true; }
 
+        // A toy point router: one bend, longer side first, ends rounded to whole metres.
+        public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = null;
+            var a = new Vector2(Mathf.Round(from.x), Mathf.Round(from.y)); var b = new Vector2(Mathf.Round(to.x), Mathf.Round(to.y));
+            if ((a - b).sqrMagnitude < 0.01f) { reason = "bad_shape"; return false; }
+            into.Add(a);
+            if (Mathf.Abs(a.x - b.x) > 0.01f && Mathf.Abs(a.y - b.y) > 0.01f) into.Add(Mathf.Abs(b.x - a.x) >= Mathf.Abs(b.y - a.y) ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
+            into.Add(b);
+            return true;
+        }
+
         // Like the real bridge, the answer comes back a little later, not at once.
         public float AnswerDelay = 0.15f;
         readonly List<(float due, UiCommand cmd, System.Action<UiResult> done)> queue = new List<(float, UiCommand, System.Action<UiResult>)>();
@@ -563,6 +575,13 @@ namespace Hollowtide.UI.Test
                 case DebugSetSpawnRate dr:
                     if (commit) State.spawnRates[dr.kind] = dr.perMinute;
                     return UiResult.Ok;
+                case MoveBuilding mv:
+                {
+                    var mb = State.buildings.Find(x => x.id == mv.id);
+                    if (mb == null) return UiResult.No("no_target");
+                    if (commit) { mb.pos = mv.pos; mb.rotation = mv.rotation; }
+                    return UiResult.Ok;
+                }
                 case DebugWaveMultiplier wm:
                     if (commit) State.waveMultiplier = Mathf.Max(0f, wm.multiplier);
                     return UiResult.Ok;

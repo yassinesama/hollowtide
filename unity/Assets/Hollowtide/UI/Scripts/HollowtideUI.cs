@@ -387,6 +387,28 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: walls after the long L " + Game.State.walls.Count);
                     keepHeld = true;
                 }
+                else if (key == "hover" && val != null)
+                {
+                    // The mouse on the first building of that kind: the hover card and its arrows.
+                    var hb = Game.State.buildings.Find(x => x.kind == val);
+                    if (hb != null) { var q = Cam.WorldToScreenPoint(Ghost.Ground(hb.pos)); ScriptedInput = new UiInput { mouse = new Vector2(q.x, q.y) }; keepHeld = true; }
+                    Debug.Log("ui shot: hover " + val + " -> " + (hb != null ? hb.id.ToString() : "none"));
+                }
+                else if (key == "edit" && val != null)
+                {
+                    // Select the first building of that kind, press E, move the ghost 4 m east, turn it once.
+                    var eb = Game.State.buildings.Find(x => x.kind == val);
+                    if (eb != null)
+                    {
+                        selection.Select(eb.id, false);
+                        var q0 = Cam.WorldToScreenPoint(Ghost.Ground(eb.pos + new Vector2(4, 0)));
+                        ScriptedInput = new UiInput { mouse = new Vector2(q0.x, q0.y), edit = true }; yield return null;
+                        ScriptedInput = new UiInput { mouse = new Vector2(q0.x, q0.y), rotate = true }; yield return null;
+                        ScriptedInput = new UiInput { mouse = new Vector2(q0.x, q0.y) }; yield return new WaitForSecondsRealtime(0.5f);
+                        Debug.Log("ui shot: edit " + val + " id " + eb.id + ", in hand " + Placement.MovingId + ", rotation " + Placement.Rotation + ", hint: " + Placement.CursorText);
+                        keepHeld = true;
+                    }
+                }
                 else if (key == "neartower")
                 {
                     // An arrow tower 3 m east of the hero, for the hero panel's "10 wood = 100 arrows".
@@ -458,6 +480,22 @@ namespace Hollowtide.UI
                     PickTool("belt");
                     yield return null;
                     if (val == "s") yield return Drag(new[] { new Vector2(0, 0), new Vector2(4, 0), new Vector2(4, 4), new Vector2(8, 4) }, false);
+                    else if (val == "detour")
+                    {
+                        // Start, a right click at a waypoint north of the line, then the end east: start, waypoint, end.
+                        ScriptedInput = new UiInput { mouse = Scr(O), leftDown = true, leftHeld = true }; yield return null;
+                        for (int k = 1; k <= 10; k++) { ScriptedInput = new UiInput { mouse = Scr(O + new Vector2(0.4f * k, 0.5f * k)), leftHeld = true }; yield return null; }
+                        ScriptedInput = new UiInput { mouse = Scr(O + new Vector2(4, 5)), leftHeld = true, rightDown = true }; yield return null;
+                        for (int k = 0; k < 10; k++) { ScriptedInput = new UiInput { mouse = Scr(O + new Vector2(9, 0)), leftHeld = true }; yield return new WaitForSecondsRealtime(0.1f); }
+                        Debug.Log("ui shot: belt path detour: " + Placement.LineInfo + "; hint: " + Placement.CursorText);
+                    }
+                    else if (val == "retreat")
+                    {
+                        // Out 10 m east and back to 4 m, still held: the road is 4 m and nothing is laid yet.
+                        int before = Game.State.belts.Count;
+                        yield return Drag(new[] { new Vector2(0, 0), new Vector2(10, 0), new Vector2(4, 0) }, false);
+                        Debug.Log("ui shot: retreat, belts before " + before + ", while held " + Game.State.belts.Count);
+                    }
                     else if (val == "u") yield return Drag(new[] { new Vector2(0, 0), new Vector2(6, 0), new Vector2(6, 4), new Vector2(0, 4) }, false);
                     else if (val == "round") yield return Drag(new[] { new Vector2(0, 0), new Vector2(2, 0), new Vector2(2, 3), new Vector2(6, 3), new Vector2(6, 0), new Vector2(9, 0) }, false);
                     else if (val == "comb")
@@ -678,6 +716,9 @@ namespace Hollowtide.UI
             banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
+            hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
+            hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
+            selection.OnEdit = EditSelected;
             hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 150f);
             minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
             minimap.OnGo = p => OnMinimapGo?.Invoke(p);
@@ -810,6 +851,7 @@ namespace Hollowtide.UI
             if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
 
             string cursorText = null; Color cursorColor = UiKit.Text;
+            hoverBuilding = null; hoverQuiet = null;
             if (!ended && Placement.Active)
             {
                 Placement.Update(input, ground, Game);
@@ -850,12 +892,80 @@ namespace Hollowtide.UI
             if (IsTouch && !Placement.Active) cursorText = null;
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
+            HoverCard(s, input);
+            SocketArrows(s);
+        }
+
+        // ----- the building card over the world, socket arrows, edit mode -----
+        BuildingCard hoverCard;
+        UiBuilding hoverBuilding;
+        string hoverQuiet;
+        Ghost socketGhost;   // made on first use: a Ghost loads its shader, which a constructor may not
+        readonly System.Collections.Generic.List<UiSocket> arrowSockets = new System.Collections.Generic.List<UiSocket>();
+
+        // Hovering a placed building with the mouse: the same card as the bar's, with the live line
+        // (health, what it eats now and how many shots are left). A finger does not hover.
+        void HoverCard(UiState s, UiInput input)
+        {
+            if (hoverCard == null) return;
+            var b = hoverBuilding;
+            if (b == null || IsTouch || input.overUi || Placement.Active || b.kind == "splitter") { hoverCard.Hide(); return; }
+            var row = Catalog.Row(b.kind);
+            string live = BuildingCard.LiveLine(b, row, Catalog);
+            if (hoverQuiet != null && !b.wrecked) live += "\nQuiet: " + hoverQuiet;
+            hoverCard.Show(row, row != null ? row.label : b.kind, null, false, live, b.wrecked ? UiKit.Bad : UiKit.Gold);
+            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            var size = hoverCard.Root.sizeDelta;
+            var area = safeRoot.rect.size;
+            var at = new Vector2(input.mouse.x / k + 22f, input.mouse.y / k + 24f);
+            at.x = Mathf.Min(at.x, area.x - size.x - 8f);
+            at.y = Mathf.Min(at.y, area.y - size.y - 60f);
+            hoverCard.Root.anchoredPosition = at;
+        }
+
+        // A red arrow pointing in on every side that takes, a blue arrow pointing out on every side
+        // that gives: on the hovered and the selected building, and on every building while the
+        // build bar has a tool in hand or the phone's drawer is open.
+        void SocketArrows(UiState s)
+        {
+            socketGhost ??= new Ghost("SocketArrows");
+            socketGhost.Begin();
+            bool all = Placement.Active || (touch != null && touch.DrawerOpen);
+            foreach (var b in s.buildings)
+            {
+                if (b.kind == "splitter" || b.wrecked) continue;
+                bool show = all || b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
+                if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
+                var row = Catalog.Row(b.kind);
+                float size = row != null ? row.size : 2f;
+                if (Game.TrySockets(b.id, arrowSockets))
+                    foreach (var so in arrowSockets) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, so.side, so.input);
+                else if (row != null)
+                {
+                    foreach (var side in row.inputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, BarRow.Turned(side, b.rotation), true);
+                    foreach (var side in row.outputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, BarRow.Turned(side, b.rotation), false);
+                }
+            }
+            socketGhost.End();
+        }
+
+        // Edit mode: the selected building comes up as a ghost (R turns it), a click drops it with
+        // the game's MoveBuilding, Escape or right click puts it back where it was.
+        public void EditSelected()
+        {
+            if (selection.SelectedId == 0 || selection.SelectedIsUnit) return;
+            var b = Game.State.buildings.Find(x => x.id == selection.SelectedId);
+            if (b == null || b.wrecked) return;
+            Placement.PickUp(b);
+            selection.Clear();
         }
 
         // No tool in hand: left click selects, right click moves a barracks rally flag when one is
         // selected and otherwise drives the hero, Escape clears, hovering a tower says how well it is fed.
         void WorldClicks(UiInput input, Vector2? ground, UiState s, ref string cursorText)
         {
+            // E, or the panel's Edit: the selected building in hand as a ghost.
+            if (input.edit && !input.overUi) EditSelected();
             if (input.cancel && !hero.LoadMenuOpen) selection.Clear();
             var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
             bool rallyClick = false;
@@ -910,14 +1020,8 @@ namespace Hollowtide.UI
                 var row = Catalog.Row(hit.building.kind);
                 // Any building: say why it is quiet when the sim says it is.
                 var quiet = Catalog.StallText(hit.building.stall);
-                if (row != null && row.isTower && !hit.building.wrecked)
-                {
-                    var b = hit.building;
-                    string fed = SelectionPanel.FedText(b);
-                    cursorText = row.label + (fed.Length > 0 ? ", " + fed : "") + "\n" + b.hopper.count + " of " + b.hopper.max + " " + (b.hopper.item != null ? Catalog.ItemName(b.hopper.item) : "in the hopper");
-                }
-                if (quiet != null && !hit.building.wrecked)
-                    cursorText = (cursorText ?? (row != null ? row.label : hit.building.kind)) + "\nQuiet: " + quiet;
+                hoverBuilding = hit.building;
+                hoverQuiet = quiet;
             }
             var heroInput = input;
             if (rallyClick) heroInput.rightDown = false;

@@ -15,6 +15,14 @@ namespace Hollowtide.UI
     }
 
     // One row of the build bar. A new building is a new row, never a new button by hand.
+    public class UiRecipe
+    {
+        public Dictionary<string, int> input = new Dictionary<string, int>(), output = new Dictionary<string, int>();
+        public string unit;   // a barracks recipe makes a unit, not an item
+        public UiRecipe In(string item, int n) { input[item] = n; return this; }
+        public UiRecipe Out(string item, int n) { output[item] = n; return this; }
+    }
+
     public class BarRow
     {
         public string kind;          // the sim name: arrow_tower, belt, palisade
@@ -45,6 +53,13 @@ namespace Hollowtide.UI
         // Sides where items go in and come out, at rotation 0: "north", "east", "south", "west".
         // Rotating the building turns them. From content's "inputs" and "outputs".
         public List<string> inputs = new List<string>(), outputs = new List<string>();
+        // For the building card: its recipes (what goes in, what comes out, or a unit), what a
+        // tower eats and how many shots one item gives, what an extractor makes, and whether it
+        // takes anything (storehouse, Hearthfire). The bridge fills them from content.
+        public List<UiRecipe> recipes = new List<UiRecipe>();
+        public List<string> eats = new List<string>(), makes = new List<string>();
+        public Dictionary<string, int> shotsPerItem = new Dictionary<string, int>();
+        public bool takesAnything;
 
         public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
         // A side after the building is turned: rotation goes clockwise seen from above (90 takes
@@ -249,12 +264,42 @@ namespace Hollowtide.UI
                 switch (row.kind)
                 {
                     case "drill": row.outputs.Add("south"); break;
-                    case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); break;
+                    case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.inputs.Add("west"); row.outputs.Add("east"); break;
                     case "forge": case "fletcher": case "kiln": case "pot_maker":
                         row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
                     case "storehouse": case "barracks": row.inputs.AddRange(all); break;
                     case "splitter": row.inputs.Add("west"); row.outputs.Add("north"); row.outputs.Add("south"); break;
                     default: if (row.isTower) row.inputs.AddRange(all); break;
+                }
+            }
+
+            // Placeholder card facts, as content had them on 4 Nov (the bridge reads the real ones).
+            UiRecipe Rc() => new UiRecipe();
+            foreach (var row in c.rows)
+            {
+                switch (row.kind)
+                {
+                    case "drill":
+                        if (row.label.StartsWith("Lumber")) row.makes.Add("wood");
+                        else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });
+                        break;
+                    case "forge": row.recipes.Add(Rc().In("iron_ore", 1).Out("iron", 1)); break;
+                    case "fletcher": row.recipes.Add(Rc().In("wood", 1).In("iron", 1).Out("iron_arrow", 2)); row.recipes.Add(Rc().In("wood", 1).In("coal", 1).Out("fire_arrow", 1)); break;
+                    case "kiln": row.recipes.Add(Rc().In("lapis", 1).In("coal", 1).Out("frost_crystal", 1)); break;
+                    case "pot_maker": row.recipes.Add(Rc().In("stone", 1).In("coal", 1).Out("fire_pot", 1)); row.recipes.Add(Rc().In("stone", 1).In("lapis", 1).Out("ice_pot", 1)); break;
+                    case "combiner":
+                        row.recipes.Add(Rc().In("wood", 1).In("iron", 1).Out("iron_arrow", 2));
+                        row.recipes.Add(Rc().In("wood", 1).In("coal", 1).Out("fire_arrow", 1));
+                        row.recipes.Add(Rc().In("stone", 1).In("lapis", 1).Out("ice_pot", 1));
+                        break;
+                    case "barracks": row.recipes.Add(new UiRecipe { unit = "archer" }.In("wood", 5).In("iron", 5)); break;
+                    case "storehouse": row.takesAnything = true; break;
+                    case "arrow_tower": row.eats.AddRange(new[] { "iron_arrow", "fire_arrow", "wood" }); row.shotsPerItem["wood"] = 10; break;
+                    case "flame_tower": row.eats.AddRange(new[] { "coal", "fire_pot" }); break;
+                    case "frost_tower": row.eats.AddRange(new[] { "lapis", "frost_crystal" }); break;
+                    case "tesla_tower": row.eats.AddRange(new[] { "copper", "silver" }); break;
+                    case "holy_tower": row.eats.Add("silver"); break;
+                    case "catapult": row.eats.AddRange(new[] { "stone", "fire_pot", "ice_pot" }); break;
                 }
             }
 

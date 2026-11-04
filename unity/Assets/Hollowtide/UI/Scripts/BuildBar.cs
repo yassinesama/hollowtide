@@ -26,9 +26,7 @@ namespace Hollowtide.UI
         readonly UiCatalog catalog;
         readonly List<Slot> slots = new List<Slot>();
         readonly System.Action<BarRow> onPick;
-        RectTransform tooltip;
-        Text tipTitle, tipBody, tipNeed;
-        Image tipIcon;
+        BuildingCard card;
         Slot hovered, forcedTip;
         public RectTransform Root { get; private set; }
         public BarRow Active { get; set; }
@@ -37,7 +35,7 @@ namespace Hollowtide.UI
         public void Destroy()
         {
             Object.Destroy(Root.gameObject);
-            Object.Destroy(tooltip.gameObject);
+            Object.Destroy(card.Root.gameObject);
         }
 
         public BuildBar(Transform canvas, UiCatalog catalog, System.Action<BarRow> onPick)
@@ -75,7 +73,7 @@ namespace Hollowtide.UI
                 }
                 x += GroupGap - Gap;
             }
-            MakeTooltip(canvas);
+            card = new BuildingCard(canvas, catalog, "Tooltip");
         }
 
         Slot MakeButton(Transform parent, BarRow row, Vector2 topLeft)
@@ -152,22 +150,6 @@ namespace Hollowtide.UI
             return s;
         }
 
-        void MakeTooltip(Transform canvas)
-        {
-            var tip = UiKit.Framed("Tooltip", canvas, UiKit.Panel);
-            tooltip = tip.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(300, 92));
-            tipTitle = UiKit.Label("title", tip.transform, "", 17, UiKit.Gold, TextAnchor.UpperLeft, true);
-            tipTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -8), new Vector2(-20, 20));
-            tipBody = UiKit.Label("body", tip.transform, "", 13, UiKit.Text, TextAnchor.UpperLeft);
-            tipBody.horizontalOverflow = HorizontalWrapMode.Wrap;
-            tipBody.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(10, -30), new Vector2(-62, 40));
-            tipIcon = UiKit.Image("icon", tip.transform, Color.white);
-            tipIcon.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -6), new Vector2(40, 40));
-            tipNeed = UiKit.Label("need", tip.transform, "", 13, UiKit.Bad, TextAnchor.LowerLeft, true);
-            tipNeed.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(10, 8), new Vector2(-20, 18));
-            tooltip.gameObject.SetActive(false);
-        }
-
         // For the screenshot run: show the tooltip of one button as if hovered.
         public void ForceTooltip(string kind) => forcedTip = slots.Find(s => s.row.kind == kind);
 
@@ -206,35 +188,17 @@ namespace Hollowtide.UI
             // A closed drawer (phone) takes its tooltip with it.
             if (!Root.gameObject.activeInHierarchy) hovered = null;
             var tip = hovered ?? forcedTip;
-            tooltip.gameObject.SetActive(tip != null);
-            if (tip == null) return;
-            tipTitle.text = tip.row.label;
-            // The model's picture in the corner; nothing when there is no picture yet.
-            var pic = tip.row.mode == PlaceMode.Dismantle ? null : UiIcons.Get(UiIcons.Group.Buildings, tip.row.kind);
-            tipIcon.enabled = pic != null;
-            if (pic != null) { tipIcon.sprite = pic; tipIcon.preserveAspect = true; }
-            var sb = new StringBuilder(tip.row.hint);
-            foreach (var (ring, line) in tip.row.ringHints) if (ring <= catalog.maxRing) sb.Append(' ').Append(line);
-            if (tip.row.cost.Count > 0)
-            {
-                sb.Append("\nCost: ");
-                int i = 0;
-                foreach (var kv in tip.row.cost) { if (i++ > 0) sb.Append(", "); sb.Append(tip.row.costIsPerMetre ? Rate(tip.row, kv.Key) : kv.Value.ToString()).Append(' ').Append(catalog.ItemName(kv.Key)); }
-                if (tip.row.costIsPerMetre) sb.Append(" per metre");
-            }
-            tipBody.text = sb.ToString();
-            // Grow the tooltip with its text, so longer lines never spill out of the box.
-            float bodyH = Mathf.Max(36f, tipBody.preferredHeight + 4f);
-            tipBody.rectTransform.sizeDelta = new Vector2(-62, bodyH);   // clear of the picture in the corner
-            tooltip.sizeDelta = new Vector2(300, 58 + bodyH);
+            if (tip == null) { card.Hide(); return; }
+            var words = new StringBuilder(tip.row.hint);
+            foreach (var (ring, line) in tip.row.ringHints) if (ring <= catalog.maxRing) words.Append(' ').Append(line);
             string m = Missing(tip.row, state, catalog, out int shortBy);
-            tipNeed.text = m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : "";
+            card.Show(tip.row, tip.row.label, words.ToString(), true, m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : null, UiKit.Bad);
             // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
             float k = Root.localScale.x;
             float barLeft = -Root.sizeDelta.x / 2f;
             float x = (barLeft + tip.rect.anchoredPosition.x + ButtonW / 2f) * k;
-            float half = ((RectTransform)Root.parent).rect.width / 2f - 156f;
-            tooltip.anchoredPosition = new Vector2(Mathf.Clamp(x, -half, half), Root.anchoredPosition.y + Root.sizeDelta.y * k + 8f);
+            float half = ((RectTransform)Root.parent).rect.width / 2f - BuildingCard.Width / 2f - 4f;
+            card.Root.anchoredPosition = new Vector2(Mathf.Clamp(x, -half, half), Root.anchoredPosition.y + Root.sizeDelta.y * k + 8f);
         }
     }
 }

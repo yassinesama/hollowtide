@@ -26,6 +26,11 @@ namespace Hollowtide.UI
         readonly Text rebuildText, dismantleText;
         readonly Text growText, growLine;
         public int SelectedId { get; private set; }
+        // The same item lines as the bar's card, the building's picture, and Edit (pick it up to move it).
+        readonly ItemLines facts;
+        readonly Image picture;
+        readonly GameObject edit;
+        public System.Action OnEdit;
         public bool SelectedIsUnit { get; private set; }
 
         // Asks the game (read only) whether a command would work; null result means it cannot tell.
@@ -39,9 +44,13 @@ namespace Hollowtide.UI
             root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, bottom), new Vector2(330, 168));
             var t = panel.transform;
             title = UiKit.Label("title", t, "", 18, UiKit.Gold, TextAnchor.UpperLeft, true);
-            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(-24, 22));
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(-70, 22));
+            picture = UiKit.Image("picture", t, Color.white);
+            picture.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -6), new Vector2(44, 44));
+            picture.preserveAspect = true;
+            facts = new ItemLines(t, catalog);
             info = UiKit.Label("info", t, "", 14, UiKit.Text, TextAnchor.UpperLeft);
-            info.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -32), new Vector2(-24, 20));
+            info.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -32), new Vector2(-70, 20));
 
             rulesBox = UiKit.Rect("rules", t).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -58), new Vector2(0, 70)).gameObject;
             var cap = UiKit.Label("caption", rulesBox.transform, "Target", 12, UiKit.TextDim, TextAnchor.MiddleLeft, true);
@@ -57,11 +66,14 @@ namespace Hollowtide.UI
             ruleLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -50), new Vector2(-24, 18));
 
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
-            hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-130, 30));
+            hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-200, 30));
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             var d = UiKit.Button("dismantle", t, "Take down", 13, () => onDismantle());
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
             dismantle = d.gameObject;
+            var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
+            e.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
+            edit = e.gameObject;
             dismantleText = d.GetComponentInChildren<Text>();
             rebuild = UiKit.Button("rebuild", t, "Rebuild", 13, () => onRebuild());
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
@@ -121,6 +133,10 @@ namespace Hollowtide.UI
         public void Refresh(UiState s)
         {
             if (SelectedId == 0) { root.gameObject.SetActive(false); return; }
+            facts.Root.gameObject.SetActive(false);
+            picture.enabled = false;
+            edit.SetActive(false);
+            float factsH = 0f;
             UiTargetRule rule = default;
             bool showRules = false;
             bool isFire = !SelectedIsUnit && s.hearthfire.id != 0 && SelectedId == s.hearthfire.id;
@@ -214,9 +230,21 @@ namespace Hollowtide.UI
                     return;
                 }
                 dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
+                // The card's lines: what it needs and makes, eats or takes; and its picture.
+                var pic = row != null ? UiIcons.Get(UiIcons.Group.Buildings, row.kind) : null;
+                picture.enabled = pic != null; if (pic != null) picture.sprite = pic;
+                facts.Root.gameObject.SetActive(true);
+                facts.Begin(306f);
+                facts.Describe(row, false);
+                factsH = facts.End();
+                facts.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -56), new Vector2(306, factsH));
+                if (factsH > 0) factsH += 6f;
+                edit.SetActive(true);
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
                 if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");
+                if (b.hasHopper && row != null && row.isTower && b.hopper.item != null)
+                    sb.Append(" (").Append(b.hopper.count * (row.shotsPerItem.TryGetValue(b.hopper.item, out int per) ? per : 1)).Append(" shots)");
                 foreach (var h in b.moreHoppers) sb.Append(" and ").Append(h.count).Append(" of ").Append(h.max).Append(' ').Append(h.item != null ? catalog.ItemName(h.item) : "inside");
                 var fed = FedText(b);
                 if (fed.Length > 0) sb.Append(",  ").Append(fed);
@@ -234,6 +262,7 @@ namespace Hollowtide.UI
                 if (stall != null) info.text += "\nQuiet: " + stall;
             }
             rulesBox.SetActive(showRules);
+            ((RectTransform)rulesBox.transform).anchoredPosition = new Vector2(0, -58 - factsH);
             for (int i = 0; i < 3; i++)
             {
                 bool on = Rules[i].rule == rule;
@@ -241,7 +270,7 @@ namespace Hollowtide.UI
                 ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
                 if (on) ruleLine.text = Rules[i].line;
             }
-            root.sizeDelta = new Vector2(330, showRules ? 168 : 104);
+            root.sizeDelta = new Vector2(330, (showRules ? 168 : 104) + factsH);
             root.gameObject.SetActive(true);
         }
     }

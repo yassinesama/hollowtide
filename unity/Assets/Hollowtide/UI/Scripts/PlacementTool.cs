@@ -702,7 +702,8 @@ namespace Hollowtide.UI
             var res = CheckAll(game, out bool known);
             var col = !known ? PlainGhost : res.ok ? GreenGhost : RedGhost;
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
-            for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
+            if (Row.mode == PlaceMode.Belt) CurvedPath(ghost, pts, Row.size, h, col);
+            else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
             CursorText = res.ok ? LineCostText(Length(pts)) + tail : catalog.ReasonText(res.reason);
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
         }
@@ -832,6 +833,38 @@ namespace Hollowtide.UI
                 if (c is PlaceBelt b) shape.pts.AddRange(b.points);
                 else if (c is PlaceWall w) { if (w.points.Count >= 2) shape.pts.AddRange(w.points); else { shape.pts.Add(w.from); shape.pts.Add(w.to); } }
                 SendNow(game, c, at, shape);
+            }
+        }
+
+        // A belt ghost the way the world draws placed belts: straight runs, and a quarter circle of
+        // half a metre at every corner, so nothing looks different after the click.
+        public static void CurvedPath(Ghost g, List<Vector2> pts, float width, float height, Color col)
+        {
+            const float R = 0.5f; const int Steps = 5;
+            Vector2 start = pts.Count > 0 ? pts[0] : Vector2.zero;
+            for (int i = 1; i < pts.Count; i++)
+            {
+                var a = pts[i - 1]; var b = pts[i];
+                var d = (b - a); float len = d.magnitude; if (len < 0.001f) continue; d /= len;
+                bool corner = i + 1 < pts.Count && Mathf.Abs(Vector2.Dot(d, (pts[i + 1] - b).normalized)) < 0.1f;
+                var end = corner ? b - d * Mathf.Min(R, len / 2f) : b;
+                if ((end - start).sqrMagnitude > 0.0001f) g.Bar(start, end, width, height, col);
+                if (corner)
+                {
+                    var d2 = (pts[i + 1] - b).normalized;
+                    float r = Mathf.Min(R, len / 2f, (pts[i + 1] - b).magnitude / 2f);
+                    var centre = b - d * r + d2 * r;
+                    Vector2 prev = end;
+                    for (int k = 1; k <= Steps; k++)
+                    {
+                        float t = k / (float)Steps * Mathf.PI / 2f;
+                        var q = centre + (-d2 * Mathf.Cos(t) + d * Mathf.Sin(t)) * r;
+                        g.Bar(prev, q, width, height, col);
+                        prev = q;
+                    }
+                    start = prev;
+                }
+                else start = b;
             }
         }
 

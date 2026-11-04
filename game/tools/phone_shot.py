@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """The phone check, in a hidden browser: an iPhone 15 sized screen (852 x 393 landscape, 3x,
-touch, mobile), the door page, the passphrase, the game, a screenshot. Then the same page in
+touch, mobile), the game page (closing the iPhone note or tapping the full screen cover), a screenshot. Then the same page in
 portrait for the "turn your phone" sign. Uses Safari's engine (WebKit) when Playwright has it.
 
 Usage: python3 -I game/tools/phone_shot.py <base url> <out folder> [seconds to wait for the game]
-The passphrase comes from ~/.config/hollowtide/door.
 """
 import os
 import sys
@@ -21,7 +20,6 @@ def main():
     base, out = sys.argv[1].rstrip("/"), sys.argv[2]
     wait = float(sys.argv[3]) if len(sys.argv) > 3 else 25
     os.makedirs(out, exist_ok=True)
-    word = open(os.path.expanduser("~/.config/hollowtide/door")).read().strip()
     with sync_playwright() as p:
         engine = p.webkit
         try:
@@ -48,19 +46,14 @@ def main():
         page.on("response", lambda r: console_file.write(f"{time.time() - page_start:6.1f}s http {r.status}: {r.url}\n") if r.status >= 400 else None)
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else (notes.append(m.text) if "camera" in m.text or "Exception" in m.text else None))
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(base + "/index.html")
-        say("door page open")
-        page.screenshot(path=os.path.join(out, "1-door.png"))
-        page.fill("#w", "wrong")
-        page.click("button")
-        page.wait_for_timeout(500)
-        say("wrong word: " + page.inner_text("#no"))
-        page.fill("#w", word)
-        page.click("button")
-        page.wait_for_url(lambda u: "/game" in u, timeout=15000)   # Cloudflare Pages serves game.html as /game
-        say(f"door opened at {page.url.rsplit('/', 1)[-1]}, game page loading")
-        page.wait_for_timeout(1500)
-        page.screenshot(path=os.path.join(out, "1b-tap-cover.png"))
+        page.goto(base + "/")
+        page.wait_for_timeout(2000)
+        say(f"game page open at {page.url.rsplit('/', 1)[-1] or '/'}")
+        page.screenshot(path=os.path.join(out, "1-first-screen.png"))
+        if page.is_visible("#home-note"):
+            say("iPhone note shown: " + page.inner_text("#home-note").replace(chr(10), " ")[:120])
+            page.tap("#home-note button")
+            say("closed the note")
         if page.is_visible("#go-full"):
             page.tap("#go-full")
             say("tapped the full screen cover")
@@ -75,10 +68,10 @@ def main():
         page.wait_for_timeout(1500)
         page.screenshot(path=os.path.join(out, "3-portrait.png"))
         say("portrait screenshot taken")
-        fresh = browser.new_context(**phone).new_page()
-        fresh.goto(base + "/game.html", wait_until="commit")
-        fresh.wait_for_timeout(1500)
-        say("game page without the door sends back to: " + fresh.url.rsplit("/", 1)[-1])
+        again = ctx.new_page()
+        again.goto(base + "/", wait_until="commit")
+        again.wait_for_timeout(2500)
+        say("second visit, note shown again: " + str(again.is_visible("#home-note")))
         say(f"{len(errors)} console errors" + ("".join("\n    " + e[:160] for e in errors[:5])))
         console_file.close()
         say("every console line kept in " + console_path)

@@ -97,6 +97,9 @@ namespace Hollowtide.World
                 }
                 float len = Vector3.Distance(a, b);
                 if (len < 0.01f) continue;
+                // An open end (a belt that leads nowhere, where its items stop): a cap across it.
+                if (s.BeltDeadEnd[i])
+                    WorldKit.Box(pieces, b + Vector3.up * (Top / 2f + 0.03f), Quaternion.LookRotation(dir), new Vector3(Width + 0.04f, Top + 0.06f, 0.12f), cornerMat);
                 var mid = (a + b) / 2f;
                 var rot = Quaternion.LookRotation(dir);
                 WorldKit.Box(pieces, mid + Vector3.up * (Top / 2f - 0.01f), rot, new Vector3(Width, Top - 0.02f, len), frameMat);

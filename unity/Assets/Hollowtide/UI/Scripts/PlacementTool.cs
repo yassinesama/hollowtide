@@ -669,7 +669,7 @@ namespace Hollowtide.UI
         {
             int n = 0;
             foreach (var nd in s.nodes)
-                if ((nd.kind == "woods") == trees && nd.remaining > 0 && (nd.pos - p).magnitude <= r) n++;
+                if ((nd.kind == "woods") == trees && nd.remaining > 0 && (nd.pos - p).magnitude <= r + nd.radius) n++;   // the circle reaches its edge, like the sim
             return n;
         }
 

@@ -30,6 +30,24 @@ namespace Hollowtide.UI
         // DebugSetSpawnRate at most four times a second; when left alone it shows the sim's value.
         class Rate { public string kind; public Slider slider; public Text label; public float pending = -1f; public float lastSent, lastTouched; }
         readonly List<Rate> rates = new List<Rate>();
+        RectTransform mapBox;
+        System.Action<string> restartOn;
+        readonly List<(string id, Image frame, Text text, string label)> mapButtons = new List<(string, Image, Text, string)>();
+        int mapsShown = -1;
+
+        void BuildMapButtons()
+        {
+            foreach (var mb in mapButtons) Object.Destroy(mb.frame.gameObject);
+            mapButtons.Clear();
+            foreach (var (id, label) in catalog.maps)
+            {
+                string m = id;
+                var b = UiKit.Button("map " + id, mapBox, label, 12, () => restartOn(m));
+                b.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH;
+                mapButtons.Add((id, b.GetComponent<Image>(), b.GetComponentInChildren<Text>(), label));
+            }
+            mapsShown = catalog.maps.Count;
+        }
 
         public bool Open => root.gameObject.activeSelf;
         public void Destroy() => Object.Destroy(root.gameObject);
@@ -72,11 +90,14 @@ namespace Hollowtide.UI
             scroll.scrollSensitivity = 30f;
 
             // Maps: a new run on that map.
-            if (catalog.maps.Count > 0)
-            {
-                Header("Map: start a new run on");
-                foreach (var (id, label) in catalog.maps) { string m = id; Wide(label, () => restartOn(m)); }
-            }
+            // Maps: every map the game offers (made by hand or generated), the current one marked.
+            // The list is rebuilt when the game offers more maps.
+            Header("Map: start a new run on");
+            mapBox = UiKit.Rect("maps", content);
+            var mv = mapBox.gameObject.AddComponent<VerticalLayoutGroup>();
+            mv.spacing = 4; mv.childControlWidth = true; mv.childControlHeight = true; mv.childForceExpandWidth = true; mv.childForceExpandHeight = false;
+            mapBox.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            this.restartOn = restartOn;
 
             // Enemies.
             Header("Enemies: spawn at the rifts");
@@ -237,6 +258,13 @@ namespace Hollowtide.UI
             Highlight(allRifts, riftChoice == -1);
             foreach (var (i, f) in riftButtons) Highlight(f, riftChoice == i);
             foreach (var r in refreshers) r();
+            if (catalog.maps.Count != mapsShown) BuildMapButtons();
+            foreach (var mb in mapButtons)
+            {
+                bool here = mb.id == s.mapId;
+                Highlight(mb.frame, here);
+                mb.text.text = here ? mb.label + "  (playing)" : mb.label;
+            }
             foreach (var r in rates)
             {
                 if (r.pending >= 0 && Time.unscaledTime - r.lastSent > 0.25f)

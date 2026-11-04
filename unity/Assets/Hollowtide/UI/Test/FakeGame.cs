@@ -54,6 +54,7 @@ namespace Hollowtide.UI.Test
             s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
             FireNumbers();
             s.mapName = map == "equilibrium" ? "Equilibrium world" : "First light";
+            s.mapId = map;
             s.endlessPerMinute = map == "equilibrium" ? 40 : 0;
             s.hero = new UiHero { pos = new Vector2(3, -3), hp = 80, maxHp = 100, stackMax = 10 };
             s.spawnRates["runner"] = 30;

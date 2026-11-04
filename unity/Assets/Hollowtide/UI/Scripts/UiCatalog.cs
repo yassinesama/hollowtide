@@ -176,6 +176,8 @@ namespace Hollowtide.UI
             c.reasons["not_a_storehouse"] = "Load from a storehouse";
             c.reasons["no_target"] = "Nothing to aim at there";
             c.reasons["not_a_ruin"] = "That is not a ruin";
+            c.reasons["needs_gate"] = "A belt crosses here, build the gate first";
+            c.reasons["rock"] = "That is solid rock";
 
             c.groups.AddRange(new[] { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" });
 

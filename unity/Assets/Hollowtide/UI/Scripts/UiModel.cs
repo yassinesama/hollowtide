@@ -151,6 +151,7 @@ namespace Hollowtide.UI
         public UiRunResult result;
         public bool allRiftsClosed;   // set with result Won when the win came from closing every rift
         public string mapName;        // shown small next to the day, e.g. "First light"
+        public string mapId;          // the id the catalog's maps list uses, e.g. "first" or "gen-1234"
         // On an endless map there is no wave list: monsters keep coming at about this many a minute.
         // 0 on a map with waves.
         public float endlessPerMinute;

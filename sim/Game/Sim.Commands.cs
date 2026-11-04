@@ -102,6 +102,9 @@ namespace Hollowtide.Game
 
         public static Vec2 SnapPoint(Vec2 p) => new Vec2((float)Math.Floor(p.x + 0.5f), (float)Math.Floor(p.y + 0.5f));
 
+        /// <summary>A fork or merge drop: onto the nearest belt point within 1 m (a whole or a half metre), otherwise the whole metre.</summary>
+        Vec2 OnBelt(Vec2 p) => World.NearestBeltPoint(p, 1f, out var at) ? at : SnapPoint(p);
+
         /// <summary>
         /// A belt point: onto whole metres, except a point already exactly on a half metre (a 3 m building's socket, or the short jog
         /// RouteBelt makes in front of one), which is kept, so a route handed back to PlaceBelt lays exactly as it was answered.
@@ -124,7 +127,9 @@ namespace Hollowtide.Game
                 case PlaceBuilding b:
                     {
                         int k = Content.Tables.FindBuilding(b.Kind);
-                        return k < 0 ? c : b with { Pos = SnapBuilding(b.Pos, Content.Tables.Buildings[k].Size) };
+                        if (k < 0) return c;
+                        float size = Content.Tables.Buildings[k].Size;
+                        return b with { Pos = size <= 1.01f ? OnBelt(b.Pos) : SnapBuilding(b.Pos, size) }; // a 1 m merge drops on a belt point like a fork
                     }
                 case PlaceBelt b:
                     {
@@ -135,7 +140,7 @@ namespace Hollowtide.Game
                         World.SnapBeltEnds(pts);
                         return new PlaceBelt(pts);
                     }
-                case PlaceSplitter sp: return sp with { Pos = SnapPoint(sp.Pos) };
+                case PlaceSplitter sp: return sp with { Pos = OnBelt(sp.Pos) };
                 case MoveBuilding m:
                     {
                         if (!World.Buildings.TryResolve(m.Id, out int ms)) return c;

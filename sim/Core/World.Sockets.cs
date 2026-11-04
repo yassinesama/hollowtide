@@ -131,6 +131,33 @@ namespace Hollowtide.Core
         /// <summary>How close a belt end must be to a fork's point to be linked to it (placing a belt snaps ends exactly onto forks).</summary>
         public const float ForkReach = 0.3f;
 
+        /// <summary>
+        /// The belt point nearest to p within reach: each piece's ends and every metre along it from its start (so half metre points
+        /// next to a 3 m building count too). False when no belt passes that close.
+        /// </summary>
+        public bool NearestBeltPoint(Vec2 p, float reach, out Vec2 at)
+        {
+            at = p;
+            float best = reach * reach;
+            bool found = false;
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece q = ref BeltPieces.items[s];
+                if (DistPointSegment(p, q.From, q.To) > reach) continue;
+                var d = q.To - q.From;
+                float len = Math.Abs(d.x) + Math.Abs(d.y);
+                var step = len > 0.001f ? d * (1f / len) : Vec2.Zero;
+                for (int k = 0; k <= (int)len + 1; k++)
+                {
+                    var c = k > len ? q.To : q.From + step * k;
+                    float dd = Vec2.DistSq(c, p);
+                    if (dd <= best) { best = dd; at = c; found = true; }
+                }
+            }
+            return found;
+        }
+
         /// <summary>The fork at this point (within ForkReach), or -1.</summary>
         public int SplitterAt(Vec2 p)
         {

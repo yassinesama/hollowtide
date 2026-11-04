@@ -800,6 +800,32 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_fork_dropped_near_a_belt_point_lands_on_it_even_on_a_half_metre()
+        {
+            // A routed belt into a 3 m storehouse ends on half metre points (its socket is on one).
+            List<Vec2> Lay(Hollowtide.Game.Sim s)
+            {
+                var drill = s.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+                var store = s.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0));
+                var r = s.RouteBelt(drill.Id, store.Id);
+                Assert.True(r.Ok, r.Reason);
+                Assert.True(s.Apply(new PlaceBelt(r.Points.ToList())).Ok);
+                return r.Points.ToList();
+            }
+            var pts = Lay(RichSim());
+            Assert.Contains(pts, q => q.y % 1f != 0f);                                        // there is a half metre point
+            foreach (var target in pts.Skip(1).Take(pts.Count - 2))                          // every bend (the ends are building sockets)
+            {
+                var sim = RichSim();
+                Lay(sim);
+                var fork = sim.Apply(new PlaceSplitter(target + new Vec2(0.3f, -0.2f), 0));
+                Assert.True(fork.Ok, $"fork near {target}: {fork}");
+                sim.State.Splitters.TryResolve(fork.Id, out int fs);
+                Assert.Equal(target, sim.State.Splitters.Items[fs].Pos);
+            }
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

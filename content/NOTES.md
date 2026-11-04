@@ -120,6 +120,8 @@ A row in the normal files holds one value for every ring, so numbers that are fo
 
 Result, headless `--ring 0` on the merged view: won all six nights, 108 runners killed with 271 shots, no building lost, the Hearthfire never hit.
 
+- Ring 0 night 1 spawns over 60 s instead of 30 (2026-11-04, shift-game-design from the journeys walk): the hero's bow alone killed night 1's 8 runners within a minute, before any tower fired. Spread over a minute, a tower gets to fire on the first night. The count stays at 4 per rift. It is a per night "spawnOverSeconds" on the night 1 row in rings.json. The sim reads only the file level value today, so this waits on shift-sim to read the per night one; until then ring 0 plays as before (still 18 of 18 won).
+
 ### Second pass, same day
 
 - Ring 0 nights 4 to 6 now bite a little: 22, 30, 37 runners per rift, spawned over 30 s instead of 60 (ring 0 only, through rings.json; the sim has one spawn window per waves file, not per night). With only two towers affordable, 40 on night 6 was a loss and 34 was untouched; at 37 the towers' hoppers drop to 65 and 88 percent on night 6 and the run is still won. That is the lesson: feed rate matters.

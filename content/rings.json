@@ -18,7 +18,7 @@
     "waves": {
       "spawnOverSeconds": 30,
       "nights": [
-        {"night": 1, "perRift": [{"enemy": "runner", "count": 4}]},
+        {"night": 1, "spawnOverSeconds": 60, "perRift": [{"enemy": "runner", "count": 4}]},
         {"night": 2, "perRift": [{"enemy": "runner", "count": 6}]},
         {"night": 3, "perRift": [{"enemy": "runner", "count": 8}]},
         {"night": 4, "perRift": [{"enemy": "runner", "count": 22}]},

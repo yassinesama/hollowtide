@@ -189,7 +189,7 @@ namespace Hollowtide.UI
 
             var belt = R("Belts", "belt", "Belt", "Carries things. Drag to draw, R swaps the corner.", "wood", ("wood", 1));
             belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.size = 0.6f; belt.perMetre["wood"] = 0.5f;
-            var split = R("Belts", "splitter", "Belt fork", "One belt in, two out.", "iron", ("wood", 5), ("iron", 2));
+            var split = R("Belts", "splitter", "Belt fork", "Drop a belt fork on a belt to split it: what comes in goes out by turns to every belt that starts at the fork. Draw a new belt from the fork to add an output (up to four); remove the fork to cut the belt there.", "iron", ("wood", 5), ("iron", 2));
             split.mode = PlaceMode.Splitter; split.size = 1f; split.height = 1f;
 
             R("Gather", "drill", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));

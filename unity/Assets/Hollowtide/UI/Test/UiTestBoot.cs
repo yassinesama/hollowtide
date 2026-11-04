@@ -187,11 +187,15 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(-12f, 5f));
             yield return Frames(2);
 
-            // 5. A palisade dragged across the north.
+            // 5. A palisade dragged round the arrow tower at (2, 12), across two belts: gates where it
+            //    crosses them, a gap round the tower, the start hugging the frost tower's edge.
             ui.PickTool("palisade");
-            Mouse(new Vector2(-16, 22), down: true, held: true);
+            Mouse(new Vector2(-3, 10), down: true, held: true);
+            yield return Frames(1);
+            Mouse(new Vector2(-2, 10), held: true);
             yield return Frames(2);
-            Mouse(new Vector2(16, 22), held: true);
+            Mouse(new Vector2(10, 10), held: true);
+            yield return Frames(2);
             yield return Shot(dir, "ui-05-wall-drag.png");
             Mouse(new Vector2(16, 22), up: true);
             yield return Frames(2);

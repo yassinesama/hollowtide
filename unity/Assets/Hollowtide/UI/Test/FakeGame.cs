@@ -346,6 +346,43 @@ namespace Hollowtide.UI.Test
                     }
                     return r;
                 }
+                case PlaceWall w when w.kind != "gate":
+                {
+                    // Like the sim's plan: walk the line in 1 m steps; a building is skipped (a gap), a
+                    // belt gets a gate, anything else blocks; cost only for the wall pieces.
+                    var row = catalog.Row(w.kind);
+                    if (row == null) return UiResult.No("unknown_kind");
+                    if (Mathf.Abs(w.from.x - w.to.x) > 0.01f && Mathf.Abs(w.from.y - w.to.y) > 0.01f) return UiResult.No("bad_shape");
+                    var plan = new List<UiWallPiece>();
+                    float len = (w.to - w.from).magnitude; int steps = Mathf.Max(1, Mathf.RoundToInt(len));
+                    int wallMetres = 0; string first = null;
+                    for (int i = 0; i < steps; i++)
+                    {
+                        var a = Vector2.Lerp(w.from, w.to, i / (float)steps); var b2 = Vector2.Lerp(w.from, w.to, (i + 1) / (float)steps);
+                        var mid = (a + b2) / 2f;
+                        var piece = new UiWallPiece { from = a, to = b2, status = "ok" };
+                        if (mid.magnitude > RevealRadius) { piece.status = "blocked"; piece.reason = "out_of_fog"; }
+                        else if (InsideBuilding(mid, 0f, out var hb)) { piece.status = "skipped"; piece.buildingId = hb.id; }
+                        else if (State.belts.Exists(bt => Picked.DistToSegment(mid, bt.from, bt.to) < 0.6f)) piece.gate = true;
+                        else if (State.walls.Exists(wl => Picked.DistToSegment(mid, wl.from, wl.to) < 0.3f)) { piece.status = "blocked"; piece.reason = "blocked"; }
+                        if (piece.status == "blocked") first ??= piece.reason;
+                        if (piece.status == "ok" && !piece.gate) wallMetres++;
+                        // merge with the previous piece when the same
+                        if (plan.Count > 0 && plan[plan.Count - 1].status == piece.status && plan[plan.Count - 1].gate == piece.gate && piece.status != "blocked")
+                        { var last = plan[plan.Count - 1]; last.to = b2; plan[plan.Count - 1] = last; }
+                        else plan.Add(piece);
+                    }
+                    var costs = new Dictionary<string, int>();
+                    foreach (var kv in row.cost) costs[kv.Key] = Mathf.CeilToInt(kv.Value * (float)wallMetres);
+                    if (first != null) return new UiResult { ok = false, reason = first, plan = plan, cost = costs };
+                    foreach (var kv in costs) if (State.Pile(kv.Key) < kv.Value) return new UiResult { ok = false, reason = "not_enough_" + kv.Key, plan = plan, cost = costs };
+                    if (commit)
+                    {
+                        foreach (var kv in costs) State.pile[kv.Key] -= kv.Value;
+                        foreach (var pc in plan) if (pc.status == "ok") Wall(pc.gate ? "gate" : w.kind, pc.from, pc.to, 100, 100);
+                    }
+                    return new UiResult { ok = true, plan = plan, cost = costs };
+                }
                 case PlaceWall w:
                 {
                     var row = catalog.Row(w.kind);

@@ -260,7 +260,7 @@ namespace Hollowtide.UI
             // The finger or mouse has to move a little before it counts as drawing.
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
-                drawn = true; Dragging = true; dragStart = pressGround; linePending = false; routed = false; routeFrom = 0; routeNote = null;
+                drawn = true; Dragging = true; dragStart = SnapEnd(pressGround, game, true); linePending = false; routed = false; routeFrom = 0; routeNote = null;
             }
             if (pressing && (input.leftUp || !input.leftHeld))
             {
@@ -269,7 +269,7 @@ namespace Hollowtide.UI
                 else
                 {
                     Dragging = false;
-                    LinePoints(dragStart, p, cornerFlip, pts);
+                    LinePoints(dragStart, SnapEnd(p, game, false), cornerFlip, pts);
                     BuildLineCommands();
                     if (Length(pts) >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
                 }
@@ -277,7 +277,9 @@ namespace Hollowtide.UI
 
             if (Dragging)
             {
-                LinePoints(dragStart, p, cornerFlip, pts);
+                var endSnap = SnapEnd(p, game, false);
+                LinePoints(dragStart, endSnap, cornerFlip, pts);
+                if (endSnap != p && Row.mode == PlaceMode.Belt) ghost.Square(endSnap, 0.8f, InColor);
                 BuildLineCommands();
                 ShowLine(game, "");
                 return;
@@ -328,10 +330,64 @@ namespace Hollowtide.UI
                 // Before anything: a small square where a hand drawn line would start.
                 ghost.Box(Ghost.Ground(p, 0.15f), new Vector3(Row.size + 0.2f, 0.3f, Row.size + 0.2f), 0, GreenGhost);
                 CursorText = Row.mode == PlaceMode.Belt
-                    ? (ConfirmMode ? "Drag to draw, or tap a building that gives, then one that takes" : "Drag to draw, or click a building that gives, then one that takes")
+                    ? (ConfirmMode ? "Tap a building with an orange side to start, then one with a green side. Or drag to draw"
+                                   : "Click a building with an orange side to start, then one with a green side. Or drag to draw")
                     : (ConfirmMode ? "Drag a finger to draw a " : "Click and drag to draw a ") + Row.label.ToLower();
                 CursorColor = UiKit.Text;
             }
+        }
+
+        readonly List<UiSocket> near = new List<UiSocket>();
+
+        // Where a line end should land near buildings. A wall end within 1 m of a building hugs its
+        // edge. A belt start within 1.5 m of a free orange (output) socket starts just outside it, a
+        // belt end within 1.5 m of a free green (input) socket ends just outside it.
+        Vector2 SnapEnd(Vector2 p, IUiGame game, bool isStart)
+        {
+            var s = game.State;
+            if (Row.mode == PlaceMode.Wall)
+            {
+                foreach (var b in s.buildings)
+                {
+                    if (b.kind == "splitter") continue;
+                    var row = catalog.Row(b.kind); float half = (row != null ? row.size : 2f) / 2f;
+                    var d = p - b.pos;
+                    if (Mathf.Abs(d.x) > half + 1f || Mathf.Abs(d.y) > half + 1f) continue;
+                    // Push out to the nearest side, one whole metre clear of the building.
+                    float hug = Mathf.Ceil(half + 0.5f);   // half a metre or more of room, on whole metres
+                    var q = p;
+                    if (Mathf.Abs(d.x) >= Mathf.Abs(d.y)) q.x = b.pos.x + (d.x < 0 ? -hug : hug);
+                    else q.y = b.pos.y + (d.y < 0 ? -hug : hug);
+                    return SnapPoint(q);
+                }
+                return p;
+            }
+            if (Row.mode != PlaceMode.Belt) return p;
+            float best = 1.5f; Vector2 snapped = p; bool found = false;
+            foreach (var b in s.buildings)
+            {
+                if ((b.pos - p).sqrMagnitude > 25f) continue;
+                if (!game.TrySockets(b.id, near))
+                {
+                    // Before the game answers: the catalog's sides.
+                    near.Clear();
+                    var row = catalog.Row(b.kind); if (row == null) continue;
+                    float half = row.size / 2f;
+                    foreach (var side in isStart ? row.outputs : row.inputs)
+                    {
+                        int a = BarRow.Turned(side, b.rotation);
+                        near.Add(new UiSocket { pos = b.pos + Dir(a) * half, side = a, input = !isStart, free = true });
+                    }
+                }
+                foreach (var so in near)
+                {
+                    if (so.input == isStart || !so.free) continue;
+                    var outside = so.pos + Dir(so.side) * 0.5f;
+                    float dist = (outside - p).magnitude;
+                    if (dist < best) { best = dist; snapped = outside; found = true; }
+                }
+            }
+            return found ? SnapPoint(snapped) : p;
         }
 
         bool OnLine(Vector2 g)
@@ -340,8 +396,56 @@ namespace Hollowtide.UI
             return false;
         }
 
+        static readonly Color GateGhost = new Color(0.3f, 0.75f, 1f, 0.6f);
+        static readonly Color SkipGhost = new Color(1f, 1f, 1f, 0.35f);
+
+        // A wall line, piece by piece as the game plans it: green where wall goes, blue for a gate
+        // (where it crosses a belt), dotted white where it goes round a building, red only for the
+        // piece that stops the line. One red piece means nothing is laid; the hint says why.
+        bool ShowWallPlan(IUiGame game, string tail)
+        {
+            bool any = false, blocked = false; string firstReason = null;
+            var total = new Dictionary<string, int>();
+            foreach (var c in cmds)
+            {
+                if (!game.TryCheck(c, out var r) || r.plan == null || r.plan.Count == 0) return false;
+                any = true;
+                foreach (var w in r.plan)
+                {
+                    if (w.status == "skipped")
+                    {
+                        var d = w.to - w.from; float len = d.magnitude; int n = Mathf.Max(1, Mathf.FloorToInt(len / 0.5f));
+                        for (int i = 0; i < n; i += 2) ghost.Bar(w.from + d * (i / (float)n), w.from + d * (Mathf.Min(i + 1, n) / (float)n), 0.25f, 0.08f, SkipGhost);
+                    }
+                    else if (w.status == "blocked") { blocked = true; firstReason ??= w.reason; ghost.Bar(w.from, w.to, Row.size, 1.3f, RedGhost); }
+                    else ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost);
+                }
+                if (r.cost != null) foreach (var kv in r.cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+                if (!r.ok && firstReason == null) firstReason = r.reason;
+            }
+            if (!any) return false;
+            if (blocked || firstReason != null)
+            {
+                CursorText = "Nothing is laid: " + BlockText(firstReason) + " (the red piece)";
+                CursorColor = UiKit.Bad;
+                return true;
+            }
+            var sb = new System.Text.StringBuilder();
+            sb.Append(Mathf.RoundToInt(Length(pts))).Append(" m");
+            foreach (var kv in total) sb.Append(", ").Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
+            CursorText = sb + tail;
+            CursorColor = UiKit.Text;
+            return true;
+        }
+
+        string BlockText(string reason) => reason == "out_of_fog" ? "you cannot see that part yet"
+            : reason == "bad_shape" ? "walls run north, south, east or west only"
+            : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
+            : catalog.ReasonText(reason).ToLower();
+
         void ShowLine(IUiGame game, string tail)
         {
+            if (Row.mode == PlaceMode.Wall && ShowWallPlan(game, tail)) return;
             var res = CheckAll(game, out bool known);
             var col = !known ? PlainGhost : res.ok ? GreenGhost : RedGhost;
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;

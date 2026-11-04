@@ -200,11 +200,18 @@ namespace Hollowtide.UI
     // west, 270 south), whether items go in or out there, and whether a belt already uses it.
     public struct UiSocket { public Vector2 pos; public int side; public bool input; public bool free; }
 
+    // One piece of a planned wall (the sim's Check and Apply of PlaceWall): a stretch of wall or
+    // a gate that will be laid ("ok"), a stretch that stops the whole line ("blocked", with the
+    // reason), or a gap where the wall goes round a building ("skipped").
+    public struct UiWallPiece { public Vector2 from, to; public bool gate; public string status; public string reason; public int buildingId; }
+
     public struct UiResult
     {
         public bool ok;
         public string reason;   // short stable string from the sim, e.g. not_enough_wood, blocked
         public Dictionary<string, int> refund;   // for Remove: what went back to the pile, may be null
+        public List<UiWallPiece> plan;            // for PlaceWall: the pieces along the line, may be null
+        public Dictionary<string, int> cost;      // for PlaceWall: what the ok pieces cost, may be null
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
     }

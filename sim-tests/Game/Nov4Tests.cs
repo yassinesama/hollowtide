@@ -197,6 +197,19 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_belt_starts_at_an_output_that_stands_beside_another_buildings_corner()
+        {
+            // shift-content's gen-2 find: the tower was placed first, its corner 1 m from the drill's output, and the belt was refused no_output.
+            var w = TinyGame.MakeWorld();
+            w.AddBuilding(TinyGame.Tower, new Vec2(13, 21), 0, -1);                       // corner at (12, 20)
+            w.AddNode(0, TinyGame.Ore, new Vec2(10, 20), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 20), out int node);
+            w.AddBuilding(TinyGame.Mine, new Vec2(10, 20), 0, node);                     // east output at (11, 20)
+            Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 20), new Vec2(11, 15) }, out _));
+            Assert.Equal("no_output", w.CheckBelt(new List<Vec2> { new Vec2(14, 19), new Vec2(14, 15) }, out _)); // beside the tower alone: still refused
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

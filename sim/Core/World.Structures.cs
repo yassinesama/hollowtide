@@ -125,8 +125,9 @@ namespace Hollowtide.Core
             Vec2 first = points[0], last = points[points.Count - 1];
             int startAt = JoinsBelt(first, false) || NearestSplitter(first) >= 0 ? -1 : BuildingAt(first, SnapTolerance);
             int endAt = JoinsBelt(last, true) || NearestSplitter(last) >= 0 ? -1 : BuildingAt(last, SnapTolerance);
-            if (startAt >= 0 && SocketAt(startAt, first, false, true) < 0) return "no_output";
-            if (endAt >= 0 && SocketAt(endAt, last, true, true) < 0) return "no_input";
+            // Near buildings, the end must be at a free socket of one of them (the nearest): a drill's output beside a tower's corner counts.
+            if (startAt >= 0 && !NearestSocket(first, false, true, out _, out _, out _)) return "no_output";
+            if (endAt >= 0 && !NearestSocket(last, true, true, out _, out _, out _)) return "no_input";
             return null;
         }
 

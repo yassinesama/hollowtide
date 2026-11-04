@@ -32,11 +32,11 @@ DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "roc
 # (a weakness), "shrugs" must do nothing (immune, or the tower cannot hit it at all).
 MATRIX = {
     "runner": {
-        "dies": [("arrow_tower", "arrow"), ("frost_tower", "lapis"), ("flame_tower", "coal")],
+        "dies": [("arrow_tower", "wood"), ("frost_tower", "lapis"), ("flame_tower", "coal")],
         "shrugs": [],
     },
     "bat": {
-        "dies": [("arrow_tower", "arrow"), ("tesla_tower", "copper")],
+        "dies": [("arrow_tower", "wood"), ("tesla_tower", "copper")],
         "shrugs": [("catapult", "stone"), ("frost_tower", "lapis")],
     },
     "fire_elemental": {
@@ -45,7 +45,7 @@ MATRIX = {
     },
     "husk": {
         "dies": [("tesla_tower", "copper"), ("catapult", "stone"), ("arrow_tower", "iron_arrow")],
-        "shrugs": [("arrow_tower", "arrow"), ("flame_tower", "coal")],
+        "shrugs": [("arrow_tower", "wood"), ("flame_tower", "coal")],
     },
     "ice_elemental": {
         "dies": [("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
@@ -54,11 +54,11 @@ MATRIX = {
     "ghost": {
         # Only fire and light hurt a ghost; fire arrows are the ring 1 answer next to the flame tower.
         "dies": [("holy_tower", "silver"), ("flame_tower", "coal"), ("arrow_tower", "fire_arrow")],
-        "shrugs": [("arrow_tower", "arrow"), ("arrow_tower", "iron_arrow"), ("catapult", "stone"), ("tesla_tower", "copper")],
+        "shrugs": [("arrow_tower", "wood"), ("arrow_tower", "iron_arrow"), ("catapult", "stone"), ("tesla_tower", "copper")],
     },
     "golem": {
         "dies": [("catapult", "stone"), ("tesla_tower", "copper")],
-        "shrugs": [("arrow_tower", "arrow"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
+        "shrugs": [("arrow_tower", "wood"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
     },
     "rift_mother": {
         # catapult and holy are the real answers; flame and frost must still hurt her fully, since a ring 1 build has nothing else.
@@ -70,13 +70,14 @@ MATRIX = {
 
 # Ring view exceptions to "dies means a weakness": here full damage is enough, on purpose.
 DIES_AT_FULL_DAMAGE = {
-    # Yassine's ring 0 runner: 16 hp and no weakness, so a plain arrow (8) kills it in exactly two hits (NOTES.md).
+    # Yassine's ring 0 runner: 16 hp and no weakness, so a wood arrow (8) kills it in exactly two hits (NOTES.md).
     ("ring 0 view", "runner", "arrow_tower"),
 }
 
 
 # Views where one arrow maker feeds two arrow towers through a belt fork, on purpose (see the rule near the end of check_view).
-ONE_MAKER_FEEDS_TWO = {"ring 0 view"}
+# Empty since 2026-11-04: ring 0 has no arrow maker any more, its towers eat wood.
+ONE_MAKER_FEEDS_TWO = set()
 
 
 def load(folder, name):
@@ -182,6 +183,9 @@ def check_view(folder, label, walk_maps):
             need_item(item, f"{bname} feed")
             if feed["damageKind"] not in DAMAGE_KINDS:
                 errors.append(f"{bname} feed {item}: unknown damage kind {feed['damageKind']}")
+            spi = feed.get("shotsPerItem", 1)
+            if not (isinstance(spi, int) and spi >= 1):
+                errors.append(f"{bname} feed {item}: shotsPerItem must be a whole number, 1 or more")
         for r in b.get("recipes", []):
             for k in r["in"]:
                 need_item(k, f"{bname} recipe in")
@@ -189,6 +193,14 @@ def check_view(folder, label, walk_maps):
                 need_item(k, f"{bname} recipe out")
             if "unit" in r and r["unit"] not in units:
                 errors.append(f"{bname}: unknown unit {r['unit']}")
+        # The sim tries recipes from the last listed to the first and takes the first whose inputs are all there
+        # (shift-sim, 2026-11-04). So a recipe listed after another must not need only part of that other's inputs,
+        # or the other never runs: one-input recipes go first.
+        rs = b.get("recipes", [])
+        for i, ri in enumerate(rs):
+            for rj in rs[i + 1:]:
+                if set(rj["in"]) < set(ri["in"]):
+                    errors.append(f"{bname}: recipe {sorted(rj['in'])} is listed after {sorted(ri['in'])} and would always win; list it first")
     # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.
     for bname, b in buildings.items():
         if bname != "walls" and not b.get("hp", 0) > 0:
@@ -298,14 +310,14 @@ def check_view(folder, label, walk_maps):
     print(f"  drill makes {60 / buildings['drill']['secondsPerItem']:g}")
     belt = buildings["belt"]
     print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
-    for rname in ("forge", "fletcher", "kiln", "pot_maker"):
+    for rname in [n for n in ("forge", "fletcher", "kiln", "pot_maker", "combiner") if n in buildings]:
         for r in buildings[rname]["recipes"]:
             ins = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["in"].items())
             outs = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["out"].items())
             print(f"  {rname}: eats {ins}, makes {outs}")
     for tname, t in buildings.items():
         if t.get("kind") == "tower":
-            eats = ", ".join(f"{60 * f['shotsPerSecond']:g} {k}" for k, f in t["feeds"].items())
+            eats = ", ".join(f"{60 * f['shotsPerSecond'] / f.get('shotsPerItem', 1):g} {k}" for k, f in t["feeds"].items())
             print(f"  {tname} at full fire eats {eats}")
 
     # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
@@ -316,7 +328,7 @@ def check_view(folder, label, walk_maps):
         for item, n in r["out"].items():
             if item in tower:
                 made = 60 * n / r["seconds"]
-                used = 60 * tower[item]["shotsPerSecond"]
+                used = 60 * tower[item]["shotsPerSecond"] / tower[item].get("shotsPerItem", 1)
                 if abs(made - used) > 0.01:
                     errors.append(f"the arrow maker makes {made:g} {item} a minute but an arrow tower at full fire uses {used:g}: one maker per tower is not true")
 

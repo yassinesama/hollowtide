@@ -1,9 +1,10 @@
 {
   "arrow_tower": {
-    "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Arrow tower", "what": "Shoots arrows. Plain arrows for runners, iron arrows for husks, fire arrows for ghosts.", 
-    "kind": "tower", "revealRadius": 27, "ring": 0, "cost": {"wood": 10, "stone": 10}, "hp": 200, "size": 2.0,
-    "hopperMax": 10, "range": 18.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "arrow"],
+    "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Arrow tower", "what": "Shoots arrows. Feed it wood: one wood is 10 arrows. Iron arrows for husks, fire arrows for ghosts.", 
+    "kind": "tower", "revealRadius": 27, "ring": 0, "cost": {"wood": 10}, "hp": 200, "size": 2.0,
+    "hopperMax": 50, "range": 18.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "arrow", "wood"],
     "feeds": {
+      "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 10},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},
       "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0}
@@ -11,7 +12,7 @@
   },
   "flame_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Flame tower", "what": "Burns everything close to it. Feed it coal.", 
-    "kind": "tower", "revealRadius": 15, "ring": 1, "cost": {"stone": 15, "iron": 10}, "hp": 220, "size": 2.0,
+    "kind": "tower", "revealRadius": 15, "ring": 1, "cost": {"stone": 5, "iron": 5}, "hp": 220, "size": 2.0,
     "hopperMax": 10, "range": 10.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
     "feeds": {
       "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 4, "burnSeconds": 3.0, "coneDegrees": 60},
@@ -20,7 +21,7 @@
   },
   "frost_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Frost tower", "what": "Slows and freezes. Feed it lapis, or frost crystal to freeze.", 
-    "kind": "tower", "revealRadius": 21, "ring": 1, "cost": {"stone": 15, "lapis": 10}, "hp": 200, "size": 2.0,
+    "kind": "tower", "revealRadius": 21, "ring": 1, "cost": {"stone": 5, "lapis": 5}, "hp": 200, "size": 2.0,
     "hopperMax": 10, "range": 14.0, "minRange": 0.0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
     "feeds": {
       "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "slowFactor": 0.5, "slowSeconds": 2.0, "splashRadius": 2.0},
@@ -29,7 +30,7 @@
   },
   "tesla_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
-    "kind": "tower", "revealRadius": 24, "ring": 2, "cost": {"stone": 20, "copper": 15}, "hp": 200, "size": 2.0,
+    "kind": "tower", "revealRadius": 24, "ring": 2, "cost": {"stone": 8, "copper": 5}, "hp": 200, "size": 2.0,
     "hopperMax": 10, "range": 16.0, "minRange": 0.0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
@@ -38,7 +39,7 @@
   },
   "holy_tower": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Light tower", "what": "Hurts ghosts and mends walls near it. Feed it silver.", 
-    "kind": "tower", "revealRadius": 18, "ring": 3, "cost": {"stone": 20, "silver": 10}, "hp": 250, "size": 2.0,
+    "kind": "tower", "revealRadius": 18, "ring": 3, "cost": {"stone": 8, "silver": 5}, "hp": 250, "size": 2.0,
     "hopperMax": 10, "range": 12.0, "minRange": 0.0, "hitsAir": true,
     "wallRepairPerSecond": 2.0,
     "feeds": {
@@ -47,7 +48,7 @@
   },
   "catapult": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, or pots of fire or ice.", 
-    "kind": "tower", "revealRadius": 48, "ring": 2, "cost": {"wood": 30, "stone": 20, "iron": 10}, "hp": 250, "size": 2.5,
+    "kind": "tower", "revealRadius": 48, "ring": 2, "cost": {"wood": 10, "stone": 10, "iron": 5}, "hp": 250, "size": 2.5,
     "hopperMax": 10, "range": 32.0, "minRange": 5.0, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
       "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 2.5},
@@ -59,7 +60,7 @@
   "drill": {
     "inputs": [], "outputs": ["south"], "displayName": "Lumber camp or mine", "what": "Put it on a resource. It digs it out and puts it on a belt.", "barEntries": [{"displayName": "Lumber camp", "what": "Put it on trees. Makes wood.", "nodes": ["woods"]}, {"displayName": "Mine", "what": "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "nodes": ["quarry", "iron", "coal", "copper", "lapis", "silver"]}], 
     "kind": "extractor", "revealRadius": 8, "ring": 0, "cost": {"wood": 15}, "hp": 400, "size": 2.0,
-    "secondsPerItem": 1.0
+    "secondsPerItem": 2.0
   },
 
   "forge": {
@@ -70,10 +71,9 @@
     ]
   },
   "fletcher": {
-    "inputs": ["north", "south"], "outputs": ["east", "west"], "displayName": "Arrow maker", "what": "Wood in, arrows out. Add iron for iron arrows, coal for fire arrows.", 
-    "kind": "refiner", "revealRadius": 8, "ring": 0, "cost": {"wood": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
+    "inputs": ["north", "south"], "outputs": ["east", "west"], "displayName": "Arrow maker", "what": "Wood and iron in, iron tipped arrows out. Wood and coal, fire arrows.", 
+    "kind": "refiner", "revealRadius": 8, "ring": 1, "cost": {"wood": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
     "recipes": [
-      {"in": {"wood": 1},              "out": {"arrow": 2},      "seconds": 2.0},
       {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2}, "seconds": 2.0},
       {"in": {"wood": 1, "coal": 1},   "out": {"fire_arrow": 1}, "seconds": 1.0}
     ]

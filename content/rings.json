@@ -1,14 +1,9 @@
 {
   "0": {
     "buildings": {
-      "fletcher": {
-        "recipes": [
-          {"in": {"wood": 1}, "out": {"arrow": 10}, "seconds": 2.0}
-        ]
-      },
       "arrow_tower": {
         "feeds": {
-          "arrow": {"shotsPerSecond": 2.0}
+          "wood": {"shotsPerSecond": 2.0}
         }
       }
     },
@@ -29,8 +24,8 @@
     "maps/first": {
       "riftsAlwaysVisible": true,
       "ruins": [
-        {"id": "ruin_sw", "pos": [-26, -48], "reward": {"wood": 40, "arrow": 60}},
-        {"id": "ruin_n",  "pos": [14, 54],   "reward": {"wood": 60, "arrow": 60}}
+        {"id": "ruin_sw", "pos": [-26, -48], "reward": {"wood": 50}},
+        {"id": "ruin_n",  "pos": [14, 54],   "reward": {"wood": 70}}
       ]
     }
   }

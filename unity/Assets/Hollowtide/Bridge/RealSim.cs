@@ -59,6 +59,46 @@ namespace Hollowtide.Bridge
             return (r.Ok, r.Reason, pts);
         }
 
+        RunLog log;
+        string runMap;
+        static RealSim current;
+
+        // F10: the current layout as a map-style file next to the run log (buildings, belts, forks,
+        // walls with their places and turns), and a note in the log saying so. On the sim thread.
+        public string DumpLayout()
+        {
+            if (log == null) return "no run log (web, or switched off)";
+            var st = sim.State;
+            var buildings = new Newtonsoft.Json.Linq.JArray();
+            var bs = sim.World.Buildings;
+            for (int i = 0; i < bs.High; i++)
+            {
+                if (!bs.IsAlive(i)) continue;
+                ref readonly var b = ref bs.Get(i);
+                buildings.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = b.Id, ["kind"] = st.BuildingKindOf(b).Name, ["x"] = b.Pos.x, ["y"] = b.Pos.y, ["rotation"] = b.Rotation, ["material"] = b.Material });
+            }
+            var belts = new Newtonsoft.Json.Linq.JArray();
+            for (int i = 0; i < st.Belts.High; i++)
+            {
+                if (!st.Belts.IsAlive(i)) continue;
+                ref readonly var p = ref st.Belts.Get(i);
+                belts.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = p.Id, ["from"] = new Newtonsoft.Json.Linq.JArray(p.From.x, p.From.y), ["to"] = new Newtonsoft.Json.Linq.JArray(p.To.x, p.To.y) });
+            }
+            var forks = new Newtonsoft.Json.Linq.JArray();
+            var sp = sim.World.Splitters;
+            for (int i = 0; i < sp.High; i++)
+            {
+                if (!sp.IsAlive(i)) continue;
+                ref readonly var f = ref sp.Get(i);
+                forks.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = f.Id, ["x"] = f.Pos.x, ["y"] = f.Pos.y, ["rotation"] = f.Rotation });
+            }
+            var layout = new Newtonsoft.Json.Linq.JObject { ["map"] = runMap, ["tick"] = sim.World.Tick, ["buildings"] = buildings, ["belts"] = belts, ["splitters"] = forks };
+            string path = log.Path.Replace(".jsonl", $"-layout-{sim.World.Tick}.json");
+            System.IO.File.WriteAllText(path, layout.ToString());
+            log.Note("layout", path);
+            return path;
+        }
+
         public string EventName(int type) => ((G.EventType)type).ToString();
         int wallSig = int.MinValue, wallVersion;
         public MapView Map { get; } = new MapView();
@@ -98,6 +138,11 @@ namespace Hollowtide.Bridge
             var mapData = MapData.FromJson(mapText);
             bool web = caps.TicksPerFrame <= 2;
             sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop" });
+            // The command log for replays (Mac app only): a new file for this run, the old one closed.
+            runMap = map;
+            current?.log?.Dispose();
+            log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer);
+            current = this;
             var st = sim.State;
             var grid = st.Grid;
             Map.GridOriginX = grid.Origin.x; Map.GridOriginY = grid.Origin.y; Map.GridCell = grid.CellSize;
@@ -217,6 +262,7 @@ namespace Hollowtide.Bridge
             var c = ToSim(command);
             if (c == null) { reason = "unknown_command"; return false; }
             var r = sim.Apply(c);
+            log?.Command(sim.World.Tick, c, r.Ok, r.Reason);
             reason = RockOr(command, r.Reason);
             // What a Remove gave back and a wall's plan and cost, copied out (the sim reuses its lists),
             // read by SimRunner right after, on the same thread.

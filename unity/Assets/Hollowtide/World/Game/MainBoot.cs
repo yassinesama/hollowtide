@@ -198,6 +198,8 @@ namespace Hollowtide.World
         {
             Steer();
             LookChecks();
+            // F10: write the current layout next to the run log, for a bug report.
+            if (Input.GetKeyDown(KeyCode.F10)) runner.Ask(() => runner.Sim is RealSim real ? real.DumpLayout() : "no sim", r => Debug.Log("layout written: " + r));
             if (fxLog && Time.time > fxLogAt)
             {
                 fxLogAt = Time.time + 1f;

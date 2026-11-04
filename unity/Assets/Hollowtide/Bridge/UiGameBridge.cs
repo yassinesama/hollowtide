@@ -656,6 +656,8 @@ namespace Hollowtide.Bridge
                     if (f.Value["shotsPerItem"] != null) row.shotsPerItem[f.Name] = (int)f.Value["shotsPerItem"];
                 }
             row.takesAnything = row.kind == "storehouse" || row.kind == "hearthfire";
+            // A lumber camp or mine works the nodes inside this circle (shown on hover and in the ghost).
+            if (spec["workRadius"] != null) row.workRadius = (float)spec["workRadius"];
         }
 
         // A node kind's item: woods give wood, quarry stone, the others their own name's ore.

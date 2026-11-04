@@ -59,6 +59,7 @@ Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
 - A belt can be built with nothing feeding it: start on empty ground, end on empty ground, it sits idle until something connects. The sim no longer refuses a belt for no_output; only a start pressed against a building's socketless side is left unlinked.
 - Every building says what goes in and what comes out, at a glance: on the bar's hover card and on the selected building's panel, the name, its icon, then "needs 1 wood and 2 iron" with the item icons and "makes: iron arrows" with its icon (towers: "eats: wood, iron arrows"; extractors: "makes: wood"; the storehouse: "takes anything"). No reading the design doc to know what a kiln wants.
 - Dragging a belt back over itself never doubles it: moving the finger back along the drawn road shortens the road to that point (undo by retreat), and the ghost is only ever the route from the start to the current end.
+- The hero shoots while walking: in bow mode he keeps auto-shooting the nearest enemy in range as he moves, no stop to fire (the sword still needs him to be next to the target).
 - No overkill (my call after the doubled range made two towers waste a quarter of their arrows on the same lead runner): a tower does not aim at an enemy whose remaining health is already covered by shots in flight; it takes the next enemy by its rule. Splash shots are not counted as covering anyone.
 
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).

@@ -226,6 +226,8 @@ namespace Hollowtide.Core
             }
             // A belt may start anywhere: pressed against a side with no free output it is simply not linked and sits idle (4 Nov, second
             // batch). An end pressed into a building must be at a free input socket, or the items would have nowhere to go.
+            string crossing = CheckBeltContacts(points);
+            if (crossing != null) return crossing;
             // An end that joins another belt (end to end, or into its side) or a fork is linked to that, whatever building stands near.
             Vec2 first = points[0], last = points[points.Count - 1];
             int endAt = JoinsBelt(last, true) || NearestSplitter(last) >= 0 ? -1 : BuildingAt(last, SnapTolerance);
@@ -297,7 +299,35 @@ namespace Hollowtide.Core
                 if (!AxisSegmentsClash(a, b, q.From, q.To)) continue;
                 bool mergeIn = endMayTouch && TouchesOnlyAt(a, b, q.From, q.To, b);
                 bool mergedInto = TouchesOnlyAt(a, b, q.From, q.To, q.To);
-                if (!mergeIn && !mergedInto) return "blocked";
+                if (!mergeIn && !mergedInto) return "belt_crossing";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Where the new belt's points meet existing belts. A belt never crosses another: its start may only carry on from an open end,
+        /// a corner of it may touch no belt, its end may join one anywhere (a side join, or into a belt's start). A fork is always fine.
+        /// </summary>
+        string CheckBeltContacts(IReadOnlyList<Vec2> points)
+        {
+            for (int i = 0; i < points.Count; i++)
+            {
+                var p = points[i];
+                if (SplitterAt(p) >= 0) continue;
+                int ins = 0, outs = 0, side = 0;
+                for (int s = 0; s < BeltPieces.High; s++)
+                {
+                    if (!BeltPieces.IsAlive(s)) continue;
+                    ref readonly BeltPiece q = ref BeltPieces.items[s];
+                    if (Vec2.DistSq(q.To, p) < 0.0025f) ins++;
+                    else if (Vec2.DistSq(q.From, p) < 0.0025f) outs++;
+                    else if (DistPointSegment(p, q.From, q.To) < 0.05f) side++;
+                }
+                if (ins + outs + side == 0) continue;
+                bool start = i == 0, end = i == points.Count - 1;
+                if (end) continue;                                         // joining a belt: into its side, a joint or its start
+                if (start && ins > 0 && outs == 0 && side == 0) continue;  // carrying on from an open end
+                return "belt_crossing";
             }
             return null;
         }

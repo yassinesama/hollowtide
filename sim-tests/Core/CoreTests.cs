@@ -256,7 +256,7 @@ namespace Hollowtide.Sim.Tests.Core
             Assert.Equal("bad_shape", w.CheckBelt(new List<Vec2> { new Vec2(1, 1), new Vec2(5, 5) }, out _));
             Assert.Equal("blocked", w.CheckBelt(new List<Vec2> { new Vec2(25, 32), new Vec2(40, 32) }, out _)); // through the goal
             w.AddBelt(new List<Vec2> { new Vec2(5, 20), new Vec2(15, 20) });
-            Assert.Equal("blocked", w.CheckBelt(new List<Vec2> { new Vec2(10, 15), new Vec2(10, 25) }, out _)); // crossing
+            Assert.Equal("belt_crossing", w.CheckBelt(new List<Vec2> { new Vec2(10, 15), new Vec2(10, 25) }, out _)); // crossing
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(15, 20), new Vec2(15, 25) }, out _)); // end to end is fine
             var fresh = new World(TinyGame.MakeTables(), new WorldOptions { Width = 64, Height = 64 });
             Assert.Equal("out_of_fog", fresh.CheckBuilding(TinyGame.Tower, new Vec2(10, 10), out _));

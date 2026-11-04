@@ -74,7 +74,7 @@ namespace Hollowtide.Sim.Tests.Game
             var side = new List<Vec2> { new Vec2(21, 30), new Vec2(23, 30), new Vec2(23, 20) };   // from its east socket, ends on the middle of the first belt
             Assert.Null(w.CheckBelt(side, out _));
             w.AddBelt(side);
-            Assert.Equal("blocked", w.CheckBelt(new List<Vec2> { new Vec2(15, 25), new Vec2(15, 15) }, out _)); // crossing is still refused
+            Assert.Equal("belt_crossing", w.CheckBelt(new List<Vec2> { new Vec2(15, 25), new Vec2(15, 15) }, out _)); // crossing is still refused
             TinyGame.Run(w, 20 * 60);
             Assert.True(w.Pile[TinyGame.Ore] > 70, $"both mines reach the store: {w.Pile[TinyGame.Ore]}");
         }

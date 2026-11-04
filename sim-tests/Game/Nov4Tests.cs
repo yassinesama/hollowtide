@@ -939,6 +939,28 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_belt_never_crosses_another_and_the_router_goes_round()
+        {
+            var sim = RichSim();
+            // A horizontal belt, laid in one drag and, beside it, one laid piece by piece (all joints).
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-34, 4), new Vec2(-26, 4) })).Ok);
+            for (int x = -34; x < -26; x++) Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(x, -2), 1)).Ok);
+            foreach (int y in new[] { 4, -2 })
+            {
+                Assert.Equal("belt_crossing", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-30, y + 3), new Vec2(-30, y - 3) })).Reason);
+                // Piece by piece across it: into its side is a side join, legal; the piece out the other side is the crossing.
+                Assert.True(sim.Check(new PlaceBeltPiece(new Vec2(-30, y + 1), 2)).Ok);
+                Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(-30, y + 1), 2)).Ok);
+                Assert.Equal("belt_crossing", sim.Check(new PlaceBeltPiece(new Vec2(-30, y), 2)).Reason);
+            }
+            // The router between the two sides of the first belt finds a road round it.
+            var road = sim.RouteBeltPoints(new Vec2(-32, 8), new Vec2(-32, 1));               // straight down would cut the belt at y = 4
+            Assert.True(road.Ok, road.Reason);
+            Assert.True(road.Points.Count > 2, "it bends round the belt's end");
+            Assert.Null(sim.World.CheckBelt(road.Points, out _));
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

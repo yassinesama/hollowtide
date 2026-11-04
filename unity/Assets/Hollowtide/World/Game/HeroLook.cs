@@ -162,7 +162,7 @@ namespace Hollowtide.World
             DrawStack(cur, looks);
 
             // The aura ring, shown at dusk and night when where he stands matters.
-            float show = cur.Phase == 0 ? 0f : 0.18f;
+            float show = cur.Phase == 0 ? 0f : 0.07f;   // faint: on the dark night ground 0.18 read as a solid yellow sheet
             var c = auraMat.GetColor("_BaseColor");
             c.a = Mathf.MoveTowards(c.a, show, dt * 0.5f);
             auraMat.SetColor("_BaseColor", c);

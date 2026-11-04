@@ -841,7 +841,8 @@ namespace Hollowtide.World
                 var root = new GameObject("rift " + id).transform;
                 root.SetParent(transform, false);
                 root.position = WorldKit.ToWorld(x, y);
-                WorldKit.Model(root, "World/Hex/arch", hexTex, new Color(0.45f, 0.42f, 0.5f), 4f);
+                // The arch is from the Halloween kit: its own picture, not the hexagon one (that made it black).
+                WorldKit.Model(root, "World/Hex/arch", ArtTable.Texture("halloweenbits_texture") ?? hexTex, Color.white, 4f);
                 var glow = WorldKit.Toon(new Color(0.45f, 0.15f, 0.6f), null, 0f, new Color(0.6f, 0.2f, 0.9f));
                 WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, new Vector3(3.2f, 0.05f, 3.2f), glow, PrimitiveType.Cylinder);
                 riftLooks.Add((root.gameObject, glow, x, y));
@@ -851,7 +852,7 @@ namespace Hollowtide.World
                 var root = new GameObject("ruin " + id).transform;
                 root.SetParent(transform, false);
                 root.position = WorldKit.ToWorld(x, y);
-                WorldKit.Model(root, "World/Hex/rubble_large", hexTex, new Color(0.8f, 0.75f, 0.7f), 3f);
+                WorldKit.Model(root, "World/Hex/rubble_large", null, new Color(0.62f, 0.58f, 0.54f), 3f);   // plain stone grey: the dungeon kit has no texture in the table
                 ruinLooks.Add((root.gameObject, x, y, false));
             }
         }
@@ -865,9 +866,10 @@ namespace Hollowtide.World
                 bool seen = FogRenderer.Off || FogRenderer.Revealed(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
                 if (root.activeSelf != seen) root.SetActive(seen);
                 bool open = i >= s.RiftCount || s.RiftOpen[i];
-                float pulse = open ? 0.75f + 0.25f * Mathf.Sin(Time.time * 3f + i) : 0f;
-                glow.SetColor("_EmissionColor", open ? new Color(0.6f, 0.2f, 0.9f) * pulse : Color.black);
-                glow.SetColor("_BaseColor", open ? new Color(0.45f, 0.15f, 0.6f) : new Color(0.3f, 0.3f, 0.3f));
+                // A dark violet pool that breathes, not a flat sticker: low base, a soft glow pulse.
+                float pulse = open ? 0.25f + 0.15f * Mathf.Sin(Time.time * 2.5f + i) : 0f;
+                glow.SetColor("_EmissionColor", open ? new Color(0.55f, 0.2f, 0.85f) * pulse : Color.black);
+                glow.SetColor("_BaseColor", open ? new Color(0.22f, 0.08f, 0.3f) : new Color(0.32f, 0.32f, 0.32f));
             }
             if (s.FogVersion == riftFog) return;
             riftFog = s.FogVersion;

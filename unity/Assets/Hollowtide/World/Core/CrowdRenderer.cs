@@ -180,7 +180,7 @@ namespace Hollowtide.World
                 var look = Looks[d.Kind];
                 float fps = Mathf.Max(1f, look.FramesPerSecond[2]);
                 float age = t - d.Born, playTime = Frames / fps;
-                if (age > playTime + 1.2f) { corpses.RemoveAt(i); continue; }
+                if (age > playTime + 3f) { corpses.RemoveAt(i); continue; }   // the body lies 3 s, so a death reads
                 if (!view.Contains(new Vector2(d.X, d.Y)) || (HideInFog && !FogRenderer.Revealed(cur, d.X, d.Y))) continue;
                 int frame = Mathf.Min(Frames - 1, (int)(age * fps));
                 var m = Matrix4x4.TRS(WorldKit.ToWorld(d.X, d.Y, look.Lift), WorldKit.Facing(d.Face), Vector3.one * look.Scale);

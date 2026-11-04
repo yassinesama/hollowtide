@@ -153,8 +153,17 @@ namespace Hollowtide.World
                     if (Random.value < dt * 2f) Marks.Spawn(GroundMarks.Kind.Mist, at + new Vector3(Random.Range(-0.3f, 0.3f), body * 0.5f, Random.Range(-0.3f, 0.3f)), 0.3f, 0.7f, 1.2f, 1.2f, 0.7f, default, 0.6f);
                     break;
                 case "bat":
+                {
                     Marks.Now(GroundMarks.Kind.Shadow, ground, 0.9f, 0.9f);
+                    // Two wings beating four times a second, one each side of the body.
+                    float beat = Mathf.Abs(Mathf.Sin(t * Mathf.PI * 4f + slot));
+                    var cam = Camera.main;
+                    var right = cam != null ? cam.transform.right : Vector3.right;
+                    float w = 0.35f + 0.35f * beat;
+                    Marks.Now(GroundMarks.Kind.Wing, at + right * (0.25f + w * 0.5f) + Vector3.up * body * 0.35f, w);
+                    Marks.Now(GroundMarks.Kind.Wing, at - right * (0.25f + w * 0.5f) + Vector3.up * body * 0.35f, w);
                     break;
+                }
                 case "ghost":
                     if (Random.value < dt * 3f) Marks.Spawn(GroundMarks.Kind.Wisp, at + new Vector3(Random.Range(-0.2f, 0.2f), body * 0.5f, Random.Range(-0.2f, 0.2f)), 0.35f, 0.15f, 0.8f, 0.8f, 0.6f, default, 0.3f);
                     break;
@@ -271,6 +280,13 @@ namespace Hollowtide.World
                     var away = new Vector3(x - hitFrom[slot].x, 0, y - hitFrom[slot].y);
                     if (away.sqrMagnitude > 0.0001f) pos += away.normalized * 0.18f * k;
                     size = new Vector3(look.Scale * (1f + 0.06f * k), look.Scale * (1f - 0.1f * k), look.Scale * (1f + 0.06f * k));
+                }
+                // The bat never flies straight: it bobs and weaves side to side (VFX brief 5b).
+                if (!UseUnits && KindNames != null && kind < KindNames.Count && KindNames[kind] == "bat")
+                {
+                    var f = WorldKit.Facing(face) * Vector3.forward;
+                    var across = new Vector3(f.z, 0, -f.x);
+                    pos += Vector3.up * (0.15f * Mathf.Sin(t * 8f + slot)) + across * (0.3f * Mathf.Sin(t * 3f + slot * 0.7f));
                 }
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
                 batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);

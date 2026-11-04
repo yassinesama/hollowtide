@@ -12,7 +12,7 @@ namespace Hollowtide.World
     {
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
-            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone }
+            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark }
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
@@ -126,6 +126,8 @@ namespace Hollowtide.World
                 case Kind.PurpleGlow: return (Disc(0.9f), new Color(0.6f, 0.2f, 0.9f, 0.45f));
                 case Kind.PurpleWisp: return (Disc(0.7f), new Color(0.75f, 0.4f, 1f, 0.8f));
                 case Kind.Bone: return (Disc(0.2f), new Color(0.92f, 0.9f, 0.82f, 1f));
+                case Kind.Wing: return (WingTex(), new Color(0.18f, 0.12f, 0.2f, 1f));
+                case Kind.Spark: return (StarTex(), Color.white);
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));
@@ -229,6 +231,20 @@ namespace Hollowtide.World
                 var c = Color.Lerp(new Color(1f, 0.97f, 0.75f), new Color(1f, 0.45f, 0.08f), Mathf.Clamp01((r - 0.2f) / 0.6f));
                 c.a = Mathf.Clamp01((1f - r) / 0.35f);
                 px[y * Size + x] = c;
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // A bat wing: a fan with a scalloped lower edge.
+        static Texture2D WingTex()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float u = (x + 0.5f) / Size, v = (y + 0.5f) / Size;
+                float bottom = 0.25f + 0.12f * Mathf.Abs(Mathf.Sin(u * Mathf.PI * 3f));
+                bool on = v > bottom && v < 0.95f - 0.5f * u;
+                px[y * Size + x] = new Color(1, 1, 1, on ? 1f : 0f);
             }
             t.SetPixels32(px); t.Apply(); return t;
         }

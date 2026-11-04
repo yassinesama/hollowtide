@@ -157,6 +157,7 @@ namespace Hollowtide.World
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur, woodIndex);
             Lightning(cur);
+            WardenSpin(prev, cur);
             foreach (var e in runner.Events)
             {
                 // Nothing in the fog makes a spark.
@@ -176,6 +177,27 @@ namespace Hollowtide.World
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
                 if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y), e.Kind == 2 || e.Kind == 5 || e.Kind == 6);
                 if (e.Type == EventTypes.SunburnStarted) crowd.SunburnUntil[e.Id & 0xFFFF] = Time.time + 5f;
+                // A shot that did no harm (Bounced): a husk lifts its shield, a white spark where the
+                // arrow struck and a flinch; a ghost lets it pass, no spark.
+                if (e.Type == EventTypes.Bounced && ((e.Id >> 16) & 0xF) == 1)
+                {
+                    int bs = e.Id & 0xFFFF;
+                    var en = cur.Enemies;
+                    string bk = bs < en.High && en.Alive[bs] && en.Kind[bs] >= 0 && en.Kind[bs] < runner.Sim.EnemyNames.Count ? runner.Sim.EnemyNames[en.Kind[bs]] : "";
+                    if (bk != "ghost")
+                    {
+                        crowd.Hit(bs, LastShooterNear(cur, e.X, e.Y), true);
+                        marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.5f, 0.15f, 0.2f, 0.2f, 0.15f);
+                    }
+                }
+                // A knight takes a blow on its shield: a white spark.
+                if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 2)
+                {
+                    int us = e.Id & 0xFFFF;
+                    var un = cur.Units;
+                    if (us < un.High && un.Alive[us] && un.Kind[us] >= 0 && un.Kind[us] < runner.Sim.UnitNames.Count && runner.Sim.UnitNames[un.Kind[us]] == "knight")
+                        marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.45f, 0.12f, 0.2f, 0.2f, 0.15f);
+                }
                 // Landings: fire, frost and rock hits burst (damage kinds 2 fire, 3 frost, 6 rock);
                 // a rock on screen shakes the camera a little. An arrow (pierce, 1) stays stuck a moment.
                 if (e.Type == EventTypes.Hit)
@@ -576,24 +598,43 @@ namespace Hollowtide.World
         // Splitters: the small crate (P4) on the belt with a belt stub at each opening, like the bar icon.
         Transform splitterRoot;
         int splitterVersion = int.MinValue;
+        // Forks: a full 1 m square over the point, as tall as a belt, covering the belt tiles under
+        // it (Yassine: it must never look like half a piece), the crate on top, and an arrow on each
+        // side a belt leaves by. Redrawn when the forks or the belts change.
+        int splitterBelts = int.MinValue;
         void ShowSplitters(RenderSnapshot s)
         {
-            if (s.SplitterVersion == splitterVersion && splitterRoot != null) return;
-            splitterVersion = s.SplitterVersion;
+            if (s.SplitterVersion == splitterVersion && s.BeltVersion == splitterBelts && splitterRoot != null) return;
+            splitterVersion = s.SplitterVersion; splitterBelts = s.BeltVersion;
             if (splitterRoot != null) Destroy(splitterRoot.gameObject);
             splitterRoot = new GameObject("splitters").transform;
             splitterRoot.SetParent(transform, false);
             var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
+            var plate = WorldKit.Toon(new Color(0.45f, 0.4f, 0.33f));
+            var arrow = WorldKit.Flat(new Color(0.3f, 0.6f, 1f, 0.95f));
             for (int i = 0; i < s.SplitterCount; i++)
             {
-                var at = WorldKit.ToWorld(s.SplitterX[i], s.SplitterY[i]);
-                var turn = Quaternion.Euler(0, s.SplitterRotation[i], 0);
+                float sx = s.SplitterX[i], sy = s.SplitterY[i];
+                var at = WorldKit.ToWorld(sx, sy);
+                WorldKit.Box(splitterRoot, at + Vector3.up * (BeltRenderer.Top / 2f + 0.01f), Quaternion.identity, new Vector3(1.02f, BeltRenderer.Top + 0.02f, 1.02f), frame);
+                WorldKit.Box(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.03f), Quaternion.identity, new Vector3(0.92f, 0.02f, 0.92f), plate);
                 var crate = new GameObject("splitter").transform;
                 crate.SetParent(splitterRoot, false);
-                crate.position = at; crate.rotation = turn;
-                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 1.1f);
-                foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
-                    WorldKit.Box(splitterRoot, at + turn * dir * 0.7f + Vector3.up * 0.15f, turn * Quaternion.LookRotation(dir), new Vector3(0.9f, 0.3f, 0.35f), frame);
+                crate.position = at + Vector3.up * (BeltRenderer.Top + 0.04f);
+                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.55f);
+                // Out sides: belts that start on this point.
+                for (int b = 0; b < s.BeltCount; b++)
+                {
+                    if (Mathf.Abs(s.BeltFromX[b] - sx) > 0.6f || Mathf.Abs(s.BeltFromY[b] - sy) > 0.6f) continue;
+                    var d = new Vector3(s.BeltToX[b] - s.BeltFromX[b], 0, s.BeltToY[b] - s.BeltFromY[b]);
+                    if (d.sqrMagnitude < 0.0001f) continue;
+                    d = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? new Vector3(Mathf.Sign(d.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(d.z));
+                    var rot = Quaternion.LookRotation(d);
+                    // A small chevron near the edge, pointing out.
+                    var tip = at + d * 0.42f + Vector3.up * (BeltRenderer.Top + 0.05f);
+                    foreach (float sgn in new[] { -1f, 1f })
+                        WorldKit.Box(splitterRoot, tip - d * 0.08f + rot * Vector3.right * (sgn * 0.08f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.06f, 0.02f, 0.24f), arrow);
+                }
             }
         }
 
@@ -1154,6 +1195,25 @@ namespace Hollowtide.World
                     Flash(at + Vector3.up, new Color(0.7f, 0.3f, 1f), 0.3f);
                     rig.Shake(0.5f);
                     break;
+            }
+        }
+
+        // The rift warden's spin (VFX brief 5b): when it starts an attack, its 4 m reach is drawn on
+        // the ground as a ring sweeping out, so the player sees how far it hits.
+        int wardenKind = -2;
+        void WardenSpin(RenderSnapshot prev, RenderSnapshot cur)
+        {
+            if (wardenKind == -2) { wardenKind = -1; var names = runner.Sim.EnemyNames; for (int k = 0; k < names.Count; k++) if (names[k] == "rift_warden") wardenKind = k; }
+            if (wardenKind < 0) return;
+            var c = cur.Enemies; var p = prev.Enemies;
+            for (int i = 0; i < c.High; i++)
+            {
+                if (!c.Alive[i] || c.Kind[i] != wardenKind || c.State[i] != 1) continue;
+                if (i < p.High && p.Alive[i] && p.Generation[i] == c.Generation[i] && p.State[i] == 1) continue;
+                if (!FogRenderer.Revealed(cur, c.X[i], c.Y[i])) continue;
+                var at = WorldKit.ToWorld(c.X[i], c.Y[i]);
+                marks.Spawn(GroundMarks.Kind.DustRing, at, 1f, 8f, 0.6f, 0.35f, 0.3f);
+                marks.Spawn(GroundMarks.Kind.HolyRing, at, 1f, 8.4f, 0.4f, 0.3f, 0.2f);
             }
         }
 

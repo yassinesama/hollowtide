@@ -280,6 +280,8 @@ def check_view(folder, label, walk_maps):
                 errors.append(f"{bname}: {field} must be distinct sides out of north, east, south, west")
         if b.get("kind") == "tower" and b.get("outputs"):
             errors.append(f"{bname}: a tower gives nothing out")
+        if b.get("kind") == "extractor" and not b.get("nodeKinds"):
+            errors.append(f"{bname}: an extractor lists the node kinds it works in nodeKinds")
     # Every status effect carries its own numbers (shift-sim's field names), so nothing rests on a hidden default.
     need = {"burn": ["burnDamagePerSecond", "burnSeconds"], "slow": ["slowFactor", "slowSeconds"],
             "freeze": ["freezeSeconds"], "stun": ["stunSeconds"]}
@@ -356,8 +358,12 @@ def check_view(folder, label, walk_maps):
     nodes = load(folder, "nodes.json")
     for kind, row in nodes.items():
         need_item(row.get("item", ""), f"node kind {kind}")
-        spi = row.get("secondsPerItem", buildings["drill"]["secondsPerItem"])
-        print(f"  a drill on {kind} makes {60 / spi:g} {row.get('item')}")
+        ext = next((bn for bn, bb in buildings.items() if isinstance(bb, dict) and kind in bb.get("nodeKinds", [])), None)
+        if ext is None:
+            errors.append(f"node kind {kind}: no extractor row lists it in nodeKinds")
+            continue
+        spi = row.get("secondsPerItem", buildings[ext]["secondsPerItem"])
+        print(f"  a {ext} on {kind} makes {60 / spi:g} {row.get('item')}")
     belt = buildings["belt"]
     print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
     for rname in [n for n in ("forge", "fletcher", "kiln", "pot_maker", "combiner") if n in buildings]:

@@ -8,24 +8,24 @@
   "startPile": {"wood": 40, "stone": 20},
   "riftsAlwaysVisible": false,
   "nodes": [
-    {"id": "woods_near_1", "kind": "woods", "pos": [-11.3, -6.0], "radius": 3.5, "amount": 450, "purity": 1.0},
-    {"id": "woods_near_2", "kind": "woods", "pos": [3.7, 11.2], "radius": 3.5, "amount": 450, "purity": 1.0},
-    {"id": "quarry_near_1", "kind": "quarry", "pos": [10.4, -2.9], "radius": 2.5, "amount": 400, "purity": 1.0},
-    {"id": "iron_near_1", "kind": "iron", "pos": [-9.8, 3.9], "radius": 2.5, "amount": 400, "purity": 1.0},
-    {"id": "coal_near_1", "kind": "coal", "pos": [15.7, 3.5], "radius": 2.5, "amount": 400, "purity": 1.0},
-    {"id": "lapis_near_1", "kind": "lapis", "pos": [10.1, -13.3], "radius": 2.5, "amount": 300, "purity": 1.0},
-    {"id": "woods_mid_3", "kind": "woods", "pos": [-6.2, -20.4], "radius": 3.5, "amount": 300, "purity": 0.5},
-    {"id": "woods_mid_4", "kind": "woods", "pos": [4.1, 23.9], "radius": 4.0, "amount": 450, "purity": 1.0},
-    {"id": "quarry_mid_2", "kind": "quarry", "pos": [21.5, -13.1], "radius": 2.5, "amount": 300, "purity": 0.5},
-    {"id": "iron_mid_2", "kind": "iron", "pos": [33.6, -11.7], "radius": 2.5, "amount": 500, "purity": 1.0},
-    {"id": "woods_pass_5", "kind": "woods", "pos": [32.5, -1.7], "radius": 4.0, "amount": 600, "purity": 2.0},
-    {"id": "coal_pass_2", "kind": "coal", "pos": [-56.6, 1.4], "radius": 3.0, "amount": 600, "purity": 2.0},
-    {"id": "iron_high_3", "kind": "iron", "pos": [-9.6, -36.4], "radius": 2.5, "amount": 600, "purity": 2.0},
-    {"id": "copper_far_1", "kind": "copper", "pos": [-36.5, -38.8], "radius": 2.5, "amount": 500, "purity": 1.0},
-    {"id": "copper_far_2", "kind": "copper", "pos": [-62.8, -13.0], "radius": 2.5, "amount": 400, "purity": 0.5},
-    {"id": "silver_far_1", "kind": "silver", "pos": [-10.4, -60.0], "radius": 2.5, "amount": 300, "purity": 2.0},
-    {"id": "silver_far_2", "kind": "silver", "pos": [5.2, -49.6], "radius": 2.5, "amount": 300, "purity": 1.0},
-    {"id": "woods_far_6", "kind": "woods", "pos": [29.0, -35.7], "radius": 4.5, "amount": 600, "purity": 2.0}
+    {"id": "woods_near_1", "kind": "woods", "pos": [3.7, 11.2], "radius": 3.5, "amount": 450, "purity": 1.0},
+    {"id": "woods_near_2", "kind": "woods", "pos": [-10.0, -7.7], "radius": 3.5, "amount": 450, "purity": 1.0},
+    {"id": "quarry_near_1", "kind": "quarry", "pos": [-12.0, 7.0], "radius": 2.5, "amount": 400, "purity": 1.0},
+    {"id": "iron_near_1", "kind": "iron", "pos": [10.1, -13.3], "radius": 2.5, "amount": 400, "purity": 1.0},
+    {"id": "coal_near_1", "kind": "coal", "pos": [-1.3, -10.8], "radius": 2.5, "amount": 400, "purity": 1.0},
+    {"id": "lapis_near_1", "kind": "lapis", "pos": [-6.6, 14.5], "radius": 2.5, "amount": 300, "purity": 1.0},
+    {"id": "woods_mid_3", "kind": "woods", "pos": [4.8, -21.0], "radius": 3.5, "amount": 300, "purity": 0.5},
+    {"id": "woods_mid_4", "kind": "woods", "pos": [17.9, -28.6], "radius": 4.0, "amount": 450, "purity": 1.0},
+    {"id": "quarry_mid_2", "kind": "quarry", "pos": [29.5, 11.1], "radius": 2.5, "amount": 300, "purity": 0.5},
+    {"id": "iron_mid_2", "kind": "iron", "pos": [-16.1, 27.6], "radius": 2.5, "amount": 500, "purity": 1.0},
+    {"id": "iron_pass_3", "kind": "iron", "pos": [55.8, 2.7], "radius": 3.0, "amount": 800, "purity": 2.0},
+    {"id": "woods_pass_5", "kind": "woods", "pos": [-34.1, 6.2], "radius": 4.0, "amount": 600, "purity": 2.0},
+    {"id": "woods_high_6", "kind": "woods", "pos": [-8.7, -37.9], "radius": 3.5, "amount": 600, "purity": 2.0},
+    {"id": "copper_far_1", "kind": "copper", "pos": [-19.0, 42.7], "radius": 2.5, "amount": 500, "purity": 1.0},
+    {"id": "copper_far_2", "kind": "copper", "pos": [-29.6, -38.4], "radius": 2.5, "amount": 400, "purity": 0.5},
+    {"id": "silver_far_1", "kind": "silver", "pos": [-55.1, 36.9], "radius": 2.5, "amount": 300, "purity": 2.0},
+    {"id": "silver_far_2", "kind": "silver", "pos": [-9.2, 48.3], "radius": 2.5, "amount": 300, "purity": 1.0},
+    {"id": "woods_far_7", "kind": "woods", "pos": [-9.5, -58.9], "radius": 4.5, "amount": 600, "purity": 2.0}
   ],
   "water": [
     {"id": "lake", "freezes": true, "polygon": [[-22.5, -7.4], [-23.3, -3.8], [-26.3, -0.7], [-29.8, 0.4], [-33.0, -0.5], [-34.5, -5.6], [-34.9, -9.3], [-34.2, -11.2], [-30.1, -12.4], [-25.8, -12.7], [-24.5, -10.0]]}
@@ -52,7 +52,7 @@
     {"id": "rift_west", "pos": [-90.0, 5.0]}
   ],
   "ruins": [
-    {"id": "ruin_0", "pos": [-3.3, 56.6], "reward": {"wood": 40, "arrow": 60}},
-    {"id": "ruin_1", "pos": [35.2, -25.9], "reward": {"stone": 30, "arrow": 60}}
+    {"id": "ruin_0", "pos": [26.4, 27.9], "reward": {"wood": 40, "arrow": 60}},
+    {"id": "ruin_1", "pos": [36.9, -28.1], "reward": {"stone": 30, "arrow": 60}}
   ]
 }

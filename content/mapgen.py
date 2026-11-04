@@ -213,6 +213,22 @@ def make(seed, attempt, knobs=None):
     water = [{"id": "lake", "freezes": True, "polygon": lake}]
     placed.append((x, y, r))
 
+    # The monsters' roads, summer and winter, worked out now (nodes do not block walkers), so the near and mid nodes
+    # can be kept off them while they are placed.
+    shape = {"width": W, "height": H, "mountains": mountains, "forest": forest, "water": water,
+             "plateaus": [{"id": p["id"], "polygon": p["polygon"], "ramps": p["ramps"]} for p in plateaus]}
+    walk = terrain.Terrain(shape)
+    road_cells = []
+    for season in ("summer", "winter"):
+        seen = walk.flood((0, 0), season)
+        for rift in rifts:
+            if not walk.reaches(seen, rift["pos"]):
+                raise Fail(f"{rift['id']} cannot reach the keep in {season}")
+            road_cells += [c for c in walk.path(seen, rift["pos"]) if math.hypot(c[0], c[1]) >= 6]
+
+    def on_road(x, y, radius):
+        return any((c[0] - x) ** 2 + (c[1] - y) ** 2 < (radius + 4) ** 2 for c in road_cells)
+
     # 5. Nodes.
     nodes = []
     counter = {}
@@ -240,6 +256,8 @@ def make(seed, attempt, knobs=None):
             if want is None and region((x, y)) == "edge":
                 continue
             if not free(x, y, radius):
+                continue
+            if tag in ("near", "mid") and on_road(x, y, radius):
                 continue
             if any(terrain.inside(p, x, y) for p in solid):
                 continue
@@ -347,7 +365,19 @@ def prove(m, gaps):
         for r in m["rifts"]:
             if not t.reaches(seen, r["pos"]):
                 raise Fail(f"{r['id']} cannot reach the keep in {season}")
-            roads[(r["id"], season)] = terrain.simplify(t.path(seen, r["pos"])[::-1])
+            cells = t.path(seen, r["pos"])
+            roads[(r["id"], season)] = terrain.simplify(cells[::-1])
+            # Fairness: the near and mid nodes (the ones a player builds on first) stay off the monsters' road, with room
+            # for a belt beside them. A woods on the road puts the first wood belt along the lane: seen on gen-3 and gen-5
+            # (old layout), where the bot lost ring 0 every seed. The rich pass nodes are on the road on purpose.
+            for n in m["nodes"]:
+                if "_near_" not in n["id"] and "_mid_" not in n["id"]:
+                    continue
+                for c in cells:
+                    if math.hypot(c[0], c[1]) < 6:
+                        continue
+                    if math.dist(c, n["pos"]) < n["radius"] + 4:
+                        raise Fail(f"node {n['id']} sits on the {season} road from {r['id']}")
         if season == "summer":
             for n in m["nodes"]:
                 if not t.reaches(seen, n["pos"], slack=n["radius"] + 1.5):

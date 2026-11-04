@@ -400,7 +400,32 @@ Knobs, so Yassine's taste can become a flag once he picks (asked by shift-game-d
 
 Tried at the extremes: all forest with three big plateaus at 40 to 44 m, and all rock with no plateau at 55 to 60 m. Both came out proved.
 
-Seeds 1 to 5 all came out good within 2 tries. The bot cannot play them yet: its opening places drills at the first map's fixed spots. I asked shift-sim for an opening that picks the nearest node of each kind, plus `run --map`. Until then the generated maps are proved to load and route, not to be balanced.
+### Fairness rule: the first nodes stay off the monsters' road (2026-11-04)
+
+shift-sim's first table (bot be5deb3, towers on the real road, ring 0, seeds 1 to 3) had gen-3 lose every seed on day 3 and gen-5 every seed on day 4, while gen-1, gen-2 and gen-4 won like first.json. Asked by shift-game-design to find what makes a generated map unfair. The questions it raised, answered from the logs:
+- Gaps too close? No, both are 42 m or more out.
+- Start light short of a node? No.
+- Woods cut off by forest or a plateau? No, there was wood to spare (about 300 at nightfall).
+- Both lanes on one tower? No.
+
+The cause: a start light woods sat on a rift's road into the fire, gen-3's at (-13, 2) and gen-5's at (-11, -6). So the bot's first wood belt ran along the lane. The bot then walls "in front of a belt the enemies walk over", rereads the road (which now bends round the new wall), and walls again a second later. That makes a 40 m palisade line at x = -17 that pushes the runners off the towers. The chain is a bot bug, reported to shift-sim. The node on the road is also bad for a player: their very first mine and belt sit in the monsters' path.
+
+The rule, in mapgen.py: the generator works out the summer and winter roads before placing any node, and keeps every start light and mid node (the ones built on first) its radius plus 4 m off them, ignoring the last 6 m round the fire. The rich pass nodes stay on the road on purpose. prove() checks the same rule again. All five seeds changed their node spots; the terrain is the same.
+
+Same table, ring 0, seeds 1 to 3, bot be5deb3 (old maps, then new):
+- gen-1: W6 W6 W6, then L4 W6 L4
+- gen-2: W6 W6 W6, then W6 W6 W6
+- gen-3: L3 L3 L3, then W6 W6 W6
+- gen-4: W6 W6 W6, then W6 W6 W6
+- gen-5: L4 L4 L4, then L4 L4 L4
+
+What is left is the bot, not the map:
+- gen-5: the far woods it moves to on day 2 lie across a lane, and the wall chain starts on day 1 from a 40 m belt. With two lanes meeting at the fire, some belt must cross a road sooner or later.
+- gen-1: seeds 1 and 3 lose on night 4, the first winter night, with both towers full. In winter the east road goes over the ice and comes in at another angle than the summer road the bot placed its towers on (already flagged to shift-sim).
+
+The working tree's newer bot (towers inside the gaps, unfinished) loses on day 1 on old and new maps alike, so I measured with be5deb3 in a scratch copy.
+
+Seeds 1 to 5 all came out good within 2 tries (seed 4 now takes 7 with the road rule). The bot cannot play them yet: its opening places drills at the first map's fixed spots. I asked shift-sim for an opening that picks the nearest node of each kind, plus `run --map`. Until then the generated maps are proved to load and route, not to be balanced.
 
 ## Decided 2026-11-03 by Yassine, relayed by shift-game-design
 

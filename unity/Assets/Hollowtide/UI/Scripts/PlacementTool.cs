@@ -241,6 +241,7 @@ namespace Hollowtide.UI
             string facing = Row.mode == PlaceMode.Gate ? "" : ", facing " + Facing(Rotation);
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? ". R turns it, Escape puts it back" : ". R turns it") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
+            if (Row.workRadius > 0f && MovingId == 0) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
             if (place)
@@ -629,6 +630,36 @@ namespace Hollowtide.UI
                 g.Bar(prev, q, width, height, col);
                 prev = q;
             }
+        }
+
+        // ----- lumber camp and mine: the circle they work -----
+        // A thin ring on the ground at the work radius, and "7 trees in reach" (the game's own count
+        // once it answers, which is the number behind its no_node refusal; a count from the nodes the
+        // UI sees until then).
+        void WorkCircle(UiState s, Vector2 p, UiResult check, bool sure)
+        {
+            float r = Row.workRadius;
+            const int N = 48;
+            var col = !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost;
+            for (int i = 0; i < N; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / N, a1 = (i + 1) * Mathf.PI * 2f / N;
+                ghost.Bar(p + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * r, p + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * r, 0.12f, 0.06f, col);
+            }
+            bool trees = Row.label.StartsWith("Lumber");
+            int n = check.inReach ?? CountInReach(s, p, r, trees);
+            string what = trees ? (n == 1 ? "tree" : "trees") : (n == 1 ? "rock" : "rocks");
+            if (n == 0 || check.reason == "no_node") { CursorText = "No " + (trees ? "trees" : "rocks") + " in reach: move it closer"; CursorColor = UiKit.Bad; return; }
+            CursorText = check.ok || !sure ? n + " " + what + " in reach" + (ConfirmMode ? "" : ". Click to build") : catalog.ReasonText(check.reason);
+            CursorColor = check.ok || !sure ? UiKit.Text : UiKit.Bad;
+        }
+
+        static int CountInReach(UiState s, Vector2 p, float r, bool trees)
+        {
+            int n = 0;
+            foreach (var nd in s.nodes)
+                if ((nd.kind == "woods") == trees && nd.remaining > 0 && (nd.pos - p).magnitude <= r) n++;
+            return n;
         }
 
         // ----- the belt fork -----

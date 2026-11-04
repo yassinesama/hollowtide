@@ -257,6 +257,7 @@ namespace Hollowtide.UI
         public List<UiWallPiece> plan;            // for PlaceWall: the pieces along the line, may be null
         public Dictionary<string, int> cost;      // for PlaceWall: what the ok pieces cost, may be null
         public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
+        public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
     }

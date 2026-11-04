@@ -60,6 +60,8 @@ namespace Hollowtide.UI
         public List<string> eats = new List<string>(), makes = new List<string>();
         public Dictionary<string, int> shotsPerItem = new Dictionary<string, int>();
         public bool takesAnything;
+        // A lumber camp or mine works the trees or rocks inside this circle (metres); 0 for the rest.
+        public float workRadius;
 
         public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
         // A side after the building is turned: rotation goes clockwise seen from above (90 takes
@@ -199,6 +201,7 @@ namespace Hollowtide.UI
             c.reasons["forest"] = "That is a wall of trees";
             c.reasons["occupied"] = "A camp works this one already";
             c.ammoPer[("arrow_tower", "wood")] = ("arrows", 10);
+            c.reasons["no_node"] = "Nothing to work within reach";
             c.reasons["cliff"] = "A cliff edge, build on a ramp or beside it";
 
             c.groups.AddRange(new[] { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" });
@@ -282,6 +285,7 @@ namespace Hollowtide.UI
                 switch (row.kind)
                 {
                     case "drill":
+                        row.workRadius = 6f;   // placeholder; the bridge reads content "workRadius"
                         if (row.label.StartsWith("Lumber")) row.makes.Add("wood");
                         else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });
                         break;

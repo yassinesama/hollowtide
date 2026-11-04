@@ -690,6 +690,33 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void An_L_shaped_wall_is_one_command_and_short_of_wood_lays_nothing()
+        {
+            var sim = Rich();
+            sim.Apply(new DebugGive("wood", -10000));
+            sim.Apply(new DebugGive("wood", 12));                                  // enough for one 6 m leg of palisade, not two
+            var l = new PlaceWall(new List<Vec2> { new Vec2(-30, 8), new Vec2(-24, 8), new Vec2(-24, 14) }, "palisade");
+            var r = sim.Check(l);
+            Assert.False(r.Ok);
+            Assert.Equal("not_enough_wood", r.Reason);
+            Assert.Equal(new[] { 0, 1 }, r.Plan.Select(p => p.Leg));
+            Assert.Equal(WallPieceStatus.Ok, r.Plan[0].Status);
+            Assert.Equal(WallPieceStatus.Blocked, r.Plan[1].Status);
+            Assert.Equal("not_enough_wood", r.Plan[1].Reason);
+            Assert.Equal(24, r.Cost["wood"]);                                       // the whole line's price
+            Assert.False(sim.Apply(l).Ok);
+            Assert.Equal(0, sim.State.Walls.Count);                                 // no half wall
+            Assert.Equal(12, sim.State.Pile["wood"]);
+            sim.Apply(new DebugGive("wood", 12));
+            var laid = sim.Apply(l);
+            Assert.True(laid.Ok, laid.ToString());
+            Assert.Equal(2, sim.State.Walls.Count);
+            Assert.Equal(laid.Plan[0].To, laid.Plan[1].From);                       // the legs meet at the corner
+            Assert.Equal(0, sim.State.Pile["wood"]);
+            Assert.Equal("bad_shape", sim.Check(new PlaceWall(new List<Vec2> { new Vec2(-30, 0), new Vec2(-26, 4) }, "palisade")).Reason); // polyline legs are straight
+        }
+
+        [Fact]
         public void One_bad_piece_is_marked_with_its_reason_and_refuses_the_line()
         {
             var sim = G.New(); // fog on: only round the fire is lit
@@ -827,6 +854,75 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 10);
             Assert.True(sim.State.Hero.Pos.x < 61f, $"the hero walked onto the rock to x {sim.State.Hero.Pos.x}");
             Assert.True(sim.State.Hero.Pos.x > 50f, "he got as far as the foot of it");
+        }
+    }
+}
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // Codex review C (docs/reviews/codex-C-world-content-2026-11-04.md): events the world needs, values the sim ignored.
+    public class ReviewCTests
+    {
+        [Fact]
+        public void The_freeze_aura_radius_comes_from_content()
+        {
+            var t = GameContent.Build(G.Content(), 3).Tables;
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "enemies.json")));
+            float want = (float)j["ice_elemental"]["freezeAuraRadius"];
+            Assert.Equal(want, t.Enemies[t.FindEnemy("ice_elemental")].FreezeAuraRadius);
+        }
+
+        [Fact]
+        public void The_rift_mother_says_who_she_drops_and_her_wave_names_her()
+        {
+            var gc = GameContent.Build(G.Content(), 3);
+            gc.Calendar.DaySeconds = 1f; gc.Calendar.DuskSeconds = 1f; gc.Calendar.NightSeconds = 30f;
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true });
+            int mother = sim.Content.Tables.FindEnemy("rift_mother");
+            var waves = new List<SimEvent>();
+            var spawned = new List<SimEvent>();
+            for (int t = 0; t < 20 * 120 && spawned.Count == 0; t++)
+                foreach (var e in sim.Tick())
+                {
+                    if (e.Type == (int)EventType.WaveStarted) waves.Add(e);
+                    if (e.Type == (int)EventType.EnemySpawned) spawned.Add(e);
+                }
+            Assert.Contains(waves, e => e.Kind == mother);                 // night 3: her rift's wave carries her kind
+            Assert.Contains(waves, e => e.Kind == -1);                     // the others carry -1
+            Assert.NotEmpty(spawned);
+            Assert.Equal(sim.Content.Tables.FindEnemy("runner"), spawned[0].Kind);
+            Assert.True(sim.State.Enemies.TryResolve(spawned[0].Other, out int ms) && sim.State.Enemies.Kind[ms] == mother, "Other is the mother");
+        }
+
+        [Fact]
+        public void A_holy_tower_mends_out_loud_shots_say_where_they_land_and_the_heros_death_is_marked()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone", "silver" }) sim.Apply(new DebugGive(item, 300));
+            var holy = sim.Apply(new PlaceBuilding("holy_tower", new Vec2(-26, 2), 0));
+            Assert.True(holy.Ok, holy.ToString());
+            var wall = sim.Apply(new PlaceWall(new Vec2(-30, 6), new Vec2(-24, 6), "palisade"));
+            sim.World.Walls.TryResolve(wall.Id, out int ws);
+            sim.World.Walls.items[ws].Hp = 50;
+            var ev = G.Run(sim, 20 * 2);
+            Assert.Contains(ev, e => e.Type == (int)EventType.WallRepaired && e.Id == wall.Id && e.Other == holy.Id && e.Amount > 0);
+
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 4), 0));
+            sim.Apply(new DebugFillHoppers());
+            sim.Apply(new DebugFireImmortal(true));
+            sim.Apply(new DebugSetPhase("night"));
+            sim.Apply(new DebugSpawnEnemy("runner", 0, 3));
+            bool landed = false;
+            for (int t = 0; t < 20 * 90 && !landed; t++)
+                foreach (var e in sim.Tick()) if (e.Type == (int)EventType.ProjectileLanded && e.Id == tower.Id) landed = true;
+            Assert.True(landed, "an arrow from the tower came down somewhere");
+
+            int hero = sim.State.Hero.Id;
+            sim.World.Units.TryResolve(hero, out int hs);
+            sim.World.Units.hp[hs] = 0;
+            ev = G.Run(sim, 2);
+            Assert.Contains(ev, e => e.Type == (int)EventType.HeroDied);
+            Assert.Contains(ev, e => e.Type == (int)EventType.Died && e.Id == hero && e.Other == 3);
         }
     }
 }

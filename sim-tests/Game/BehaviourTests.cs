@@ -135,10 +135,22 @@ namespace Hollowtide.Sim.Tests.Game
     public class HearthfireTests
     {
         [Fact]
+        public void Each_fire_level_heals_at_its_own_rate()
+        {
+            var sim = G.New();
+            var levels = sim.Content.HearthfireLevels;
+            Assert.Equal(levels[0].HealPerSecondByDay, sim.HealPerSecondByDay);
+            sim.Apply(new DebugGive("wood", 1000));
+            Assert.True(sim.Apply(new GrowHearthfire()).Ok);
+            Assert.Equal(levels[1].HealPerSecondByDay, sim.HealPerSecondByDay);
+            Assert.NotEqual(levels[0].HealPerSecondByDay, levels[1].HealPerSecondByDay); // content gives each level its own
+        }
+
+        [Fact]
         public void The_fire_mends_by_day_only_and_never_above_its_maximum()
         {
             var gc = GameContent.Build(G.Content());
-            gc.HearthfireHealPerSecondByDay = 5;
+            gc.HearthfireLevels[0].HealPerSecondByDay = 5;               // level 1's own heal
             var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1);
             sim.World.GoalRef.Hp = 400;
             G.Run(sim, 20 * 4);

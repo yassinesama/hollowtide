@@ -290,7 +290,7 @@ namespace Hollowtide.Game
         public float GatherSecondsPerItem = 1, LoadSecondsPerItem = 0.2f, RevealRadius = 10, RespawnSeconds = 20;
     }
 
-    public sealed class HearthfireLevel { public int Level; public int WoodToReach; public int UnitCap; public float RevealRadius; }
+    public sealed class HearthfireLevel { public int Level; public int WoodToReach; public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }
 
     /// <summary>Everything Sim.Create needs, built from a ContentSet: Core tables plus this game's settings.</summary>
     public sealed class GameContent
@@ -382,7 +382,7 @@ namespace Hollowtide.Game
                     Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false), Climbs = J.B(e, "climbs", false),
                     AttackRange = J.F(e, "range", J.F(e, "attackRange", J.F(e, "reach", 1.0f))), // metres beyond its own edge; default contact
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
-                    IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0),
+                    IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0), FreezeAuraRadius = J.F(e, "freezeAuraRadius", 3f),
                     Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),
                     BurnPerSecondOnBuildings = J.F(e, "burnPerSecondOnBuildings", 10),
                     FreezeOncePerTower = J.B(e, "freezeOncePerTower", false),
@@ -534,7 +534,7 @@ namespace Hollowtide.Game
                         g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
                         if (b["levels"] is JArray levels)
                             foreach (JObject l in levels)
-                                g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = J.F(l, "revealRadius", 20) });
+                                g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = J.F(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
                         break;
                     default: bk.Role = BuildingRole.Plain; break;
                 }

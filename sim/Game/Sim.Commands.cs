@@ -224,6 +224,7 @@ namespace Hollowtide.Game
         }
 
         readonly List<WallPiece> wallPlan = new List<WallPiece>();
+        readonly List<WallPiece> legPlan = new List<WallPiece>();
 
         Result DoPlaceWall(PlaceWall c, bool apply)
         {
@@ -232,15 +233,48 @@ namespace Hollowtide.Game
             // The line skips buildings (they close it) and lays a gate over each belt it crosses.
             int gateKind = -1;
             for (int i = 0; i < Content.Tables.Walls.Count; i++) if (Content.Tables.Walls[i].BeltsCross) { gateKind = i; break; }
+            // One leg for the two point form; a polyline is planned leg by leg into one plan, and paid and laid as one.
+            var pts = c.Points ?? new[] { c.From, c.To };
+            if (pts.Count < 2) return Result.Fail(Reasons.BadShape);
+            if (c.Points != null)
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    float dx = Math.Abs(pts[i + 1].x - pts[i].x), dy = Math.Abs(pts[i + 1].y - pts[i].y);
+                    if (dx > 0.01f && dy > 0.01f) return Result.Fail(Reasons.BadShape); // a polyline's legs run north, south, east or west
+                }
             var pieces = wallPlan;
-            string why = World.PlanWall(kind, c.From, c.To, gateKind, pieces);
+            pieces.Clear();
+            string why = null;
+            for (int leg = 0; leg + 1 < pts.Count; leg++)
+            {
+                string w = World.PlanWall(kind, pts[leg], pts[leg + 1], gateKind, legPlan);
+                why = why ?? w;
+                foreach (var piece in legPlan) { var q = piece; q.Leg = leg; pieces.Add(q); }
+            }
             var totals = new int[Content.Tables.Items.Count];
             World.PlanCost(pieces, totals);
             var cost = new Dictionary<string, int>();
             for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
             if (why != null) return new Result(false, why) { Plan = pieces, Cost = cost };
-            for (int i = 0; i < totals.Length; i++)
-                if (World.PileOf(i) < totals[i]) return new Result(false, "not_enough_" + Content.Tables.Items[i]) { Plan = pieces, Cost = cost };
+            // Short of something: the pieces the pile still covers, in order, stay Ok; from the first it does not, each is marked.
+            string shortOf = null;
+            var running = new int[totals.Length];
+            for (int k = 0; k < pieces.Count; k++)
+            {
+                var piece = pieces[k];
+                if (piece.Status != WallPieceStatus.Ok) continue;
+                World.AddPieceCost(piece, running);
+                for (int i = 0; i < running.Length; i++)
+                    if (running[i] > World.PileOf(i))
+                    {
+                        shortOf = shortOf ?? "not_enough_" + Content.Tables.Items[i];
+                        piece.Status = WallPieceStatus.Blocked;
+                        piece.Reason = "not_enough_" + Content.Tables.Items[i];
+                        pieces[k] = piece;
+                        break;
+                    }
+            }
+            if (shortOf != null) return new Result(false, shortOf) { Plan = pieces, Cost = cost };
             if (!apply) return new Result(true, null) { Plan = pieces, Cost = cost };
             int first = 0;
             foreach (var p in pieces)

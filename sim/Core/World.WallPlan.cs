@@ -23,6 +23,8 @@ namespace Hollowtide.Core
         public WallPieceStatus Status;
         public string Reason;
         public int BuildingId;
+        /// <summary>Which leg of a polyline wall it belongs to (0 for a two point wall). Where legs meet, one ends and the next starts: the corner post.</summary>
+        public int Leg;
     }
 
     // A drawn wall line may cross buildings and belts: across a building it stops at both edges (the building closes the gap),
@@ -176,6 +178,14 @@ namespace Hollowtide.Core
             if (v < -0.4f / blen || v > 1 + 0.4f / blen) return false;
             t = Math.Max(0, Math.Min(len, u * len));
             return true;
+        }
+
+        /// <summary>Adds what one piece costs to totals (by item). A skipped building costs nothing.</summary>
+        public void AddPieceCost(WallPiece p, int[] totals)
+        {
+            if (p.Status == WallPieceStatus.SkippedBuilding) return;
+            var c = WallCost(p.Kind, p.From, p.To, out float scale);
+            for (int i = 0; i < c.Items.Length; i++) totals[c.Items[i]] += Need(c.Counts[i], scale);
         }
 
         /// <summary>What the pieces cost together, into totals indexed by item.</summary>

@@ -65,6 +65,8 @@ namespace Hollowtide.Core
         public bool Flies, Ethereal;
         /// <summary>Crosses cliff edges anywhere (not rock, woods or water).</summary>
         public bool Climbs;
+        /// <summary>For FreezesTowerSeconds: how close (metres) a tower's footprint must be for the cold to freeze it.</summary>
+        public float FreezeAuraRadius = 3f;
         /// <summary>Stands still and never walks to the goal (a guard). Still fights what comes in range.</summary>
         public bool Stationary;
         /// <summary>Damage multiplier per damage kind (weakness times what the resistance lets through). 0 means immune.</summary>

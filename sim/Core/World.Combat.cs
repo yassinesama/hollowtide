@@ -53,7 +53,7 @@ namespace Hollowtide.Core
                 if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
-                if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt);
+                if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt, b.Id, k.WallRepairPerSecond, events);
                 if (k.Role != BuildingRole.Tower) continue;
                 TrackFed(ref b, k);
                 if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; b.Stall = StallReason.Frozen; continue; }
@@ -144,8 +144,10 @@ namespace Hollowtide.Core
             return -1;
         }
 
-        void RepairWalls(Vec2 pos, float range, float amount)
+        /// <summary>Mends walls in range a little every tick; once a second each wall being mended says so (WallRepaired, a second's worth).</summary>
+        void RepairWalls(Vec2 pos, float range, float amount, int byId, float perSecond, EventBuffer events)
         {
+            bool say = Tick % SimTime.TicksPerSecond == 0;
             float r2 = range * range;
             for (int s = 0; s < Walls.High; s++)
             {
@@ -153,7 +155,9 @@ namespace Hollowtide.Core
                 ref Wall w = ref Walls.items[s];
                 if (w.Hp >= w.MaxHp) continue;
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
-                if (Vec2.DistSq(mid, pos) <= r2) w.Hp = Math.Min(w.MaxHp, w.Hp + amount);
+                if (Vec2.DistSq(mid, pos) > r2) continue;
+                w.Hp = Math.Min(w.MaxHp, w.Hp + amount);
+                if (say) events.Add(CoreEvents.WallRepaired, w.Id, w.Kind, byId, perSecond, mid);
             }
         }
 
@@ -477,7 +481,12 @@ namespace Hollowtide.Core
                     {
                         e.spawnCooldown[s] += k.SpawnEverySeconds;
                         for (int c = 0; c < k.SpawnsCount; c++)
-                            if (SpawnEnemy(k.SpawnsKind, new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f))) == 0) Stats.SpawnsDelayed++;
+                        {
+                            var at = new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f));
+                            int child = SpawnEnemy(k.SpawnsKind, at);
+                            if (child == 0) Stats.SpawnsDelayed++;
+                            else events.Add(CoreEvents.EnemySpawned, child, k.SpawnsKind, e.IdOf(s), 0, at);
+                        }
                     }
                 }
 
@@ -485,7 +494,7 @@ namespace Hollowtide.Core
                 if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
                 // An icy walker freezes every tower it brushes past, without stopping.
-                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, FreezeAuraMetres, k.FreezesTowerSeconds, e.IdOf(s), events);
+                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, k.FreezeAuraRadius, k.FreezesTowerSeconds, e.IdOf(s), events);
 
                 // 1. A unit within reach: fight it.
                 int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
@@ -673,8 +682,6 @@ namespace Hollowtide.Core
         /// <summary>How far a breaker looks for something to smash, in metres: as it walks, that sweeps a corridor this wide on each side of its path.</summary>
         public float BreakerSight = 4f;
 
-        /// <summary>An icy walker freezes every tower whose footprint is within this many metres of it as it passes.</summary>
-        public float FreezeAuraMetres = 3f;
 
         void FreezeTowersNear(int s, EnemyKind k, Vec2 pos, float reach, float seconds, int enemyId, EventBuffer events)
         {
@@ -967,6 +974,8 @@ namespace Hollowtide.Core
                     var at = new Vec2(p.targetX[s], p.targetY[s]);
                     hitSource = p.sourceId[s];
                     if (target >= 0 || shot.Splash > 0) Land(shot, p.damage[s], target, at, p.hitsAir[s], events);
+                    // Where it came down, hit or miss, for scorch and rime marks.
+                    events.Add(CoreEvents.ProjectileLanded, p.sourceId[s], shot.Projectile, (int)(shot.EffectSeconds * 1000), shot.Splash, at);
                     p.slots.Free(s);
                     continue;
                 }
@@ -1009,7 +1018,7 @@ namespace Hollowtide.Core
             {
                 if (!u.IsAlive(s) || u.hp[s] > 0) continue;
                 if (!u.special[s]) Stats.UnitsLost++;
-                events.Add(CoreEvents.Died, u.IdOf(s), u.kind[s], 2, 0, new Vec2(u.x[s], u.y[s]));
+                events.Add(CoreEvents.Died, u.IdOf(s), u.kind[s], u.special[s] ? 3 : 2, 0, new Vec2(u.x[s], u.y[s])); // 3: a special unit (the game says more)
                 u.slots.Free(s);
             }
             for (int s = 0; s < Buildings.High; s++)

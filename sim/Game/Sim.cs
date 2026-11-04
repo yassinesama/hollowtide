@@ -181,11 +181,22 @@ namespace Hollowtide.Game
 
         // ----- Hearthfire -----
 
+        /// <summary>The current level's heal by day (each level has its own); the building's value when the level gives none.</summary>
+        internal float HealPerSecondByDay
+        {
+            get
+            {
+                var levels = Content.HearthfireLevels;
+                if (hearthfireLevel >= 1 && hearthfireLevel <= levels.Count && levels[hearthfireLevel - 1].HealPerSecondByDay >= 0) return levels[hearthfireLevel - 1].HealPerSecondByDay;
+                return Content.HearthfireHealPerSecondByDay;
+            }
+        }
+
         void HearthfireAfterStep()
         {
             ref Building hf = ref World.GoalRef;
             if (phase == Phase.Day && lit && hf.Hp < hf.MaxHp)
-                hf.Hp = Math.Min(hf.MaxHp, hf.Hp + Content.HearthfireHealPerSecondByDay * SimTime.Dt);
+                hf.Hp = Math.Min(hf.MaxHp, hf.Hp + HealPerSecondByDay * SimTime.Dt);
             if (lit && hf.Hp <= 0 && !fireImmortal)
             {
                 lit = false;
@@ -437,7 +448,7 @@ namespace Hollowtide.Game
                     total += e.Count;
                 }
                 if (boss >= 0 && bossRift == i) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1); total++; }
-                events.Add((int)EventType.WaveStarted, r.Id, 0, total, 0, r.Pos);
+                events.Add((int)EventType.WaveStarted, r.Id, boss >= 0 && bossRift == i ? boss : -1, total, 0, r.Pos);
             }
         }
 

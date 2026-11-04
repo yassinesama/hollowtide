@@ -245,6 +245,9 @@ namespace Hollowtide.Core
         public const int PileAdded = 15;         // Id where from (building, belt piece, splitter, wall, unit, or 0), Kind item, Other count, Pos there
         public const int PileSpent = 16;         // Id where to (or 0), Kind item, Other count, Pos there
         public const int NodeEmptied = 17;       // Id node, Kind item, Pos: nothing left to dig or gather
+        public const int ProjectileLanded = 19;  // Id the shooter, Kind projectile kind, Other effect milliseconds (0 none), Amount splash radius, Pos where it came down (hit or miss)
+        public const int EnemySpawned = 20;      // Id the new enemy, Kind its kind, Other the enemy that dropped it, Pos
+        public const int WallRepaired = 21;      // Id wall, Other who mended it (a building, a unit, or 0), Amount hit points
         public const int Bounced = 18;           // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune or armoured)
     }
 

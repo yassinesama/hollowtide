@@ -11,8 +11,16 @@ namespace Hollowtide.Game
     /// <summary>A polyline of straight, axis aligned segments. The sim splits it into pieces.</summary>
     public record PlaceBelt(List<Vec2> Points) : Command;
     public record PlaceSplitter(Vec2 Pos, int Rotation) : Command;
-    /// <summary>kind: palisade, stone or gate.</summary>
-    public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command;
+    /// <summary>
+    /// kind: palisade, stone or gate. From and To: one straight line in any direction. Or a polyline (Points, at least two, every leg north,
+    /// south, east or west, like a belt): planned, paid and laid as one, so a player short of wood gets nothing rather than half a wall.
+    /// </summary>
+    public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command
+    {
+        public PlaceWall(IReadOnlyList<Vec2> points, string kind) : this(points[0], points[points.Count - 1], kind) { Points = points; }
+        /// <summary>The polyline, or null for the two point form.</summary>
+        public IReadOnlyList<Vec2> Points { get; init; }
+    }
     /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost.</summary>
     public record Remove(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
@@ -126,7 +134,7 @@ namespace Hollowtide.Game
         BuildingDestroyed = CoreEvents.BuildingDestroyed,
         ShotFired = CoreEvents.ShotFired,
         Hit = CoreEvents.Hit,
-        Died = CoreEvents.Died,
+        Died = CoreEvents.Died,                        // Id, Kind, Other 1 an enemy, 2 one of our units, 3 the hero's unit (HeroDied also fires: play one sound)
         ItemArrived = CoreEvents.ItemArrived,
         ItemProduced = CoreEvents.ItemProduced,
         UnitMade = CoreEvents.UnitMade,
@@ -139,14 +147,16 @@ namespace Hollowtide.Game
         PileAdded = CoreEvents.PileAdded,              // Id where the items came from (building, belt piece, splitter, wall, ruin, the hero's unit id, or 0), Kind item, Other count, Pos that place
         PileSpent = CoreEvents.PileSpent,              // Id where they went (the new building, belt, wall, the Hearthfire, the hero's unit id, or 0), Kind item, Other count, Pos that place
         NodeDry = CoreEvents.NodeEmptied,              // Id node, Kind item, Other who emptied it (a drill or the hero's unit id), Pos node
-        Bounced = CoreEvents.Bounced,                  // Id target, Kind projectile kind, Other shooter, Pos: a hit that did no damage (immune or armour)
+        Bounced = CoreEvents.Bounced,
+        ProjectileLanded = CoreEvents.ProjectileLanded,  // Id shooter, Kind projectile kind, Other effect ms (0 none), Amount splash radius, Pos: where it came down, hit or miss (scorch, rime)
+        EnemySpawned = CoreEvents.EnemySpawned,          // Id new enemy, Kind its kind, Other the one that dropped it (the rift mother), Pos                  // Id target, Kind projectile kind, Other shooter, Pos: a hit that did no damage (immune or armour)
 
         HeroLoaded = 101,          // Kind item
         HeroUnloaded = 102,        // Kind item, Other target id
         PhaseChanged = 103,        // Kind phase (Phase enum)
         SeasonChanged = 104,       // Kind season index
         WavePreview = 105,         // Id rift
-        WaveStarted = 106,         // Id rift, Other enemy count
+        WaveStarted = 106,         // Id rift, Kind the boss's enemy kind when this rift sends the boss tonight (else -1), Other enemy count
         HearthfireLevel = 107,     // Other level
         HearthfireOut = 108,
         RiftClosed = 109,          // Id rift
@@ -155,7 +165,7 @@ namespace Hollowtide.Game
         RunWon = 112,
         RunLost = 113,
         RuinLooted = 114,          // Id ruin
-        WallRepaired = 115,        // Id wall, Amount hit points mended
+        WallRepaired = CoreEvents.WallRepaired, // Id wall, Other who mended it (a holy tower, the hero's unit id), Amount hit points (a tower: once a second)
         HeroGathered = 116,        // Id hero unit, Kind item, Other node id, Pos node: one item taken from a node (he keeps going)
         HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
     }

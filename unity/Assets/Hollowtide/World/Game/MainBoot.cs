@@ -83,6 +83,8 @@ namespace Hollowtide.World
                 CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.UsingPointer;
                 hud.CameraPanning = () => CameraRig.Panning;
                 hud.OnSound = (name, at) => WorldGame.Sounds?.PlayUi(name, at);
+                // The ghost of a building placed reinforced: the world's own look, in stone.
+                hud.MakeBuildingLook = (kind, stone, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeLook(kind, stone, parent) : null; };
                 // Build mode: the camera lets go of the hero; the Find hero button locks it again.
                 CameraRig.InBuildMode = () => hud.BuildMode;
                 // The belt tool in hand: every building on screen shows its ins and outs.

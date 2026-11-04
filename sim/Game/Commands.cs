@@ -32,6 +32,8 @@ namespace Hollowtide.Game
     public record Rebuild(int Id) : Command;
     /// <summary>Moves a building to a new place and rotation, for free; its hoppers, stock and level stay. Check(MoveBuilding) for the ghost.</summary>
     public record MoveBuilding(int Id, Vec2 Pos, int Rotation) : Command;
+    /// <summary>The stone upgrade: pays the row's stoneUpgradeCost, Material 1 (stone), hit points times stoneHpScale (healed by the difference). Refused: no_stone, already_stone, wrecked, unknown_kind (no upgrade for this kind), no_target.</summary>
+    public record UpgradeBuilding(int Id) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
     public record SetRally(int BarracksId, Vec2 Pos) : Command;
     public record HeroMove(Vec2 Pos) : Command;
@@ -185,7 +187,8 @@ namespace Hollowtide.Game
         AttackWindup = CoreEvents.AttackWindup, // Id enemy, Kind its kind, Other wind-up length in ticks, Pos its target: play the wind-up, the hit lands when it ends
         NodeRegrown = CoreEvents.NodeRegrown, // Id node, Kind item, Pos node: a bare tree has wood again (it blocks the way again)
         HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
-        BuildingMoved = 118,       // Id building, Kind building kind, Other new rotation, Pos new place
+        BuildingMoved = 118,
+        BuildingUpgraded = 119,    // Id building, Kind building kind, Other new Material (1: stone), Pos       // Id building, Kind building kind, Other new rotation, Pos new place
     }
 
     public enum Phase : byte { Day = 0, Dusk = 1, Night = 2 }

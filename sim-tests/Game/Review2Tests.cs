@@ -412,7 +412,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 7), new Vec2(-7, 2) })).Reason);      // the east socket is taken
             G.Run(sim, 20 * 20);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.True(sim.State.Buildings.Items[ts].Stock[sim.State.ItemIndex("wood")] > 0, "linked: the arrow tower takes wood as ammo (content 160e236)");
+            Assert.True(sim.State.Arrows(sim.State.Buildings.Items[ts]) > 0, "linked: the arrow tower takes wood as ammo (content 160e236)");
         }
 
         [Fact]
@@ -1071,7 +1071,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // The real belt (1.5 m a second, 0.75 m between items) with drills at one wood a second, the old rate: since content 160e236 a
             // drill takes 2 s, which leaves gaps enough that even a blind merge passes; a second a wood is the load that proves the turn-taking.
-            var sim = Rich(c => c.Tables.Buildings[c.Tables.FindBuilding("drill")].SecondsPerItem = 1f);
+            var sim = Rich(c => { c.Tables.Buildings[c.Tables.FindBuilding("drill")].SecondsPerItem = 1f; c.NodeSeconds["woods"] = 1f; });
             Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(9, 13), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(0.5f, 8.5f), 0));                      // east socket (2, 8.5)

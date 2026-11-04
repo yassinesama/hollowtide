@@ -120,6 +120,7 @@ namespace Hollowtide.Game
                 World.Nodes.TryResolve(nid, out int nslot);
                 World.Nodes.items[nslot].RegrowPerSecond = rate;
                 World.Nodes.items[nslot].MaxAmount = max > 0 ? max : n.Amount;
+                if (content.NodeSeconds.TryGetValue(n.Kind, out float sec)) World.Nodes.items[nslot].SecondsPerItem = sec;
             }
             foreach (var r in map.Rifts) rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos });
             foreach (var r in map.Ruins) ruins.Add(new Ruin { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, Reward = r.Reward });

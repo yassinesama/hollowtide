@@ -106,6 +106,14 @@ namespace Hollowtide.Core
         public float ShotsPerSecond = 1;
         /// <summary>Shots one item of this ammo gives (a log of wood is ten arrows). The opened item's shots wait in Building.Shots.</summary>
         public int ShotsPerItem = 1;
+
+        /// <summary>A copy to vary (a tipped shot made from a plain one); not registered in any World yet.</summary>
+        public ShotKind Copy() { var c = (ShotKind)MemberwiseClone(); c.Index = -1; return c; }
+        /// <summary>
+        /// Above 0: this feed is a store, not a hopper. Each item adds ShotsPerItem shots to Building.Shots (up to StoreMax); an item
+        /// is refused when its shots would not fit. Nothing waits in the hopper.
+        /// </summary>
+        public int StoreMax;
         public DamageKind DamageKind = DamageKind.Physical;
         public OnHit Effect = OnHit.None;
         public float EffectSeconds = 2;
@@ -184,6 +192,14 @@ namespace Hollowtide.Core
         public ShotKind[] FeedByItem;
         /// <summary>Items in the order the tower prefers to shoot them: it always fires the first one it holds. Empty means item order.</summary>
         public int[] FeedPriority = new int[0];
+        /// <summary>
+        /// A second store that improves another feed's shots (stone tips on wood arrows): TipItem adds TipPerItem tips up to TipMax;
+        /// a shot of TipFeed with a tip in store spends one and is fired as TippedShot. -1: none.
+        /// </summary>
+        public int TipItem = -1, TipFeed = -1, TipPerItem = 10, TipMax = 100;
+        public ShotKind TippedShot;
+        /// <summary>The cost of the stone upgrade (Level 2: twice the hit points), or null when this kind has none.</summary>
+        public Cost UpgradeCost;
         // Refiner and barracks
         public Recipe[] Recipes = new Recipe[0];
         public int InputCap = 10;

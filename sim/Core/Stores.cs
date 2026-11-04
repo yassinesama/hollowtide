@@ -243,6 +243,10 @@ namespace Hollowtide.Core
         public int StockTotal;
         /// <summary>A tower's shots left from an item already opened (wood gives ten arrows a log), indexed by item. Not counted in Stock.</summary>
         public int[] Shots;
+        /// <summary>Tips in store (stone tips for its wood arrows), when its kind has a TipItem.</summary>
+        public int Tips;
+        /// <summary>0 wood (as built), 1 stone (after UpgradeBuilding: more hit points). The world swaps the look on it.</summary>
+        public byte Material;
         /// <summary>Items made and waiting to leave on a belt, indexed by item.</summary>
         public int[] Out;
         public int OutTotal;
@@ -368,6 +372,8 @@ namespace Hollowtide.Core
         public int OccupiedBy;  // building id or 0
         /// <summary>What it grows back per second (0: never), up to MaxAmount, times World.RegrowMultiplier.</summary>
         public float RegrowPerSecond, MaxAmount;
+        /// <summary>Seconds an extractor takes per item from this node (its kind's rate), or 0 to use the extractor's own.</summary>
+        public float SecondsPerItem;
     }
 
     /// <summary>A small fixed store for the few structs above.</summary>

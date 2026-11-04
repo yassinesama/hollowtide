@@ -338,7 +338,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.State.Buildings.TryResolve(tower.Id, out ts);
             Assert.Equal(new Vec2(-26, 2), sim.State.Buildings.Items[ts].Pos);
             Assert.Equal(90, sim.State.Buildings.Items[ts].Rotation);
-            Assert.Equal(7, sim.State.Buildings.Items[ts].Stock[wood]);                      // nothing lost
+            Assert.Equal(70, sim.State.Arrows(sim.State.Buildings.Items[ts]));             // nothing lost: 7 logs, 70 arrows
             Assert.Equal(pile, sim.State.Pile["wood"]);                                       // and nothing paid
             for (int p = 0; p < sim.World.BeltPieces.High; p++)
                 if (sim.World.BeltPieces.IsAlive(p)) Assert.Equal(BeltNext.None, sim.World.BeltPieces.items[p].NextType); // cut there
@@ -353,14 +353,14 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Buildings.TryResolve(tower.Id, out int ts);
             var ev = new EventBuffer(64);
             int wood = sim.State.ItemIndex("wood");
-            for (int i = 0; i < 5; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], wood, ev);
+            for (int i = 0; i < 3; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], wood, ev);   // 30 arrows
             Assert.True(sim.Apply(new HeroLoad(sim.State.Hearthfire.Id, "wood")).Ok);
             G.Run(sim, 20 * 5);
             Assert.Equal(10, sim.State.Hero.StackCount);
             Assert.True(sim.Apply(new HeroUnload(tower.Id)).Ok);
             G.Run(sim, 20 * 6);
-            Assert.Equal(0, sim.State.Hero.StackCount);
-            Assert.Equal(15, sim.State.Buildings.Items[ts].Stock[wood]);
+            Assert.Equal(100, sim.State.Arrows(sim.State.Buildings.Items[ts]));             // full: 7 of his logs fitted
+            Assert.Equal(3, sim.State.Hero.StackCount);
         }
 
         [Fact]
@@ -557,7 +557,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceSplitter(at, 0)).Ok);
             G.Run(sim, 20 * 30);
             sim.State.Buildings.TryResolve(tower, out int ts);
-            Assert.True(sim.State.Buildings.Items[ts].Stock[sim.State.ItemIndex("wood")] > 0, $"fork at {at}: no wood reached the tower");
+            Assert.True(sim.State.Arrows(sim.State.Buildings.Items[ts]) > 0, $"fork at {at}: no wood reached the tower");
         }
 
         [Fact]
@@ -570,7 +570,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceSplitter(at, 0)).Ok);
             G.Run(sim, 20 * 30);
             sim.State.Buildings.TryResolve(tower, out int ts);
-            Assert.True(sim.State.Buildings.Items[ts].Stock[sim.State.ItemIndex("wood")] > 0, "no wood reached the tower");
+            Assert.True(sim.State.Arrows(sim.State.Buildings.Items[ts]) > 0, "no wood reached the tower");
         }
 
         /// <summary>
@@ -717,6 +717,71 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.True(windupTick >= 0, "the swing was announced");
             Assert.InRange(hitTick - windupTick, 9, 11);                                     // half a second later
+        }
+
+        [Fact]
+        public void Stone_tips_double_a_wood_arrow_and_stone_alone_shoots_nothing()
+        {
+            var sim = RichSim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            sim.World.Buildings.TryResolve(tower.Id, out int ts);
+            var ev = new EventBuffer(64);
+            int wood = sim.State.ItemIndex("wood"), stone = sim.State.ItemIndex("stone");
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[ts], stone, ev));
+            Assert.Equal(10, sim.State.Tips(sim.State.Buildings.Items[ts]));
+            Assert.Equal(-1, World.BestAmmo(sim.World.Buildings.Items[ts], sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind])); // tips alone: no shot
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[ts], wood, ev));
+            Assert.Equal(10, sim.State.Arrows(sim.State.Buildings.Items[ts]));
+            var k = sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind];
+            Assert.Equal(k.FeedByItem[wood].Damage * 2, k.TippedShot.Damage);
+            // A runner in range: each shot spends an arrow and a tip, and flies as the stone arrow.
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            int id = sim.World.SpawnEnemy(runner, new Vec2(-26, 3), -1);
+            sim.World.Enemies.TryResolve(id, out int es);
+            sim.World.Enemies.hp[es] = 10000;
+            var shots = new List<SimEvent>();
+            for (int i = 0; i < 20 * 3; i++) foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.ShotFired && e.Id == tower.Id) shots.Add(e);
+            Assert.NotEmpty(shots);
+            Assert.All(shots, e => Assert.Equal(k.TippedShot.Projectile, e.Kind));
+            Assert.Equal(10 - shots.Count, sim.State.Arrows(sim.State.Buildings.Items[ts]));
+            Assert.Equal(10 - shots.Count, sim.State.Tips(sim.State.Buildings.Items[ts]));
+        }
+
+        [Fact]
+        public void The_stone_upgrade_doubles_hit_points_once_and_wants_stone()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            sim.Apply(new DebugGive("wood", 100));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            int stone = sim.State.Pile["stone"];
+            sim.Apply(new DebugGive("stone", -stone));
+            Assert.Equal("no_stone", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
+            sim.Apply(new DebugGive("stone", 100));
+            sim.State.Buildings.TryResolve(tower.Id, out int ts);
+            float maxHp = sim.State.Buildings.Items[ts].MaxHp;
+            sim.World.Buildings.items[ts].Hp = maxHp - 50;
+            var up = sim.Apply(new UpgradeBuilding(tower.Id));
+            Assert.True(up.Ok, up.ToString());
+            Assert.Equal(1, sim.State.Buildings.Items[ts].Material);
+            Assert.Equal(maxHp * 2, sim.State.Buildings.Items[ts].MaxHp);
+            Assert.Equal(maxHp * 2 - 50, sim.State.Buildings.Items[ts].Hp);                 // healed by the difference
+            Assert.Equal("already_stone", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
+            Assert.Equal(Reasons.UnknownKind, sim.Check(new UpgradeBuilding(sim.State.Hearthfire.Id)).Reason);
+        }
+
+        [Fact]
+        public void A_mine_on_rock_works_at_its_kinds_own_slower_rate()
+        {
+            var sim = RichSim();
+            Hollowtide.Core.Node rock = default;
+            for (int s2 = 0; s2 < sim.World.Nodes.High; s2++)
+                if (sim.World.Nodes.IsAlive(s2) && sim.World.Nodes.Items[s2].Kind >= 0 && sim.State.NodeKindName(sim.World.Nodes.Items[s2].Kind) == "quarry") { rock = sim.World.Nodes.Items[s2]; break; }
+            Assert.True(rock.SecondsPerItem > 0, "quarry has its own rate in nodes.json");
+            sim.World.Nodes.TryResolve(G.NodeId(sim, "woods_n"), out int ws);
+            Hollowtide.Core.Node tree = sim.World.Nodes.Items[ws];
+            Assert.True(rock.SecondsPerItem > tree.SecondsPerItem, "a mine is slower than a camp");
         }
 
         [Fact]

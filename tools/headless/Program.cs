@@ -299,7 +299,9 @@ namespace Hollowtide.Headless
                 {
                     var t = b.Items[s];
                     string ammo = t.Ammo >= 0 ? st.ItemName(t.Ammo) : "nothing";
-                    sb.Append($"{st.BuildingKindName(t.Kind).Replace("_tower", "")}@{t.Pos.x:0},{t.Pos.y:0} {(t.Wrecked ? "RUIN" : $"{t.FedPercent:0}% {ammo} x{t.StockTotal}")}; ");
+                    // A tower with an arrow store shows its arrows and tips, not the (empty) hopper.
+                    string held = st.Arrows(t) > 0 || st.Tips(t) > 0 ? $"arrows {st.Arrows(t)} tips {st.Tips(t)}" + (t.StockTotal > 0 ? $" +{t.StockTotal}" : "") : $"x{t.StockTotal}";
+                    sb.Append($"{st.BuildingKindName(t.Kind).Replace("_tower", "")}@{t.Pos.x:0},{t.Pos.y:0} {(t.Wrecked ? "RUIN" : $"{t.FedPercent:0}% {ammo} {held}")}; ");
                 }
             for (int s2 = 0; s2 < b.High; s2++)
             {

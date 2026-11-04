@@ -80,7 +80,9 @@ namespace Hollowtide.Core
                 ammo = AmmoFor(b, k, Enemies.kind[target]);
                 b.Ammo = ammo;
                 b.LastShotItem = ammo;
-                var shot = k.FeedByItem[ammo];
+                var shot = ShotFor(b, k, ammo);
+                // A tipped shot spends its tip as well as its arrow.
+                if (ammo == k.TipFeed && b.Tips > 0 && k.TippedShot != null && !InfiniteAmmo) b.Tips--;
                 if (!InfiniteAmmo)
                 {
                     // One item gives ShotsPerItem shots: open a new one only when the last one is spent.
@@ -108,10 +110,14 @@ namespace Hollowtide.Core
             b.ArrivedThisTick = 0;
             // A full hopper asks for nothing, so time spent full does not count against the belt.
             int fedItem = b.Ammo >= 0 ? b.Ammo : (k.FeedPriority.Length > 0 ? k.FeedPriority[0] : -1);
-            if (fedItem < 0 || b.Stock[fedItem] < k.HopperMax) b.FedPossible[bucket] += sps * SimTime.Dt;
+            // A store counts as full when one more item would not fit.
+            bool full = fedItem >= 0 && (k.FeedByItem[fedItem] != null && k.FeedByItem[fedItem].StoreMax > 0
+                ? b.Shots[fedItem] + k.FeedByItem[fedItem].ShotsPerItem > k.FeedByItem[fedItem].StoreMax
+                : b.Stock[fedItem] >= k.HopperMax);
+            if (!full) b.FedPossible[bucket] += sps * SimTime.Dt;
             float d = 0, p = 0;
             for (int i = 0; i < FedBuckets; i++) { d += b.FedDelivered[i]; p += b.FedPossible[i]; }
-            if (p <= 0) b.FedPercent = b.StockTotal > 0 ? 100f : 0f;
+            if (p <= 0) b.FedPercent = b.StockTotal > 0 || (fedItem >= 0 && b.Shots[fedItem] > 0) ? 100f : 0f;
             else b.FedPercent = Math.Min(100f, 100f * d / p);
         }
 
@@ -130,7 +136,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < b.Stock.Length; i++)
             {
                 if (!Holds(b, i) || k.FeedByItem[i] == null) continue;
-                float d = ExpectedDamage(k.FeedByItem[i], e);
+                float d = ExpectedDamage(ShotFor(b, k, i), e);
                 int rank = System.Array.IndexOf(k.FeedPriority, i);
                 if (rank < 0) rank = 1000 + i;
                 if (d > bestDamage + 1e-4f || (Math.Abs(d - bestDamage) <= 1e-4f && rank < bestRank)) { best = i; bestDamage = d; bestRank = rank; }
@@ -144,9 +150,13 @@ namespace Hollowtide.Core
             var k = Tables.Buildings[b.Kind];
             var e = Tables.Enemies[enemyKind];
             for (int i = 0; i < b.Stock.Length; i++)
-                if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e) > 0) return true;
+                if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(ShotFor(b, k, i), e) > 0) return true;
             return false;
         }
+
+        /// <summary>The shot a tower fires for this ammo now: the tipped shot when it is the tipped feed and a tip is in store.</summary>
+        static ShotKind ShotFor(in Building b, BuildingKind k, int item)
+            => item == k.TipFeed && b.Tips > 0 && k.TippedShot != null ? k.TippedShot : k.FeedByItem[item];
 
         /// <summary>What one shot of this kind does to an enemy of this kind, burn included.</summary>
         static float ExpectedDamage(ShotKind s, EnemyKind e)

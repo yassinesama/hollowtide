@@ -40,7 +40,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(40, sim.State.Pile["wood"]); // nothing was charged
             G.Run(sim, 20 * 30);
             var tower = Enumerable.Range(0, sim.State.Buildings.High).First(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
-            Assert.True(sim.State.Buildings.Items[tower].StockTotal > 0, "wood reaches the prebuilt tower");
+            Assert.True(sim.State.Arrows(sim.State.Buildings.Items[tower]) > 0, "wood reaches the prebuilt tower");
         }
 
         [Fact]

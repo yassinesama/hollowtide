@@ -175,6 +175,16 @@ namespace Hollowtide.Game
         public int ItemCount => t.Items.Count;
 
         public bool IsTower(in Building b) => t.Buildings[b.Kind].Role == BuildingRole.Tower;
+        /// <summary>An arrow tower's arrows in store (its store feeds' shots), for the arrows bar.</summary>
+        public int Arrows(in Building b)
+        {
+            var k = t.Buildings[b.Kind];
+            int n = 0;
+            if (k.FeedByItem != null) for (int i = 0; i < b.Shots.Length; i++) if (k.FeedByItem[i] != null && k.FeedByItem[i].StoreMax > 0) n += b.Shots[i];
+            return n;
+        }
+        /// <summary>Tips in store (stone), for the tips bar, and their most.</summary>
+        public int Tips(in Building b) => b.Tips;
         /// <summary>The node an extractor is working now (to show the axe on that tree), or 0.</summary>
         public int WorkingNodeId(in Building b) => b.NodeSlot >= 0 && sim.World.Nodes.IsAlive(b.NodeSlot) ? sim.World.Nodes.IdOf(b.NodeSlot) : 0;
         public BuildingKind BuildingKindOf(in Building b) => t.Buildings[b.Kind];

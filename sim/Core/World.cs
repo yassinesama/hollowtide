@@ -139,7 +139,10 @@ namespace Hollowtide.Core
 
             foreach (var b in tables.Buildings)
                 if (b.FeedByItem != null)
+                {
                     foreach (var f in b.FeedByItem) if (f != null) RegisterShot(f);
+                    if (b.TippedShot != null) RegisterShot(b.TippedShot);
+                }
             foreach (var u in tables.Units) RegisterShot(u.Shot);
         }
 

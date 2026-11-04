@@ -29,7 +29,7 @@ namespace Hollowtide.Core
                             ref Node n = ref Nodes.items[b.NodeSlot];
                             b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
                             if (b.Stall != StallReason.None) break;
-                            b.ExtractCarry += dt * n.Purity / Math.Max(0.01f, k.SecondsPerItem);
+                            b.ExtractCarry += dt * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
                             b.Progress = b.ExtractCarry;
                             while (b.ExtractCarry >= 1f && n.Remaining >= 1f && b.OutTotal < k.OutputCap)
                             {
@@ -127,8 +127,11 @@ namespace Hollowtide.Core
             switch (k.Role)
             {
                 case BuildingRole.Tower:
-                    // One hopper per ammo kind, each up to hopperMax: the belt of an item whose hopper is full waits.
-                    return k.FeedByItem[item] != null && b.Stock[item] < k.HopperMax;
+                    if (item == k.TipItem) return b.Tips + k.TipPerItem <= k.TipMax;
+                    if (k.FeedByItem[item] == null) return false;
+                    // A store feed: room for one item's shots. Otherwise one hopper per ammo kind, each up to hopperMax.
+                    if (k.FeedByItem[item].StoreMax > 0) return b.Shots[item] + k.FeedByItem[item].ShotsPerItem <= k.FeedByItem[item].StoreMax;
+                    return b.Stock[item] < k.HopperMax;
                 case BuildingRole.Refiner:
                 case BuildingRole.Barracks:
                     for (int r = 0; r < k.Recipes.Length; r++)
@@ -148,7 +151,16 @@ namespace Hollowtide.Core
         public bool Insert(ref Building b, int item, EventBuffer events)
         {
             if (!Accepts(b, item)) return false;
-            var role = Tables.Buildings[b.Kind].Role;
+            var bk = Tables.Buildings[b.Kind];
+            var role = bk.Role;
+            if (role == BuildingRole.Tower && (item == bk.TipItem || bk.FeedByItem[item].StoreMax > 0))
+            {
+                // Into a store: the item turns into its shots (or its tips) at once.
+                if (item == bk.TipItem) b.Tips += bk.TipPerItem;
+                else { b.Shots[item] += bk.FeedByItem[item].ShotsPerItem; b.ArrivedThisTick += bk.FeedByItem[item].ShotsPerItem; } // counted in shots
+                b.Ammo = BestAmmo(b, bk);
+                return true;
+            }
             if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
             else
             {

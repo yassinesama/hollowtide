@@ -182,6 +182,25 @@ namespace Hollowtide.Game
                     if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
                     return Result.Success;
                 case HeroCallUnits c: return DoCallUnits(c, apply);
+                case UpgradeBuilding c:
+                    {
+                        if (!World.Buildings.TryResolve(c.Id, out int us)) return Result.Fail("no_target");
+                        ref Building ub = ref World.Buildings.items[us];
+                        var uk = Content.Tables.Buildings[ub.Kind];
+                        if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
+                        if (ub.Wrecked) return Result.Fail("wrecked");
+                        if (ub.Material >= 1) return Result.Fail("already_stone");
+                        string lack = World.MissingReason(uk.UpgradeCost);
+                        if (lack != null) return Result.Fail(lack == "not_enough_stone" ? "no_stone" : lack);
+                        if (!apply) return Result.Success;
+                        World.Pay(uk.UpgradeCost, 1f, ub.Id, ub.Pos);
+                        float before = ub.MaxHp;
+                        ub.MaxHp = before * Content.StoneHpScale;
+                        ub.Hp += ub.MaxHp - before;
+                        ub.Material = 1;
+                        events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, 1, 0, ub.Pos);
+                        return Result.Made(ub.Id);
+                    }
                 case MoveBuilding c:
                     {
                         string why = World.CheckMove(c.Id, c.Pos, out int moveNode);

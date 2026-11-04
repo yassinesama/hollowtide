@@ -12,6 +12,13 @@ namespace Hollowtide.Game
         readonly List<(Vec2 c, float h)> reserved = new List<(Vec2, float)>();
         readonly HashSet<int> usedNodes = new HashSet<int>();
 
+        /// <summary>
+        /// Off by default: put each lane tower just inside the gap its road goes through, with a palisade across the gap. Measured on
+        /// gen-1 to gen-5 (ring 0, seeds 1 to 3) it lost every run, against 3 maps of 5 won with the towers on the road near the fire:
+        /// far towers are hard to feed by hand, their long belts get cut, and a 13 m gap leaves room to slip past.
+        /// </summary>
+        public static bool GapTowers;
+
         void BuildGenericPlan()
         {
             var st = sim.State;
@@ -21,13 +28,37 @@ namespace Hollowtide.Game
             var rifts = new List<Vec2>();
             foreach (var r in st.Rifts) rifts.Add(r.Pos);
             rifts.Sort((a, b) => Vec2.DistSq(a, fire).CompareTo(Vec2.DistSq(b, fire)));
-            // The lane point is on the road the walkers really take from that rift: the first road cell 9 m or less from the fire.
+            // The lane point is on the road the walkers really take from that rift. Where the road goes through a gap (a pass narrower
+            // than 18 m, away from both ends), the tower stands just inside it, 6 m on toward the fire, and a palisade closes the gap;
+            // without a gap, the first road cell 9.5 m from the fire.
             var lanes = new List<Vec2>();
+            var gapWalls = new List<(Vec2 a, Vec2 b)>();
             for (int i = 0; i < rifts.Count && i < 2; i++)
             {
-                var road = sim.World.GroundRoad(rifts[i]);
+                int runner = Math.Max(0, sim.Content.Tables.FindEnemy("runner"));
+                // For the gaps, the road the walkers really take (their flow field: of two openings close together it knows which);
+                // near the fire the plain shortest road measured better (3 maps of 5 won at ring 0, against 2).
+                var road = GapTowers ? sim.World.WalkerRoad(runner, rifts[i]) : sim.World.GroundRoad(rifts[i]);
+                if (road.Count < 2) road = sim.World.GroundRoad(rifts[i]);
                 Vec2 at = fire + (rifts[i] - fire).Normalized * 9f;
                 foreach (var p in road) if (Vec2.Dist(p, fire) <= 9.5f) { at = p; break; }
+                int gap = -1;
+                float narrowest = 9f;
+                for (int k = 0; k < road.Count; k++)
+                {
+                    if (Vec2.Dist(road[k], fire) < 15f || Vec2.Dist(road[k], rifts[i]) < 8f) continue;
+                    float c = sim.World.Clearance(road[k], 12f);
+                    if (c < narrowest) { narrowest = c; gap = k; }
+                }
+                if (gap >= 0 && GapTowers)
+                {
+                    at = road[Math.Min(road.Count - 1, gap + 3)];
+                    var dir = (road[Math.Min(road.Count - 1, gap + 1)] - road[Math.Max(0, gap - 1)]).Normalized;
+                    var across = new Vec2(-dir.y, dir.x);
+                    float a1 = Reach(road[gap], across), a2 = Reach(road[gap], across * -1f);
+                    gapWalls.Add((road[gap] + across * a1, road[gap] - across * a2));
+                    Log.Add($"lane {i + 1}: a gap {a1 + a2:0} m wide at {road[gap]}, tower inside it at {at}");
+                }
                 lanes.Add(at);
             }
             if (lanes.Count == 0) lanes.Add(fire + new Vec2(0, -9));
@@ -56,6 +87,14 @@ namespace Hollowtide.Game
             int tower2 = Step(g, new PlaceBuilding("arrow_tower", t2, 0));
             RouteStep(g, fletcher, tower1);
             RouteStep(g, fletcher, tower2);
+
+            // Palisades across the gaps, once there is wood to spare: the walkers must break them under the towers' fire.
+            if (gapWalls.Count > 0)
+            {
+                g = NewGroup("gaps");
+                g.MinWood = 80;
+                foreach (var (wa, wb) in gapWalls) Step(g, new PlaceWall(wa, wb, "palisade"));
+            }
 
             // 3. iron: a forge by the nearest iron, its iron into the fletcher's second input (iron arrows).
             var iron = NearestNode("iron", fire);
@@ -92,6 +131,24 @@ namespace Hollowtide.Game
             }
             Log.Add($"plan for {sim.Map.Key}: woods at {w1.Value} and {w2}, store {storePos}, fletcher {fletcherPos}, towers {t1} and {t2}" +
                     $"{(iron != null ? $", iron {iron.Value}" : "")}{(lapis != null ? $", lapis {lapis.Value}" : "")}{(coal != null ? $", coal {coal.Value}" : "")}");
+        }
+
+        /// <summary>How far from p, along dir, the ground stays walkable (up to 12 m), less a little so a wall ends on the rock's edge.</summary>
+        float Reach(Vec2 p, Vec2 dir)
+        {
+            // Walk out in quarter metres while the ground under the point is open; stop just short of the first rock cell.
+            var grid = sim.World.Grid;
+            int lv = grid.level[grid.CellOf(p)];
+            float d = 0;
+            while (d < 12f)
+            {
+                var q = p + dir * (d + 0.25f);
+                if (!grid.InMap(q)) break;
+                int c = grid.CellOf(q);
+                if (Grid.SolidTerrain(grid.terrain[c], false) || grid.level[c] != lv) break;
+                d += 0.25f;
+            }
+            return Math.Max(0.5f, d - 0.05f);
         }
 
         Group NewGroup(string name) { var g = new Group { Name = name }; groups.Add(g); return g; }

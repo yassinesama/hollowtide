@@ -9,6 +9,8 @@ namespace Hollowtide.Game
     public sealed partial class Bot
     {
         readonly List<Vec2> laneWalls = new List<Vec2>();
+        /// <summary>Belt pieces that already have their lane wall: once per belt, whatever the road does after the wall bends it.</summary>
+        readonly HashSet<int> guardedBelts = new HashSet<int>();
         int laneCheckDay;
 
         /// <summary>The walkers' road from a rift to the fire, as cell centres, following their flow field.</summary>
@@ -44,7 +46,12 @@ namespace Hollowtide.Game
                 for (int i = 2; i < lane.Count; i++)
                 {
                     if (Vec2.Dist(lane[i], st.Hearthfire.Pos) < 6) break; // the last metres are the fire's own business
-                    if (!BeltNear(lane[i], 1.5f)) continue;
+                    int piece = BeltPieceNear(lane[i], 1.5f);
+                    if (piece == 0) continue;
+                    if (guardedBelts.Contains(piece)) { i += 4; continue; } // walled once already: the road bending round that wall is not a new crossing
+                    bool guardedNear = false;
+                    foreach (var wp in laneWalls) if (Vec2.Dist(wp, lane[i]) < 8f) guardedNear = true;
+                    if (guardedNear) { i += 4; continue; }
                     // Step back about 4 m along the lane, toward the rift.
                     int back = Math.Max(1, i - 2);
                     var at = lane[back];
@@ -60,6 +67,7 @@ namespace Hollowtide.Game
                     if (r.Ok)
                     {
                         laneWalls.Add(at);
+                        guardedBelts.Add(piece);
                         var g = groups.Find(x => x.Name == "palisades");
                         g?.Steps.Add(new PlanStep { Command = cmd, Id = r.Id, Done = true });
                         Log.Add($"t={st.Clock.Tick / 20,4}s palisade across the lane at {at}, in front of a belt");
@@ -94,12 +102,13 @@ namespace Hollowtide.Game
             return false;
         }
 
-        bool BeltNear(Vec2 p, float r)
+        /// <summary>The id of a belt piece within r of p, or 0.</summary>
+        int BeltPieceNear(Vec2 p, float r)
         {
             var belts = sim.State.Belts;
             for (int s = 0; s < belts.High; s++)
-                if (belts.IsAlive(s) && World.DistPointSegment(p, belts.Items[s].From, belts.Items[s].To) <= r) return true;
-            return false;
+                if (belts.IsAlive(s) && World.DistPointSegment(p, belts.Items[s].From, belts.Items[s].To) <= r) return belts.Items[s].Id;
+            return 0;
         }
     }
 }

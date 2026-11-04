@@ -394,6 +394,17 @@ namespace Hollowtide.Game
                         lacking = r.Reason.Substring("not_enough_".Length);
                         return; // short of materials: wait, and gather what is missing
                     }
+                    // In the dark: by day the hero goes to light it; that is not a reason to give up on the step.
+                    if (r.Reason == Reasons.OutOfFog)
+                    {
+                        Vec2? spot = step.Command is PlaceBuilding ob ? ob.Pos : step.Command is PlaceWall ow ? (ow.From + ow.To) * 0.5f : (Vec2?)null;
+                        if (spot.HasValue && revealTarget == null && st.Clock.Phase == Phase.Day)
+                        {
+                            revealTarget = spot;
+                            Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} is in the dark: the hero goes to light it");
+                        }
+                        break;
+                    }
                     // Blocked here: only this group waits. After a minute of trying, this one step is dropped and the group goes on.
                     step.BlockedSeconds++;
                     if (step.BlockedSeconds >= 60)

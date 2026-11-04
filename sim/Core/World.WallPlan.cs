@@ -258,6 +258,25 @@ namespace Hollowtide.Core
             return routes;
         }
 
+        /// <summary>
+        /// The road walkers of this kind really take from "from": their own flow field followed cell by cell to the goal (cell centres),
+        /// or empty when they have none. Builds the fields first if they are out of date. Not for ticks.
+        /// </summary>
+        public System.Collections.Generic.List<Vec2> WalkerRoad(int enemyKind, Vec2 from)
+        {
+            if (flowDirty) RefreshFlow();
+            var field = FieldFor(enemyKind);
+            var road = new System.Collections.Generic.List<Vec2>();
+            int c = Grid.CellOf(from);
+            for (int guard = 0; guard < Grid.CellCount && c >= 0; guard++)
+            {
+                road.Add(Grid.CellCentre(c));
+                if (field.Distance[c] == 0) break;
+                c = field.NextCell(c);
+            }
+            return road;
+        }
+
         /// <summary>The shortest ground road (cell centres, from "from" to beside the goal) for a walker that does not climb, or empty. Not for ticks.</summary>
         public System.Collections.Generic.List<Vec2> GroundRoad(Vec2 from)
         {
@@ -268,6 +287,27 @@ namespace Hollowtide.Core
             for (int c = end; c >= 0; c = prev[c]) road.Add(Grid.CellCentre(c));
             road.Reverse();
             return road;
+        }
+
+        /// <summary>How far from p the nearest ground no one walks on is (rock, woods, water, another level), up to max metres. Not for ticks.</summary>
+        public float Clearance(Vec2 p, float max)
+        {
+            int c0 = Grid.CellOf(p);
+            int lv = Grid.level[c0];
+            float best = max;
+            int reach = (int)Math.Ceiling(max / Grid.CellSize);
+            int cx = c0 % Grid.Width, cy = c0 / Grid.Width;
+            for (int dy = -reach; dy <= reach; dy++)
+                for (int dx = -reach; dx <= reach; dx++)
+                {
+                    int x = cx + dx, y = cy + dy;
+                    float d = (float)Math.Sqrt(dx * dx + dy * dy) * Grid.CellSize;
+                    if (d >= best) continue;
+                    if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) { best = d; continue; }
+                    int c = y * Grid.Width + x;
+                    if (Grid.SolidTerrain(Grid.terrain[c], false) || (Grid.level[c] != lv && !Grid.ramp[c])) best = d;
+                }
+            return best;
         }
 
         void Plug(bool[] plugged, Vec2 at, float radius)

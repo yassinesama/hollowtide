@@ -57,8 +57,6 @@
 <text x="720.0" y="720.5" font-size="11" fill="#10220a" text-anchor="middle">silver</text>
 <circle cx="756.0" cy="684.0" r="22.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <text x="756.0" y="720.5" font-size="11" fill="#10220a" text-anchor="middle">quarry</text>
-<circle cx="792.0" cy="648.0" r="22.5" fill="#222222" stroke="#111" stroke-width="2"/>
-<text x="792.0" y="684.5" font-size="11" fill="#10220a" text-anchor="middle">coal</text>
 <circle cx="828.0" cy="684.0" r="22.5" fill="#222222" stroke="#111" stroke-width="2"/>
 <text x="828.0" y="720.5" font-size="11" fill="#10220a" text-anchor="middle">coal</text>
 <circle cx="864.0" cy="684.0" r="22.5" fill="#2563eb" stroke="#111" stroke-width="2"/>
@@ -111,15 +109,18 @@
 <polyline points="756.0,675.0 756.0,621.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="756.0,675.0 756.0,621.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="756.0" cy="621.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
-<polyline points="783.0,648.0 783.0,594.0 756.0,594.0 756.0,603.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="783.0,648.0 783.0,594.0 756.0,594.0 756.0,603.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
-<circle cx="756.0" cy="603.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="747.0,612.0 738.0,612.0 738.0,576.0 756.0,576.0 756.0,567.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="747.0,612.0 738.0,612.0 738.0,576.0 756.0,576.0 756.0,567.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="756.0" cy="567.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
-<polyline points="828.0,675.0 828.0,477.0 801.0,477.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="828.0,675.0 828.0,477.0 801.0,477.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<polyline points="828.0,675.0 828.0,594.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="828.0,675.0 828.0,594.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<circle cx="828.0" cy="594.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
+<polyline points="828.0,594.0 828.0,477.0 801.0,477.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="828.0,594.0 828.0,477.0 801.0,477.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="801.0" cy="477.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
+<polyline points="828.0,594.0 756.0,594.0 756.0,603.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="828.0,594.0 756.0,594.0 756.0,603.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<circle cx="756.0" cy="603.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="864.0,675.0 864.0,486.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="864.0,675.0 864.0,486.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="864.0" cy="486.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
@@ -167,8 +168,6 @@
 <text x="720.0" y="688.0" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">dr</text>
 <rect x="747.0" y="675.0" width="18.0" height="18.0" fill="#555555" stroke="#111" stroke-width="2"/>
 <text x="756.0" y="688.0" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">dr</text>
-<rect x="783.0" y="639.0" width="18.0" height="18.0" fill="#555555" stroke="#111" stroke-width="2"/>
-<text x="792.0" y="652.0" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">dr</text>
 <rect x="819.0" y="675.0" width="18.0" height="18.0" fill="#555555" stroke="#111" stroke-width="2"/>
 <text x="828.0" y="688.0" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">dr</text>
 <rect x="855.0" y="675.0" width="18.0" height="18.0" fill="#555555" stroke="#111" stroke-width="2"/>
@@ -187,6 +186,7 @@
 <text x="576.0" y="580.0" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">kln</text>
 <rect x="747.0" y="603.0" width="18.0" height="18.0" fill="#8a3b3b" stroke="#111" stroke-width="2"/>
 <text x="756.0" y="616.0" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">pot</text>
+<rect x="822.0" y="588.0" width="12" height="12" fill="#e8d27a" stroke="#111" stroke-width="2" transform="rotate(45 828.0 594.0)"/>
 <circle cx="90.0" cy="450.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
 <text x="90.0" y="492.0" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift west</text>
 <circle cx="1350.0" cy="450.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>

@@ -224,7 +224,8 @@ namespace Hollowtide.Core
     // ReadOnlySpan, the sim changes them through ref.
 
     /// <summary>Why a building is not working right now, for the screen.</summary>
-    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4 }
+    /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).</summary>
+    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5 }
 
     public struct Building
     {

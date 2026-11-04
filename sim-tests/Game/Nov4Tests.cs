@@ -476,6 +476,57 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void Two_towers_side_by_side_touch_and_leave_no_gap_between_them()
+        {
+            var w = TinyGame.MakeWorld();
+            Assert.Null(w.CheckBuilding(TinyGame.Tower, new Vec2(30, 20), out _));
+            w.AddBuilding(TinyGame.Tower, new Vec2(30, 20), 0, -1);                         // 29 to 31
+            Assert.Null(w.CheckBuilding(TinyGame.Tower, new Vec2(32, 20), out _));         // 31 to 33: touching is allowed
+            w.AddBuilding(TinyGame.Tower, new Vec2(32, 20), 0, -1);
+            int e = w.SpawnEnemy(TinyGame.Walker, new Vec2(31, 10));                         // the goal (32, 32) is straight north, over the seam
+            for (int i = 0; i < 20 * 10; i++)
+            {
+                TinyGame.Run(w, 1);
+                if (!w.Enemies.TryResolve(e, out int es)) break;
+                float x = w.Enemies.x[es], y = w.Enemies.y[es];
+                Assert.False(y > 19.2f && y < 20.8f && x > 29.2f && x < 32.8f, $"slipped between the towers at ({x:0.0}, {y:0.0})");
+            }
+        }
+
+        [Fact]
+        public void A_combiner_given_a_pair_it_has_no_recipe_for_stalls_with_no_recipe()
+        {
+            var t = TinyGame.MakeTables();
+            int gem = t.Items.Add("gem");
+            t.Buildings.Add(new BuildingKind
+            {
+                Name = "combiner", Role = BuildingRole.Refiner, Hp = 100, Size = 2, InSides = Sides.North | Sides.South | Sides.West, OutSides = Sides.East,
+                InputCap = 10, OutputCap = 10,
+                Recipes = new[]
+                {
+                    new Recipe { In = new[] { TinyGame.Ore, TinyGame.Bolt }, InCount = new[] { 1, 1 }, Out = new[] { gem }, OutCount = new[] { 1 }, Seconds = 0.5f },
+                    new Recipe { In = new[] { TinyGame.Bolt, gem }, InCount = new[] { 1, 1 }, Out = new[] { TinyGame.Ore }, OutCount = new[] { 1 }, Seconds = 0.5f },
+                },
+            });
+            int combiner = t.Buildings.Count - 1;
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(56, 56), 0, -1));
+            int id = w.AddBuilding(combiner, new Vec2(20, 20), 0, -1);
+            w.Buildings.TryResolve(id, out int s);
+            var ev = new EventBuffer(64);
+            Assert.True(w.Insert(ref w.Buildings.items[s], TinyGame.Ore, ev));
+            TinyGame.Run(w, 2);
+            Assert.Equal(StallReason.NoInput, w.Buildings.Items[s].Stall);                  // ore alone: waiting for its partner
+            Assert.True(w.Insert(ref w.Buildings.items[s], gem, ev));
+            TinyGame.Run(w, 2);
+            Assert.Equal(StallReason.NoRecipe, w.Buildings.Items[s].Stall);                 // ore and gem: no recipe takes that pair
+            Assert.True(w.Insert(ref w.Buildings.items[s], TinyGame.Bolt, ev));
+            TinyGame.Run(w, 2);
+            Assert.NotEqual(StallReason.NoRecipe, w.Buildings.Items[s].Stall);              // a bolt makes a pair work again
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

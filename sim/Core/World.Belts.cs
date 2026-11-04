@@ -44,6 +44,24 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>
+        /// Two or more different items wait inside, and no recipe takes any two of them together: more of the same will never start
+        /// anything (fed A and C when the recipes are A plus B and B plus C).
+        /// </summary>
+        static bool HoldsUnmatchedPair(in Building b, BuildingKind k)
+        {
+            int kinds = 0;
+            for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0) kinds++;
+            if (kinds < 2) return false;
+            foreach (var rec in k.Recipes)
+            {
+                int held = 0;
+                for (int i = 0; i < rec.In.Length; i++) if (b.Stock[rec.In[i]] > 0) held++;
+                if (held >= 2) return false; // some recipe takes two of them: it is only waiting for the rest
+            }
+            return true;
+        }
+
         void StepRecipe(ref Building b, BuildingKind k, EventBuffer events)
         {
             if (b.Recipe < 0)
@@ -61,7 +79,7 @@ namespace Hollowtide.Core
                     b.Progress = 0;
                     break;
                 }
-                if (b.Recipe < 0) { b.Stall = StallReason.NoInput; return; }
+                if (b.Recipe < 0) { b.Stall = HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
             }
             b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];

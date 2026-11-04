@@ -266,6 +266,7 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
             st.endlessPerMinute = s.EndlessPerMinute;
             st.mapId = runner.MapName.StartsWith("maps/") ? runner.MapName.Substring(5) : runner.MapName;
+            FillMinimap(s, sim);
             st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
             h.dead = s.HeroState == 6;
             h.respawnIn = s.HeroRespawnIn;
@@ -397,6 +398,50 @@ namespace Hollowtide.Bridge
         {
             var t = Resources.Load<TextAsset>("Content/build-stamp");
             return t != null ? ", build " + t.text.Trim() : "";
+        }
+
+        // The minimap's grid: the sim's fog grid, its fog bytes (0 dark, 1 seen) when the fog changes,
+        // and the ground on the same grid (0 ground, 1 water, 2 frozen water, 3 rock), drawn from the
+        // map's polygons once per run and again when the lakes freeze or thaw.
+        int minimapFog = -1, minimapRun = -1;
+        bool minimapFrozen;
+        void FillMinimap(RenderSnapshot s, ISimSource sim)
+        {
+            var m = State.map;
+            if (s.FogWidth == 0) return;
+            int w = s.FogWidth, h = s.FogHeight, n = w * h;
+            m.cellSize = s.FogCell; m.width = w; m.height = h;
+            m.bounds = new Rect(s.FogOriginX, s.FogOriginY, w * s.FogCell, h * s.FogCell);
+            if (m.fog == null || m.fog.Length != n) { m.fog = new byte[n]; minimapFog = -1; }
+            if (s.FogVersion != minimapFog)
+            {
+                minimapFog = s.FogVersion;
+                for (int i = 0; i < n && i < s.Fog.Length; i++) m.fog[i] = s.Fog[i] > 0 ? (byte)1 : (byte)0;
+            }
+            if (m.terrain != null && m.terrain.Length == n && minimapRun == runner.RunNumber && minimapFrozen == s.LakesFrozen) return;
+            minimapRun = runner.RunNumber; minimapFrozen = s.LakesFrozen;
+            if (m.terrain == null || m.terrain.Length != n) m.terrain = new byte[n];
+            var map = sim.Map;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float px = s.FogOriginX + (x + 0.5f) * s.FogCell, py = s.FogOriginY + (y + 0.5f) * s.FogCell;
+                    byte t = 0;
+                    foreach (var poly in map.Mountains) if (Inside(poly, px, py)) { t = 3; break; }
+                    if (t == 0)
+                        foreach (var water in map.Water)
+                            if (Inside(water.Polygon, px, py)) { t = water.Freezes && s.LakesFrozen ? (byte)2 : (byte)1; break; }
+                    m.terrain[y * w + x] = t;
+                }
+            m.terrainVersion++;
+        }
+
+        static bool Inside(List<(float x, float y)> poly, float px, float py)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
+            return inside;
         }
 
         const float ArrivingSeconds = 5f;

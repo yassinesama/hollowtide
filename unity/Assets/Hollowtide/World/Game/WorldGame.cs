@@ -393,6 +393,7 @@ namespace Hollowtide.World
                     if (xy.Length == 2 && float.TryParse(xy[0], System.Globalization.NumberStyles.Float, inv, out var x) && float.TryParse(xy[1], System.Globalization.NumberStyles.Float, inv, out var y))
                         rig.Jump(new Vector3(x, 0, y), rig.Distance);
                         rig.Locked = false;
+                        Follow = false;   // an address camera spot wins over the playtest camera
                 }
             }
         }

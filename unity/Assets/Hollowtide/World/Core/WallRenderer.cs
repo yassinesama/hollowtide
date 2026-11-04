@@ -36,9 +36,20 @@ namespace Hollowtide.World
                 {
                     var spot = new GameObject("piece").transform;
                     spot.SetParent(root, false);
-                    spot.position = a + dir * (len * (k + 0.5f) / n);
-                    spot.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0);
+                    var mid = a + dir * (len * (k + 0.5f) / n);
+                    spot.position = mid;
+                    spot.rotation = Quaternion.LookRotation(dir);
                     look.Piece(spot);
+                    // The art's pieces lie along different axes and some sit off their own centre
+                    // (the KayKit fence is long along z and 1 m to the side): measure, turn it to lie
+                    // along the line if it lies across, then put its middle on the line.
+                    var bb = WorldKit.Bounds(spot);
+                    var right = Vector3.Cross(Vector3.up, dir);
+                    float along = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(dir.x), 0, Mathf.Abs(dir.z))));
+                    float across = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
+                    if (across > along * 1.2f) { spot.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0); bb = WorldKit.Bounds(spot); }
+                    var off = mid - new Vector3(bb.center.x, mid.y, bb.center.z);
+                    spot.position += off;
                 }
                 AddEnd(s.WallFromX[i], s.WallFromY[i], dir, kind);
                 AddEnd(s.WallToX[i], s.WallToY[i], -dir, kind);

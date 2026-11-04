@@ -32,6 +32,16 @@ Decided by Yassine, 2026-11-03:
 - Maps: first one by hand, then a generator with rules. Repo private on Yassine's GitHub until submission.
 - Sound (said 3 Nov night, after everything else is done): a simple sound for every action and event, a small light music by day, and at night no music, only a quiet ambience (wind, crickets, the fire crackling). Stock CC0 clips.
 
+Decided by Yassine, 2026-11-04 (after his first play of the 05:05 build):
+
+- Fog has three states, Warcraft 3's way: never seen is black (no ground, no nodes, nothing); seen before but not in anyone's sight now is the fog again (dim ground, no enemies, no items moving); in sight is clear. Sight comes only from the hero, buildings and units he owns, and goes away when they leave or die. Nothing stays revealed for free.
+- Sight and range: towers see 3 times further and shoot 2 times further than before; the hero sees 2 times further.
+- Walls are thick enough to read from the high camera: half a mesh (0.5 m) at least, drawn and collided the same.
+- What is drawn blocks, what blocks is drawn: a mountain or forest is impassable exactly where its picture is, so a wall can be built up to its foot. No hero walking through a ridge.
+- A walk order into the fog or onto a blocked spot still moves the hero: he goes to the closest reachable point to the click and stops there.
+- A belt end snaps to the socket of the building it is pointed at and the last piece reaches it, never a belt that stops short of a tower; two forks side by side are both reachable, the end snaps to the one nearest the cursor.
+- One song at a time: a season or phase change stops the old loop before the new one starts.
+
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 
 Researched: Game Off 2026 page; the SoundDrout Mindustry video; Kingdom Two Crowns; advancenine production method (research/advancenine/LEARNINGS.md); Tower Factory feel (research/real-civil-engineer/FEEL.md).

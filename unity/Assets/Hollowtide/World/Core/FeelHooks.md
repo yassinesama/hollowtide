@@ -14,11 +14,13 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 | BeltItemArrived | building id, item, building position | an item came in by belt to a building (a tower's hopper, a refiner, a storehouse) |
 | BuildingProduced | building id, item, building position | a building made an item: a lumber camp or mine output, a refiner's product |
 | HeroLoaded | item, source id, from, to | one item went onto the hero's back; from is the node or building it came from, to is the hero |
-| HeroGatherTick | node id, item, node position | one item gathered by hand from a node: one swing's worth (also comes as HeroLoaded) |
+| HeroGatherTick | node id, item, node position | one item gathered by hand from a node: one swing's worth (the sim's HeroGathered) |
 | HeroUnloaded | item, target id, from, to | one item left the hero's back; from is the hero, to is the Hearthfire, storehouse, tower or wall |
-| HeroStackFull | item | a column on his back reached its limit (10) |
-| PileAdded | item, count, from, to | the Hearthfire pile grew; from is the hero when he unloaded there, otherwise a point above the fire |
-| PileSpent | item, count, from, to | the pile shrank; from is the fire, to is what was just built (or the hero) |
+| HeroStackFull | item | a column on his back is full, so gathering or loading stops (the sim's HeroStackFull) |
+| PileAdded | item, count, from, to | the Hearthfire pile grew; from is where the items came from (the hero, a storehouse, a taken-down building, a ruin), to is the fire |
+| PileSpent | item, count, from, to | the pile shrank; from is the fire, to is where they went (the new building, belt or wall) |
+| NodeDry | node id, item, node position, emptied by | a node ran out; emptied by is a drill's id or the hero's |
+| Bounced | target id, projectile kind, where | a hit that did no damage (immune or armoured): the tink, the husk's block |
 | TowerFired | tower id, projectile kind, items left | a tower shot; items left is the total in its hoppers after the shot |
 | BuildingStallChanged | building id, before, after | why a building is idle changed: "" (working), node_empty, waiting_for_input, output_full, frozen |
 

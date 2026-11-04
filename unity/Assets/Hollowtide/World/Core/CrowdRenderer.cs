@@ -13,11 +13,29 @@ namespace Hollowtide.World
         public const int Frames = 8;
         public const int States = 3;     // 0 walking, 1 attacking, 2 dying (the snapshot's state byte)
 
+        // Four looks per body: as it is, a white flash for a hit, orange while burning, blue while
+        // slowed or frozen. Each is its own material so the crowd still draws in a few calls.
+        public const int Tints = 4;
+        static readonly Color[] TintColors = { Color.white, new Color(3f, 3f, 3f, 1f), new Color(1.6f, 0.7f, 0.35f, 1f), new Color(0.55f, 0.85f, 1.6f, 1f) };
+
         public sealed class KindLook
         {
             public Mesh[] Meshes = new Mesh[States * Frames];
             public float[] FramesPerSecond = new float[States];
             public Material Material;
+            Material[] tinted;
+            public Material Tinted(int t)
+            {
+                if (t == 0 || Material == null) return Material;
+                if (tinted == null) tinted = new Material[Tints];
+                if (tinted[t] == null)
+                {
+                    tinted[t] = new Material(Material);
+                    var c = Material.HasProperty("_BaseColor") ? Material.GetColor("_BaseColor") : Color.white;
+                    tinted[t].SetColor("_BaseColor", new Color(c.r * TintColors[t].r, c.g * TintColors[t].g, c.b * TintColors[t].b, c.a));
+                }
+                return tinted[t];
+            }
             public float Scale = 1f, Lift;
         }
 
@@ -27,6 +45,12 @@ namespace Hollowtide.World
 
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         public int Drawn { get; private set; }
+
+        // When each slot was last hit, for the flash and the flinch (slot = the id's low 16 bits).
+        readonly float[] hitAt = new float[8192];
+        readonly Vector2[] hitFrom = new Vector2[8192];
+        public void Hit(int slot, Vector2 awayFrom) { if (slot >= 0 && slot < hitAt.Length) { hitAt[slot] = Time.time; hitFrom[slot] = awayFrom; } }
+        const float FlashSeconds = 0.1f, FlinchSeconds = 0.14f;
 
         // Bakes one kind from a model with clips played by name. Clip names per state; a missing clip
         // falls back to the walk.
@@ -87,12 +111,13 @@ namespace Hollowtide.World
 
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha, Rect view)
         {
-            int need = Looks.Count * States * Frames;
+            int need = Looks.Count * States * Frames * Tints;
             while (batches.Count < need)
             {
                 int i = batches.Count;
-                var look = Looks[i / (States * Frames)];
-                batches.Add(new InstancedBatch(look.Meshes[i % (States * Frames)], look.Material, true));
+                var look = Looks[i / (States * Frames * Tints)];
+                int mesh = (i / Tints) % (States * Frames);
+                batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), true));
             }
             foreach (var b in batches) b.Clear();
             var p = UseUnits ? prev.Units : prev.Enemies;
@@ -117,8 +142,22 @@ namespace Hollowtide.World
                 int st = Mathf.Min(c.State[slot], States - 1);
                 // The slot number shifts each mover's frame, so the crowd does not step in time.
                 int frame = ((int)(t * look.FramesPerSecond[st]) + slot * 3) % Frames;
-                var m = Matrix4x4.TRS(WorldKit.ToWorld(x, y, look.Lift), WorldKit.Facing(face), Vector3.one * look.Scale);
-                batches[(kind * States + st) * Frames + frame].Add(m);
+                // Hit: a white flash for a tenth of a second and a small flinch away from the shot.
+                // Burning: orange; slowed or frozen: blue (the effect bits: 1 burning, 2 slowed, 4 frozen).
+                float since = t - (slot < hitAt.Length ? hitAt[slot] : -9f);
+                byte fx = UseUnits ? (byte)0 : c.Effects[slot];
+                int tint = since < FlashSeconds ? 1 : (fx & 1) != 0 ? 2 : (fx & 6) != 0 ? 3 : 0;
+                var pos = WorldKit.ToWorld(x, y, look.Lift);
+                var size = Vector3.one * look.Scale;
+                if (since < FlinchSeconds && st != 2)
+                {
+                    float k = 1f - since / FlinchSeconds;
+                    var away = new Vector3(x - hitFrom[slot].x, 0, y - hitFrom[slot].y);
+                    if (away.sqrMagnitude > 0.0001f) pos += away.normalized * 0.18f * k;
+                    size = new Vector3(look.Scale * (1f + 0.06f * k), look.Scale * (1f - 0.1f * k), look.Scale * (1f + 0.06f * k));
+                }
+                var m = Matrix4x4.TRS(pos, WorldKit.Facing(face), size);
+                batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 drawn++;
             }
             Drawn = drawn;

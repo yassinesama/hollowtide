@@ -31,6 +31,11 @@ namespace Hollowtide.World
         // the building that brought it to the fire; spent flies from the fire to what was built.
         public static event Action<string, int, Vector3, Vector3> PileAdded;
         public static event Action<string, int, Vector3, Vector3> PileSpent;
+        // A node ran out. (node id, item, node position, who emptied it: a drill's id or the hero's)
+        public static event Action<int, string, Vector3, int> NodeDry;
+        // A hit that did no damage (immune or armoured): the tink, the husk's block. (target id,
+        // projectile kind, where)
+        public static event Action<int, string, Vector3> Bounced;
         // A tower shot. (tower id, projectile kind, items left in its hoppers)
         public static event Action<int, string, int> TowerFired;
         // A building's reason to be idle changed. (building id, before, after): "", node_empty,
@@ -59,11 +64,9 @@ namespace Hollowtide.World
         static readonly Dictionary<int, byte> stallBefore = new Dictionary<int, byte>();
         static readonly Dictionary<int, Vector3> buildingAt = new Dictionary<int, Vector3>();
         static readonly Dictionary<int, int> towerAmmo = new Dictionary<int, int>();
-        static int[] pileBefore;
-        static int stackA, stackB;
         static readonly string[] StallNames = { "", "node_empty", "waiting_for_input", "output_full", "frozen" };
 
-        internal static void Reset() { stallBefore.Clear(); buildingAt.Clear(); towerAmmo.Clear(); pileBefore = null; stackA = stackB = 0; }
+        internal static void Reset() { stallBefore.Clear(); buildingAt.Clear(); towerAmmo.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
@@ -78,8 +81,7 @@ namespace Hollowtide.World
             }
             var heroAt = WorldKit.ToWorld(s.HeroX, s.HeroY, 1.4f);
             var fire = WorldKit.ToWorld(s.HearthX, s.HearthY, 1f);
-            Vector3 lastUnloadFrom = fire, lastPlacedAt = heroAt;
-            bool unloadedToFire = false;
+            Vector3 lastPlacedAt = heroAt;
 
             foreach (var e in events)
             {
@@ -101,7 +103,32 @@ namespace Hollowtide.World
                         string item = Name(sim.ItemNames, e.Kind);
                         Vector3 from = buildingAt.TryGetValue(e.Other, out var src) ? src : NodeAt(sim, e.Other, at);
                         HeroLoaded?.Invoke(item, e.Other, from, heroAt);
-                        if (!buildingAt.ContainsKey(e.Other)) HeroGatherTick?.Invoke(e.Other, item, from);
+                        break;
+                    }
+                    case EventTypes.HeroGathered:
+                        HeroGatherTick?.Invoke(e.Other, Name(sim.ItemNames, e.Kind), at);
+                        break;
+                    case EventTypes.HeroStackFull:
+                        HeroStackFull?.Invoke(Name(sim.ItemNames, e.Kind));
+                        break;
+                    case EventTypes.NodeDry:
+                        NodeDry?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at, e.Other);
+                        break;
+                    case EventTypes.Bounced:
+                        Bounced?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), WorldKit.ToWorld(e.X, e.Y, 1f));
+                        break;
+                    case EventTypes.PileAdded:
+                    {
+                        // From where they came (the hero, a building, a ruin...) to the fire.
+                        var from = e.Id == 0 ? fire + Vector3.up * 3f : WorldKit.ToWorld(e.X, e.Y, 1f);
+                        PileAdded?.Invoke(Name(sim.ItemNames, e.Kind), e.Other, from, fire);
+                        break;
+                    }
+                    case EventTypes.PileSpent:
+                    {
+                        // From the fire to where they went (the new building, belt or wall).
+                        var to = e.Id == 0 ? heroAt : WorldKit.ToWorld(e.X, e.Y, 1f);
+                        PileSpent?.Invoke(Name(sim.ItemNames, e.Kind), e.Other, fire, to);
                         break;
                     }
                     case EventTypes.HeroUnloaded:
@@ -109,7 +136,6 @@ namespace Hollowtide.World
                         string item = Name(sim.ItemNames, e.Kind);
                         Vector3 to = e.Other == s.HearthId ? fire : buildingAt.TryGetValue(e.Other, out var dst) ? dst : at;
                         HeroUnloaded?.Invoke(item, e.Other, heroAt, to);
-                        if (e.Other == s.HearthId) { unloadedToFire = true; lastUnloadFrom = heroAt; }
                         break;
                     }
                     case EventTypes.ShotFired:
@@ -128,21 +154,6 @@ namespace Hollowtide.World
                 stallBefore[id] = now;
             }
 
-            // A column reached its limit.
-            int a = s.HeroStackCountA, b = s.HeroStackCountB, max = s.HeroStackMax;
-            if (a >= max && stackA < max) HeroStackFull?.Invoke(Name(sim.ItemNames, s.HeroStackItemA));
-            if (b >= max && stackB < max) HeroStackFull?.Invoke(Name(sim.ItemNames, s.HeroStackItemB));
-            stackA = a; stackB = b;
-
-            // The pile at the fire.
-            if (pileBefore == null || pileBefore.Length != s.Pile.Length) pileBefore = (int[])s.Pile.Clone();
-            for (int k = 0; k < s.Pile.Length && k < sim.ItemNames.Count; k++)
-            {
-                int d = s.Pile[k] - pileBefore[k];
-                if (d > 0) PileAdded?.Invoke(sim.ItemNames[k], d, unloadedToFire ? lastUnloadFrom : fire + Vector3.up * 3f, fire);
-                else if (d < 0) PileSpent?.Invoke(sim.ItemNames[k], -d, fire, lastPlacedAt);
-                pileBefore[k] = s.Pile[k];
-            }
         }
 
         static Vector3 NodeAt(ISimSource sim, int simNodeId, Vector3 fallback)

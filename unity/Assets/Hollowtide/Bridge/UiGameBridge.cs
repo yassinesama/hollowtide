@@ -200,6 +200,11 @@ namespace Hollowtide.Bridge
 
         public void Send(UiCommand command, Action<UiResult> done)
         {
+            // Anything sent can change what fits where: old answers go, so a ghost on the spot just
+            // built is neutral until the sim answers again, never green from before.
+            checkCache.Clear();
+            routeCache.Clear();
+            socketCache.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
             runner.Send(command, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason }));
         }

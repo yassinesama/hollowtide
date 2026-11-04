@@ -24,7 +24,21 @@ namespace Hollowtide.World
         CrowdRenderer crowd;
         ProjectileRenderer shots;
         BarLayer bars;
-        HitEffects hits, planks, burns;
+        HitEffects hits, planks, burns, tinks;
+
+        // Where a hit came from, for the flinch: the nearest tower to the spot, or the Hearthfire.
+        static Vector2 LastShooterNear(RenderSnapshot s, float x, float y)
+        {
+            var best = new Vector2(s.HearthX, s.HearthY);
+            float bd = float.MaxValue;
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                if (s.BuildingHopperMax[i] <= 0) continue;
+                float dx = s.BuildingX[i] - x, dy = s.BuildingY[i] - y, d = dx * dx + dy * dy;
+                if (d < bd) { bd = d; best = new Vector2(s.BuildingX[i], s.BuildingY[i]); }
+            }
+            return best;
+        }
         CameraRig rig;
         Light sun;
         Material ground;
@@ -80,6 +94,10 @@ namespace Hollowtide.World
                 // Nothing in the fog makes a spark.
                 if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
+                // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
+                if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y));
+                // A hit that did nothing (immune or armoured): a small grey tink, no flash.
+                if (e.Type == EventTypes.Bounced) tinks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.1f));
                 else if (e.Type == EventTypes.BuildingDamaged) { buildings.Shake(e.Id); hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.6f)); }
                 else if (e.Type == EventTypes.BuildingDestroyed) { planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.2f)); planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.6f)); }
                 else if (e.Type == EventTypes.BeltDestroyed) planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.4f));
@@ -282,6 +300,8 @@ namespace Hollowtide.World
             hits.Color = new Color(1f, 0.95f, 0.8f, 0.95f); hits.Size = 0.11f; hits.Reach = 0.55f; hits.Life = 0.18f;
             planks = Add<HitEffects>("plank bits");
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
+            tinks = Add<HitEffects>("tinks");
+            tinks.Color = new Color(0.85f, 0.88f, 0.92f, 1f); tinks.Size = 0.08f; tinks.Reach = 0.45f; tinks.Life = 0.15f;
             burns = Add<HitEffects>("sun burns");
             burns.Color = new Color(1f, 0.55f, 0.15f, 0.9f); burns.Size = 0.25f; burns.Reach = 0.8f; burns.Life = 1.2f;
             hero = new HeroLook(transform, HeroScale);

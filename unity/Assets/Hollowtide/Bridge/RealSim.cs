@@ -126,6 +126,7 @@ namespace Hollowtide.Bridge
                 case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
                 case U.GrowHearthfire _: return new G.GrowHearthfire();
                 case U.Rebuild r: return new G.Rebuild(r.id);
+                case U.RemoveBeltRun rb: return new G.RemoveBeltRun(rb.id);
                 case U.DebugSetSpawnRate sr: return new G.DebugSetSpawnRate(sr.kind, sr.perMinute);
                 case U.DebugSpawnEnemy d: return new G.DebugSpawnEnemy(d.kind, d.riftIndex, d.count);
                 case U.DebugSpawnUnit d: return new G.DebugSpawnUnit(d.kind, V(d.pos), d.count);

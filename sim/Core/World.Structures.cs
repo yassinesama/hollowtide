@@ -231,7 +231,9 @@ namespace Hollowtide.Core
             if (crossing != null) return crossing;
             // An end that joins another belt (end to end, or into its side) or a fork is linked to that, whatever building stands near.
             Vec2 first = points[0], last = points[points.Count - 1];
-            int endAt = JoinsBelt(last, true) || NearestSplitter(last) >= 0 ? -1 : BuildingAt(last, SnapTolerance);
+            // Pressed into a building: an end touching its footprint (ends near a free socket were already moved onto it). A wider pad
+            // refused every belt ending near a small building such as a merge.
+            int endAt = JoinsBelt(last, true) || NearestSplitter(last) >= 0 ? -1 : BuildingAt(last, SocketTaken);
             // Near buildings, the end must be at a free input of one of them (the nearest): a drill's output beside a tower's corner counts.
             if (endAt >= 0 && !NearestSocket(last, true, true, out _, out _, out _)) return "no_input";
             return null;

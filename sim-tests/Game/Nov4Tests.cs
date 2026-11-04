@@ -968,10 +968,13 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(tower.Ok, tower.ToString());
             var west = sim.Sockets(tower.Id).First(x => x.In && x.Side == 3).Pos;           // (-27, 9)
             // Out on south at rotation 0; rotation 270 turns it to the east, toward the tower. Dropped about where the player puts it.
-            var m = sim.Apply(new PlaceBuilding("belt_merge", west + new Vec2(-0.7f, 0.2f), 270));
+            var turned = sim.Check(new PlaceBuilding("belt_merge", west + new Vec2(-0.7f, 0.2f), 0)); // the wrong turn: the sim turns it to face the entrance
+            Assert.True(turned.Ok, turned.ToString());
+            var m = sim.Apply(new PlaceBuilding("belt_merge", west + new Vec2(-0.7f, 0.2f), 0));
             Assert.True(m.Ok, m.ToString());
             sim.State.Buildings.TryResolve(m.Id, out int ms);
             Assert.Equal(west + new Vec2(-0.5f, 0), sim.State.Buildings.Items[ms].Pos);   // its east side on the tower's west socket
+            Assert.Equal(270, sim.State.Buildings.Items[ms].Rotation);                       // giving side east, into the tower
             var ins = sim.Sockets(m.Id).Where(x => x.In).Select(x => x.Pos).ToList();
             Assert.Equal(3, ins.Count);
             var wood = sim.State.ItemIndex("wood");
@@ -1085,6 +1088,33 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 6; i++) { sim.World.AppendItem(bp, wood, 0f); G.Run(sim, 10); }
             G.Run(sim, 20 * 15);
             Assert.Equal(60, TowerArrowsAfter(sim, tower.Id, 1));                             // fork, merge, fork, belt, tower: all 6 logs
+        }
+
+        [Fact]
+        public void A_fork_column_fed_from_the_east_through_a_merge_fills_all_towers_and_leaves_room_to_build()
+        {
+            // Yassine's second picture: forks on the towers' east sockets, a belt from the east, a merge dropped on it just before the column.
+            var sim = RichSim();
+            var towers = new List<int>();
+            for (int i = 0; i < 4; i++) towers.Add(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-30, 2 * i), 0)).Id);
+            for (int i = 0; i < 4; i++) Assert.True(sim.Apply(new PlaceSplitter(new Vec2(-29, 2 * i), 0)).Ok);
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-22, 0), new Vec2(-29, 0) }));
+            Assert.True(belt.Ok, belt.ToString());
+            var m = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(-27, 0), 0));         // turned by the sim to give west
+            Assert.True(m.Ok, m.ToString());
+            // Room to build next to the merge and the column: pieces ending near them are no longer refused.
+            Assert.True(sim.Check(new PlaceBeltPiece(new Vec2(-27, 1), 1)).Ok, "a piece beside the merge");
+            Assert.True(sim.Check(new PlaceBeltPiece(new Vec2(-27, -1), 1)).Ok, "a piece below the merge");
+            Assert.True(sim.Check(new PlaceBeltPiece(new Vec2(-28, 3), 1)).Ok, "a piece beside the column");
+            G.Run(sim, 1);
+            int first = -1;
+            for (int p = 0; p < sim.World.BeltPieces.High; p++) if (sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.Items[p].From.Equals(new Vec2(-22, 0))) first = p;
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 20; i++) { sim.World.AppendItem(first, wood, 0f); G.Run(sim, 10); }
+            G.Run(sim, 20 * 15);
+            var arrows = towers.Select(id => TowerArrowsAfter(sim, id, 0)).ToList();
+            Assert.Equal(200, arrows.Sum());
+            Assert.All(arrows, a => Assert.InRange(a, 40, 60));
         }
 
         [Fact]

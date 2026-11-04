@@ -136,7 +136,10 @@ namespace Hollowtide.Game
                         // A 1 m merge: on a belt point when dropped within half a metre of one (it cuts in, like a fork), else pressed on a
                         // building's entrance when dropped beside it (it then feeds it straight in), else the whole metre under it.
                         if (World.NearestBeltPoint(b.Pos, 0.5f, out var beltPoint)) return b with { Pos = beltPoint };
+                        // Pressed on an entrance: at the player's turn when it fits, else turned so its giving side faces the entrance.
                         if (World.PressedAgainstInput(k, Rotation(b.Rotation), b.Pos, 0.75f, out var pressed)) return b with { Pos = pressed };
+                        for (int r = 0; r < 360; r += 90)
+                            if (r != Rotation(b.Rotation) && World.PressedAgainstInput(k, r, b.Pos, 0.75f, out pressed)) return b with { Pos = pressed, Rotation = r };
                         return b with { Pos = SnapPoint(b.Pos) };
                     }
                 case PlaceBelt b:

@@ -173,10 +173,9 @@ namespace Hollowtide.UI
             foreach (var s in slots)
             {
                 var r = s.row;
-                // Until Yassine picks how bar letters and the camera share keys, a letter the camera also
-                // uses (W A S D Q E) picks its button only while a tool is already in hand.
-                bool shared = r.keyCode == HeroControls.LoadKey || r.keyCode == KeyCode.W || r.keyCode == KeyCode.A || r.keyCode == KeyCode.S
-                    || r.keyCode == KeyCode.D || r.keyCode == KeyCode.Q || r.keyCode == KeyCode.E;
+                // Bar letters win over the camera (it pans with the arrow keys and turns with [ and ]);
+                // only L, also the hero's load menu, waits for build mode.
+                bool shared = r.keyCode == HeroControls.LoadKey;
                 if (r.keyCode != KeyCode.None && Input.GetKeyDown(r.keyCode) && (buildMode || !shared)) return r;
                 if (r.towerDigit > 0 && buildMode && Input.GetKeyDown(KeyCode.Alpha0 + r.towerDigit)) return r;
             }

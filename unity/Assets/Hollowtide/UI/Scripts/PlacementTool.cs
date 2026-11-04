@@ -681,7 +681,9 @@ namespace Hollowtide.UI
         // sockets included), so a fork always lands on the belt and cuts it there.
         Vector2? ForkSnap(UiState s, Vector2 g, out int pieceId)
         {
-            pieceId = -1; float best = 1.0f; Vector2? at = null;
+            // Only within half a metre of a belt point: anywhere else the fork or merge goes exactly
+            // on the grid point under the cursor (Yassine: no correction beyond the grid snap).
+            pieceId = -1; float best = 0.5f; Vector2? at = null;
             foreach (var b in s.belts)
             {
                 var d = b.to - b.from; float len = d.magnitude; if (len < 0.01f) continue;
@@ -1025,7 +1027,10 @@ namespace Hollowtide.UI
             {
                 // A full 1 m square that covers the belt under it, and the belt cut there: the half
                 // that comes in and the half that goes on, both shown joined to the fork.
-                ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), 0, col);
+                ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), Rotation, col);
+                // Its sides turned the way R picked: red arrows in, blue out.
+                foreach (var side in Row.inputs) DrawSocket(p, 1f, RowSide(side), true);
+                foreach (var side in Row.outputs) DrawSocket(p, 1f, RowSide(side), false);
                 if (forkOn >= 0)
                 {
                     var bl = forkBelt;

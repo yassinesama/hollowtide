@@ -1034,6 +1034,60 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_column_of_forks_beside_a_column_of_towers_feeds_each_tower_a_quarter()
+        {
+            var sim = RichSim();
+            var towers = new List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                var t = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 2 * i), 0));
+                Assert.True(t.Ok, t.ToString());
+                towers.Add(t.Id);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                var f = sim.Apply(new PlaceSplitter(new Vec2(-27.2f, 2 * i + 0.1f), 0));      // dropped by hand next to each tower's west socket
+                Assert.True(f.Ok, f.ToString());
+                sim.State.Splitters.TryResolve(f.Id, out int fs);
+                Assert.Equal(new Vec2(-27, 2 * i), sim.State.Splitters.Items[fs].Pos);
+            }
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-27, -6), new Vec2(-27, 0) }));   // into the bottom fork
+            Assert.True(belt.Ok, belt.ToString());
+            G.Run(sim, 1);
+            sim.World.BeltPieces.TryResolve(belt.Id, out int bp);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 20; i++) { sim.World.AppendItem(bp, wood, 0f); G.Run(sim, 10); }
+            G.Run(sim, 20 * 10);
+            var arrows = towers.Select(id => { sim.State.Buildings.TryResolve(id, out int ts); return sim.State.Arrows(sim.State.Buildings.Items[ts]); }).ToList();
+            Assert.Equal(200, arrows.Sum());                                                  // all 20 logs arrived
+            Assert.All(arrows, a => Assert.InRange(a, 40, 60));                               // a quarter each: 5 logs, 50 arrows
+        }
+
+        [Fact]
+        public void A_fork_on_a_merges_input_and_a_merge_giving_into_a_fork_pass_items_on()
+        {
+            var sim = RichSim();
+            var m = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(-28, 3), 0));          // in north, east, west; out south
+            Assert.True(m.Ok, m.ToString());
+            var westIn = sim.Sockets(m.Id).First(x => x.In && x.Side == 3).Pos;            // (-28.5, 3)
+            var southOut = sim.Sockets(m.Id).First(x => !x.In).Pos;                          // (-28, 2.5)
+            Assert.True(sim.Apply(new PlaceSplitter(westIn, 0)).Ok);                          // a fork on its west entrance
+            Assert.True(sim.Apply(new PlaceSplitter(southOut, 0)).Ok);                        // a fork on its exit
+            var inBelt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-33, 3), westIn }));
+            Assert.True(inBelt.Ok, inBelt.ToString());
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-28, -2), 0));   // north socket (-28, -1)
+            Assert.True(tower.Ok, tower.ToString());
+            var outBelt = sim.Apply(new PlaceBelt(new List<Vec2> { southOut, new Vec2(-28, -1) }));
+            Assert.True(outBelt.Ok, outBelt.ToString());
+            G.Run(sim, 1);
+            sim.World.BeltPieces.TryResolve(inBelt.Id, out int bp);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 6; i++) { sim.World.AppendItem(bp, wood, 0f); G.Run(sim, 10); }
+            G.Run(sim, 20 * 15);
+            Assert.Equal(60, TowerArrowsAfter(sim, tower.Id, 1));                             // fork, merge, fork, belt, tower: all 6 logs
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

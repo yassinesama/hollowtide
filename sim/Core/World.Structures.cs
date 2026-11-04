@@ -103,7 +103,7 @@ namespace Hollowtide.Core
                 Hp = k.Hp, MaxHp = k.Hp, Half = k.Size * 0.5f,
                 Stock = new int[items], Out = new int[items], Shots = new int[items],
                 Ammo = -1, LastShotItem = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
-                RateScale = 1f, OutPieces = new int[4], InPieces = new int[4], NodeSlot = nodeSlot, OutSplitter = -1, OutInto = -1, InFrom = new int[4],
+                RateScale = 1f, OutPieces = new int[4], InPieces = new int[4], NodeSlot = nodeSlot, OutSplitter = -1, OutInto = -1, InFrom = new int[4], InForks = new int[4],
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,
             };
@@ -375,7 +375,8 @@ namespace Hollowtide.Core
         public int AddSplitter(Vec2 pos, int rotation)
         {
             if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
-            Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp, IntoBuilding = -1 };
+            Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp, IntoBuilding = -1,
+                Next = new int[4], Up = -1, Credit = new int[12], Weight = 1 };
             // Dropped on the middle of a belt piece: cut the piece there, so the belt runs into the splitter and on out of it.
             for (int q = 0; q < BeltPieces.High; q++)
             {
@@ -712,7 +713,7 @@ namespace Hollowtide.Core
         {
             linksDirty = false;
             LinkVersion++;
-            for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) { Buildings.items[s].OutPieceCount = 0; Buildings.items[s].InPieceCount = 0; Buildings.items[s].OutSplitter = -1; Buildings.items[s].OutInto = -1; Buildings.items[s].InFromCount = 0; }
+            for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) { Buildings.items[s].OutPieceCount = 0; Buildings.items[s].InPieceCount = 0; Buildings.items[s].OutSplitter = -1; Buildings.items[s].OutInto = -1; Buildings.items[s].InFromCount = 0; Buildings.items[s].InForkCount = 0; }
             // Two buildings pressed together, a giving side on a taking side: the one feeds the other with no belt between.
             for (int s = 0; s < Buildings.High; s++)
             {
@@ -791,6 +792,7 @@ namespace Hollowtide.Core
                     if (b.OutPieceCount < b.OutPieces.Length) b.OutPieces[b.OutPieceCount++] = p;
                 }
             }
+            LinkForkChains();
         }
 
         /// <summary>

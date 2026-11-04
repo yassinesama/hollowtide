@@ -274,6 +274,9 @@ namespace Hollowtide.Core
         /// <summary>A merge's other feeders: buildings whose output socket touches one of its input sockets (slots).</summary>
         public int[] InFrom;
         public int InFromCount;
+        /// <summary>A merge's feeding forks: forks sitting on its input sockets (slots).</summary>
+        public int[] InForks;
+        public int InForkCount;
         /// <summary>A fork sitting on this building's output socket (slot, or -1): the building hands items straight to it.</summary>
         public int OutSplitter;
         public int OutRoundRobin;
@@ -349,6 +352,13 @@ namespace Hollowtide.Core
         public float Hp, MaxHp;
         /// <summary>A building whose input socket the fork sits on (slot, or -1): it gives into it like into one more belt.</summary>
         public int IntoBuilding;
+        /// <summary>Forks next to it (1 or 2 m away on a line) that it passes items on to, and the one that feeds it (or -1).</summary>
+        public int[] Next;
+        public int NextCount, Up;
+        /// <summary>How many final ways out lie behind this fork (its belts, its building, the forks after it): its fair share upstream.</summary>
+        public int Weight;
+        /// <summary>Turn-taking credit per way (smooth weighted turns: belts, then the building, then the next forks).</summary>
+        public int[] Credit;
     }
 
     public struct Wall

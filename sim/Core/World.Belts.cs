@@ -216,70 +216,11 @@ namespace Hollowtide.Core
             for (int s = 0; s < Splitters.High; s++)
             {
                 if (!Splitters.IsAlive(s)) continue;
-                ref Splitter sp = ref Splitters.items[s];
-                int ways = sp.OutCount + (sp.IntoBuilding >= 0 ? 1 : 0);
-                if (sp.Held < 0 || ways == 0) continue;
-                for (int tries = 0; tries < ways; tries++)
-                {
-                    int w = sp.RoundRobin % ways;
-                    sp.RoundRobin++;
-                    if (w == sp.OutCount)
-                    {
-                        // The building whose input socket it sits on, as one more way out.
-                        if (Buildings.IsAlive(sp.IntoBuilding) && Insert(ref Buildings.items[sp.IntoBuilding], sp.Held, events)) { sp.Held = -1; break; }
-                        continue;
-                    }
-                    int p = sp.Outs[w];
-                    if (CanAppend(p, spacing) && AppendItem(p, sp.Held, 0f)) { sp.Held = -1; break; }
-                }
+                StepFork(s, spacing, events);
             }
 
-            // 2b. Merges: for each free slot at the start of the output belt, the waiting item at the end of the next input in turn
-            // (inputs with nothing waiting are skipped). Nothing is held inside; an input whose item cannot go yet simply waits, full belt rule.
-            for (int s = 0; s < Buildings.High; s++)
-            {
-                if (!Working(s)) continue;
-                ref Building m = ref Buildings.items[s];
-                if (Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
-                int ways = m.InPieceCount + m.InFromCount;
-                bool toBuilding = m.OutInto >= 0 && Working(m.OutInto);
-                if (ways == 0 || (m.OutPieceCount == 0 && !toBuilding)) continue;
-                // Room on the way out: a free slot on its output belt, or (pressed against a building) one item per belt spacing.
-                if (m.Cooldown > 0) { m.Cooldown -= dt; continue; }
-                int outP = m.OutPieceCount > 0 ? m.OutPieces[0] : -1;
-                if (outP >= 0 && !CanAppend(outP, spacing)) continue;
-                for (int tries = 0; tries < ways; tries++)
-                {
-                    int idx = (m.InRoundRobin + tries) % ways;
-                    int item;
-                    if (idx < m.InPieceCount)
-                    {
-                        int p = m.InPieces[idx];
-                        if (!BeltPieces.IsAlive(p)) continue;
-                        ref BeltPiece inp = ref BeltPieces.items[p];
-                        int h = inp.Head;
-                        if (h == -1 || BeltItems.dist[h] < inp.Length - 0.02f) continue; // nothing waiting at its end yet
-                        item = BeltItems.item[h];
-                        if (outP < 0 && !Accepts(Buildings.items[m.OutInto], item)) continue;
-                        PopHead(ref inp);
-                        BeltItems.slots.Free(h);
-                    }
-                    else
-                    {
-                        // A building pressed against one of its inputs (a camp, a refiner): its waiting item.
-                        int fs = m.InFrom[idx - m.InPieceCount];
-                        if (!Working(fs)) continue;
-                        ref Building f = ref Buildings.items[fs];
-                        item = FirstStocked(f.Out);
-                        if (item < 0 || (outP < 0 && !Accepts(Buildings.items[m.OutInto], item))) continue;
-                        f.Out[item]--; f.OutTotal--;
-                    }
-                    if (outP >= 0) AppendItem(outP, item, 0f);
-                    else { Insert(ref Buildings.items[m.OutInto], item, events); m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale); }
-                    m.InRoundRobin = idx + 1;
-                    break;
-                }
-            }
+            // 2b. Merges take, in turn, from whatever feeds them and give to whatever they feed (World.ForkChain.cs).
+            StepMerges(spacing, dt, events);
 
             // 3. Items move forward. The front item of a piece tries to leave; the others keep their spacing.
             for (int p = 0; p < BeltPieces.High; p++)

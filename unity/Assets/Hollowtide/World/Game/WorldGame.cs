@@ -1365,6 +1365,15 @@ namespace Hollowtide.World
             }
         }
 
+        // A building's look under a parent, for the UI's ghost: wooden or, placed reinforced, stone
+        // (the same makers the world uses). Null for a kind with no maker.
+        public GameObject MakeLook(string kind, bool stone, Transform parent)
+        {
+            if (buildings == null || kind == null || !buildings.Makers.TryGetValue(kind, out var make)) return null;
+            buildings.MakingStone = stone;
+            try { return make(parent); } finally { buildings.MakingStone = false; }
+        }
+
         static readonly Color WoodTint = new Color(0.82f, 0.6f, 0.4f);
         // The kinds whose model is stone: drawn wooden at level 1.
         static bool StoneModel(string kind) => kind.EndsWith("_tower") || kind == "catapult" || kind == "storehouse" || kind == "barracks" || kind == "forge";

@@ -196,6 +196,7 @@ namespace Hollowtide.Bridge
                 case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to) && SamePoints(a.points, b.points);
                 case Remove a when lastKeyed is Remove b: return a.id == b.id;
                 case PlaceBeltPiece a when lastKeyed is PlaceBeltPiece b: return a.toSide == b.toSide && Close(a.pos, b.pos);
+                case UpgradeBuilding a when lastKeyed is UpgradeBuilding b: return a.id == b.id;
                 case MoveBuilding a when lastKeyed is MoveBuilding b: return a.id == b.id && a.rotation == b.rotation && Close(a.pos, b.pos);
                 default: return false;
             }
@@ -215,6 +216,7 @@ namespace Hollowtide.Bridge
             PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to, points = a.points != null ? new List<Vector2>(a.points) : null },
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
+            UpgradeBuilding a => new UpgradeBuilding { id = a.id },
             PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },
             _ => null,
         };
@@ -408,6 +410,13 @@ namespace Hollowtide.Bridge
                 if (arrived.TryGetValue(b.id, out var came))
                     foreach (var (item, at) in came) if (Time.time - at < ArrivingSeconds && !b.arriving.Contains(item)) b.arriving.Add(item);
                 b.hopper.max = s.BuildingHopperMax[i];
+                b.arrows = s.BuildingArrows[i]; b.tips = s.BuildingTips[i];
+                if (s.BuildingArrowsMax[i] > 0) b.arrowsMax = s.BuildingArrowsMax[i];
+                if (s.BuildingTipsMax[i] > 0) b.tipsMax = s.BuildingTipsMax[i];
+                b.stone = s.BuildingStone[i];
+                // What the upgrade to stone would cost now: the kind's price, nothing once stone.
+                b.upgradeCost.Clear();
+                if (!b.stone && b.kind != null && UpgradeCosts().TryGetValue(b.kind, out var up)) foreach (var kv in up) b.upgradeCost[kv.Key] = kv.Value;
                 b.progress = s.BuildingProgress[i];
             }
 
@@ -595,6 +604,24 @@ namespace Hollowtide.Bridge
 
         // What each tower eats: the keys of its feed table in content/buildings.json.
         Dictionary<string, List<string>> feeds;
+        // Each kind's price to upgrade to stone (content "stoneUpgradeCost").
+        Dictionary<string, Dictionary<string, int>> upgradeCosts;
+        Dictionary<string, Dictionary<string, int>> UpgradeCosts()
+        {
+            if (upgradeCosts != null) return upgradeCosts;
+            upgradeCosts = new Dictionary<string, Dictionary<string, int>>();
+            var content = ContentSource.LoadAll();
+            if (content.TryGetValue("buildings", out var text))
+                foreach (var p in JObject.Parse(text).Properties())
+                    if (p.Value is JObject o && o["stoneUpgradeCost"] is JObject c)
+                    {
+                        var d = new Dictionary<string, int>();
+                        foreach (var q in c.Properties()) d[q.Name] = (int)q.Value;
+                        upgradeCosts[p.Name] = d;
+                    }
+            return upgradeCosts;
+        }
+
         Dictionary<string, List<string>> Feeds()
         {
             if (feeds != null) return feeds;
@@ -606,6 +633,8 @@ namespace Hollowtide.Bridge
                     {
                         var list = new List<string>();
                         foreach (var q in f.Properties()) list.Add(q.Name);
+                        // Tips (stone on the arrow tower) are taken too.
+                        if (o["tips"] is JObject tp) foreach (var q in tp.Properties()) if (!list.Contains(q.Name)) list.Add(q.Name);
                         feeds[p.Name] = list;
                     }
             return feeds;
@@ -656,6 +685,16 @@ namespace Hollowtide.Bridge
                     if (f.Value["shotsPerItem"] != null) row.shotsPerItem[f.Name] = (int)f.Value["shotsPerItem"];
                 }
             row.takesAnything = row.kind == "storehouse" || row.kind == "hearthfire";
+            row.upgradeCost.Clear();
+            if (spec["stoneUpgradeCost"] is JObject uc) foreach (var q in uc.Properties()) row.upgradeCost[q.Name] = (int)q.Value;
+            // Words for a feed, if content has them ("note" on a feed or a tip).
+            if (spec["feeds"] is JObject fn) foreach (var f in fn.Properties()) if (f.Value["note"] != null) row.feedNote[f.Name] = (string)f.Value["note"];
+            if (spec["tips"] is JObject tn)
+                foreach (var f in tn.Properties())
+                {
+                    if (!row.eats.Contains(f.Name)) row.eats.Add(f.Name);
+                    if (f.Value["note"] != null) row.feedNote[f.Name] = (string)f.Value["note"];
+                }
             // A lumber camp or mine works the nodes inside this circle (shown on hover and in the ghost).
             if (spec["workRadius"] != null) row.workRadius = (float)spec["workRadius"];
         }

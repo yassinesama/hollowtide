@@ -181,6 +181,7 @@ namespace Hollowtide.Bridge
                 case U.Remove r: return new G.Remove(r.id);
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide);
+                case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
@@ -494,8 +495,15 @@ namespace Hollowtide.Bridge
             {
                 if (!bs.IsAlive(i)) continue;
                 ref readonly var b = ref bs.Get(i);
-                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation;   // a move changes it too
+                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977;   // a move changes it too
                 s.BuildingWrecked[bc] = b.Wrecked;
+                s.BuildingStone[bc] = b.Material == 1;
+                // An arrow tower's stores: arrows (its store feeds) and stone tips; -1 for the rest.
+                var bk = st.BuildingKindOf(b);
+                int storeMax = 0;
+                if (bk.FeedByItem != null) foreach (var f in bk.FeedByItem) if (f != null && f.StoreMax > storeMax) storeMax = f.StoreMax;
+                s.BuildingArrows[bc] = storeMax > 0 ? st.Arrows(b) : -1; s.BuildingArrowsMax[bc] = storeMax;
+                s.BuildingTips[bc] = bk.TipItem >= 0 ? st.Tips(b) : -1; s.BuildingTipsMax[bc] = bk.TipMax;
                 s.BuildingStall[bc] = (byte)b.Stall;
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);

@@ -118,7 +118,9 @@ namespace Hollowtide.Bridge
         public readonly byte[] BuildingStall;
         public readonly int[] BuildingLastShot;
         public readonly int[] BuildingWorkNode;
-        public readonly bool[] BuildingStone;     // upgraded to stone (level 2); false: the level 1 wooden look   // a lumber camp or mine: the node id it is working now (0 none)
+        public readonly bool[] BuildingStone;
+        public readonly int[] BuildingArrows, BuildingTips;   // an arrow tower's two stores (-1: none)
+        public readonly int[] BuildingArrowsMax, BuildingTipsMax;     // upgraded to stone (level 2); false: the level 1 wooden look   // a lumber camp or mine: the node id it is working now (0 none)
         public readonly float[] BuildingMaxHp, BuildingRallyX, BuildingRallyY;
         public readonly byte[] BuildingRule;   // a tower's last shot's item, -1 before the first
         // Up to MaxHoppers hoppers per building: building i uses slots i*MaxHoppers onward, HopperN[i] of them.
@@ -151,6 +153,7 @@ namespace Hollowtide.Bridge
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
             BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
+            BuildingArrows = new int[caps.Buildings]; BuildingTips = new int[caps.Buildings]; BuildingArrowsMax = new int[caps.Buildings]; BuildingTipsMax = new int[caps.Buildings];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
@@ -220,6 +223,7 @@ namespace Hollowtide.Bridge
             Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
             Array.Copy(o.BuildingHopperItem, BuildingHopperItem, n); Array.Copy(o.BuildingFed, BuildingFed, n);
             Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n); Array.Copy(o.BuildingLastShot, BuildingLastShot, n); Array.Copy(o.BuildingWorkNode, BuildingWorkNode, n); Array.Copy(o.BuildingStone, BuildingStone, n);
+            Array.Copy(o.BuildingArrows, BuildingArrows, n); Array.Copy(o.BuildingTips, BuildingTips, n); Array.Copy(o.BuildingArrowsMax, BuildingArrowsMax, n); Array.Copy(o.BuildingTipsMax, BuildingTipsMax, n);
             Array.Copy(o.BuildingMaxHp, BuildingMaxHp, n); Array.Copy(o.BuildingRallyX, BuildingRallyX, n); Array.Copy(o.BuildingRallyY, BuildingRallyY, n); Array.Copy(o.BuildingRule, BuildingRule, n);
             Array.Copy(o.HopperN, HopperN, n); Array.Copy(o.HopperItem, HopperItem, n * MaxHoppers); Array.Copy(o.HopperCount, HopperCount, n * MaxHoppers);
             BeltSpeedScale = o.BeltSpeedScale;
@@ -291,6 +295,7 @@ namespace Hollowtide.Bridge
             ItemArrived = 6, ItemProduced = 7, UnitMade = 8, WallDestroyed = 9,
             SunburnStarted = 11, BuildingDamaged = 12, BeltDestroyed = 13, TowerFrozen = 14,
             PileAdded = 15, PileSpent = 16, NodeDry = 17, Bounced = 18, ProjectileLanded = 19, EnemySpawned = 20, WallRepaired = 21, NodeRegrown = 22, AttackWindup = 23;
+            public const int BuildingUpgraded = 119;
         // The sim's own numbers (Hollowtide.Game.EventType), checked 2026-11-04.
         public const int HeroLoaded = 101, HeroUnloaded = 102, PhaseChanged = 103, SeasonChanged = 104,
             WavePreview = 105, WaveStarted = 106, HearthfireLevel = 107, HearthfireOut = 108, RiftClosed = 109,

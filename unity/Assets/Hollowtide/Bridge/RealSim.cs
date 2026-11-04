@@ -424,7 +424,9 @@ namespace Hollowtide.Bridge
                 int cc = 0;
                 foreach (var t in st.BeltTiles)
                 {
-                    if (!t.IsCorner || cc >= s.CornerX.Length) continue;
+                    // Only a belt that really turns gets a curve; a side join is the through belt's
+                    // straight tile with the joining end meeting its side (never two curves on one point).
+                    if (!t.IsCorner || t.SideJoin || cc >= s.CornerX.Length) continue;
                     s.CornerX[cc] = t.Pos.x; s.CornerY[cc] = t.Pos.y; s.CornerFrom[cc] = t.FromSide; s.CornerTo[cc] = t.ToSide; cc++;
                 }
                 s.CornerCount = cc;

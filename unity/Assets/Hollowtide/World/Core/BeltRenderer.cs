@@ -57,7 +57,7 @@ namespace Hollowtide.World
                 var look = Looks[k];
                 var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
                 // In a corner tile the sim moves it in to the middle and out again; drawn on the curve.
-                if (corners.TryGetValue(new Vector2Int(Mathf.RoundToInt(x), Mathf.RoundToInt(y)), out var ci)) OnCurve(cur, ci, ref x, ref y, ref dir);
+                if (corners.Count > 0 && CornerAt(x, y, out var ci)) OnCurve(cur, ci, ref x, ref y, ref dir);
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, Top + look.Lift), rot, look.Scale));
             }
@@ -84,7 +84,7 @@ namespace Hollowtide.World
             corners.Clear();
             for (int c = 0; c < s.CornerCount; c++)
             {
-                corners[new Vector2Int(Mathf.RoundToInt(s.CornerX[c]), Mathf.RoundToInt(s.CornerY[c]))] = c;
+                corners[TileKey(s.CornerX[c], s.CornerY[c])] = c;
                 Curve(s, c);
             }
             for (int i = 0; i < s.BeltCount; i++)
@@ -135,7 +135,19 @@ namespace Hollowtide.World
             for (int k = 0; k < s.SplitterCount; k++) if (Mathf.Abs(s.SplitterX[k] - x) < 0.6f && Mathf.Abs(s.SplitterY[k] - y) < 0.6f) return true;
             return false;
         }
-        bool IsCorner(float x, float y) => Mathf.Abs(x - Mathf.Round(x)) < 0.05f && Mathf.Abs(y - Mathf.Round(y)) < 0.05f && corners.ContainsKey(new Vector2Int(Mathf.RoundToInt(x), Mathf.RoundToInt(y)));
+        // Belt points sit on whole metres, or on half metres beside a 3 m building, so tiles are keyed
+        // on a half metre grid. An item is in the tile whose centre is within half a metre: its key is
+        // the tile centre nearest it on the same grid offset (whole or half) as the belt line.
+        static Vector2Int TileKey(float x, float y) => new Vector2Int(Mathf.RoundToInt(x * 2f), Mathf.RoundToInt(y * 2f));
+        // The corner tile an item stands in: its centre is a whole or a half metre on each axis, within
+        // half a metre of the item; four candidates.
+        bool CornerAt(float x, float y, out int ci)
+        {
+            float x0 = Mathf.Round(x), x1 = Mathf.Floor(x) + 0.5f, y0 = Mathf.Round(y), y1 = Mathf.Floor(y) + 0.5f;
+            return corners.TryGetValue(TileKey(x0, y0), out ci) || corners.TryGetValue(TileKey(x1, y0), out ci)
+                || corners.TryGetValue(TileKey(x0, y1), out ci) || corners.TryGetValue(TileKey(x1, y1), out ci);
+        }
+        bool IsCorner(float x, float y) => Mathf.Abs(x * 2f - Mathf.Round(x * 2f)) < 0.1f && Mathf.Abs(y * 2f - Mathf.Round(y * 2f)) < 0.1f && corners.ContainsKey(TileKey(x, y));
 
         // A side as a map direction: 0 north (+y), 1 east (+x), 2 south, 3 west.
         static Vector2 SideVec(byte side) => side == 0 ? Vector2.up : side == 1 ? Vector2.right : side == 2 ? Vector2.down : Vector2.left;

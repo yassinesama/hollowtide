@@ -890,6 +890,27 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_tower_placed_reinforced_equals_one_placed_then_upgraded()
+        {
+            (float hp, float max, byte material, int wood, int stone) Build(bool reinforced)
+            {
+                var sim = G.New(o: new SimOptions { IgnoreFog = true });
+                sim.Apply(new DebugGive("wood", 100)); sim.Apply(new DebugGive("stone", 100));
+                var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0) { Material = (byte)(reinforced ? 1 : 0) });
+                Assert.True(r.Ok, r.ToString());
+                if (!reinforced) Assert.True(sim.Apply(new UpgradeBuilding(r.Id)).Ok);
+                sim.State.Buildings.TryResolve(r.Id, out int s2);
+                var b = sim.State.Buildings.Items[s2];
+                return (b.Hp, b.MaxHp, b.Material, sim.State.Pile["wood"], sim.State.Pile["stone"]);
+            }
+            Assert.Equal(Build(false), Build(true));
+            var poor = G.New(o: new SimOptions { IgnoreFog = true });
+            int st = poor.State.Pile["stone"];
+            poor.Apply(new DebugGive("stone", -st));
+            Assert.Equal("no_stone", poor.Check(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0) { Material = 1 }).Reason);
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

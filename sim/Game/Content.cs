@@ -509,7 +509,7 @@ namespace Hollowtide.Game
                     SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = J.F(b, "revealRadius", 6), WorkRadius = J.F(b, "workRadius", 0),
                 };
                 bk.InputCap = bk.HopperMax;
-                if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
+                if (b["stoneUpgradeCost"] != null) { bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]); bk.ReinforcedCost = Cost.Sum(bk.Cost, bk.UpgradeCost); }
                 if (b["nodeKinds"] is JArray nkArr)
                 {
                     var kinds = new List<int>();

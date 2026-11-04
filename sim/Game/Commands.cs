@@ -7,7 +7,11 @@ namespace Hollowtide.Game
 
     public abstract record Command;
     /// <summary>rotation is 0, 90, 180 or 270 degrees.</summary>
-    public record PlaceBuilding(string Kind, Vec2 Pos, int Rotation) : Command;
+    public record PlaceBuilding(string Kind, Vec2 Pos, int Rotation) : Command
+    {
+        /// <summary>0 wood (as usual); 1 stone: built reinforced at once, for its cost plus its stoneUpgradeCost (refused no_stone when short).</summary>
+        public byte Material { get; init; }
+    }
     /// <summary>A polyline of straight, axis aligned segments. The sim splits it into pieces.</summary>
     public record PlaceBelt(List<Vec2> Points) : Command;
     /// <summary>

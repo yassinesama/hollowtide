@@ -53,6 +53,18 @@ namespace Hollowtide.Core
         public Cost(int[] items, int[] counts) { Items = items; Counts = new float[counts.Length]; for (int i = 0; i < counts.Length; i++) Counts[i] = counts[i]; }
         public bool IsFree => Items.Length == 0;
 
+        /// <summary>Two prices added item by item (a building plus its stone upgrade).</summary>
+        public static Cost Sum(Cost a, Cost b)
+        {
+            var items = new List<int>(a.Items); var counts = new List<float>(a.Counts);
+            for (int i = 0; i < b.Items.Length; i++)
+            {
+                int at = items.IndexOf(b.Items[i]);
+                if (at >= 0) counts[at] += b.Counts[i]; else { items.Add(b.Items[i]); counts.Add(b.Counts[i]); }
+            }
+            return new Cost(items.ToArray(), counts.ToArray());
+        }
+
         /// <summary>The whole number charged for one item of this price at this scale (a length in metres, or 1).</summary>
         public static int Charge(float count, float scale) => (int)Math.Ceiling(count * scale - 1e-4);
     }
@@ -200,6 +212,8 @@ namespace Hollowtide.Core
         public ShotKind TippedShot;
         /// <summary>The cost of the stone upgrade (Level 2: twice the hit points), or null when this kind has none.</summary>
         public Cost UpgradeCost;
+        /// <summary>Built reinforced straight away: Cost plus UpgradeCost (null without an upgrade).</summary>
+        public Cost ReinforcedCost;
         // Refiner and barracks
         public Recipe[] Recipes = new Recipe[0];
         public int InputCap = 10;

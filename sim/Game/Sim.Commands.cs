@@ -278,11 +278,23 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             // A drill on a node whose item belongs to a later ring is refused, as if the drill did not know that rock.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail(Reasons.UnknownKind);
-            why = World.MissingReason(k.Cost);
-            if (why != null) return Result.Fail(why);
+            // Reinforced straight from the bar: the building's price plus its stone upgrade, and it starts as the upgrade leaves it.
+            bool stone = c.Material >= 1;
+            if (stone && k.ReinforcedCost == null) return Result.Fail(Reasons.UnknownKind);
+            var price = stone ? k.ReinforcedCost : k.Cost;
+            why = World.MissingReason(price);
+            if (why != null) return Result.Fail(stone && why == "not_enough_stone" ? "no_stone" : why);
             if (!apply) return Result.Success;
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
-            World.Pay(k.Cost, 1f, id, c.Pos);
+            World.Pay(price, 1f, id, c.Pos);
+            if (stone)
+            {
+                World.Buildings.TryResolve(id, out int ns);
+                ref Building nb = ref World.Buildings.items[ns];
+                nb.Material = 1;
+                nb.MaxHp *= Content.StoneHpScale;
+                nb.Hp = nb.MaxHp;
+            }
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             UpdateSight();
             return Result.Made(id);

@@ -55,6 +55,7 @@ namespace Hollowtide.UI
             facts = new ItemLines(t, catalog);
             info = UiKit.Label("info", t, "", 14, UiKit.Text, TextAnchor.UpperLeft);
             info.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -32), new Vector2(-70, 20));
+            info.horizontalOverflow = HorizontalWrapMode.Wrap;   // a tower's long line wraps inside the panel
 
             rulesBox = UiKit.Rect("rules", t).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -58), new Vector2(0, 70)).gameObject;
             var cap = UiKit.Label("caption", rulesBox.transform, "Target", 12, UiKit.TextDim, TextAnchor.MiddleLeft, true);

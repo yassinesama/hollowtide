@@ -120,7 +120,9 @@ A row in the normal files holds one value for every ring, so numbers that are fo
 
 Result, headless `--ring 0` on the merged view: won all six nights, 108 runners killed with 271 shots, no building lost, the Hearthfire never hit.
 
-- Ring 0 night 1 spawns over 60 s instead of 30 (2026-11-04, shift-game-design from the journeys walk): the hero's bow alone killed night 1's 8 runners within a minute, before any tower fired. Spread over a minute, a tower gets to fire on the first night. The count stays at 4 per rift. It is a per night "spawnOverSeconds" on the night 1 row in rings.json. The sim reads only the file level value today, so this waits on shift-sim to read the per night one; until then ring 0 plays as before (still 18 of 18 won).
+- Ring 0 night 1 spawns over 60 s instead of 30 (2026-11-04, shift-game-design from the journeys walk): the hero's bow alone killed night 1's 8 runners within a minute, before any tower fired. Spread over a minute, a tower gets to fire on the first night. The count stays at 4 per rift. It is a per night "spawnOverSeconds" on the night 1 row in rings.json. The sim reads only the file level value today, so this waits on shift-sim to read the per night one; until then ring 0 plays as before (still 18 of 18 won). Live since shift-sim f69690b, which also brought working belt merges and towers that hold fire on enemies they cannot hurt. Rerun on f69690b, seeds 1 to 3:
+- Ring 0: 18 of 18 won (first and gen-1 to gen-5).
+- Full ring: first L5 L5 L6, gen-1 L4 L3 L3, gen-2 L5 L4 L5, gen-3 L3 L3 L3, gen-4 L3 L3 L3, gen-5 L4 L5 L5. The same as before, cell for cell. shift-sim's own table had first as L6 L5 L6, one day apart on seed 1, most likely a working tree difference.
 
 ### Second pass, same day
 

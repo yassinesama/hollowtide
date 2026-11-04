@@ -144,7 +144,7 @@ namespace Hollowtide.UI
             picture.enabled = false;
             edit.SetActive(false);
             upgrade.gameObject.SetActive(false);
-            float factsH = 0f;
+            float factsH = 0f, upgradeH = 0f;
             info.rectTransform.sizeDelta = new Vector2(-70, 20);
             UiTargetRule rule = default;
             bool showRules = false;
@@ -269,15 +269,15 @@ namespace Hollowtide.UI
                 dismantle.GetComponent<Button>().interactable = canTake;
                 dismantleText.text = canTake ? "Take down" : catalog.ReasonText(check.Value.reason);
                 // Upgrade to stone, with the game's price and its reason when it says no.
-                var price = b.upgradeCost.Count > 0 ? b.upgradeCost : row != null ? row.upgradeCost : null;
-                if (!b.stone && price != null && price.Count > 0)
+                var upPrice = b.upgradeCost.Count > 0 ? b.upgradeCost : row != null ? row.upgradeCost : null;
+                if (!b.stone && upPrice != null && upPrice.Count > 0)
                 {
                     var up = Check?.Invoke(new UpgradeBuilding { id = b.id });
                     bool canUp = up == null || up.Value.ok;
-                    upgradeText.text = canUp ? "Upgrade to stone: " + CostText(price, s, out _) : "Upgrade to stone: " + catalog.ReasonText(up.Value.reason).ToLower();
+                    upgradeText.text = canUp ? "Upgrade to stone: " + CostText(upPrice, s, out _) : "Upgrade to stone: " + catalog.ReasonText(up.Value.reason).ToLower();
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);
-                    factsH += 34f;
+                    upgradeH = 34f;   // the button sits above the bottom row
                 }
                 var stall = catalog.StallText(b.stall);
                 if (stall != null) info.text += "\nQuiet: " + stall;
@@ -301,7 +301,7 @@ namespace Hollowtide.UI
                 ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
                 if (on) ruleLine.text = Rules[i].line;
             }
-            root.sizeDelta = new Vector2(330, (showRules ? 168 : 104) + factsH);
+            root.sizeDelta = new Vector2(330, (showRules ? 168 : 104) + factsH + upgradeH);
             root.gameObject.SetActive(true);
         }
     }

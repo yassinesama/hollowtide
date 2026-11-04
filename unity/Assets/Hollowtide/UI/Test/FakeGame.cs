@@ -137,7 +137,14 @@ namespace Hollowtide.UI.Test
 
         static void Hopper(UiBuilding b, string item, int count) { b.hasHopper = true; b.hopper.item = item; b.hopper.count = count; b.hopper.max = 10; }
 
-        void Belt(params Vector2[] pts) { for (int i = 1; i < pts.Length; i++) State.belts.Add(new UiBelt { id = nextId++, from = pts[i - 1], to = pts[i] }); }
+        void Belt(params Vector2[] pts)
+        {
+            for (int i = 1; i < pts.Length; i++) State.belts.Add(new UiBelt { id = nextId++, from = pts[i - 1], to = pts[i] });
+            // Like the sim: an end that touches no other piece and no building is open.
+            foreach (var bl in State.belts)
+                bl.deadEnd = !State.belts.Exists(o => (o.from - bl.to).sqrMagnitude < 0.01f)
+                    && !State.buildings.Exists(x => (x.pos - bl.to).magnitude < (catalog.Row(x.kind)?.size ?? 2f) / 2f + 0.6f);
+        }
 
         void Wall(string kind, Vector2 a, Vector2 b, float hp, float max) => State.walls.Add(new UiWall { id = nextId++, kind = kind, from = a, to = b, hp = hp, maxHp = max, repairItem = kind == "stone" ? "stone" : "wood", hpPerItem = 10 });
 
@@ -555,6 +562,9 @@ namespace Hollowtide.UI.Test
                     return UiResult.Ok;
                 case DebugSetSpawnRate dr:
                     if (commit) State.spawnRates[dr.kind] = dr.perMinute;
+                    return UiResult.Ok;
+                case DebugWaveMultiplier wm:
+                    if (commit) State.waveMultiplier = Mathf.Max(0f, wm.multiplier);
                     return UiResult.Ok;
                 case DebugFireImmortal _:
                 case DebugRevealAll _:

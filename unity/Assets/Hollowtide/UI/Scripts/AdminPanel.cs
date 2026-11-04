@@ -31,6 +31,7 @@ namespace Hollowtide.UI
         // DebugSetSpawnRate at most four times a second; when left alone it shows the sim's value.
         class Rate { public string kind; public Slider slider; public Text label; public float pending = -1f; public float lastSent, lastTouched; }
         readonly List<Rate> rates = new List<Rate>();
+        Slider waveSlider; Text waveLabel; float wavePending = -1f, waveSent, waveTouched;
         RectTransform mapBox;
         System.Action<string> restartOn;
         readonly List<(string id, Image frame, Text text, string label)> mapButtons = new List<(string, Image, Text, string)>();
@@ -133,6 +134,15 @@ namespace Hollowtide.UI
                 r.slider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
                 rates.Add(r);
             }
+            // Wave size: every night's waves times this, on any map.
+            {
+                var row = UiKit.Rect("wave size", content);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
+                waveLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
+                waveLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
+                waveSlider = UiKit.Slider(row, 0f, 5f, v => { wavePending = Mathf.Round(v * 4f) / 4f; waveTouched = Time.unscaledTime; });
+                waveSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
+            }
             Wide("Stop all spawning", () =>
             {
                 foreach (var r in rates) { r.pending = -1f; r.slider.SetValueWithoutNotify(0); r.lastTouched = Time.unscaledTime; send(new DebugSetSpawnRate { kind = r.kind, perMinute = 0 }); }
@@ -199,7 +209,7 @@ namespace Hollowtide.UI
             { "DebugSpawnEnemy", "Spawn enemy" }, { "DebugSpawnUnit", "Spawn unit" }, { "DebugGive", "Give" },
             { "DebugSetPhase", "Jump the clock" }, { "DebugSetSeason", "Change the season" }, { "DebugSkipNight", "Skip the night" },
             { "DebugFireImmortal", "Fire cannot go out" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
-            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugFillHoppers", "Fill hoppers" },
+            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugSetSpawnRate", "Spawn rate" },
         };
 
         void Header(string text)
@@ -274,6 +284,18 @@ namespace Hollowtide.UI
                 bool here = mb.id == s.mapId;
                 Highlight(mb.frame, here);
                 mb.text.text = here ? mb.label + "  (playing)" : mb.label;
+            }
+            if (waveSlider != null)
+            {
+                if (wavePending >= 0 && Time.unscaledTime - waveSent > 0.25f)
+                {
+                    send(new DebugWaveMultiplier { multiplier = wavePending });
+                    waveSent = Time.unscaledTime; wavePending = -1f;
+                }
+                bool touchingWave = Time.unscaledTime - waveTouched < 1f;
+                if (!touchingWave) waveSlider.SetValueWithoutNotify(s.waveMultiplier);
+                float wv = touchingWave ? Mathf.Round(waveSlider.value * 4f) / 4f : s.waveMultiplier;
+                waveLabel.text = "Wave size: " + wv.ToString("0.##") + " times" + (wv == 1f ? " (normal)" : "");
             }
             foreach (var r in rates)
             {

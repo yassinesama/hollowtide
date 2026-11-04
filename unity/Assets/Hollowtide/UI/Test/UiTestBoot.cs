@@ -51,6 +51,7 @@ namespace Hollowtide.UI.Test
             ui.EnemyHealthBars = true;
             ui.Bind(game, catalog);
             ui.OnPlayAgain = () => Debug.Log("[fake game] play again pressed");
+            ui.OnMinimapGo = p => focus = new Vector3(p.x, 0, p.y);   // a minimap tap (or a shot step) moves the camera
 
             bool touchRun = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-touch") >= 0;
             foreach (var arg in System.Environment.GetCommandLineArgs())

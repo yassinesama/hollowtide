@@ -172,7 +172,7 @@ namespace Hollowtide.UI
                     {
                         // Only the column the building takes goes in; say which.
                         var into = Load(hero, item => Takes(hit.building, item));
-                        hint = into != null ? "Right click: unload " + into : "It takes none of what you carry";
+                        hint = into != null ? "Right click: unload " + into + Makes(s, hero, hero.ItemAt(0) != null && Takes(hit.building, hero.ItemAt(0)) ? 0 : 1) : "It takes none of what you carry";
                     }
                     break;
             }
@@ -214,6 +214,19 @@ namespace Hollowtide.UI
             return true;
         }
 
+        // Near a tower that turns what he carries into shots (8 m): " = 100 arrows" after the column.
+        string Makes(UiState s, UiHero h, int c)
+        {
+            var item = h.ItemAt(c); int n = h.CountAt(c);
+            if (item == null || n <= 0) return "";
+            foreach (var b in s.buildings)
+            {
+                if (b.wrecked || (b.pos - h.pos).sqrMagnitude > 64f) continue;
+                if (catalog.ammoPer.TryGetValue((b.kind, item), out var a)) return " = " + n * a.per + " " + a.shots;
+            }
+            return "";
+        }
+
         // "7 wood" for a filled column, "0 / 10" for an empty one.
         string Column(UiHero h, int c)
         {
@@ -253,8 +266,8 @@ namespace Hollowtide.UI
                 float countX = 16 + Mathf.Min(hero.stackMax, 10) * 15;
                 stackCount.rectTransform.anchoredPosition = new Vector2(countX, countY);
                 stackCount2.rectTransform.anchoredPosition = new Vector2(countX, countY - 15);
-                stackCount.text = Column(hero, 0);
-                stackCount2.text = Column(hero, 1);
+                stackCount.text = Column(hero, 0) + Makes(s, hero, 0);
+                stackCount2.text = Column(hero, 1) + Makes(s, hero, 1);
                 weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (Tab)";
             }
 

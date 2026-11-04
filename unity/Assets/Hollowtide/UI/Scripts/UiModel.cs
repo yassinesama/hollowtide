@@ -179,6 +179,7 @@ namespace Hollowtide.UI
         public float endlessPerMinute;
         // Admin: how many of each monster kind keep spawning a minute right now (0 = none).
         public Dictionary<string, float> spawnRates = new Dictionary<string, float>();
+        public float waveMultiplier = 1f;   // every night's wave size times this (admin slider, DebugWaveMultiplier)
 
         public int Pile(string item) => item != null && pile.TryGetValue(item, out var n) ? n : 0;
     }
@@ -220,6 +221,7 @@ namespace Hollowtide.UI
     public sealed class DebugHeroGodMode : UiCommand { public bool on; }
     public sealed class DebugFillHoppers : UiCommand { }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
+    public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
 
     // One place where a belt can join a building: its spot, which side (0 east, 90 north, 180
     // west, 270 south), whether items go in or out there, and whether a belt already uses it.

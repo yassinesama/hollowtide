@@ -68,6 +68,9 @@ namespace Hollowtide.UI
         public Dictionary<string, Color> enemyColors = new Dictionary<string, Color>();
         public Dictionary<string, string> enemyNames = new Dictionary<string, string>();
         public Dictionary<string, string> reasons = new Dictionary<string, string>();
+        // What one item makes inside a tower: ("arrow_tower", "wood") -> ("arrows", 10), so the hero
+        // panel can say "10 wood = 100 arrows". The bridge may overwrite it from content.
+        public Dictionary<(string tower, string item), (string shots, int per)> ammoPer = new Dictionary<(string, string), (string, int)>();
         // The ring of each item, enemy and unit kind, for the admin panel. Missing means ring 0.
         public Dictionary<string, int> rings = new Dictionary<string, int>();
         public List<string> enemyOrder = new List<string>();
@@ -180,6 +183,7 @@ namespace Hollowtide.UI
             c.reasons["rock"] = "That is solid rock";
             c.reasons["forest"] = "That is a wall of trees";
             c.reasons["occupied"] = "A camp works this one already";
+            c.ammoPer[("arrow_tower", "wood")] = ("arrows", 10);
             c.reasons["cliff"] = "A cliff edge, build on a ramp or beside it";
 
             c.groups.AddRange(new[] { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" });
@@ -200,6 +204,8 @@ namespace Hollowtide.UI
             R("Gather", "drill", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
             R("Gather", "drill", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
 
+            var comb = R("Refine", "combiner", "Combiner", "Two things in, one new thing out.", "arrow", ("wood", 15));
+            comb.ringHints.Add((0, "What arrives picks the recipe: wood and iron make iron arrows, stone and lapis make ice pots."));
             R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
             R("Refine", "fletcher", "Arrow maker", "Wood in, arrows out. Add iron for iron arrows, coal for fire arrows.", "arrow", ("wood", 15));
             R("Refine", "kiln", "Crystal kiln", "Lapis and coal in, frost crystal out.", "frost_crystal", ("stone", 15), ("coal", 5));
@@ -215,7 +221,7 @@ namespace Hollowtide.UI
                 var t = R("Towers", kind, label, hint, iconItem, cost);
                 t.isTower = true; t.showsHopper = true; t.hasTargetRule = true; t.height = 4f;
             }
-            Tower("arrow_tower", "Arrow tower", "Shoots arrows. A runner dies to 2 plain arrows.", "arrow", ("wood", 10), ("stone", 10));
+            Tower("arrow_tower", "Arrow tower", "Shoots arrows. Feed it wood: 1 wood makes 10 arrows. A runner dies to 2.", "wood", ("wood", 10));
             c.Row("arrow_tower").ringHints.Add((1, "Iron arrows hurt husks, fire arrows hurt ghosts."));
             Tower("flame_tower", "Flame tower", "Burns everything close to it. Feed it coal.", "coal", ("stone", 15), ("iron", 5));
             Tower("frost_tower", "Frost tower", "Slows and freezes. Feed it lapis, or frost crystal to freeze.", "lapis", ("stone", 15), ("iron", 5));
@@ -243,6 +249,7 @@ namespace Hollowtide.UI
                 switch (row.kind)
                 {
                     case "drill": row.outputs.Add("south"); break;
+                    case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); break;
                     case "forge": case "fletcher": case "kiln": case "pot_maker":
                         row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
                     case "storehouse": case "barracks": row.inputs.AddRange(all); break;
@@ -253,7 +260,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "splitter", "drill", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
+            var first = new HashSet<string> { "belt", "splitter", "drill", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

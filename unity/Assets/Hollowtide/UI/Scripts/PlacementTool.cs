@@ -111,7 +111,8 @@ namespace Hollowtide.UI
         public void Rotate()
         {
             if (Row == null) return;
-            if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
+            if (Row.mode == PlaceMode.Belt && !linePending) Rotation = (Rotation + 90) % 360;
+            else if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
             {
                 cornerFlip = !cornerFlip;
                 if (linePending && !routed && !usingRoad && pts.Count >= 2) { BeltPoints(pts[0], dragFrom.side, pts[pts.Count - 1], dragTo.side, cornerFlip, pts); BuildLineCommands(); }
@@ -260,6 +261,7 @@ namespace Hollowtide.UI
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
                 drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game, true); linePending = false; routed = false; routeFrom = 0; routeNote = null;
+                trail.Clear(); trail.Add(dragFrom.on ? SnapPoint(dragFrom.side >= 0 ? dragFrom.p + Dir(dragFrom.side) * 0.5f : dragFrom.p) : dragFrom.p);
             }
             if (pressing && (input.leftUp || !input.leftHeld))
             {
@@ -269,6 +271,7 @@ namespace Hollowtide.UI
                 {
                     Dragging = false;
                     dragTo = EndAt(groundRaw, p, game, false);
+                    Grow(groundRaw);
                     FillLine(game);
                     if (Length(pts) >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
                 }
@@ -277,6 +280,7 @@ namespace Hollowtide.UI
             if (Dragging)
             {
                 dragTo = EndAt(groundRaw, p, game, false);
+                Grow(groundRaw);
                 FillLine(game);
                 // The socket or fork the end has glued to: a green notch on it.
                 if (dragTo.on) { if (dragTo.side >= 0) DrawSocketOn(ghost, dragTo.p - Dir(dragTo.side) * 0.5f, 1f, dragTo.side, true); else ghost.Square(dragTo.p, 0.8f, InColor); }
@@ -328,6 +332,22 @@ namespace Hollowtide.UI
             }
 
             if (routeNote != null) { CursorText = routeNote; CursorColor = UiKit.Bad; }
+            if (routeFrom == 0 && routeNote == null && Row.mode == PlaceMode.Belt)
+            {
+                // Before anything: the one piece a click would lay here, green or red.
+                var over = Picked.At(state, groundRaw, catalog, false);
+                if (over.kind == Picked.Kind.Building || over.kind == Picked.Kind.Hearthfire)
+                {
+                    CursorText = ConfirmMode ? "Tap this building to start a belt from it, then the one it goes to" : "Click this building to start a belt from it, then click the one it goes to";
+                    CursorColor = UiKit.Text;
+                    return;
+                }
+                PiecePoints(SnapPoint(groundRaw), game, pts);
+                BuildLineCommands();
+                ShowLine(game, "");
+                if (CursorColor != UiKit.Bad) CursorText = (ConfirmMode ? "Tap: one belt piece. Drag: draw a run" : "Click: one belt piece (R turns it). Drag: draw a run") + ". " + CursorText;
+                return;
+            }
             if (routeFrom == 0 && routeNote == null)
             {
                 // Before anything: a small square where a hand drawn line would start.
@@ -432,6 +452,115 @@ namespace Hollowtide.UI
             }
         }
 
+        // ----- belts piece by piece -----
+        // A drag leaves a trail of whole metre points, one step at a time along north, south, east
+        // or west (a diagonal move becomes two steps); going back over the last step takes it off.
+        // So an S, a U turn or a road round a tower comes out the way the finger drew it.
+        readonly List<Vector2> trail = new List<Vector2>();
+
+        void Grow(Vector2 raw)
+        {
+            if (Row.mode != PlaceMode.Belt || trail.Count == 0) return;
+            // The trail follows the cursor only; a socket the end glues to is joined when the points are made.
+            var target = SnapPoint(raw);
+            for (int guard = 0; guard < 400 && (trail[trail.Count - 1] - target).sqrMagnitude > 0.01f; guard++)
+            {
+                var last = trail[trail.Count - 1]; var d = target - last;
+                var step = Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? new Vector2(Mathf.Sign(d.x) * Snap, 0) : new Vector2(0, Mathf.Sign(d.y) * Snap);
+                var next = last + step;
+                if (trail.Count >= 2 && (trail[trail.Count - 2] - next).sqrMagnitude < 0.01f) trail.RemoveAt(trail.Count - 1);
+                else trail.Add(next);
+            }
+        }
+
+        // The trail as the belt's points: the glued socket at each end, every leg straight (a
+        // half metre step to a socket gets its own corner), and only the corners kept.
+        void TrailPoints(List<Vector2> into)
+        {
+            raw.Clear();
+            if (dragFrom.on) raw.Add(dragFrom.p);
+            raw.AddRange(trail);
+            if (dragTo.on)
+            {
+                // Cut the trail where it passes closest to the cell just outside the socket (the
+                // cursor may be inside the building), then step out to that cell and into the socket.
+                var outside = SnapPoint(dragTo.side >= 0 ? dragTo.p + Dir(dragTo.side) * 0.5f : dragTo.p);
+                int from = dragFrom.on ? 1 : 0, cut = raw.Count - 1; float bd = float.MaxValue;
+                for (int i = from; i < raw.Count; i++) { float d = (raw[i] - outside).sqrMagnitude; if (d <= bd) { bd = d; cut = i; } }
+                if (cut + 1 < raw.Count) raw.RemoveRange(cut + 1, raw.Count - cut - 1);
+                if ((raw[raw.Count - 1] - outside).sqrMagnitude > 0.01f) raw.Add(outside);
+                raw.Add(dragTo.p);
+            }
+            into.Clear();
+            for (int i = 0; i < raw.Count; i++)
+            {
+                var b = raw[i];
+                if (into.Count > 0)
+                {
+                    var a = into[into.Count - 1];
+                    if (Mathf.Abs(a.x - b.x) > 0.01f && Mathf.Abs(a.y - b.y) > 0.01f)
+                    {
+                        bool firstAcross = i == raw.Count - 1 && dragTo.on && dragTo.side >= 0 ? !Across(dragTo.side)
+                            : i == 1 && dragFrom.on && dragFrom.side >= 0 ? Across(dragFrom.side) : true;
+                        into.Add(firstAcross ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
+                    }
+                }
+                into.Add(b);
+            }
+            Straighten(into);
+        }
+
+        readonly List<Vector2> raw = new List<Vector2>();
+
+        // Drops repeated points and the middle of three in a row on one line.
+        public static void Straighten(List<Vector2> pts)
+        {
+            for (int i = pts.Count - 1; i > 0; i--) if ((pts[i] - pts[i - 1]).sqrMagnitude < 0.0025f) pts.RemoveAt(i);
+            for (int i = pts.Count - 2; i > 0; i--)
+            {
+                var a = pts[i - 1]; var m = pts[i]; var b = pts[i + 1];
+                bool sameX = Mathf.Abs(a.x - m.x) < 0.01f && Mathf.Abs(m.x - b.x) < 0.01f, sameY = Mathf.Abs(a.y - m.y) < 0.01f && Mathf.Abs(m.y - b.y) < 0.01f;
+                if ((sameX || sameY) && Vector2.Dot(m - a, b - m) > 0f) pts.RemoveAt(i);
+            }
+        }
+
+        // One click, one piece, one metre long. Against an open belt end it carries on from that end
+        // towards the click (straight on or a quarter turn); against a belt's open start it feeds into
+        // it; next to a free output it starts there. Otherwise it points the way R turned it. A piece
+        // that ends next to a free input or a fork also reaches into it.
+        void PiecePoints(Vector2 q, IUiGame game, List<Vector2> into)
+        {
+            var s = game.State;
+            into.Clear();
+            Vector2 a = q, b = q + Facing2(Rotation);
+            bool found = false;
+            foreach (var bl in s.belts)
+            {
+                if (!bl.deadEnd || !OneStep(bl.to, q)) continue;
+                a = bl.to; b = q; found = true; break;
+            }
+            if (!found)
+                foreach (var bl in s.belts)
+                {
+                    if (!OneStep(bl.from, q) || s.belts.Exists(o => (o.to - bl.from).sqrMagnitude < 0.01f)) continue;
+                    a = q; b = bl.from; found = true; break;
+                }
+            if (!found)
+            {
+                var start = BeltEnd(q, new End { p = q, side = -1 }, game, true);
+                if (start.on && start.side >= 0 && (SnapPoint(start.p + Dir(start.side) * 0.5f) - q).sqrMagnitude < 0.01f) { into.Add(start.p); a = q; b = q + Dir(start.side); found = true; }
+            }
+            into.Add(a); into.Add(b);
+            var end = BeltEnd(b, new End { p = b, side = -1 }, game, false);
+            if (end.on && (end.side < 0 || (SnapPoint(end.p + Dir(end.side) * 0.5f) - b).sqrMagnitude < 0.01f)) into.Add(end.p);
+            Straighten(into);
+        }
+
+        static bool OneStep(Vector2 a, Vector2 b) { var d = b - a; return Mathf.Abs(d.magnitude - Snap) < 0.05f && (Mathf.Abs(d.x) < 0.05f || Mathf.Abs(d.y) < 0.05f); }
+
+        // Rotation 0 faces north and turns clockwise: 90 is east.
+        static Vector2 Facing2(int rotation) => new Vector2(Mathf.Round(Mathf.Sin(rotation * Mathf.Deg2Rad)), Mathf.Round(Mathf.Cos(rotation * Mathf.Deg2Rad))) * Snap;
+
         // For the -uishot log: the line's points, which ends glued to what, and whether it is the game's road.
         public string LineInfo
         {
@@ -479,7 +608,8 @@ namespace Hollowtide.UI
         // (any number of bends) is drawn instead.
         void FillLine(IUiGame game)
         {
-            BeltPoints(dragFrom.p, dragFrom.side, dragTo.p, dragTo.side, cornerFlip, pts);
+            if (Row.mode == PlaceMode.Belt && trail.Count > 0) TrailPoints(pts);
+            else BeltPoints(dragFrom.p, dragFrom.side, dragTo.p, dragTo.side, cornerFlip, pts);
             BuildLineCommands();
             usingRoad = false; roadReason = null;
             if (Row.mode != PlaceMode.Belt || dragFrom.id == 0 || dragTo.id == 0 || dragFrom.id == dragTo.id || cmds.Count == 0) return;
@@ -580,7 +710,18 @@ namespace Hollowtide.UI
             var s = game.State;
             var hit = Picked.At(s, g, catalog, false);
             routeNote = null;
-            if (hit.kind != Picked.Kind.Building && hit.kind != Picked.Kind.Hearthfire) { routeFrom = 0; linePending = false; routed = false; return; }
+            if (hit.kind != Picked.Kind.Building && hit.kind != Picked.Kind.Hearthfire)
+            {
+                bool wasRouting = routeFrom != 0;
+                routeFrom = 0; linePending = false; routed = false;
+                if (wasRouting) return;
+                // One belt piece where the click is, joined to the belt end it touches.
+                PiecePoints(SnapPoint(g), game, pts);
+                BuildLineCommands();
+                dragFrom = new End { p = pts[0], side = -1 }; dragTo = new End { p = pts[pts.Count - 1], side = -1 }; usingRoad = false; roadReason = null;
+                if (ConfirmMode) linePending = true; else ApplyAll(game, pts[pts.Count - 1]);
+                return;
+            }
             string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Hearthfire" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
             if (routeFrom == 0 || linePending)
             {

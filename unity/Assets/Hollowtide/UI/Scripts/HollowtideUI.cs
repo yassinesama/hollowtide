@@ -377,6 +377,80 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: walls after the long L " + Game.State.walls.Count);
                     keepHeld = true;
                 }
+                else if (key == "beltpath")
+                {
+                    // Belts piece by piece through the real UI path, the last one held for the picture:
+                    //   beltpath=s      a drag shaped like an S          beltpath=u      a U turn
+                    //   beltpath=round  a drag round an arrow tower      beltpath=comb   into a combiner from north and south
+                    //   beltpath=clicks five single clicks: east, east, a quarter turn north, north, east
+                    Send(new DebugGive { item = "wood", count = 300 }); Send(new DebugGive { item = "stone", count = 200 }); Send(new DebugGive { item = "iron", count = 50 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var O = PlacementTool.SnapPoint(Game.State.hearthfire.pos + new Vector2(-6, -24));
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    System.Collections.IEnumerator Drag(Vector2[] way, bool release)
+                    {
+                        ScriptedInput = new UiInput { mouse = Scr(O + way[0]), leftDown = true, leftHeld = true }; yield return null;
+                        for (int w = 1; w < way.Length; w++)
+                        {
+                            var a = O + way[w - 1]; var b = O + way[w];
+                            int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 0.4f));
+                            for (int k = 1; k <= n; k++) { ScriptedInput = new UiInput { mouse = Scr(Vector2.Lerp(a, b, k / (float)n)), leftHeld = true }; yield return null; }
+                        }
+                        for (int k = 0; k < 10; k++) { ScriptedInput = new UiInput { mouse = Scr(O + way[way.Length - 1]), leftHeld = true }; yield return new WaitForSecondsRealtime(0.1f); }
+                        Debug.Log("ui shot: belt path " + val + ": " + Placement.LineInfo + "; hint: " + Placement.CursorText);
+                        if (release)
+                        {
+                            ScriptedInput = new UiInput { mouse = Scr(O + way[way.Length - 1]), leftUp = true }; yield return null;
+                            ScriptedInput = new UiInput { mouse = Scr(O + way[way.Length - 1]) }; yield return new WaitForSecondsRealtime(1f);
+                        }
+                    }
+                    if (val == "round" || val == "comb")
+                    {
+                        string kind = val == "round" ? "arrow_tower" : "combiner";
+                        var bAt = PlacementTool.SnapBuilding(O + new Vector2(4, 0), Catalog.Row(kind)?.size ?? 2f);
+                        Game.Send(new PlaceBuilding { kind = kind, pos = bAt, rotation = 0 }, r => Debug.Log("ui shot: " + kind + " at " + bAt + " -> ok " + r.ok + " " + r.reason));
+                        yield return new WaitForSecondsRealtime(1f);
+                    }
+                    // Bring the spot to the middle of the screen: the game's camera through its hook,
+                    // the test scene's camera moved by hand.
+                    var look = O + new Vector2(2, 0);
+                    if (OnMinimapGo != null) { OnMinimapGo(look); yield return new WaitForSecondsRealtime(1.5f); }
+                    else
+                    {
+                        var ray = Cam.ScreenPointToRay(new Vector3(Screen.width / 2f, Screen.height / 2f));
+                        if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float dist))
+                        {
+                            var mid = ray.GetPoint(dist);
+                            Cam.transform.position += new Vector3(look.x - mid.x, 0, look.y - mid.z);
+                        }
+                        yield return null;
+                    }
+                    PickTool("belt");
+                    yield return null;
+                    if (val == "s") yield return Drag(new[] { new Vector2(0, 0), new Vector2(4, 0), new Vector2(4, 4), new Vector2(8, 4) }, false);
+                    else if (val == "u") yield return Drag(new[] { new Vector2(0, 0), new Vector2(6, 0), new Vector2(6, 4), new Vector2(0, 4) }, false);
+                    else if (val == "round") yield return Drag(new[] { new Vector2(0, 0), new Vector2(2, 0), new Vector2(2, 3), new Vector2(6, 3), new Vector2(6, 0), new Vector2(9, 0) }, false);
+                    else if (val == "comb")
+                    {
+                        yield return Drag(new[] { new Vector2(0, 4), new Vector2(4, 4), new Vector2(4, 1.4f) }, true);
+                        Debug.Log("ui shot: belts after the first " + Game.State.belts.Count);
+                        yield return Drag(new[] { new Vector2(0, -4), new Vector2(4, -4), new Vector2(4, -1.4f) }, false);
+                    }
+                    else if (val == "clicks")
+                    {
+                        ScriptedInput = new UiInput { mouse = Scr(O), rotate = true }; yield return null;
+                        foreach (var c in new[] { new Vector2(0, 0), new Vector2(2, 0), new Vector2(2, 1), new Vector2(2, 2), new Vector2(3, 2) })
+                        {
+                            var m = Scr(O + c);
+                            ScriptedInput = new UiInput { mouse = m, leftDown = true, leftHeld = true }; yield return null;
+                            ScriptedInput = new UiInput { mouse = m, leftUp = true }; yield return null;
+                            ScriptedInput = new UiInput { mouse = m }; yield return new WaitForSecondsRealtime(0.8f);
+                            Debug.Log("ui shot: click at " + (O + c) + ": " + Placement.LineInfo + "; belts now " + Game.State.belts.Count);
+                        }
+                        ScriptedInput = new UiInput { mouse = Scr(O + new Vector2(4, 2)) };
+                    }
+                    keepHeld = true;
+                }
                 else if (key == "beltend")
                 {
                     // The belt tool dragged by the real UI path and held, for the picture:

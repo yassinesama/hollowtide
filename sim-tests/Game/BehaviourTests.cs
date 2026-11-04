@@ -181,31 +181,29 @@ namespace Hollowtide.Sim.Tests.Game
     public class GameBotTests
     {
         [Fact]
-        public void The_bot_moves_a_drill_off_a_dry_node_and_lays_a_new_belt()
+        public void A_lumber_camp_moves_on_to_the_next_tree_in_its_circle_by_itself()
         {
+            // Since the work circle (4 Nov): the bot no longer has to move a camp whose tree runs dry.
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
             var bot = new Bot(sim);
-            for (int i = 0; i < 20 * 100; i++) { bot.Step(); sim.Tick(); }
-            // Run the north woods dry.
-            var nodes = sim.World.Nodes;
-            int north = -1;
-            for (int s = 0; s < nodes.High; s++) if (nodes.IsAlive(s) && nodes.Items[s].Kind >= 0 && Vec2.Dist(nodes.Items[s].Pos, new Vec2(-8, 11)) < 0.1f) north = s;
-            nodes.items[north].Remaining = 0;
-            sim.Apply(new DebugGive("wood", 200));
-            for (int i = 0; i < 20 * 30; i++) { bot.Step(); sim.Tick(); }
-            Assert.Contains(bot.Log, l => l.Contains("moved the drill from the dry woods"));
-            Assert.Equal(0, nodes.Items[north].OccupiedBy);
-            // The new drill keeps mining and its wood leaves on the belt instead of backing up.
-            int newDrill = -1;
+            for (int i = 0; i < 20 * 60; i++) { bot.Step(); sim.Tick(); }
+            int camp = -1;
             for (int s = 0; s < sim.World.Buildings.High; s++)
-                if (sim.World.Buildings.IsAlive(s) && sim.World.Buildings.Items[s].NodeSlot >= 0 && sim.World.Buildings.Items[s].NodeSlot != north
-                    && sim.State.NodeKindName(nodes.Items[sim.World.Buildings.Items[s].NodeSlot].Kind) == "woods"
-                    && bot.Log.Exists(l => l.Contains("moved the drill") && l.Contains(sim.World.Buildings.Items[s].Pos.ToString()))) newDrill = s;
-            Assert.True(newDrill >= 0);
-            float before = nodes.Items[sim.World.Buildings.Items[newDrill].NodeSlot].Remaining;
-            for (int i = 0; i < 20 * 20; i++) { bot.Step(); sim.Tick(); }
-            Assert.True(before - nodes.Items[sim.World.Buildings.Items[newDrill].NodeSlot].Remaining >= 8, "the new drill mines (at least a poor node's 0.5 a second). Bot log: " + string.Join(" | ", bot.Log.Where(l => l.Contains("drill") || l.Contains("palisade"))));
-            Assert.True(sim.World.Buildings.Items[newDrill].OutTotal < 10, "and its wood leaves on the belt");
+                if (sim.World.Buildings.IsAlive(s) && Vec2.Dist(sim.World.Buildings.Items[s].Pos, new Vec2(-8, 11)) < 0.1f) camp = s;
+            Assert.True(camp >= 0);
+            int first = sim.State.WorkingNodeId(sim.World.Buildings.Items[camp]);
+            Assert.NotEqual(0, first);
+            sim.World.Nodes.TryResolve(first, out int fs);
+            sim.World.Nodes.items[fs].Remaining = 0;                                          // that tree is bare
+            for (int i = 0; i < 20 * 3; i++) { bot.Step(); sim.Tick(); }
+            int next = sim.State.WorkingNodeId(sim.World.Buildings.Items[camp]);
+            Assert.NotEqual(0, next);
+            Assert.NotEqual(first, next);
+            sim.World.Nodes.TryResolve(next, out int ns);
+            float before = sim.World.Nodes.Items[ns].Remaining;
+            for (int i = 0; i < 20 * 10; i++) { bot.Step(); sim.Tick(); }
+            Assert.True(before - sim.World.Nodes.Items[ns].Remaining >= 3, "it keeps cutting");
+            Assert.DoesNotContain(bot.Log, l => l.Contains("moved the drill"));
         }
 
         [Fact]

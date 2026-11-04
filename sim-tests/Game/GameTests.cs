@@ -156,7 +156,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("blocked", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.5f, -6), 0)).Reason);
             Assert.Equal("out_of_fog", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("castle", new Vec2(-6, -3), 0)).Reason);
-            Assert.Equal("not_a_node", sim.Apply(new PlaceBuilding("drill", new Vec2(-4, -4), 0)).Reason);
+            Assert.Equal("no_node", sim.Apply(new PlaceBuilding("drill", new Vec2(-4, -4), 0)).Reason); // no node within its work circle
             Assert.Equal("not_enough_iron", sim.Apply(new PlaceBuilding("flame_tower", new Vec2(-6, -4), 0)).Reason); // it costs stone 5 and iron 5, there is no iron
             Assert.Equal("bad_shape", sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(0, 5), new Vec2(3, 8) })).Reason);
         }

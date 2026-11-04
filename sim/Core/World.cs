@@ -226,6 +226,7 @@ namespace Hollowtide.Core
         {
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             CheckTreesFelled();
+            if (Tick % SimTime.TicksPerSecond == 0) StepRegrow(events);
             if (linksDirty) Relink();
             if (flowDirty) RefreshFlow();
 

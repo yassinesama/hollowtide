@@ -151,7 +151,13 @@ namespace Hollowtide.Game
             if (outcome != Outcome.Running) return Result.Fail(Reasons.RunOver);
             switch (command)
             {
-                case PlaceBuilding c: return DoPlaceBuilding(c, apply);
+                case PlaceBuilding c:
+                    {
+                        var r = DoPlaceBuilding(c, apply);
+                        int pk = Content.Tables.FindBuilding(c.Kind);
+                        if (pk < 0 || Content.Tables.Buildings[pk].WorkRadius <= 0) return r;
+                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { InReach = World.lastInReach }; // the ghost's "7 trees in reach"
+                    }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
                 case PlaceSplitter c: return DoPlaceSplitter(c, apply);
@@ -463,7 +469,7 @@ namespace Hollowtide.Game
             task = HeroTask.Gather;
             taskTarget = ns;
             taskTimer = 0;
-            taskPos = Approach(n.Pos, n.Radius);
+            taskPos = World.ClosestReachable(heroPos, Approach(n.Pos, n.Radius)); // beside the tree, not inside its blocked cell
             Order(taskPos);
             return Result.Success;
         }

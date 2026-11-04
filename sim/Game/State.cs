@@ -175,6 +175,8 @@ namespace Hollowtide.Game
         public int ItemCount => t.Items.Count;
 
         public bool IsTower(in Building b) => t.Buildings[b.Kind].Role == BuildingRole.Tower;
+        /// <summary>The node an extractor is working now (to show the axe on that tree), or 0.</summary>
+        public int WorkingNodeId(in Building b) => b.NodeSlot >= 0 && sim.World.Nodes.IsAlive(b.NodeSlot) ? sim.World.Nodes.IdOf(b.NodeSlot) : 0;
         public BuildingKind BuildingKindOf(in Building b) => t.Buildings[b.Kind];
         /// <summary>The items this building takes from a belt or the hero's hands.</summary>
         public bool AcceptsItem(in Building b, int item) => sim.World.Accepts(b, item);

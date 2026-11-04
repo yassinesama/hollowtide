@@ -112,7 +112,14 @@ namespace Hollowtide.Game
             {
                 int nk = t.NodeKinds.Find(n.Kind);
                 if (nk < 0 || !content.NodeItem.TryGetValue(n.Kind, out int item)) throw new ContentException("map node of unknown kind " + n.Kind);
-                World.AddNode(nk, item, n.Pos, n.Radius, n.Amount, n.Purity);
+                int nid = World.AddNode(nk, item, n.Pos, n.Radius, n.Amount, n.Purity);
+                // Regrowth from nodes.json; without it, the woods keep the old seasons rule (woodsRegrowPerMinute) as their rate.
+                float rate = 0, max = 0;
+                if (content.NodeRegrow.TryGetValue(n.Kind, out var rg)) { rate = rg.perSecond; max = rg.max; }
+                else if (nk == content.WoodsNodeKind) foreach (var se in content.Calendar.Seasons) rate = Math.Max(rate, se.WoodsRegrowPerMinute / 60f);
+                World.Nodes.TryResolve(nid, out int nslot);
+                World.Nodes.items[nslot].RegrowPerSecond = rate;
+                World.Nodes.items[nslot].MaxAmount = max > 0 ? max : n.Amount;
             }
             foreach (var r in map.Rifts) rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos });
             foreach (var r in map.Ruins) ruins.Add(new Ruin { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, Reward = r.Reward });
@@ -244,19 +251,7 @@ namespace Hollowtide.Game
 
         void CalendarAfterStep()
         {
-            // Woods grow back slowly in the right season.
-            if (Season.WoodsRegrow && Season.WoodsRegrowPerMinute > 0)
-            {
-                float add = Season.WoodsRegrowPerMinute / 60f * SimTime.Dt;
-                var nodes = World.Nodes;
-                for (int s = 0; s < nodes.High; s++)
-                {
-                    if (!nodes.IsAlive(s)) continue;
-                    ref Node n = ref nodes.items[s];
-                    if (n.Kind == Content.WoodsNodeKind && n.Remaining < n.Initial) n.Remaining = Math.Min(n.Initial, n.Remaining + add);
-                }
-            }
-
+            // Regrowth runs in World once a second (each node's rate, times the season's RegrowMultiplier).
             phaseTicksLeft--;
             bool nightCleared = phase == Phase.Night && World.PendingSpawns == 0 && WalkingEnemies() == 0 && phaseTicksLeft < PhaseTicks(Phase.Night) - SimTime.TicksPerSecond;
             if (phaseTicksLeft > 0 && !nightCleared) return;
@@ -312,6 +307,7 @@ namespace Hollowtide.Game
             World.LakesFrozen = Season.LakesFrozen;
             World.UnitSpeedScale = Season.UnitSpeedScale;
             World.BeltSpeedScale = Season.BeltSpeedScale;
+            World.RegrowMultiplier = Season.RegrowMultiplier;
             if (!silent) events.Add((int)EventType.SeasonChanged, 0, seasonIndex, day, 0, Map.Hearthfire);
         }
 

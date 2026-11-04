@@ -13,9 +13,11 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed class ContentSet
     {
-        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings" };
+        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings", "nodes" };
 
         public JObject Items, Buildings, Enemies, Units, Waves, Seasons, Hero, Limits;
+        /// <summary>nodes.json: per node kind, its item, regrowPerSecond and maxAmount. Empty when the file is missing.</summary>
+        public JObject Nodes = new JObject();
         /// <summary>rings.json: per ring number, a patch per file. Empty when the file is missing.</summary>
         public JObject Rings = new JObject();
 
@@ -33,6 +35,7 @@ namespace Hollowtide.Game
             {
                 Items = P(Items, "items"), Buildings = P(Buildings, "buildings"), Enemies = P(Enemies, "enemies"), Units = P(Units, "units"),
                 Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings,
+                Nodes = P(Nodes, "nodes"),
             };
         }
 
@@ -73,7 +76,7 @@ namespace Hollowtide.Game
             {
                 Items = Get("items", true), Buildings = Get("buildings", true), Enemies = Get("enemies", true),
                 Units = Get("units", false), Waves = Get("waves", true), Seasons = Get("seasons", true),
-                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false),
+                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false), Nodes = Get("nodes", false),
             };
         }
     }
@@ -252,6 +255,8 @@ namespace Hollowtide.Game
         public string Name;
         public float DayScale = 1, NightScale = 1, UnitSpeedScale = 1, WoodsRegrowPerMinute, BeltSpeedScale = 1;
         public bool WoodsRegrow, LakesFrozen;
+        /// <summary>Scale on every node's regrowth this season (0: nothing grows back).</summary>
+        public float RegrowMultiplier = 1;
     }
 
     public sealed class CalendarConfig
@@ -309,6 +314,8 @@ namespace Hollowtide.Game
         public int Wood = -1;
         /// <summary>Which item each node kind gives: woods to wood, quarry to stone and so on.</summary>
         public readonly Dictionary<string, int> NodeItem = new Dictionary<string, int>();
+        /// <summary>Per node kind name: wood grown back per second (0 none) and the most it grows back to (0: its starting amount).</summary>
+        public readonly Dictionary<string, (float perSecond, float max)> NodeRegrow = new Dictionary<string, (float, float)>();
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
         /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
@@ -353,10 +360,12 @@ namespace Hollowtide.Game
             g.Wood = t.Items.Find("wood");
             foreach (var kv in NodeKindToItem)
             {
-                int item = t.Items.Find(kv.Value);
+                var nodeRow = c.Nodes?[kv.Key] as JObject; // nodes.json may be missing
+                int item = t.Items.Find((nodeRow != null ? J.S(nodeRow, "item") : null) ?? kv.Value);
                 if (item < 0) continue;
                 t.NodeKinds.Add(kv.Key);
                 g.NodeItem[kv.Key] = item;
+                if (nodeRow != null) g.NodeRegrow[kv.Key] = (J.F(nodeRow, "regrowPerSecond", 0), J.F(nodeRow, "maxAmount", 0));
             }
             g.WoodsNodeKind = t.NodeKinds.Find("woods");
             if (g.WoodsNodeKind >= 0) t.BlockingNodeKinds = new[] { g.WoodsNodeKind }; // trees block walkers until cut (4 Nov, second batch)
@@ -490,7 +499,7 @@ namespace Hollowtide.Game
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "size", 2),
                     HopperMax = J.I(b, "hopperMax", 10), Range = J.F(b, "range", 8), MinRange = J.F(b, "minRange", 0),
                     HitsAir = J.B(b, "hitsAir", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
-                    SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = J.F(b, "revealRadius", 6),
+                    SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = J.F(b, "revealRadius", 6), WorkRadius = J.F(b, "workRadius", 0),
                 };
                 bk.InputCap = bk.HopperMax;
                 bk.InSides = SidesOf(b["inputs"], p.Name);
@@ -572,6 +581,7 @@ namespace Hollowtide.Game
                 {
                     Name = name, DayScale = J.F(so, "dayScale", 1), NightScale = J.F(so, "nightScale", 1), UnitSpeedScale = J.F(so, "unitSpeedScale", 1),
                     WoodsRegrow = J.B(so, "woodsRegrow", false), WoodsRegrowPerMinute = J.F(so, "woodsRegrowPerMinute", 0), LakesFrozen = J.B(so, "lakesFrozen", false), BeltSpeedScale = J.F(so, "beltSpeedScale", 1),
+                    RegrowMultiplier = J.F(so, "regrowMultiplier", J.B(so, "woodsRegrow", false) ? 1 : 0),
                 });
             }
             if (g.Calendar.Seasons.Count == 0) g.Calendar.Seasons.Add(new SeasonConfig { Name = "summer" });

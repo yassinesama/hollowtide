@@ -29,12 +29,23 @@ namespace Hollowtide.Game
                     if (drill.Wrecked || drill.NodeSlot < 0) continue;
                     var node = st.Nodes.Items[drill.NodeSlot];
                     if (node.Remaining >= 1f) continue;
+                    // A camp working a circle moves on to the next tree by itself: move it only when its whole circle is bare.
+                    float radius = st.BuildingKindOf(drill).WorkRadius;
+                    if (radius > 0 && AnyLeftWithin(node.Kind, drill.Pos, radius)) continue;
                     if (TryMove(g, i, drill, node)) return; // one move per second is plenty
                 }
             }
         }
 
         readonly Dictionary<int, int> moveFailedDay = new Dictionary<int, int>();
+
+        bool AnyLeftWithin(int kind, Vec2 at, float radius)
+        {
+            var nodes = sim.State.Nodes;
+            for (int s = 0; s < nodes.High; s++)
+                if (nodes.IsAlive(s) && nodes.Items[s].Kind == kind && nodes.Items[s].Remaining >= 1f && Vec2.DistSq(nodes.Items[s].Pos, at) <= radius * radius) return true;
+            return false;
+        }
 
         bool TryMove(Group g, int stepIndex, Building drill, Node dry)
         {

@@ -257,6 +257,8 @@ namespace Hollowtide.Core
         public float FrozenLeft;
         public int[] OutPieces;          // belt piece slots that leave this building
         public int OutPieceCount;
+        /// <summary>An extractor working a circle: the node kind it works (or -1), its NodeSlot being the node it works now.</summary>
+        public int NodeKind;
         /// <summary>A merge's input belts: the piece slots that end at its input sockets, and whose turn is next.</summary>
         public int[] InPieces;
         public int InPieceCount, InRoundRobin;
@@ -361,6 +363,8 @@ namespace Hollowtide.Core
         public float Initial;
         public float Purity;    // 0.5, 1 or 2: how fast an extractor pulls from it
         public int OccupiedBy;  // building id or 0
+        /// <summary>What it grows back per second (0: never), up to MaxAmount, times World.RegrowMultiplier.</summary>
+        public float RegrowPerSecond, MaxAmount;
     }
 
     /// <summary>A small fixed store for the few structs above.</summary>

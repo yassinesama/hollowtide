@@ -100,6 +100,8 @@ namespace Hollowtide.Game
         public IReadOnlyList<WallPiece> Plan { get; internal set; }
         /// <summary>PlaceWall: what exactly the pieces to lay cost, item name to count (also when refused for want of it). Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Cost { get; internal set; }
+        /// <summary>PlaceBuilding of an extractor working a circle (Check and Apply): the nodes of its kind with something left in its workRadius (the count behind no_node).</summary>
+        public int InReach { get; internal set; }
         /// <summary>PlaceBeltPiece (Check and Apply, also when refused): the tiles it adds (IsNew) and the existing ones whose look changes, in their final look. Reused: copy to keep.</summary>
         public IReadOnlyList<BeltTile> Tiles { get; internal set; }
 
@@ -180,6 +182,7 @@ namespace Hollowtide.Game
         RuinLooted = 114,          // Id ruin
         WallRepaired = CoreEvents.WallRepaired, // Id wall, Other who mended it (a holy tower, the hero's unit id), Amount hit points (a tower: once a second)
         HeroGathered = 116,        // Id hero unit, Kind item, Other node id, Pos node: one item taken from a node (he keeps going)
+        NodeRegrown = CoreEvents.NodeRegrown, // Id node, Kind item, Pos node: a bare tree has wood again (it blocks the way again)
         HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
         BuildingMoved = 118,       // Id building, Kind building kind, Other new rotation, Pos new place
     }

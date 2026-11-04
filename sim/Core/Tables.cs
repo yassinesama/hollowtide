@@ -188,6 +188,8 @@ namespace Hollowtide.Core
         public int OutputCap = 10;
         // Extractor
         public float SecondsPerItem = 1;
+        /// <summary>Above 0: the extractor works every node of its kind within this many metres of its centre, the nearest first, moving on by itself when one is bare.</summary>
+        public float WorkRadius;
         // Sink
         public int[] Accepts = new int[0];
         public bool Removable = true;

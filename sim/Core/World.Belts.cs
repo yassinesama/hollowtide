@@ -18,6 +18,13 @@ namespace Hollowtide.Core
                 {
                     case BuildingRole.Extractor:
                         {
+                            if (k.WorkRadius > 0 && b.NodeKind >= 0)
+                            {
+                                // Working a circle: when the node it works is bare (or gone), the nearest other with something left, checked once a second.
+                                bool bare = b.NodeSlot < 0 || !Nodes.IsAlive(b.NodeSlot) || Nodes.items[b.NodeSlot].Remaining < 1f || Nodes.items[b.NodeSlot].Kind != b.NodeKind;
+                                if (bare && (Tick + s) % SimTime.TicksPerSecond == 0) b.NodeSlot = CircleNode(b.Pos, b.Half, k.WorkRadius, b.NodeKind, out _, out _);
+                                if (b.NodeSlot < 0 || !Nodes.IsAlive(b.NodeSlot)) { b.Stall = StallReason.NodeEmpty; break; }
+                            }
                             if (b.NodeSlot < 0) break;
                             ref Node n = ref Nodes.items[b.NodeSlot];
                             b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;

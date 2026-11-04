@@ -131,7 +131,9 @@ namespace Hollowtide.Game
                         if (!nodes.IsAlive(taskTarget)) { task = HeroTask.None; break; }
                         ref Node n = ref nodes.items[taskTarget];
                         if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) { task = HeroTask.None; break; } // a camp was put on it
-                        if (Vec2.Dist(heroPos, n.Pos) > n.Radius + ReachMargin) { Order(taskPos); break; }
+                        // A tree blocks its 2 m path cell, so he may have to work it from the next cell.
+                        float reach = n.Radius + ReachMargin + (World.Grid.tree[World.Grid.CellOf(n.Pos)] ? World.Grid.CellSize * 0.75f : 0f);
+                        if (Vec2.Dist(heroPos, n.Pos) > reach) { Order(taskPos); break; }
                         StopWalking();
                         int gs = SlotFor(n.Item);
                         if (gs < 0 || slotCount[gs] >= h.StackMax || n.Remaining < 1f) { task = HeroTask.None; break; }

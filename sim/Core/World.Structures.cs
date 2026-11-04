@@ -18,6 +18,7 @@ namespace Hollowtide.Core
         public string CheckBuilding(int kind, Vec2 pos, out int nodeSlot)
         {
             nodeSlot = -1;
+            lastInReach = 0;
             var k = Tables.Buildings[kind];
             float half = k.Size * 0.5f;
             var min = new Vec2(pos.x - half, pos.y - half);
@@ -53,7 +54,13 @@ namespace Hollowtide.Core
                 if (nodeSlot >= 0 && n.Kind == Nodes.items[nodeSlot].Kind) continue;
                 if (CircleRectOverlap(n.Pos, n.Radius, min, max)) return "blocked";
             }
-            if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
+            if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0)
+            {
+                // Working a circle: the nearest node to its centre fixes the kind; it needs one of that kind with something left in reach.
+                nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach);
+                if (lastInReach == 0) return "no_node";
+            }
+            else if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
 
             // Water and walls under the footprint.
             int x0 = Grid.CellX(min.x + 0.01f), x1 = Grid.CellX(max.x - 0.01f), y0 = Grid.CellY(min.y + 0.01f), y1 = Grid.CellY(max.y - 0.01f);
@@ -99,9 +106,60 @@ namespace Hollowtide.Core
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,
             };
-            if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
+            Buildings.items[slot].NodeKind = -1;
+            if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0 && nodeSlot >= 0)
+            {
+                // A camp put down in a grove: the trees under it are cleared away; it works the others in its circle.
+                int nk = Nodes.items[nodeSlot].Kind;
+                Buildings.items[slot].NodeKind = nk;
+                float h = k.Size * 0.5f;
+                if (Blocks(nk))
+                    for (int s = 0; s < Nodes.High; s++)
+                        if (Nodes.IsAlive(s) && Nodes.items[s].Kind == nk && Math.Abs(Nodes.items[s].Pos.x - pos.x) < h && Math.Abs(Nodes.items[s].Pos.y - pos.y) < h) Nodes.slots.Free(s);
+            }
+            else if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
             StructureChanged();
             return id;
+        }
+
+        /// <summary>The nodes in reach found by the last CheckBuilding of an extractor working a circle (0 otherwise).</summary>
+        public int lastInReach;
+
+        /// <summary>
+        /// For an extractor working a circle at pos: the nearest node with at least one left, of the given kind (or, with kind -1, of the
+        /// kind of the node nearest the centre), within radius of the centre and not under the footprint (that one is cleared away).
+        /// Returns its slot or -1; kind and the number of such nodes come out.
+        /// </summary>
+        int CircleNode(Vec2 pos, float half, float radius, int kind, out int nodeKind, out int inReach)
+        {
+            nodeKind = kind; inReach = 0;
+            float r2 = radius * radius;
+            if (nodeKind < 0)
+            {
+                float bd = float.MaxValue;
+                for (int s = 0; s < Nodes.High; s++)
+                {
+                    if (!Nodes.IsAlive(s) || Nodes.items[s].Kind < 0) continue;
+                    float d = Vec2.DistSq(Nodes.items[s].Pos, pos);
+                    if (d <= r2 && d < bd) { bd = d; nodeKind = Nodes.items[s].Kind; }
+                }
+                if (nodeKind < 0) return -1;
+            }
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s)) continue;
+                ref readonly Node n = ref Nodes.items[s];
+                if (n.Kind != nodeKind || n.Remaining < 1f) continue;
+                // A tree under the footprint is cleared when the camp goes down; a rock seam under a drill is what it works.
+                if (Blocks(n.Kind) && Math.Abs(n.Pos.x - pos.x) < half && Math.Abs(n.Pos.y - pos.y) < half) continue;
+                float d = Vec2.DistSq(n.Pos, pos);
+                if (d > r2) continue;
+                inReach++;
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            return best;
         }
 
         /// <summary>While CheckMove runs: the building that counts as not there.</summary>
@@ -711,10 +769,31 @@ namespace Hollowtide.Core
 
         int treeCount;
 
+        /// <summary>A node kind that stands in the way (a tree).</summary>
+        bool Blocks(int nodeKind) => Array.IndexOf(Tables.BlockingNodeKinds, nodeKind) >= 0;
+
         bool TreeStands(in Node n)
         {
             if (n.Kind < 0 || n.Remaining < 1f || n.OccupiedBy != 0) return false;
             return Array.IndexOf(Tables.BlockingNodeKinds, n.Kind) >= 0;
+        }
+
+        /// <summary>Scale on every node's regrowth (the game sets it per period; 0: nothing grows).</summary>
+        public float RegrowMultiplier = 1f;
+
+        /// <summary>Once a second: nodes that regrow gain their second's worth, up to their most; a bare one that has one again says so.</summary>
+        void StepRegrow(EventBuffer events)
+        {
+            if (RegrowMultiplier <= 0) return;
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s)) continue;
+                ref Node n = ref Nodes.items[s];
+                if (n.RegrowPerSecond <= 0 || n.Remaining >= n.MaxAmount) continue;
+                bool wasBare = n.Remaining < 1f;
+                n.Remaining = Math.Min(n.MaxAmount, n.Remaining + n.RegrowPerSecond * RegrowMultiplier);
+                if (wasBare && n.Remaining >= 1f) events.Add(CoreEvents.NodeRegrown, n.Id, n.Item, 0, 0, n.Pos);
+            }
         }
 
         /// <summary>Once a second: a tree cut down to nothing frees its ground (the flow fields are redone).</summary>

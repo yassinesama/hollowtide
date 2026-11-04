@@ -1112,13 +1112,21 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_hero_cannot_chop_a_tree_a_lumber_camp_stands_on()
+        public void The_tree_under_a_lumber_camp_is_cleared_and_the_camp_works_the_others()
         {
+            // Since the work circle (4 Nov): a camp put on a tree clears it and works the trees round it.
             var sim = Rich();
             int woods = G.NodeId(sim, "woods_n");
             Assert.True(sim.Check(new HeroGather(woods)).Ok);
-            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
-            Assert.Equal("occupied", sim.Check(new HeroGather(woods)).Reason);
+            var camp = sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            Assert.True(camp.Ok, camp.ToString());
+            Assert.True(camp.InReach > 0);
+            Assert.Equal("not_a_node", sim.Check(new HeroGather(woods)).Reason);          // that tree is gone
+            G.Run(sim, 20 * 3);
+            sim.State.Buildings.TryResolve(camp.Id, out int cs);
+            int working = sim.State.WorkingNodeId(sim.State.Buildings.Items[cs]);
+            Assert.NotEqual(0, working);
+            Assert.NotEqual(woods, working);
         }
 
         [Fact]

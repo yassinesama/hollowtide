@@ -659,6 +659,40 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_bare_tree_grows_back_blocks_again_and_nothing_grows_in_winter()
+        {
+            var sim = G.New();
+            int woods = G.NodeId(sim, "woods_n");
+            sim.World.Nodes.TryResolve(woods, out int ns);
+            ref var n = ref sim.World.Nodes.items[ns];
+            Assert.True(n.RegrowPerSecond > 0, "woods regrow (nodes.json)");
+            n.Remaining = 0;
+            G.Run(sim, 20 * 2);
+            int cell = sim.World.Grid.CellOf(n.Pos);
+            Assert.False(sim.World.Grid.tree[cell], "a bare stump is free ground");
+            var ev = G.Run(sim, (int)(20 * (1.5f / n.RegrowPerSecond)));
+            Assert.Contains(ev, e => e.Type == (int)EventType.NodeRegrown && e.Id == woods);
+            G.Run(sim, 20 * 2);
+            Assert.True(sim.World.Grid.tree[cell], "grown back, it blocks again");
+            sim.World.RegrowMultiplier = 0;                                                  // what a winter with regrowMultiplier 0 sets
+            float before = sim.World.Nodes.Items[ns].Remaining;
+            G.Run(sim, 20 * 30);
+            Assert.Equal(before, sim.World.Nodes.Items[ns].Remaining);
+        }
+
+        [Fact]
+        public void A_camp_needs_a_tree_in_its_circle_and_check_counts_them()
+        {
+            var sim = RichSim();
+            var ok = sim.Check(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            Assert.True(ok.Ok, ok.ToString());
+            Assert.True(ok.InReach >= 2, $"{ok.InReach} trees in reach");
+            var none = sim.Check(new PlaceBuilding("drill", new Vec2(-4, -4), 0));
+            Assert.Equal("no_node", none.Reason);
+            Assert.Equal(0, none.InReach);
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

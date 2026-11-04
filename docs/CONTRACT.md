@@ -12,6 +12,7 @@ Design: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/
 | shift-world | unity/Assets/Hollowtide/World/ (the Main scene, models, shaders, effects, sound playback), unity/Assets/Hollowtide/Bridge/ (the glue that runs the sim and reads its state) | sim/, content/, unity/Assets/Hollowtide/UI/ |
 | shift-ui | unity/Assets/Hollowtide/UI/ (prefabs, the UI scene, input that becomes commands) | the Main scene, sim/, content/ |
 | shift-content | content/, unity/Assets/Hollowtide/Art/ (imported packs, textures, audio files), docs/map/ | sim/, unity scenes, UI prefabs |
+| shift-feel (from 4 Nov) | unity/Assets/Hollowtide/World/Feel/ (animations and item flights on the hooks in World/Core/FeelHooks.cs and FeelHooks.md: gather swings, the full sign, building rhythm, per material piles, items flying in and out, hopper shrink and refill) | everything else; asks shift-world for a new hook rather than reading their renderers |
 | shift-game-design | docs/, CHANGELOG.md, TODO.md, this file, the moving pieces drawing | code |
 
 Git: one branch, main, one shared checkout. Each worker commits only files in its own folders, with a plain message, no AI attribution lines. Nobody pushes; shift-game-design pushes after review. Nobody creates a branch or a worktree. If two workers must change the same file, they ask shift-game-design.

@@ -85,6 +85,10 @@ namespace Hollowtide.UI
         readonly Ghost ghost = new Ghost("PlacementGhost");
         public BarRow Row { get; private set; }
         public int Rotation { get; private set; }
+        // The rotation the ghost shows and sends: the player's, except a merge on a belt, which the
+        // sim turns so its giving side points downstream (fitRot, -1 when not overriding).
+        int fitRot = -1;
+        int Rot => fitRot >= 0 ? fitRot : Rotation;
         public bool Dragging { get; private set; }
         bool cornerFlip;
 
@@ -128,7 +132,7 @@ namespace Hollowtide.UI
             if (look == null) return false;
             lookRoot.gameObject.SetActive(true);
             lookRoot.position = Ghost.Ground(p, 0f);
-            lookRoot.rotation = Quaternion.Euler(0, Rotation, 0);
+            lookRoot.rotation = Quaternion.Euler(0, Rot, 0);
             lookUsed = true;
             return true;
         }
@@ -282,11 +286,24 @@ namespace Hollowtide.UI
             }
 
             forkOn = -1;
-            entrySide = -1;
+            entrySide = -1; fitRot = -1; entryWrongSide = false;
             if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? EntrySnap(game, ground.Value) ?? SnapPoint(ground.Value);
             // The belt merge sits on the belt's own point like the fork (the sim centres a 1 m building
             // on a whole metre, on the belt line); off a belt it takes the nearest whole metre.
-            else if (Row.kind == "belt_merge") p = ForkSnap(game.State, ground.Value, out forkOn) ?? EntrySnap(game, ground.Value) ?? SnapPoint(ground.Value);
+            else if (Row.kind == "belt_merge")
+            {
+                var onBelt = ForkSnap(game.State, ground.Value, out forkOn);
+                if (onBelt != null)
+                {
+                    // Like the sim: on a belt it turns so its giving side points the way the belt runs.
+                    p = onBelt.Value;
+                    var down = forkBelt.to - forkBelt.from;
+                    int want = Mathf.Abs(down.x) >= Mathf.Abs(down.y) ? (down.x >= 0 ? 0 : 180) : (down.y >= 0 ? 90 : 270);
+                    for (int r = 0; r < 360 && fitRot < 0; r += 90)
+                        foreach (var side in Row.outputs) if (BarRow.Turned(side, r) == want) fitRot = r;
+                }
+                else p = EntrySnap(game, ground.Value) ?? SnapPoint(ground.Value);
+            }
             else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
@@ -295,18 +312,14 @@ namespace Hollowtide.UI
             if (Reinforced) gcol = Color.Lerp(gcol, new Color(0.72f, 0.72f, 0.75f, gcol.a), 0.55f);
             DrawPointGhost(p, gcol);
             // Say which way it faces, so a turn shows even on a building that looks the same all round.
-            string facing = Row.mode == PlaceMode.Gate ? "" : ", facing " + Facing(Rotation);
+            string facing = Row.mode == PlaceMode.Gate ? "" : ", facing " + Facing(Rot);
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? ". R turns it, Escape puts it back" : ". R turns it") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
             if (Reinforced && check.ok) CursorText += ". Reinforced: " + ReinforcedCost();
             // At a building's entrance: say when no out side faces it yet, so R is the fix.
-            if (entrySide >= 0)
-            {
-                bool faces = false;
-                foreach (var side in Row.outputs) if (((RowSide(side) - entrySide) % 360 + 360) % 360 == 180) faces = true;
-                if (!faces) { CursorText = (check.ok ? CursorText + ". " : catalog.ReasonText(check.reason) + ". ") + "R until a blue arrow points into the building"; CursorColor = check.ok ? UiKit.Text : UiKit.Bad; }
-            }
+            if (entryWrongSide && entrySide < 0) CursorText += ". R until a blue arrow points into the building to feed it directly";
+            if (fitRot >= 0 && fitRot != Rotation) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
@@ -739,6 +752,7 @@ namespace Hollowtide.UI
         // input socket, on that socket's line, so its out side sits on the socket point (half metres
         // included). Only within 0.75 m of that spot; entrySide is the socket's side, -1 when none.
         int entrySide = -1;
+        bool entryWrongSide;   // near a building's entrance, but no giving side points into it
         readonly List<UiSocket> entrySockets = new List<UiSocket>();
         Vector2? EntrySnap(IUiGame game, Vector2 g)
         {
@@ -752,7 +766,12 @@ namespace Hollowtide.UI
                     if (!so.input || !so.free) continue;
                     var c = so.pos + Dir(so.side) * 0.5f;
                     float d = (c - g).magnitude;
-                    if (d < best) { best = d; at = c; entrySide = so.side; }
+                    if (d >= best) continue;
+                    // Like the sim: only when a giving side, at the player's rotation, points into the socket.
+                    bool faces = false;
+                    foreach (var side in Row.outputs) if (((RowSide(side) - so.side) % 360 + 360) % 360 == 180) faces = true;
+                    if (!faces) { entryWrongSide = true; continue; }
+                    best = d; at = c; entrySide = so.side;
                 }
             }
             return at;
@@ -1006,11 +1025,11 @@ namespace Hollowtide.UI
             if (MovingId != 0) return new MoveBuilding { id = MovingId, pos = p, rotation = Rotation };
             switch (Row.mode)
             {
-                case PlaceMode.Splitter: return new PlaceSplitter { pos = p, rotation = Rotation };
+                case PlaceMode.Splitter: return new PlaceSplitter { pos = p, rotation = Rot };
                 case PlaceMode.Gate:
                     var dir = Dir(Rotation + 90) * (Row.size / 2f);
                     return new PlaceWall { from = p - dir, to = p + dir, kind = Row.kind };
-                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rotation, material = Reinforced ? 1 : 0 };
+                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rot, material = Reinforced ? 1 : 0 };
             }
         }
 
@@ -1112,7 +1131,7 @@ namespace Hollowtide.UI
             {
                 // A full 1 m square that covers the belt under it, and the belt cut there: the half
                 // that comes in and the half that goes on, both shown joined to the fork.
-                ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), Rotation, col);
+                ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), Rot, col);
                 // Its sides turned the way R picked: red arrows in, blue out.
                 foreach (var side in Row.inputs) DrawSocket(p, 1f, RowSide(side), true);
                 foreach (var side in Row.outputs) DrawSocket(p, 1f, RowSide(side), false);
@@ -1126,7 +1145,7 @@ namespace Hollowtide.UI
                 return;
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
-            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rotation, col);
+            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
             // Built reinforced, with the world's look maker: the real model in its stone look stands
             // in for the box (the coloured floor square still says yes or no).
             bool modelShown = Reinforced && ShowLook(Row.kind, true, p);
@@ -1134,7 +1153,7 @@ namespace Hollowtide.UI
             // is a full 1 m square so it always covers the belt under it.
             float k = Row.isTower ? 0.7f : Row.kind == "belt_merge" ? 1.34f : 1f;
             if (!modelShown)
-            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rotation, col);
+            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);
             // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
             // arrow going out where they leave, turned with the building. Without sides, a white
             // arrow shows which way it faces.
@@ -1142,7 +1161,7 @@ namespace Hollowtide.UI
             foreach (var side in Row.outputs) DrawSocket(p, s, RowSide(side), false);
             if (Row.inputs.Count == 0 && Row.outputs.Count == 0)
             {
-                var f = Dir(Rotation);
+                var f = Dir(Rot);
                 ghost.Bar(p + f * (s * 0.5f), p + f * (s * 0.5f + 0.8f), 0.25f, 0.12f, new Color(1f, 1f, 1f, 0.8f));
             }
         }
@@ -1150,7 +1169,7 @@ namespace Hollowtide.UI
         // A red arrow points in on every side that takes, a blue arrow points out on every side that gives.
         public static readonly Color InColor = new Color(0.92f, 0.18f, 0.15f, 0.95f), OutColor = new Color(0.2f, 0.45f, 1f, 0.95f);
 
-        int RowSide(string side) => BarRow.Turned(side, Rotation);
+        int RowSide(string side) => BarRow.Turned(side, Rot);
 
         // One socket at the middle of a side: a notch on the edge and an arrow (in or out).
         public void DrawSocket(Vector2 centre, float size, int angle, bool input) => DrawSocketOn(ghost, centre, size, angle, input);

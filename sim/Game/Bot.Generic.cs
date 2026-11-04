@@ -21,8 +21,15 @@ namespace Hollowtide.Game
             var rifts = new List<Vec2>();
             foreach (var r in st.Rifts) rifts.Add(r.Pos);
             rifts.Sort((a, b) => Vec2.DistSq(a, fire).CompareTo(Vec2.DistSq(b, fire)));
+            // The lane point is on the road the walkers really take from that rift: the first road cell 9 m or less from the fire.
             var lanes = new List<Vec2>();
-            for (int i = 0; i < rifts.Count && i < 2; i++) lanes.Add(fire + (rifts[i] - fire).Normalized * 9f);
+            for (int i = 0; i < rifts.Count && i < 2; i++)
+            {
+                var road = sim.World.GroundRoad(rifts[i]);
+                Vec2 at = fire + (rifts[i] - fire).Normalized * 9f;
+                foreach (var p in road) if (Vec2.Dist(p, fire) <= 9.5f) { at = p; break; }
+                lanes.Add(at);
+            }
             if (lanes.Count == 0) lanes.Add(fire + new Vec2(0, -9));
             Vec2 Lane(int i) => lanes[Math.Min(i, lanes.Count - 1)];
             Vec2 Side(int i) { var d = (Lane(i) - fire).Normalized; return new Vec2(-d.y, d.x) * 4f; }

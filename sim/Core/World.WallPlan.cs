@@ -258,6 +258,18 @@ namespace Hollowtide.Core
             return routes;
         }
 
+        /// <summary>The shortest ground road (cell centres, from "from" to beside the goal) for a walker that does not climb, or empty. Not for ticks.</summary>
+        public System.Collections.Generic.List<Vec2> GroundRoad(Vec2 from)
+        {
+            int n = Grid.CellCount;
+            var dist = new int[n]; var prev = new int[n]; var queue = new int[n];
+            var road = new System.Collections.Generic.List<Vec2>();
+            int end = RouteSearch(Grid.CellOf(from), false, new bool[n], dist, prev, queue);
+            for (int c = end; c >= 0; c = prev[c]) road.Add(Grid.CellCentre(c));
+            road.Reverse();
+            return road;
+        }
+
         void Plug(bool[] plugged, Vec2 at, float radius)
         {
             for (int c = 0; c < plugged.Length; c++) if (Vec2.Dist(Grid.CellCentre(c), at) <= radius) plugged[c] = true;

@@ -115,7 +115,7 @@ Seven enemies plus a boss. Every one has two answers and one thing that visibly 
 | Fire elemental | sets palisades and belts on fire | frost, ice pots | flame, fire arrows | 2 |
 | Armoured husk | slow, plate, hammers walls | tesla, catapult, iron arrows | plain arrows, flame | 3 |
 | Ice elemental | freezes a tower it touches for 10 s | flame, fire arrows | frost | 4 |
-| Ghost | walks through walls, straight for the Hearthfire | holy, flame | arrows, catapult, tesla, walls | 5 |
+| Ghost | walks through walls and buildings on its own road, round rock and open water, straight for the Hearthfire | holy, flame, fire arrows | arrows, catapult, tesla, walls | 6 |
 | Golem | huge, breaks any wall in three hits | catapult, tesla | arrows, flame, frost | 6 |
 | Rift mother (boss, nights 3 and 6) | slow, spawns runners every 3 s while walking | catapult, holy, sustained everything | small arms | 3 |
 

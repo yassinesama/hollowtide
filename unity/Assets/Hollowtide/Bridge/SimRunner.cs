@@ -87,7 +87,16 @@ namespace Hollowtide.Bridge
             running = false;
             thread?.Join(500);
             thread = null;
-            lock (commands) commands.Clear();
+            // Nothing from the old run may leak into the new one: commands still waiting are answered
+            // "restarted" (so no ghost waits forever), and every old answer, check and refund is dropped.
+            var dropped = new List<Action<bool, string>>();
+            lock (commands) { foreach (var (_, cb) in commands) if (cb != null) dropped.Add(cb); commands.Clear(); }
+            lock (checks) { foreach (var (_, cb) in checks) if (cb != null) dropped.Add(cb); checks.Clear(); }
+            lock (questions) questions.Clear();
+            lock (answers) answers.Clear();
+            lock (results) { results.Clear(); refundsOut.Clear(); }
+            refundFor.Clear();
+            foreach (var d in dropped) d(false, "restarted");
             lock (gate) pendingEvents.Clear();
             Seed = seed;
             ticksDone = 0;

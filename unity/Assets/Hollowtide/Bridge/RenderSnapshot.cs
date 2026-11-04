@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 
 namespace Hollowtide.Bridge
@@ -27,6 +28,13 @@ namespace Hollowtide.Bridge
         public int HearthId;
         public float HearthX, HearthY;
         public int HearthLevel, HearthUnitCap, HearthWoodToNext;
+        public float HearthHp = 1f, HearthMaxHp = 1f;
+        // Rifts, in the order of MapView.Rifts: open, seen (an outpost or the map shows it), tonight's wave.
+        public int RiftCount;
+        public readonly bool[] RiftOpen = new bool[32], RiftVisible = new bool[32];
+        public readonly List<(int enemy, int count)>[] RiftWave = NewWaves();
+        static List<(int, int)>[] NewWaves() { var a = new List<(int, int)>[32]; for (int i = 0; i < a.Length; i++) a[i] = new List<(int, int)>(); return a; }
+        public float OutpostSees = 14f;
         public float HearthReveal;
         public bool HearthLit = true;
 
@@ -96,7 +104,9 @@ namespace Hollowtide.Bridge
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
-        public readonly int[] BuildingLastShot;   // a tower's last shot's item, -1 before the first
+        public readonly int[] BuildingLastShot;
+        public readonly float[] BuildingMaxHp, BuildingRallyX, BuildingRallyY;
+        public readonly byte[] BuildingRule;   // a tower's last shot's item, -1 before the first
         // Up to MaxHoppers hoppers per building: building i uses slots i*MaxHoppers onward, HopperN[i] of them.
         public const int MaxHoppers = 4;
         public readonly int[] HopperItem, HopperCount, HopperN;   // 0 none, 1 node empty, 2 no input, 3 output full, 4 frozen
@@ -127,6 +137,7 @@ namespace Hollowtide.Bridge
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
             BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingLastShot = new int[caps.Buildings];
+            BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
         }
@@ -139,6 +150,9 @@ namespace Hollowtide.Bridge
             Array.Copy(o.Pile, Pile, Pile.Length);
             HearthUnitCap = o.HearthUnitCap; HearthWoodToNext = o.HearthWoodToNext; HearthReveal = o.HearthReveal;
             HearthId = o.HearthId; HeroRespawnIn = o.HeroRespawnIn; HeroLeading = o.HeroLeading;
+            HearthHp = o.HearthHp; HearthMaxHp = o.HearthMaxHp; OutpostSees = o.OutpostSees;
+            RiftCount = o.RiftCount;
+            for (int r = 0; r < o.RiftCount; r++) { RiftOpen[r] = o.RiftOpen[r]; RiftVisible[r] = o.RiftVisible[r]; RiftWave[r].Clear(); RiftWave[r].AddRange(o.RiftWave[r]); }
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
             HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;
@@ -187,6 +201,7 @@ namespace Hollowtide.Bridge
             Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
             Array.Copy(o.BuildingHopperItem, BuildingHopperItem, n); Array.Copy(o.BuildingFed, BuildingFed, n);
             Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n); Array.Copy(o.BuildingLastShot, BuildingLastShot, n);
+            Array.Copy(o.BuildingMaxHp, BuildingMaxHp, n); Array.Copy(o.BuildingRallyX, BuildingRallyX, n); Array.Copy(o.BuildingRallyY, BuildingRallyY, n); Array.Copy(o.BuildingRule, BuildingRule, n);
             Array.Copy(o.HopperN, HopperN, n); Array.Copy(o.HopperItem, HopperItem, n * MaxHoppers); Array.Copy(o.HopperCount, HopperCount, n * MaxHoppers);
             BeltSpeedScale = o.BeltSpeedScale;
             if (FogVersion != o.FogVersion || Fog.Length != o.Fog.Length)
@@ -206,14 +221,14 @@ namespace Hollowtide.Bridge
         public int High;                 // one past the highest slot in use
         public readonly bool[] Alive;
         public readonly int[] Generation, Kind;
-        public readonly float[] X, Y, Facing, Hp01;
-        public readonly byte[] State, Effects;
+        public readonly float[] X, Y, Facing, Hp01, MaxHp;
+        public readonly byte[] State, Effects, Rule;
 
         public Movers(int cap)
         {
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
-            X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap];
-            State = new byte[cap]; Effects = new byte[cap];
+            X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
+            State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
         }
 
         public int Capacity => Alive.Length;
@@ -225,6 +240,7 @@ namespace Hollowtide.Bridge
             Array.Copy(o.Alive, Alive, n); Array.Copy(o.Generation, Generation, n); Array.Copy(o.Kind, Kind, n);
             Array.Copy(o.X, X, n); Array.Copy(o.Y, Y, n); Array.Copy(o.Facing, Facing, n); Array.Copy(o.Hp01, Hp01, n);
             Array.Copy(o.State, State, n); Array.Copy(o.Effects, Effects, n);
+            Array.Copy(o.MaxHp, MaxHp, n); Array.Copy(o.Rule, Rule, n);
             if (n < Alive.Length) Array.Clear(Alive, n, Alive.Length - n);
         }
     }

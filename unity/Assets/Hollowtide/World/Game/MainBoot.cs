@@ -76,6 +76,7 @@ namespace Hollowtide.World
                 // One finger pans unless the UI owns that finger (dragging the ghost, drawing a belt).
                 CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.UsingPointer;
                 hud.CameraPanning = () => CameraRig.Panning;
+                hud.OnSound = (name, at) => WorldGame.Sounds?.PlayUi(name, at);
                 // Build mode: the camera lets go of the hero; the Find hero button locks it again.
                 CameraRig.InBuildMode = () => hud.BuildMode;
                 // The belt tool in hand: every building on screen shows its ins and outs.

@@ -54,8 +54,10 @@ namespace Hollowtide.Bridge
                 return true;
             }
             string key = KeyOf(command);
-            bool have = checkCache.TryGetValue(key, out var hit);
-            if ((!have || Time.unscaledTime - hit.at > 0.5f) && checkAsked.Add(key))
+            // An answer older than a second is not shown any more (the world moved on); one older than
+            // 0.3 s is asked again in the background while it is still shown.
+            bool have = checkCache.TryGetValue(key, out var hit) && Time.unscaledTime - hit.at < 1f;
+            if ((!have || Time.unscaledTime - hit.at > 0.3f) && checkAsked.Add(key))
             {
                 int run = runner.RunNumber;
                 // The full check (a wall's plan and cost with it) for any real sim; a plain check otherwise.
@@ -86,8 +88,8 @@ namespace Hollowtide.Bridge
         {
             into.Clear();
             if (!(runner.Sim is RealSim real)) return false;
-            bool have = socketCache.TryGetValue(buildingId, out var hit);
-            if ((!have || Time.unscaledTime - hit.at > 0.5f) && socketAsked.Add(buildingId))
+            bool have = socketCache.TryGetValue(buildingId, out var hit) && Time.unscaledTime - hit.at < 1f;
+            if ((!have || Time.unscaledTime - hit.at > 0.3f) && socketAsked.Add(buildingId))
             {
                 int run = runner.RunNumber;
                 runner.Ask(() => real.SocketsOf(buildingId), a =>
@@ -112,8 +114,8 @@ namespace Hollowtide.Bridge
             into.Clear(); reason = "unchecked";
             if (!(runner.Sim is RealSim real)) return false;
             long key = ((long)fromId << 32) | (uint)toId;
-            bool have = routeCache.TryGetValue(key, out var hit);
-            if ((!have || Time.unscaledTime - hit.at > 0.5f) && routeAsked.Add(key))
+            bool have = routeCache.TryGetValue(key, out var hit) && Time.unscaledTime - hit.at < 1f;
+            if ((!have || Time.unscaledTime - hit.at > 0.3f) && routeAsked.Add(key))
             {
                 int run = runner.RunNumber;
                 runner.Ask(() => real.Route(fromId, toId), a =>
@@ -148,7 +150,37 @@ namespace Hollowtide.Bridge
         readonly HashSet<string> checkAsked = new HashSet<string>();
 
         // A command's content as text: its type and every public field (points rounded to centimetres).
+        // The same placement asked again (the ghost resting on one spot): reuse the last key, no allocation.
+        static object lastKeyed;
+        static string lastKey;
         static string KeyOf(object c)
+        {
+            if (lastKeyed != null && SameAsLast(c)) return lastKey;
+            lastKey = MakeKey(c);
+            lastKeyed = Copy(c);
+            return lastKey;
+        }
+        static bool SameAsLast(object c)
+        {
+            switch (c)
+            {
+                case PlaceBuilding a when lastKeyed is PlaceBuilding b: return a.kind == b.kind && a.rotation == b.rotation && Close(a.pos, b.pos);
+                case PlaceSplitter a when lastKeyed is PlaceSplitter b: return a.rotation == b.rotation && Close(a.pos, b.pos);
+                case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to);
+                case Remove a when lastKeyed is Remove b: return a.id == b.id;
+                default: return false;
+            }
+        }
+        static bool Close(Vector2 a, Vector2 b) => Mathf.RoundToInt(a.x * 100) == Mathf.RoundToInt(b.x * 100) && Mathf.RoundToInt(a.y * 100) == Mathf.RoundToInt(b.y * 100);
+        static object Copy(object c) => c switch
+        {
+            PlaceBuilding a => new PlaceBuilding { kind = a.kind, pos = a.pos, rotation = a.rotation },
+            PlaceSplitter a => new PlaceSplitter { pos = a.pos, rotation = a.rotation },
+            PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to },
+            Remove a => new Remove { id = a.id },
+            _ => null,
+        };
+        static string MakeKey(object c)
         {
             var sb = new System.Text.StringBuilder(c.GetType().Name);
             foreach (var f in c.GetType().GetFields())
@@ -193,6 +225,7 @@ namespace Hollowtide.Bridge
         public void Restart(Action done)
         {
             mapLabel = null;
+            checkCache.Clear(); checkAsked.Clear(); routeCache.Clear(); routeAsked.Clear(); socketCache.Clear(); socketAsked.Clear();
             try { runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); }); }
             catch (Exception e)
             {
@@ -240,6 +273,7 @@ namespace Hollowtide.Bridge
             st.clock.phase = (UiPhase)s.Phase;
             st.clock.secondsLeftInPhase = s.SecondsLeftInPhase;
             st.clock.season = (UiSeason)s.Season;
+            st.clock.speed = s.Speed;   // so Space after a pause sends play, and the strip shows the real speed
             st.result = (UiRunResult)s.Outcome;
 
             var names = sim.ItemNames;
@@ -253,6 +287,7 @@ namespace Hollowtide.Bridge
             st.hearthfire.nextUnitCap = next.cap;
             st.hearthfire.nextLightRadius = next.reveal;
             st.hearthfire.pos = new Vector2(s.HearthX, s.HearthY);
+            st.hearthfire.hp = s.HearthHp; st.hearthfire.maxHp = s.HearthMaxHp;
             var h = st.hero;
             h.pos = new Vector2(s.HeroX, s.HeroY);
             h.hp = s.HeroHp01; h.maxHp = 1;
@@ -294,7 +329,10 @@ namespace Hollowtide.Bridge
                 b.kind = Name(sim.BuildingNames, s.BuildingKind[i]);
                 b.pos = new Vector2(s.BuildingX[i], s.BuildingY[i]);
                 b.rotation = s.BuildingRotation[i];
-                b.maxHp = 1; b.hp = s.BuildingHp01[i];
+                b.maxHp = s.BuildingMaxHp[i] > 0 ? s.BuildingMaxHp[i] : 1f; b.hp = s.BuildingHp01[i] * b.maxHp;
+                b.targetRule = RuleOf(s.BuildingRule[i]);
+                b.hasRally = s.BuildingRallyX[i] != 0f || s.BuildingRallyY[i] != 0f;
+                b.rally = new Vector2(s.BuildingRallyX[i], s.BuildingRallyY[i]);
                 b.hasHopper = s.BuildingHopperMax[i] > 0;
                 b.hopper.count = s.BuildingHopper[i];
                 b.hopper.item = s.BuildingHopper[i] > 0 ? Name(names, s.BuildingHopperItem[i]) : null;
@@ -320,6 +358,23 @@ namespace Hollowtide.Bridge
                 b.progress = s.BuildingProgress[i];
             }
 
+            // Rifts: open, seen and tonight's wave, live; every rift closed is the other way to win.
+            int closed = 0;
+            for (int r = 0; r < st.rifts.Count && r < s.RiftCount; r++)
+            {
+                var rift = st.rifts[r];
+                rift.open = s.RiftOpen[r]; rift.visible = s.RiftVisible[r];
+                rift.nextWave.Clear();
+                foreach (var (enemy, count) in s.RiftWave[r]) rift.nextWave.Add(new UiWaveEntry { enemyKind = Name(sim.EnemyNames, enemy), count = count });
+                if (!rift.open) closed++;
+            }
+            st.allRiftsClosed = s.RiftCount > 0 && closed == s.RiftCount;
+            // Outposts: the buildings of that kind, with how far they see.
+            st.outposts.Clear();
+            for (int i = 0; i < s.BuildingCount; i++)
+                if (Name(sim.BuildingNames, s.BuildingKind[i]) == "outpost" && !s.BuildingWrecked[i])
+                    st.outposts.Add(new UiOutpost { id = s.BuildingId[i], pos = new Vector2(s.BuildingX[i], s.BuildingY[i]), radius = s.OutpostSees });
+
             while (st.belts.Count < s.BeltCount) st.belts.Add(new UiBelt());
             if (st.belts.Count > s.BeltCount) st.belts.RemoveRange(s.BeltCount, st.belts.Count - s.BeltCount);
             for (int i = 0; i < s.BeltCount; i++)
@@ -340,8 +395,8 @@ namespace Hollowtide.Bridge
                 st.enemies[n].id = (e.Generation[i] << 20) | (1 << 16) | i;   // the sim's id layout: generation, kind 1 (enemy), slot
                 st.enemies[n].kind = Name(sim.EnemyNames, e.Kind[i]);
                 st.enemies[n].pos = new Vector2(e.X[i], e.Y[i]);
-                st.enemies[n].hp = e.Hp01[i];
-                st.enemies[n].maxHp = 1;
+                st.enemies[n].maxHp = e.MaxHp[i] > 0 ? e.MaxHp[i] : 1f;
+                st.enemies[n].hp = e.Hp01[i] * st.enemies[n].maxHp;
                 n++;
             }
             st.enemyCount = n;
@@ -374,8 +429,9 @@ namespace Hollowtide.Bridge
                 st.units[n].id = (u.Generation[i] << 20) | (3 << 16) | i;   // kind 3 (unit)
                 st.units[n].kind = Name(sim.UnitNames, u.Kind[i]);
                 st.units[n].pos = new Vector2(u.X[i], u.Y[i]);
-                st.units[n].hp = u.Hp01[i];
-                st.units[n].maxHp = 1;
+                st.units[n].maxHp = u.MaxHp[i] > 0 ? u.MaxHp[i] : 1f;
+                st.units[n].hp = u.Hp01[i] * st.units[n].maxHp;
+                st.units[n].targetRule = RuleOf(u.Rule[i]);
                 n++;
             }
             st.unitCount = n;
@@ -511,6 +567,9 @@ namespace Hollowtide.Bridge
             return (0, 0f);
         }
 
+        // The sim's target rule (0 closest to the goal, 1 strongest, 2 weakest) in the UI's words.
+        static UiTargetRule RuleOf(byte r) => r == 1 ? UiTargetRule.Strongest : r == 2 ? UiTargetRule.Weakest : UiTargetRule.ClosestToHearthfire;
+
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
 
         // The bar's catalog: shift-ui's names and colours, with costs read from content/buildings.json.
@@ -572,6 +631,22 @@ namespace Hollowtide.Bridge
                 if (spec["inputs"] is JArray ins) { row.inputs.Clear(); foreach (var x in ins) row.inputs.Add((string)x); }
                 if (spec["outputs"] is JArray outs) { row.outputs.Clear(); foreach (var x in outs) row.outputs.Add((string)x); }
             }
+            // Any building kind in content without a bar button gets one (the outpost had none), so a
+            // new building needs no change here. Not the fire, the belt or the splitter (they have theirs).
+            foreach (var p in b.Properties())
+            {
+                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "hearthfire" || p.Name == "splitter") continue;
+                if (c.rows.Exists(r => r.kind == p.Name)) continue;
+                var row = new BarRow { kind = p.Name, label = (string)spec["displayName"] ?? p.Name, hint = (string)spec["what"] ?? "", group = p.Name == "outpost" ? "Store" : "Tools" };
+                if (spec["cost"] is JObject co) foreach (var q in co.Properties()) row.cost[q.Name] = (int)q.Value;
+                if (spec["size"] != null) row.size = (float)spec["size"];
+                if (spec["ring"] != null) row.ring = (int)spec["ring"];
+                if (spec["inputs"] is JArray ins) foreach (var x in ins) row.inputs.Add((string)x);
+                if (spec["outputs"] is JArray outs) foreach (var x in outs) row.outputs.Add((string)x);
+                int before = c.rows.FindLastIndex(r => r.group == row.group);
+                c.rows.Insert(before < 0 ? c.rows.Count : before + 1, row);
+            }
+
             // One building, several buttons (the drill: Lumber camp on trees, Mine on rocks): each
             // entry in "barEntries" becomes its own row of the same kind, with its own words.
             // The default catalog may already hold several rows of that kind: all of them are replaced

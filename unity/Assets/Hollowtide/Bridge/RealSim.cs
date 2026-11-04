@@ -67,6 +67,7 @@ namespace Hollowtide.Bridge
             sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop" });
             var st = sim.State;
             if (UseBot) bot = new G.Bot(sim);
+            outpostSees = sim.Content.OutpostSeesRiftWithin;
 
             for (int i = 0; i < st.ItemCount; i++) items.Add(st.ItemName(i));
             for (int i = 0; i < 256; i++) { var n = st.BuildingKindName(i); if (n == null) break; buildings.Add(n); }
@@ -177,6 +178,7 @@ namespace Hollowtide.Bridge
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
+        float outpostSees = 14f;
         public List<U.UiWallPiece> LastPlan;
         public Dictionary<string, int> LastCost;
 
@@ -259,6 +261,19 @@ namespace Hollowtide.Bridge
             var h = st.Hearthfire;
             s.HearthUnitCap = h.UnitCap; s.HearthWoodToNext = h.WoodToNext; s.HearthReveal = h.RevealRadius;
             s.HearthId = h.Id; s.HearthX = h.Pos.x; s.HearthY = h.Pos.y; s.HearthLevel = h.Level; s.HearthLit = h.Lit;
+            s.HearthHp = h.Hp; s.HearthMaxHp = h.MaxHp > 0 ? h.MaxHp : 1f;
+            // Rifts: open, seen, and tonight's wave (filled by the sim only while seen).
+            var rifts = st.Rifts;
+            int rc = Math.Min(rifts.Count, s.RiftOpen.Length);
+            for (int r = 0; r < rc; r++)
+            {
+                var rf = rifts[r];
+                s.RiftOpen[r] = rf.Open; s.RiftVisible[r] = rf.Visible;
+                s.RiftWave[r].Clear();
+                foreach (var w in rf.NextWave) s.RiftWave[r].Add((w.Enemy, w.Count));
+            }
+            s.RiftCount = rc;
+            s.OutpostSees = outpostSees;
 
             var hero = st.Hero;
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0;
@@ -283,7 +298,7 @@ namespace Hollowtide.Bridge
                 me.Alive[i] = alive;
                 if (!alive) continue;
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
-                me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
+                me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
             }
 
             // Units by slot, the hero (a special unit) left out: he has his own look
@@ -300,6 +315,7 @@ namespace Hollowtide.Bridge
                 if (!alive) continue;
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
+                mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;
@@ -417,7 +433,9 @@ namespace Hollowtide.Bridge
                 bool tower = st.IsTower(b);
                 s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
                 s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
-                s.BuildingHopper[bc] = tower ? b.StockTotal : 0; s.BuildingHopperMax[bc] = tower ? st.BuildingKindOf(b).HopperMax : 0;
+                // Hopper size for every building that takes items in (towers, refiners, barracks), not only towers.
+                s.BuildingHopper[bc] = tower ? b.StockTotal : 0; s.BuildingHopperMax[bc] = st.BuildingKindOf(b).HopperMax;
+                s.BuildingMaxHp[bc] = b.MaxHp; s.BuildingRule[bc] = (byte)b.Rule; s.BuildingRallyX[bc] = b.Rally.x; s.BuildingRallyY[bc] = b.Rally.y;
                 s.BuildingHopperItem[bc] = tower ? b.Ammo : -1; s.BuildingProgress[bc] = b.Progress; s.BuildingFed[bc] = tower ? b.FedPercent : -1;
                 bc++;
             }

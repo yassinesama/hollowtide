@@ -139,6 +139,8 @@ namespace Hollowtide.World
                 return;
             }
             if (!dragCandidate) return;
+            // The UI may take this finger at any moment (a belt, wall or Take down in hand): then let go.
+            if (OneFingerPanAllowed != null && !OneFingerPanAllowed()) { dragCandidate = false; Panning = false; return; }
             if (!Panning && (t.position - dragStart).magnitude < 12f * Mathf.Max(1f, Screen.dpi / 160f)) return;
             Panning = true;
             EdgePan = false;

@@ -24,6 +24,7 @@ namespace Hollowtide.World
         CrowdRenderer crowd;
         ProjectileRenderer shots;
         BarLayer bars;
+        public static SoundPlayer Sounds;
         HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
         GroundMarks marks;
 
@@ -371,7 +372,8 @@ namespace Hollowtide.World
             foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
 
             bars = Add<BarLayer>("health bars");
-            Add<SoundPlayer>("sounds").Setup(runner, rig, content);
+            Sounds = Add<SoundPlayer>("sounds");
+            Sounds.Setup(runner, rig, content);
             hits = Add<HitEffects>("hits");
             // A hit is a short pale flash on the body, not a wide ring (rings from several hits
             // overlapped into shapes that read as question marks).

@@ -126,8 +126,25 @@ namespace Hollowtide.World
                 }
         }
 
+        // The UI's own sounds: a click, a placement, a refusal, a dismantle, a tower's hopper empty at
+        // night (at the tower). "place" stays quiet when the sim's BuildingPlaced just played.
+        float lastPlaced;
+        public void PlayUi(string name, Vector2? at)
+        {
+            float near = at.HasValue ? Near(at.Value.x, at.Value.y) : 1f;
+            switch (name)
+            {
+                case "click": Play("UiClick", 1f); break;
+                case "place": if (Time.time - lastPlaced > 0.3f) Play("BuildingPlaced", 1f); break;
+                case "refused": Play(shots.ContainsKey("Refused") ? "Refused" : "UiClick", 1f); break;
+                case "dismantle": Play("Dismantled", 1f); break;
+                case "hopper_empty": Play("HopperEmptyAtNight", Mathf.Max(0.5f, near)); break;
+            }
+        }
+
         void Play(string key, float distanceVolume)
         {
+            if (key == "BuildingPlaced") lastPlaced = Time.time;
             if (distanceVolume <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
             playingPerKey.TryGetValue(key, out var n);
             if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times

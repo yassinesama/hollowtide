@@ -25,6 +25,8 @@ namespace Hollowtide.Game
     public record Remove(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
     public record Rebuild(int Id) : Command;
+    /// <summary>Moves a building to a new place and rotation, for free; its hoppers, stock and level stay. Check(MoveBuilding) for the ghost.</summary>
+    public record MoveBuilding(int Id, Vec2 Pos, int Rotation) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
     public record SetRally(int BarracksId, Vec2 Pos) : Command;
     public record HeroMove(Vec2 Pos) : Command;
@@ -170,6 +172,7 @@ namespace Hollowtide.Game
         WallRepaired = CoreEvents.WallRepaired, // Id wall, Other who mended it (a holy tower, the hero's unit id), Amount hit points (a tower: once a second)
         HeroGathered = 116,        // Id hero unit, Kind item, Other node id, Pos node: one item taken from a node (he keeps going)
         HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
+        BuildingMoved = 118,       // Id building, Kind building kind, Other new rotation, Pos new place
     }
 
     public enum Phase : byte { Day = 0, Dusk = 1, Night = 2 }

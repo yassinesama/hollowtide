@@ -133,6 +133,11 @@ namespace Hollowtide.Game
                         return new PlaceBelt(pts);
                     }
                 case PlaceSplitter sp: return sp with { Pos = SnapPoint(sp.Pos) };
+                case MoveBuilding m:
+                    {
+                        if (!World.Buildings.TryResolve(m.Id, out int ms)) return c;
+                        return m with { Pos = SnapBuilding(m.Pos, Content.Tables.Buildings[World.Buildings.items[ms].Kind].Size) };
+                    }
                 default: return c;
             }
         }
@@ -170,6 +175,18 @@ namespace Hollowtide.Game
                     if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
                     return Result.Success;
                 case HeroCallUnits c: return DoCallUnits(c, apply);
+                case MoveBuilding c:
+                    {
+                        string why = World.CheckMove(c.Id, c.Pos, out int moveNode);
+                        if (why != null) return Result.Fail(why);
+                        if (!apply) return Result.Success;
+                        int rot = Rotation(c.Rotation);
+                        World.MoveBuilding(c.Id, c.Pos, rot, moveNode);
+                        World.Buildings.TryResolve(c.Id, out int mvs);
+                        events.Add((int)EventType.BuildingMoved, c.Id, World.Buildings.items[mvs].Kind, rot, 0, c.Pos);
+                        UpdateSight();
+                        return Result.Made(c.Id);
+                    }
                 case Rebuild c:
                     {
                         string why = World.CheckRebuild(c.Id);

@@ -308,6 +308,60 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.State.Hero.Shooting);
         }
 
+        static Hollowtide.Game.Sim RichSim()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
+            return sim;
+        }
+
+        [Fact]
+        public void A_building_moves_for_free_keeps_its_hopper_and_leaves_its_belt_as_an_open_end()
+        {
+            var sim = RichSim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            sim.World.Buildings.TryResolve(tower.Id, out int ts);
+            var ev = new EventBuffer(64);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 7; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], wood, ev);
+            var north = sim.Sockets(tower.Id).First(x => x.In && x.Side == 0).Pos;
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { north + new Vec2(0, 5), north })).Ok);
+            int pile = sim.State.Pile["wood"];
+
+            Assert.True(sim.Check(new MoveBuilding(tower.Id, new Vec2(-25, 9), 90)).Ok);    // a metre over its own old footprint is fine
+            Assert.Equal("not_movable", sim.Check(new MoveBuilding(sim.State.Hearthfire.Id, new Vec2(10, 10), 0)).Reason);
+            var moved = sim.Apply(new MoveBuilding(tower.Id, new Vec2(-26, 2), 90));
+            Assert.True(moved.Ok, moved.ToString());
+            G.Run(sim, 2);
+            sim.State.Buildings.TryResolve(tower.Id, out ts);
+            Assert.Equal(new Vec2(-26, 2), sim.State.Buildings.Items[ts].Pos);
+            Assert.Equal(90, sim.State.Buildings.Items[ts].Rotation);
+            Assert.Equal(7, sim.State.Buildings.Items[ts].Stock[wood]);                      // nothing lost
+            Assert.Equal(pile, sim.State.Pile["wood"]);                                       // and nothing paid
+            for (int p = 0; p < sim.World.BeltPieces.High; p++)
+                if (sim.World.BeltPieces.IsAlive(p)) Assert.Equal(BeltNext.None, sim.World.BeltPieces.items[p].NextType); // cut there
+        }
+
+        [Fact]
+        public void The_hero_unloads_wood_into_an_arrow_tower_that_already_holds_some()
+        {
+            var sim = RichSim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            sim.World.Buildings.TryResolve(tower.Id, out int ts);
+            var ev = new EventBuffer(64);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 5; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], wood, ev);
+            Assert.True(sim.Apply(new HeroLoad(sim.State.Hearthfire.Id, "wood")).Ok);
+            G.Run(sim, 20 * 5);
+            Assert.Equal(10, sim.State.Hero.StackCount);
+            Assert.True(sim.Apply(new HeroUnload(tower.Id)).Ok);
+            G.Run(sim, 20 * 6);
+            Assert.Equal(0, sim.State.Hero.StackCount);
+            Assert.Equal(15, sim.State.Buildings.Items[ts].Stock[wood]);
+        }
+
         [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {

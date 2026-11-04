@@ -29,6 +29,7 @@ namespace Hollowtide.Core
             {
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
+                if (b.Id == moveIgnore) continue; // the building being moved does not stand in its own way
                 if (RectsOverlap(min, max, b.Min, b.Max)) return "blocked";
             }
 
@@ -39,7 +40,7 @@ namespace Hollowtide.Core
                 if (n.Kind < 0) continue;
                 if (k.Role == BuildingRole.Extractor && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
                 {
-                    if (n.OccupiedBy != 0) return "blocked";
+                    if (n.OccupiedBy != 0 && n.OccupiedBy != moveIgnore) return "blocked";
                     nodeSlot = s;
                 }
             }
@@ -101,6 +102,42 @@ namespace Hollowtide.Core
             if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
             StructureChanged();
             return id;
+        }
+
+        /// <summary>While CheckMove runs: the building that counts as not there.</summary>
+        int moveIgnore;
+
+        /// <summary>
+        /// Can this building stand at pos instead (turned to its new rotation)? The same checks as placing it, with its own old footprint
+        /// counted free. not_movable for the base, wrecked for a ruin, no_target for an unknown id. Read only.
+        /// </summary>
+        public string CheckMove(int id, Vec2 pos, out int nodeSlot)
+        {
+            nodeSlot = -1;
+            if (!Buildings.TryResolve(id, out int s)) return "no_target";
+            ref readonly Building b = ref Buildings.items[s];
+            if (b.Protected) return "not_movable";
+            if (b.Wrecked) return "wrecked";
+            moveIgnore = id;
+            try { return CheckBuilding(b.Kind, pos, out nodeSlot); }
+            finally { moveIgnore = 0; }
+        }
+
+        /// <summary>
+        /// Moves a building (checked first): new place and rotation, everything inside it kept. Belts that touched its old sockets are
+        /// cut there (they become open ends); an extractor leaves its old node for the new one.
+        /// </summary>
+        public void MoveBuilding(int id, Vec2 pos, int rotation, int nodeSlot)
+        {
+            if (!Buildings.TryResolve(id, out int s)) return;
+            ref Building b = ref Buildings.items[s];
+            if (b.NodeSlot >= 0 && Nodes.IsAlive(b.NodeSlot) && Nodes.items[b.NodeSlot].OccupiedBy == id) Nodes.items[b.NodeSlot].OccupiedBy = 0;
+            b.Pos = pos;
+            b.Rotation = rotation;
+            b.Rally = pos;
+            b.NodeSlot = nodeSlot;
+            if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
+            StructureChanged();
         }
 
         // ----- belts -----

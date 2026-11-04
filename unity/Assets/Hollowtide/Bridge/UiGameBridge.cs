@@ -33,6 +33,17 @@ namespace Hollowtide.Bridge
                 State.nodes.Add(new UiNode { id = n.SimId != 0 ? n.SimId : State.nodes.Count + 1, kind = n.Kind, pos = new Vector2(n.X, n.Y), radius = n.Radius, remaining = n.Amount });
             for (int i = 0; i < map.Rifts.Count; i++)
                 State.rifts.Add(new UiRift { id = i + 1, pos = new Vector2(map.Rifts[i].x, map.Rifts[i].y) });
+            FillLoaded();
+        }
+
+        // The building kinds this run loaded (the sim's State.LoadedBuildings): the bar shows only
+        // buttons for these, so no button can name a kind the game does not have.
+        void FillLoaded()
+        {
+            if (Catalog == null || runner.Sim == null) return;
+            Catalog.loaded.Clear();
+            foreach (var n in runner.Sim.BuildingNames) Catalog.loaded.Add(n);
+            Catalog.loadedVersion++;
         }
 
         // An instant answer is only safe when the sim is not ticking on another thread (the web build).
@@ -264,7 +275,8 @@ namespace Hollowtide.Bridge
         public static string LastMapError;
 
         // The catalog the UI was bound with; a map change sets its maxRing to the new map's own ring.
-        public UiCatalog Catalog;
+        public UiCatalog Catalog { get => catalog; set { catalog = value; FillLoaded(); } }
+        UiCatalog catalog;
 
         // A map's own ring (its "maxRing"), or the fallback when the map does not set one.
         public static int MapRing(string mapName, int fallback)

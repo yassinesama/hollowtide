@@ -223,6 +223,7 @@ namespace Hollowtide.Bridge
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { LastRefund = new Dictionary<string, int>(); foreach (var kv in r.Refund) LastRefund[kv.Key] = kv.Value; }
             (LastPlan, LastCost) = PlanOf(r);
             LastTiles = TilesOf(r);
+            LastInReach = InReachOf(command, r);
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
@@ -230,6 +231,11 @@ namespace Hollowtide.Bridge
         public List<U.UiWallPiece> LastPlan;
         public Dictionary<string, int> LastCost;
         public List<U.UiTile> LastTiles;
+        public int? LastInReach;
+
+        // A lumber camp or mine: how many trees or rocks of its kind lie inside its circle (the sim's
+        // count); null for anything else.
+        static int? InReachOf(object command, G.Result r) => command is U.PlaceBuilding pb && pb.kind == "drill" ? r.InReach : (int?)null;
 
         // A belt piece's tiles from a Check or Apply answer, copied (the sim reuses its list).
         static List<U.UiTile> TilesOf(G.Result r)
@@ -248,7 +254,7 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r) };
+            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r) };
         }
 
         // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".
@@ -492,6 +498,7 @@ namespace Hollowtide.Bridge
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStall[bc] = (byte)b.Stall;
                 s.BuildingLastShot[bc] = b.LastShotItem;
+                s.BuildingWorkNode[bc] = st.WorkingNodeId(b);
                 // Hoppers: one per item inside (the ammo first for a tower), up to four.
                 int hn = 0, hb = bc * RenderSnapshot.MaxHoppers;
                 if (b.Stock != null)

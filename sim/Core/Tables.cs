@@ -128,6 +128,8 @@ namespace Hollowtide.Core
         /// <summary>Enemies that walk into it stop and fight it (a knight holding a gap).</summary>
         public bool Blocks;
         public ShotKind Shot = new ShotKind();
+        /// <summary>How far it sees: the circle round it that is in sight while it lives.</summary>
+        public float RevealRadius = 6;
     }
 
     /// <summary>Inputs to outputs over time. A unit recipe makes a unit instead of items.</summary>
@@ -164,6 +166,8 @@ namespace Hollowtide.Core
         public BuildingRole Role;
         public Cost Cost = Cost.Free;
         public float Hp = 100, Size = 2;
+        /// <summary>How far it sees: the circle round it that is in sight while it stands (a wreck sees nothing).</summary>
+        public float RevealRadius = 6;
         // Tower
         public int HopperMax = 10;
         public float Range = 8;

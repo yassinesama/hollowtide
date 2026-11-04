@@ -60,6 +60,9 @@ namespace Hollowtide.Game
             heroState = HeroState.Idle;
         }
 
+        internal bool HeroMoving => task == HeroTask.Move;
+        internal Vec2 HeroMoveTarget => taskPos;
+
         bool HeroSlot(out int slot) => World.Units.TryResolve(heroUnitId, out slot);
 
         internal bool HeroAlive => heroRespawnTicks <= 0 && HeroSlot(out _);
@@ -279,8 +282,6 @@ namespace Hollowtide.Game
                     heroState = u.state[s] == (byte)UnitState.Walking ? HeroState.Walking : u.state[s] == (byte)UnitState.Attacking ? HeroState.Shooting : HeroState.Idle;
                     break;
             }
-
-            World.Fog.Reveal(heroPos, h.RevealRadius);
 
             // Ruins give their reward once, to the first visit.
             for (int i = 0; i < ruins.Count; i++)

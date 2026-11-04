@@ -425,6 +425,7 @@ namespace Hollowtide.Game
                 {
                     Name = p.Name, Hp = J.F(u, "hp", 50), Speed = J.F(u, "speed", 3), Range = J.F(u, "range", 6),
                     Radius = J.F(u, "size", 0.8f) * 0.5f, HitsAir = J.B(u, "hitsAir", false), Blocks = J.B(u, "blocks", false), Shot = shot,
+                    RevealRadius = J.F(u, "revealRadius", 6),
                 });
             }
 
@@ -488,7 +489,7 @@ namespace Hollowtide.Game
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "size", 2),
                     HopperMax = J.I(b, "hopperMax", 10), Range = J.F(b, "range", 8), MinRange = J.F(b, "minRange", 0),
                     HitsAir = J.B(b, "hitsAir", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
-                    SecondsPerItem = J.F(b, "secondsPerItem", 1),
+                    SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = J.F(b, "revealRadius", 6),
                 };
                 bk.InputCap = bk.HopperMax;
                 bk.InSides = SidesOf(b["inputs"], p.Name);
@@ -527,6 +528,7 @@ namespace Hollowtide.Game
                     case "outpost":
                         bk.Role = BuildingRole.Storehouse;
                         g.OutpostReveal = J.F(b, "revealRadius", 14);
+                        bk.RevealRadius = g.OutpostReveal;
                         g.OutpostSeesRiftWithin = J.F(b, "seesRiftWithin", 14);
                         break;
                     case "hearthfire":

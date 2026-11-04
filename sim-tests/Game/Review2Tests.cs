@@ -457,6 +457,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i + 1 < r.Points.Count; i++) Assert.True(r.Points[i].x == r.Points[i + 1].x || r.Points[i].y == r.Points[i + 1].y);
             var laid = sim.Apply(new PlaceBelt(r.Points.ToList()));
             Assert.True(laid.Ok, laid.ToString());
+            Assert.Equal(new Vec2(-19, 2.5f), r.Points[r.Points.Count - 1]);   // ends exactly on the storehouse's east socket
             int wood = sim.State.Pile["wood"];
             G.Run(sim, 20 * 60);
             Assert.True(sim.State.Pile["wood"] > wood + 20, "wood reaches the storehouse along the routed belt");
@@ -514,11 +515,11 @@ namespace Hollowtide.Sim.Tests.Game
             var r = sim.Apply(new Remove(middle));
             Assert.True(r.Ok, r.ToString());                                  // no under_attack, not_removable or blocked for a belt piece
             Assert.Equal(2 + onIt, r.Refund["wood"]);                         // 3 m at half a wood a metre (1.5, rounded up like the cost) plus the wood that was on it
-            Assert.Equal(3, sim.State.Belts.Count);
+            Assert.Equal(5, sim.State.Belts.Count);                               // 6 pieces (the last metre jogs onto the half metre socket) less the middle one
             G.Run(sim, 20 * 10);                                               // the first part now stops at its open end and fills; nothing breaks
             var run = sim.Apply(new RemoveBeltRun(PieceFrom(sim, new Vec2(-8, 10))));
             Assert.True(run.Ok, run.ToString());
-            Assert.Equal(1, sim.State.Belts.Count);                            // the two pieces before the gap, not the one after it
+            Assert.Equal(3, sim.State.Belts.Count);                            // the two pieces before the gap go, not the three after it
             Assert.True(run.Refund["wood"] > 5);
             Assert.True(sim.Apply(new RemoveBeltRun(PieceFrom(sim, new Vec2(-14, 3)))).Ok);
             Assert.Equal(0, sim.State.Belts.Count);
@@ -661,18 +662,19 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
             Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
-            var a = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));     // north socket at (-8, -4)
+            var a = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));     // snaps to (-7.5, -5.5): north socket at (-7.5, -4), the belt jogs onto it
             var b = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-2.5f, 4.5f), 0));   // west socket at (-4, 4.5)
             Assert.True(a.Ok && b.Ok, a + " " + b);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, -4) })).Ok); // one straight piece into A
             G.Run(sim, 20 * 15);
-            int onBelt = sim.State.Belts.Items[0].ItemCount;
+            int onBelt = 0;
+            for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) onBelt += sim.State.Belts.Items[i].ItemCount;
 
             // The player drops the fork in the middle of that belt: the piece is cut in two around it, no item lost.
             Assert.True(sim.Check(new PlaceSplitter(new Vec2(-8, 4), 0)).Ok);
             var fork = sim.Apply(new PlaceSplitter(new Vec2(-8, 4), 0));
             Assert.True(fork.Ok, fork.ToString());
-            Assert.Equal(2, sim.State.Belts.Count);
+            Assert.Equal(4, sim.State.Belts.Count); // the straight belt cut in two, plus the short jog onto A's half metre socket
             int carried = 0;
             for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) carried += sim.State.Belts.Items[i].ItemCount;
             Assert.Equal(onBelt, carried);
@@ -692,7 +694,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(off.Ok, off.ToString());
             Assert.True(off.Refund["wood"] >= 8);
             Assert.Equal(0, sim.State.Splitters.Count);
-            Assert.Equal(3, sim.State.Belts.Count);
+            Assert.Equal(7, sim.State.Belts.Count); // 4 into A, 3 into B (its west socket is half a metre off too)
             G.Run(sim, 20 * 10);
         }
 

@@ -82,16 +82,124 @@ namespace Hollowtide.Core
         {
             ref readonly Building b = ref Buildings.items[slot];
             int bits = Sides.Rotate(input ? InSidesOf(b.Kind) : OutSidesOf(b.Kind), b.Rotation);
-            float r2 = SnapTolerance * SnapTolerance;
+            float best = SnapTolerance * SnapTolerance;
+            int found = -1;
             for (int side = 0; side < 4; side++)
             {
                 if ((bits & (1 << side)) == 0) continue;
                 var sp = SidePoint(b.Pos, b.Half, side);
-                if (Vec2.DistSq(sp, p) > r2) continue;
+                float d = Vec2.DistSq(sp, p);
+                if (d > best) continue;
                 if (requireFree && SocketUsed(sp, input)) continue;
-                return side;
+                best = d; found = side;
             }
-            return -1;
+            return found;
+        }
+
+        /// <summary>
+        /// The socket nearest to p within SnapTolerance, over every building: an input (a belt end) or an output (a belt start).
+        /// With requireFree, sockets another belt already uses do not count. False when there is none.
+        /// </summary>
+        public bool NearestSocket(Vec2 p, bool input, bool requireFree, out int slot, out int side, out Vec2 pos)
+        {
+            slot = -1; side = -1; pos = p;
+            float best = SnapTolerance * SnapTolerance;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref readonly Building b = ref Buildings.items[s];
+                if (!InExpandedRect(p, b, SnapTolerance)) continue;
+                if (input ? !TakesInput(b.Kind) : !GivesOutput(b.Kind)) continue;
+                int bits = Sides.Rotate(input ? InSidesOf(b.Kind) : OutSidesOf(b.Kind), b.Rotation);
+                for (int sd = 0; sd < 4; sd++)
+                {
+                    if ((bits & (1 << sd)) == 0) continue;
+                    var sp = SidePoint(b.Pos, b.Half, sd);
+                    float d = Vec2.DistSq(sp, p);
+                    if (d > best) continue;
+                    if (requireFree && SocketUsed(sp, input)) continue;
+                    best = d; slot = s; side = sd; pos = sp;
+                }
+            }
+            return slot >= 0;
+        }
+
+        /// <summary>The splitter nearest to p within SnapTolerance, or -1.</summary>
+        public int NearestSplitter(Vec2 p)
+        {
+            int found = -1;
+            float best = SnapTolerance * SnapTolerance;
+            for (int s = 0; s < Splitters.High; s++)
+            {
+                if (!Splitters.IsAlive(s)) continue;
+                float d = Vec2.DistSq(Splitters.items[s].Pos, p);
+                if (d <= best) { best = d; found = s; }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// Puts a belt's ends exactly where they link: an end within reach of a fork goes onto the nearest fork, an end within reach of a
+        /// free input socket goes onto the nearest one (a start likewise onto the nearest free output), and the last leg is turned to
+        /// enter square to that side (one corner added when needed). An end that already joins another belt is left alone.
+        /// </summary>
+        public void SnapBeltEnds(List<Vec2> pts)
+        {
+            if (pts == null || pts.Count < 2) return;
+            SnapEnd(pts, true);
+            SnapEnd(pts, false);
+        }
+
+        void SnapEnd(List<Vec2> pts, bool atEnd)
+        {
+            int i = atEnd ? pts.Count - 1 : 0, j = atEnd ? pts.Count - 2 : 1;
+            var p = pts[i];
+            // Joining another belt end to end (a corner) or into its side: not a socket question.
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece q = ref BeltPieces.items[s];
+                if (Vec2.DistSq(atEnd ? q.From : q.To, p) <= 0.0025f || DistPointSegment(p, q.From, q.To) <= 0.05f) return;
+            }
+            int sp = NearestSplitter(p);
+            if (sp >= 0) { pts[i] = Splitters.items[sp].Pos; Dedupe(pts, i, j); return; }
+            if (!NearestSocket(p, atEnd, true, out int bs, out int side, out Vec2 sock)) return;
+            pts[i] = sock;
+            // Enter square to the side: the outward direction of that side.
+            var n = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+            var prev = pts[j];
+            var d = prev - sock;
+            bool onAxis = Math.Abs(n.x) > 0 ? Math.Abs(d.y) < 0.01f : Math.Abs(d.x) < 0.01f;
+            bool alongEdge = Math.Abs(n.x) > 0 ? Math.Abs(d.x) < 0.01f : Math.Abs(d.y) < 0.01f;
+            if (!onAxis && !alongEdge)
+            {
+                float outward = d.x * n.x + d.y * n.y;
+                var across = d - n * outward;
+                if (outward > 1.01f && across.Length <= 0.51f)
+                {
+                    // Coming straight at the side but half a metre off (a 3 m building's socket sits on a half metre):
+                    // a small jog one metre out, so only the last metre runs on the half metre line.
+                    var c2 = sock + n;
+                    var c1 = c2 + across;
+                    // In walking order: ... c1, c2, socket at the end; socket, c2, c1 ... at the start.
+                    if (atEnd) { pts.Insert(i, c2); pts.Insert(i, c1); }
+                    else { pts.Insert(1, c1); pts.Insert(1, c2); }
+                }
+                else
+                {
+                    // Out in front of the side: a corner on the socket's axis. Beside it: a corner on the edge line.
+                    var corner = outward > 0.01f ? sock + n * outward : new Vec2(Math.Abs(n.x) > 0 ? sock.x : prev.x, Math.Abs(n.x) > 0 ? prev.y : sock.y);
+                    pts.Insert(atEnd ? i : 1, corner);
+                }
+                if (!atEnd) { i = 0; j = 1; } else { i = pts.Count - 1; j = pts.Count - 2; }
+            }
+            Dedupe(pts, i, j);
+        }
+
+        /// <summary>Drops the neighbour of an end when the snap put them on the same point (keeping at least two points).</summary>
+        static void Dedupe(List<Vec2> pts, int i, int j)
+        {
+            if (pts.Count > 2 && Vec2.DistSq(pts[i], pts[j]) < 0.0001f) pts.RemoveAt(j);
         }
 
         /// <summary>Whole metre points within reach of a socket and outside the building: where a belt may end or start for it.</summary>
@@ -126,6 +234,7 @@ namespace Hollowtide.Core
             routeIgnore.Add(fromId); routeIgnore.Add(toId);
             var path = RouteLattice(routeStarts, routeGoals, routeIgnore, Options.PlaceOnlyInRevealed, default, 0);
             if (path == null) reason = "no_route";
+            else SnapBeltEnds(path); // the ends sit exactly on the sockets, not a step short
             return path;
         }
 
@@ -144,6 +253,9 @@ namespace Hollowtide.Core
                 if (so.In == input && so.Free) LatticeNear(so.Pos, b.Pos, b.Half, into);
             return into.Count == 0 ? (input ? "no_input" : "no_output") : null;
         }
+
+        /// <summary>How many search steps one route may take (about 40 by 40 metres of open ground, four ways each).</summary>
+        public const int RouteSearchLimit = 60000;
 
         /// <summary>
         /// The router underneath: from any start point to any goal point, both on whole metres. Ignored ids are free ground, except that
@@ -175,8 +287,11 @@ namespace Hollowtide.Core
                     open.Add((0, state));
                 }
             }
+            int searched = 0;
             while (open.Count > 0)
             {
+                // Bounded: the screen asks while the player drags, so a search gives up after RouteSearchLimit steps (no_route).
+                if (++searched > RouteSearchLimit) return null;
                 var top = open.Min;
                 open.Remove(top);
                 int state = top.state, c = top.c;

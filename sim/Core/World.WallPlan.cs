@@ -52,7 +52,21 @@ namespace Hollowtide.Core
             return t1 > t0;
         }
 
-        /// <summary>True when the wall line goes through the inside of the square (touching an edge is fine).</summary>
+        /// <summary>How thick a wall is, for collision and drawing alike: half the 1 m snap grid.</summary>
+        public const float WallThickness = 0.5f;
+
+        /// <summary>The unit vector square to the wall line (zero for a wall of no length).</summary>
+        static Vec2 WallSide(Vec2 a, Vec2 b)
+        {
+            var d = b - a;
+            float len = d.Length;
+            return len < 1e-5f ? Vec2.Zero : new Vec2(-d.y / len, d.x / len);
+        }
+
+        /// <summary>
+        /// True when the wall line goes through the inside of the square. Touching an edge is fine: a wall may run along a building's side
+        /// (its band then lies over the building's edge, both block) or end on it (the building closes the line).
+        /// </summary>
         static bool WallCutsBuilding(Vec2 a, Vec2 b, in Building bd)
             => ClipSegment(a, b, new Vec2(bd.Pos.x - bd.Half + 0.05f, bd.Pos.y - bd.Half + 0.05f), new Vec2(bd.Pos.x + bd.Half - 0.05f, bd.Pos.y + bd.Half - 0.05f), out _, out _);
 

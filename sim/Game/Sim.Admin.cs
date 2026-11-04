@@ -89,15 +89,15 @@ namespace Hollowtide.Game
                     if (c.On && fogBeforeReveal == null)
                     {
                         fogBeforeReveal = (byte[])World.Fog.revealed.Clone();
-                        World.Fog.RevealAll();
+                        World.Fog.SetAllInSight(true);
                         World.Options.PlaceOnlyInRevealed = false;
                     }
                     else if (!c.On && fogBeforeReveal != null)
                     {
                         // Put back what had been seen, plus anything seen since through the usual eyes.
-                        Array.Copy(fogBeforeReveal, World.Fog.revealed, fogBeforeReveal.Length);
+                        World.Fog.Restore(fogBeforeReveal);
                         fogBeforeReveal = null;
-                        RevealFromLights();
+                        UpdateSight();
                         World.Options.PlaceOnlyInRevealed = !options.IgnoreFog;
                     }
                     return Result.Success;
@@ -142,16 +142,6 @@ namespace Hollowtide.Game
                 default:
                     return Result.Fail(Reasons.UnknownKind);
             }
-        }
-
-        /// <summary>Everything that gives light reveals its circle again: the fire, the hero, every outpost.</summary>
-        void RevealFromLights()
-        {
-            World.Fog.Reveal(Map.Hearthfire, HearthfireRevealRadius);
-            World.Fog.Reveal(heroPos, Content.Hero.RevealRadius);
-            var b = World.Buildings;
-            for (int s = 0; s < b.High; s++)
-                if (b.IsAlive(s) && !b.items[s].Wrecked && b.items[s].Kind == Content.OutpostKind) World.Fog.Reveal(b.items[s].Pos, Content.OutpostReveal);
         }
 
         /// <summary>Kills every enemy now (they die in the next tick's sweep, with the usual Died event). Rift guards only when asked.</summary>

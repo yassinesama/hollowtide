@@ -369,6 +369,8 @@ namespace Hollowtide.Game
                         if (!check.Ok && check.Reason.StartsWith("not_enough_")) { lacking = check.Reason.Substring("not_enough_".Length); return; }
                         step.Command = belt;
                     }
+                    // Remember the belt as laid (its end lands on the socket), so the check that it still stands compares the real pieces.
+                    if (step.Command is PlaceBelt toLay) step.Command = sim.SnappedBelt(toLay);
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
                     {

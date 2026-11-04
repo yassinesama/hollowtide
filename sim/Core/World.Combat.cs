@@ -341,6 +341,16 @@ namespace Hollowtide.Core
                     // Walls (not gates) and open water stop our own people: never step into one from outside it.
                     int here = Grid.CellOf(pos), there = Grid.CellOf(pos.x + dir.x * step, pos.y + dir.y * step);
                     if (there != here && ((StopsUnits(there) && !StopsUnits(here)) || Grid.CliffBetween(here, there))) { u.state[s] = (byte)UnitState.Idle; continue; }
+                    if (DiagonalCorner(here, there, out int side1, out int side2) && !StopsUnits(here)
+                        && (StopsUnits(side1) || StopsUnits(side2) || Grid.CliffBetween(here, side1) || Grid.CliffBetween(here, side2)))
+                    {
+                        // Squeezing past a corner: slide along whichever side is open instead.
+                        if (!StopsUnits(side1) && !Grid.CliffBetween(here, side1)) { u.x[s] += dir.x * step; }
+                        else if (!StopsUnits(side2) && !Grid.CliffBetween(here, side2)) { u.y[s] += dir.y * step; }
+                        else { u.state[s] = (byte)UnitState.Idle; continue; }
+                        u.state[s] = (byte)UnitState.Walking;
+                        continue;
+                    }
                     u.x[s] += dir.x * step; u.y[s] += dir.y * step;
                     u.facing[s] = dir.AngleDegrees;
                     u.state[s] = (byte)UnitState.Walking;
@@ -400,12 +410,14 @@ namespace Hollowtide.Core
         {
             float len = Vec2.Dist(a, b);
             int steps = Math.Min(128, Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.5f))));
-            int last = -1;
+            int last = Grid.CellOf(a);
             for (int i = 1; i <= steps; i++)
             {
                 float t = (float)i / steps;
                 int c = Grid.CellOf(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 if (c == last) continue;
+                if (last >= 0 && DiagonalCorner(last, c, out int s1, out int s2) && (!Grid.OpenForUnits(s1, lakesFrozen, 0) || !Grid.OpenForUnits(s2, lakesFrozen, 0))) return false;
+                if (last >= 0 && Grid.CliffBetween(last, c)) return false;
                 last = c;
                 if (!Grid.OpenForUnits(c, lakesFrozen, 0)) return false;
             }
@@ -679,7 +691,22 @@ namespace Hollowtide.Core
             int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
             if (ca == cb) return true;
             if (Grid.SolidTerrain(Grid.terrain[cb], lakesFrozen) && !Grid.SolidTerrain(Grid.terrain[ca], lakesFrozen)) return false;
-            return k.Climbs || !Grid.CliffBetween(ca, cb);
+            if (!k.Climbs && Grid.CliffBetween(ca, cb)) return false;
+            // Across a corner: both side cells must be open too, or a walker slips between two rocks touching at a corner.
+            if (DiagonalCorner(ca, cb, out int s1, out int s2) && !Grid.SolidTerrain(Grid.terrain[ca], lakesFrozen))
+            {
+                if (Grid.SolidTerrain(Grid.terrain[s1], lakesFrozen) || Grid.SolidTerrain(Grid.terrain[s2], lakesFrozen)) return false;
+                if (!k.Climbs && (Grid.CliffBetween(ca, s1) || Grid.CliffBetween(ca, s2))) return false;
+            }
+            return true;
+        }
+
+        /// <summary>True when a and b touch only at a corner; s1 and s2 are the two cells beside that corner.</summary>
+        bool DiagonalCorner(int a, int b, out int s1, out int s2)
+        {
+            int w = Grid.Width, ax = a % w, ay = a / w, bx = b % w, by = b / w;
+            s1 = ay * w + bx; s2 = by * w + ax;
+            return ax != bx && ay != by;
         }
 
         void MoveEnemy(int s, EnemyKind k, Vec2 pos, Vec2 dir, float step, EventBuffer events)

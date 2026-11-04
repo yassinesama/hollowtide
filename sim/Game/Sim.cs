@@ -23,6 +23,8 @@ namespace Hollowtide.Game
         public string Name;
         public Vec2 Pos;
         public bool Open = true;
+        /// <summary>Its cell has been seen at least once. Until then the screen must not show it (never-seen fog hides everything).</summary>
+        public bool Known;
         /// <summary>The guard enemy that closes the rift when killed, or 0 (none in the content yet).</summary>
         public int WardenId;
         /// <summary>An outpost sees it, so its next wave is shown at dusk.</summary>
@@ -37,6 +39,8 @@ namespace Hollowtide.Game
         public string Name;
         public Vec2 Pos;
         public bool Looted;
+        /// <summary>Its cell has been seen at least once. Until then the screen must not show it.</summary>
+        public bool Known;
         public Dictionary<string, int> Reward;
     }
 
@@ -120,7 +124,6 @@ namespace Hollowtide.Game
 
             hearthfireId = World.AddBuilding(content.HearthfireKind, map.Hearthfire, 0, -1);
             World.SetGoal(hearthfireId);
-            World.Fog.Reveal(map.Hearthfire, map.StartRevealRadius);
             ApplyHearthfireLevel(silent: true);
             if (options.IgnoreFog) World.Fog.RevealAll();
 
@@ -133,6 +136,7 @@ namespace Hollowtide.Game
             InitSpawnRates();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
+            UpdateSight();
             World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
             State.Refresh();
@@ -152,6 +156,7 @@ namespace Hollowtide.Game
             HeroBeforeStep();
             World.Step(events);
             HeroAfterStep();
+            if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();
             RateStep();
             if (outcome == Outcome.Running) CalendarAfterStep();
@@ -212,7 +217,7 @@ namespace Hollowtide.Game
         {
             var l = Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1];
             World.UnitCap = l.UnitCap;
-            World.Fog.Reveal(Map.Hearthfire, l.RevealRadius);
+            if (!silent) UpdateSight();
             if (!silent) events.Add((int)EventType.HearthfireLevel, hearthfireId, 0, hearthfireLevel, 0, Map.Hearthfire);
         }
 
@@ -516,7 +521,8 @@ namespace Hollowtide.Game
                 for (int i = 0; i < p.Belts.Count; i++)
                 {
                     var pts = new List<Vec2>();
-                    foreach (var q in p.Belts[i]) pts.Add(SnapPoint(q));
+                    foreach (var q in p.Belts[i]) pts.Add(SnapBeltPoint(q));
+                    World.SnapBeltEnds(pts);
                     string why = World.CheckBelt(pts, out _);
                     if (why != null)
                     {

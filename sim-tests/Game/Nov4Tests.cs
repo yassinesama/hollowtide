@@ -1,0 +1,179 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Hollowtide.Sim.Tests.Core;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // Yassine's play of 4 Nov: three state fog, sight from what he owns, walk orders that never refuse, belt ends on the socket,
+    // rock that blocks where it is, walls 0.5 m thick, and a belt router that goes round.
+    public class Nov4Tests
+    {
+        [Fact]
+        public void Fog_has_three_states_and_a_place_the_hero_left_goes_back_to_fog()
+        {
+            var sim = G.New();
+            var far = new Vec2(0, 40);
+            Assert.Equal(Fog.InSightNow, sim.State.FogAt(sim.State.Hearthfire.Pos));   // the fire sees round itself from tick 0
+            Assert.Equal(Fog.NeverSeen, sim.State.FogAt(far));
+            Assert.Equal(Fog.NeverSeen, sim.State.FogAt(new Vec2(0, 25)));             // no start reveal beyond the fire and the hero
+            Assert.False(sim.State.Rifts[0].Known);
+
+            Assert.True(sim.Apply(new HeroMove(far)).Ok);
+            G.Run(sim, 20 * 12);
+            Assert.Equal(Fog.InSightNow, sim.State.FogAt(far));
+            int version = sim.State.Fog.Version;
+
+            Assert.True(sim.Apply(new HeroMove(new Vec2(0, -3))).Ok);
+            G.Run(sim, 20 * 12);
+            Assert.Equal(Fog.SeenBefore, sim.State.FogAt(far));                        // seen before, out of sight now
+            Assert.True(sim.State.Fog.Version > version);
+            Assert.False(sim.State.InSight(far));
+        }
+
+        [Fact]
+        public void A_building_sees_round_itself_while_it_stands_and_not_after()
+        {
+            var sim = G.New(tweak: gc => gc.Tables.Buildings[gc.Tables.FindBuilding("storehouse")].RevealRadius = 8);
+            sim.Apply(new DebugGive("wood", 200));
+            sim.Apply(new DebugGive("stone", 200));
+            var spot = new Vec2(0.5f, 16.5f);
+            var placed = sim.Apply(new PlaceBuilding("storehouse", spot, 0));
+            Assert.True(placed.Ok, placed.ToString());
+            G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);
+            var beyond = new Vec2(0.5f, 23.5f);                                           // only the storehouse sees this far north
+            Assert.Equal(Fog.InSightNow, sim.State.FogAt(beyond));
+            Assert.True(sim.Apply(new Remove(placed.Id)).Ok);
+            G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);
+            Assert.Equal(Fog.SeenBefore, sim.State.FogAt(beyond));
+        }
+
+        [Fact]
+        public void A_walk_into_rock_goes_to_the_closest_reachable_point_and_stops_there()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var inRock = new Vec2(-52, 30);
+            Assert.Equal(Grid.Mountain, sim.State.Grid.TerrainAt(inRock));
+            var r = sim.Apply(new HeroMove(inRock));
+            Assert.True(r.Ok, r.ToString());                                            // never refused
+            Assert.True(sim.State.Hero.HasMoveTarget);
+            var target = sim.State.Hero.MoveTarget;
+            Assert.False(Grid.SolidTerrain(sim.State.Grid.TerrainAt(target), false));
+            Assert.InRange(Vec2.Dist(target, inRock), 0.1f, 8f);                         // the foot of the ridge, on our side
+            G.Run(sim, 20 * 20);
+            Assert.InRange(Vec2.Dist(sim.State.Hero.Pos, target), 0f, 0.5f);
+            Assert.NotEqual(HeroState.Walking, sim.State.Hero.State);
+        }
+
+        [Fact]
+        public void A_reachable_click_is_the_target_itself()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var open = new Vec2(10, 10);
+            Assert.True(sim.Apply(new HeroMove(open)).Ok);
+            Assert.Equal(open, sim.State.Hero.MoveTarget);
+        }
+
+        [Fact]
+        public void A_belt_drawn_a_metre_short_of_a_tower_ends_exactly_on_its_socket()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            var south = sim.Sockets(tower.Id).First(s => s.In && s.Side == 2).Pos;
+            var laid = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(south.x, south.y - 6), new Vec2(south.x, south.y - 1) }));
+            Assert.True(laid.Ok, laid.ToString() + " socket " + south);
+            var ends = new List<Vec2>();
+            for (int s = 0; s < sim.State.Belts.High; s++) if (sim.State.Belts.IsAlive(s)) ends.Add(sim.State.Belts.Items[s].To);
+            Assert.Contains(south, ends);
+            Assert.False(sim.Sockets(tower.Id).First(s => s.In && s.Side == 2).Free);
+        }
+
+        [Fact]
+        public void Of_two_forks_side_by_side_a_belt_end_goes_to_the_nearest()
+        {
+            var w = TinyGame.MakeWorld();
+            int a = w.AddSplitter(new Vec2(20, 10), 0);
+            int b = w.AddSplitter(new Vec2(21, 10), 0);
+            w.AddBelt(new List<Vec2> { new Vec2(21, 16), new Vec2(21, 10) });
+            TinyGame.Run(w, 1);
+            w.Splitters.TryResolve(b, out int bs);
+            int piece = -1;
+            for (int s = 0; s < w.BeltPieces.High; s++) if (w.BeltPieces.IsAlive(s)) piece = s;
+            Assert.Equal(BeltNext.Splitter, w.BeltPieces.items[piece].NextType);
+            Assert.Equal(bs, w.BeltPieces.items[piece].NextSlot);
+            Assert.True(w.Splitters.TryResolve(a, out _));
+        }
+
+        [Fact]
+        public void The_router_goes_round_a_tower_standing_between_two_buildings()
+        {
+            var w = TinyGame.MakeWorld();
+            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(10, 12), 0, -1);
+            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(20, 12), 0, -1);
+            int store = w.AddBuilding(TinyGame.Store, new Vec2(30, 12), 0, -1);
+            var path = w.RouteBelt(mine, store, out string reason);
+            Assert.True(path != null, reason);
+            Assert.Null(w.CheckBelt(path, out _));
+            Assert.Equal(new Vec2(11, 12), path[0]);                                      // the mine's east socket
+            var last = path[path.Count - 1];
+            Assert.Contains(last, new[] { new Vec2(29, 12), new Vec2(30, 11), new Vec2(30, 13) }); // exactly on one of the store's sockets
+            Assert.True(path.Count >= 4, "it bends round the tower");
+        }
+
+        [Fact]
+        public void Nothing_caps_a_long_tower_range()
+        {
+            var t = TinyGame.MakeTables();
+            t.Buildings[TinyGame.Tower].Range = 40;
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 128, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(120, 32), 0, -1));
+            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(20, 32), 0, -1);
+            w.Buildings.TryResolve(tower, out int ts);
+            var ev = new EventBuffer(4096);
+            for (int i = 0; i < 10; i++) w.Insert(ref w.Buildings.items[ts], TinyGame.Bolt, ev);
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(56, 32));                              // 36 m away
+            int shots = 0;
+            for (int i = 0; i < 5; i++) { ev.Clear(); w.Step(ev); foreach (var x in ev.Span.ToArray()) if (x.Type == CoreEvents.ShotFired) shots++; }
+            Assert.True(shots > 0, "fires at 36 m");
+        }
+
+        [Fact]
+        public void No_unit_slips_between_two_rocks_touching_at_a_corner()
+        {
+            var w = TinyGame.MakeWorld();
+            // Rock cells (5, 6) and (6, 5): they touch only at the corner (12, 12).
+            w.Grid.MarkMountain(new[] { new Vec2(10, 12), new Vec2(12, 12), new Vec2(12, 14), new Vec2(10, 14) });
+            w.Grid.MarkMountain(new[] { new Vec2(12, 10), new Vec2(14, 10), new Vec2(14, 12), new Vec2(12, 12) });
+            int unit = w.SpawnUnit(TinyGame.Guard, new Vec2(11, 11), new Vec2(13, 13));
+            int from = w.Grid.CellOf(new Vec2(11, 11)), to = w.Grid.CellOf(new Vec2(13, 13));
+            int last = from;
+            var ev = new EventBuffer(4096);
+            for (int i = 0; i < 20 * 10; i++)
+            {
+                ev.Clear(); w.Step(ev);
+                w.Units.TryResolve(unit, out int us);
+                int c = w.Grid.CellOf(new Vec2(w.Units.x[us], w.Units.y[us]));
+                Assert.False(last == from && c == to, "went straight through the corner");
+                Assert.False(Grid.SolidTerrain(w.Grid.terrain[c], false), "stood in rock");
+                last = c;
+            }
+        }
+
+        [Fact]
+        public void A_wall_on_a_cell_edge_blocks_the_cells_on_both_sides_of_its_half_metre()
+        {
+            var w = TinyGame.MakeWorld();
+            w.AddWall(TinyGame.Fence, new Vec2(20, 4), new Vec2(20, 14));                 // x = 20 is the edge between two 2 m cells
+            TinyGame.Run(w, 1);
+            Assert.NotEqual(0, w.Grid.BlockerAt(w.Grid.CellOf(new Vec2(19.9f, 9))));
+            Assert.NotEqual(0, w.Grid.BlockerAt(w.Grid.CellOf(new Vec2(20.1f, 9))));
+            Assert.Equal(0, w.Grid.BlockerAt(w.Grid.CellOf(new Vec2(17, 9))));
+            Assert.Equal(0.5f, World.WallThickness);
+        }
+    }
+}

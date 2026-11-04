@@ -492,12 +492,20 @@ namespace Hollowtide.Core
                 ref readonly Building b = ref Buildings.items[s];
                 Grid.StampRect(b.Min, b.Max, b.Id, (int)(b.MaxHp * perHp));
             }
-            for (int s = 0; s < Walls.High; s++)
-            {
-                if (!Walls.IsAlive(s)) continue;
-                ref readonly Wall w = ref Walls.items[s];
-                Grid.StampSegment(w.From, w.To, w.Id, (int)(w.MaxHp * perHp), Tables.Walls[w.Kind].BeltsCross);
-            }
+            // Walls are a band WallThickness wide: every cell the band touches is blocked. Gates last, so a gate in a line stays open.
+            for (int pass = 0; pass < 2; pass++)
+                for (int s = 0; s < Walls.High; s++)
+                {
+                    if (!Walls.IsAlive(s)) continue;
+                    ref readonly Wall w = ref Walls.items[s];
+                    bool gate = Tables.Walls[w.Kind].BeltsCross;
+                    if (gate != (pass == 1)) continue;
+                    int cost = (int)(w.MaxHp * perHp);
+                    var n = WallSide(w.From, w.To) * (WallThickness * 0.5f - 0.01f);
+                    Grid.StampSegment(w.From, w.To, w.Id, cost, gate);
+                    Grid.StampSegment(w.From + n, w.To + n, w.Id, cost, gate);
+                    Grid.StampSegment(w.From - n, w.To - n, w.Id, cost, gate);
+                }
             // Blocking units standing still (a knight holding a gap) are obstacles too, worth their hit points.
             for (int i = 0; i < blockingCount; i++)
             {
@@ -556,24 +564,17 @@ namespace Hollowtide.Core
                 piece.NextSlot = -1;
                 Vec2 end = piece.To, start = piece.From;
 
-                for (int s = 0; s < Splitters.High && piece.NextType == BeltNext.None; s++)
-                {
-                    if (!Splitters.IsAlive(s)) continue;
-                    if (Vec2.DistSq(Splitters.items[s].Pos, end) <= SnapTolerance * SnapTolerance) { piece.NextType = BeltNext.Splitter; piece.NextSlot = s; }
-                }
+                // The nearest fork within reach (two forks side by side are both reachable).
+                int endFork = NearestSplitter(end);
+                if (endFork >= 0) { piece.NextType = BeltNext.Splitter; piece.NextSlot = endFork; }
                 // A corner (the next piece starts right here) stays a corner, even beside a building's socket.
                 for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
                 {
                     if (q == p || !BeltPieces.IsAlive(q)) continue;
                     if (Vec2.DistSq(BeltPieces.items[q].From, end) <= 0.05f * 0.05f) { piece.NextType = BeltNext.Piece; piece.NextSlot = q; }
                 }
-                for (int s = 0; s < Buildings.High && piece.NextType == BeltNext.None; s++)
-                {
-                    if (!Buildings.IsAlive(s)) continue;
-                    ref readonly Building b = ref Buildings.items[s];
-                    if (!TakesInput(b.Kind)) continue;
-                    if (InExpandedRect(end, b, SnapTolerance) && SocketAt(s, end, true, false) >= 0) { piece.NextType = BeltNext.Building; piece.NextSlot = s; }
-                }
+                // The building whose input socket is nearest the end.
+                if (piece.NextType == BeltNext.None && NearestSocket(end, true, false, out int intoSlot, out _, out _)) { piece.NextType = BeltNext.Building; piece.NextSlot = intoSlot; }
                 // Ending into the side of another piece: a merge, its items join that belt where they touch.
                 for (int q = 0; q < BeltPieces.High && piece.NextType == BeltNext.None; q++)
                 {
@@ -585,29 +586,20 @@ namespace Hollowtide.Core
 
                 // Which building or splitter does this piece start from?
                 bool startTaken = false;
-                for (int s = 0; s < Splitters.High && !startTaken; s++)
+                int startFork = NearestSplitter(start);
+                if (startFork >= 0)
                 {
-                    if (!Splitters.IsAlive(s)) continue;
-                    ref Splitter sp = ref Splitters.items[s];
-                    if (Vec2.DistSq(sp.Pos, start) <= SnapTolerance * SnapTolerance && sp.OutCount < sp.Outs.Length)
-                    {
-                        sp.Outs[sp.OutCount++] = p;
-                        startTaken = true;
-                    }
+                    ref Splitter sp = ref Splitters.items[startFork];
+                    if (sp.OutCount < sp.Outs.Length) sp.Outs[sp.OutCount++] = p;
+                    startTaken = true;
                 }
                 // A corner (a piece ends right here) is not an output either.
                 for (int q = 0; q < BeltPieces.High && !startTaken; q++)
                     if (q != p && BeltPieces.IsAlive(q) && Vec2.DistSq(BeltPieces.items[q].To, start) <= 0.05f * 0.05f) startTaken = true;
-                for (int s = 0; s < Buildings.High && !startTaken; s++)
+                if (!startTaken && NearestSocket(start, false, false, out int fromSlot, out _, out _))
                 {
-                    if (!Buildings.IsAlive(s)) continue;
-                    ref Building b = ref Buildings.items[s];
-                    if (!GivesOutput(b.Kind)) continue;
-                    if (InExpandedRect(start, b, SnapTolerance) && b.OutPieceCount < b.OutPieces.Length && SocketAt(s, start, false, false) >= 0)
-                    {
-                        b.OutPieces[b.OutPieceCount++] = p;
-                        startTaken = true;
-                    }
+                    ref Building b = ref Buildings.items[fromSlot];
+                    if (b.OutPieceCount < b.OutPieces.Length) b.OutPieces[b.OutPieceCount++] = p;
                 }
             }
         }

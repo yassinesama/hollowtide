@@ -79,6 +79,21 @@ namespace Hollowtide.Game
 
         public static Vec2 SnapPoint(Vec2 p) => new Vec2((float)Math.Floor(p.x + 0.5f), (float)Math.Floor(p.y + 0.5f));
 
+        /// <summary>
+        /// A belt point: onto whole metres, except a point already exactly on a half metre (a 3 m building's socket, or the short jog
+        /// RouteBelt makes in front of one), which is kept, so a route handed back to PlaceBelt lays exactly as it was answered.
+        /// </summary>
+        public static Vec2 SnapBeltPoint(Vec2 p) => new Vec2(SnapBeltCoord(p.x), SnapBeltCoord(p.y));
+
+        static float SnapBeltCoord(float v)
+        {
+            float twice = v * 2f;
+            return Math.Abs(twice - (float)Math.Round(twice)) < 0.002f ? (float)Math.Round(twice) * 0.5f : (float)Math.Floor(v + 0.5f);
+        }
+
+        /// <summary>The belt as it will really be laid (points on the grid, ends on their socket or fork), for callers that remember it.</summary>
+        internal PlaceBelt SnappedBelt(PlaceBelt c) => (PlaceBelt)Snap(c);
+
         Command Snap(Command c)
         {
             switch (c)
@@ -92,7 +107,9 @@ namespace Hollowtide.Game
                     {
                         if (b.Points == null) return c;
                         var pts = new List<Vec2>(b.Points.Count);
-                        foreach (var p in b.Points) pts.Add(SnapPoint(p));
+                        foreach (var p in b.Points) pts.Add(SnapBeltPoint(p));
+                        // An end within reach of a socket or a fork lands exactly on it, so a belt never stops short of a tower.
+                        World.SnapBeltEnds(pts);
                         return new PlaceBelt(pts);
                     }
                 case PlaceSplitter sp: return sp with { Pos = SnapPoint(sp.Pos) };
@@ -193,7 +210,7 @@ namespace Hollowtide.Game
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
             World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
-            if (kind == Content.OutpostKind) World.Fog.Reveal(c.Pos, Content.OutpostReveal);
+            UpdateSight();
             return Result.Made(id);
         }
 
@@ -385,11 +402,14 @@ namespace Hollowtide.Game
         Result DoHeroMove(HeroMove c, bool apply)
         {
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
-            if (!World.Grid.InMap(c.Pos)) return Result.Fail(Reasons.Blocked);
             if (!apply) return Result.Success;
+            // Into the fog, onto rock, water or a wall, or behind a mountain: he walks to the closest point he can reach and stops there.
+            var g = World.Grid;
+            var want = new Vec2(Math.Max(g.Origin.x + 0.01f, Math.Min(g.Origin.x + g.WorldWidth - 0.01f, c.Pos.x)), Math.Max(g.Origin.y + 0.01f, Math.Min(g.Origin.y + g.WorldHeight - 0.01f, c.Pos.y)));
             task = HeroTask.Move;
-            taskPos = c.Pos;
-            Order(c.Pos);
+            taskPos = World.ClosestReachable(heroPos, want);
+            Order(taskPos);
+            State?.Refresh(); // the click marker can read MoveTarget at once
             return Result.Success;
         }
 

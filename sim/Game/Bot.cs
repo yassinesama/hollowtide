@@ -98,8 +98,10 @@ namespace Hollowtide.Game
             G("iron",
                 new PlaceBuilding("forge", V(-3, -12), 0),                    // ore in at the south socket, iron out at the east socket
                 new PlaceBuilding("drill", V(-3, -17), 180),                  // turned round: gives from its north side
-                new PlaceBelt(L(V(-3, -16), V(-3, -13))),
-                new PlaceBelt(L(V(-2, -12), V(2, -12), V(2, -6), V(0, -6), V(0, -2)))); // into the fire's south socket, so the pile has iron to build with
+                new PlaceBelt(L(V(-3, -16), V(-3, -13))));
+            // From ring 1 the iron makes iron arrows for both towers (husks shrug off wood); at ring 0 it goes into the fire's south socket.
+            if (IronArrowsAvailable()) PlanIronArrows(V(4, -9), ("iron", 0), ("arrows", 5), ("arrows", 6));
+            else groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-2, -12), V(2, -12), V(2, -6), V(0, -6), V(0, -2))) });
             G("frost",
                 new PlaceBuilding("frost_tower", V(18, 1), 0),
                 new PlaceBuilding("drill", V(18, 6), 0),

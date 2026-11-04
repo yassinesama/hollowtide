@@ -31,7 +31,8 @@ namespace Hollowtide.UI
         static readonly Color32 Ground = new Color32(86, 140, 62, 255), Water = new Color32(46, 92, 170, 255), Ice = new Color32(170, 205, 235, 255),
             Rock = new Color32(70, 68, 66, 255), Dark = new Color32(8, 8, 10, 255), BeltC = new Color32(60, 45, 35, 255),
             Hero = new Color32(255, 255, 255, 255), Enemy = new Color32(230, 40, 40, 255), RiftC = new Color32(160, 70, 200, 255),
-            Fire = new Color32(255, 150, 40, 255), Frame = new Color32(255, 255, 255, 255), Outpost = new Color32(230, 200, 120, 255);
+            Fire = new Color32(255, 150, 40, 255), Frame = new Color32(255, 255, 255, 255), Outpost = new Color32(230, 200, 120, 255),
+            Forest = new Color32(30, 80, 35, 255), Plateau = new Color32(196, 172, 118, 255), Ramp = new Color32(232, 220, 180, 255);
 
         public RectTransform Root => root;
 
@@ -109,7 +110,7 @@ namespace Hollowtide.UI
                         if (cx >= 0 && cy >= 0 && cx < m.width && cy < m.height)
                         {
                             byte t = m.terrain[cy * m.width + cx];
-                            c = t == 1 ? Water : t == 2 ? Ice : t == 3 ? Rock : Ground;
+                            c = t == 1 ? Water : t == 2 ? Ice : t == 3 ? Rock : t == 4 ? Forest : t == 5 ? Plateau : t == 6 ? Ramp : Ground;
                         }
                     }
                     baseLayer[y * Px + x] = c;

@@ -130,7 +130,7 @@ namespace Hollowtide.UI
     }
 
     // The map for the minimap: its bounds in sim metres and a grid that matches the fog.
-    // terrain: 0 ground, 1 water, 2 frozen water, 3 rock. fog: 0 dark, 1 revealed.
+    // terrain: 0 ground, 1 water, 2 frozen water, 3 rock, 4 forest, 5 plateau, 6 ramp. fog: 0 dark, 1 revealed.
     // terrainVersion goes up when the terrain changes (a new map, the lake freezing).
     public class UiMap
     {

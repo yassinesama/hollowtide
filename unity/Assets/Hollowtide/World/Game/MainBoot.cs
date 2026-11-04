@@ -52,6 +52,7 @@ namespace Hollowtide.World
             }
             var allContent = ContentSource.LoadAll();
             MaxRing = UiGameBridge.MapRing(runner.MapName, MaxRing);
+            runner.MaxRing = MaxRing;
             try { runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot }); }
             catch (Exception e)
             {
@@ -60,6 +61,7 @@ namespace Hollowtide.World
                 Debug.LogError("map load failed, starting the first map: " + UiGameBridge.LastMapError);
                 runner.MapName = "maps/first";
                 MaxRing = UiGameBridge.MapRing(runner.MapName, 0);
+                runner.MaxRing = MaxRing;
                 runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });
             }
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
@@ -101,6 +103,14 @@ namespace Hollowtide.World
                 // wall=palisade_-11_8_-5_8: a wall from (-11, 8) to (-5, 8) six seconds in, for a look at a gate.
                 if (k == "wallat" && float.TryParse(v, out var wat)) wallAt = wat;
                 if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallToLay = new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }; }
+                // Look checks: gather=1 sends the hero to the nearest node of woods (or gather=stone);
+                // unit=knight_4 drops units beside the fire; place=flame_tower_8_-6 gives what it costs and
+                // places it; fill=1 fills every tower; reveal=1 lifts the fog. All at three seconds.
+                if (k == "gather") gatherKind = v == "1" ? "woods" : v;
+                if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
+                if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
+                if (k == "fill" && v == "1") fillHoppers = true;
+                if (k == "reveal" && v == "1") ui.Send(new DebugRevealAll { on = true }, null);
                 if (k == "spawn") { var kc = v.Split('_'); if (kc.Length == 2 && int.TryParse(kc[1], out var c)) { spawnKind = kc[0]; spawnCount = c; } }
             }
             // The same switches when the Mac app is started from the command line, for checks:
@@ -144,12 +154,36 @@ namespace Hollowtide.World
         float shotAt;
         bool spawned, shot;
 
+        string gatherKind, unitKind;
+        int unitCount;
+        bool fillHoppers, looksDone;
+        readonly System.Collections.Generic.List<(string kind, Vector2 pos)> toPlace = new System.Collections.Generic.List<(string, Vector2)>();
+
+        void LookChecks()
+        {
+            if (looksDone || Time.time < 3f) return;
+            looksDone = true;
+            var st = ui.State;
+            if (toPlace.Count > 0) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
+            foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
+            if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));
+            if (unitKind != null) ui.Send(new DebugSpawnUnit { kind = unitKind, pos = st.hearthfire.pos + new Vector2(3f, -3f), count = unitCount }, r => Debug.Log($"unit {unitKind}: " + (r.ok ? "ok" : r.reason)));
+            if (gatherKind != null)
+            {
+                UiNode best = null; float bd = float.MaxValue;
+                foreach (var n in st.nodes) { if (n.kind != gatherKind) continue; float d = (n.pos - st.hero.pos).sqrMagnitude; if (d < bd) { bd = d; best = n; } }
+                if (best != null) ui.Send(new HeroGather { nodeId = best.id }, r => Debug.Log($"gather {best.kind} at ({best.pos.x:F0}, {best.pos.y:F0}): " + (r.ok ? "ok" : r.reason)));
+                else Debug.Log("gather: no " + gatherKind + " node");
+            }
+        }
+
         PlaceWall wallToLay;
         float wallAt = 6f;
 
         void Update()
         {
             Steer();
+            LookChecks();
             if (wallToLay != null && Time.time > wallAt)
             {
                 var w = wallToLay; wallToLay = null;

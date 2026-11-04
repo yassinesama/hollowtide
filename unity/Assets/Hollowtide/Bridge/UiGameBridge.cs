@@ -212,6 +212,18 @@ namespace Hollowtide.Bridge
             runner.MapName = "maps/" + mapId;
             int ring = MapRing(runner.MapName, Catalog != null ? Catalog.maxRing : 0);
             if (Catalog != null) Catalog.maxRing = ring;
+            runner.MaxRing = ring;
+            Restart(done);
+        }
+
+        // The admin panel's ring buttons: a new run on that map with rings 0 up to this one open
+        // (buildings, items and rifts of higher rings stay out), the bar rebuilt to match.
+        public void RestartOnMapAtRing(string mapId, int ring, Action done)
+        {
+            runner.MapName = "maps/" + mapId;
+            ring = Mathf.Clamp(ring, 0, 3);
+            if (Catalog != null) Catalog.maxRing = ring;
+            runner.MaxRing = ring;
             Restart(done);
         }
 
@@ -242,6 +254,7 @@ namespace Hollowtide.Bridge
                 Debug.LogError("map load failed, back to the first map: " + LastMapError);
                 runner.MapName = "maps/first";
                 if (Catalog != null) Catalog.maxRing = MapRing(runner.MapName, 0);
+                runner.MaxRing = MapRing(runner.MapName, 0);
                 runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });
             }
         }

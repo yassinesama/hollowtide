@@ -105,11 +105,15 @@ namespace Hollowtide.Bridge
             done?.Invoke();
         }
 
+        public int MaxRing = -1;
+
         void StartRun()
         {
             Instance = this;
             RunNumber++;
             var source = make();
+            // The ring the run opens (0 to 3), set by the map or the admin panel; -1 leaves the factory's.
+            if (MaxRing >= 0 && source is RealSim real) real.MaxRing = MaxRing;
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             IsThreaded = Threaded && !web;
             Caps = Caps.Default(web);

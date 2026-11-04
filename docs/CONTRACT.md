@@ -120,10 +120,18 @@ class State {
   List<Projectile> projectiles;  // id, kind (arrow, ironArrow, fireArrow, flame, frost, arc, holyPulse, rock, firePot, icePot), pos, velocity, targetId
   List<Rift> rifts;           // id, pos, open, wardenId, visible, nextWave (list of (enemyKind, count)) only when visible
   List<Outpost> outposts;     // id, pos, radius
-  Fog fog;                    // width, height, cellSize, byte[] revealed (0 dark, 1 revealed)
+  Fog fog;                    // width, height, cellSize, origin, States (one byte per cell: 0 never seen, 1 seen before, 2 in sight now), version
   Dictionary<string,int> stats;  // enemiesKilled, itemsProduced, towersLost, for the end screen
 }
 ```
+
+Fog, three states (decided 2026-11-04). `State.Fog.States` is one byte per fog cell (2 m), row by row from the lower left corner: 0 never seen, 1 seen before, 2 in sight now. Sight comes only from the hero, every standing building (each kind's `revealRadius`, the Hearthfire by its level, a wreck sees nothing) and every unit (its `revealRadius`), recomputed every 5 ticks, so a place everyone left drops back to 1. `State.Fog.Version` goes up whenever any cell changes. What the screen may show: in a 0 cell nothing at all (no ground, node, ruin, rift, building or enemy); in a 1 cell the ground and what stands there, no enemies, units or moving items; in a 2 cell everything. Helpers: `State.FogAt(pos)`, `State.InSight(pos)` (for enemies and projectiles), `State.NodeKnown(node)`, and `Known` on each rift and ruin (true once its cell has been seen; the lists keep every rift and ruin so indices and ids stay stable, the bridge filters on `Known`).
+
+Terrain mask, what is drawn is what blocks (decided 2026-11-04). The sim walks, routes and builds on its path grid, `State.Grid`: `CellSize` 2 m, `Origin`, `Width`, `Height`, and per cell `Terrain` (0 ground, 1 water, 2 water that freezes, 3 rock, 4 forest), `level` (plateau number, 0 for low ground) and `ramp`. A cell is blocked for walkers and units when `Grid.SolidTerrain(terrain, State.LakesFrozen)` is true; a step between two cells of different `level` is a cliff unless one of them is a ramp. A map polygon (mountain, forest, water, plateau) marks exactly the cells whose centre lies inside it, so the polygon is NOT the blocked shape: the world draws rock and forest on the cells whose terrain is 3 or 4 (each a 2 m square from `Origin + (x, y) * CellSize`), with any decoration kept inside those squares. No walker, unit or the hero passes between two blocked cells that touch only at a corner.
+
+Hero walk order. `HeroMove(pos)` is never refused for being blocked or in the fog: he walks to `pos` when he can reach it, otherwise to the middle of the reachable cell closest to it, and stops there. `State.Hero.MoveTarget` is where he will stop (valid while `HasMoveTarget`), for the click marker.
+
+Walls are 0.5 m thick (decided 2026-11-04): `World.WallThickness`. Every path cell the band (the line plus a quarter metre each side) touches is blocked for walkers and units, so draw walls 0.5 m wide centred on the line. The line itself may not cross a building's inside but may run along its side; the band then lies over the building's edge, where both block anyway.
 
 Events returned by `Tick()`, for sound and effects only, never for gameplay:
 

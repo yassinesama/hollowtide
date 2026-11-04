@@ -1,0 +1,223 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // The minimap, bottom right: the whole map drawn from the state into one small texture, about
+    // ten times a second (never one object per dot). Ground green, water blue (pale when frozen),
+    // rock dark grey, the fog black; the Hearthfire a flame dot, buildings small squares in their
+    // bar colour (towers a little bigger), belts thin lines, the hero a white dot, units smaller
+    // white dots, seen enemies red, rifts purple, outposts a ring, and the camera's view a white
+    // frame. A tap moves the camera there; a tap on the hero dot re-locks it on him.
+    public class Minimap
+    {
+        const int Px = 160;                 // texture side in pixels
+        const float Every = 0.1f;           // seconds between redraws
+
+        readonly UiCatalog catalog;
+        readonly RectTransform root;
+        readonly RawImage image;
+        readonly Texture2D tex;
+        readonly Color32[] px = new Color32[Px * Px];
+        Color32[] baseLayer;                // terrain under the fog, cached per terrain version
+        int baseVersion = -1;
+        float last = -1f;
+        UiState state;
+        Camera cam;
+        public System.Action<Vector2> OnGo;
+        public System.Action OnFindHero;
+
+        static readonly Color32 Ground = new Color32(86, 140, 62, 255), Water = new Color32(46, 92, 170, 255), Ice = new Color32(170, 205, 235, 255),
+            Rock = new Color32(70, 68, 66, 255), Dark = new Color32(8, 8, 10, 255), BeltC = new Color32(60, 45, 35, 255),
+            Hero = new Color32(255, 255, 255, 255), Enemy = new Color32(230, 40, 40, 255), RiftC = new Color32(160, 70, 200, 255),
+            Fire = new Color32(255, 150, 40, 255), Frame = new Color32(255, 255, 255, 255), Outpost = new Color32(230, 200, 120, 255);
+
+        public RectTransform Root => root;
+
+        public Minimap(Transform parent, UiCatalog catalog, float size, Vector2 offsetFromBottomRight)
+        {
+            this.catalog = catalog;
+            var frame = UiKit.Framed("Minimap", parent, UiKit.Panel);
+            frame.raycastTarget = true;
+            root = frame.rectTransform.Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), offsetFromBottomRight, new Vector2(size, size));
+            tex = new Texture2D(Px, Px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var go = UiKit.Rect("map", frame.transform).Fill(3f).gameObject;
+            image = go.AddComponent<RawImage>();
+            image.texture = tex;
+            image.raycastTarget = true;
+            var trig = go.AddComponent<EventTrigger>();
+            var e = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            e.callback.AddListener(d => Clicked((PointerEventData)d));
+            trig.triggers.Add(e);
+        }
+
+        public void Place(Vector2 offsetFromBottomRight, float size)
+        {
+            root.anchoredPosition = offsetFromBottomRight;
+            root.sizeDelta = new Vector2(size, size);
+        }
+
+        Rect Bounds => state != null && state.map.bounds.width > 0 ? state.map.bounds : new Rect(-60, -60, 120, 120);
+
+        Vector2 ToSim(Vector2 uv) { var b = Bounds; return new Vector2(b.xMin + uv.x * b.width, b.yMin + uv.y * b.height); }
+
+        bool ToPx(Vector2 sim, out int x, out int y)
+        {
+            var b = Bounds;
+            x = Mathf.FloorToInt((sim.x - b.xMin) / b.width * Px);
+            y = Mathf.FloorToInt((sim.y - b.yMin) / b.height * Px);
+            return x >= 0 && y >= 0 && x < Px && y < Px;
+        }
+
+        void Clicked(PointerEventData d)
+        {
+            if (state == null) return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(image.rectTransform, d.position, d.pressEventCamera, out var local);
+            var r = image.rectTransform.rect;
+            var uv = new Vector2((local.x - r.xMin) / r.width, (local.y - r.yMin) / r.height);
+            var sim = ToSim(uv);
+            // A tap close to the hero dot re-locks the camera on him.
+            float near = Bounds.width / Px * 5f;
+            if (!state.hero.dead && (sim - state.hero.pos).magnitude < near) { OnFindHero?.Invoke(); return; }
+            OnGo?.Invoke(sim);
+        }
+
+        // Is this spot seen? Fog bytes from the map grid; no grid means everything is seen.
+        bool Seen(Vector2 sim)
+        {
+            var m = state.map;
+            if (m.fog == null || m.width <= 0) return true;
+            var b = m.bounds;
+            int cx = Mathf.FloorToInt((sim.x - b.xMin) / m.cellSize), cy = Mathf.FloorToInt((sim.y - b.yMin) / m.cellSize);
+            if (cx < 0 || cy < 0 || cx >= m.width || cy >= m.height) return false;
+            return m.fog[cy * m.width + cx] != 0;
+        }
+
+        void BuildBase()
+        {
+            var m = state.map;
+            baseLayer ??= new Color32[Px * Px];
+            for (int y = 0; y < Px; y++)
+                for (int x = 0; x < Px; x++)
+                {
+                    var c = Ground;
+                    if (m.terrain != null && m.width > 0)
+                    {
+                        var sim = ToSim(new Vector2((x + 0.5f) / Px, (y + 0.5f) / Px));
+                        int cx = Mathf.FloorToInt((sim.x - m.bounds.xMin) / m.cellSize), cy = Mathf.FloorToInt((sim.y - m.bounds.yMin) / m.cellSize);
+                        if (cx >= 0 && cy >= 0 && cx < m.width && cy < m.height)
+                        {
+                            byte t = m.terrain[cy * m.width + cx];
+                            c = t == 1 ? Water : t == 2 ? Ice : t == 3 ? Rock : Ground;
+                        }
+                    }
+                    baseLayer[y * Px + x] = c;
+                }
+            baseVersion = m.terrainVersion;
+        }
+
+        void Dot(Vector2 sim, int r, Color32 c)
+        {
+            if (!ToPx(sim, out int x, out int y)) return;
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int px2 = x + dx, py2 = y + dy;
+                    if (px2 < 0 || py2 < 0 || px2 >= Px || py2 >= Px) continue;
+                    if (r > 1 && dx * dx + dy * dy > r * r + 1) continue;
+                    px[py2 * Px + px2] = c;
+                }
+        }
+
+        void Square(Vector2 sim, int r, Color32 c)
+        {
+            if (!ToPx(sim, out int x, out int y)) return;
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int px2 = x + dx, py2 = y + dy;
+                    if (px2 >= 0 && py2 >= 0 && px2 < Px && py2 < Px) px[py2 * Px + px2] = c;
+                }
+        }
+
+        void Line(Vector2 a, Vector2 b, Color32 c)
+        {
+            var b0 = Bounds;
+            float step = b0.width / Px * 0.7f;
+            float len = (b - a).magnitude;
+            int n = Mathf.Max(1, Mathf.CeilToInt(len / step));
+            for (int i = 0; i <= n; i++)
+                if (ToPx(Vector2.Lerp(a, b, i / (float)n), out int x, out int y)) px[y * Px + x] = c;
+        }
+
+        void Ring(Vector2 sim, float metres, Color32 c)
+        {
+            int n = 48;
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                if (ToPx(sim + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * metres, out int x, out int y)) px[y * Px + x] = c;
+            }
+        }
+
+        // The camera's footprint on the ground: the four screen corners cast down.
+        void CameraFrame()
+        {
+            if (cam == null) return;
+            var plane = new Plane(Vector3.up, Vector3.zero);
+            var corners = new Vector2[4];
+            var screen = new[] { new Vector2(0, 0), new Vector2(Screen.width, 0), new Vector2(Screen.width, Screen.height), new Vector2(0, Screen.height) };
+            for (int i = 0; i < 4; i++)
+            {
+                var ray = cam.ScreenPointToRay(screen[i]);
+                if (!plane.Raycast(ray, out float d)) d = cam.farClipPlane;
+                var p = ray.GetPoint(Mathf.Min(d, cam.farClipPlane));
+                corners[i] = new Vector2(p.x, p.z);
+            }
+            for (int i = 0; i < 4; i++) Line(corners[i], corners[(i + 1) % 4], Frame);
+        }
+
+        public void Refresh(UiState s, Camera camera, System.Func<Vector2, bool> isSeen)
+        {
+            state = s; cam = camera;
+            if (Time.unscaledTime - last < Every) return;
+            last = Time.unscaledTime;
+            if (baseLayer == null || baseVersion != s.map.terrainVersion) BuildBase();
+
+            // Ground and the fog.
+            for (int y = 0; y < Px; y++)
+                for (int x = 0; x < Px; x++)
+                {
+                    int i = y * Px + x;
+                    var sim = ToSim(new Vector2((x + 0.5f) / Px, (y + 0.5f) / Px));
+                    px[i] = Seen(sim) ? baseLayer[i] : Dark;
+                }
+
+            foreach (var b in s.belts) if (Seen((b.from + b.to) / 2f)) Line(b.from, b.to, BeltC);
+            foreach (var w in s.walls) if (Seen((w.from + w.to) / 2f)) Line(w.from, w.to, new Color32(150, 120, 80, 255));
+            foreach (var o in s.outposts) Ring(o.pos, o.radius, Outpost);
+            foreach (var b in s.buildings)
+            {
+                if (!Seen(b.pos)) continue;
+                var row = catalog.Row(b.kind);
+                Color32 c = row != null ? (Color32)row.icon : new Color32(150, 150, 150, 255);
+                if (b.wrecked) c = new Color32(90, 85, 80, 255);
+                Square(b.pos, row != null && row.isTower ? 2 : 1, c);
+            }
+            foreach (var r in s.rifts) if (r.open && (r.visible || Seen(r.pos))) Dot(r.pos, 3, RiftC);
+            Dot(s.hearthfire.pos, 3, Fire);
+            for (int i = 0; i < s.unitCount; i++) Dot(s.units[i].pos, 0, Hero);
+            for (int i = 0; i < s.enemyCount; i++)
+            {
+                var p = s.enemies[i].pos;
+                if (isSeen != null ? isSeen(p) : Seen(p)) Dot(p, 1, Enemy);
+            }
+            if (!s.hero.dead) Dot(s.hero.pos, 2, Hero);
+            CameraFrame();
+
+            tex.SetPixels32(px);
+            tex.Apply(false);
+        }
+    }
+}

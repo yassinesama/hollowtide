@@ -53,6 +53,19 @@ namespace Hollowtide.UI.Test
             foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
             s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
             FireNumbers();
+            // A map for the minimap: 120 m square, a lake in the west, rock in the south east,
+            // revealed within the reveal radius.
+            var m = s.map; m.bounds = new Rect(-60, -60, 120, 120); m.cellSize = 1f; m.width = 120; m.height = 120;
+            m.terrain = new byte[120 * 120]; m.fog = new byte[120 * 120];
+            for (int y = 0; y < 120; y++)
+                for (int x = 0; x < 120; x++)
+                {
+                    var p = new Vector2(x - 60 + 0.5f, y - 60 + 0.5f);
+                    if ((p - new Vector2(-30, 8)).magnitude < 9f) m.terrain[y * 120 + x] = 1;
+                    else if (p.x > 22 && p.x < 34 && p.y > -26 && p.y < -14) m.terrain[y * 120 + x] = 3;
+                    m.fog[y * 120 + x] = (byte)(p.magnitude < RevealRadius ? 1 : 0);
+                }
+            m.terrainVersion++;
             s.mapName = map == "equilibrium" ? "Equilibrium world" : "First light";
             s.mapId = map;
             s.endlessPerMinute = map == "equilibrium" ? 40 : 0;

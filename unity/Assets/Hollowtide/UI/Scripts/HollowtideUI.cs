@@ -64,6 +64,9 @@ namespace Hollowtide.UI
         public bool UsingPointer => Placement != null && (Placement.Dragging || (touch != null && touch.GhostDragging) || (touch == null && Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall));
         // The small Find hero button: shift-world re-locks the camera on the hero.
         public System.Action OnFindHero;
+        // A tap on the minimap: move the camera to this sim position and detach it from the hero.
+        public System.Action<Vector2> OnMinimapGo;
+        Minimap minimap;
         public void FindHero() => OnFindHero?.Invoke();
 
         static bool WantsTouch()
@@ -423,6 +426,9 @@ namespace Hollowtide.UI
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
             hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 150f);
+            minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
+            minimap.OnGo = p => OnMinimapGo?.Invoke(p);
+            minimap.OnFindHero = FindHero;
             if (IsTouch)
             {
                 // Phone: the stick and Act own the bottom corners, so the hero and selection
@@ -439,6 +445,8 @@ namespace Hollowtide.UI
                 hero.TouchWords();
                 hero.Compact();
                 hints.Touch = true;
+                // Phone: smaller, above the round buttons on the right.
+                minimap.Place(new Vector2(-8, 200f), 120f);
                 Placement.ConfirmMode = true;
             }
         }
@@ -567,6 +575,7 @@ namespace Hollowtide.UI
             selection.Refresh(s);
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
             admin.Refresh(s, s.hearthfire.pos);
+            minimap.Refresh(s, Cam, IsSeen);
             overlay.IsSeen = IsSeen;
             overlay.EnemyBars = EnemyHealthBars;
             overlay.Refresh(s, Cam);

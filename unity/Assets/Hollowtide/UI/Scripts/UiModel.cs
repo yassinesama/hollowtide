@@ -129,8 +129,22 @@ namespace Hollowtide.UI
         public UiTargetRule targetRule;
     }
 
+    // The map for the minimap: its bounds in sim metres and a grid that matches the fog.
+    // terrain: 0 ground, 1 water, 2 frozen water, 3 rock. fog: 0 dark, 1 revealed.
+    // terrainVersion goes up when the terrain changes (a new map, the lake freezing).
+    public class UiMap
+    {
+        public Rect bounds = new Rect(-60, -60, 120, 120);
+        public float cellSize = 1f;
+        public int width, height;
+        public byte[] terrain;
+        public byte[] fog;
+        public int terrainVersion;
+    }
+
     public class UiState
     {
+        public UiMap map = new UiMap();
         public UiClock clock = new UiClock();
         public Dictionary<string, int> pile = new Dictionary<string, int>();
         public UiHearthfire hearthfire = new UiHearthfire();

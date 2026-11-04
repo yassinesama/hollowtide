@@ -580,7 +580,9 @@ namespace Hollowtide.UI
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
             ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rotation, col);
-            ghost.Box(Ghost.Ground(p, Row.height * 0.3f), new Vector3(s * 0.75f, Row.height * 0.6f, s * 0.75f), Rotation, col);
+            // Towers are drawn at 70 percent in the world, so their ghost body matches.
+            float k = Row.isTower ? 0.7f : 1f;
+            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rotation, col);
             // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
             // arrow going out where they leave, turned with the building. Without sides, a white
             // arrow shows which way it faces.

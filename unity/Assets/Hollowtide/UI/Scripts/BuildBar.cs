@@ -203,6 +203,8 @@ namespace Hollowtide.UI
                 s.frame.color = Active == s.row ? Color.white : UiKit.Gold;
             }
 
+            // A closed drawer (phone) takes its tooltip with it.
+            if (!Root.gameObject.activeInHierarchy) hovered = null;
             var tip = hovered ?? forcedTip;
             tooltip.gameObject.SetActive(tip != null);
             if (tip == null) return;

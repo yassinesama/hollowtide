@@ -41,6 +41,7 @@ Decided by Yassine, 2026-11-04 (after his first play of the 05:05 build):
 - A walk order into the fog or onto a blocked spot still moves the hero: he goes to the closest reachable point to the click and stops there.
 - A belt end snaps to the socket of the building it is pointed at and the last piece reaches it, never a belt that stops short of a tower; two forks side by side are both reachable, the end snaps to the one nearest the cursor.
 - One song at a time: a season or phase change stops the old loop before the new one starts.
+- Auto-connect searches for a road: when the straight or one-bend belt between two sockets is blocked, the ghost does not stay red, it looks for another way (more bends, round the obstacle) and shows the first green one; red only when no road exists at all, with the reason.
 
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 

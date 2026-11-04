@@ -79,7 +79,7 @@ namespace Hollowtide.UI
             var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
             e.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-118, 10), new Vector2(68, 28));
             edit = e.gameObject;
-            upgrade = UiKit.Button("upgrade", t, "Upgrade to stone", 13, () => OnUpgrade?.Invoke(SelectedId));
+            upgrade = UiKit.Button("upgrade", t, "Reinforce", 13, () => OnUpgrade?.Invoke(SelectedId));
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             dismantleText = d.GetComponentInChildren<Text>();
@@ -251,7 +251,7 @@ namespace Hollowtide.UI
                 edit.SetActive(true);
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
-                if (b.stone) sb.Insert(0, "Stone. ");
+                if (b.stone) sb.Insert(0, "Reinforced. ");
                 if (b.arrows >= 0) sb.Append(",  ").Append(b.arrows).Append(" of ").Append(b.arrowsMax).Append(" arrows, ").Append(Mathf.Max(0, b.tips)).Append(" of ").Append(b.tipsMax).Append(" stone tips");
                 else if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");
                 if (b.hasHopper && row != null && row.isTower && b.hopper.item != null)
@@ -275,7 +275,7 @@ namespace Hollowtide.UI
                 {
                     var up = Check?.Invoke(new UpgradeBuilding { id = b.id });
                     bool canUp = up == null || up.Value.ok;
-                    upgradeText.text = canUp ? "Upgrade to stone: " + CostText(upPrice, s, out _) : "Upgrade to stone: " + catalog.ReasonText(up.Value.reason).ToLower();
+                    upgradeText.text = canUp ? "Reinforce (" + CostText(upPrice, s, out _) + ")" : "Reinforce: " + catalog.ReasonText(up.Value.reason).ToLower();
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);
                     upgradeH = 34f;   // the button sits above the bottom row

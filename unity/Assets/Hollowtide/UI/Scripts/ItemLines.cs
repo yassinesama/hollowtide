@@ -102,9 +102,8 @@ namespace Hollowtide.UI
             }
             if (withCost && row.upgradeCost.Count > 0)
             {
-                Line("Upgrade");
+                Line("Reinforce");
                 foreach (var kv in row.upgradeCost) Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
-                Words("to stone, double health", UiKit.TextDim);
             }
             if (row.makes.Count > 0)
             {

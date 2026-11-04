@@ -71,6 +71,9 @@ namespace Hollowtide.UI
         public System.Action OnFindHero;
         // A tap on the minimap: move the camera to this sim position and detach it from the hero.
         public System.Action<Vector2> OnMinimapGo;
+        // shift-world's look maker (WorldGame.MakeLook): the building's real model under a parent,
+        // in its stone look when asked. The reinforced ghost uses it; null keeps the plain box.
+        public System.Func<string, bool, Transform, GameObject> MakeBuildingLook;
         Minimap minimap;
 
         // One audio hook (shift-world plays the sounds): "click" for any UI button, "place" when a
@@ -915,6 +918,12 @@ namespace Hollowtide.UI
             else if (!ended) WorldClicks(input, ground, s, ref cursorText);
             if (ended && Placement.Active) Placement.Cancel();
             bar.Active = Placement.Row;
+            // Build reinforced: the bar's Stone toggle, or Shift held with a mouse.
+            bool shift = !IsTouch && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+            Placement.Reinforce = bar.StoneOn || shift;
+            Placement.MakeLook = MakeBuildingLook;
+            Placement.FinishLook();
+            bar.StoneLit = shift;
 
             hero.AllowWalkClick = !IsTouch && !BuildMode && Input.touchCount == 0 && !(CameraPanning != null && CameraPanning());
             // Escape leaves build mode: drops the tool, or closes the drawer.

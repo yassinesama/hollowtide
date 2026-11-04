@@ -105,6 +105,56 @@ namespace Hollowtide.UI
             Row = row; Dragging = false;
         }
 
+        // ----- the real model as the ghost (reinforced builds) -----
+        // Set by the entry component to the world's MakeLook (kind, stone, parent): the building's
+        // real look under a parent, or null for a kind without one.
+        public System.Func<string, bool, Transform, GameObject> MakeLook;
+        Transform lookRoot;
+        GameObject look;
+        string lookKey;
+        bool lookUsed;
+
+        bool ShowLook(string kind, bool stone, Vector2 p)
+        {
+            if (MakeLook == null) return false;
+            string key = kind + (stone ? "|stone" : "|wood");
+            if (key != lookKey)
+            {
+                if (look != null) Object.Destroy(look);
+                if (lookRoot == null) lookRoot = new GameObject("PlacementLook").transform;
+                look = MakeLook(kind, stone, lookRoot);
+                lookKey = key;
+            }
+            if (look == null) return false;
+            lookRoot.gameObject.SetActive(true);
+            lookRoot.position = Ghost.Ground(p, 0f);
+            lookRoot.rotation = Quaternion.Euler(0, Rotation, 0);
+            lookUsed = true;
+            return true;
+        }
+
+        // Called once a frame after Update: the model hides when nothing showed it this frame.
+        public void FinishLook()
+        {
+            if (!lookUsed && lookRoot != null && lookRoot.gameObject.activeSelf) lookRoot.gameObject.SetActive(false);
+            lookUsed = false;
+        }
+
+        // Build it reinforced straight away (the bar's Stone toggle, or Shift held with a mouse): only
+        // for a building that can be reinforced, never while moving one.
+        public bool Reinforce;
+        public bool Reinforced => Reinforce && Row != null && Row.upgradeCost.Count > 0 && MovingId == 0;
+
+        // "10 wood + 12 stone": the build cost and the reinforce cost together.
+        string ReinforcedCost()
+        {
+            var sum = new Dictionary<string, int>(Row.cost);
+            foreach (var kv in Row.upgradeCost) sum[kv.Key] = (sum.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in sum) { if (sb.Length > 0) sb.Append(" + "); sb.Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key)); }
+            return sb.ToString();
+        }
+
         // Edit mode: the building with this id is in hand as a ghost; a click drops it there.
         public int MovingId { get; private set; }
         public void PickUp(UiBuilding b)
@@ -239,12 +289,16 @@ namespace Hollowtide.UI
             else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
-            DrawPointGhost(p, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
+            var gcol = !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost;
+            // Built reinforced: the ghost takes the grey of stone.
+            if (Reinforced) gcol = Color.Lerp(gcol, new Color(0.72f, 0.72f, 0.75f, gcol.a), 0.55f);
+            DrawPointGhost(p, gcol);
             // Say which way it faces, so a turn shows even on a building that looks the same all round.
             string facing = Row.mode == PlaceMode.Gate ? "" : ", facing " + Facing(Rotation);
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? ". R turns it, Escape puts it back" : ". R turns it") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
+            if (Reinforced && check.ok) CursorText += ". Reinforced: " + ReinforcedCost();
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
@@ -925,7 +979,7 @@ namespace Hollowtide.UI
                 case PlaceMode.Gate:
                     var dir = Dir(Rotation + 90) * (Row.size / 2f);
                     return new PlaceWall { from = p - dir, to = p + dir, kind = Row.kind };
-                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rotation };
+                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rotation, material = Reinforced ? 1 : 0 };
             }
         }
 
@@ -1042,9 +1096,13 @@ namespace Hollowtide.UI
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
             ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rotation, col);
+            // Built reinforced, with the world's look maker: the real model in its stone look stands
+            // in for the box (the coloured floor square still says yes or no).
+            bool modelShown = Reinforced && ShowLook(Row.kind, true, p);
             // Towers are drawn at 70 percent in the world, so their ghost body matches; the belt merge
             // is a full 1 m square so it always covers the belt under it.
             float k = Row.isTower ? 0.7f : Row.kind == "belt_merge" ? 1.34f : 1f;
+            if (!modelShown)
             ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rotation, col);
             // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
             // arrow going out where they leave, turned with the building. Without sides, a white

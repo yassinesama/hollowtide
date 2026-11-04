@@ -363,7 +363,7 @@ namespace Hollowtide.Core
                     var dir = UnitDirection(pos, order, d);
                     // Walls (not gates) and open water stop our own people: never step into one from outside it.
                     int here = Grid.CellOf(pos), there = Grid.CellOf(pos.x + dir.x * step, pos.y + dir.y * step);
-                    if (there != here && ((StopsUnits(there) && !StopsUnits(here)) || Grid.CliffBetween(here, there))) { u.state[s] = (byte)UnitState.Idle; continue; }
+                    if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there))) { u.state[s] = (byte)UnitState.Idle; continue; }
                     if (DiagonalCorner(here, there, out int side1, out int side2) && !StopsUnits(here)
                         && (StopsUnits(side1) || StopsUnits(side2) || Grid.CliffBetween(here, side1) || Grid.CliffBetween(here, side2)))
                     {
@@ -739,7 +739,9 @@ namespace Hollowtide.Core
             if (!Grid.InMap(b)) return !Grid.InMap(a); // spawned outside the map: free to walk in
             int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
             if (ca == cb) return true;
-            if (Grid.Solid(cb, lakesFrozen) && !Grid.Solid(ca, lakesFrozen)) return false;
+            // Never into a blocked cell. One that ends up inside one (pushed into a tree) may only step out onto open ground, never
+            // on through more rock or woods (that let a runner cross a sealed pass).
+            if (Grid.Solid(cb, lakesFrozen)) return false;
             if (!k.Climbs && Grid.CliffBetween(ca, cb)) return false;
             // Across a corner: both side cells must be open too, or a walker slips between two rocks touching at a corner.
             if (DiagonalCorner(ca, cb, out int s1, out int s2) && !Grid.Solid(ca, lakesFrozen))

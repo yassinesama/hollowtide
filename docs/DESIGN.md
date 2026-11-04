@@ -73,6 +73,8 @@ Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
 - Every bar entry has a key, shown on the icon and as the highlighted letter in the name: Belt B, Belt fork F, Belt merge M, Lumber camp L, Mine I, Storehouse S, Arrow tower A and towers 1 to 6 in bar order, Wooden wall W, Gate G, Take down Backspace; find the hero moves from F to H. Keys that clash with hero-mode keys are fine because the two modes never overlap.
 - A stopped belt looks stopped: when a belt is backed up and nothing moves, its stripes stand still; only a moving belt scrolls.
 - Edit mode shows the same circles as placing: the work circle of a camp or mine with the count in reach, a tower's range, an outpost's sight.
+- The fork and the merge go anywhere, on a belt or on empty ground, exactly where the player puts them and facing the way he turned them; belts drawn later link to their sides. Only belt shapes self-correct, never a fork's or merge's place or facing.
+- Keys (my call on a clash, 4 Nov): the bar letters win; the camera pans with the arrow keys, the screen edge and a middle-mouse drag, turns with [ and ]; Edit is E, find the hero H.
 - F12 saves a full-screen picture of the game to ~/Desktop/hollowtide-shots/ (the Mac's own Cmd Shift 3 works too).
 - No overkill (my call after the doubled range made two towers waste a quarter of their arrows on the same lead runner): a tower does not aim at an enemy whose remaining health is already covered by shots in flight; it takes the next enemy by its rule. Splash shots are not counted as covering anyone.
 

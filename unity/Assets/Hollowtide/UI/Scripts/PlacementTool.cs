@@ -261,7 +261,7 @@ namespace Hollowtide.UI
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
                 drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game, true); linePending = false; routed = false; routeFrom = 0; routeNote = null;
-                trail.Clear(); trail.Add(dragFrom.on ? SnapPoint(dragFrom.side >= 0 ? dragFrom.p + Dir(dragFrom.side) * 0.5f : dragFrom.p) : dragFrom.p);
+                trail.Clear(); trail.Add(dragFrom.on ? SnapPoint(dragFrom.side >= 0 ? dragFrom.p + Dir(dragFrom.side) * Snap : dragFrom.p) : dragFrom.p);
             }
             if (pressing && (input.leftUp || !input.leftHeld))
             {
@@ -456,41 +456,76 @@ namespace Hollowtide.UI
         // A drag leaves a trail of whole metre points, one step at a time along north, south, east
         // or west (a diagonal move becomes two steps); going back over the last step takes it off.
         // So an S, a U turn or a road round a tower comes out the way the finger drew it.
+        // trail: where the cursor went during the drag (unsnapped, a sample every quarter metre),
+        // the first sample being where the belt starts.
         readonly List<Vector2> trail = new List<Vector2>();
 
         void Grow(Vector2 raw)
         {
             if (Row.mode != PlaceMode.Belt || trail.Count == 0) return;
-            // The trail follows the cursor only; a socket the end glues to is joined when the points are made.
-            var target = SnapPoint(raw);
-            for (int guard = 0; guard < 400 && (trail[trail.Count - 1] - target).sqrMagnitude > 0.01f; guard++)
+            if ((trail[trail.Count - 1] - raw).sqrMagnitude > 0.0625f) trail.Add(raw);
+        }
+
+        // What the drag meant, as straight legs on whole metres. A part of the drag that runs
+        // roughly straight (within 1 m of the line between its ends) is one L: a diagonal swipe means
+        // "go there", not a staircase. A part that strays further is an L if it hugs one (an
+        // obstacle gone round), else it is split at the point that strays most and each half is read
+        // again. So an S, a U turn and a road round a tower keep their turns.
+        const float FitTolerance = 1f;
+        readonly List<Vector2> fitOut = new List<Vector2>();
+
+        void Fit(List<Vector2> r, int i, int j, int depth, bool? firstAcrossHint)
+        {
+            var a = SnapPoint(r[i]); var b = SnapPoint(r[j]);
+            Vector2 c1 = new Vector2(b.x, a.y), c2 = new Vector2(a.x, b.y);   // c1: east or west first
+            float straight = 0f, e1 = 0f, e2 = 0f; int far = i;
+            for (int k = i + 1; k < j; k++)
             {
-                var last = trail[trail.Count - 1]; var d = target - last;
-                var step = Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? new Vector2(Mathf.Sign(d.x) * Snap, 0) : new Vector2(0, Mathf.Sign(d.y) * Snap);
-                var next = last + step;
-                if (trail.Count >= 2 && (trail[trail.Count - 2] - next).sqrMagnitude < 0.01f) trail.RemoveAt(trail.Count - 1);
-                else trail.Add(next);
+                float ds = Picked.DistToSegment(r[k], a, b);
+                if (ds > straight) { straight = ds; far = k; }
+                e1 = Mathf.Max(e1, Mathf.Min(Picked.DistToSegment(r[k], a, c1), Picked.DistToSegment(r[k], c1, b)));
+                e2 = Mathf.Max(e2, Mathf.Min(Picked.DistToSegment(r[k], a, c2), Picked.DistToSegment(r[k], c2, b)));
             }
+            bool done = straight <= FitTolerance || Mathf.Min(e1, e2) <= FitTolerance || j - i < 3 || depth > 12;
+            if (done)
+            {
+                bool across;
+                if (Mathf.Min(e1, e2) <= FitTolerance && Mathf.Abs(e1 - e2) > 0.3f) across = e1 < e2;
+                else if (firstAcrossHint.HasValue) across = firstAcrossHint.Value;
+                else across = Mathf.Abs(b.x - a.x) >= Mathf.Abs(b.y - a.y);
+                if (fitOut.Count == 0) fitOut.Add(a);
+                fitOut.Add(across ? c1 : c2);
+                fitOut.Add(b);
+                return;
+            }
+            Fit(r, i, far, depth + 1, firstAcrossHint);
+            Fit(r, far, j, depth + 1, null);
         }
 
         // The trail as the belt's points: the glued socket at each end, every leg straight (a
         // half metre step to a socket gets its own corner), and only the corners kept.
         void TrailPoints(List<Vector2> into)
         {
-            raw.Clear();
-            if (dragFrom.on) raw.Add(dragFrom.p);
-            raw.AddRange(trail);
+            // The samples, the last one moved to the cell just outside a glued socket (the cursor may
+            // be inside the building), read as legs, then the sockets themselves at both ends.
+            samples.Clear(); samples.AddRange(trail);
             if (dragTo.on)
             {
-                // Cut the trail where it passes closest to the cell just outside the socket (the
-                // cursor may be inside the building), then step out to that cell and into the socket.
-                var outside = SnapPoint(dragTo.side >= 0 ? dragTo.p + Dir(dragTo.side) * 0.5f : dragTo.p);
-                int from = dragFrom.on ? 1 : 0, cut = raw.Count - 1; float bd = float.MaxValue;
-                for (int i = from; i < raw.Count; i++) { float d = (raw[i] - outside).sqrMagnitude; if (d <= bd) { bd = d; cut = i; } }
-                if (cut + 1 < raw.Count) raw.RemoveRange(cut + 1, raw.Count - cut - 1);
-                if ((raw[raw.Count - 1] - outside).sqrMagnitude > 0.01f) raw.Add(outside);
-                raw.Add(dragTo.p);
+                var outside = SnapPoint(dragTo.side >= 0 ? dragTo.p + Dir(dragTo.side) * Snap : dragTo.p);
+                int cut = samples.Count - 1; float bd = float.MaxValue;
+                for (int i = 0; i < samples.Count; i++) { float d = (samples[i] - outside).sqrMagnitude; if (d <= bd) { bd = d; cut = i; } }
+                if (cut + 1 < samples.Count) samples.RemoveRange(cut + 1, samples.Count - cut - 1);
+                samples.Add(outside);
             }
+            if (samples.Count < 2) samples.Add(samples[0]);
+            fitOut.Clear();
+            bool? hint = dragFrom.on && dragFrom.side >= 0 ? Across(dragFrom.side) : (bool?)null;
+            if (dragTo.on && dragTo.side >= 0 && hint == null) hint = !Across(dragTo.side);
+            Fit(samples, 0, samples.Count - 1, 0, hint);
+            raw.Clear();
+            if (dragFrom.on) raw.Add(dragFrom.p);
+            raw.AddRange(fitOut);
+            if (dragTo.on) raw.Add(dragTo.p);
             into.Clear();
             for (int i = 0; i < raw.Count; i++)
             {
@@ -510,7 +545,7 @@ namespace Hollowtide.UI
             Straighten(into);
         }
 
-        readonly List<Vector2> raw = new List<Vector2>();
+        readonly List<Vector2> raw = new List<Vector2>(), samples = new List<Vector2>();
 
         // Drops repeated points and the middle of three in a row on one line.
         public static void Straighten(List<Vector2> pts)
@@ -548,11 +583,11 @@ namespace Hollowtide.UI
             if (!found)
             {
                 var start = BeltEnd(q, new End { p = q, side = -1 }, game, true);
-                if (start.on && start.side >= 0 && (SnapPoint(start.p + Dir(start.side) * 0.5f) - q).sqrMagnitude < 0.01f) { into.Add(start.p); a = q; b = q + Dir(start.side); found = true; }
+                if (start.on && start.side >= 0 && (SnapPoint(start.p + Dir(start.side) * Snap) - q).sqrMagnitude < 0.01f) { into.Add(start.p); a = q; b = q + Dir(start.side); found = true; }
             }
             into.Add(a); into.Add(b);
             var end = BeltEnd(b, new End { p = b, side = -1 }, game, false);
-            if (end.on && (end.side < 0 || (SnapPoint(end.p + Dir(end.side) * 0.5f) - b).sqrMagnitude < 0.01f)) into.Add(end.p);
+            if (end.on && (end.side < 0 || (SnapPoint(end.p + Dir(end.side) * Snap) - b).sqrMagnitude < 0.01f)) into.Add(end.p);
             Straighten(into);
         }
 

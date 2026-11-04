@@ -243,6 +243,16 @@ namespace Hollowtide.UI
                 while (!ready && Time.realtimeSinceStartup < until) yield return null;
                 yield return new WaitForSecondsRealtime(2f);
             }
+            var ringStep = steps.Find(x => x.StartsWith("ring="));
+            if (ringStep != null)
+            {
+                // ring=1: restart this map with everything up to that ring open (ring 0 has no forge).
+                bool ready = false;
+                Game.RestartOnMapAtRing(Game.State.mapId, int.Parse(ringStep.Substring(5)), () => ready = true);
+                float until = Time.realtimeSinceStartup + 20f;
+                while (!ready && Time.realtimeSinceStartup < until) yield return null;
+                yield return new WaitForSecondsRealtime(2f);
+            }
             foreach (var st in steps)
             {
                 var kv = st.Split('=');
@@ -377,6 +387,25 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: walls after the long L " + Game.State.walls.Count);
                     keepHeld = true;
                 }
+                else if (key == "neartower")
+                {
+                    // An arrow tower 3 m east of the hero, for the hero panel's "10 wood = 100 arrows".
+                    var at3 = PlacementTool.SnapBuilding(Game.State.hero.pos + new Vector2(3, 0), Catalog.Row("arrow_tower")?.size ?? 2f);
+                    Game.Send(new PlaceBuilding { kind = "arrow_tower", pos = at3, rotation = 0 }, r => Debug.Log("ui shot: tower by the hero -> ok " + r.ok + " " + r.reason));
+                    yield return new WaitForSecondsRealtime(1f);
+                    Debug.Log("ui shot: hero columns: " + Game.State.hero.stackCount + " " + Game.State.hero.stackItem);
+                }
+                else if (key == "walk" && val != null)
+                {
+                    // A right click at that screen spot (fractions), as the mouse would: a walk order.
+                    var xy = val.Split(',');
+                    var m = new Vector2(Screen.width * float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), Screen.height * float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
+                    ScriptedInput = new UiInput { mouse = m, rightDown = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = m }; yield return new WaitForSecondsRealtime(1f);
+                    var h = Game.State.hero;
+                    Debug.Log("ui shot: walk order, hero at " + h.pos + ", will stop at " + (h.hasMoveTo ? h.moveTo.ToString() : "unknown") + ", marker at " + hero.MoveMarker);
+                    keepHeld = true;
+                }
                 else if (key == "beltpath")
                 {
                     // Belts piece by piece through the real UI path, the last one held for the picture:
@@ -384,6 +413,7 @@ namespace Hollowtide.UI
                     //   beltpath=round  a drag round an arrow tower      beltpath=comb   into a combiner from north and south
                     //   beltpath=clicks five single clicks: east, east, a quarter turn north, north, east
                     Send(new DebugGive { item = "wood", count = 300 }); Send(new DebugGive { item = "stone", count = 200 }); Send(new DebugGive { item = "iron", count = 50 });
+                    Send(new DebugRevealAll { on = true });   // the test spot may be in the fog
                     yield return new WaitForSecondsRealtime(0.5f);
                     var O = PlacementTool.SnapPoint(Game.State.hearthfire.pos + new Vector2(-6, -24));
                     Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }

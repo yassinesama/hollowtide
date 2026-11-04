@@ -276,6 +276,12 @@ namespace Hollowtide.Bridge
 
         // The catalog the UI was bound with; a map change sets its maxRing to the new map's own ring.
         public UiCatalog Catalog { get => catalog; set { catalog = value; FillLoaded(); } }
+
+        // The admin panel's "Frame cap: 30 / 60" row (docs/PERFORMANCE.md): the frames a second while
+        // playing. The world's FrameCap reads it.
+        public static int FrameCapFps = 60;
+        public void SetFrameCap(int fps) => FrameCapFps = fps <= 30 ? 30 : 60;
+        public int FrameCap => FrameCapFps;
         UiCatalog catalog;
 
         // A map's own ring (its "maxRing"), or the fallback when the map does not set one.

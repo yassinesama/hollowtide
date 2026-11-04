@@ -66,6 +66,9 @@ namespace Hollowtide.World
             }
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
             ui = new UiGameBridge(runner);
+            // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
+            gameObject.AddComponent<FrameCap>();
+            FrameCap.Paused = () => runner.Cur != null && runner.Cur.Speed == 0;
             var hud = FindAnyObjectByType<HollowtideUI>();
             if (hud != null)
             {

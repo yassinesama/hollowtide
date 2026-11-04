@@ -206,3 +206,15 @@ The shift-world worker runs the same scenario inside Unity by loading the bench 
 | Web profile with lower caps and 30 fps target | shift-world and shift-content | 0.5 | must before M2 |
 
 Total of the musts: about 11 worker days spread over two workers, inside the two weeks of ring 1, and most of it is work the game needs anyway.
+
+## 10. Frame pacing rule (added 2026-11-04 by shift-world, after Yassine's graphics card ran at full load)
+
+The Mac app had vsync off in both quality levels and no frame rate target, so it drew as many frames as the graphics card could make and kept it at full load. The rule since then, in unity/Assets/Hollowtide/World/Core/FrameCap.cs:
+
+- Mac: vsync on (one frame per screen refresh) and a target of 60 frames a second.
+- Web: the browser paces frames itself; the target is 60 there too.
+- 15 frames a second while the window is not in front or the game is paused (clock speed 0).
+- The admin panel's "Frame cap: 30 / 60" row sets the playing rate (default 60, 30 for battery play). Below 60 vsync is switched off so the 30 target holds (vsync would round it up to the screen's rate).
+- Antialiasing on the Mac quality level is 2x, not 4x: the outline shader already draws the edges.
+
+Example: on a 120 Hz Mac screen the game draws 60 frames a second while playing, 30 with the battery cap, and 15 when you switch to another window.

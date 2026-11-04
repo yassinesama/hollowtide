@@ -158,7 +158,7 @@ Expedition (3 Nov night): the warden fights back (it attacks units and the hero 
 
 Rift: where the Hollow come from. Each has a rift warden that never attacks the keep. Kill it with the expedition and the rift closes forever: one fewer lane. Close every rift on the map and the run is won. The jam map has two rifts.
 
-First map by hand: the keep in the middle, two rifts far on opposite sides, wood, stone, iron, coal and lapis near, copper and silver halfway to the rifts, a lake between the keep and one rift. After that a generator with placement rules we tune until it feels right.
+First map by hand: the keep in the middle, two rifts far on opposite sides, wood, stone, iron, coal and lapis near, copper and silver halfway to the rifts, a lake between the keep and one rift. Mountains (asked 4 Nov): rock ridges far from the base that nothing walks through, shaped so that each rift's road to the keep passes through one gap, two gaps in all; the player defends two lanes, not a whole circle, and the ridges are where the rich nodes sit (a mine in a mountain pass is a reward and a risk). Bats fly over mountains, ghosts do not pass them. In winter the frozen lake can open a third way if the map puts water in a ridge gap. After that a generator with placement rules we tune until it feels right.
 
 ## 8. Seasons
 

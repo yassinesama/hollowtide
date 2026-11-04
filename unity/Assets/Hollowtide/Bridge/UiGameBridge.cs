@@ -14,8 +14,12 @@ namespace Hollowtide.Bridge
         readonly SimRunner runner;
         public UiState State { get; } = new UiState();
 
+        // The one bridge of the running game, for the world renderers (socket notches).
+        public static UiGameBridge Current { get; private set; }
+
         public UiGameBridge(SimRunner runner)
         {
+            Current = this;
             this.runner = runner;
             FillStatic();
         }
@@ -65,6 +69,70 @@ namespace Hollowtide.Bridge
             result = hit.result;
             return true;
         }
+        // Sockets and belt routes for the UI, cached and asked again in the background every half
+        // second, like the placement check. False only until the first answer arrives.
+        public bool TrySockets(int buildingId, List<UiSocket> into)
+        {
+            into.Clear();
+            if (!(runner.Sim is RealSim real)) return false;
+            bool have = socketCache.TryGetValue(buildingId, out var hit);
+            if ((!have || Time.unscaledTime - hit.at > 0.5f) && socketAsked.Add(buildingId))
+            {
+                int run = runner.RunNumber;
+                runner.Ask(() => real.SocketsOf(buildingId), a =>
+                {
+                    socketAsked.Remove(buildingId);
+                    if (run != runner.RunNumber || !(a is List<(Vector2, int, bool, bool)> list)) return;
+                    var copy = new List<UiSocket>();
+                    foreach (var (pos, side, input, free) in list)
+                        copy.Add(new UiSocket { pos = pos, side = side == 0 ? 90 : side == 1 ? 0 : side == 2 ? 270 : 180, input = input, free = free });
+                    if (socketCache.Count > 256) socketCache.Clear();
+                    socketCache[buildingId] = (copy, Time.unscaledTime);
+                });
+            }
+            Asked[buildingId] = Time.unscaledTime;
+            if (!have) return false;
+            into.AddRange(hit.sockets);
+            return true;
+        }
+
+        public bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason)
+        {
+            into.Clear(); reason = "unchecked";
+            if (!(runner.Sim is RealSim real)) return false;
+            long key = ((long)fromId << 32) | (uint)toId;
+            bool have = routeCache.TryGetValue(key, out var hit);
+            if ((!have || Time.unscaledTime - hit.at > 0.5f) && routeAsked.Add(key))
+            {
+                int run = runner.RunNumber;
+                runner.Ask(() => real.Route(fromId, toId), a =>
+                {
+                    routeAsked.Remove(key);
+                    if (run != runner.RunNumber || !(a is ValueTuple<bool, string, List<Vector2>> r)) return;
+                    if (routeCache.Count > 256) routeCache.Clear();
+                    routeCache[key] = (r.Item1, r.Item2, r.Item3, Time.unscaledTime);
+                });
+            }
+            if (!have) return false;
+            reason = hit.reason;   // the sim's own words, as is
+            into.AddRange(hit.points);
+            return hit.ok;
+        }
+
+        readonly Dictionary<int, (List<UiSocket> sockets, float at)> socketCache = new Dictionary<int, (List<UiSocket>, float)>();
+        readonly HashSet<int> socketAsked = new HashSet<int>();
+        readonly Dictionary<long, (bool ok, string reason, List<Vector2> points, float at)> routeCache = new Dictionary<long, (bool, string, List<Vector2>, float)>();
+        readonly HashSet<long> routeAsked = new HashSet<long>();
+        // The buildings whose sockets the UI asked for, and when: the world draws their notches.
+        public static readonly Dictionary<int, float> Asked = new Dictionary<int, float>();
+        public bool SocketsOf(int buildingId, List<UiSocket> into)
+        {
+            into.Clear();
+            if (!socketCache.TryGetValue(buildingId, out var hit)) return false;
+            into.AddRange(hit.sockets);
+            return true;
+        }
+
         readonly Dictionary<string, (UiResult result, float at)> checkCache = new Dictionary<string, (UiResult, float)>();
         readonly HashSet<string> checkAsked = new HashSet<string>();
 

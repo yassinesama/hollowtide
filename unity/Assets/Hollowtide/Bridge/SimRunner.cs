@@ -142,8 +142,26 @@ namespace Hollowtide.Bridge
             lock (checks) checks.Enqueue((command, done));
         }
 
+        // Any other read-only question for the sim (sockets, a belt route), answered the same way:
+        // between ticks on the sim thread, the answer handed back on the main thread.
+        readonly Queue<(Func<object> ask, Action<object> done)> questions = new Queue<(Func<object>, Action<object>)>();
+        readonly Queue<(Action<object> done, object answer)> answers = new Queue<(Action<object>, object)>();
+        public void Ask(Func<object> question, Action<object> done)
+        {
+            if (!IsThreaded) { done(question()); return; }
+            lock (questions) questions.Enqueue((question, done));
+        }
+
         void AnswerChecks()
         {
+            lock (questions)
+                while (questions.Count > 0)
+                {
+                    var (ask, done) = questions.Dequeue();
+                    object answer;
+                    try { answer = ask(); } catch (Exception e) { answer = e; }
+                    lock (answers) answers.Enqueue((done, answer));
+                }
             lock (checks)
                 while (checks.Count > 0)
                 {
@@ -243,6 +261,8 @@ namespace Hollowtide.Bridge
 
             lock (results)
                 while (results.Count > 0) { var (done, ok, reason) = results.Dequeue(); done(ok, reason); }
+            lock (answers)
+                while (answers.Count > 0) { var (done, answer) = answers.Dequeue(); done(answer); }
         }
 
         void OnDestroy()

@@ -1,145 +1,139 @@
-   0.5s log: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/web-main.framework.js.unityweb" file.
-  10.2s log: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/web-main.wasm.unityweb" file.
-  10.4s log: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/web-main.data.unityweb" file.
-  10.4s log: [UnityCache] 'https://hollowtide-4n8.pages.dev/Build/web-main.data.unityweb' successfully downloaded and stored in the browser cache
-  11.0s log: [UnityMemory] Configuration Parameters - Can be set up in boot.config
+   0.5s log: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/209865d109e983f640f56f4b5dad790c.framework.js.unityweb" file.
+   7.9s log: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/183cbbe520a102eeddf0b17955494a07.wasm.unityweb" file.
+   8.4s log: You can reduce startup time if you configure your web server to add "Content-Encoding: gzip" response header when serving "Build/b227d95a05b99a8c9124a856d87ee79a.data.unityweb" file.
+   8.4s log: [UnityCache] 'https://hollowtide-4n8.pages.dev/Build/b227d95a05b99a8c9124a856d87ee79a.data.unityweb' successfully downloaded and stored in the browser cache
+   9.0s log: [UnityMemory] Configuration Parameters - Can be set up in boot.config
 
-  11.0s log:     "memorysetup-allocator-temp-initial-block-size-main=262144"
+   9.0s log:     "memorysetup-allocator-temp-initial-block-size-main=262144"
 
-  11.0s log:     "memorysetup-allocator-temp-initial-block-size-worker=262144"
+   9.0s log:     "memorysetup-allocator-temp-initial-block-size-worker=262144"
 
-  11.0s log:     "memorysetup-temp-allocator-size-audio-worker=65536"
+   9.0s log:     "memorysetup-temp-allocator-size-audio-worker=65536"
 
-  11.0s log:     "memorysetup-remapper-allocator-initial-capacity=32768"
+   9.0s log:     "memorysetup-remapper-allocator-initial-capacity=32768"
 
-  11.0s log:     "memorysetup-temp-allocator-size-background-worker=32768"
+   9.0s log:     "memorysetup-temp-allocator-size-background-worker=32768"
 
-  11.0s log:     "memorysetup-bucket-allocator-granularity=16"
+   9.0s log:     "memorysetup-bucket-allocator-granularity=16"
 
-  11.0s log:     "memorysetup-bucket-allocator-bucket-count=8"
+   9.0s log:     "memorysetup-bucket-allocator-bucket-count=8"
 
-  11.0s log:     "memorysetup-bucket-allocator-block-size=4194304"
+   9.0s log:     "memorysetup-bucket-allocator-block-size=4194304"
 
-  11.0s log:     "memorysetup-bucket-allocator-block-count=1"
+   9.0s log:     "memorysetup-bucket-allocator-block-count=1"
 
-  11.0s log:     "memorysetup-main-allocator-block-size=16777216"
+   9.0s log:     "memorysetup-main-allocator-block-size=16777216"
 
-  11.0s log:     "memorysetup-thread-allocator-block-size=16777216"
+   9.0s log:     "memorysetup-thread-allocator-block-size=16777216"
 
-  11.0s log:     "memorysetup-gfx-main-allocator-block-size=16777216"
+   9.0s log:     "memorysetup-gfx-main-allocator-block-size=16777216"
 
-  11.0s log:     "memorysetup-gfx-thread-allocator-block-size=16777216"
+   9.0s log:     "memorysetup-gfx-thread-allocator-block-size=16777216"
 
-  11.0s log:     "memorysetup-cache-allocator-block-size=4194304"
+   9.0s log:     "memorysetup-cache-allocator-block-size=4194304"
 
-  11.0s log:     "memorysetup-typetree-allocator-block-size=2097152"
+   9.0s log:     "memorysetup-typetree-allocator-block-size=2097152"
 
-  11.0s log:     "memorysetup-profiler-bucket-allocator-granularity=16"
+   9.0s log:     "memorysetup-profiler-bucket-allocator-granularity=16"
 
-  11.0s log:     "memorysetup-profiler-bucket-allocator-bucket-count=8"
+   9.0s log:     "memorysetup-profiler-bucket-allocator-bucket-count=8"
 
-  11.0s log:     "memorysetup-profiler-bucket-allocator-block-size=4194304"
+   9.0s log:     "memorysetup-profiler-bucket-allocator-block-size=4194304"
 
-  11.0s log:     "memorysetup-profiler-bucket-allocator-block-count=1"
+   9.0s log:     "memorysetup-profiler-bucket-allocator-block-count=1"
 
-  11.0s log:     "memorysetup-profiler-allocator-block-size=16777216"
+   9.0s log:     "memorysetup-profiler-allocator-block-size=16777216"
 
-  11.0s log:     "memorysetup-profiler-editor-allocator-block-size=1048576"
+   9.0s log:     "memorysetup-profiler-editor-allocator-block-size=1048576"
 
-  11.0s log:     "memorysetup-temp-allocator-size-main=4194304"
+   9.0s log:     "memorysetup-temp-allocator-size-main=4194304"
 
-  11.0s log:     "memorysetup-job-temp-allocator-block-size=2097152"
+   9.0s log:     "memorysetup-job-temp-allocator-block-size=2097152"
 
-  11.0s log:     "memorysetup-job-temp-allocator-block-size-background=1048576"
+   9.0s log:     "memorysetup-job-temp-allocator-block-size-background=1048576"
 
-  11.0s log:     "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+   9.0s log:     "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
 
-  11.0s log: [Physics::Module] Initialized fallback backend.
+   9.0s log: [Physics::Module] Initialized fallback backend.
 
-  11.0s log: [Physics::Module] Id: 0xdecafbad
+   9.0s log: [Physics::Module] Id: 0xdecafbad
 
-  11.0s log: Loading player data from data.unity3d
+   9.0s log: Loading player data from data.unity3d
 
-  11.0s log: Initialize engine version: 6000.3.24f1 (4e7b9b5b6244)
+   9.0s log: Initialize engine version: 6000.3.24f1 (4e7b9b5b6244)
 
-  11.0s log: Creating WebGL 2.0 context.
-  11.0s log: Renderer: WebKit WebGL
+   9.0s log: Creating WebGL 2.0 context.
+   9.0s log: Renderer: WebKit WebGL
 
-  11.0s log: Vendor:   WebKit
+   9.0s log: Vendor:   WebKit
 
-  11.0s log: Version:  OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium))
+   9.0s log: Version:  OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium))
 
-  11.0s log: GLES:     3
+   9.0s log: GLES:     3
 
-  11.0s log:  EXT_clip_control EXT_color_buffer_float EXT_color_buffer_half_float EXT_conservative_depth EXT_depth_clamp EXT_disjoint_timer_query_webgl2 EXT_float_blend EXT_polygon_offset_clamp EXT_render_snorm EXT_texture_compression_bptc EXT_texture_compression_rgtc EXT_texture_filter_anisotropic EXT_texture_mirror_clamp_to_edge EXT_texture_norm16 KHR_parallel_shader_compile NV_shader_noperspective_interpolation OES_draw_buffers_indexed OES_sample_variables OES_shader_multisample_interpolation OES_texture_float_linear WEBGL_blend_func_extended WEBGL_clip_cull_distance WEBGL_compressed_texture_astc WEBGL_compressed_texture_etc WEBGL_compressed_texture_etc1 WEBGL_compressed_texture_pvrtc WEBGL_compressed_texture_s3tc WEBGL_compressed_texture_s3tc_srgb WEBGL_debug_renderer_info WEBGL_debug_shaders WEBGL_lose_context WEBGL_multi_draw WEBGL_polygon_mode WEBGL_provoking_vertex WEBGL_render_shared_exponent WEBGL_stencil_texturing GL_EXT_clip_control GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_conservative_
+   9.0s log:  EXT_clip_control EXT_color_buffer_float EXT_color_buffer_half_float EXT_conservative_depth EXT_depth_clamp EXT_disjoint_timer_query_webgl2 EXT_float_blend EXT_polygon_offset_clamp EXT_render_snorm EXT_texture_compression_bptc EXT_texture_compression_rgtc EXT_texture_filter_anisotropic EXT_texture_mirror_clamp_to_edge EXT_texture_norm16 KHR_parallel_shader_compile NV_shader_noperspective_interpolation OES_draw_buffers_indexed OES_sample_variables OES_shader_multisample_interpolation OES_texture_float_linear WEBGL_blend_func_extended WEBGL_clip_cull_distance WEBGL_compressed_texture_astc WEBGL_compressed_texture_etc WEBGL_compressed_texture_etc1 WEBGL_compressed_texture_pvrtc WEBGL_compressed_texture_s3tc WEBGL_compressed_texture_s3tc_srgb WEBGL_debug_renderer_info WEBGL_debug_shaders WEBGL_lose_context WEBGL_multi_draw WEBGL_polygon_mode WEBGL_provoking_vertex WEBGL_render_shared_exponent WEBGL_stencil_texturing GL_EXT_clip_control GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_conservative_
 
-  11.0s log: depth GL_EXT_depth_clamp GL_EXT_disjoint_timer_query_webgl2 GL_EXT_float_blend GL_EXT_polygon_offset_clamp GL_EXT_render_snorm GL_EXT_texture_compression_bptc GL_EXT_texture_compression_rgtc GL_EXT_texture_filter_anisotropic GL_EXT_texture_mirror_clamp_to_edge GL_EXT_texture_norm16 GL_KHR_parallel_shader_compile GL_NV_shader_noperspective_interpolation GL_OES_draw_buffers_indexed GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_OES_texture_float_linear GL_WEBGL_blend_func_extended GL_WEBGL_clip_cull_distance GL_WEBGL_compressed_texture_astc GL_WEBGL_compressed_texture_etc GL_WEBGL_compressed_texture_etc1 GL_WEBGL_compressed_texture_pvrtc GL_WEBGL_compressed_texture_s3tc GL_WEBGL_compressed_texture_s3tc_srgb GL_WEBGL_debug_renderer_info GL_WEBGL_debug_shaders GL_WEBGL_lose_context GL_WEBGL_multi_draw GL_WEBGL_polygon_mode GL_WEBGL_provoking_vertex GL_WEBGL_render_shared_exponent GL_WEBGL_stencil_texturing
+   9.0s log: depth GL_EXT_depth_clamp GL_EXT_disjoint_timer_query_webgl2 GL_EXT_float_blend GL_EXT_polygon_offset_clamp GL_EXT_render_snorm GL_EXT_texture_compression_bptc GL_EXT_texture_compression_rgtc GL_EXT_texture_filter_anisotropic GL_EXT_texture_mirror_clamp_to_edge GL_EXT_texture_norm16 GL_KHR_parallel_shader_compile GL_NV_shader_noperspective_interpolation GL_OES_draw_buffers_indexed GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_OES_texture_float_linear GL_WEBGL_blend_func_extended GL_WEBGL_clip_cull_distance GL_WEBGL_compressed_texture_astc GL_WEBGL_compressed_texture_etc GL_WEBGL_compressed_texture_etc1 GL_WEBGL_compressed_texture_pvrtc GL_WEBGL_compressed_texture_s3tc GL_WEBGL_compressed_texture_s3tc_srgb GL_WEBGL_debug_renderer_info GL_WEBGL_debug_shaders GL_WEBGL_lose_context GL_WEBGL_multi_draw GL_WEBGL_polygon_mode GL_WEBGL_provoking_vertex GL_WEBGL_render_shared_exponent GL_WEBGL_stencil_texturing
 
-  11.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
-  11.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
-  11.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
-  11.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
-  11.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
-  11.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
-  11.0s log: OPENGL LOG: Creating OpenGL ES 3.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 1
+   9.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+   9.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+   9.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+   9.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+   9.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+   9.0s warning: WebGL: INVALID_ENUM: getInternalformatParameter: invalid internalformat
+   9.0s log: OPENGL LOG: Creating OpenGL ES 3.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 1
 
-  11.1s log: [Physics::Module] Selected backend.
+   9.1s log: [Physics::Module] Selected backend.
 
-  11.1s log: [Physics::Module] Name: PhysX
+   9.1s log: [Physics::Module] Name: PhysX
 
-  11.1s log: [Physics::Module] Id: 0xf2b8ea05
+   9.1s log: [Physics::Module] Id: 0xf2b8ea05
 
-  11.1s log: [Physics::Module] SDK Version: 4.1.2
+   9.1s log: [Physics::Module] SDK Version: 4.1.2
 
-  11.1s log: [Physics::Module] Integration Version: 1.0.0
+   9.1s log: [Physics::Module] Integration Version: 1.0.0
 
-  11.1s log: [Physics::Module] Threading Mode: Single-Threaded
+   9.1s log: [Physics::Module] Threading Mode: Single-Threaded
 
-  11.1s log: ERROR: Shader 
-  11.1s log: Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+   9.1s log: ERROR: Shader 
+   9.1s log: Hidden/CoreSRP/CoreCopy shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
 
-  11.1s log: ERROR: Shader 
-  11.1s log: Hidden/Universal Render Pipeline/StencilDitherMaskSeed shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+   9.1s log: ERROR: Shader 
+   9.1s log: Hidden/Universal Render Pipeline/StencilDitherMaskSeed shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
 
-  11.1s log: ERROR: Shader 
-  11.1s log: Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
+   9.1s log: ERROR: Shader 
+   9.1s log: Hidden/Universal/HDRDebugView shader is not supported on this GPU (none of subshaders/fallbacks are suitable)
 
-  11.1s log: Input Manager initialize...
+   9.1s log: Input Manager initialize...
 
-  11.1s log: UnloadTime: 0.400001 ms
+   9.1s log: UnloadTime: 0.399999 ms
 
-  11.1s log: Audio context resumed after 0.087 seconds.
-  13.2s log: sim started: main thread, map maps/first, seed 1, caps 1200 enemies, 2000 projectiles, 3000 belt items
+   9.1s log: Audio context resumed after 0.087 seconds.
+  11.2s log: sim started: main thread, map maps/first, seed 1, caps 1200 enemies, 2000 projectiles, 3000 belt items
 
-  13.4s log: Trying to get length of sound which is not loaded yet.
-  13.4s log: Trying to get length of sound which is not loaded yet.
-  13.4s log: Trying to get length of sound which is not loaded yet.
-  13.4s log: Trying to get length of sound which is not loaded yet.
-  13.4s log: Trying to get length of sound which is not loaded yet.
-  13.4s log: Trying to get length of sound which is not loaded yet.
-  13.4s log: sounds: 51 event sounds, 6 loops, 1 random
+  11.4s log: Trying to get length of sound which is not loaded yet.
+  11.4s log: Trying to get length of sound which is not loaded yet.
+  11.4s log: Trying to get length of sound which is not loaded yet.
+  11.4s log: Trying to get length of sound which is not loaded yet.
+  11.4s log: Trying to get length of sound which is not loaded yet.
+  11.4s log: Trying to get length of sound which is not loaded yet.
+  11.4s log: sounds: 51 event sounds, 6 loops, 1 random
 
-  13.4s log: WorldGame: 14 item looks, 1 enemy looks, 1 projectile looks
+  11.4s log: WorldGame: 14 item looks, 1 enemy looks, 1 projectile looks
 
-  19.5s log: WorldGame camera: at (0.00, 33.46, -31.57), looking (0.00, -0.73, 0.69), distance 46.0, fov 40, ortho False, rect (x:0.00, y:0.00, width:1.00, height:1.00), view (x:-59.28, y:-21.13, width:118.56, height:60.19), enemies drawn 0
+  17.5s log: WorldGame camera: at (0.00, 33.46, -34.57), looking (0.00, -0.73, 0.69), distance 46.0, fov 40, ortho False, rect (x:0.00, y:0.00, width:1.00, height:1.00), view (x:-59.28, y:-24.13, width:118.56, height:60.19), enemies drawn 0
 
-  23.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
+  21.5s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
 
-  33.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
+  31.5s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
 
-  43.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
+  41.5s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
 
-  53.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
+  51.5s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
 
-  63.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
+  61.5s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
 
-  73.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
+  71.5s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
 
-  83.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
-
-  93.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
-
- 103.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
-
- 113.4s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
+  81.5s log: WorldGame: 0 belt items, 0 projectiles, hero stack 0, instances drawn last frame 0
 

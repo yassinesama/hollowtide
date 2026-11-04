@@ -32,6 +32,24 @@ namespace Hollowtide.Bridge
         // The sim's snapping, for the UI's ghost, so a preview lands exactly where the build will.
         public static UnityEngine.Vector2 SnapPoint(UnityEngine.Vector2 p) { var v = G.Sim.SnapPoint(new Vec2(p.x, p.y)); return new UnityEngine.Vector2(v.x, v.y); }
         public static UnityEngine.Vector2 SnapBuilding(UnityEngine.Vector2 p, float size) { var v = G.Sim.SnapBuilding(new Vec2(p.x, p.y), size); return new UnityEngine.Vector2(v.x, v.y); }
+        // A building's sockets, copied out of the sim's reused list: (pos, side 0 north 1 east 2 south
+        // 3 west, input, free). Call on the sim thread (SimRunner.Ask).
+        public List<(UnityEngine.Vector2 pos, int side, bool input, bool free)> SocketsOf(int buildingId)
+        {
+            var list = new List<(UnityEngine.Vector2, int, bool, bool)>();
+            foreach (var k in sim.Sockets(buildingId)) list.Add((new UnityEngine.Vector2(k.Pos.x, k.Pos.y), k.Side, k.In, k.Free));
+            return list;
+        }
+
+        // The belt the sim would lay from one building's output to another's input: (ok, reason, points).
+        public (bool ok, string reason, List<UnityEngine.Vector2> points) Route(int fromId, int toId)
+        {
+            var r = sim.RouteBelt(fromId, toId);
+            var pts = new List<UnityEngine.Vector2>();
+            if (r.Points != null) foreach (var p in r.Points) pts.Add(new UnityEngine.Vector2(p.x, p.y));
+            return (r.Ok, r.Reason, pts);
+        }
+
         public string EventName(int type) => ((G.EventType)type).ToString();
         int wallSig = int.MinValue, wallVersion;
         public MapView Map { get; } = new MapView();

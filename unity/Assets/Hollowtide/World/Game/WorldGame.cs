@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hollowtide.Bridge;
+using Hollowtide.UI;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -64,6 +65,7 @@ namespace Hollowtide.World
             ShowNodes(cur);
             ShowSplitters(cur);
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
+            ShowSockets();
             fog.Show(cur);
             buildings.Show(cur);
             walls.Show(cur);
@@ -392,7 +394,7 @@ namespace Hollowtide.World
             for (int i = 0; i < s.SplitterCount; i++)
             {
                 var at = WorldKit.ToWorld(s.SplitterX[i], s.SplitterY[i]);
-                var turn = Quaternion.Euler(0, -s.SplitterRotation[i], 0);
+                var turn = Quaternion.Euler(0, s.SplitterRotation[i], 0);
                 var crate = new GameObject("splitter").transform;
                 crate.SetParent(splitterRoot, false);
                 crate.position = at; crate.rotation = turn;
@@ -400,6 +402,56 @@ namespace Hollowtide.World
                 foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
                     WorldKit.Box(splitterRoot, at + turn * dir * 0.7f + Vector3.up * 0.15f, turn * Quaternion.LookRotation(dir), new Vector3(0.9f, 0.3f, 0.35f), frame);
             }
+        }
+
+        // Socket notches on the building the UI is looking at (selected or hovered in build mode):
+        // a green notch with an arrow pointing in for each input, an orange one pointing out for each
+        // output, dimmer when a belt already uses it. Drawn for 0.4 s after the UI last asked.
+        InstancedBatch notchIn, notchOut, notchUsed, arrowIn, arrowOut;
+        readonly List<UiSocket> socketScratch = new List<UiSocket>();
+        readonly List<int> socketGone = new List<int>();
+        void ShowSockets()
+        {
+            var ui = UiGameBridge.Current;
+            if (ui == null) return;
+            if (notchIn == null)
+            {
+                var cube = WorldKit.Primitive(PrimitiveType.Cube);
+                notchIn = new InstancedBatch(cube, WorldKit.Flat(new Color(0.35f, 0.85f, 0.35f, 0.95f)), false);
+                notchOut = new InstancedBatch(cube, WorldKit.Flat(new Color(1f, 0.6f, 0.15f, 0.95f)), false);
+                notchUsed = new InstancedBatch(cube, WorldKit.Flat(new Color(0.5f, 0.5f, 0.5f, 0.7f)), false);
+                arrowIn = new InstancedBatch(cube, WorldKit.Flat(new Color(0.75f, 1f, 0.75f, 1f)), false);
+                arrowOut = new InstancedBatch(cube, WorldKit.Flat(new Color(1f, 0.85f, 0.6f, 1f)), false);
+            }
+            notchIn.Clear(); notchOut.Clear(); notchUsed.Clear(); arrowIn.Clear(); arrowOut.Clear();
+            socketGone.Clear();
+            float now = Time.unscaledTime;
+            foreach (var kv in UiGameBridge.Asked)
+            {
+                if (now - kv.Value > 0.4f) { socketGone.Add(kv.Key); continue; }
+                if (!ui.SocketsOf(kv.Key, socketScratch)) continue;
+                foreach (var k in socketScratch)
+                {
+                    // side in degrees, 0 east and 90 north: the outward direction on the ground.
+                    float a = k.side * Mathf.Deg2Rad;
+                    var outward = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                    var at = WorldKit.ToWorld(k.pos.x, k.pos.y, 0.35f);
+                    var turn = Quaternion.LookRotation(outward);
+                    (k.free ? (k.input ? notchIn : notchOut) : notchUsed).Add(Matrix4x4.TRS(at, turn, new Vector3(0.7f, 0.25f, 0.35f)));
+                    if (!k.free) continue;
+                    // The arrow: two thin bars making a chevron, pointing in or out.
+                    var dir = k.input ? -outward : outward;
+                    var tip = at + outward * (k.input ? 0.1f : 0.55f) + Vector3.up * 0.15f;
+                    var batch = k.input ? arrowIn : arrowOut;
+                    foreach (var sgn in new[] { -1f, 1f })
+                    {
+                        var arm = Quaternion.LookRotation(dir) * Quaternion.Euler(0, sgn * 40f, 0);
+                        batch.Add(Matrix4x4.TRS(tip - arm * Vector3.forward * 0.18f, arm, new Vector3(0.07f, 0.07f, 0.36f)));
+                    }
+                }
+            }
+            foreach (var id in socketGone) UiGameBridge.Asked.Remove(id);
+            notchIn.Draw(); notchOut.Draw(); notchUsed.Draw(); arrowIn.Draw(); arrowOut.Draw();
         }
 
         void ShowNodes(RenderSnapshot s)

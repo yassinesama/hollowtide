@@ -41,7 +41,8 @@ namespace Hollowtide.Headless
             {
                 if (mode == "bench") return Bench.Run(content, seed);
                 if (mode == "check-maps") return CheckMaps(content);
-                if (mapFile != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
+                // A map with an "endless" block is an equilibrium map; any other map is played like the first one, honest and full.
+                if (mapFile != null && MapData.FromFile(MapPath(content, mapFile)).Endless != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
                 return PlayTwice(content, seed, ring);
             }
             catch (Exception e)
@@ -102,9 +103,16 @@ namespace Hollowtide.Headless
             return Path.Combine(d.FullName, "content");
         }
 
+        /// <summary>A map given as a path (absolute, or from where the tool runs), as maps/x.json, or as x.json under content/maps.</summary>
+        static string MapPath(string content, string file)
+        {
+            if (Path.IsPathRooted(file) || File.Exists(file)) return Path.GetFullPath(file);
+            return Path.Combine(content, file.StartsWith("maps/") ? file : Path.Combine("maps", file));
+        }
+
         static int PlayTwice(string content, ulong seed, int ring)
         {
-            Console.WriteLine($"Hollowtide headless run, seed {seed}, ring {ring}, boss lane {(bossLane ? "on" : "off")}, stone box {(stoneBox ? "on" : "off")}, content {content}");
+            Console.WriteLine($"Hollowtide headless run, map {(mapFile ?? "maps/first.json")}, seed {seed}, ring {ring}, boss lane {(bossLane ? "on" : "off")}, stone box {(stoneBox ? "on" : "off")}, content {content}");
             Console.WriteLine($"content fingerprint {ContentFingerprint(content):x16} (two runs compare only when this, the flags and the sim commit match)");
             Console.WriteLine("== the honest run: the bot plays until it wins or the fire goes out ==");
             int honest = PlayTwiceWith(content, seed, ring, fireCannotGoOut: false);
@@ -129,7 +137,7 @@ namespace Hollowtide.Headless
 
         static (ulong hash, int ticks) Play(string content, ulong seed, int ring, bool print, bool fireCannotGoOut)
         {
-            var map = MapData.FromFile(Path.Combine(content, "maps", "first.json"));
+            var map = MapData.FromFile(mapFile != null ? MapPath(content, mapFile) : Path.Combine(content, "maps", "first.json"));
             var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), seed, new SimOptions { MaxRing = ring, FireCannotGoOut = fireCannotGoOut });
             var bot = new Bot(sim, bossLane);
             bool boxDay1 = false, boxDay3 = false;

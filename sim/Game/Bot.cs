@@ -18,7 +18,13 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed partial class Bot
     {
-        internal sealed class PlanStep { public Command Command; public int Id; public bool Done; public int BlockedSeconds; public bool Abandoned; public int LostDay; public int LostToday; public int WaitNoteDay; public string WaitNoteWhy; }
+        internal sealed class PlanStep
+        {
+            public Command Command; public int Id; public bool Done; public int BlockedSeconds; public bool Abandoned; public int LostDay; public int LostToday; public int WaitNoteDay; public string WaitNoteWhy;
+            /// <summary>A belt routed when it is built, between two planned buildings (group name, step index); Command is set then.</summary>
+            public (string group, int index) RouteFrom, RouteTo;
+            public bool Routed => RouteFrom.group != null;
+        }
         internal sealed class Group
         {
             public string Name;
@@ -65,6 +71,8 @@ namespace Hollowtide.Game
             FeedByHand = feedByHand;
             BuildPlan = buildPlan;
             if (!buildPlan) return;
+            // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
+            if (sim.Map.Key != "maps/first") { BuildGenericPlan(); return; }
             G("wood",
                 new PlaceBuilding("drill", V(-8, 11), 0),
                 new PlaceBelt(L(V(-8, 10), V(-8, 6))),
@@ -346,6 +354,21 @@ namespace Hollowtide.Game
                     var step = g.Steps[i];
                     if (step.Done || step.Abandoned) continue;
                     if (g.MinWood > 0 && st.PileByItem[st.ItemIndex("wood")] < g.MinWood) break; // a luxury group waits for spare wood
+                    if (step.Routed && step.Command == null)
+                    {
+                        var belt = RoutedBelt(step, out string why);
+                        if (belt == null)
+                        {
+                            // An end not built yet: wait. No route: counts as blocked, like any other step.
+                            if (why == "waiting_for_ends") break;
+                            step.BlockedSeconds++;
+                            if (step.BlockedSeconds >= 60) { step.Abandoned = true; Log.Add($"t={st.Clock.Tick / 20,4}s dropping a routed belt from the {g.Name} group: {why}"); }
+                            break;
+                        }
+                        var check = sim.Check(belt);
+                        if (!check.Ok && check.Reason.StartsWith("not_enough_")) { lacking = check.Reason.Substring("not_enough_".Length); return; }
+                        step.Command = belt;
+                    }
                     var r = sim.Apply(step.Command);
                     if (r.Ok)
                     {
@@ -378,6 +401,7 @@ namespace Hollowtide.Game
                         step.Abandoned = true;
                         Log.Add($"t={st.Clock.Tick / 20,4}s dropping the {Describe(step.Command)} from the {g.Name} group: it stays {r.Reason}");
                     }
+                    else if (step.Routed) step.Command = null; // route it again next time: the ground may have changed
                     break;
                 }
             }

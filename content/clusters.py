@@ -21,7 +21,7 @@ high ground):
 import math
 
 DENSE = 1.7         # metres between trees in a dense cluster; with 1 m trees every point between them is solid
-TREE_AMOUNT = 40    # wood in one cluster or loose tree: a full tree (groves.TREE_WOOD)
+TREE_AMOUNT = 100   # wood in one cluster or loose tree
 FIRE_CLEAR = 22.0   # the fire's clearing (the start light and the first build area)
 RIFT_CLEAR = 15.0
 ROAD_HALF = 3.5     # a monster road keeps this much open ground either side

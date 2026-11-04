@@ -241,12 +241,12 @@ def make(seed, attempt, knobs=None):
     def add_node(kind, x, y, radius, amount, purity, tag):
         counter[kind] = counter.get(kind, 0) + 1
         if kind == "woods":
-            # A grove of single trees (Yassine, 2026-11-04): 9 trees, one in the middle and 8 on a 4.5 m ring, so a
-            # lumber camp on the middle tree has the whole grove in its 6 m work circle, and each tree a full 40 wood
-            # that grows back. Its own random stream, so the grove's turn never moves anything placed after it.
+            # A grove of 3 to 6 single trees (Yassine, 2026-11-04). Its own random stream, so the grove's shape never
+            # moves anything placed after it. Each tree holds a third of what the old 3-tree cluster held, so a grove
+            # of 4 to 6 holds more wood than the cluster it replaces; the near and mid groves have 4 to 6 trees.
             g = random.Random(f"{seed}:{attempt}:grove:{tag}:{counter[kind]}")
-            n = groves.CAMP_TREES  # every resource grove fills a lumber camp's 6 m circle (2026-11-04)
-            nodes.extend(groves.nodes(f"woods_{tag}_{counter[kind]}", x, y, n, groves.TREE_WOOD, purity,
+            n = g.randint(4, 6) if tag in ("near", "mid") else g.randint(3, 6)
+            nodes.extend(groves.nodes(f"woods_{tag}_{counter[kind]}", x, y, n, int(round(amount / 3 / 10) * 10), purity,
                                       turn=g.uniform(0, 2 * math.pi), r=r1))
             placed.append((x, y, groves.GROVE_R))
             return

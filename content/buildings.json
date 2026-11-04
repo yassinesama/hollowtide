@@ -60,7 +60,7 @@
   "drill": {
     "inputs": [], "outputs": ["south"], "displayName": "Lumber camp or mine", "what": "Put it on a resource. It digs it out and puts it on a belt.", "barEntries": [{"displayName": "Lumber camp", "what": "Put it on trees. Makes wood.", "nodes": ["woods"]}, {"displayName": "Mine", "what": "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "nodes": ["quarry", "iron", "coal", "copper", "lapis", "silver"]}], 
     "kind": "extractor", "revealRadius": 8, "ring": 0, "cost": {"wood": 15}, "hp": 400, "size": 2.0,
-    "secondsPerItem": 2.0, "workRadius": 6.0
+    "secondsPerItem": 2.0
   },
 
   "forge": {

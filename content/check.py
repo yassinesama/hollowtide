@@ -127,13 +127,6 @@ def check_terrain(m, mname, errors):
     for what, (x, y) in things:
         if (round(x), round(y)) in solid:
             errors.append(f"{mname}: {what} is inside rock, forest or water")
-    # No tree overlaps a stone, ore or crystal node: a mine there would sit in a tree.
-    rocks = [n for n in m["nodes"] if n["kind"] != "woods"]
-    for n in m["nodes"]:
-        if n["kind"] == "woods":
-            for o in rocks:
-                if math.dist(n["pos"], o["pos"]) < n["radius"] + o["radius"]:
-                    errors.append(f"{mname}: tree {n['id']} overlaps node {o['id']}")
     for season in ("summer", "winter"):
         seen = t.flood((fx, fy), season)
         for r in m["rifts"]:

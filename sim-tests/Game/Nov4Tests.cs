@@ -71,7 +71,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_reachable_click_is_the_target_itself()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            var open = new Vec2(10, 10);
+            var open = new Vec2(-22, -22);                                                // open ground, no tree
             Assert.True(sim.Apply(new HeroMove(open)).Ok);
             Assert.Equal(open, sim.State.Hero.MoveTarget);
         }
@@ -206,7 +206,106 @@ namespace Hollowtide.Sim.Tests.Game
             w.CheckBuilding(TinyGame.Mine, new Vec2(10, 20), out int node);
             w.AddBuilding(TinyGame.Mine, new Vec2(10, 20), 0, node);                     // east output at (11, 20)
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 20), new Vec2(11, 15) }, out _));
-            Assert.Equal("no_output", w.CheckBelt(new List<Vec2> { new Vec2(14, 19), new Vec2(14, 15) }, out _)); // beside the tower alone: still refused
+            Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(14, 19), new Vec2(14, 15) }, out _)); // beside the tower alone: allowed, not linked (no_output is gone)
+        }
+
+        [Fact]
+        public void On_a_free_field_the_router_answers_one_L_not_stairs()
+        {
+            var w = TinyGame.MakeWorld();
+            int store = w.AddBuilding(TinyGame.Store, new Vec2(20, 10), 0, -1);        // inputs on all sides
+            w.AddNode(0, TinyGame.Ore, new Vec2(10, 13), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 13), out int node);
+            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(10, 13), 0, node);        // east output at (11, 13): 10 m apart, 3 m off
+            var path = w.RouteBelt(mine, store, out string reason);
+            Assert.True(path != null, reason);
+            Assert.InRange(path.Count, 2, 3);                                             // a straight line or one L, never stairs
+            Assert.Equal(new Vec2(11, 13), path[0]);                                      // straight out of the east socket
+        }
+
+        static World TreeWorld()
+        {
+            var t = TinyGame.MakeTables();
+            t.BlockingNodeKinds = new[] { 0 };
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(56, 56), 0, -1));
+            return w;
+        }
+
+        [Fact]
+        public void A_tree_blocks_its_cell_for_our_people_until_it_is_cut_down()
+        {
+            var w = TreeWorld();
+            int tree = w.AddNode(0, TinyGame.Ore, new Vec2(21, 21), 1f, 50, 1f);
+            w.AddWall(TinyGame.Fence, new Vec2(40, 40), new Vec2(42, 40));                  // any structure change stamps the trees
+            int cell = w.Grid.CellOf(new Vec2(21, 21));
+            Assert.True(w.Grid.tree[cell]);
+            int u = w.SpawnUnit(TinyGame.Guard, new Vec2(15, 21), new Vec2(27, 21));        // straight through the tree
+            for (int i = 0; i < 20 * 8; i++)
+            {
+                TinyGame.Run(w, 1);
+                w.Units.TryResolve(u, out int us);
+                Assert.NotEqual(cell, w.Grid.CellOf(new Vec2(w.Units.x[us], w.Units.y[us])));
+            }
+            w.Units.TryResolve(u, out int done);
+            Assert.True(Vec2.Dist(new Vec2(w.Units.x[done], w.Units.y[done]), new Vec2(27, 21)) < 0.5f, "it went round");
+            w.Nodes.TryResolve(tree, out int ns);
+            w.Nodes.items[ns].Remaining = 0;                                                  // cut down
+            TinyGame.Run(w, 20);
+            Assert.False(w.Grid.tree[cell], "the stump is free ground");
+        }
+
+        [Fact]
+        public void A_walker_goes_round_a_tree_and_a_camp_may_stand_among_trees()
+        {
+            var w = TreeWorld();
+            w.AddNode(0, TinyGame.Ore, new Vec2(31, 41), 1f, 50, 1f);
+            w.AddNode(0, TinyGame.Ore, new Vec2(32.6f, 41), 1f, 50, 1f);                      // 1.6 m apart, a dense pair
+            w.AddWall(TinyGame.Fence, new Vec2(4, 4), new Vec2(6, 4));
+            Assert.Null(w.CheckBuilding(TinyGame.Mine, new Vec2(31, 41), out _));             // its footprint overlaps the other tree: allowed
+            int cell = w.Grid.CellOf(new Vec2(31, 41));
+            int e = w.SpawnEnemy(TinyGame.Walker, new Vec2(31, 30));                           // the goal is straight north, behind the trees
+            for (int i = 0; i < 20 * 10; i++)
+            {
+                TinyGame.Run(w, 1);
+                if (!w.Enemies.TryResolve(e, out int es)) break;
+                Assert.NotEqual(cell, w.Grid.CellOf(new Vec2(w.Enemies.x[es], w.Enemies.y[es])));
+            }
+        }
+
+        [Fact]
+        public void A_dragged_belt_is_routed_point_to_point_and_snaps_onto_a_socket_near_its_end()
+        {
+            var w = TinyGame.MakeWorld();
+            var open = w.RouteBeltPoints(new Vec2(10, 10), new Vec2(20, 14), out string why);
+            Assert.True(open != null, why);
+            Assert.InRange(open.Count, 2, 3);                                                 // one L on a free field
+            int store = w.AddBuilding(TinyGame.Store, new Vec2(20, 20), 0, -1);              // west socket at (19, 20)
+            var into = w.RouteBeltPoints(new Vec2(10, 20.4f), new Vec2(18.3f, 20.2f), out why);
+            Assert.True(into != null, why);
+            Assert.Equal(new Vec2(19, 20), into[into.Count - 1]);                            // the end lands on the socket
+            Assert.Null(w.CheckBelt(into, out _));
+            Assert.Equal("bad_shape", w.RouteBeltPoints(new Vec2(5, 5), new Vec2(5.2f, 5.1f), out _) == null ? "bad_shape" : "routed");
+        }
+
+        [Fact]
+        public void The_hero_keeps_shooting_while_he_walks()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            int id = sim.World.SpawnEnemy(runner, new Vec2(4, -12), -1);
+            sim.World.Enemies.TryResolve(id, out int es);
+            sim.World.Enemies.hp[es] = 10000;                                                // it stays alive the whole walk
+            Assert.True(sim.Apply(new HeroMove(new Vec2(0, -24))).Ok);
+            bool shotWalking = false;
+            for (int i = 0; i < 20 * 4 && !shotWalking; i++)
+            {
+                foreach (var e in sim.Tick().ToArray())
+                    if (e.Type == CoreEvents.ShotFired && e.Id == sim.State.Hero.Id && sim.State.Hero.State == HeroState.Walking) shotWalking = true;
+            }
+            Assert.True(shotWalking, "a shot fired while walking");
+            Assert.True(sim.State.Hero.Shooting);
         }
 
         [Fact]

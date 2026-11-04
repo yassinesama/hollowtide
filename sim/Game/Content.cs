@@ -359,6 +359,7 @@ namespace Hollowtide.Game
                 g.NodeItem[kv.Key] = item;
             }
             g.WoodsNodeKind = t.NodeKinds.Find("woods");
+            if (g.WoodsNodeKind >= 0) t.BlockingNodeKinds = new[] { g.WoodsNodeKind }; // trees block walkers until cut (4 Nov, second batch)
 
             // Limits first: they size everything.
             var lim = new Limits();

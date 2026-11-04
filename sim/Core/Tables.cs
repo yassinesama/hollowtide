@@ -275,6 +275,8 @@ namespace Hollowtide.Core
         public readonly NameTable Items = new NameTable();
         public readonly NameTable Projectiles = new NameTable();
         public readonly NameTable NodeKinds = new NameTable();
+        /// <summary>Node kinds that stand in the way (trees): the path cell under one is solid for every walker, unit and climber while it has anything left.</summary>
+        public int[] BlockingNodeKinds = new int[0];
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
         public readonly List<UnitKind> Units = new List<UnitKind>();
         public readonly List<BuildingKind> Buildings = new List<BuildingKind>();

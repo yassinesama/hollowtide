@@ -55,6 +55,10 @@ namespace Hollowtide.Game
         /// <summary>Where a walk order (HeroMove) will really stop him: the click itself, or the closest point he can reach to it. Valid while Walking toward it (HasMoveTarget).</summary>
         public Vec2 MoveTarget;
         public bool HasMoveTarget;
+        /// <summary>He fired in the last half second, walking or not (in bow mode he shoots on the move): play the bow over the walk.</summary>
+        public bool Shooting;
+        /// <summary>Seconds since his last shot (a large number before the first).</summary>
+        public float SinceLastShot;
     }
 
     /// <summary>
@@ -224,6 +228,9 @@ namespace Hollowtide.Game
             he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;
             he.AuraRadius = cfg.AuraRadius;
             he.RevealRadius = cfg.RevealRadius;
+            int heroTick = sim.World.Units.TryResolve(sim.heroUnitId, out int hsl) ? sim.World.Units.lastShotTick[hsl] : -100000;
+            he.SinceLastShot = (sim.World.Tick - heroTick) * SimTime.Dt;
+            he.Shooting = he.SinceLastShot <= 0.5f;
             he.HasMoveTarget = sim.HeroMoving;
             he.MoveTarget = sim.HeroMoveTarget;
         }

@@ -378,8 +378,9 @@ namespace Hollowtide.Core
                     u.facing[s] = dir.AngleDegrees;
                     u.state[s] = (byte)UnitState.Walking;
                     u.targetId[s] = 0;
-                    // On the march behind a leader: a running fight, shooting at half the rate.
-                    if (u.following[s] && u.cooldown[s] <= 0)
+                    // On the march behind a leader: a running fight, shooting at half the rate. A special unit (the one the player steers)
+                    // keeps shooting at the full rate while it walks.
+                    if ((u.following[s] || u.special[s]) && u.cooldown[s] <= 0)
                     {
                         int mt = FindTarget(new Vec2(u.x[s], u.y[s]), u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
                         if (mt >= 0)
@@ -387,7 +388,8 @@ namespace Hollowtide.Core
                             var ms = shots[u.shot[s]];
                             u.targetId[s] = Enemies.IdOf(mt);
                             Fire(ms, ms.Damage, u.IdOf(s), new Vec2(u.x[s], u.y[s]), mt, u.hitsAir[s], u.range[s], events);
-                            u.cooldown[s] = 2f / Math.Max(0.01f, ms.ShotsPerSecond);
+                            u.cooldown[s] = (u.special[s] ? 1f : 2f) / Math.Max(0.01f, ms.ShotsPerSecond);
+                            u.lastShotTick[s] = Tick;
                         }
                     }
                     continue;
@@ -401,6 +403,7 @@ namespace Hollowtide.Core
                 if (u.cooldown[s] > 0) continue;
                 Fire(shot, shot.Damage, u.IdOf(s), pos, target, u.hitsAir[s], u.range[s], events);
                 u.cooldown[s] = 1f / Math.Max(0.01f, shot.ShotsPerSecond);
+                u.lastShotTick[s] = Tick;
             }
         }
 
@@ -421,12 +424,36 @@ namespace Hollowtide.Core
             var straight = (order - pos) / d;
             if (LineOpenForUnits(pos, order)) return straight;
             int goal = Grid.CellOf(order);
-            if (!Grid.OpenForUnits(goal, lakesFrozen, 0)) return straight; // ordered onto a wall: walk at it
+            if (!Grid.OpenForUnits(goal, lakesFrozen, 0))
+            {
+                // Ordered onto a wall, a building or a tree: find the way to the open cell beside it nearest to us, then walk at it.
+                int near = NearestOpenBeside(goal, pos);
+                if (near < 0 || near == Grid.CellOf(pos)) return straight;
+                goal = near;
+            }
             var field = UnitField(goal);
             int c = Grid.CellOf(pos);
             int next = field.NextCell(c);
             if (next < 0) return straight;
             return (Grid.CellCentre(next) - pos).Normalized;
+        }
+
+        /// <summary>The open cell within two cells of goal nearest to pos (ties to the lower index), or -1.</summary>
+        int NearestOpenBeside(int goal, Vec2 pos)
+        {
+            int w = Grid.Width, gx = goal % w, gy = goal / w, best = -1;
+            float bd = float.MaxValue;
+            for (int dy = -2; dy <= 2; dy++)
+                for (int dx = -2; dx <= 2; dx++)
+                {
+                    int x = gx + dx, y = gy + dy;
+                    if (x < 0 || y < 0 || x >= w || y >= Grid.Height) continue;
+                    int c = y * w + x;
+                    if (!Grid.OpenForUnits(c, lakesFrozen, 0)) continue;
+                    float d = Vec2.DistSq(Grid.CellCentre(c), pos) + 4f * (dx * dx + dy * dy); // close to the goal first, then to us
+                    if (d < bd) { bd = d; best = c; }
+                }
+            return best;
         }
 
         bool LineOpenForUnits(Vec2 a, Vec2 b)
@@ -474,8 +501,7 @@ namespace Hollowtide.Core
         /// <summary>A cell our people cannot step into: open water, or a wall that is not a gate.</summary>
         bool StopsUnits(int cell)
         {
-            byte t = Grid.terrain[cell];
-            if (Grid.SolidTerrain(t, lakesFrozen)) return true;
+            if (Grid.Solid(cell, lakesFrozen)) return true;
             int b = Grid.blocker[cell];
             return b != 0 && Ids.Kind(b) == Ids.KindWall && !Grid.gate[cell];
         }
@@ -713,12 +739,12 @@ namespace Hollowtide.Core
             if (!Grid.InMap(b)) return !Grid.InMap(a); // spawned outside the map: free to walk in
             int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
             if (ca == cb) return true;
-            if (Grid.SolidTerrain(Grid.terrain[cb], lakesFrozen) && !Grid.SolidTerrain(Grid.terrain[ca], lakesFrozen)) return false;
+            if (Grid.Solid(cb, lakesFrozen) && !Grid.Solid(ca, lakesFrozen)) return false;
             if (!k.Climbs && Grid.CliffBetween(ca, cb)) return false;
             // Across a corner: both side cells must be open too, or a walker slips between two rocks touching at a corner.
-            if (DiagonalCorner(ca, cb, out int s1, out int s2) && !Grid.SolidTerrain(Grid.terrain[ca], lakesFrozen))
+            if (DiagonalCorner(ca, cb, out int s1, out int s2) && !Grid.Solid(ca, lakesFrozen))
             {
-                if (Grid.SolidTerrain(Grid.terrain[s1], lakesFrozen) || Grid.SolidTerrain(Grid.terrain[s2], lakesFrozen)) return false;
+                if (Grid.Solid(s1, lakesFrozen) || Grid.Solid(s2, lakesFrozen)) return false;
                 if (!k.Climbs && (Grid.CliffBetween(ca, s1) || Grid.CliffBetween(ca, s2))) return false;
             }
             return true;

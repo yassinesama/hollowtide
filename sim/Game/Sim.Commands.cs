@@ -59,11 +59,31 @@ namespace Hollowtide.Game
         public BeltRoute RouteBelt(int fromId, int toId)
         {
             var key = (World.LayoutVersion, World.LakesFrozen, World.Options.PlaceOnlyInRevealed ? World.Fog.Version : 0);
-            if (key != routeCacheKey) { routeCache.Clear(); routeCacheKey = key; }
+            if (key != routeCacheKey) { routeCache.Clear(); pointRouteCache.Clear(); routeCacheKey = key; }
             if (routeCache.TryGetValue((fromId, toId), out var known)) return known;
             var path = World.RouteBelt(fromId, toId, out string reason);
             var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray() };
             routeCache[(fromId, toId)] = answer;
+            return answer;
+        }
+
+        readonly Dictionary<(int, int, int, int), BeltRoute> pointRouteCache = new Dictionary<(int, int, int, int), BeltRoute>();
+
+        /// <summary>
+        /// The straightest belt between two points for a drag (north, south, east, west, fewest bends), each end on open ground or snapped
+        /// onto a socket or fork within 1 m with the last leg square. Ok false and a reason: bad_shape, out_of_fog, rock, forest, blocked,
+        /// cliff, no_input, no_route. Read only; answers are kept per pair of points (to a quarter metre) until the layout, ice or fog changes.
+        /// </summary>
+        public BeltRoute RouteBeltPoints(Vec2 from, Vec2 to)
+        {
+            var key = (World.LayoutVersion, World.LakesFrozen, World.Options.PlaceOnlyInRevealed ? World.Fog.Version : 0);
+            if (key != routeCacheKey) { routeCache.Clear(); pointRouteCache.Clear(); routeCacheKey = key; }
+            var pk = ((int)Math.Round(from.x * 4), (int)Math.Round(from.y * 4), (int)Math.Round(to.x * 4), (int)Math.Round(to.y * 4));
+            if (pointRouteCache.TryGetValue(pk, out var known)) return known;
+            if (pointRouteCache.Count > 4096) pointRouteCache.Clear();
+            var path = World.RouteBeltPoints(from, to, out string reason);
+            var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray() };
+            pointRouteCache[pk] = answer;
             return answer;
         }
 

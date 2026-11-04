@@ -37,14 +37,20 @@ namespace Hollowtide.Core
                 if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0) continue;
-                bool overlaps = CircleRectOverlap(n.Pos, n.Radius, min, max);
                 if (k.Role == BuildingRole.Extractor && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
                 {
                     if (n.OccupiedBy != 0) return "blocked";
                     nodeSlot = s;
-                    continue;
                 }
-                if (overlaps) return "blocked";
+            }
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s) || s == nodeSlot) continue;
+                ref readonly Node n = ref Nodes.items[s];
+                if (n.Kind < 0) continue;
+                // A camp in a dense grove may overlap the neighbouring trees of its own kind: that is how a cluster is cut down.
+                if (nodeSlot >= 0 && n.Kind == Nodes.items[nodeSlot].Kind) continue;
+                if (CircleRectOverlap(n.Pos, n.Radius, min, max)) return "blocked";
             }
             if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
 
@@ -119,14 +125,12 @@ namespace Hollowtide.Core
                 string r = CheckBeltSegment(a, b, firstEndFree, lastEndFree);
                 if (r != null) return r;
             }
-            // A belt may start in the open or at a building that gives items out, and end in the open or at a building that takes items in.
-            // Only at a free socket: an output socket to start, an input socket to end.
+            // A belt may start anywhere: pressed against a side with no free output it is simply not linked and sits idle (4 Nov, second
+            // batch). An end pressed into a building must be at a free input socket, or the items would have nowhere to go.
             // An end that joins another belt (end to end, or into its side) or a fork is linked to that, whatever building stands near.
             Vec2 first = points[0], last = points[points.Count - 1];
-            int startAt = JoinsBelt(first, false) || NearestSplitter(first) >= 0 ? -1 : BuildingAt(first, SnapTolerance);
             int endAt = JoinsBelt(last, true) || NearestSplitter(last) >= 0 ? -1 : BuildingAt(last, SnapTolerance);
-            // Near buildings, the end must be at a free socket of one of them (the nearest): a drill's output beside a tower's corner counts.
-            if (startAt >= 0 && !NearestSocket(first, false, true, out _, out _, out _)) return "no_output";
+            // Near buildings, the end must be at a free input of one of them (the nearest): a drill's output beside a tower's corner counts.
             if (endAt >= 0 && !NearestSocket(last, true, true, out _, out _, out _)) return "no_input";
             return null;
         }
@@ -503,6 +507,7 @@ namespace Hollowtide.Core
         {
             LayoutVersion++;
             Grid.ClearBlockers();
+            StampTrees();
             const float perHp = 1f; // the grid holds hit points; each field turns them into time
             for (int s = 0; s < Buildings.High; s++)
             {
@@ -620,6 +625,49 @@ namespace Hollowtide.Core
                     if (b.OutPieceCount < b.OutPieces.Length) b.OutPieces[b.OutPieceCount++] = p;
                 }
             }
+        }
+
+        /// <summary>
+        /// Marks the path cells under every standing tree (a blocking node kind with at least one item left and no camp on it): the cell
+        /// holding its centre and any cell whose centre lies within its radius. A camp on it is a building, a blocker of its own.
+        /// </summary>
+        void StampTrees()
+        {
+            Array.Clear(Grid.tree, 0, Grid.tree.Length);
+            treeCount = 0;
+            if (Tables.BlockingNodeKinds.Length == 0) return;
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s)) continue;
+                ref readonly Node n = ref Nodes.items[s];
+                if (!TreeStands(n)) continue;
+                treeCount++;
+                Grid.tree[Grid.CellOf(n.Pos)] = true;
+                int x0 = Grid.CellX(n.Pos.x - n.Radius), x1 = Grid.CellX(n.Pos.x + n.Radius), y0 = Grid.CellY(n.Pos.y - n.Radius), y1 = Grid.CellY(n.Pos.y + n.Radius);
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        int c = y * Grid.Width + x;
+                        if (Vec2.DistSq(Grid.CellCentre(c), n.Pos) <= n.Radius * n.Radius) Grid.tree[c] = true;
+                    }
+            }
+        }
+
+        int treeCount;
+
+        bool TreeStands(in Node n)
+        {
+            if (n.Kind < 0 || n.Remaining < 1f || n.OccupiedBy != 0) return false;
+            return Array.IndexOf(Tables.BlockingNodeKinds, n.Kind) >= 0;
+        }
+
+        /// <summary>Once a second: a tree cut down to nothing frees its ground (the flow fields are redone).</summary>
+        void CheckTreesFelled()
+        {
+            if (Tables.BlockingNodeKinds.Length == 0 || Tick % SimTime.TicksPerSecond != 0) return;
+            int standing = 0;
+            for (int s = 0; s < Nodes.High; s++) if (Nodes.IsAlive(s) && TreeStands(Nodes.items[s])) standing++;
+            if (standing != treeCount) StructureChanged();
         }
 
         /// <summary>Ground, or a lake while it is frozen: in winter the ice is ground and what is built on it stays.</summary>

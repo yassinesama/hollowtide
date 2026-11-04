@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             w.AddBuilding(TinyGame.Mine, new Vec2(10, 10), 0, node);          // gives out, takes nothing in
             w.AddBuilding(TinyGame.Store, new Vec2(20, 10), 0, -1);           // takes in, gives nothing out
             Assert.Equal("no_input", w.CheckBelt(new List<Vec2> { new Vec2(5, 10), new Vec2(9, 10) }, out _));     // ends in the mine
-            Assert.Equal("no_output", w.CheckBelt(new List<Vec2> { new Vec2(21, 10), new Vec2(26, 10) }, out _)); // starts at the store
+            Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(21, 10), new Vec2(26, 10) }, out _)); // starts at the store: allowed, simply not linked (4 Nov)
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 10), new Vec2(19, 10) }, out _));
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 10.5f), new Vec2(11, 16) }, out _));            // ends in the open
         }

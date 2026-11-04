@@ -139,6 +139,8 @@ namespace Hollowtide.Core
         internal readonly int[] kind;
         internal readonly float[] x, y, hp, maxHp, facing;
         internal readonly float[] orderX, orderY, cooldown;
+        /// <summary>The tick of its last shot (walking or standing), -1000 before any: lets the screen play a shot over a walk.</summary>
+        internal readonly int[] lastShotTick;
         internal readonly float[] speed, range;
         internal readonly int[] shot;          // index into World.shots
         internal readonly bool[] hitsAir;
@@ -157,6 +159,7 @@ namespace Hollowtide.Core
             kind = new int[capacity];
             x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity];
             orderX = new float[capacity]; orderY = new float[capacity]; cooldown = new float[capacity];
+            lastShotTick = new int[capacity];
             speed = new float[capacity]; range = new float[capacity];
             shot = new int[capacity];
             hitsAir = new bool[capacity];

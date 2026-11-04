@@ -401,7 +401,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Rich();
             var drill = sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, 2), 0));
-            Assert.Equal("no_output", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 12), new Vec2(-4, 12) })).Reason);   // the drill's east side
+            Assert.True(sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 12), new Vec2(-4, 12) })).Ok);   // the drill's east side: laid, not linked (no_output is gone)
             // A 3 m storehouse's corner is 1.5 m from its sockets: past the 1 m reach, so not an input. (A 2 m tower's corner is 1 m from two.)
             Assert.True(sim.Apply(new PlaceBuilding("storehouse", new Vec2(-24.5f, 10.5f), 0)).Ok);
             Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-20, 12), new Vec2(-23, 12) })).Reason);

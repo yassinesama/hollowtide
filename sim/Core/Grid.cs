@@ -26,6 +26,12 @@ namespace Hollowtide.Core
 
         public bool CliffBetween(int a, int b) => level[a] != level[b] && !ramp[a] && !ramp[b];
 
+        /// <summary>Per cell: a standing tree (a blocking node with wood left). Solid for walkers, units and climbers; fliers pass over.</summary>
+        public readonly bool[] tree;
+
+        /// <summary>Nobody walks here: water (unless frozen), rock, forest or a standing tree.</summary>
+        public bool Solid(int cell, bool lakesFrozen) => SolidTerrain(terrain[cell], lakesFrozen) || tree[cell];
+
         public readonly Vec2 Origin;
         public readonly float CellSize;
         public readonly int Width;   // in cells
@@ -52,6 +58,7 @@ namespace Hollowtide.Core
             terrain = new byte[Width * Height];
             level = new byte[Width * Height];
             ramp = new bool[Width * Height];
+            tree = new bool[Width * Height];
             blocker = new int[Width * Height];
             blockerCost = new int[Width * Height];
             gate = new bool[Width * Height];
@@ -186,7 +193,7 @@ namespace Hollowtide.Core
         internal bool OpenForUnits(int cell, bool lakesFrozen, int exceptId)
         {
             byte t = terrain[cell];
-            if (SolidTerrain(t, lakesFrozen)) return false;
+            if (SolidTerrain(t, lakesFrozen) || tree[cell]) return false;
             int b = blocker[cell];
             return b == 0 || b == exceptId || gate[cell];
         }
@@ -246,7 +253,7 @@ namespace Hollowtide.Core
         {
             if (solidMode) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
             byte t = grid.terrain[cell];
-            return t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen);
+            return (t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen)) && !grid.tree[cell];
         }
 
         /// <summary>

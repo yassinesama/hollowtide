@@ -238,6 +238,50 @@ namespace Hollowtide.Core
             return path;
         }
 
+        readonly List<Vec2> pointStarts = new List<Vec2>(), pointGoals = new List<Vec2>();
+        readonly HashSet<int> pointIgnore = new HashSet<int>();
+
+        /// <summary>
+        /// The straightest belt from one point to another on whole metres (north, south, east, west, fewest bends), for a drag: either end
+        /// may be open ground, or within reach of a free socket or a fork, then it ends exactly on it with the last leg square. Null and a
+        /// reason when there is none: bad_shape (the same point), out_of_fog, rock, forest, blocked, cliff, no_route. Read only.
+        /// </summary>
+        public List<Vec2> RouteBeltPoints(Vec2 from, Vec2 to, out string reason)
+        {
+            pointStarts.Clear(); pointGoals.Clear(); pointIgnore.Clear();
+            reason = PointEnd(from, false, pointStarts);
+            if (reason != null) return null;
+            reason = PointEnd(to, true, pointGoals);
+            if (reason != null) return null;
+            if (pointStarts.Count == 1 && pointGoals.Count == 1 && Vec2.DistSq(pointStarts[0], pointGoals[0]) < 0.01f) { reason = "bad_shape"; return null; }
+            var path = RouteLattice(pointStarts, pointGoals, pointIgnore, Options.PlaceOnlyInRevealed, default, 0);
+            if (path == null) { reason = "no_route"; return null; }
+            SnapBeltEnds(path);
+            return path;
+        }
+
+        /// <summary>The lattice points one end of a dragged belt may use: a fork's point, the points by a free socket, or the point itself.</summary>
+        string PointEnd(Vec2 p, bool input, List<Vec2> into)
+        {
+            int sp = NearestSplitter(p);
+            if (sp >= 0) { into.Add(Splitters.items[sp].Pos); pointIgnore.Add(Splitters.items[sp].Id); return null; }
+            if (NearestSocket(p, input, true, out int bs, out _, out Vec2 sock))
+            {
+                ref readonly Building b = ref Buildings.items[bs];
+                LatticeNear(sock, b.Pos, b.Half, into);
+                pointIgnore.Add(b.Id);
+                if (into.Count > 0) return null;
+            }
+            var q = new Vec2((float)Math.Floor(p.x + 0.5f), (float)Math.Floor(p.y + 0.5f));
+            if (!Grid.InMap(q)) return "blocked";
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(q)) return "out_of_fog";
+            int c = Grid.CellOf(q);
+            if (!Buildable(c)) return Unbuildable(c);
+            if (input && BuildingAt(q, 0.05f) >= 0) return "no_input";
+            into.Add(q);
+            return null;
+        }
+
         string EndsOf(int id, bool input, List<Vec2> into)
         {
             if (Ids.Kind(id) == Ids.KindSplitter)

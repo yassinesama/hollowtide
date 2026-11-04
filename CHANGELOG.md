@@ -23,6 +23,8 @@
 
 - Content: the gate is ring 0 (a wall across a belt at ring 0 was refused); mountains on the first map (four ridges beyond 40 m, one pass per rift, two lanes, rich coal in the west pass and rich iron in the east pass, the lake inside the east ridge as the winter shortcut; check.py proves each rift has exactly one way in); a map generator (content/mapgen.py) with mountains, dense forest, plateaus with ramps and climbers is the next content task, five seeds to pick from.
 
+- Map generator (content/mapgen.py <seed>): two rifts on opposite sides, a barrier of mountain and dense forest between the keep and each rift with one 9 to 13 m gap 42 to 52 m out, one or two plateaus with ramps and a rich node on top, a freezing lake, the start light stocked, rich nodes at the gaps, copper and silver far, two ruins; the script proves every map (each rift reaches the keep in both seasons, plugging a gap cuts only its rift, every node reachable); five seeds drawn in docs/map/gen-1.png to gen-5.png. Review plan written (docs/REVIEW-PLAN.md): player journeys, three Codex runs, a VFX brief with web references. Minimap ordered.
+
 ### Next
 
 - Yassine plays on the phone from the home screen icon and on the Mac (make play); the three picks (tesla look, levels look, the name) whenever he likes.

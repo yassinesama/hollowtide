@@ -95,7 +95,7 @@
   },
 
   "combiner": {
-    "inputs": ["north", "south"], "outputs": ["east"], "displayName": "Combiner", "what": "Two belts in, one out. What arrives decides what it makes: wood and iron make iron arrows, stone and lapis ice pots, and so on.", 
+    "inputs": ["north", "south", "west"], "outputs": ["east"], "displayName": "Combiner", "what": "Three belts in, one out. What arrives decides what it makes: wood and iron make iron arrows, stone and lapis ice pots, and so on.", 
     "kind": "refiner", "revealRadius": 8, "ring": 1, "cost": {"stone": 15}, "hp": 150, "size": 2.0, "hopperMax": 10,
     "recipes": [
       {"in": {"iron_ore": 1},          "out": {"iron": 1},          "seconds": 2.0},

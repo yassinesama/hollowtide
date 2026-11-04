@@ -547,6 +547,7 @@ namespace Hollowtide.World
         void BuildMountains(MapView map)
         {
             mountainMats.Clear(); mountainSeason = -1;
+            tall.Clear(); tallFog = -1;
             if (map.Mountains.Count == 0) return;
             var parent = new GameObject("mountains").transform;
             parent.SetParent(transform, false);
@@ -558,6 +559,7 @@ namespace Hollowtide.World
                 t.position = at;
                 t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                 var go = WorldKit.Model(t, "World/Hex/" + model, hexTex, RockGrey, size);
+                tall.Add(t);
                 foreach (var r in go.GetComponentsInChildren<Renderer>()) if (!mountainMats.Contains(r.sharedMaterial)) mountainMats.Add(r.sharedMaterial);
             }
             foreach (var poly in map.Mountains)
@@ -607,6 +609,7 @@ namespace Hollowtide.World
                         t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                         int k = rng.Next(models.Length);
                         WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), k < 2 ? 3.2f + (float)rng.NextDouble() : 4f, k < 2);
+                        tall.Add(t);
                         made++;
                     }
             }
@@ -732,9 +735,24 @@ namespace Hollowtide.World
             return inside;
         }
 
+        // Ridges and forest are taller than the fog sheet: each piece shows only once its spot is seen.
+        readonly List<Transform> tall = new List<Transform>();
+        int tallFog = -1;
+        void ShowTall(RenderSnapshot s)
+        {
+            if (tall.Count == 0 || s.FogVersion == tallFog) return;
+            tallFog = s.FogVersion;
+            foreach (var t in tall)
+            {
+                bool seen = FogRenderer.Off || FogRenderer.Revealed(s, t.position.x, t.position.z);
+                if (t.gameObject.activeSelf != seen) t.gameObject.SetActive(seen);
+            }
+        }
+
         void ShowMountains(RenderSnapshot s)
         {
-            if (mountainMats.Count == 0 || s.Season == mountainSeason) return;
+            ShowTall(s);
+            if (mountainMats.Count == 0 || s.Season == mountainSeason) return;   // (tall pieces handled above)
             mountainSeason = s.Season;
             var c = s.Season == 1 ? Snowy : RockGrey;   // winter: snow over the ridges
             foreach (var m in mountainMats) if (m != null && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);

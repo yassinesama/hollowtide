@@ -695,6 +695,10 @@ namespace Hollowtide.Bridge
                     if (!row.eats.Contains(f.Name)) row.eats.Add(f.Name);
                     if (f.Value["note"] != null) row.feedNote[f.Name] = (string)f.Value["note"];
                 }
+            // Rings for the ghost: a tower's reach and dead zone, and how far a building sees (the outpost).
+            if (spec["range"] != null) row.range = (float)spec["range"];
+            if (spec["minRange"] != null) row.minRange = (float)spec["minRange"];
+            if (spec["revealRadius"] != null) row.sight = (float)spec["revealRadius"];
             // A lumber camp or mine works the nodes inside this circle (shown on hover and in the ghost).
             if (spec["workRadius"] != null) row.workRadius = (float)spec["workRadius"];
         }

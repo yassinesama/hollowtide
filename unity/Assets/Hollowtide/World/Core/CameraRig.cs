@@ -52,7 +52,7 @@ namespace Hollowtide.World
                 }
             }
             if (move != Vector3.zero) Unlock();
-            if (Input.GetKeyDown(KeyCode.F)) Relock();
+            if (Input.GetKeyDown(KeyCode.H)) Relock();
             if (Input.GetKeyDown(KeyCode.Home) && HomeFocus != null) Focus = HomeFocus();
             if (Input.GetKey(KeyCode.Q)) Yaw -= 70f * dt;
             if (Input.GetKey(KeyCode.E)) Yaw += 70f * dt;

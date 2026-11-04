@@ -398,6 +398,7 @@ namespace Hollowtide.Game
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
             if (!World.Nodes.TryResolve(c.NodeId, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NotANode);
             ref readonly Node n = ref World.Nodes.Get(ns);
+            if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) return Result.Fail(Reasons.Occupied);
             int gs = SlotFor(n.Item);
             if (gs < 0 || slotCount[gs] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
             if (!apply) return Result.Success;

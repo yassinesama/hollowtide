@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hollowtide.Core;
@@ -1045,6 +1046,103 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(2, previews);                                                        // both rifts
             G.Run(full, 20 * 200);
             Assert.All(full.State.Rifts, r => Assert.False(r.Visible));                       // night 2 on: the outpost rule
+        }
+    }
+}
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // docs/reviews/sim-rules-2026-11-04.md
+    public class SimRulesReviewTests
+    {
+        static Hollowtide.Game.Sim Rich(Action<GameContent> tweak = null)
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: tweak);
+            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
+            return sim;
+        }
+
+        [Fact]
+        public void Two_real_lumber_camps_merged_onto_one_belt_both_get_through()
+        {
+            // The real content's rhythm: a drill makes one wood a second, the belt runs 1.5 m a second with 0.75 m between items.
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(9, 13), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(0.5f, 8.5f), 0));                      // east socket (2, 8.5)
+            Assert.True(store.Ok, store.ToString());
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(9, 12), new Vec2(9, 8), new Vec2(2, 8) })).Ok);   // the trunk
+            var side = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 5), new Vec2(5, 5), new Vec2(5, 8) })); // into its side
+            Assert.True(side.Ok, side.ToString());
+            G.Run(sim, 20 * 40);
+            int before = sim.State.Pile["wood"];
+            G.Run(sim, 20 * 60);
+            int perMinute = sim.State.Pile["wood"] - before;
+            Assert.True(perMinute >= 100, $"both camps get through: {perMinute} wood a minute, one camp alone is 60");
+        }
+
+        [Fact]
+        public void A_rift_closed_in_the_middle_of_its_wave_sends_no_more_of_it()
+        {
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; }, o: new SimOptions { FireCannotGoOut = true });
+            G.Run(sim, 20 * 5);                                                       // the night's waves have started
+            var west = sim.State.Rifts[0];
+            int pendingBefore = sim.World.PendingSpawns;
+            Assert.True(pendingBefore > 0);
+            Assert.True(sim.World.Enemies.TryResolve(west.WardenId, out int ws));
+            sim.World.Enemies.hp[ws] = 0;                                             // its warden falls: the rift closes
+            G.Run(sim, 2);
+            Assert.False(west.Open);
+            var e = sim.State.Enemies;
+            var known = new HashSet<int>();
+            for (int s = 0; s < e.High; s++) if (e.IsAlive(s)) known.Add(e.IdOf(s));
+            int newNearWest = 0;
+            for (int t = 0; t < 20 * 60; t++)
+            {
+                sim.Tick();
+                for (int s = 0; s < e.High; s++)
+                    if (e.IsAlive(s) && known.Add(e.IdOf(s)) && Vec2.Dist(new Vec2(e.X[s], e.Y[s]), west.Pos) < 6f) newNearWest++;
+            }
+            Assert.Equal(0, newNearWest);
+        }
+
+        [Fact]
+        public void The_hero_cannot_chop_a_tree_a_lumber_camp_stands_on()
+        {
+            var sim = Rich();
+            int woods = G.NodeId(sim, "woods_n");
+            Assert.True(sim.Check(new HeroGather(woods)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0)).Ok);
+            Assert.Equal("occupied", sim.Check(new HeroGather(woods)).Reason);
+        }
+
+        [Fact]
+        public void A_busy_night_with_belts_units_the_hero_at_work_and_a_burning_belt_allocates_nothing()
+        {
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 300; }, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+            foreach (var item in new[] { "wood", "stone", "iron", "arrow" }) sim.Apply(new DebugGive(item, 500));
+            sim.Apply(new PlaceBuilding("drill", new Vec2(-8, 11), 0));
+            sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));
+            sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, -4) }));
+            sim.Apply(new PlaceBuilding("drill", new Vec2(9, 13), 0));
+            sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(9, 12), new Vec2(9, 4), new Vec2(-8, 4) }));       // merges into the first
+            sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-14, 2), 0));
+            sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(14, 2), 0));
+            sim.Apply(new DebugFillHoppers());
+            sim.Apply(new DebugSpawnUnit("archer", new Vec2(-4, -6), 3));
+            sim.Apply(new HeroGather(G.NodeId(sim, "woods_s")));
+            G.Run(sim, 20 * 8);                                                      // into the night: waves, belts full, units out
+            var b = sim.World.BeltPieces;
+            for (int s = 0; s < b.High; s++) if (b.IsAlive(s)) { b.items[s].BurnLeft = 300; break; } // one belt on fire all along
+            sim.Apply(new HeroGather(G.NodeId(sim, "woods_s")));
+            G.Run(sim, 20 * 2);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 400; i++) sim.Tick();
+            long after = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(sim.State.Enemies.Count > 0, "enemies out");
+            Assert.True(sim.State.Units.Count > 1, "units out");
+            Assert.True(sim.State.BeltItems.Count > 0, "items on belts");
+            Assert.Equal(0, after - before);
         }
     }
 }

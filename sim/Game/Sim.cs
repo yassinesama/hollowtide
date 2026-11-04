@@ -418,6 +418,8 @@ namespace Hollowtide.Game
                         if (rifts[r].Open) { rift = r; rateRift = r + 1; break; }
                     }
                     if (rift < 0) return;
+                    // Math.Cos and Math.Sin give the same answer every run on one platform (two runs on this Mac match), but a phone and a
+                    // desktop may differ in the last bit; replays across platforms would need a table instead (sim-rules review, item 5).
                     float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 2f);
                     var pos = rifts[rift].Pos + new Vec2((float)Math.Cos(a) * d, (float)Math.Sin(a) * d);
                     // A negative tag spares it from daylight: rate spawns come day and night.
@@ -551,10 +553,12 @@ namespace Hollowtide.Game
 
         void OnEnemyDied(int id, int kind, int tag)
         {
-            foreach (var r in rifts)
+            for (int ri = 0; ri < rifts.Count; ri++)
             {
+                var r = rifts[ri];
                 if (!r.Open || r.WardenId != id) continue;
                 r.Open = false;
+                World.ClearSpawnJobs(ri + 1); // the rest of tonight's wave from it never comes
                 events.Add((int)EventType.RiftClosed, r.Id, 0, 0, 0, r.Pos);
                 bool allClosed = true;
                 foreach (var o in rifts) if (o.Open) allClosed = false;

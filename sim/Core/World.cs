@@ -389,6 +389,20 @@ namespace Hollowtide.Core
         /// <summary>Forgets every enemy still waiting to come out.</summary>
         public void ClearSpawnJobs() { jobCount = 0; }
 
+        /// <summary>Forgets the enemies still waiting to come out with this tag (a closed spawn point's wave).</summary>
+        public void ClearSpawnJobs(int tag)
+        {
+            int keep = 0;
+            for (int j = 0; j < jobCount; j++)
+            {
+                if (jobTag[j] == tag) continue;
+                jobX[keep] = jobX[j]; jobY[keep] = jobY[j]; jobKind[keep] = jobKind[j]; jobLeft[keep] = jobLeft[j]; jobTag[keep] = jobTag[j];
+                jobInterval[keep] = jobInterval[j]; jobTimer[keep] = jobTimer[j];
+                keep++;
+            }
+            jobCount = keep;
+        }
+
                 /// <summary>Enemies still waiting to come out.</summary>
         public int PendingSpawns
         {

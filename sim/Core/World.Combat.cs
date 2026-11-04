@@ -633,7 +633,7 @@ namespace Hollowtide.Core
                         // A walker off the main road still cannot pass through walls: break what is right ahead.
                         int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius));
                         int bl = Grid.blocker[ahead];
-                        if (bl != 0 && bl != GoalId && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
+                        if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
                     }
                 }
                 else
@@ -651,7 +651,7 @@ namespace Hollowtide.Core
                     else
                     {
                         int bl = Grid.blocker[next];
-                        if (bl != 0 && bl != GoalId && !k.Ethereal)
+                        if (bl != 0 && bl != GoalId && !k.Ethereal && bl != e.ignoreUnit[s])
                         {
                             // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
                             var nc = Grid.CellCentre(next);
@@ -945,6 +945,13 @@ namespace Hollowtide.Core
                 if (!Units.TryResolve(blockerId, out int us)) return;
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
+                // Same rule as a unit in reach: three seconds on one it cannot hurt, and it walks through past it.
+                if (Units.invulnerable[us] || k.Damage <= 0)
+                {
+                    Enemies.futile[s] += SimTime.Dt;
+                    if (Enemies.futile[s] >= 3f) { Enemies.ignoreUnit[s] = blockerId; Enemies.futile[s] = 0; return; }
+                }
+                else Enemies.futile[s] = 0;
                 if (Enemies.attackCooldown[s] > 0) return;
                 if (!Units.invulnerable[us]) Units.hp[us] -= k.Damage;
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);

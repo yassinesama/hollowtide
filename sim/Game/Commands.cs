@@ -125,6 +125,8 @@ namespace Hollowtide.Game
         public const string NotARuin = "not_a_ruin";
         public const string UnderAttack = "under_attack";
         public const string NotDamaged = "not_damaged";
+        /// <summary>A node a drill (lumber camp, mine) already stands on: the hero gathers from free nodes only.</summary>
+        public const string Occupied = "occupied";
     }
 
     /// <summary>Every event type, Core and Game, in one list. SimEvent.Type holds these numbers.</summary>

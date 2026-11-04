@@ -127,6 +127,7 @@ namespace Hollowtide.Game
                         var nodes = World.Nodes;
                         if (!nodes.IsAlive(taskTarget)) { task = HeroTask.None; break; }
                         ref Node n = ref nodes.items[taskTarget];
+                        if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) { task = HeroTask.None; break; } // a camp was put on it
                         if (Vec2.Dist(heroPos, n.Pos) > n.Radius + ReachMargin) { Order(taskPos); break; }
                         StopWalking();
                         int gs = SlotFor(n.Item);

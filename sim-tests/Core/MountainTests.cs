@@ -154,6 +154,32 @@ namespace Hollowtide.Sim.Tests.Core
     public class MergeTests
     {
         [Fact]
+        public void A_walker_gives_up_on_an_unhurtable_unit_blocking_a_narrow_gap_and_goes_through()
+        {
+            var t = TinyGame.MakeTables();
+            t.Units[TinyGame.Guard].Blocks = true;                                    // it fills its cell, like a knight in a gap
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
+            w.Grid.MarkMountain(new[] { new Vec2(16, 0), new Vec2(20, 0), new Vec2(20, 40), new Vec2(16, 40) });
+            w.Grid.MarkMountain(new[] { new Vec2(16, 42), new Vec2(20, 42), new Vec2(20, 64), new Vec2(16, 64) }); // a 2 m gap at y 40 to 42
+            w.MarkFlowDirty();
+            int guard = w.SpawnUnit(TinyGame.Guard, new Vec2(18, 41), new Vec2(18, 41));
+            w.Units.TryResolve(guard, out int gs);
+            w.Units.invulnerable[gs] = true;
+            w.Units.range[gs] = 0;                                                   // it does not fight back either
+            int walker = w.SpawnEnemy(TinyGame.Walker, new Vec2(5, 41));
+            var ev = new EventBuffer(4096);
+            bool arrived = false;
+            for (int i = 0; i < 20 * 60 && !arrived; i++)
+            {
+                ev.Clear(); w.Step(ev);
+                if (w.Enemies.TryResolve(walker, out int es) && Vec2.Dist(new Vec2(w.Enemies.X[es], w.Enemies.Y[es]), new Vec2(32, 32)) < 4f) arrived = true;
+            }
+            Assert.True(arrived, "it gave up on the guard and went on through the gap");
+        }
+
+        [Fact]
         public void A_side_belt_joins_a_running_trunk_taking_turns()
         {
             // The game's own belt: 1.5 m a second, 0.75 m between items, a mine making one a second on each belt.

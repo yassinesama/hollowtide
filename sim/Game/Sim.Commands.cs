@@ -93,6 +93,9 @@ namespace Hollowtide.Game
         /// </summary>
         public static Vec2 SnapBuilding(Vec2 p, float size)
         {
+            // A 1 m building (the belt merge) sits on a belt point like the fork: centre on a whole metre, so its sockets lie half a
+            // metre out on the very lines the belts run along and a belt enters it straight.
+            if (size <= 1.01f) return SnapPoint(p);
             float half = size * 0.5f;
             return new Vec2((float)Math.Floor(p.x - half + 0.5f) + half, (float)Math.Floor(p.y - half + 0.5f) + half);
         }

@@ -785,6 +785,21 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_belt_merge_sits_on_a_belt_point_and_belts_enter_it_straight()
+        {
+            var sim = RichSim();
+            var m = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(-25.3f, 8.8f), 0));
+            Assert.True(m.Ok, m.ToString());
+            sim.State.Buildings.TryResolve(m.Id, out int ms);
+            Assert.Equal(new Vec2(-25, 9), sim.State.Buildings.Items[ms].Pos);              // a whole metre point, like the fork
+            var north = sim.Sockets(m.Id).First(x => x.In && x.Side == 0).Pos;
+            Assert.Equal(new Vec2(-25, 9.5f), north);                                          // on the belt line x = -25
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-25, 14), new Vec2(-25, 10) }));
+            Assert.True(belt.Ok, belt.ToString());
+            Assert.Equal(1, sim.State.Belts.Count);                                           // one straight piece, no jog
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

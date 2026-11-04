@@ -76,6 +76,7 @@ Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
 - The fork and the merge go anywhere, on a belt or on empty ground, exactly where the player puts them and facing the way he turned them; belts drawn later link to their sides. Only belt shapes self-correct, never a fork's or merge's place or facing.
 - Keys (my call on a clash, 4 Nov): the bar letters win; the camera pans with the arrow keys, the screen edge and a middle-mouse drag, turns with [ and ]; Edit is E, find the hero H.
 - The hero's two columns never shrink: both at the same item size, 10 high, one behind the other on his back along his facing.
+- Frame cap: the game draws at most 60 frames a second with vsync on, 15 while its window is unfocused or the game is paused, and an admin row sets 30 for battery play. Never uncapped (4 Nov: the uncapped Mac app pegged the GPU).
 - F12 saves a full-screen picture of the game to ~/Desktop/hollowtide-shots/ (the Mac's own Cmd Shift 3 works too).
 - No overkill (my call after the doubled range made two towers waste a quarter of their arrows on the same lead runner): a tower does not aim at an enemy whose remaining health is already covered by shots in flight; it takes the next enemy by its rule. Splash shots are not counted as covering anyone.
 

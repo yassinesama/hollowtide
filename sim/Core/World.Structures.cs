@@ -102,7 +102,7 @@ namespace Hollowtide.Core
                 Hp = k.Hp, MaxHp = k.Hp, Half = k.Size * 0.5f,
                 Stock = new int[items], Out = new int[items], Shots = new int[items],
                 Ammo = -1, LastShotItem = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
-                RateScale = 1f, OutPieces = new int[4], InPieces = new int[4], NodeSlot = nodeSlot, OutSplitter = -1,
+                RateScale = 1f, OutPieces = new int[4], InPieces = new int[4], NodeSlot = nodeSlot, OutSplitter = -1, OutInto = -1, InFrom = new int[4],
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,
             };
@@ -701,6 +701,8 @@ namespace Hollowtide.Core
             StructureChanged();
         }
 
+        readonly List<Socket> linkSockets = new List<Socket>();
+
         /// <summary>Works out what every belt end feeds into and which belts leave each building and splitter.</summary>
         /// <summary>Goes up every time the belt links are worked out again (after a layout change, at the next tick).</summary>
         public int LinkVersion { get; private set; }
@@ -709,7 +711,22 @@ namespace Hollowtide.Core
         {
             linksDirty = false;
             LinkVersion++;
-            for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) { Buildings.items[s].OutPieceCount = 0; Buildings.items[s].InPieceCount = 0; Buildings.items[s].OutSplitter = -1; }
+            for (int s = 0; s < Buildings.High; s++) if (Buildings.IsAlive(s)) { Buildings.items[s].OutPieceCount = 0; Buildings.items[s].InPieceCount = 0; Buildings.items[s].OutSplitter = -1; Buildings.items[s].OutInto = -1; Buildings.items[s].InFromCount = 0; }
+            // Two buildings pressed together, a giving side on a taking side: the one feeds the other with no belt between.
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s) || !GivesOutput(Buildings.items[s].Kind)) continue;
+                SocketsOf(s, linkSockets);
+                foreach (var so in linkSockets)
+                {
+                    if (so.In) continue;
+                    if (!NearestSocket(so.Pos, true, false, out int into, out _, out Vec2 inPos) || into == s || Vec2.DistSq(inPos, so.Pos) > SocketTaken * SocketTaken) continue;
+                    Buildings.items[s].OutInto = into;
+                    ref Building t = ref Buildings.items[into];
+                    if (Tables.Buildings[t.Kind].Role == BuildingRole.Merge && t.InFromCount < t.InFrom.Length) t.InFrom[t.InFromCount++] = s;
+                    break;
+                }
+            }
             for (int s = 0; s < Splitters.High; s++)
             {
                 if (!Splitters.IsAlive(s)) continue;

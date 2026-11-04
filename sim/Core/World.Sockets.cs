@@ -158,6 +158,38 @@ namespace Hollowtide.Core
             return found;
         }
 
+        readonly List<Socket> pressSockets = new List<Socket>();
+
+        /// <summary>
+        /// Where a small building of this kind and rotation (a merge) dropped near p would stand with its giving side pressed on another
+        /// building's free taking socket, so it feeds it straight in: that centre, when within reach of p. False when there is none.
+        /// </summary>
+        public bool PressedAgainstInput(int kind, int rotation, Vec2 p, float reach, out Vec2 centre)
+        {
+            centre = p;
+            int outs = Sides.Rotate(OutSidesOf(kind), rotation);
+            float half = Tables.Buildings[kind].Size * 0.5f, best = reach * reach;
+            bool found = false;
+            for (int side = 0; side < 4; side++)
+            {
+                if ((outs & (1 << side)) == 0) continue;
+                var n = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+                for (int s = 0; s < Buildings.High; s++)
+                {
+                    if (!Buildings.IsAlive(s) || !TakesInput(Buildings.items[s].Kind)) continue;
+                    SocketsOf(s, pressSockets);
+                    foreach (var so in pressSockets)
+                    {
+                        if (!so.In || !so.Free || so.Side != (side + 2) % 4) continue; // its taking side must face our giving side
+                        var c = so.Pos - n * half;
+                        float d = Vec2.DistSq(c, p);
+                        if (d <= best) { best = d; centre = c; found = true; }
+                    }
+                }
+            }
+            return found;
+        }
+
         /// <summary>The fork at this point (within ForkReach), or -1.</summary>
         public int SplitterAt(Vec2 p)
         {

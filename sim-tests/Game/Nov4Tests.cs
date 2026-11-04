@@ -961,6 +961,37 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_merge_pressed_on_a_towers_entrance_feeds_it_straight_in()
+        {
+            var sim = RichSim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            var west = sim.Sockets(tower.Id).First(x => x.In && x.Side == 3).Pos;           // (-27, 9)
+            // Out on south at rotation 0; rotation 270 turns it to the east, toward the tower. Dropped about where the player puts it.
+            var m = sim.Apply(new PlaceBuilding("belt_merge", west + new Vec2(-0.7f, 0.2f), 270));
+            Assert.True(m.Ok, m.ToString());
+            sim.State.Buildings.TryResolve(m.Id, out int ms);
+            Assert.Equal(west + new Vec2(-0.5f, 0), sim.State.Buildings.Items[ms].Pos);   // its east side on the tower's west socket
+            var ins = sim.Sockets(m.Id).Where(x => x.In).Select(x => x.Pos).ToList();
+            Assert.Equal(3, ins.Count);
+            var wood = sim.State.ItemIndex("wood");
+            // Three belts into it, each carrying wood.
+            var belts = new List<int>();
+            foreach (var sock in ins)
+            {
+                var away = sock + (sock - sim.State.Buildings.Items[ms].Pos).Normalized * 4f;
+                var r = sim.Apply(new PlaceBelt(new List<Vec2> { away, sock }));
+                Assert.True(r.Ok, $"into {sock}: {r}");
+                belts.Add(r.Id);
+            }
+            G.Run(sim, 1);
+            foreach (int id in belts) { sim.World.BeltPieces.TryResolve(id, out int ps); for (int i = 0; i < 3; i++) sim.World.AppendItem(ps, wood, 0f); }
+            G.Run(sim, 20 * 10);
+            sim.State.Buildings.TryResolve(tower.Id, out int ts);
+            Assert.True(sim.State.Arrows(sim.State.Buildings.Items[ts]) > 0, "the tower fills, no belt between them");
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

@@ -269,6 +269,11 @@ namespace Hollowtide.Core
         /// <summary>A merge's input belts: the piece slots that end at its input sockets, and whose turn is next.</summary>
         public int[] InPieces;
         public int InPieceCount, InRoundRobin;
+        /// <summary>A building whose input socket touches one of this building's output sockets (slot, or -1): items go straight in, no belt.</summary>
+        public int OutInto;
+        /// <summary>A merge's other feeders: buildings whose output socket touches one of its input sockets (slots).</summary>
+        public int[] InFrom;
+        public int InFromCount;
         /// <summary>A fork sitting on this building's output socket (slot, or -1): the building hands items straight to it.</summary>
         public int OutSplitter;
         public int OutRoundRobin;

@@ -132,7 +132,10 @@ namespace Hollowtide.Game
                         int k = Content.Tables.FindBuilding(b.Kind);
                         if (k < 0) return c;
                         float size = Content.Tables.Buildings[k].Size;
-                        return b with { Pos = size <= 1.01f ? OnBelt(b.Pos) : SnapBuilding(b.Pos, size) }; // a 1 m merge drops on a belt point like a fork
+                        if (size > 1.01f) return b with { Pos = SnapBuilding(b.Pos, size) };
+                        // A 1 m merge: pressed on a building's entrance when dropped beside it (it then feeds it straight in), else on a belt point like a fork.
+                        if (World.PressedAgainstInput(k, Rotation(b.Rotation), b.Pos, 0.75f, out var pressed)) return b with { Pos = pressed };
+                        return b with { Pos = OnBelt(b.Pos) };
                     }
                 case PlaceBelt b:
                     {

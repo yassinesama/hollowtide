@@ -186,6 +186,13 @@ namespace Hollowtide.Core
                 if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 if (b.OutTotal == 0) continue;
+                // Straight into a building pressed against its output (a merge pulls for itself instead).
+                if (b.OutInto >= 0 && Working(b.OutInto) && Tables.Buildings[Buildings.items[b.OutInto].Kind].Role != BuildingRole.Merge)
+                {
+                    int di = FirstStocked(b.Out);
+                    if (di >= 0 && Insert(ref Buildings.items[b.OutInto], di, events)) { b.Out[di]--; b.OutTotal--; }
+                }
+                if (b.OutTotal == 0) continue;
                 // Straight into a fork sitting on its output socket.
                 if (b.OutSplitter >= 0 && Splitters.IsAlive(b.OutSplitter) && Splitters.items[b.OutSplitter].Held < 0)
                 {
@@ -233,21 +240,42 @@ namespace Hollowtide.Core
             {
                 if (!Working(s)) continue;
                 ref Building m = ref Buildings.items[s];
-                if (m.InPieceCount == 0 || m.OutPieceCount == 0 || Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
-                int outP = m.OutPieces[0];
-                if (!CanAppend(outP, spacing)) continue;
-                for (int tries = 0; tries < m.InPieceCount; tries++)
+                if (Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
+                int ways = m.InPieceCount + m.InFromCount;
+                bool toBuilding = m.OutInto >= 0 && Working(m.OutInto);
+                if (ways == 0 || (m.OutPieceCount == 0 && !toBuilding)) continue;
+                // Room on the way out: a free slot on its output belt, or (pressed against a building) one item per belt spacing.
+                if (m.Cooldown > 0) { m.Cooldown -= dt; continue; }
+                int outP = m.OutPieceCount > 0 ? m.OutPieces[0] : -1;
+                if (outP >= 0 && !CanAppend(outP, spacing)) continue;
+                for (int tries = 0; tries < ways; tries++)
                 {
-                    int idx = (m.InRoundRobin + tries) % m.InPieceCount;
-                    int p = m.InPieces[idx];
-                    if (!BeltPieces.IsAlive(p)) continue;
-                    ref BeltPiece inp = ref BeltPieces.items[p];
-                    int h = inp.Head;
-                    if (h == -1 || BeltItems.dist[h] < inp.Length - 0.02f) continue; // nothing waiting at its end yet
-                    int item = BeltItems.item[h];
-                    PopHead(ref inp);
-                    BeltItems.slots.Free(h);
-                    AppendItem(outP, item, 0f);
+                    int idx = (m.InRoundRobin + tries) % ways;
+                    int item;
+                    if (idx < m.InPieceCount)
+                    {
+                        int p = m.InPieces[idx];
+                        if (!BeltPieces.IsAlive(p)) continue;
+                        ref BeltPiece inp = ref BeltPieces.items[p];
+                        int h = inp.Head;
+                        if (h == -1 || BeltItems.dist[h] < inp.Length - 0.02f) continue; // nothing waiting at its end yet
+                        item = BeltItems.item[h];
+                        if (outP < 0 && !Accepts(Buildings.items[m.OutInto], item)) continue;
+                        PopHead(ref inp);
+                        BeltItems.slots.Free(h);
+                    }
+                    else
+                    {
+                        // A building pressed against one of its inputs (a camp, a refiner): its waiting item.
+                        int fs = m.InFrom[idx - m.InPieceCount];
+                        if (!Working(fs)) continue;
+                        ref Building f = ref Buildings.items[fs];
+                        item = FirstStocked(f.Out);
+                        if (item < 0 || (outP < 0 && !Accepts(Buildings.items[m.OutInto], item))) continue;
+                        f.Out[item]--; f.OutTotal--;
+                    }
+                    if (outP >= 0) AppendItem(outP, item, 0f);
+                    else { Insert(ref Buildings.items[m.OutInto], item, events); m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale); }
                     m.InRoundRobin = idx + 1;
                     break;
                 }

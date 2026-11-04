@@ -286,7 +286,7 @@ namespace Hollowtide.UI
             }
 
             forkOn = -1;
-            entrySide = -1; fitRot = -1; entryWrongSide = false;
+            entrySide = -1; fitRot = -1; entryWrongSide = false; forkSocketSide = -1;
             // The fork is a point: a belt point within 0.5 m, else any free socket point of a building
             // within 0.5 m (it feeds an entrance or takes from an exit), else the whole metre.
             if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground.Value, out forkOn) ?? SocketPointSnap(game, ground.Value) ?? SnapPoint(ground.Value);
@@ -779,6 +779,8 @@ namespace Hollowtide.UI
             return at;
         }
 
+        int forkSocketSide = -1;      // the side of the socket the fork sits on, -1 when none
+        bool forkSocketFeeds;         // true when that socket is an entrance (the fork feeds it)
         Vector2? SocketPointSnap(IUiGame game, Vector2 g)
         {
             float best = 0.5f; Vector2? at = null;
@@ -790,7 +792,7 @@ namespace Hollowtide.UI
                 {
                     if (!so.free) continue;
                     float d = (so.pos - g).magnitude;
-                    if (d < best) { best = d; at = so.pos; }
+                    if (d < best) { best = d; at = so.pos; forkSocketSide = so.side; forkSocketFeeds = so.input; }
                 }
             }
             return at;
@@ -1150,10 +1152,10 @@ namespace Hollowtide.UI
             {
                 // A full 1 m square that covers the belt under it, and the belt cut there: the half
                 // that comes in and the half that goes on, both shown joined to the fork.
-                ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), Rot, col);
-                // Its sides turned the way R picked: red arrows in, blue out.
-                foreach (var side in Row.inputs) DrawSocket(p, 1f, RowSide(side), true);
-                foreach (var side in Row.outputs) DrawSocket(p, 1f, RowSide(side), false);
+                ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), 0, col);
+                // A fork has no sides of its own: it links to whatever meets it. On a building's
+                // socket point, one arrow: blue into an entrance, red out of an exit.
+                if (forkSocketSide >= 0) DrawSocketOn(ghost, p, 1f, (forkSocketSide + 180) % 360, !forkSocketFeeds, forkSocketFeeds ? OutColor : InColor);
                 if (forkOn >= 0)
                 {
                     var bl = forkBelt;

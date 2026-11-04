@@ -224,7 +224,7 @@ namespace Hollowtide.UI
             c.ammoPer[("arrow_tower", "wood")] = ("arrows", 10);
             c.ammoPer[("arrow_tower", "stone")] = ("stone tips", 10);
             c.reasons["no_stone"] = "Not enough stone";
-            c.reasons["faces_wrong_way"] = "It faces the wrong way: R turns it";
+            c.reasons["no_fit"] = "Nothing fits here: turn it (R) or move it";
             c.reasons["belt_crossing"] = "Belts cannot cross. Join it with a belt merge.";
             c.reasons["already_stone"] = "Already stone";
             c.reasons["no_node"] = "Nothing to work within reach";

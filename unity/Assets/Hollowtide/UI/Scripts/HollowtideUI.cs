@@ -1066,18 +1066,18 @@ namespace Hollowtide.UI
             faceOffs.Clear(); facingIds.Clear();
             foreach (var a in s.buildings)
             {
-                if (a.wrecked || (a.kind != "splitter" && a.kind != "belt_merge")) continue;
+                if (a.wrecked || a.kind != "belt_merge") continue;   // a fork has no sides of its own
                 var ra = Catalog.Row(a.kind); if (ra == null) continue;
-                float sa = a.kind == "splitter" ? 1f : ra.size;
+                float sa = ra.size;
                 foreach (var oa in ra.outputs)
                 {
                     int angA = BarRow.Turned(oa, a.rotation);
                     var pa = a.pos + new Vector2(Mathf.Cos(angA * Mathf.Deg2Rad), Mathf.Sin(angA * Mathf.Deg2Rad)) * (sa / 2f);
                     foreach (var b in s.buildings)
                     {
-                        if (b == a || b.wrecked || (b.pos - a.pos).sqrMagnitude > 16f) continue;
+                        if (b == a || b.wrecked || b.kind == "splitter" || (b.pos - a.pos).sqrMagnitude > 16f) continue;
                         var rb = Catalog.Row(b.kind); if (rb == null) continue;
-                        float sb = b.kind == "splitter" ? 1f : rb.size;
+                        float sb = rb.size;
                         foreach (var ob in rb.outputs)
                         {
                             int angB = BarRow.Turned(ob, b.rotation);

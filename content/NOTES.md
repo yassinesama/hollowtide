@@ -577,7 +577,7 @@ Every length in content is now a tile count; a tile is 2 of the sim's world unit
 
 content/tutorial.json is the script: 10 steps, each with one line, a trigger the sim can check, what happens next and a helper after 20 seconds stuck. Planned at 3 min 40 s, an estimate, not timed with a player. It runs on map first at ring 0, with its own prebuilt block, so first.json stays as it is.
 
-Coordinates are tiles. The camp stands on woods_ne at (4.5, 6.5), a belt runs south to the fork at (4.5, 2.5) and on into the core, so wood keeps arriving and the player can always afford the next step. The tower spot is (7.5, 2.5), the wall spot 3 edges from (9, -1) to (9, 2), and runners start at (12.5, 0.5) on the east road. Laid on a copy of first.json, these all load in check-maps. check.py checks the file: names, trigger fields, one short line, the planned time, free tiles.
+Coordinates are tiles. The camp stands on woods_ne at (4.5, 6.5), a belt runs south to the fork at (4.5, 2.5) and on into the core, so wood keeps arriving and the player can always afford the next step. The tower spot is (7.5, 2.5), the wall spot 3 edges from (9, -1) to (9, 2), and runners start at (13.5, 3.5) on the east road, about 14 tiles from the core. Laid on a copy of first.json, these all load in check-maps. check.py checks the file: names, trigger fields, one short line, the planned time, free tiles.
 
 Nothing reads this file yet. The sim needs a step runner, spawns at a point, a core that cannot die, and a scripted wall hit, since a runner would walk round a short wall.
 
@@ -588,3 +588,9 @@ The stone tips store is gone. The combiner moved to level 2 and its first recipe
 - Numbers: a combiner makes up to 30 a minute, so 300 shots a minute, but one mine gives 10 stone a minute, so 10 items and 100 shots a minute, which feeds a tower firing all the time and most of a second.
 - Ring 0 (shift-game-design): the combiner and stone_arrow are ring 0, because the first map Yassine plays is the ring 0 slice and level 2 must have its ammo there. rings.json gives stone_arrow the same 2 shots a second as wood at ring 0; without that it would fire at half speed and the double damage would gain nothing.
 - The icon is Items/arrow for now, until a stone arrow icon exists.
+
+## Swarms (5 Nov, decision 15:40)
+
+Monsters come in groups, not a trickle. Keys agreed with shift-sim: on a wave's perRift row and on a tutorial night, "groups": N splits the count into N equal groups (the rest goes in the first), and "secondsApart": S stands between groups. Left out: one group per kind, 0 seconds apart. So 3 groups of 3 is count 9, groups 3, secondsApart 8.
+
+First Night: night 1 is 2 groups of 3, night 2 is 3 groups of 3, 8 seconds apart. In night 2 the wall hit comes from group 2 ("byGroup": 2 in wallBreaks).

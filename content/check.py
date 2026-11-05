@@ -233,8 +233,20 @@ def check_on_tiles(m, mname, errors):
 
 TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind", "place"],
                      "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"]}
-TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "from", "spawnOverSeconds", "text"], "dawn": ["text"], "openRealGame": []}
+TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": []}
 TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall"}
+
+
+def check_swarm(row, where, errors):
+    """Waves are swarms (5 Nov 15:40): a row's count splits into "groups" equal groups, "secondsApart" between them.
+    Left out, it is one group. The tutorial's nights use the same two keys."""
+    groups, apart = row.get("groups", 1), row.get("secondsApart", 0)
+    if not (isinstance(groups, int) and 1 <= groups <= row["count"]):
+        errors.append(f"{where}: groups must be a whole number from 1 to its count")
+    if not apart >= 0:
+        errors.append(f"{where}: secondsApart cannot be negative")
+    if groups == 1 and apart > 0:
+        errors.append(f"{where}: secondsApart means nothing with one group")
 
 
 def check_tutorial(folder, items, buildings, enemies, errors):
@@ -295,8 +307,10 @@ def check_tutorial(folder, items, buildings, enemies, errors):
         for field in need or []:
             if field not in then:
                 errors.append(f"{where}: action {then['do']} needs {field}")
-        if then["do"] == "night" and then["enemy"] not in enemies:
-            errors.append(f"{where}: unknown enemy {then['enemy']}")
+        if then["do"] == "night":
+            if then["enemy"] not in enemies:
+                errors.append(f"{where}: unknown enemy {then['enemy']}")
+            check_swarm(then, where, errors)
         if passing.get("item") and passing["item"] not in items:
             errors.append(f"{where}: unknown item {passing['item']}")
         for key in ("place",):
@@ -510,6 +524,7 @@ def check_view(folder, label, walk_maps):
         for row in night["perRift"]:
             if row["enemy"] not in enemies:
                 errors.append(f"night {night['night']}: unknown enemy {row['enemy']}")
+            check_swarm(row, f"night {night['night']} {row['enemy']}", errors)
         if "boss" in night and night["boss"] not in enemies:
             errors.append(f"night {night['night']}: unknown boss")
         if "bossRift" in night and not 0 <= night["bossRift"] < len(first["rifts"]):

@@ -81,7 +81,7 @@ namespace Hollowtide.World
     public sealed class FogRenderer : MonoBehaviour
     {
         public Color FogColor = new Color(0.05f, 0.06f, 0.09f, 0.6f);   // the seen-before veil; never seen is solid black
-        public float Height = 3.5f;
+        public const float Height = 3.5f;
         Texture2D tex;
         Material mat;
         int version = -1;

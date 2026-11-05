@@ -118,19 +118,25 @@ namespace Hollowtide.World
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
         }
 
-        // The ground rectangle that holds the four screen corners. False if a corner misses the ground.
+        // The rectangle that holds the four screen corners, on the ground and on the fog sheet above it.
+        // The sheet is black outside the map, so its own height counts: looking at the ground right at
+        // the edge would look through the sheet past the edge. False if a corner misses the ground.
+        static readonly float[] Sheets = { 0f, FogRenderer.Height };
         bool Seen(out Rect seen)
         {
-            var ground = new Plane(Vector3.up, Vector3.zero);
             float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
             seen = default;
-            for (int i = 0; i < 4; i++)
+            foreach (var height in Sheets)
             {
-                var ray = cam.ViewportPointToRay(new Vector3(i % 2, i / 2, 0f));
-                if (!ground.Raycast(ray, out var d)) return false;
-                var p = ray.GetPoint(d);
-                minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
-                minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z);
+                var plane = new Plane(Vector3.up, new Vector3(0f, height, 0f));
+                for (int i = 0; i < 4; i++)
+                {
+                    var ray = cam.ViewportPointToRay(new Vector3(i % 2, i / 2, 0f));
+                    if (!plane.Raycast(ray, out var d)) return false;
+                    var p = ray.GetPoint(d);
+                    minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
+                    minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z);
+                }
             }
             seen = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
             return true;

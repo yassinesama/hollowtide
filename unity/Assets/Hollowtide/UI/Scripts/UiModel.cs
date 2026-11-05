@@ -103,6 +103,7 @@ namespace Hollowtide.UI
         public bool active, done, stalled, finished, wantsRealGame, hasSpot, isLine;
         public int step, steps;
         public string text, say, helperText, barKind;
+        public string touchText, helperTouchText;   // the phone's words, null when the same as above
         public List<string> bar = new List<string>();   // the kinds the bar shows on this step
         public Vector2 spot, from, to;
     }

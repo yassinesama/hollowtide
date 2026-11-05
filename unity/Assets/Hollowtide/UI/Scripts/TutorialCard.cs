@@ -9,8 +9,10 @@ namespace Hollowtide.UI
     // real game. The steps are content: nothing here knows what they are.
     public class TutorialCard
     {
-        const float Height = 44f, HelperHeight = 22f;
+        const float Height = 44f;
 
+        readonly bool touch;
+        readonly float helperHeight;   // a phone's words are longer: two lines
         readonly RectTransform root, arrow;
         readonly Text line, tick, helper, say;
         readonly Button button;
@@ -22,9 +24,11 @@ namespace Hollowtide.UI
         public System.Func<string, Vector2?> BarButton;
         public System.Func<Vector2, Vector2> WorldToScreen;
 
-        public TutorialCard(Transform parent, float top)
+        public TutorialCard(Transform parent, float top, bool touch)
         {
-            root = UiKit.Framed("Tutorial", parent, UiKit.Panel).rectTransform;
+            this.touch = touch;
+            helperHeight = touch ? 40f : 22f;
+            root =UiKit.Framed("Tutorial", parent, UiKit.Panel).rectTransform;
             root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top), new Vector2(620, Height));
             tick = UiKit.Label("tick", root, "", 22, UiKit.Good, TextAnchor.MiddleCenter, true);
             tick.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -7), new Vector2(26, 30));
@@ -35,9 +39,10 @@ namespace Hollowtide.UI
             buttonText = button.GetComponentInChildren<Text>();
             helper = UiKit.Label("helper", root, "", 13, UiKit.TextDim, TextAnchor.MiddleLeft);
             helper.fontStyle = FontStyle.Italic;   // a tip, never to be read as the step itself
-            helper.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(38, -Height + 4f), new Vector2(-50, HelperHeight));
+            helper.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(38, -Height + 4f), new Vector2(-50, helperHeight));
+            if (touch) helper.horizontalOverflow = HorizontalWrapMode.Wrap;
             say = UiKit.Label("say", parent, "", 20, UiKit.Gold, TextAnchor.MiddleCenter, true);
-            say.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top - Height - HelperHeight - 12f), new Vector2(760, 30));
+            say.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top - Height - helperHeight - 12f), new Vector2(760, 30));
             say.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
             // A big arrow pointing down, its tip at the rect's position, dark edged so it shows on trees.
             arrow = UiKit.Rect("pointer", parent);
@@ -64,18 +69,21 @@ namespace Hollowtide.UI
             arrow.gameObject.SetActive(false);
         }
 
+        string Words(string phone, string mouse) => touch && !string.IsNullOrEmpty(phone) ? phone : mouse;
+
         public void Refresh(UiTutorial t)
         {
             if (!t.active) { Hide(); return; }
             root.gameObject.SetActive(true);
             lastStep = t.finished || t.step >= t.steps - 1;
-            line.text = t.text;
+            line.text = Words(t.touchText, t.text);
             tick.text = t.done ? "✓" : "";
             buttonText.text = lastStep ? "Start the real game" : "Skip tutorial";
 
-            bool help = t.stalled && !t.done && !string.IsNullOrEmpty(t.helperText);
-            helper.text = help ? "Tip: " + t.helperText : "";
-            root.sizeDelta = new Vector2(620, help ? Height + HelperHeight : Height);
+            string tip = Words(t.helperTouchText, t.helperText);
+            bool help = t.stalled && !t.done && !string.IsNullOrEmpty(tip);
+            helper.text = help ? "Tip: " + tip : "";
+            root.sizeDelta = new Vector2(620, help ? Height + helperHeight : Height);
             say.text = t.say ?? "";
             say.gameObject.SetActive(!string.IsNullOrEmpty(t.say));
 

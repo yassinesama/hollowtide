@@ -1304,7 +1304,10 @@ namespace Hollowtide.UI
             {
                 var row = hit.kind == Picked.Kind.Building ? catalog.Row(hit.building.kind) : null;
                 bool gives = row != null && row.Gives;
-                if (game.TrySockets(hit.id, sockets)) { gives = false; foreach (var so in sockets) if (!so.input) gives = true; }
+                // The game lists no sockets for a fork, yet a route may start from one.
+                bool fork = hit.kind == Picked.Kind.Building && hit.building.kind == "splitter";
+                if (fork) gives = true;
+                else if (game.TrySockets(hit.id, sockets)) { gives = false; foreach (var so in sockets) if (!so.input) gives = true; }
                 if (!gives) { routeNote = "The " + Name(hit).ToLower() + " gives nothing out. Tap one that does"; return; }
                 routeFrom = hit.id; linePending = false; routed = false;
                 return;

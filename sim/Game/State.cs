@@ -82,6 +82,8 @@ namespace Hollowtide.Game
         /// <summary>Includes the hero (Special is true for him); skip special units in a plain unit list.</summary>
         public UnitStore Units => sim.World.Units;
         public StructStore<Building> Buildings => sim.World.Buildings;
+        /// <summary>World units in one tile: divide a world length by it to show it in tiles.</summary>
+        public float TileSize => sim.World.Grid.CellSize;
         public StructStore<BeltPiece> Belts => sim.World.BeltPieces;
         /// <summary>Every item on every belt. Position on the map: State.BeltItemPosition(slot).</summary>
         public BeltItemStore BeltItems => sim.World.BeltItems;

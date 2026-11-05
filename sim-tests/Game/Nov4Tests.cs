@@ -40,11 +40,11 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New(tweak: gc => gc.Tables.Buildings[gc.Tables.FindBuilding("storehouse")].RevealRadius = 8);
             sim.Apply(new DebugGive("wood", 200));
             sim.Apply(new DebugGive("stone", 200));
-            var spot = new Vec2(0.5f, 16.5f);
+            var spot = new Vec2(1, 13);
             var placed = sim.Apply(new PlaceBuilding("storehouse", spot, 0));
             Assert.True(placed.Ok, placed.ToString());
             G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);
-            var beyond = new Vec2(0.5f, 23.5f);                                           // only the storehouse sees this far north
+            var beyond = new Vec2(1, 19);                                           // only the storehouse sees this far north
             Assert.Equal(Fog.InSightNow, sim.State.FogAt(beyond));
             Assert.True(sim.Apply(new Remove(placed.Id)).Ok);
             G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);

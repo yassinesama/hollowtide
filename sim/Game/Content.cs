@@ -155,14 +155,17 @@ namespace Hollowtide.Game
 
         static MapData FromJObject(JObject j, string key)
         {
+            // A map in tiles: every position and length is a tile count. One still in world units reads as it stands.
+            float tile = J.S(j, "lengthsIn") == "tiles" ? GameContent.TileSize : 1f;
+            Vec2 V(JToken t) => J.V(t) * tile;
             var m = new MapData
             {
                 Key = key, Raw = j,
                 Name = (string)j["name"] ?? "map",
-                Width = J.F(j, "width", 200),
-                Height = J.F(j, "height", 140),
-                Hearthfire = J.V(j["hearthfire"]?["pos"]),
-                StartRevealRadius = J.F(j, "startRevealRadius", 20),
+                Width = J.F(j, "width", 200) * tile,
+                Height = J.F(j, "height", 140) * tile,
+                Hearthfire = V(j["hearthfire"]?["pos"]),
+                StartRevealRadius = J.F(j, "startRevealRadius", 20) * tile,
                 RiftsAlwaysVisible = J.B(j, "riftsAlwaysVisible", false),
                 MaxRing = J.I(j, "maxRing", -1),
             };
@@ -170,15 +173,15 @@ namespace Hollowtide.Game
                 foreach (JObject n in nodes)
                     m.Nodes.Add(new MapNode
                     {
-                        Name = (string)n["id"], Kind = J.S(n, "kind"), Pos = J.V(n["pos"]),
-                        Radius = J.F(n, "radius", 2.5f), Amount = J.F(n, "amount", 100), Purity = J.F(n, "purity", 1),
+                        Name = (string)n["id"], Kind = J.S(n, "kind"), Pos = V(n["pos"]),
+                        Radius = J.F(n, "radius", 2.5f) * tile, Amount = J.F(n, "amount", 100), Purity = J.F(n, "purity", 1),
                     });
             if (j["water"] is JArray water)
                 foreach (JObject w in water)
                 {
                     var poly = (JArray)w["polygon"];
                     var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
                     m.Water.Add(new MapWater { Name = (string)w["id"], Polygon = pts, Freezes = J.B(w, "freezes", false) });
                 }
             if (j["mountains"] is JArray mountains)
@@ -188,7 +191,7 @@ namespace Hollowtide.Game
                     var poly = (JArray)mt["polygon"];
                     if (poly == null || poly.Count < 3) throw new ContentException($"mountain {(string)mt["id"]}: a polygon needs at least three points");
                     var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
                     m.Mountains.Add(new MapMountain { Name = (string)mt["id"], Polygon = pts });
                 }
             if (j["forest"] is JArray forest)
@@ -197,7 +200,7 @@ namespace Hollowtide.Game
                     var poly = (JArray)fo["polygon"];
                     if (poly == null || poly.Count < 3) throw new ContentException($"forest {(string)fo["id"]}: a polygon needs at least three points");
                     var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
                     m.Forest.Add(new MapMountain { Name = (string)fo["id"], Polygon = pts });
                 }
             if (j["plateaus"] is JArray plateaus)
@@ -206,36 +209,36 @@ namespace Hollowtide.Game
                     var poly = (JArray)pl["polygon"];
                     if (poly == null || poly.Count < 3) throw new ContentException($"plateau {(string)pl["id"]}: a polygon needs at least three points");
                     var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]);
+                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
                     var p = new MapPlateau { Name = (string)pl["id"], Polygon = pts };
                     if (pl["ramps"] is JArray ramps)
                         foreach (JArray r in ramps)
                         {
                             if (r.Count != 2) throw new ContentException($"plateau {p.Name}: a ramp is two points");
-                            p.Ramps.Add((J.V(r[0]), J.V(r[1])));
+                            p.Ramps.Add((V(r[0]), V(r[1])));
                         }
                     m.Plateaus.Add(p);
                 }
             if (m.Plateaus.Count > 255) throw new ContentException("at most 255 plateaus on a map");
             if (j["rifts"] is JArray rifts)
-                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = J.V(r["pos"]) });
+                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]) });
             if (j["ruins"] is JArray ruins)
-                foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = J.V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
+                foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
             if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
             if (j["prebuilt"] is JObject pb)
             {
                 var p = new Prebuilt();
-                if (pb["buildings"] is JArray bs) foreach (JObject b in bs) p.Buildings.Add((J.S(b, "kind"), J.V(b["pos"]), J.I(b, "rotation", 0)));
-                if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((J.V(sx["pos"]), J.I(sx, "rotation", 0)));
+                if (pb["buildings"] is JArray bs) foreach (JObject b in bs) p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
+                if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((V(sx["pos"]), J.I(sx, "rotation", 0)));
                 if (pb["belts"] is JArray bl)
                     foreach (var line in bl)
                     {
                         var pts = new List<Vec2>();
                         var arr = line is JObject lo ? lo["points"] as JArray : line as JArray;
-                        if (arr != null) foreach (var pt in arr) pts.Add(J.V(pt));
+                        if (arr != null) foreach (var pt in arr) pts.Add(V(pt));
                         p.Belts.Add(pts);
                     }
-                if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((J.V(w["from"]), J.V(w["to"]), J.S(w, "kind"), J.B(w, "unbreakable", false)));
+                if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.B(w, "unbreakable", false)));
                 m.Prebuilt = p;
             }
             if (j["endless"] is JObject en)
@@ -338,6 +341,13 @@ namespace Hollowtide.Game
         /// <summary>How long a tile is in world units: the one place that says it. Every length in content is a count of tiles.</summary>
         public const float TileSize = 2f;
 
+        /// <summary>World units per content length: TileSize once the content file says "lengthsIn": "tiles", 1 for one still in world units.</summary>
+        [ThreadStatic] static float lengthScale;
+        static float LengthScale => lengthScale > 0 ? lengthScale : 1f;
+
+        /// <summary>A length or a speed from content, in world units. The default is already in world units.</summary>
+        static float Len(JObject o, string key, float worldDefault) => o[key] != null ? (float)o[key] * LengthScale : worldDefault;
+
         /// <summary>The stone upgrade's hit point scale (limits.json stoneHpScale, default 2).</summary>
         public float StoneHpScale = 2f;
         public int WoodsNodeKind = -1;
@@ -373,6 +383,7 @@ namespace Hollowtide.Game
         {
             var g = new GameContent { MaxRing = maxRing, RingPatch = c.Rings[maxRing.ToString(CultureInfo.InvariantCulture)] as JObject };
             c = c.ForRing(maxRing);
+            lengthScale = J.S(c.Limits, "lengthsIn") == "tiles" ? TileSize : 1f;
             var t = new Tables();
             g.Tables = t;
 
@@ -415,13 +426,13 @@ namespace Hollowtide.Game
                 if (J.I(e, "ring", 1) > maxRing) continue;
                 var k = new EnemyKind
                 {
-                    Name = p.Name, Hp = J.F(e, "hp", 10), Speed = J.F(e, "speed", 3), Damage = J.F(e, "damage", 1),
+                    Name = p.Name, Hp = J.F(e, "hp", 10), Speed = Len(e, "speed", 3), Damage = J.F(e, "damage", 1),
                     AttacksPerSecond = J.F(e, "attacksPerSecond", 1), Armor = J.F(e, "armor", 0),
-                    Radius = J.F(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false), Climbs = J.B(e, "climbs", false),
-                    AttackRange = J.F(e, "range", J.F(e, "attackRange", J.F(e, "reach", 1.0f))), // metres beyond its own edge; default contact
+                    Radius = Len(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false), Climbs = J.B(e, "climbs", false),
+                    AttackRange = Len(e, "range", Len(e, "attackRange", Len(e, "reach", 1.0f))), // metres beyond its own edge; default contact
                     WindupSeconds = J.F(e, "windupSeconds", 0),
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
-                    IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0), FreezeAuraRadius = J.F(e, "freezeAuraRadius", 3f),
+                    IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0), FreezeAuraRadius = Len(e, "freezeAuraRadius", 3f),
                     Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),
                     BurnPerSecondOnBuildings = J.F(e, "burnPerSecondOnBuildings", 10),
                     FreezeOncePerTower = J.B(e, "freezeOncePerTower", false),
@@ -460,9 +471,9 @@ namespace Hollowtide.Game
                 ReadEffectNumbers(shot, u);
                 t.Units.Add(new UnitKind
                 {
-                    Name = p.Name, Hp = J.F(u, "hp", 50), Speed = J.F(u, "speed", 3), Range = J.F(u, "range", 6),
-                    Radius = J.F(u, "size", 0.8f) * 0.5f, HitsAir = J.B(u, "hitsAir", false), Blocks = J.B(u, "blocks", false), Shot = shot,
-                    RevealRadius = J.F(u, "revealRadius", 6),
+                    Name = p.Name, Hp = J.F(u, "hp", 50), Speed = Len(u, "speed", 3), Range = Len(u, "range", 6),
+                    Radius = Len(u, "size", 0.8f) * 0.5f, HitsAir = J.B(u, "hitsAir", false), Blocks = J.B(u, "blocks", false), Shot = shot,
+                    RevealRadius = Len(u, "revealRadius", 6),
                 });
             }
 
@@ -470,14 +481,14 @@ namespace Hollowtide.Game
             var h = c.Hero;
             g.Hero = new HeroConfig
             {
-                Speed = J.F(h, "speed", 6), Hp = J.F(h, "hp", 150), StackMax = J.I(h, "stackMax", 10),
-                AuraRadius = J.F(h, "auraRadius", 6), AuraSpeedBonus = J.F(h, "auraSpeedBonus", 0.5f),
-                BowDamage = J.F(h, "bowDamage", 10), BowRange = J.F(h, "bowRange", 9), BowShotsPerSecond = J.F(h, "bowShotsPerSecond", 1),
+                Speed = Len(h, "speed", 6), Hp = J.F(h, "hp", 150), StackMax = J.I(h, "stackMax", 10),
+                AuraRadius = Len(h, "auraRadius", 6), AuraSpeedBonus = J.F(h, "auraSpeedBonus", 0.5f),
+                BowDamage = J.F(h, "bowDamage", 10), BowRange = Len(h, "bowRange", 9), BowShotsPerSecond = J.F(h, "bowShotsPerSecond", 1),
                 BowDamageKind = Damage(J.S(h, "bowDamageKind") ?? "pierce", "hero"),
-                SwordDamage = J.F(h, "swordDamage", 25), SwordRange = J.F(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f),
+                SwordDamage = J.F(h, "swordDamage", 25), SwordRange = Len(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f),
                 SwordDamageKind = Damage(J.S(h, "swordDamageKind") ?? "physical", "hero"),
                 GatherSecondsPerItem = J.F(h, "gatherSecondsPerItem", 1), LoadSecondsPerItem = J.F(h, "loadSecondsPerItem", 0.2f),
-                RevealRadius = J.F(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20),
+                RevealRadius = Len(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20),
             };
             int arrow = t.Projectiles.Add("arrow");
             g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = 24 };
@@ -494,8 +505,8 @@ namespace Hollowtide.Game
                 {
                     g.BeltAllowed = J.I(b, "ring", 1) <= maxRing;
                     t.Belt.CostPerTile = CostOf(t, b["costPerTile"] ?? b["costPerMetre"]);
-                    t.Belt.Speed = J.F(b, "speed", 1.5f);
-                    t.Belt.Spacing = J.F(b, "spacing", 0.75f);
+                    t.Belt.Speed = Len(b, "speed", 1.5f);
+                    t.Belt.Spacing = Len(b, "spacing", 0.75f);
                     t.Belt.PieceHp = J.F(b, "hp", 30);
                     continue;
                 }
@@ -524,9 +535,9 @@ namespace Hollowtide.Game
                 var bk = new BuildingKind
                 {
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", p.Name == "hearthfire" ? 2 : 1) * TileSize,
-                    HopperMax = J.I(b, "hopperMax", 10), Range = J.F(b, "range", 8), MinRange = J.F(b, "minRange", 0),
+                    HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
                     HitsAir = J.B(b, "hitsAir", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
-                    SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = J.F(b, "revealRadius", 6), WorkRadius = J.F(b, "workRadius", 0),
+                    SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
                 };
                 bk.InputCap = bk.HopperMax;
                 if (b["stoneUpgradeCost"] != null) { bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]); bk.ReinforcedCost = Cost.Sum(bk.Cost, bk.UpgradeCost); }
@@ -593,9 +604,9 @@ namespace Hollowtide.Game
                     case "storehouse": bk.Role = BuildingRole.Storehouse; break;
                     case "outpost":
                         bk.Role = BuildingRole.Storehouse;
-                        g.OutpostReveal = J.F(b, "revealRadius", 14);
+                        g.OutpostReveal = Len(b, "revealRadius", 14);
                         bk.RevealRadius = g.OutpostReveal;
-                        g.OutpostSeesRiftWithin = J.F(b, "seesRiftWithin", 14);
+                        g.OutpostSeesRiftWithin = Len(b, "seesRiftWithin", 14);
                         break;
                     case "hearthfire":
                         // The base: whatever a belt or the hero brings joins the pile, like a storehouse. Growing it is a command.
@@ -604,7 +615,7 @@ namespace Hollowtide.Game
                         g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
                         if (b["levels"] is JArray levels)
                             foreach (JObject l in levels)
-                                g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = J.F(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
+                                g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = l["sightTiles"] != null ? J.F(l, "sightTiles", 10) * TileSize : Len(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
                         break;
                     default: bk.Role = BuildingRole.Plain; break;
                 }
@@ -716,8 +727,8 @@ namespace Hollowtide.Game
 
         static float Speed(string projectile, JObject source)
         {
-            if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"];
-            return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f;
+            if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"] * LengthScale;
+            return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v * LengthScale : 18f;
         }
 
         static ShotKind Feed(Tables t, JObject f, string where)
@@ -729,7 +740,7 @@ namespace Hollowtide.Game
                 Damage = J.F(f, "damage", 1), ShotsPerSecond = J.F(f, "shotsPerSecond", 1),
                 DamageKind = Damage(J.S(f, "damageKind") ?? "physical", where),
                 Effect = Effect(J.S(f, "effect"), out bool pierce),
-                EffectSeconds = J.F(f, "effectSeconds", 2), Splash = J.F(f, "splashRadius", 0),
+                EffectSeconds = J.F(f, "effectSeconds", 2), Splash = Len(f, "splashRadius", 0),
                 ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0),
                 ShotsPerItem = Math.Max(1, J.I(f, "shotsPerItem", 1)), StoreMax = J.I(f, "storeMax", 0),
             };

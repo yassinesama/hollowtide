@@ -638,6 +638,46 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_grid_cell_is_the_tile()
+        {
+            var sim = Rich();
+            Assert.Equal(GameContent.TileSize, sim.World.Grid.CellSize);
+            Assert.Equal(GameContent.TileSize, sim.State.TileSize);
+        }
+
+        [Fact]
+        public void Content_marked_in_tiles_reads_the_same_as_world_units()
+        {
+            var plain = GameContent.Build(G.Content(), 3);
+            var cs = G.Content();
+            cs.Limits["lengthsIn"] = "tiles";
+            float towerRange = (float)cs.Buildings["arrow_tower"]["range"];
+            cs.Buildings["arrow_tower"]["range"] = towerRange / 2;
+            float heroSpeed = (float)cs.Hero["speed"];
+            cs.Hero["speed"] = heroSpeed / 2;
+            cs.Buildings["belt"]["speed"] = (float)cs.Buildings["belt"]["speed"] / 2;
+            var tiles = GameContent.Build(cs, 3);
+            int k = plain.Tables.FindBuilding("arrow_tower");
+            Assert.Equal(plain.Tables.Buildings[k].Range, tiles.Tables.Buildings[k].Range);
+            Assert.Equal(plain.Hero.Speed, tiles.Hero.Speed);
+            Assert.Equal(plain.Tables.Belt.Speed, tiles.Tables.Belt.Speed);
+            GameContent.Build(G.Content(), 3);                                                  // the next plain set reads plain again
+        }
+
+        [Fact]
+        public void A_map_marked_in_tiles_scales_its_positions_and_lengths()
+        {
+            var j = Newtonsoft.Json.Linq.JObject.Parse("{\"lengthsIn\":\"tiles\",\"width\":100,\"height\":70,\"hearthfire\":{\"pos\":[0,0]},\"nodes\":[{\"id\":\"a\",\"kind\":\"woods\",\"pos\":[3,-4],\"radius\":1}]}");
+            var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tile-map-" + System.Guid.NewGuid().ToString("N") + ".json");
+            System.IO.File.WriteAllText(path, j.ToString());
+            var m = MapData.FromFile(path);
+            System.IO.File.Delete(path);
+            Assert.Equal(200f, m.Width);
+            Assert.Equal(new Vec2(6, -8), m.Nodes[0].Pos);
+            Assert.Equal(2f, m.Nodes[0].Radius);
+        }
+
+        [Fact]
         public void A_building_moved_away_leaves_its_belt_an_open_end()
         {
             var sim = Rich();

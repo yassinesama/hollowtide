@@ -19,8 +19,8 @@ namespace Hollowtide.Game
         public bool Reversed { get; init; }
     }
     /// <summary>
-    /// One 1 m belt tile at a whole metre point, its items leaving through ToSide (0 north, 1 east, 2 south, 3 west). It joins a belt whose
-    /// open end is at Pos, and its end links like any belt end. Check and Apply return Tiles: the new tiles and the existing ones whose look changes.
+    /// One belt tile at Pos, its items leaving by ToSide (0 north, 1 east, 2 south, 3 west) unless its neighbours say the other way. On an open
+    /// end it turns that tile. Check and Apply return Tiles: the new tile and the existing ones whose look changes.
     /// </summary>
     public record PlaceBeltPiece(Vec2 Pos, int ToSide) : Command;
     public record PlaceSplitter(Vec2 Pos, int Rotation) : Command;

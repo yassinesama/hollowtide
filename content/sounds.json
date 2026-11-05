@@ -13,14 +13,14 @@
     "HeroUnloaded":            {"clip": "hero_unload.ogg"},
     "HeroStep":                {"clip": "hero_step.ogg", "volume": 0.4, "note": "while Walking, every 0.35 s"},
     "HeroDied":                {"clip": "die_generic_2.ogg", "pitch": 0.8},
-    "HeroRespawned":           {"clip": "fire_grow.ogg", "volume": 0.6},
+    "HeroRespawned":           {"clip": "shot_holy.ogg", "volume": 0.5, "pitch": 1.2, "note": "a light chime, the core is a crystal now"},
     "UiClick":                 {"clip": "ui_click.ogg", "volume": 0.6},
     "HopperEmptyAtNight":      {"clip": "hopper_empty_alarm.ogg", "note": "once when a tower's hopper hits 0 at night, then every 10 s while it stays empty"},
 
     "PhaseChanged.Dusk":       {"clip": "dusk_horn.ogg", "volume": 1.0, "pitchJitter": 0},
     "PhaseChanged.Day":        {"clip": "dawn.ogg", "volume": 0.9, "pitchJitter": 0},
-    "HearthfireLevel":         {"clip": "fire_grow.ogg", "volume": 0.9, "pitchJitter": 0},
-    "HearthfireHit":           {"clip": "fire_hit.wav", "volume": 0.7, "maxAtOnce": 1, "note": "the Hit event whose target is the Hearthfire"},
+    "HearthfireLevel":         {"clip": "shot_holy.ogg", "volume": 0.9, "pitch": 0.8, "pitchJitter": 0, "note": "the chime, lower: the crystal grows"},
+    "HearthfireHit":           {"clip": "shot_catapult_hit.wav", "volume": 0.7, "pitch": 0.8, "maxAtOnce": 1, "note": "a stone knock, the Hit event whose target is the Hearthfire"},
     "RunWon":                  {"clip": "won.ogg", "volume": 1.0, "pitchJitter": 0},
     "RunLost":                 {"clip": "lost.ogg", "volume": 1.0, "pitchJitter": 0},
 

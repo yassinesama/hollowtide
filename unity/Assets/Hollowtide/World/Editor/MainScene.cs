@@ -145,11 +145,21 @@ namespace Hollowtide.World.Editor
             Build(BuildTarget.StandaloneOSX, staging);
             var level0 = Path.Combine(staging, "Contents/Resources/Data/level0");
             if (!File.Exists(level0) || new FileInfo(level0).Length == 0) { Debug.LogError("mac build: level0 missing or empty, the old app is kept"); EditorApplication.Exit(1); return; }
+            // macOS lets a running app be deleted, so nothing would refuse this swap: check first. Someone
+            // may be playing it. The new build waits in build/mac-staging.
+            if (AppIsRunning()) { Debug.LogError("mac build: the app is running, the swap is left undone; the new build waits in build/mac-staging"); EditorApplication.Exit(1); return; }
             FileUtil.DeleteFileOrDirectory(final);
             Directory.CreateDirectory("build/mac");
             Directory.Move(staging, final);
             FileUtil.DeleteFileOrDirectory("build/mac-staging");
             Debug.Log($"mac build: swapped in {final}, level0 {new FileInfo(Path.Combine(final, "Contents/Resources/Data/level0")).Length} bytes");
+        }
+
+        static bool AppIsRunning()
+        {
+            using var pgrep = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/pgrep", "-f Hollowtide.app/Contents/MacOS") { UseShellExecute = false, RedirectStandardOutput = true });
+            pgrep.WaitForExit();
+            return pgrep.ExitCode == 0;
         }
 
         static void Build(BuildTarget target, string output, BuildOptions extra = BuildOptions.None)

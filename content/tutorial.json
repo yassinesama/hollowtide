@@ -78,7 +78,7 @@
       "id": "wall", "icon": "Buildings/palisade", "seconds": 25, "bar": ["arrow_tower", "belt", "palisade"],
       "text": "Build a wall across the road.",
       "pass": {"trigger": "wallEdges", "kind": "palisade", "count": 3, "place": "wallSpot"},
-      "then": {"do": "night", "enemy": "runner", "count": 9, "groups": 3, "secondsApart": 8, "from": "spawn", "wallBreaks": {"percent": 50, "byGroup": 2}, "text": "More tonight. They will hit your wall."},
+      "then": {"do": "night", "enemy": "runner", "count": 9, "groups": 3, "secondsApart": 8, "from": "spawn", "wallBreaks": {"percent": 50}, "text": "More tonight. They will hit your wall."},
       "helper": {"kind": "arrowToBar", "building": "palisade", "ghostLine": "wallSpot", "text": "Pick the wooden wall and drag along the glowing line."}
     },
     {

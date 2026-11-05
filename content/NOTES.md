@@ -593,4 +593,4 @@ The stone tips store is gone. The combiner moved to level 2 and its first recipe
 
 Monsters come in groups, not a trickle. Keys agreed with shift-sim: on a wave's perRift row and on a tutorial night, "groups": N splits the count into N equal groups (the rest goes in the first), and "secondsApart": S stands between groups. Left out: one group per kind, 0 seconds apart. So 3 groups of 3 is count 9, groups 3, secondsApart 8.
 
-First Night: night 1 is 2 groups of 3, night 2 is 3 groups of 3, 8 seconds apart. In night 2 the wall hit comes from group 2 ("byGroup": 2 in wallBreaks).
+First Night: night 1 is 2 groups of 3, night 2 is 3 groups of 3, 8 seconds apart. The sim hurts one wall edge at dawn after night 2 ("wallBreaks" percent), whichever group is out there. spawnOverSeconds is gone from every file, the sim ignores it. Ring 0's night 1 is 2 groups of 2 runners, 20 seconds apart, so a beginner's first night stays gentle. Bot on 135fa87: night 1 lasts 11.7 s, night 2 19.6 s.

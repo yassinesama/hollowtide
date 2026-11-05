@@ -1,6 +1,5 @@
 {
   "nightlyGrowth": 1.2,
-  "spawnOverSeconds": 60,
   "nights": [
     {"night": 1, "perRift": [{"enemy": "runner", "count": 8}]},
     {"night": 2, "perRift": [{"enemy": "runner", "count": 10}, {"enemy": "fire_elemental", "count": 2}]},

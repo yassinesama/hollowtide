@@ -526,8 +526,8 @@ namespace Hollowtide.Sim.Tests.Game
             var lines = new List<TowerAmmoLine>();
             sim.State.TowerAmmo(sim.State.Buildings.Items[ts], lines);
             Assert.Equal(ammo, Assert.Single(lines).Item);
-            Assert.Equal(100, lines[0].Shots);
-            Assert.Equal(200, lines[0].MaxShots);
+            Assert.Equal(30, lines[0].Shots);
+            Assert.Equal(100, lines[0].MaxShots);
             var k = sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind];
             int id = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), new Vec2(-27, 3), -1);
             sim.World.Enemies.TryResolve(id, out int es);
@@ -536,7 +536,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 20 * 3; i++) foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.ShotFired && e.Id == tower.Id) shots.Add(e);
             Assert.NotEmpty(shots);
             Assert.All(shots, e => Assert.Equal(k.FeedByItem[ammo].Projectile, e.Kind));
-            Assert.Equal(100 - shots.Count, sim.State.Arrows(sim.State.Buildings.Items[ts]));
+            Assert.Equal(30 - shots.Count, sim.State.Arrows(sim.State.Buildings.Items[ts]));
         }
 
         [Fact]
@@ -743,7 +743,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(give.Ok, give.ToString());
             G.Run(sim, 20 * 6);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.Equal(200, sim.State.Arrows(sim.State.Buildings.Items[ts]));              // both of them, a hundred shots each
+            Assert.Equal(60, sim.State.Arrows(sim.State.Buildings.Items[ts]));               // both of them, thirty shots each
             Assert.Equal(5, sim.slotCount[0]);                                                // the coal stays on his back
             Assert.Equal(sim.State.ItemIndex("coal"), sim.slotItem[0]);
             Assert.Equal(0, sim.slotCount[1]);

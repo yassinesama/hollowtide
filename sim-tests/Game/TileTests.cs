@@ -1128,7 +1128,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 3; i++) Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("wood"), ev));
             Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("stone"), ev));
             G.Run(sim, 20 * 4);
-            Assert.Equal(100, Arrows(sim, tower));
+            Assert.Equal(30, Arrows(sim, tower));
             sim.State.Buildings.TryResolve(tower, out int ts);
             var lines = new List<TowerAmmoLine>();
             sim.State.TowerAmmo(sim.State.Buildings.Items[ts], lines);
@@ -1192,7 +1192,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_tower_holds_a_stone_arrow_in_use_and_one_spare()
+        public void A_tower_takes_a_stone_arrow_while_it_has_room_for_thirty_shots()
         {
             var sim = Rich(2);
             int tower = Tower(sim, T(6, 6));
@@ -1201,11 +1201,12 @@ namespace Hollowtide.Sim.Tests.Game
             int ammo = sim.State.ItemIndex("stone_arrow");
             var ev = new EventBuffer(16);
             Assert.True(sim.World.Insert(ref b, ammo, ev));
-            Assert.Equal(100, b.Shots[ammo]);                                                   // one item fills a hundred shots
-            b.Shots[ammo] = 50;                                                                 // half spent
-            Assert.True(sim.World.Insert(ref b, ammo, ev));
-            Assert.Equal(150, b.Shots[ammo]);
-            Assert.False(sim.World.Insert(ref b, ammo, ev));                                    // a third does not fit
+            Assert.Equal(30, b.Shots[ammo]);                                                    // one item is thirty shots
+            b.Shots[ammo] = 70;
+            Assert.True(sim.World.Insert(ref b, ammo, ev));                                     // room for exactly thirty
+            Assert.Equal(100, b.Shots[ammo]);
+            b.Shots[ammo] = 71;
+            Assert.False(sim.World.Insert(ref b, ammo, ev));                                    // room for twenty nine: no
         }
 
         [Fact]

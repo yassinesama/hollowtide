@@ -1058,6 +1058,16 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_heros_arrows_fly_as_fast_as_a_towers()
+        {
+            var gc = GameContent.Build(G.Content(), 3);
+            var tower = gc.Tables.Buildings[gc.Tables.FindBuilding("arrow_tower")];
+            float towerSpeed = System.Array.Find(tower.FeedByItem, f => f != null).ProjectileSpeed;
+            Assert.Equal(towerSpeed, gc.BowShot.ProjectileSpeed);
+            Assert.True(gc.BowShot.ProjectileSpeed > 24f);                                     // the tile scale is on it
+        }
+
+        [Fact]
         public void The_grid_cell_is_the_tile()
         {
             var sim = Rich();

@@ -517,7 +517,7 @@ namespace Hollowtide.Game
                 RevealRadius = Len(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20),
             };
             int arrow = t.Projectiles.Add("arrow");
-            g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = 24 };
+            g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
             g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind };
             g.HeroUnitKind = t.Units.Count;
             t.Units.Add(new UnitKind { Name = "hero", Hp = g.Hero.Hp, Speed = g.Hero.Speed, Range = g.Hero.BowRange, HitsAir = true, Shot = g.BowShot });
@@ -761,7 +761,7 @@ namespace Hollowtide.Game
         static float Speed(string projectile, JObject source)
         {
             if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"] * LengthScale;
-            return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v * LengthScale : 18f;
+            return (ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f) * LengthScale;
         }
 
         static ShotKind Feed(Tables t, JObject f, string where)

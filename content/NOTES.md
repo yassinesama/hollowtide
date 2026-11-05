@@ -583,8 +583,8 @@ Nothing reads this file yet. The sim needs a step runner, spawns at a point, a c
 
 ## Stone arrows are made (5 Nov, decision 15:00)
 
-The stone tips store is gone. The combiner moved to level 2 and its first recipe is 1 wood plus 1 stone into 1 stone_arrows item, 2 seconds. The arrow tower takes it as a feed: 10 shots an item, damage 16, double the wood arrow's 8. One belt, one ammo.
+The stone tips store is gone. The combiner moved to level 2 and its first recipe is 1 wood plus 1 stone into 1 stone_arrow item, 2 seconds. The arrow tower takes it as a feed: 10 shots an item, damage 16, double the wood arrow's 8. One belt, one ammo.
 
 - Numbers: a combiner makes up to 30 a minute, so 300 shots a minute, but one mine gives 10 stone a minute, so 10 items and 100 shots a minute, which feeds a tower firing all the time and most of a second.
-- Rings stay the dev scope: the combiner and stone_arrows are ring 1, so a ring 0 build has neither, and stone there builds but feeds no tower.
+- Ring 0 (shift-game-design): the combiner and stone_arrow are ring 0, because the first map Yassine plays is the ring 0 slice and level 2 must have its ammo there. rings.json gives stone_arrow the same 2 shots a second as wood at ring 0; without that it would fire at half speed and the double damage would gain nothing.
 - The icon is Items/arrow for now, until a stone arrow icon exists.

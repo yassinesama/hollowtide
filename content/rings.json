@@ -3,7 +3,8 @@
     "buildings": {
       "arrow_tower": {
         "feeds": {
-          "wood": {"shotsPerSecond": 2.0}
+          "wood": {"shotsPerSecond": 2.0},
+          "stone_arrow": {"shotsPerSecond": 2.0}
         }
       }
     },

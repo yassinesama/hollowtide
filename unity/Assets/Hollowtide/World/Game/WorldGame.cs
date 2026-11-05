@@ -110,7 +110,6 @@ namespace Hollowtide.World
         public static int CoreStage;
         Texture2D hexTex;
         bool ready;
-        int woodIndex = -1;
         int builtRun;
         float dayness = 1f, duskness, winter;
 
@@ -164,7 +163,7 @@ namespace Hollowtide.World
             shots.Show(cur, a, view2);
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
-            hearth?.Show(cur, woodIndex);
+            hearth?.Show(cur);
             tileGrid.Show(GridAt?.Invoke());
             if (LookAt.HasValue && rig != null)
             {
@@ -328,8 +327,6 @@ namespace Hollowtide.World
             nodeRoots.Clear(); woodsIds.Clear(); axes.Clear(); nodeRadius.Clear();
             pileBatches.Clear();
             var content = ContentSource.LoadAll();
-            woodIndex = -1;
-            for (int i = 0; i < runner.Sim.ItemNames.Count; i++) if (runner.Sim.ItemNames[i] == "wood") woodIndex = i;
             var sim = runner.Sim;
             hexTex = ArtTable.Texture("hexagons_medieval");
 
@@ -1073,26 +1070,25 @@ namespace Hollowtide.World
         {
             while (pileBatches.Count < belts.Looks.Count) { var l = belts.Looks[pileBatches.Count]; pileBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
             foreach (var b in pileBatches) b.Clear();
+            // Small heaps on the core's lower step, one spot per item, all inside its 2 by 2 tiles: never on
+            // a neighbouring tile, where a belt or a building may stand.
+            const float Small = 0.45f, Edge = 1.08f, Step = 0.3f;
             int slot = 0;
             var fire = WorldKit.ToWorld(s.HearthX, s.HearthY);
             for (int k = 0; k < belts.Looks.Count && k < s.Pile.Length; k++)
             {
-                if (k == woodIndex || s.Pile[k] <= 0) continue;
-                int pieces = Mathf.Clamp(Mathf.CeilToInt(s.Pile[k] / 5f), 1, 15);
-                float a = Mathf.PI * (0.65f + 0.22f * slot++);   // round the back of the fire, away from the wood
-                var centre = fire + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 3.4f;
+                if (s.Pile[k] <= 0) continue;
+                int pieces = Mathf.Clamp(Mathf.CeilToInt(s.Pile[k] / 10f), 1, 5);
+                float a = Mathf.PI * (0.5f + 0.143f * slot++);
+                var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                var centre = fire + dir * (Edge / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.z)));
                 var look = belts.Looks[k];
-                int n = 0;
-                // Layers of 3 by 3, then 2 by 2, then 1: a heap.
-                for (int layer = 0; layer < 3 && n < pieces; layer++)
+                // Two by two, then one on top.
+                for (int n = 0; n < pieces; n++)
                 {
-                    int side = 3 - layer;
-                    for (int i = 0; i < side * side && n < pieces; i++, n++)
-                    {
-                        float ox = (i % side - (side - 1) / 2f) * 0.42f, oz = (i / side - (side - 1) / 2f) * 0.42f;
-                        var at = centre + new Vector3(ox, look.Lift + layer * 0.3f, oz);
-                        pileBatches[k].Add(Matrix4x4.TRS(at, Quaternion.Euler(0, a * Mathf.Rad2Deg + i * 25f, 0) * look.Turn, look.Scale));
-                    }
+                    float ox = n < 4 ? (n % 2 - 0.5f) * 0.16f : 0f, oz = n < 4 ? (n / 2 - 0.5f) * 0.16f : 0f;
+                    var at = centre + new Vector3(ox, Step + (look.Lift + (n < 4 ? 0f : look.Size.y)) * Small, oz);
+                    pileBatches[k].Add(Matrix4x4.TRS(at, Quaternion.Euler(0, n * 25f, 0) * look.Turn, look.Scale * Small));
                 }
             }
             foreach (var b in pileBatches) b.Draw();
@@ -1265,10 +1261,10 @@ namespace Hollowtide.World
 
         // Small models from the sets we have, the same ones as the item icons; one mesh each, so belts,
         // piles and the hero's back draw them instanced. tex is the hexagon set's texture.
-        public static BeltRenderer.ItemLook ItemLook(string name, Color c, Texture tex = null)
+        public static BeltRenderer.ItemLook ItemLook(string name, Color c, Texture tex = null, bool plain = false)
         {
             bool rock = name.EndsWith("_ore") || name == "coal" || name == "lapis" || name == "copper" || name == "silver";
-            var model = name == "wood" ? ModelItem("World/Hex/resource_lumber", Color.white, tex, 0.66f)
+            var model = plain ? null : name == "wood" ? ModelItem("World/Hex/resource_lumber", Color.white, tex, 0.66f)
                 : name == "stone" ? ModelItem("World/Hex/resource_stone", Color.white, tex, 0.5f)
                 : name.Contains("arrow") ? ModelItem("Props/arrow_bundle", c, null, 0.62f)
                 : rock ? ModelItem("World/Hex/rock_single_E", Color.Lerp(c, Color.white, 0.2f) * 1.3f, tex, 0.46f)
@@ -1595,7 +1591,6 @@ namespace Hollowtide.World
                 light.color = new Color(0.55f, 0.82f, 1f);
             }
 
-            readonly List<GameObject> woodPile = new List<GameObject>();
             // What each level adds; index is the level.
             readonly List<GameObject>[] stages = { null, null, new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
             int stageShown = -1;
@@ -1607,27 +1602,8 @@ namespace Hollowtide.World
                 for (int k = 2; k < stages.Length; k++) foreach (var g in stages[k]) g.SetActive(level >= k);
             }
 
-            // The Hearthfire is also the base store: a wood pile beside the rocks grows with the pile.
-            void ShowWood(RenderSnapshot s, int wood)
+            public void Show(RenderSnapshot s)
             {
-                int have = wood >= 0 && wood < s.Pile.Length ? s.Pile[wood] : 0;
-                int logs = Mathf.Clamp(Mathf.CeilToInt(have / 5f), 0, 16);
-                while (woodPile.Count < logs)
-                {
-                    int i = woodPile.Count;
-                    var spot = new GameObject("wood").transform;
-                    spot.SetParent(root, false);
-                    spot.position = root.position + new Vector3(2.6f + (i % 4) * 0.5f, (i / 8) * 0.35f, -0.9f + ((i / 4) % 2) * 0.55f);
-                    spot.rotation = Quaternion.Euler(0, 90, 0);
-                    WorldKit.Model(spot, "World/Hex/resource_lumber", hexTex, new Color(0.85f, 0.7f, 0.55f), 0.8f);
-                    woodPile.Add(spot.gameObject);
-                }
-                for (int i = 0; i < woodPile.Count; i++) woodPile[i].SetActive(i < logs);
-            }
-
-            public void Show(RenderSnapshot s, int wood)
-            {
-                ShowWood(s, wood);
                 ShowStage(CoreStage > 0 ? CoreStage : s.HearthLevel);
                 float t = Time.time;
                 // The crystal turns and breathes while the core lives; out, it is gone.

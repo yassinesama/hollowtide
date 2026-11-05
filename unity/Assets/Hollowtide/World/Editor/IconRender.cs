@@ -267,7 +267,7 @@ namespace Hollowtide.World.Editor
             }
             if (item.EndsWith("_ore") || item == "coal" || item == "lapis" || item == "copper" || item == "silver")
                 return WorldKit.Model(r, "World/Hex/rock_single_E", tex, Color.Lerp(c, Color.white, 0.2f) * 1.3f, 1.0f);
-            var look = WorldGame.ItemLook(item, c);
+            var look = WorldGame.ItemLook(item, c, null, item == "iron");   // the iron bar keeps its plain icon
             var go = new GameObject("item");
             go.transform.SetParent(r, false);
             go.transform.localRotation = look.Turn;

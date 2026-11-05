@@ -270,8 +270,8 @@ namespace Hollowtide.Game
                 }
                 float a = k * 2.3999632f; // golden angle spreads them out
                 float r = 2f + 0.4f * (k / 6);
-                u.orderX[us] = heroPos.x + (float)Math.Cos(a) * r;
-                u.orderY[us] = heroPos.y + (float)Math.Sin(a) * r;
+                u.orderX[us] = heroPos.x + DetMath.Cos(a) * r;
+                u.orderY[us] = heroPos.y + DetMath.Sin(a) * r;
                 k++;
             }
         }

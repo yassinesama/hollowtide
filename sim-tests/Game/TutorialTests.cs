@@ -71,6 +71,9 @@ namespace Hollowtide.Sim.Tests.Game
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(15, 5), 0));
             Assert.True(tower.Ok, tower.ToString());
             Until(sim, 4);
+            Assert.True(t.IsLine);                                                              // the green road, fork to tower
+            Assert.Equal(plan.Places["fork"].Pos, t.From);
+            Assert.Equal(plan.Places["towerSpot"].Pos, t.To);
             Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { new Vec2(11, 5), new Vec2(13, 5) })).Ok);
             Until(sim, 5);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);

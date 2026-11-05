@@ -676,6 +676,21 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, log.Ring);
             Assert.Equal(cmds.Count, log.Commands.Count);
             for (int i = 0; i < cmds.Count; i++) Assert.Equal(cmds[i].Item2.ToString(), log.Commands[i].cmd.ToString());
+            (string answers, ulong hash) Play(IEnumerable<(int, Command)> list)
+            {
+                var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 3, new SimOptions { MaxRing = 0, StartLevel = 5 });
+                var said = new List<string>();
+                foreach (var (t, c) in list)
+                {
+                    while (sim.TickCount < t) sim.Tick();
+                    said.Add(sim.Apply(c).ToString());
+                }
+                G.Run(sim, 20 * 30);
+                return (string.Join(" ", said), sim.Hash());
+            }
+            var played = Play(cmds);
+            Assert.Contains("ok", played.answers);
+            Assert.Equal(played, Play(log.Commands));                                          // the same answers, the same world
             Assert.Contains("unknown command", CommandLog.Read(new[] { "{\"tick\": 1, \"cmd\": \"Teleport\", \"args\": {}}" }).Problems[0]);
         }
 

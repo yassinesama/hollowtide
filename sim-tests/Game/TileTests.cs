@@ -446,8 +446,20 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(L(T(11, 4), T(9, 4)))).Ok);
             G.Run(sim, 1);
             Assert.True(sim.Check(new PlaceBuilding("belt_merge", T(8, 4), 0)).Ok);            // it fits: north, east and west in, south out
-            Assert.True(sim.Apply(new PlaceBeltPiece(T(8, 2), 0)).Reversed == false || true);
-            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 0), T(8, 2)))).Ok);                     // a fourth arriving from the south
+        }
+
+        [Fact]
+        public void A_merge_where_a_belt_comes_head_on_at_its_way_out_says_no_fit()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 4)))).Ok);                     // flows south, its last tile at (8, 4)
+            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 1), T(8, 3)))).Ok);                     // flows north into it, head on
+            G.Run(sim, 1);
+            int tiles = sim.State.Belts.Count;
+            Assert.Equal("no_fit", sim.Check(new PlaceBuilding("belt_merge", T(8, 4), 0)).Reason);
+            Assert.Equal("no_fit", sim.Apply(new PlaceBuilding("belt_merge", T(8, 4), 0)).Reason);
+            Assert.Equal(tiles, sim.State.Belts.Count);
+            Assert.Equal(0, sim.State.Buildings.Items[0].CrossCount);
         }
 
         [Fact]
@@ -945,6 +957,78 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(sim.Apply(new PlaceSplitter(T(6, 8), 0)).Ok);
                 G.Run(sim, 1);
                 Assert.Equal(2, sim.State.Splitters.Items[0].OutCount);
+            }
+        }
+
+        [Fact]
+        public void A_node_holds_its_own_tile_and_no_other()
+        {
+            var sim = G.New();                                                                  // a boulder at (-11, 1)
+            sim.Apply(new DebugGive("wood", 200));
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-11, 1), 0)).Reason);
+            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-9, 1), 0)).Ok);
+            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-11, 3), 0)).Ok);
+            Assert.True(sim.Check(new PlaceBelt(L(new Vec2(-13, 1), new Vec2(-9, 1)))).Ok);     // a belt may run over it
+        }
+
+        [Fact]
+        public void A_wrecked_outpost_sees_no_wave_and_a_closed_rift_shows_none()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 300; });
+            sim.Apply(new DebugGive("wood", 900)); sim.Apply(new DebugGive("stone", 900)); sim.Apply(new DebugGive("iron", 900));
+            var rift = sim.State.Rifts[0];
+            var outpost = sim.Apply(new PlaceBuilding("outpost", rift.Pos + new Vec2(4, 8), 0));
+            Assert.True(outpost.Ok, outpost.ToString());
+            Assert.True(sim.OutpostSees(rift.Pos));
+            sim.World.Buildings.TryResolve(outpost.Id, out int s);
+            sim.World.Buildings.items[s].Wrecked = true;
+            Assert.False(sim.OutpostSees(rift.Pos));
+            G.Run(sim, 20 * 2);
+            Assert.True(rift.Visible);
+            Assert.NotEmpty(rift.NextWave);
+            Assert.True(sim.World.Enemies.TryResolve(rift.WardenId, out int ws));
+            sim.World.Enemies.hp[ws] = 0;
+            G.Run(sim, 2);
+            Assert.False(rift.Open);
+            Assert.False(rift.Visible);
+            Assert.Empty(rift.NextWave);
+        }
+
+        [Fact]
+        public void Nothing_is_rebuilt_on_top_of_an_enemy()
+        {
+            var sim = Rich();
+            int tower = Tower(sim, T(6, 6));
+            sim.World.Buildings.TryResolve(tower, out int s);
+            sim.World.Buildings.items[s].Wrecked = true;
+            int e = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), T(6, 6), -1);
+            Assert.NotEqual(0, e);
+            Assert.Equal(Reasons.UnderAttack, sim.Check(new Rebuild(tower)).Reason);
+            sim.World.Enemies.TryResolve(e, out int es);
+            sim.World.Enemies.x[es] += 5;
+            Assert.True(sim.Check(new Rebuild(tower)).Ok);
+        }
+
+        [Fact]
+        public void A_map_cannot_prebuild_above_its_level_and_a_level_survives_a_map_ring()
+        {
+            var j = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "equilibrium.json")));
+            Assert.Equal(5, Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions()).State.Hearthfire.Level);
+            j["startLevel"] = 1;
+            var e = Assert.Throws<ContentException>(() => Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions()));
+            Assert.Contains("needs core level", e.Message);
+            var first = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
+            first["maxRing"] = 0;
+            Assert.Equal(3, Hollowtide.Game.Sim.Create(MapData.FromJson(first.ToString()), G.Content(), 1, new SimOptions { StartLevel = 3 }).State.Hearthfire.Level);
+        }
+
+        [Fact]
+        public void Our_sine_matches_the_real_one()
+        {
+            for (float a = -20f; a < 20f; a += 0.037f)
+            {
+                Assert.InRange(DetMath.Sin(a), (float)System.Math.Sin(a) - 2e-5f, (float)System.Math.Sin(a) + 2e-5f);
+                Assert.InRange(DetMath.Cos(a), (float)System.Math.Cos(a) - 2e-5f, (float)System.Math.Cos(a) + 2e-5f);
             }
         }
 

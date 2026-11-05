@@ -254,7 +254,7 @@ namespace Hollowtide.Core
         void ConeHit(ShotKind shot, float damage, Vec2 from, Vec2 toward, float range, bool hitsAir, EventBuffer events)
         {
             var aim = (toward - from).Normalized;
-            float cosHalf = (float)Math.Cos(shot.ConeDegrees * 0.5 * Math.PI / 180.0);
+            float cosHalf = DetMath.Cos(shot.ConeDegrees * 0.5f * 3.14159265f / 180f);
             int n = enemyBuckets.Query(from, range, queryBuffer);
             float r2 = range * range;
             for (int i = 0; i < n; i++)

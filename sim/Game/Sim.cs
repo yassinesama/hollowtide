@@ -374,7 +374,8 @@ namespace Hollowtide.Game
             }
             else
             {
-                double grow = Math.Pow(Content.Waves.NightlyGrowth, Math.Max(0, night - last.Night));
+                double grow = 1;
+                for (int n = last.Night; n < night; n++) grow *= Content.Waves.NightlyGrowth;
                 foreach (var e in last.PerRift) into.Add(new WaveEntry { Enemy = e.Enemy, Count = (int)Math.Round(e.Count * grow) });
             }
             // The admin wave size slider (DebugWaveMultiplier): every count of the night, the preview included. The boss stays one.
@@ -399,13 +400,13 @@ namespace Hollowtide.Game
             }
         }
 
-        bool OutpostSees(Vec2 p)
+        internal bool OutpostSees(Vec2 p)
         {
             if (Content.OutpostKind < 0) return false;
             var b = World.Buildings;
             float r2 = Content.OutpostSeesRiftWithin * Content.OutpostSeesRiftWithin;
             for (int s = 0; s < b.High; s++)
-                if (b.IsAlive(s) && b.items[s].Kind == Content.OutpostKind && Vec2.DistSq(b.items[s].Pos, p) <= r2) return true;
+                if (b.IsAlive(s) && !b.items[s].Wrecked && b.items[s].Kind == Content.OutpostKind && Vec2.DistSq(b.items[s].Pos, p) <= r2) return true;
             return false;
         }
 
@@ -464,10 +465,8 @@ namespace Hollowtide.Game
                         if (rifts[r].Open) { rift = r; rateRift = r + 1; break; }
                     }
                     if (rift < 0) return;
-                    // Math.Cos and Math.Sin give the same answer every run on one platform (two runs on this Mac match), but a phone and a
-                    // desktop may differ in the last bit; replays across platforms would need a table instead (sim-rules review, item 5).
                     float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 2f);
-                    var pos = rifts[rift].Pos + new Vec2((float)Math.Cos(a) * d, (float)Math.Sin(a) * d);
+                    var pos = rifts[rift].Pos + new Vec2(DetMath.Cos(a) * d, DetMath.Sin(a) * d);
                     // A negative tag spares it from daylight: rate spawns come day and night.
                     if (World.SpawnEnemy(k, pos, -(rift + 1)) != 0) rateSpawned++;
                     else World.Stats.SpawnsDelayed++;
@@ -545,6 +544,7 @@ namespace Hollowtide.Game
                     var (kind, pos0, rot) = p.Buildings[i];
                     int k = t.FindBuilding(kind);
                     if (k < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown kind at this ring");
+                    if (!LevelReached(t.Buildings[k].Level)) throw new ContentException($"prebuilt buildings[{i}] {kind}: needs core level {t.Buildings[k].Level}, this map starts at {hearthfireLevel}");
                     var pos = SnapBuilding(pos0, t.Buildings[k].Size);
                     string why = World.CheckBuilding(k, pos, out int node);
                     if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
@@ -609,6 +609,8 @@ namespace Hollowtide.Game
                 var r = rifts[ri];
                 if (!r.Open || r.WardenId != id) continue;
                 r.Open = false;
+                r.Visible = false;
+                r.NextWave.Clear();
                 World.ClearSpawnJobs(ri + 1); // the rest of tonight's wave from it never comes
                 events.Add((int)EventType.RiftClosed, r.Id, 0, 0, 0, r.Pos);
                 bool allClosed = true;

@@ -40,7 +40,7 @@ namespace Hollowtide.Game
                         for (int i = 0; i < c.Count; i++)
                         {
                             float a = i * 2.3999632f, r = i == 0 ? 0 : 0.8f + 0.3f * (i / 6);
-                            var p = c.Pos + new Vec2((float)Math.Cos(a) * r, (float)Math.Sin(a) * r);
+                            var p = c.Pos + new Vec2(DetMath.Cos(a) * r, DetMath.Sin(a) * r);
                             if (World.SpawnUnit(k, p, p) != 0) made++;
                         }
                         return made > 0 ? Result.Success : Result.Fail("full");

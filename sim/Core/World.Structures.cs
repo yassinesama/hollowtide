@@ -40,14 +40,17 @@ namespace Hollowtide.Core
                     nodeSlot = s;
                 }
             }
+            int fx0 = Grid.CellX(min.x + 0.01f), fx1 = Grid.CellX(max.x - 0.01f), fy0 = Grid.CellY(min.y + 0.01f), fy1 = Grid.CellY(max.y - 0.01f);
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s) || s == nodeSlot) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0) continue;
-                // A camp in a dense grove may overlap the neighbouring trees of its own kind: that is how a cluster is cut down.
+                // A camp in a dense grove may stand on the trees of its own kind: that is how a cluster is cut down.
                 if (nodeSlot >= 0 && n.Kind == Nodes.items[nodeSlot].Kind) continue;
-                if (CircleRectOverlap(n.Pos, n.Radius, min, max)) return "blocked";
+                // A tree, rock or ore holds its own tile and no other: the tile beside it is free.
+                int nx = Grid.CellX(n.Pos.x), ny = Grid.CellY(n.Pos.y);
+                if (nx >= fx0 && nx <= fx1 && ny >= fy0 && ny <= fy1) return "blocked";
             }
             if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0)
             {
@@ -333,7 +336,11 @@ namespace Hollowtide.Core
         public string CheckRebuild(int id)
         {
             if (!Buildings.TryResolve(id, out int s)) return "no_target";
-            if (!Buildings.items[s].Wrecked) return "not_a_ruin";
+            ref readonly Building b = ref Buildings.items[s];
+            if (!b.Wrecked) return "not_a_ruin";
+            // Rubble can be walked on: nothing goes up on top of an enemy standing there.
+            for (int e = 0; e < Enemies.High; e++)
+                if (Enemies.IsAlive(e) && Math.Abs(Enemies.x[e] - b.Pos.x) <= b.Half && Math.Abs(Enemies.y[e] - b.Pos.y) <= b.Half) return "under_attack";
             return null;
         }
 

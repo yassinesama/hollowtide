@@ -297,6 +297,13 @@ namespace Hollowtide.Game
             v.Bar = s?.Bar ?? v.Bar;
             var h = s?.Helper;
             v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.BarKind = h?.Building;
+            if (h?.From != null && h.To != null && tutorial.Places.ContainsKey(h.From) && tutorial.Places.ContainsKey(h.To))
+            {
+                v.HasSpot = v.IsLine = true;
+                v.From = tutorial.Places[h.From].Pos; v.To = tutorial.Places[h.To].Pos;
+                v.Spot = (v.From + v.To) * 0.5f;
+                return;
+            }
             string name = h?.GhostLine ?? h?.GhostAt ?? h?.Place ?? h?.To;
             v.HasSpot = name != null && tutorial.Places.ContainsKey(name);
             if (!v.HasSpot) return;

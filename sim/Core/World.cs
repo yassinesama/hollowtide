@@ -442,7 +442,7 @@ namespace Hollowtide.Core
                 while (jobLeft[j] > 0 && jobTimer[j] <= 0f)
                 {
                     float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 2f);
-                    var p = new Vec2(jobX[j] + (float)Math.Cos(a) * r, jobY[j] + (float)Math.Sin(a) * r);
+                    var p = new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r);
                     if (SpawnEnemy(jobKind[j], p, jobTag[j]) == 0) { Stats.SpawnsDelayed++; break; }
                     jobLeft[j]--;
                     jobTimer[j] += jobInterval[j];

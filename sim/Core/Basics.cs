@@ -34,6 +34,7 @@ namespace Hollowtide.Core
         public static float Dist(Vec2 a, Vec2 b) => (float)Math.Sqrt(DistSq(a, b));
 
         /// <summary>Angle in degrees, 0 is east, counter clockwise.</summary>
+        /// <summary>For the screen only (facing): never feed it back into a rule, Math.Atan2 may differ between machines.</summary>
         public float AngleDegrees => (float)(Math.Atan2(y, x) * 180.0 / Math.PI);
 
         public bool Equals(Vec2 o) => x == o.x && y == o.y;
@@ -286,6 +287,26 @@ namespace Hollowtide.Core
     }
 
     /// <summary>A small, fast, deterministic hash (FNV 1a, 64 bit) for proving two runs are identical.</summary>
+    /// <summary>
+    /// Sine and cosine in plain float arithmetic: every machine gets the same bits, which Math.Sin does not promise (a replay made on a Mac
+    /// must match on a phone). Good to about five decimal places, plenty for a spawn offset or a cone.
+    /// </summary>
+    public static class DetMath
+    {
+        const float Pi = 3.14159265f, Tau = 6.2831853f, HalfPi = 1.57079633f;
+
+        public static float Sin(float x)
+        {
+            x -= Tau * (float)Math.Floor((x + Pi) / Tau);
+            if (x > HalfPi) x = Pi - x;
+            else if (x < -HalfPi) x = -Pi - x;
+            float x2 = x * x;
+            return x * (1f + x2 * (-0.16666667f + x2 * (0.008333331f + x2 * (-0.00019840874f + x2 * 2.7525562e-6f))));
+        }
+
+        public static float Cos(float x) => Sin(x + HalfPi);
+    }
+
     public struct StateHash
     {
         ulong h;

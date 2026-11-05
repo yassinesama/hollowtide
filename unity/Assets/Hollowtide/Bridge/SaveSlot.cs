@@ -10,7 +10,9 @@ namespace Hollowtide.Bridge
     // The one saved game: the sim's command log as text, replaced whole each time. On the Mac a file in
     // the app's persistent data folder, written beside and moved in, so a crash mid write keeps the old
     // save. On the web the browser's local storage (SaveSlot.jslib). Check runs never read or write it,
-    // so a shot or a smoke test cannot touch the player's game.
+    // so a shot or a smoke test cannot touch the player's game. A save format that cannot be used any
+    // more gets a new name here and in the jslib; the old one is dropped at launch. Saves named
+    // save.txt were made before 2026-11-05 evening and name the wrong map.
     public static class SaveSlot
     {
         // What a save holds that a launch needs before the sim exists.
@@ -26,7 +28,12 @@ namespace Hollowtide.Bridge
         public static void Init(bool enabled)
         {
             Enabled = enabled && !TestRun.Muted;
-            path = Path.Combine(Application.persistentDataPath, "save.txt");
+            path = Path.Combine(Application.persistentDataPath, "save-2.txt");
+            if (!Enabled) return;
+#if !(UNITY_WEBGL && !UNITY_EDITOR)
+            try { File.Delete(Path.Combine(Application.persistentDataPath, "save.txt")); }
+            catch (Exception e) { Debug.LogWarning("save: old one not dropped: " + e.Message); }
+#endif
         }
 
         // The save, if there is one for a map in this content. An unreadable one is dropped: a new game.

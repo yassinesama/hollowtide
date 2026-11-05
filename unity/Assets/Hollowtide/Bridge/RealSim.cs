@@ -174,7 +174,7 @@ namespace Hollowtide.Bridge
             var files = new Dictionary<string, string>();
             foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
             if (!content.TryGetValue(map, out var mapText)) throw new Exception("map not found in content: " + map);
-            var mapData = MapData.FromJson(mapText);
+            var mapData = MapData.FromJson(mapText, map);
             bool web = caps.TicksPerFrame <= 2;
             var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun };
             bool resumed = false;

@@ -892,6 +892,8 @@ namespace Hollowtide.UI
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             admin.game = Game;
             stamps = new StampPanel(safeRoot, Placement);
+            top.OnMusic = () => Game.SetMusicOn(!Game.IsMusicOn);
+            top.OnSounds = () => Game.SetSoundsOn(!Game.IsSoundsOn);
             tutorial = new TutorialCard(safeRoot, stripHeight + 22f);
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
@@ -1079,6 +1081,7 @@ namespace Hollowtide.UI
             hints.Refresh(s);
             DrawMarks(s);
             top.Refresh(s, phaseLength);
+            top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();

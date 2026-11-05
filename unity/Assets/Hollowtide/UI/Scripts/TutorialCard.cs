@@ -38,9 +38,20 @@ namespace Hollowtide.UI
             say = UiKit.Label("say", parent, "", 20, UiKit.Gold, TextAnchor.MiddleCenter, true);
             say.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top - Height - HelperHeight - 12f), new Vector2(760, 30));
             say.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
-            arrow = UiKit.Image("pointer", parent, UiKit.Gold).rectTransform;
-            arrow.sizeDelta = new Vector2(16, 16);
-            arrow.localRotation = Quaternion.Euler(0, 0, 45);
+            // A big arrow pointing down, its tip at the rect's position, dark edged so it shows on trees.
+            arrow = UiKit.Rect("pointer", parent);
+            arrow.sizeDelta = Vector2.zero;
+            void Stroke(float x, float y, float w, float h, float turn)
+            {
+                var bar = UiKit.Image("stroke", arrow, UiKit.Gold);
+                bar.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), new Vector2(x, y), new Vector2(w, h));
+                bar.rectTransform.localRotation = Quaternion.Euler(0, 0, turn);
+                var edge = bar.gameObject.AddComponent<Outline>();
+                edge.effectColor = new Color(0, 0, 0, 0.95f); edge.effectDistance = new Vector2(2, -2);
+            }
+            Stroke(0, 0, 10, 60, 0);
+            Stroke(0, 0, 10, 30, 40);
+            Stroke(0, 0, 10, 30, -40);
             arrow.gameObject.SetActive(false);
             Hide();
         }
@@ -75,7 +86,7 @@ namespace Hollowtide.UI
                 else if (target == null && t.hasSpot) target = WorldToScreen?.Invoke(t.spot);
             }
             arrow.gameObject.SetActive(target != null);
-            if (target != null) arrow.position = target.Value + Vector2.up * (46f + 8f * Mathf.Sin(Time.unscaledTime * 4f));
+            if (target != null) arrow.position = target.Value + Vector2.up * (14f + 8f * Mathf.Sin(Time.unscaledTime * 4f));
         }
     }
 }

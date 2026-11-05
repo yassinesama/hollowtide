@@ -75,6 +75,21 @@ namespace Hollowtide.UI
             return tall;
         }
 
+        public System.Action OnMusic, OnSounds;
+        readonly GameObject musicBar, soundsBar;
+        public void ShowSound(bool music, bool sounds) { musicBar.SetActive(!music); soundsBar.SetActive(!sounds); }
+
+        static GameObject Toggle(Transform t, string label, float x, System.Action onClick)
+        {
+            var b = UiKit.Button(label, t, label, 12, onClick);
+            b.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(x, 0), new Vector2(38, 30));
+            var cross = UiKit.Image("off", b.transform, UiKit.Bad);
+            cross.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 3));
+            cross.rectTransform.localRotation = Quaternion.Euler(0, 0, 30);
+            cross.raycastTarget = false;
+            return cross.gameObject;
+        }
+
         public TopStrip(Transform canvas, UiCatalog catalog, System.Action<int> onSpeed, System.Action onAdmin)
         {
             this.catalog = catalog;
@@ -157,6 +172,10 @@ namespace Hollowtide.UI
             var admin = UiKit.Button("admin", t, "Admin", 13, () => onAdmin());
             admin.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(64, 30));
 
+            // Music and Sounds, left of Full screen: a red bar across means off.
+            musicBar = Toggle(t, "Mus", -352, () => OnMusic?.Invoke());
+            soundsBar = Toggle(t, "Snd", -394, () => OnSounds?.Invoke());
+
             // Full screen, left of the speed buttons. On the web this asks the browser for the whole
             // screen (it only allows that from a click), on the desktop it fills the screen.
             // Edge panning only works when the game has the whole screen.
@@ -166,12 +185,12 @@ namespace Hollowtide.UI
 
             // The core's level, right of the pile: a small cyan gem, a square stood on its corner.
             flame = UiKit.Image("gem", t, UiKit.Gem);
-            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-504, 0), new Vector2(18, 18));
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-544, 0), new Vector2(18, 18));
             flame.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
             var shine = UiKit.Image("shine", flame.transform, new Color(0.8f, 0.98f, 1f));
             shine.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
             fireText = UiKit.Label("fire", t, "Level 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
-            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-474, 0), new Vector2(130, 24));
+            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-514, 0), new Vector2(70, 24));
         }
 
         // A new run: its start pile is not income.

@@ -207,8 +207,7 @@ namespace Hollowtide.UI
     // ----- commands, one per thing the player can do from the UI (contract section 4) -----
 
     public abstract class UiCommand { }
-    // material: old and unread by the sim; goes once the bridge stops copying it.
-    public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; public int material; }
+    public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; }
     public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); }
     public sealed class PlaceSplitter : UiCommand { public Vector2 pos; public int rotation; }
     // A wall line: points is the whole line with its corners (two or more points, straight
@@ -318,6 +317,11 @@ namespace Hollowtide.UI
         // The default body only says it is missing, so a game that has not wired it yet still
         // compiles; the button then stays on "Restarting...".
         void Restart(System.Action done) => UnityEngine.Debug.LogWarning("Restart is not wired in this IUiGame yet");
+        // Music and everything else, on or off, remembered between runs by the game.
+        bool IsMusicOn => true;
+        bool IsSoundsOn => true;
+        void SetMusicOn(bool on) { }
+        void SetSoundsOn(bool on) { }
         // First Night again: clears the saved flag and restarts in the tutorial.
         void PlayTutorialAgain(System.Action done) => UnityEngine.Debug.LogWarning("PlayTutorialAgain is not wired in this IUiGame yet");
         // Belt auto-connect: the shortest straight-line belt from a free output of one building to a

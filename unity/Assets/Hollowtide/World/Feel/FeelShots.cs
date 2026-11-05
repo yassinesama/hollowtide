@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -9,14 +10,19 @@ namespace Hollowtide.World
     // building's tree or rock, side on so nothing stands between it and the worker, saves five
     // pictures, then quits: 1 the wind up before the first hit, 2 the first hit, 3 a hit with under
     // half of it left, 4 dry, 5 the worker at his next one. A run that never gets that far quits by
-    // itself after GiveUpAfter seconds with the pictures it has.
+    // itself after GiveUpAfter seconds with the pictures it has. With -feelkind combiner (or any
+    // refiner) there is no tree: it saves 1-item-in, 2-pounding and 3-item-out, then quits. Whatever
+    // it watches, a stall of a second or more saves one stall-<reason> picture per reason.
     public sealed class FeelShots : MonoBehaviour
     {
         const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f;
 
         string folder, kind = "lumber_camp";
         int camp, tree, step;
-        float dryAt = -1f, quitAt = -1f, started;
+        float dryAt = -1f, quitAt = -1f, started, stallSince = -1f;
+        bool refiner, sawIn, sawPounding, sawOut;
+        string stall = "";
+        readonly HashSet<string> stallsSaved = new HashSet<string>();
 
         public static void StartIfAsked()
         {
@@ -33,6 +39,7 @@ namespace Hollowtide.World
                 System.IO.Directory.CreateDirectory(shots.folder);
                 FeelHooks.BuildingProduced += shots.Produced;
                 FeelHooks.NodeDry += shots.Dried;
+                FeelHooks.BeltItemArrived += shots.Arrived;
                 return;
             }
         }
@@ -43,8 +50,16 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder, name + ".png"));
         }
 
+        void Arrived(int building, string item, Vector3 at)
+        {
+            if (!refiner || building != camp || sawIn) return;
+            sawIn = true;
+            Save("1-item-in");
+        }
+
         void Produced(int building, string item, Vector3 at)
         {
+            if (refiner && building == camp && !sawOut) { sawOut = true; Save("3-item-out"); return; }
             if (building != camp || tree == 0) return;
             if (step == 1) { Save("2-first-hit"); step = 2; }
             else if (step == 2 && FeelHooks.NodeLeft(tree) < 0.5f) { Save("3-half-gone"); step = 3; }
@@ -60,9 +75,46 @@ namespace Hollowtide.World
             float now = Time.realtimeSinceStartup;
             if (now - started > GiveUpAfter && quitAt < 0f) { Debug.Log("feelshots: gave up at step " + step); Application.Quit(); }
             if (quitAt >= 0f) { if (now > quitAt) Application.Quit(); return; }
-            if (step == 0) FindTree();
+            if (step == 0 && !refiner) FindTree();
+            if (camp == 0) FindRefiner();
+            Watch(now);
+            if (refiner && sawIn && sawPounding && sawOut) { quitAt = now + WaitToQuit; return; }
             if (step == 4 && now - dryAt > WaitAfterDry) { Save("4-dry"); step = 5; }
             if (step == 5 && now - dryAt > WaitAfterDry + WaitAfterNext) { Save("5-next-tree"); quitAt = now + WaitToQuit; }
+        }
+
+        // The first building of the asked kind that works no node: camera on it.
+        void FindRefiner()
+        {
+            var sites = FeelHooks.Worksites;
+            for (int i = 0; i < sites.Count; i++)
+            {
+                var s = sites[i];
+                if (s.Kind != kind || s.Kind == "lumber_camp" || s.Kind == "mine") continue;
+                var building = FeelHooks.Building(s.BuildingId);
+                if (building == null) continue;
+                refiner = true;
+                camp = s.BuildingId;
+                WorldGame.LookAt = new Vector2(building.position.x, building.position.z);
+                WorldGame.LookDistance = CameraDistance;
+                return;
+            }
+        }
+
+        // The watched building's state: the pounding shot, and one picture per stall reason.
+        void Watch(float now)
+        {
+            if (camp == 0) return;
+            var sites = FeelHooks.Worksites;
+            for (int i = 0; i < sites.Count; i++)
+            {
+                var s = sites[i];
+                if (s.BuildingId != camp) continue;
+                if (refiner && !sawPounding && s.Stall == "" && s.Progress > 0.3f) { sawPounding = true; Save("2-pounding"); }
+                if (s.Stall != stall) { stall = s.Stall; stallSince = now; }
+                if (stall != "" && now - stallSince > 1f && stallsSaved.Add(stall)) Save("stall-" + stall);
+                return;
+            }
         }
 
         // The first camp with a tree: camera on it, and the wind up shot when its first wood is nearly done.

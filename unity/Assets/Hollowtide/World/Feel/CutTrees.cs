@@ -11,12 +11,14 @@ namespace Hollowtide.World
     public sealed class CutTrees
     {
         // The stump is the trunk's width and knee high on the worker.
-        const float StumpRadius = 0.14f, StumpHeight = 0.42f, FallenLength = 1.4f, FallenLift = 0.2f;
-        // The fallen half is thinner than a scaled tree, so it does not stand like a second tree.
-        const float FallenGirth = 0.6f;
+        const float StumpRadius = 0.14f, StumpHeight = 0.42f;
+        // The fallen half: a log as thick as the stump with a little green crown at its far end.
+        const float LogLength = 0.9f, CrownLength = 0.65f, LogRadius = 0.15f;
         // How far behind the stump the fallen half starts, and how far beside it, so it stays in the tile.
         const float FallenBack = 0.3f, FallenSide = 0.35f;
         const float SmallestFallen = 0.3f;
+        // The crown is taken first: it is gone once this share of the tree is left.
+        const float CrownGoneAt = 0.35f;
         // Seconds without a hit before a tree counts as left alone.
         const float LeftAlone = 3f;
 
@@ -48,7 +50,7 @@ namespace Hollowtide.World
         void Make()
         {
             var tex = ArtTable.Texture("hexagons_medieval");
-            fallen = new ModelStamp("Hex/tree_single_A", tex, Color.white, FallenLength, true);
+            fallen = new ModelStamp("Hex/tree_single_A", tex, Color.white, CrownLength, true);
             sapling = new ModelStamp("Hex/tree_single_A", tex, Color.white, 3.6f, true);
             var cylinder = WorldKit.Primitive(PrimitiveType.Cylinder);
             bark = new InstancedBatch(cylinder, WorldKit.Toon(new Color(0.42f, 0.28f, 0.17f), null, 2f), true);
@@ -82,9 +84,13 @@ namespace Hollowtide.World
                 var side = new Vector3(c.Fall.z, 0f, -c.Fall.x);
                 if (keep > 0.03f)
                 {
-                    float size = Mathf.Lerp(SmallestFallen, 1f, keep);
-                    var start = c.At - c.Fall * FallenBack + side * FallenSide + Vector3.up * FallenLift;
-                    fallen.Add(Matrix4x4.TRS(start, Quaternion.FromToRotation(Vector3.up, c.Fall), new Vector3(size * FallenGirth, size, size * FallenGirth)));
+                    float length = LogLength * Mathf.Lerp(SmallestFallen, 1f, keep);
+                    var along = Quaternion.FromToRotation(Vector3.up, c.Fall);
+                    var start = c.At - c.Fall * FallenBack + side * FallenSide + Vector3.up * LogRadius;
+                    bark.Add(Matrix4x4.TRS(start + c.Fall * length / 2f, along, new Vector3(2f * LogRadius, length / 2f, 2f * LogRadius)));
+                    top.Add(Matrix4x4.TRS(start - c.Fall * 0.01f, along, new Vector3(1.8f * LogRadius, 0.01f, 1.8f * LogRadius)));
+                    float crown = Mathf.Clamp01((keep - CrownGoneAt) / (1f - CrownGoneAt));
+                    if (crown > 0f) fallen.Add(Matrix4x4.TRS(start + c.Fall * (length - 0.08f), along, Vector3.one * crown));
                 }
                 if (growth > 0f)
                     sapling.Add(Matrix4x4.TRS(c.At - side * FallenSide, Quaternion.identity, Vector3.one * Mathf.Lerp(0.12f, 1f, growth)));

@@ -9,7 +9,8 @@ namespace Hollowtide.World
     // wears duller clothes and has a pick.
     public sealed class Worker
     {
-        const string Chop = "1H_Melee_Attack_Chop", Walk = "Walking_A", Rest = "Idle";
+        const string Chop = "1H_Melee_Attack_Chop", Walk = "Walking_A", Rest = "Idle", Wait = "Idle_B", Sit = "Sit_Floor_Idle";
+        const float StampHeight = 0.07f, StampSpeed = 9f;
         const float BodyHeight = 1.9f, WalkSpeed = 2.6f, TreeStandOff = 0.72f, RockGap = 0.35f;
         // Further than this from his spot, he walks (a rock shrinks, so a miner steps in now and then).
         const float Arrived = 0.12f;
@@ -44,7 +45,7 @@ namespace Hollowtide.World
             }
             if (hand != null) { if (miner) GivePick(hand); else GiveAxe(hand); }
             if (anim == null) return;
-            foreach (var n in new[] { Walk, Rest }) if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
+            foreach (var n in new[] { Walk, Rest, Wait, Sit }) if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
             if (anim[Chop] != null)
             {
                 anim[Chop].wrapMode = WrapMode.ClampForever;
@@ -145,13 +146,23 @@ namespace Hollowtide.World
             if (anim == null) return;
 
             if (walking) { Loop(Walk); return; }
-            if (tree == null || site.Stall != "" || impact < 0f) { Loop(Rest); return; }
+            if (tree == null || site.Stall != "" || impact < 0f) { Stalled(tree == null ? "node_empty" : site.Stall); return; }
             // Faster than one clip per item (a rich tree, a fast game): the swing speeds up to fit.
             float speed = Mathf.Max(1f, clipLength * rate);
             float toHit = (1f - shown) / rate, sinceHit = shown / rate;
             if (toHit * speed <= impact) Swing(impact - toHit * speed);
             else if (sinceHit * speed <= clipLength - impact) Swing(impact + sinceHit * speed);
             else Loop(Rest);
+        }
+
+        // He stops and shows why: nothing left to cut, he sits on the ground; the output is full, he
+        // stands easy and waits; frozen, he stamps his feet in the cold.
+        void Stalled(string why)
+        {
+            if (why == "node_empty") Loop(anim[Sit] != null ? Sit : Rest);
+            else if (why == "output_full") Loop(anim[Wait] != null ? Wait : Rest);
+            else Loop(Rest);
+            if (why == "frozen") root.position = pos + Vector3.up * StampHeight * Mathf.Abs(Mathf.Sin(Time.time * StampSpeed));
         }
 
         // Follows the sim's progress between its ticks: the sim moves it 20 times a second, the screen

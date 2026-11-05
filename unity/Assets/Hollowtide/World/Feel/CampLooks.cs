@@ -13,25 +13,47 @@ namespace Hollowtide.World
             var tex = ArtTable.Texture("hexagons_medieval");
             var camp = new GameObject("lumber camp").transform;
             camp.SetParent(root, false);
-            Tent(camp, new Vector3(-0.3f, 0f, 0.3f), 20f);
+            Tent(camp, new Vector3(-0.3f, 0f, 0.3f), 200f);
             Part(camp, "World/Hex/resource_lumber", new Vector3(0.5f, 0f, 0.45f), 80f, 0.7f, tex);
             Block(camp, new Vector3(0.1f, 0f, -0.5f));
             return camp.gameObject;
         }
 
-        // Two sheets of canvas leaning together on a ridge pole. The pack's tent reads as a table from
-        // the game's camera, so this one is made here.
+        // A solid A shape of canvas with a dark door in its front and a pole along the ridge. The pack's
+        // tent reads as a table from the game's camera, and flat sheets read as a plank.
         static void Tent(Transform camp, Vector3 local, float turn)
         {
-            var canvas = WorldKit.Toon(new Color(0.8f, 0.72f, 0.55f), null, 2f);
+            var canvas = WorldKit.Toon(new Color(0.72f, 0.6f, 0.42f), null, 2f);
+            var door = WorldKit.Toon(new Color(0.2f, 0.15f, 0.1f), null, 0f);
             var pole = WorldKit.Toon(new Color(0.42f, 0.28f, 0.17f), null, 2f);
-            const float Tilt = 52f, Sheet = 0.95f, Length = 1.05f;
+            const float Wide = 1.05f, High = 0.95f, Long = 1f;
             var at = camp.TransformPoint(local);
             var facing = camp.rotation * Quaternion.Euler(0f, turn, 0f);
-            float across = Mathf.Cos(Tilt * Mathf.Deg2Rad) * Sheet / 2f, high = Mathf.Sin(Tilt * Mathf.Deg2Rad) * Sheet / 2f;
-            foreach (float side in new[] { -1f, 1f })
-                WorldKit.Box(camp, at + facing * new Vector3(side * across, high, 0f), facing * Quaternion.Euler(0f, 0f, -side * Tilt), new Vector3(Sheet, 0.04f, Length), canvas);
-            WorldKit.Box(camp, at + facing * new Vector3(0f, high * 2f + 0.02f, 0f), facing, new Vector3(0.07f, 0.07f, Length + 0.2f), pole);
+            Prism(camp, at, facing, new Vector3(Wide, High, Long), canvas);
+            Prism(camp, at + facing * new Vector3(0f, 0f, Long / 2f), facing, new Vector3(Wide * 0.5f, High * 0.62f, 0.02f), door);
+            WorldKit.Box(camp, at + facing * new Vector3(0f, High, 0f), facing, new Vector3(0.07f, 0.07f, Long + 0.2f), pole);
+        }
+
+        static void Prism(Transform parent, Vector3 at, Quaternion turn, Vector3 size, Material look)
+        {
+            prism ??= MakePrism();
+            WorldKit.Box(parent, at, turn, size, look).GetComponent<MeshFilter>().sharedMesh = prism;
+        }
+
+        static Mesh prism;
+
+        // A tent shape one unit each way, standing on the ground, ridge along z, door end facing +z.
+        static Mesh MakePrism()
+        {
+            Vector3 a = new Vector3(-0.5f, 0f, 0.5f), b = new Vector3(0.5f, 0f, 0.5f), c = new Vector3(0f, 1f, 0.5f);
+            Vector3 d = new Vector3(-0.5f, 0f, -0.5f), e = new Vector3(0.5f, 0f, -0.5f), f = new Vector3(0f, 1f, -0.5f);
+            var mesh = new Mesh { name = "tent" };
+            // Each face has its own corners, so the edges stay sharp.
+            mesh.vertices = new[] { a, b, c, e, d, f, b, e, f, c, d, a, c, f };
+            mesh.triangles = new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 6, 8, 9, 10, 11, 12, 10, 12, 13 };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         // A model sitting on the ground at a spot of the tile (the spot turns with the building).

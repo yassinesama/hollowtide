@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // The world showing its work (shift-feel). It starts by itself with the game, reads the sim's
-    // worksites every frame, keeps one worker per lumber camp or mine and draws the cut trees and rocks.
-    // Nothing here keeps its own clock: every motion comes from the sim's numbers and events.
+    // worksites every frame, keeps one worker per lumber camp or mine, one hammer per refiner, and draws
+    // the cut trees and rocks. Nothing here keeps its own clock: every motion comes from the sim's
+    // numbers and events.
     public sealed class WorkLayer : MonoBehaviour
     {
         static WorkLayer me;
@@ -14,6 +15,8 @@ namespace Hollowtide.World
         readonly List<int> gone = new List<int>();
         readonly CutTrees trees = new CutTrees();
         readonly RockCuts rocks = new RockCuts();
+        readonly Dictionary<int, Workshop> shops = new Dictionary<int, Workshop>();
+        readonly ItemHops hops = new ItemHops();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -28,13 +31,28 @@ namespace Hollowtide.World
             FeelHooks.HeroGatherTick += HeroSwing;
             FeelHooks.NodeDry -= Dry;
             FeelHooks.NodeDry += Dry;
+            FeelHooks.BeltItemArrived -= Arrived;
+            FeelHooks.BeltItemArrived += Arrived;
             FeelShots.StartIfAsked();
         }
 
+        // An item reached a refiner by belt: it hops in.
+        static void Arrived(int building, string item, Vector3 at)
+        {
+            if (me == null || !me.shops.TryGetValue(building, out var shop) || !shop.Home) return;
+            if (shop.Home.gameObject.activeInHierarchy) shop.TakeIn(me.hops, item, at);
+        }
+
         // One item out of a camp or mine: the hit. The tree or rock it is working takes it.
+        // Out of a refiner: it hops out of the giving side.
         static void Produced(int building, string item, Vector3 at)
         {
             if (me == null) return;
+            if (me.shops.TryGetValue(building, out var shop) && shop.Home)
+            {
+                if (shop.Home.gameObject.activeInHierarchy) shop.GiveOut(me.hops, item, at);
+                return;
+            }
             var sites = FeelHooks.Worksites;
             for (int i = 0; i < sites.Count; i++)
                 if (sites[i].BuildingId == building && sites[i].Node != 0) { me.trees.Hit(sites[i].Node, at); me.rocks.Hit(sites[i].Node, at); return; }
@@ -66,7 +84,11 @@ namespace Hollowtide.World
             for (int i = 0; i < sites.Count; i++)
             {
                 var site = sites[i];
-                if (!HasWorker(site)) continue;
+                if (!HasWorker(site))
+                {
+                    if (!site.Wrecked && site.Kind != "lumber_camp" && site.Kind != "mine" && site.Kind != "drill") Shop(site);
+                    continue;
+                }
                 seen.Add(site.BuildingId);
                 if (!workers.TryGetValue(site.BuildingId, out var worker))
                 {
@@ -79,8 +101,29 @@ namespace Hollowtide.World
             gone.Clear();
             foreach (var id in workers.Keys) if (!seen.Contains(id)) gone.Add(id);
             foreach (var id in gone) { workers[id].Remove(); workers.Remove(id); }
+            gone.Clear();
+            foreach (var id in shops.Keys) if (!seen.Contains(id)) gone.Add(id);
+            foreach (var id in gone) { shops[id].Remove(); shops.Remove(id); }
             trees.Show(view);
             rocks.Show(view);
+            hops.Show();
+        }
+
+        // One hammer per refiner, made once the building is in sight (its size can only be measured
+        // then), and made again if the building was rebuilt.
+        void Shop(in FeelHooks.Worksite site)
+        {
+            var building = FeelHooks.Building(site.BuildingId);
+            if (building == null) return;
+            seen.Add(site.BuildingId);
+            if (shops.TryGetValue(site.BuildingId, out var shop) && shop.Home != building) { shop.Remove(); shops.Remove(site.BuildingId); shop = null; }
+            if (shop == null)
+            {
+                if (!building.gameObject.activeInHierarchy) return;
+                shop = new Workshop(building);
+                shops[site.BuildingId] = shop;
+            }
+            shop.Tick(site);
         }
     }
 }

@@ -1064,7 +1064,7 @@ namespace Hollowtide.Sim.Tests.Game
             var tower = gc.Tables.Buildings[gc.Tables.FindBuilding("arrow_tower")];
             float towerSpeed = System.Array.Find(tower.FeedByItem, f => f != null).ProjectileSpeed;
             Assert.Equal(towerSpeed, gc.BowShot.ProjectileSpeed);
-            Assert.True(gc.BowShot.ProjectileSpeed > 24f);                                     // the tile scale is on it
+            Assert.Equal(24f, gc.BowShot.ProjectileSpeed);                                     // as tuned, the tiles did not change it
         }
 
         [Fact]

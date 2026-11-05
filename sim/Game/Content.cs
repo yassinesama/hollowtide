@@ -761,7 +761,7 @@ namespace Hollowtide.Game
         static float Speed(string projectile, JObject source)
         {
             if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"] * LengthScale;
-            return (ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f) * LengthScale;
+            return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f; // this table is in world units, as tuned
         }
 
         static ShotKind Feed(Tables t, JObject f, string where)

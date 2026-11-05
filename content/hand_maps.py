@@ -163,7 +163,7 @@ def equilibrium():
         for sgn in (1, -1):
             walls.append({"from": [x, 2 * sgn], "to": [x, 5 * sgn], "kind": "stone", "unbreakable": True})
     m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
-         "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startPile": old["startPile"], "riftsAlwaysVisible": True,
+         "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 5, "startPile": old["startPile"], "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],
          "prebuilt": {"buildings": hw_buildings, "splitters": [{"pos": centre(FORK), "rotation": 0}], "belts": lines, "walls": walls},
          "endless": old["endless"]}

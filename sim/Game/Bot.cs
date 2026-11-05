@@ -261,7 +261,7 @@ namespace Hollowtide.Game
 
         int BossRiftOn(int night)
         {
-            foreach (var n in sim.Content.Waves.Nights) if (n.Night == night && n.Boss >= 0) return n.BossRift;
+            foreach (var n in sim.Waves.Nights) if (n.Night == night && n.Boss >= 0) return n.BossRift;
             return -1;
         }
 

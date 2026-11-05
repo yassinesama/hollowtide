@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Hollowtide.Core;
+using Newtonsoft.Json.Linq;
 
 namespace Hollowtide.Game
 {
@@ -100,6 +101,7 @@ namespace Hollowtide.Game
             }
             Map = map;
             Content = content;
+            Waves = map.Raw?["waves"] is JObject mapWaves ? content.ReadMapWaves(mapWaves, map.Name) : content.Waves;
             this.options = options;
             fireImmortal = options.FireCannotGoOut || (tutorial != null && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
@@ -155,6 +157,7 @@ namespace Hollowtide.Game
             InitSpawnRates();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
+            if (tutorial == null) World.Fog.Reveal(map.Hearthfire, map.StartRevealRadius);
             UpdateSight();
             World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
@@ -358,12 +361,15 @@ namespace Hollowtide.Game
             return n;
         }
 
+        /// <summary>This game's nights: the map's own waves when it has them, else the ring's.</summary>
+        internal readonly WavesConfig Waves;
+
         /// <summary>Tonight's wave per rift: the listed counts, or the last listed night grown by nightlyGrowth per extra night.</summary>
         internal void WaveFor(int night, List<WaveEntry> into, out int boss, out int bossRift)
         {
             into.Clear();
             boss = -1; bossRift = 0;
-            var nights = Content.Waves.Nights;
+            var nights = Waves.Nights;
             if (nights.Count == 0) return;
             NightWaves found = null, last = null;
             foreach (var n in nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
@@ -375,7 +381,7 @@ namespace Hollowtide.Game
             else
             {
                 double grow = 1;
-                for (int n = last.Night; n < night; n++) grow *= Content.Waves.NightlyGrowth;
+                for (int n = last.Night; n < night; n++) grow *= Waves.NightlyGrowth;
                 foreach (var e in last.PerRift) AddRow(into, e, (int)Math.Round(e.Count * grow));
             }
             // The admin wave size slider (DebugWaveMultiplier): every count of the night, the preview included. The boss stays one.

@@ -120,7 +120,8 @@ namespace Hollowtide.Game
         public string Name = "map";
         public float Width = 200, Height = 140;
         public Vec2 Hearthfire;
-        public float StartRevealRadius = 20;
+        /// <summary>The circle around the core marked seen at the start, when it reaches past the level's sight. 0: only sight reveals.</summary>
+        public float StartRevealRadius;
         /// <summary>Every rift counts as seen for the dusk preview, no outpost needed (a gentle first map).</summary>
         public bool RiftsAlwaysVisible;
         /// <summary>The ring this map loads, overriding the build's (-1: the build decides).</summary>
@@ -178,7 +179,7 @@ namespace Hollowtide.Game
                 Width = J.F(j, "width", 200) * tile,
                 Height = J.F(j, "height", 140) * tile,
                 Hearthfire = V(j["hearthfire"]?["pos"]),
-                StartRevealRadius = J.F(j, "startRevealRadius", 20) * tile,
+                StartRevealRadius = J.F(j, "startRevealRadius", 0) * tile,
                 RiftsAlwaysVisible = J.B(j, "riftsAlwaysVisible", false),
                 MaxRing = J.I(j, "maxRing", -1),
             };
@@ -667,12 +668,28 @@ namespace Hollowtide.Game
             if (g.Calendar.Seasons.Count == 0) g.Calendar.Seasons.Add(new SeasonConfig { Name = "summer" });
 
             // Waves.
-            var wv = c.Waves;
-            g.Waves.NightlyGrowth = J.F(wv, "nightlyGrowth", 1.2f);
+            g.Waves.NightlyGrowth = J.F(c.Waves, "nightlyGrowth", 1.2f);
+            ReadNights(c.Waves, t, c.Enemies, g.Waves, "waves.json");
+
+            t.Seal();
+            return g;
+        }
+
+        /// <summary>A map's own "waves" key, in place of the ring's. Same rows as rings.json; growth stays the ring's unless the key sets it.</summary>
+        internal WavesConfig ReadMapWaves(JObject waves, string mapName)
+        {
+            var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth) };
+            ReadNights(waves, Tables, null, w, "map " + mapName);
+            return w;
+        }
+
+        /// <summary>The night rows of one waves block. An enemy of a later ring is skipped when enemies knows it; with no enemies list every name must be in this build.</summary>
+        static void ReadNights(JObject wv, Tables t, JObject enemies, WavesConfig into, string where)
+        {
             if (wv["nights"] is JArray nights)
                 foreach (JObject n in nights)
                 {
-                    var nw = new NightWaves { Night = J.I(n, "night", g.Waves.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0) };
+                    var nw = new NightWaves { Night = J.I(n, "night", into.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0) };
                     if (n["perRift"] is JArray pr)
                         foreach (JObject e in pr)
                         {
@@ -680,18 +697,15 @@ namespace Hollowtide.Game
                             int ek = t.FindEnemy(en);
                             if (ek < 0)
                             {
-                                if (c.Enemies[en] == null) throw new ContentException($"waves.json names unknown enemy {en}");
+                                if (enemies?[en] == null) throw new ContentException($"{where} names unknown enemy {en}");
                                 continue; // a later ring than this build
                             }
                             nw.PerRift.Add(new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) });
                         }
                     string boss = J.S(n, "boss");
                     if (boss != null) nw.Boss = t.FindEnemy(boss);
-                    g.Waves.Nights.Add(nw);
+                    into.Nights.Add(nw);
                 }
-
-            t.Seal();
-            return g;
         }
 
         static DamageKind Damage(string name, string where)

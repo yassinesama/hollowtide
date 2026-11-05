@@ -27,7 +27,7 @@ def main() -> int:
         size = 0
         while time.time() - start < wait and size == 0:
             page.wait_for_timeout(2000)
-            size = page.evaluate("(localStorage.getItem('hollowtide-save') || '').length")
+            size = page.evaluate("(localStorage.getItem('hollowtide-save-2') || '').length")
         print(f"save in local storage after {time.time() - start:.0f}s: {size} characters", flush=True)
         if size == 0:
             browser.close()

@@ -164,7 +164,10 @@ namespace Hollowtide.World.Editor
 
         static void Build(BuildTarget target, string output, BuildOptions extra = BuildOptions.None)
         {
-            Make();
+            // A remade scene has new ids throughout, so it stays as it is unless it is missing or a
+            // build asks with -remakescene. Its own content is in Make; the art table changes with the art.
+            if (!File.Exists(ScenePath) || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-remakescene") >= 0) Make();
+            else FillArtTable();
             KeepInstancingVariants();
             // The app and its program are both called Hollowtide.
             PlayerSettings.productName = "Hollowtide";

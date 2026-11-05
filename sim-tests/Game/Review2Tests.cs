@@ -594,7 +594,7 @@ namespace Hollowtide.Sim.Tests.Game
             ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-28,-7.5],[-22.5,-7.5],[-22.5,1.5],[-28,1.5]]}"));
             var nodes = (Newtonsoft.Json.Linq.JArray)j["nodes"];
             for (int i = nodes.Count - 1; i >= 0; i--) if ((string)nodes[i]["id"] == "coal_far") nodes.RemoveAt(i);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions { MaxRing = 0 });
             int west = -1;
             for (int i = 0; i < sim.State.Rifts.Count; i++) if (sim.State.Rifts[i].Pos.x < 0) west = i;
             var routes = sim.GroundRoutesPerRift();

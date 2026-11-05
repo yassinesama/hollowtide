@@ -34,6 +34,51 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_save_with_no_commands_on_mountain_hold_resumes_on_that_map_with_the_same_hash()
+        {
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
+            var web = new SimOptions { MaxRing = 0, Profile = "web" };
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(text, "maps/mountain-hold"), G.Content(), 12345678901234567890UL, web);
+            for (int i = 0; i < 197; i++)
+            {
+                sim.Tick();
+                var s = sim.State;                                                              // what the screen reads every tick
+                Assert.NotNull(s.EnemyRoad);
+                Assert.NotNull(s.NextNight);
+                Assert.True(s.Clock.Tick >= 0 && s.Hearthfire.Hp > 0 && s.Hero.Hp > 0 && s.Enemies.High >= 0);
+            }
+            string save = sim.SaveText();
+            var log = CommandLog.Read(save.Split('\n'));
+            Assert.Equal("mountain-hold.json", log.Map);
+            Assert.Empty(log.Commands);
+            var back = Hollowtide.Game.Sim.Resume(MapData.FromJson(text, "maps/mountain-hold"), G.Content(), save, web);
+            Assert.False(back.ResumeDiffers);
+            Assert.Equal(197, back.TickCount);
+            Assert.Equal(sim.Hash(), back.Hash());
+        }
+
+        [Fact]
+        public void A_map_read_under_the_wrong_key_saves_the_wrong_name_and_resumes_differing()
+        {
+            // The web bug of 5 Nov: Mountain hold read with the old default key, so its save named first.json and came back on the first map.
+            string text = System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
+            var web = new SimOptions { MaxRing = 0, Profile = "web" };
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(text, "maps/first"), G.Content(), 1, web);
+            G.Run(sim, 197);
+            string save = sim.SaveText();
+            Assert.Equal("first.json", CommandLog.Read(save.Split('\n')).Map);
+            Assert.True(Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), save, web).ResumeDiffers);
+        }
+
+        [Fact]
+        public void A_ring_patch_for_the_first_map_stays_off_mountain_hold()
+        {
+            var map = MapData.FromFile(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 0 });
+            Assert.False(sim.Map.RiftsAlwaysVisible);
+        }
+
+        [Fact]
         public void A_save_runs_on_past_its_last_command()
         {
             var back = Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), Small());

@@ -940,11 +940,11 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_map_says_the_level_the_core_starts_at_before_its_prebuilt_list_is_placed()
         {
             var j = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
-            Assert.Equal(1, MapData.FromJson(j.ToString()).StartLevel);
+            Assert.Equal(1, MapData.FromJson(j.ToString(), "maps/first").StartLevel);
             j["startLevel"] = 3;
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions());
             Assert.Equal(3, sim.State.Hearthfire.Level);
-            var ask = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions { StartLevel = 2 });
+            var ask = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions { StartLevel = 2 });
             Assert.Equal(2, ask.State.Hearthfire.Level);
         }
 
@@ -1019,13 +1019,13 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_map_cannot_prebuild_above_its_level_and_a_level_survives_a_map_ring()
         {
             var j = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "equilibrium.json")));
-            Assert.Equal(5, Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions()).State.Hearthfire.Level);
+            Assert.Equal(5, Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions()).State.Hearthfire.Level);
             j["startLevel"] = 1;
-            var e = Assert.Throws<ContentException>(() => Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions()));
+            var e = Assert.Throws<ContentException>(() => Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions()));
             Assert.Contains("needs core level", e.Message);
             var first = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
             first["maxRing"] = 0;
-            Assert.Equal(3, Hollowtide.Game.Sim.Create(MapData.FromJson(first.ToString()), G.Content(), 1, new SimOptions { StartLevel = 3 }).State.Hearthfire.Level);
+            Assert.Equal(3, Hollowtide.Game.Sim.Create(MapData.FromJson(first.ToString(), "maps/first"), G.Content(), 1, new SimOptions { StartLevel = 3 }).State.Hearthfire.Level);
         }
 
         [Fact]

@@ -106,7 +106,7 @@ namespace Hollowtide.Sim.Tests.Game
             var json = System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
             var j = Newtonsoft.Json.Linq.JObject.Parse(json);
             j["riftsAlwaysVisible"] = true;
-            Assert.True(MapData.FromJson(j.ToString()).RiftsAlwaysVisible);
+            Assert.True(MapData.FromJson(j.ToString(), "maps/first").RiftsAlwaysVisible);
         }
 
         [Fact]

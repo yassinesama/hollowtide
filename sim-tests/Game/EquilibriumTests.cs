@@ -28,7 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
             return j;
         }
 
-        static Hollowtide.Game.Sim Make(JObject map, SimOptions o = null) => Hollowtide.Game.Sim.Create(MapData.FromJson(map.ToString()), G.Content(), 1, o);
+        static Hollowtide.Game.Sim Make(JObject map, SimOptions o = null) => Hollowtide.Game.Sim.Create(MapData.FromJson(map.ToString(), "maps/first"), G.Content(), 1, o);
 
         [Fact]
         public void The_prebuilt_list_stands_at_tick_zero_for_free_and_feeds_the_tower()
@@ -73,7 +73,7 @@ namespace Hollowtide.Sim.Tests.Game
             var j = MapJson(1);
             var gc = GameContent.Build(G.Content(), 3);
             gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 0.5f;
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), gc, 1, new SimOptions { FireCannotGoOut = true });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), gc, 1, new SimOptions { FireCannotGoOut = true });
             G.Run(sim, 30 * 7 + 10); // a day is 1.5 s (30 ticks): into day 8
             Assert.Equal(Outcome.Running, sim.State.Outcome);  // the sixth night passed without a win
             Assert.Equal(8, sim.State.Clock.Day);

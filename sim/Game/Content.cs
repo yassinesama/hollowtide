@@ -155,10 +155,10 @@ namespace Hollowtide.Game
         /// <summary>The file as read, kept so a ring patch can be laid on top.</summary>
         public JObject Raw;
 
-        /// <summary>key is the name rings.json patches it under; from a file it is maps/ plus the file name.</summary>
+        /// <summary>key is maps/ plus the file name: rings.json patches a map by it and a save names the map by it, so a caller must always give the real one.</summary>
         public static MapData FromFile(string path) => FromJson(File.ReadAllText(path), "maps/" + Path.GetFileNameWithoutExtension(path));
 
-        public static MapData FromJson(string text, string key = "maps/first") => FromJObject(JObject.Parse(text), key);
+        public static MapData FromJson(string text, string key) => FromJObject(JObject.Parse(text), key);
 
         /// <summary>This map with one ring's patch laid on top (same merge rule as the content files). Itself when the ring has none.</summary>
         public MapData WithRingPatch(JObject ringPatch)

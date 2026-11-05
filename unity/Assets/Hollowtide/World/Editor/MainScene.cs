@@ -83,11 +83,18 @@ namespace Hollowtide.World.Editor
         public static void Web()
         {
             NormalTraces();
-            // Gzip with the loader's own fallback: the files work from any server (the local one sets
-            // no header, the loader unpacks them), and on Cloudflare Pages the _headers file of
-            // make web-deploy lets the browser unpack them itself, faster. The phone needs the smaller files.
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            // Brotli with the loader's own fallback: the files work from any server, the loader unpacks
+            // them itself. Every setting here is for the size of the phone's download.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true;
+            var web = UnityEditor.Build.NamedBuildTarget.WebGL;
+            // High removes code nothing calls by name; link.xml in Bridge keeps what JSON reads by reflection.
+            PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.High);
+            PlayerSettings.SetIl2CppCodeGeneration(web, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.SetIl2CppCompilerConfiguration(web, Il2CppCompilerConfiguration.Master);
+            EditorUserBuildSettings.SetPlatformSettings("WebGL", "CodeOptimization", "DiskSize");
+            // The Unity logo screen is a 2.7 MB picture inside the data file.
+            PlayerSettings.SplashScreen.show = false;
             // File names carry a hash of their content: a phone can keep them for good, and a new
             // build has new names, so the home screen icon always gets the latest game.
             PlayerSettings.WebGL.nameFilesAsHashes = true;

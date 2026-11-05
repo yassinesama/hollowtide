@@ -1,0 +1,20 @@
+<!-- High code stripping removes what nothing calls by name. These are read by reflection (JSON content, command logs, the admin panel), so they stay whole. -->
+<linker>
+  <assembly fullname="Hollowtide.Core" preserve="all"/>
+  <assembly fullname="Hollowtide.Game" preserve="all"/>
+  <assembly fullname="Hollowtide.Bridge" preserve="all"/>
+  <assembly fullname="Hollowtide.UI" preserve="all"/>
+  <assembly fullname="Hollowtide.World" preserve="all"/>
+  <assembly fullname="Newtonsoft.Json" preserve="all"/>
+  <assembly fullname="mscorlib">
+    <type fullname="System.Object" preserve="all"/>
+  </assembly>
+  <assembly fullname="System">
+    <type fullname="System.ComponentModel.TypeConverter" preserve="all"/>
+    <type fullname="System.ComponentModel.Int32Converter" preserve="all"/>
+    <type fullname="System.ComponentModel.StringConverter" preserve="all"/>
+    <type fullname="System.ComponentModel.BooleanConverter" preserve="all"/>
+    <type fullname="System.ComponentModel.DoubleConverter" preserve="all"/>
+    <type fullname="System.ComponentModel.SingleConverter" preserve="all"/>
+  </assembly>
+</linker>

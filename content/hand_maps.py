@@ -179,8 +179,11 @@ def equilibrium():
 # ---- mountain-hold: a base in the mountains (Yassine, 5 Nov) ----
 
 # Inner edge of each ridge, south to north, as (x, y). The neck at y -6 is the natural wall line, 24 tiles across.
-RIDGE_WEST = [(-15, -18), (-15, -9), (-12, -7), (-12, -5), (-14, -2), (-15, 2), (-13.5, 6), (-14.5, 10), (-13, 14), (-14, 18)]
-RIDGE_EAST = [(15, -18), (15, -9), (12, -7), (12, -5), (14.5, -2), (14, 2), (15, 6), (13.5, 10), (14.5, 14), (13, 18)]
+RIDGE_WEST = [(-15, -20), (-15, -9), (-12, -7), (-12, -5), (-14, -2), (-15, 2), (-13.5, 6), (-14.5, 10), (-13, 14), (-14, 18), (-13.5, 20)]
+RIDGE_EAST = [(15, -20), (15, -9), (12, -7), (12, -5), (14.5, -2), (14, 2), (15, 6), (13.5, 10), (14.5, 14), (13, 18), (14, 20)]
+# Inner foot of the south ridge, west to east: about y -18, so the core at y -10 stands 8 tiles from it. The map grew 2
+# tiles each way (36 to 40) for this, so nothing else had to move.
+RIDGE_SOUTH = [(-25, -18), (-12, -17.6), (-6, -18), (-1, -17.6), (3, -18), (8, -18), (13, -17.6), (25, -18)]
 HOLD_NIGHTS = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7)]  # night, batches
 BATCH = 10
 BATCH_SECONDS = 20
@@ -189,7 +192,7 @@ HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
 
 def ridge(rid, edge, outer):
     """A full height ridge: its inner edge, closed along the map's side."""
-    return {"id": rid, "passable": False, "polygon": [[x, y] for x, y in edge] + [[outer, 18], [outer, -18]]}
+    return {"id": rid, "passable": False, "polygon": [[x, y] for x, y in edge] + [[outer, 20], [outer, -20]]}
 
 
 def mountain_hold():
@@ -200,11 +203,12 @@ def mountain_hold():
     nodes += groves.rock_nodes("quarry_south", 5, -15, groves.ROCK_STONE, 1.0)
     nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0})
     nodes.append({"id": "iron_north", "kind": "iron", "pos": [-6.5, 7.5], "radius": 1.25, "amount": 500, "purity": 1.0})
-    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 36, "origin": "centre",
-         "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 11, "startPile": {"wood": 40},
+    south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -20], [-25, -20]]}
+    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre",
+         "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40},
          "riftsAlwaysVisible": False, "nodes": nodes, "water": [],
-         "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25)],
-         "rifts": [{"id": "rift_north", "pos": [0.5, 15.5]}], "ruins": [],
+         "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25), south],
+         "rifts": [{"id": "rift_north", "pos": [0.5, 17.5]}], "ruins": [],
          "waves": {"nights": [{"night": n, "perRift": [{"enemy": "runner", "count": BATCH * b, "groups": b, "secondsApart": BATCH_SECONDS}]} for n, b in HOLD_NIGHTS]}}
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked

@@ -4,7 +4,7 @@
 {"tick":139,"cmd":"HeroUnload","args":{"TargetId":1310720}}
 {"tick":202,"cmd":"PlaceBuilding","args":{"Kind":"arrow_tower","Pos":{"x":15.0,"y":5.0},"Rotation":0}}
 {"tick":223,"cmd":"PlaceBelt","args":{"Points":[{"x":9.0,"y":5.0},{"x":15.0,"y":5.0}],"Reversed":false}}
-{"tick":426,"cmd":"PlaceWall","args":{"From":{"x":18.0,"y":-2.0},"To":{"x":18.0,"y":4.0},"Kind":"palisade"}}
-{"tick":677,"cmd":"HeroUnload","args":{"TargetId":1507328}}
-{"tick":777,"cmd":"StartRealGame","args":{}}
-{"tick":798,"assertions":["walk: 3.0 s of 10","gather: 4.0 s of 15","core: 3.2 s of 15","tower: 1.1 s of 20","belt: 4.4 s of 25","night1: 5.8 s of 30","wall: 4.1 s of 25","night2: 8.5 s of 40","mend: 5.0 s of 30","ready: 0.1 s of 10","every step passed by playing it, 40 s in all"],"hash":"dba086fe7acae70b"}
+{"tick":543,"cmd":"PlaceWall","args":{"From":{"x":18.0,"y":-2.0},"To":{"x":18.0,"y":4.0},"Kind":"palisade"}}
+{"tick":1016,"cmd":"HeroUnload","args":{"TargetId":1507328}}
+{"tick":1116,"cmd":"StartRealGame","args":{}}
+{"tick":1137,"assertions":["walk: 3.0 s of 10","gather: 4.0 s of 15","core: 3.2 s of 15","tower: 1.1 s of 20","belt: 4.4 s of 25","night1: 11.7 s of 30","wall: 4.1 s of 25","night2: 19.6 s of 40","mend: 5.0 s of 30","ready: 0.1 s of 10","every step passed by playing it, 57 s in all"],"hash":"99bd6d7c166ed915"}

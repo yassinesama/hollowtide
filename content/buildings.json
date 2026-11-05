@@ -146,7 +146,7 @@
 
   "belt":     {"displayName": "Belt", "what": "Carries things.", "ring": 0, "costPerTile": {"wood": 0.5}, "speed": 1.5, "spacing": 0.75, "hp": 40},
   "splitter": {"displayName": "Belt fork", "what": "One belt in, two out.", "ring": 0, "cost": {"wood": 1}, "hp": 60},
-  "belt_merge": {"inputs": ["north", "east", "west"], "outputs": ["south"], "displayName": "Belt merge", "what": "Three belts in, one out, fair share.", "ring": 0, "cost": {"wood": 8}, "hp": 60, "tiles": 1, "size": 1.0},
+  "belt_merge": {"inputs": ["north", "east", "west"], "outputs": ["south"], "displayName": "Belt merge", "what": "Three belts in, one out, fair share.", "ring": 0, "cost": {"wood": 1}, "hp": 60, "tiles": 1, "size": 1.0},
   "walls": {
     "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "ring": 0, "costPerMetre": {"wood": 2},  "hp": 100, "burns": true,  "repairItem": "wood",  "repairPerItem": 10},
     "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with stone.", "ring": 1, "costPerMetre": {"stone": 3}, "hp": 400, "burns": false, "repairItem": "stone", "repairPerItem": 10},

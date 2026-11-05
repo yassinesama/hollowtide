@@ -152,15 +152,15 @@ namespace Hollowtide.Bridge
                 // moved onto the chosen item (same total), and the tower switches when its ammo runs dry.
                 ref readonly var bd = ref bs.Get(s);
                 if (bd.Kind != k || t.Buildings[k].FeedByItem[it] == null || bd.StockTotal <= 0) continue;
-                if (mix)
+                // Never past the store's cap: what does not fit stays on the item it was on.
+                var feed = t.Buildings[k].FeedByItem[it];
+                int room = feed.StoreMax > 0 ? Math.Max(0, (feed.StoreMax - bd.Shots[it]) / Math.Max(1, feed.ShotsPerItem)) - bd.Stock[it] : int.MaxValue;
+                for (int i = 0; i < bd.Stock.Length && room > 0; i++)
                 {
-                    for (int i = 0; i < bd.Stock.Length; i++)
-                        if (i != it) { int half = bd.Stock[i] / 2; bd.Stock[i] -= half; bd.Stock[it] += half; }
-                    n++;
-                    continue;
+                    if (i == it) continue;
+                    int move = Math.Min(room, mix ? bd.Stock[i] / 2 : bd.Stock[i]);
+                    bd.Stock[i] -= move; bd.Stock[it] += move; room -= move;
                 }
-                for (int i = 0; i < bd.Stock.Length; i++) bd.Stock[i] = 0;
-                bd.Stock[it] = bd.StockTotal;
                 n++;
             }
             return n + " fed";

@@ -3,12 +3,11 @@ using System.Collections.Generic;
 
 namespace Hollowtide.UI
 {
-    // Drag to lay a row (forks every metre, towers every 2 m), worked out with no Unity in it so a
-    // plain dotnet test can check it (make ui-check). The row is one straight line from the first
-    // spot, north, south, east or west, whichever way the drag went furthest.
+    // Drag to lay a row, one piece per tile, worked out with no Unity in it so a plain dotnet test
+    // can check it (make ui-check). The row is one straight line from the first spot, north, south,
+    // east or west, whichever way the drag went furthest. step is the tile's size in world units.
     public static class RowPlan
     {
-        public const float ForkStep = 1f, TowerStep = 2f;
         public const int MaxSpots = 40;   // a row longer than this stops there: every spot asks the game each frame
 
         public static List<(float x, float y)> Spots(float fromX, float fromY, float toX, float toY, float step, int max = MaxSpots)
@@ -24,7 +23,7 @@ namespace Hollowtide.UI
         }
 
         // The spots of a drag from pressed to released whose first spot snapped somewhere else: the
-        // whole drag moves with the snap, so a click 0.9 m off a socket stays one spot.
+        // whole drag moves with the snap, so a click anywhere on a tile stays one spot.
         public static List<(float x, float y)> Dragged(float snappedX, float snappedY, float pressedX, float pressedY, float releasedX, float releasedY, float step) =>
             Spots(snappedX, snappedY, releasedX + snappedX - pressedX, releasedY + snappedY - pressedY, step);
 

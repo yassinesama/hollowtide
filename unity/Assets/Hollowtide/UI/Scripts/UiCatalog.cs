@@ -35,14 +35,21 @@ namespace Hollowtide.UI
         // Extra tooltip lines that only make sense once a ring is open (the items they name exist).
         public List<(int ring, string line)> ringHints = new List<(int, string)>();
         public Dictionary<string, int> cost = new Dictionary<string, int>();
-        public bool costIsPerMetre;  // belts and walls cost so much per metre
-        // Per metre prices can have decimals (belt 0.5 wood a metre). Filled for belts and walls.
+        public bool costIsPerMetre;  // belts and walls cost so much per tile (the bridge sets this name)
+        // Line prices can have decimals (belt 0.5 wood a tile). Filled for belts and walls.
         public Dictionary<string, float> perMetre = new Dictionary<string, float>();
 
         // What a line of this length costs, rounded up, as the sim charges it.
-        public int LineCost(string item, float metres) => Mathf.CeilToInt(Rate(item) * metres - 0.0001f);
+        public int LineCost(string item, float length) => Mathf.CeilToInt(Rate(item) * length - 0.0001f);
         public float Rate(string item) => perMetre.TryGetValue(item, out var r) ? r : (cost.TryGetValue(item, out var c) ? c : 0f);
-        public float size = 2f;      // footprint side in metres, for the ghost
+        // The side of its footprint in world units, for the ghost. With tiles every built thing is one
+        // tile, whatever content's old "size" says, and a belt's width grows with the tile.
+        float sizeSet = 2f;
+        public float size
+        {
+            get => !PlacementTool.OneTile ? sizeSet : mode == PlaceMode.Point || mode == PlaceMode.Splitter ? PlacementTool.Tile : mode == PlaceMode.Belt ? sizeSet * PlacementTool.Tile : sizeSet;
+            set => sizeSet = value;
+        }
         public PlaceMode mode = PlaceMode.Point;
         public Color icon = Color.gray;
         public bool isTower;         // shows the empty hopper alarm at night and the fed percent

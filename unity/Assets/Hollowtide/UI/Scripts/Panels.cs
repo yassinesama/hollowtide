@@ -158,7 +158,7 @@ namespace Hollowtide.UI
             {
                 var hf = s.hearthfire;
                 title.text = "Hearthfire, level " + hf.level;
-                info.text = "Room for " + hf.unitCap + " units, light reaches " + Mathf.RoundToInt(hf.lightRadius) + " m";
+                info.text = "Room for " + hf.unitCap + " units, light reaches " + Mathf.RoundToInt(hf.lightRadius / PlacementTool.WorldPerTile) + " tiles";
                 hint.text = "";
                 dismantle.SetActive(false);
                 rulesBox.SetActive(false);
@@ -171,7 +171,7 @@ namespace Hollowtide.UI
                 else
                 {
                     int have = s.Pile("wood");
-                    growLine.text = "Growing it gives room for " + (hf.nextUnitCap - hf.unitCap) + " more units and " + Mathf.RoundToInt(hf.nextLightRadius - hf.lightRadius) + " m more light.";
+                    growLine.text = "Growing it gives room for " + (hf.nextUnitCap - hf.unitCap) + " more units and " + Mathf.RoundToInt((hf.nextLightRadius - hf.lightRadius) / PlacementTool.WorldPerTile) + " more tiles of light.";
                     growText.text = have >= hf.growWood ? "Grow the fire (" + hf.growWood + " wood)" : "Grow: you have " + have + " wood, need " + hf.growWood;
                     grow.interactable = have >= hf.growWood;
                 }

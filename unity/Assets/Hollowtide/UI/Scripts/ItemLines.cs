@@ -75,7 +75,7 @@ namespace Hollowtide.UI
             x += w + Gap;
         }
 
-        // One item: its picture, then the count or words after it ("10", "0.5 a metre"; null: its name).
+        // One item: its picture, then the count or words after it ("10", "0.5 a tile"; null: its name).
         public void Item(string item, string after = null, Color? color = null)
         {
             string words = after ?? catalog.ItemName(item);
@@ -98,7 +98,7 @@ namespace Hollowtide.UI
             {
                 Line("Costs");
                 foreach (var kv in row.cost)
-                    Item(kv.Key, row.costIsPerMetre ? row.Rate(kv.Key).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " a metre" : kv.Value + " " + catalog.ItemName(kv.Key));
+                    Item(kv.Key, row.costIsPerMetre ? row.Rate(kv.Key).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " a tile" : kv.Value + " " + catalog.ItemName(kv.Key));
             }
             if (withCost && row.upgradeCost.Count > 0)
             {

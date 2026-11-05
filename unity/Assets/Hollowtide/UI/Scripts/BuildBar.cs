@@ -162,7 +162,7 @@ namespace Hollowtide.UI
                 var sq = UiKit.Image("cost " + kv.Key, frame.transform, catalog.ItemColor(kv.Key));
                 sq.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(startX + i * pairW, 13), new Vector2(12, 12));
                 UiIcons.Apply(sq, UiIcons.Group.Items, kv.Key, catalog.ItemColor(kv.Key));
-                var num = UiKit.Label("n", frame.transform, row.costIsPerMetre ? Rate(row, kv.Key) + "/m" : kv.Value.ToString(), 11, UiKit.Text, TextAnchor.MiddleLeft);
+                var num = UiKit.Label("n", frame.transform, row.costIsPerMetre ? Rate(row, kv.Key) + " a tile" : kv.Value.ToString(), 11, UiKit.Text, TextAnchor.MiddleLeft);
                 num.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(startX + i * pairW + 13, 13), new Vector2(24, 14));
                 s.costItems[i] = kv.Key; s.costNumbers[i] = num;
                 i++;
@@ -207,7 +207,7 @@ namespace Hollowtide.UI
 
         static string Rate(BarRow row, string item) => row.Rate(item).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-        // What the pile is short of for this row, or null when it can pay. A line needs one metre's worth.
+        // What the pile is short of for this row, or null when it can pay. A line needs one tile's worth.
         static int Need(BarRow row, string item) => row.costIsPerMetre ? Mathf.Max(1, row.LineCost(item, 1f)) : row.cost[item];
 
         // What the pile is short of for this row, or null when it can pay.

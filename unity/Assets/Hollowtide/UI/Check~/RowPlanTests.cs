@@ -12,11 +12,13 @@ namespace Hollowtide.UI.Check
     // row's last fork; laying the forks one by one must then give the arrows the ghost promised.
     public class RowPlanTests
     {
+        const float Tile = GameContent.TileSize;
+
         [Fact]
-        public void Forks_every_metre_towers_every_two()
+        public void One_spot_per_tile()
         {
-            Assert.Equal(new[] { (0f, 0f), (1f, 0f), (2f, 0f), (3f, 0f) }, RowPlan.Spots(0, 0, 3.2f, 0.4f, RowPlan.ForkStep));
-            Assert.Equal(new[] { (5f, 5f), (5f, 3f), (5f, 1f) }, RowPlan.Spots(5, 5, 5.5f, 1f, RowPlan.TowerStep));
+            Assert.Equal(new[] { (1f, 1f), (3f, 1f), (5f, 1f), (7f, 1f) }, RowPlan.Spots(1, 1, 7.2f, 1.4f, Tile));
+            Assert.Equal(new[] { (5f, 5f), (5f, 3f), (5f, 1f) }, RowPlan.Spots(5, 5, 5.5f, 1f, Tile));
         }
 
         [Fact]
@@ -30,11 +32,11 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void A_click_off_a_socket_stays_one_spot_and_a_drag_moves_with_the_snap()
+        public void A_click_off_centre_stays_one_spot_and_a_drag_moves_with_the_snap()
         {
-            // The click at 7.1 snaps to the socket at 8 (the Mac shot read "2 belt forks").
-            Assert.Equal(new[] { (8f, 5f) }, RowPlan.Dragged(8, 5, 7.1f, 5, 7.1f, 5, RowPlan.ForkStep));
-            Assert.Equal(new[] { (8f, 5f), (8f, 6f), (8f, 7f) }, RowPlan.Dragged(8, 5, 7.1f, 5, 7.1f, 7, RowPlan.ForkStep));
+            // The press at 7.6 lands on the tile centred on 7.
+            Assert.Equal(new[] { (7f, 5f) }, RowPlan.Dragged(7, 5, 7.6f, 5, 7.6f, 5, Tile));
+            Assert.Equal(new[] { (7f, 5f), (7f, 7f), (7f, 9f) }, RowPlan.Dragged(7, 5, 7.6f, 5, 7.6f, 9, Tile));
         }
 
         [Fact]
@@ -75,25 +77,25 @@ namespace Hollowtide.UI.Check
         public void A_row_from_a_belt_shows_what_the_sim_links()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-30, 0), new Vec2(-22, 0) })).Ok);
-            Row_matches_the_sim(sim, RowPlan.Spots(-26, 0, -26, 6, RowPlan.ForkStep));
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);
+            Row_matches_the_sim(sim, RowPlan.Spots(-27, 1, -27, 9, Tile));
         }
 
         [Fact]
         public void A_row_on_empty_ground_links_along_itself()
         {
-            Row_matches_the_sim(ForkGhostSimTests.Rich(), RowPlan.Spots(-26, 6, -20, 6, RowPlan.ForkStep));
+            Row_matches_the_sim(ForkGhostSimTests.Rich(), RowPlan.Spots(-27, 7, -19, 7, Tile));
         }
 
         [Fact]
-        public void A_tower_row_every_two_metres_all_fits()
+        public void A_tower_row_one_per_tile_all_fits()
         {
             // The first clear stretch of ground on the map: the row must fit where one tower would.
             var sim = ForkGhostSimTests.Rich();
-            for (int y = -40; y <= 40; y += 2)
-                for (int x = -40; x <= 30; x += 2)
+            for (int y = -39; y <= 39; y += 2)
+                for (int x = -39; x <= 31; x += 2)
                 {
-                    var spots = RowPlan.Spots(x, y, x + 8, y, RowPlan.TowerStep);
+                    var spots = RowPlan.Spots(x, y, x + 8, y, Tile);
                     if (!spots.All(s => sim.Check(new PlaceBuilding("arrow_tower", new Vec2(s.x, s.y), 0)).Ok)) continue;
                     Assert.Equal(5, spots.Count);
                     foreach (var (sx, sy) in spots)

@@ -214,7 +214,7 @@ namespace Hollowtide.UI
             return true;
         }
 
-        // Near a tower that turns what he carries into shots (8 m): " = 100 arrows" after the column.
+        // Near a tower that turns what he carries into shots (4 tiles): " = 100 arrows" after the column.
         string Makes(UiState s, UiHero h, int c)
         {
             var item = h.ItemAt(c); int n = h.CountAt(c);

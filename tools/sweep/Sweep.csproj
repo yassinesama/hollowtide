@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plays maps with nobody at the controls and prints one line a night. sweep.py drives it; see README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../sim/Core/Hollowtide.Core.csproj" />
+    <ProjectReference Include="../../sim/Game/Hollowtide.Game.csproj" />
+  </ItemGroup>
+</Project>

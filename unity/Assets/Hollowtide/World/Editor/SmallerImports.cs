@@ -16,12 +16,12 @@ namespace Hollowtide.World.Editor
     public sealed class SmallerImports : AssetPostprocessor
     {
         // Raising this number makes Unity import the models and sounds again.
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         // Every clip named in World/Game/HeroLook.cs and in the Bake calls of World/Game/WorldGame.cs.
         static readonly HashSet<string> KeptClips = new HashSet<string>
         {
-            "Idle", "Idle_B", "Interact", "Cheer", "Walking_A", "Running_A", "Running_C", "Walking_D_Skeletons",
+            "Idle", "Idle_B", "Interact", "Cheer", "Sit_Floor_Idle", "Walking_A", "Running_A", "Running_C", "Walking_D_Skeletons",
             "1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Slice_Diagonal",
             "2H_Ranged_Shoot", "Spellcast_Shoot", "Death_A",
         };

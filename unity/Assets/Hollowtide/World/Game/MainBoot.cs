@@ -76,6 +76,17 @@ namespace Hollowtide.World
                 hud.IsSeen = p => UiGameBridge.Visible(runner.Cur, p.x, p.y);
                 CameraRig.EditKeyTaken = () => hud != null && hud.EditKeyTaken;
                 hud.TileSize = RenderSnapshot.TileSize;
+                // The faint build grid: the ground under the pointer while a tool is in hand.
+                WorldGame.GridAt = () =>
+                {
+                    var cam = Camera.main;
+                    if (cam == null || !hud.Placement.Active) return null;
+                    var mouse = hud.ScriptedInput.HasValue ? hud.ScriptedInput.Value.mouse : (Vector2)Input.mousePosition;
+                    var ray = cam.ScreenPointToRay(mouse);
+                    if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float d)) return null;
+                    var p = ray.GetPoint(d);
+                    return new Vector2(p.x, p.z);
+                };
                 hud.SnapPoint = RealSim.SnapTile;
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;
@@ -132,6 +143,8 @@ namespace Hollowtide.World
                 string a = args[i], n1 = i + 1 < args.Length ? args[i + 1] : null, n2 = i + 2 < args.Length ? args[i + 2] : null;
                 if (a == "-opening") opening = new Opening(runner);
                 if (a == "-speed" && int.TryParse(n1, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);
+                // -corestage 5: draw the core at that level, for a look at its stages.
+                if (a == "-corestage" && int.TryParse(n1, out var stage)) WorldGame.CoreStage = stage;
                 if (a == "-night") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
                 if (a == "-spawn" && int.TryParse(n2, out var count)) { spawnKind = n1; spawnCount = count; }
                 if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }

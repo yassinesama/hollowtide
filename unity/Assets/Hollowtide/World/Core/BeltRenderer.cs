@@ -18,11 +18,12 @@ namespace Hollowtide.World
         // Per item kind: the mesh and material to draw it with, and its size. Filled by the game layer.
         public readonly List<ItemLook> Looks = new List<ItemLook>();
 
-        public struct ItemLook { public Mesh Mesh; public Material Material; public Vector3 Scale; public float Lift; public Quaternion Turn; }
+        // Scale goes in the matrix; Size is how big the item really is, in world units, for stacking.
+        public struct ItemLook { public Mesh Mesh; public Material Material; public Vector3 Scale, Size; public float Lift; public Quaternion Turn; }
 
         const int Straight = 0, FromRight = 1, FromLeft = 2, Shapes = 3;
         const int Seg = 10;
-        const float StripesPerUnit = 1f;    // two seams a tile
+        const float StripesPerUnit = 0.5f;  // one moving seam a tile, so a tile never reads as two
         const float Rail = 0.14f, Inset = 0.16f;
 
         int version = -1;
@@ -117,6 +118,9 @@ namespace Hollowtide.World
                 int kind = k;
                 Vector3 Path(float u, out Vector3 along) => Line(kind, u, out along);
                 var frame = new Solid(); frame.Bar(Path, Seg, -half, half, 0f, Top - 0.02f);
+                // A dark line across the in edge of every tile, on top of the stripes and not moving:
+                // it shows where one tile ends and the next begins.
+                frame.Strip((float u, out Vector3 along) => Path(u * 0.04f, out along), 1, -half, half, Top + 0.015f, 0f);
                 var rail = new Solid();
                 rail.Bar(Path, Seg, -half, -half + Rail, Top - 0.02f, Top + 0.08f);
                 rail.Bar(Path, Seg, half - Rail, half, Top - 0.02f, Top + 0.08f);

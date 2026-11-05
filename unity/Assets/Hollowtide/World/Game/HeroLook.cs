@@ -240,7 +240,7 @@ namespace Hollowtide.World
             float behind = 0f;
             if (cur.HeroStackCountA > 0 && cur.HeroStackItemA >= 0 && cur.HeroStackItemA < looks.Looks.Count)
             {
-                var la = looks.Looks[cur.HeroStackItemA].Scale;
+                var la = looks.Looks[cur.HeroStackItemA].Size;
                 behind = Mathf.Max(la.x, Mathf.Max(la.y, la.z)) * 0.75f + 0.06f;
             }
             Column(cur.HeroStackItemB, cur.HeroStackCountB, behind, looks, 0.7f);
@@ -274,7 +274,7 @@ namespace Hollowtide.World
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.
             const float shrink = 0.75f;
-            float step = Mathf.Min(look.Scale.x, Mathf.Min(look.Scale.y, look.Scale.z)) * shrink + 0.03f;
+            float step = Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * shrink + 0.03f;
             // The ones still flying in are not on his back yet.
             int inAir = 0;
             foreach (var f in flyers) if (f.Item == k && f.Incoming) inAir++;

@@ -486,7 +486,9 @@ namespace Hollowtide.Bridge
                 {
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
-                    s.BeltPosX[b] = p.Pos.x; s.BeltPosY[b] = p.Pos.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out;
+                    // From its cell, never a stored point: a tile cannot be drawn off the grid.
+                    var centre = st.Grid.CellCentre(p.Cell);
+                    s.BeltPosX[b] = centre.x; s.BeltPosY[b] = centre.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out;
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
                     s.BeltId[b] = p.Id;
                     s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; b++;

@@ -100,6 +100,11 @@ namespace Hollowtide.World
         Material ground;
         HeroLook hero;
         HearthLook hearth;
+        TileGrid tileGrid;
+        // Set by MainBoot: the ground under the pointer while a tool is in hand, null otherwise.
+        public static System.Func<Vector2?> GridAt;
+        // A look check's core level (MainBoot's -corestage), 0 for the real one.
+        public static int CoreStage;
         Texture2D hexTex;
         bool ready;
         int woodIndex = -1;
@@ -157,6 +162,7 @@ namespace Hollowtide.World
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur, woodIndex);
+            tileGrid.Show(GridAt?.Invoke());
             Lightning(cur);
             WardenSpin(prev, cur);
             foreach (var e in runner.Events)
@@ -372,10 +378,11 @@ namespace Hollowtide.World
 
             // Belts and their items
             belts = Add<BeltRenderer>("belts");
+            tileGrid = Add<TileGrid>("tile grid");
             var b = content.TryGetValue("buildings", out var bt) ? JObject.Parse(bt) : new JObject();
             if (b["belt"]?["speed"] != null) belts.Speed = (float)b["belt"]["speed"];
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
-            foreach (var name in sim.ItemNames) belts.Looks.Add(ItemLook(name, Hex((string)colors[name]?["color"], Color.grey)));
+            foreach (var name in sim.ItemNames) belts.Looks.Add(ItemLook(name, Hex((string)colors[name]?["color"], Color.grey), hexTex));
 
             // Buildings
             buildings = Add<BuildingRenderer>("buildings");
@@ -412,7 +419,7 @@ namespace Hollowtide.World
                 return tent;
             };
             // A drill on woods is the lumber camp: the lumber mill. On any other node, the mine.
-            buildings.Makers["belt_merge"] = root => MergeLook(root, hexTex);
+            buildings.Makers["belt_merge"] = root => MergeLook(root, hexTex, 1f, false);   // its arrows: ShowSplitters
             // The upgrade to stone: a dust burst and a sound where it stands.
             buildings.Upgraded = at =>
             {
@@ -612,7 +619,7 @@ namespace Hollowtide.World
         // The belt merge (the fork mirrored): a full tile at belt height, the crate on top,
         // arrows pointing in on north, east and west and out on south (at rotation 0; the root is
         // turned with the building). One builder for the world and the bar icon.
-        public static GameObject MergeLook(Transform root, Texture hexTex, float scale = 1f)
+        public static GameObject MergeLook(Transform root, Texture hexTex, float scale = 1f, bool arrows = true)
         {
             var go = new GameObject("belt merge");
             go.transform.SetParent(root, false);
@@ -635,7 +642,7 @@ namespace Hollowtide.World
             crate.localPosition = Vector3.up * (top + 0.04f);
             WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.76f * scale);
             // Chevrons: on a taking side pointing in (red, like a building's input), on the giving side out (blue).
-            foreach (var (dir, inward) in new[] { (Vector3.forward, true), (Vector3.right, true), (Vector3.left, true), (Vector3.back, false) })
+            if (arrows) foreach (var (dir, inward) in new[] { (Vector3.forward, true), (Vector3.right, true), (Vector3.left, true), (Vector3.back, false) })
             {
                 var point = inward ? -dir : dir;
                 var rot = Quaternion.LookRotation(point);
@@ -646,28 +653,40 @@ namespace Hollowtide.World
             return go;
         }
 
-        // Forks: a box filling its tile (belts stop at its edge, items pass under it), the crate on top,
-        // and big arrows: red on the side a belt comes in by, blue on the sides a belt leaves by, dim
-        // where none leaves yet.
+        // Forks: a box filling its tile (belts stop at its edge, items pass under it), the crate on top.
+        // A small faint arrow on each free side of a fork, pointing out (it could split that way), and on
+        // each free taking side of a merge, pointing in. A side with a belt, fork or building beside it
+        // has no arrow: the belt itself shows the link (Yassine, 5 Nov).
         int splitterBelts = int.MinValue;
-        Material forkFrame, forkPlate, forkIn, forkOut, forkDim;
+        Material forkFrame, forkPlate, forkFree;
+        int splitterBuildings = int.MinValue;
         void ShowSplitters(RenderSnapshot s)
         {
-            if (s.SplitterVersion == splitterVersion && s.BeltVersion == splitterBelts && splitterRoot != null) return;
-            splitterVersion = s.SplitterVersion; splitterBelts = s.BeltVersion;
+            if (s.SplitterVersion == splitterVersion && s.BeltVersion == splitterBelts && s.BuildingVersion == splitterBuildings && splitterRoot != null) return;
+            splitterVersion = s.SplitterVersion; splitterBelts = s.BeltVersion; splitterBuildings = s.BuildingVersion;
             if (splitterRoot != null) Destroy(splitterRoot.gameObject);
             splitterRoot = new GameObject("splitters").transform;
             splitterRoot.SetParent(transform, false);
             forkFrame ??= WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
             forkPlate ??= WorldKit.Toon(new Color(0.45f, 0.4f, 0.33f));
-            forkIn ??= WorldKit.Flat(new Color(0.95f, 0.25f, 0.2f, 1f));
-            forkOut ??= WorldKit.Flat(new Color(0.3f, 0.65f, 1f, 1f));
-            forkDim ??= WorldKit.Flat(new Color(0.3f, 0.65f, 1f, 0.35f));
-            // The belt tile on each tile centre, to find the tiles touching a fork.
-            var tileAt = new Dictionary<Vector2Int, int>(s.BeltCount);
-            for (int b = 0; b < s.BeltCount; b++) tileAt[new Vector2Int(Mathf.RoundToInt(s.BeltPosX[b]), Mathf.RoundToInt(s.BeltPosY[b]))] = b;
+            forkFree ??= WorldKit.Flat(new Color(1f, 1f, 1f, 0.45f));
+            // Every tile with something on it. A centre on even numbers is the 2 by 2 core: its four tiles.
             float tile = RenderSnapshot.TileSize;
+            var taken = new HashSet<Vector2Int>();
+            void Take(float x, float y)
+            {
+                int cx = Mathf.RoundToInt(x), cy = Mathf.RoundToInt(y);
+                bool wideX = cx % 2 == 0, wideY = cy % 2 == 0;
+                for (int dx = wideX ? -1 : 0; dx <= (wideX ? 1 : 0); dx += 2)
+                    for (int dy = wideY ? -1 : 0; dy <= (wideY ? 1 : 0); dy += 2)
+                        taken.Add(new Vector2Int(cx + dx, cy + dy));
+            }
+            for (int b = 0; b < s.BeltCount; b++) Take(s.BeltPosX[b], s.BeltPosY[b]);
+            for (int b = 0; b < s.BuildingCount; b++) Take(s.BuildingX[b], s.BuildingY[b]);
+            for (int b = 0; b < s.SplitterCount; b++) Take(s.SplitterX[b], s.SplitterY[b]);
+            Take(s.HearthX, s.HearthY);
             var sides = new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };   // 0 north, 1 east, 2 south, 3 west
+            bool Free(float x, float y, int side) => !taken.Contains(new Vector2Int(Mathf.RoundToInt(x + sides[side].x * tile), Mathf.RoundToInt(y + sides[side].z * tile)));
             for (int i = 0; i < s.SplitterCount; i++)
             {
                 float sx = s.SplitterX[i], sy = s.SplitterY[i];
@@ -679,28 +698,33 @@ namespace Hollowtide.World
                 crate.SetParent(splitterRoot, false);
                 crate.position = at + Vector3.up * (h + 0.02f);
                 WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.8f);
-                // Arrows on all four sides: in (red, pointing in), out (blue, pointing out), and the
-                // free giving sides dim blue. The belt tile beside a side says which: it gives by the
-                // side facing the fork, or it takes by that side.
                 for (int k = 0; k < 4; k++)
+                    if (Free(sx, sy, k)) Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), sides[k], false, forkFree);
+            }
+            // A merge at rotation 0 takes on north, east and west; rotation turns it clockwise.
+            int merge = -1;
+            if (buildings.KindNames != null) for (int k = 0; k < buildings.KindNames.Count; k++) if (buildings.KindNames[k] == "belt_merge") merge = k;
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                if (s.BuildingKind[i] != merge || merge < 0) continue;
+                int turn = Mathf.RoundToInt(s.BuildingRotation[i] / 90f);
+                var at = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                foreach (int local in new[] { 0, 1, 3 })
                 {
-                    int facing = (k + 2) % 4;
-                    var beside = new Vector2Int(Mathf.RoundToInt(sx + sides[k].x * tile), Mathf.RoundToInt(sy + sides[k].z * tile));
-                    bool has = tileAt.TryGetValue(beside, out int n);
-                    bool isIn = has && s.BeltOut[n] == facing, isOut = has && !isIn && s.BeltIn[n] == facing;
-                    Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), sides[k], isIn, isIn ? forkIn : isOut ? forkOut : forkDim);
+                    int side = (local + turn + 4) % 4;
+                    if (Free(s.BuildingX[i], s.BuildingY[i], side)) Chevron(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.07f), sides[side], true, forkFree);
                 }
             }
         }
 
-        // A big chevron lying on top of a fork or merge near one side: pointing out of that side, or in.
+        // A small chevron lying on top of a fork or merge near one side: pointing out of that side, or in.
         static void Chevron(Transform parent, Vector3 centre, Vector3 side, bool inward, Material m)
         {
             var point = inward ? -side : side;
             var rot = Quaternion.LookRotation(point);
-            var tip = centre + side * 0.72f + point * 0.16f;
+            var tip = centre + side * 0.74f + point * 0.1f;
             foreach (float sgn in new[] { -1f, 1f })
-                WorldKit.Box(parent, tip - point * 0.24f + rot * Vector3.right * (sgn * 0.24f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.2f, 0.03f, 0.72f), m);
+                WorldKit.Box(parent, tip - point * 0.12f + rot * Vector3.right * (sgn * 0.12f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.09f, 0.02f, 0.36f), m);
         }
 
         // Socket notches on the building the UI is looking at (selected or hovered in build mode):
@@ -1228,15 +1252,40 @@ namespace Hollowtide.World
             ("gate", "fence_wood_straight_gate", 3f),      // the sim lays a 3 m gate where a wall crosses a belt
         };
 
-        public static BeltRenderer.ItemLook ItemLook(string name, Color c)
+        // Small models from the sets we have, the same ones as the item icons; one mesh each, so belts,
+        // piles and the hero's back draw them instanced. tex is the hexagon set's texture.
+        public static BeltRenderer.ItemLook ItemLook(string name, Color c, Texture tex = null)
         {
+            bool rock = name.EndsWith("_ore") || name == "coal" || name == "lapis" || name == "copper" || name == "silver";
+            var model = name == "wood" ? ModelItem("World/Hex/resource_lumber", Color.white, tex, 0.66f)
+                : name == "stone" ? ModelItem("World/Hex/resource_stone", Color.white, tex, 0.5f)
+                : name.Contains("arrow") ? ModelItem("Props/arrow_bundle", c, null, 0.62f)
+                : rock ? ModelItem("World/Hex/rock_single_E", Color.Lerp(c, Color.white, 0.2f) * 1.3f, tex, 0.46f)
+                : name == "iron" ? ModelItem("World/Hex/crate_long_A", c, null, 0.56f)
+                : name.EndsWith("_pot") ? ModelItem("World/Hex/barrel", c, null, 0.36f)
+                : (BeltRenderer.ItemLook?)null;
+            if (model.HasValue) return model.Value;
             var look = new BeltRenderer.ItemLook { Material = WorldKit.Toon(c, null, 2.5f), Turn = Quaternion.identity };
             if (name.Contains("arrow")) { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.28f, 0.16f, 0.62f); look.Lift = 0.08f; }
             else if (name == "iron" || name == "silver") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.3f, 0.16f, 0.55f); look.Lift = 0.08f; }
             else if (name == "wood") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cylinder); look.Scale = new Vector3(0.24f, 0.32f, 0.24f); look.Turn = Quaternion.Euler(0, 90, 90); look.Lift = 0.12f; }
             else if (name.Contains("crystal") || name == "lapis") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.24f, 0.4f, 0.24f); look.Turn = Quaternion.Euler(0, 45, 15); look.Lift = 0.2f; look.Material.SetColor("_EmissionColor", c * 0.25f); }
             else { look.Mesh = WorldKit.Primitive(PrimitiveType.Sphere); look.Scale = new Vector3(0.42f, 0.34f, 0.42f); look.Lift = 0.17f; }
+            look.Size = look.Scale;
             return look;
+        }
+
+        // One model as an item: its widest side "size" long, its bottom on the belt. Null when the model
+        // or its mesh is missing; the caller then falls back to a plain shape.
+        static BeltRenderer.ItemLook? ModelItem(string path, Color tint, Texture tex, float size)
+        {
+            string file = path.Substring(path.LastIndexOf('/') + 1);
+            var prefab = ArtTable.Model(file) ?? Resources.Load<GameObject>(path) ?? Resources.Load<GameObject>("HexFull/" + file);
+            var mesh = prefab != null ? prefab.GetComponentInChildren<MeshFilter>()?.sharedMesh : null;
+            if (mesh == null) { Debug.LogWarning("item look: no mesh in " + path); return null; }
+            var b = mesh.bounds;
+            float scale = size / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
+            return new BeltRenderer.ItemLook { Mesh = mesh, Material = WorldKit.Toon(tint, tex, 2.5f), Scale = Vector3.one * scale, Size = b.size * scale, Lift = -b.min.y * scale, Turn = Quaternion.identity };
         }
 
         // Our units: the archer as the hooded rogue, the knight, the pyromancer as the mage.
@@ -1473,7 +1522,9 @@ namespace Hollowtide.World
             ground.SetColor("_BaseColor", Color.Lerp(GrassSummer, GrassWinter, winter) * Mathf.Lerp(0.75f, 1f, dayness));
         }
 
-        // The Hearthfire: a ring of rocks round a flame made in code; bigger flame per level.
+        // The core, a dummy 2 by 2 until the real one arrives (DESIGN.md, 5 Nov 13:40). It grows with its
+        // level, placeholder art from the sets we have: 1 a pyre, 2 a stone ring round it, 3 iron
+        // braziers, 4 crystal lights, 5 banners. Each stage adds to the ones before.
         sealed class HearthLook
         {
             readonly Transform root;
@@ -1495,6 +1546,27 @@ namespace Hollowtide.World
                     r.position = root.position + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 1.6f;
                     r.rotation = Quaternion.Euler(0, i * 40, 0);
                     WorldKit.Model(r, "World/Hex/rock_single_A", hexTex, Color.white, 0.8f);
+                    stages[2].Add(r.gameObject);
+                }
+                var iron = new Color(0.27f, 0.28f, 0.32f);
+                var glow = WorldKit.Flat(new Color(1f, 0.55f, 0.12f, 1f));
+                var crystal = WorldKit.Flat(new Color(0.45f, 0.85f, 1f, 0.95f));
+                foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
+                {
+                    var corner = new Vector3(sx, 0, sz);
+                    var brazier = new GameObject("brazier").transform;
+                    brazier.SetParent(root, false);
+                    brazier.position = root.position + corner * 1.3f;
+                    WorldKit.Model(brazier, "World/Hex/barrel", hexTex, iron, 0.5f);
+                    stages[3].Add(brazier.gameObject);
+                    stages[3].Add(WorldKit.Box(root, brazier.position + Vector3.up * 0.62f, Quaternion.identity, new Vector3(0.3f, 0.18f, 0.3f), glow).gameObject);
+                    var side = (sx * sz < 0 ? new Vector3(sx, 0, 0) : new Vector3(0, 0, sz)) * 1.75f;
+                    stages[4].Add(WorldKit.Box(root, root.position + side + Vector3.up * 0.45f, Quaternion.Euler(0, 45, 0), new Vector3(0.24f, 0.9f, 0.24f), crystal).gameObject);
+                    var banner = new GameObject("banner").transform;
+                    banner.SetParent(root, false);
+                    banner.position = root.position + corner * 1.8f;
+                    WorldKit.Model(banner, "World/Hex/flag_red", hexTex, Color.white, 2.4f, true);
+                    stages[5].Add(banner.gameObject);
                 }
                 var logs = new GameObject("logs").transform;
                 logs.SetParent(root, false);
@@ -1519,6 +1591,16 @@ namespace Hollowtide.World
             }
 
             readonly List<GameObject> woodPile = new List<GameObject>();
+            // What each level adds; index is the level.
+            readonly List<GameObject>[] stages = { null, null, new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };
+            int stageShown = -1;
+
+            void ShowStage(int level)
+            {
+                if (level == stageShown) return;
+                stageShown = level;
+                for (int k = 2; k < stages.Length; k++) foreach (var g in stages[k]) g.SetActive(level >= k);
+            }
 
             // The Hearthfire is also the base store: a wood pile beside the rocks grows with the pile.
             void ShowWood(RenderSnapshot s, int wood)
@@ -1541,6 +1623,7 @@ namespace Hollowtide.World
             public void Show(RenderSnapshot s, int wood)
             {
                 ShowWood(s, wood);
+                ShowStage(CoreStage > 0 ? CoreStage : s.HearthLevel);
                 float t = Time.time;
                 float size = s.HearthLit ? 0.8f + 0.25f * Mathf.Max(1, s.HearthLevel) : 0.05f;
                 for (int i = 0; i < flames.Count; i++)

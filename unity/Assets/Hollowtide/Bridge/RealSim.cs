@@ -137,6 +137,9 @@ namespace Hollowtide.Bridge
         // a fire pot, a frost crystal). The admin fill only loads a tower's first ammo.
         public string DebugFeed(string buildingKind, string item)
         {
+            // "wood+": a mix, half of what the tower holds moves onto this item and the rest stays.
+            bool mix = item.EndsWith("+");
+            if (mix) item = item.Substring(0, item.Length - 1);
             var t = sim.Content.Tables;
             int k = t.Buildings.FindIndex(x => x.Name == buildingKind), it = t.Items.Find(item);
             if (k < 0 || it < 0) return "unknown";
@@ -149,6 +152,13 @@ namespace Hollowtide.Bridge
                 // moved onto the chosen item (same total), and the tower switches when its ammo runs dry.
                 ref readonly var bd = ref bs.Get(s);
                 if (bd.Kind != k || t.Buildings[k].FeedByItem[it] == null || bd.StockTotal <= 0) continue;
+                if (mix)
+                {
+                    for (int i = 0; i < bd.Stock.Length; i++)
+                        if (i != it) { int half = bd.Stock[i] / 2; bd.Stock[i] -= half; bd.Stock[it] += half; }
+                    n++;
+                    continue;
+                }
                 for (int i = 0; i < bd.Stock.Length; i++) bd.Stock[i] = 0;
                 bd.Stock[it] = bd.StockTotal;
                 n++;

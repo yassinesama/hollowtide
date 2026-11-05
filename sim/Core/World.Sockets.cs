@@ -219,6 +219,75 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
+        /// A belt flows from what gives to what takes, whichever way it was drawn. True when the two ends say first and last are the wrong
+        /// way round: more of them speak for the other direction. No word from either end, or a tie, keeps the order drawn.
+        /// </summary>
+        public bool BeltDrawnBackwards(Vec2 first, Vec2 last)
+        {
+            EndSays(first, out bool firstGives, out bool firstTakes);
+            EndSays(last, out bool lastGives, out bool lastTakes);
+            int along = (firstGives ? 1 : 0) + (lastTakes ? 1 : 0), against = (firstTakes ? 1 : 0) + (lastGives ? 1 : 0);
+            return against > along;
+        }
+
+        /// <summary>
+        /// What stands at a belt end, looked for in the order SnapBeltEnds uses. Gives: a fed fork, a belt's open end, a free output in
+        /// reach. Takes: a belt's start, a free input in reach. A fork nothing feeds says nothing.
+        /// </summary>
+        void EndSays(Vec2 p, out bool gives, out bool takes)
+        {
+            gives = takes = false;
+            int fork = SplitterAt(p);
+            if (fork >= 0) { gives = ForkFed(fork); return; }
+            bool open = false, arrives = false, starts = false, side = false;
+            for (int s = 0; s < BeltPieces.High; s++)
+            {
+                if (!BeltPieces.IsAlive(s)) continue;
+                ref readonly BeltPiece q = ref BeltPieces.items[s];
+                if (Vec2.DistSq(q.To, p) <= 0.0025f) { arrives = true; open |= q.NextType == BeltNext.None; }
+                else if (Vec2.DistSq(q.From, p) <= 0.0025f) starts = true;
+                else if (DistPointSegment(p, q.From, q.To) <= 0.05f) side = true;
+            }
+            // A belt's side or a joint says nothing: a belt leaving it the other way stays a crossing, not a quiet side join.
+            if (side || (starts && arrives)) return;
+            if (starts) { takes = true; return; }
+            if (arrives) { gives = open && BuildingAt(p, SocketTaken) < 0; return; } // pressed into a building is not open, even before the next tick links it
+            fork = NearestSplitter(p);
+            if (fork >= 0) { gives = ForkFed(fork); return; }
+            gives = NearestSocket(p, false, true, out _, out _, out _);
+            takes = NearestSocket(p, true, true, out _, out _, out _);
+        }
+
+        /// <summary>
+        /// Something really feeds this fork: a building, a belt that does not come out of a dead fork, or the fork before it in a chain.
+        /// The chain links alone do not tell: a belt out of a dead fork makes the next fork count as fed, and that one then lists the dead
+        /// fork as its follower. Walks back up, also over a belt laid this tick; a loop feeds nothing.
+        /// </summary>
+        bool ForkFed(int fork, int depth = 0)
+        {
+            if (depth > 64) return false;
+            for (int b = 0; b < Buildings.High; b++) if (Buildings.IsAlive(b) && Buildings.items[b].OutSplitter == fork) return true;
+            int up = Splitters.items[fork].Up;
+            if (up >= 0 && up != fork && ForkFed(up, depth + 1)) return true;
+            var at = Splitters.items[fork].Pos;
+            for (int s = 0; s < BeltPieces.High; s++)
+                if (BeltPieces.IsAlive(s) && Vec2.DistSq(BeltPieces.items[s].To, at) <= 0.0025f && BeltFed(s, depth + 1)) return true;
+            return false;
+        }
+
+        /// <summary>A belt piece is fed unless, going back up it, it comes out of a dead fork.</summary>
+        bool BeltFed(int piece, int depth)
+        {
+            if (depth > 64) return false;
+            var from = BeltPieces.items[piece].From;
+            int fork = SplitterAt(from);
+            if (fork >= 0) return ForkFed(fork, depth + 1);
+            for (int s = 0; s < BeltPieces.High; s++)
+                if (BeltPieces.IsAlive(s) && s != piece && Vec2.DistSq(BeltPieces.items[s].To, from) <= 0.0025f) return BeltFed(s, depth + 1);
+            return true;
+        }
+
+        /// <summary>
         /// Puts a belt's ends exactly where they link: an end within reach of a fork goes onto the nearest fork, an end within reach of a
         /// free input socket goes onto the nearest one (a start likewise onto the nearest free output), and the last leg is turned to
         /// enter square to that side (one corner added when needed). An end that already joins another belt is left alone.
@@ -299,6 +368,9 @@ namespace Hollowtide.Core
         readonly List<Vec2> routeStarts = new List<Vec2>(), routeGoals = new List<Vec2>();
         readonly HashSet<int> routeIgnore = new HashSet<int>();
 
+        /// <summary>The last RouteBelt or RouteBeltPoints answer runs from its second argument to its first (see BeltDrawnBackwards).</summary>
+        public bool LastRouteReversed { get; private set; }
+
         /// <summary>
         /// The shortest belt from a free output of one building (or a splitter) to a free input of another (or a splitter), on whole metres,
         /// with as few turns as it can, round buildings, walls, water (unless frozen) and other belts. Null and a reason when there is none:
@@ -306,6 +378,18 @@ namespace Hollowtide.Core
         /// </summary>
         public List<Vec2> RouteBelt(int fromId, int toId, out string reason)
         {
+            // Named the wrong way round: only the other way has an output and an input to link, so the belt runs that way.
+            LastRouteReversed = false;
+            routeStarts.Clear(); routeGoals.Clear(); routeStartDirs.Clear(); routeGoalDirs.Clear();
+            if ((EndsOf(fromId, false, routeStarts, routeStartDirs) != null || EndsOf(toId, true, routeGoals, routeGoalDirs) != null))
+            {
+                routeStarts.Clear(); routeGoals.Clear(); routeStartDirs.Clear(); routeGoalDirs.Clear();
+                if (EndsOf(toId, false, routeStarts, routeStartDirs) == null && EndsOf(fromId, true, routeGoals, routeGoalDirs) == null)
+                {
+                    int swap = fromId; fromId = toId; toId = swap;
+                    LastRouteReversed = true;
+                }
+            }
             routeStarts.Clear(); routeGoals.Clear(); routeIgnore.Clear(); routeStartDirs.Clear(); routeGoalDirs.Clear();
             reason = EndsOf(fromId, false, routeStarts, routeStartDirs);
             if (reason != null) return null;
@@ -334,6 +418,8 @@ namespace Hollowtide.Core
         /// </summary>
         public List<Vec2> RouteBeltPoints(Vec2 from, Vec2 to, out string reason)
         {
+            LastRouteReversed = BeltDrawnBackwards(from, to);
+            if (LastRouteReversed) { var swap = from; from = to; to = swap; }
             pointStarts.Clear(); pointGoals.Clear(); pointIgnore.Clear(); pointStartDirs.Clear(); pointGoalDirs.Clear();
             reason = PointEnd(from, false, pointStarts, pointStartDirs);
             if (reason != null) return null;

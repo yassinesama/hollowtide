@@ -13,7 +13,11 @@ namespace Hollowtide.Game
         public byte Material { get; init; }
     }
     /// <summary>A polyline of straight, axis aligned segments. The sim splits it into pieces.</summary>
-    public record PlaceBelt(List<Vec2> Points) : Command;
+    public record PlaceBelt(List<Vec2> Points) : Command
+    {
+        /// <summary>Set by the snap: its ends made it flow against the way it was drawn. Not an input.</summary>
+        public bool Reversed { get; init; }
+    }
     /// <summary>
     /// One 1 m belt tile at a whole metre point, its items leaving through ToSide (0 north, 1 east, 2 south, 3 west). It joins a belt whose
     /// open end is at Pos, and its end links like any belt end. Check and Apply return Tiles: the new tiles and the existing ones whose look changes.
@@ -112,6 +116,10 @@ namespace Hollowtide.Game
         public int InReach { get; internal set; }
         /// <summary>PlaceBeltPiece (Check and Apply, also when refused): the tiles it adds (IsNew) and the existing ones whose look changes, in their final look. Reused: copy to keep.</summary>
         public IReadOnlyList<BeltTile> Tiles { get; internal set; }
+        /// <summary>PlaceBelt and PlaceBeltPiece (Check and Apply): the belt as laid, snapped, first point to last in the way items flow. Null otherwise.</summary>
+        public IReadOnlyList<Vec2> Points { get; internal set; }
+        /// <summary>PlaceBelt and PlaceBeltPiece: the ends made it flow against the way it was drawn, so Points runs from the drag's end to its start.</summary>
+        public bool Reversed { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)
         {

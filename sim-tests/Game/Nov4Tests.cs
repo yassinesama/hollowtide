@@ -1390,6 +1390,89 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(arrows.All(a => a > 0), string.Join(",", arrows));
         }
 
+        static (Vec2 from, Vec2 to) OnlyBeltOf(Hollowtide.Game.Sim sim, int id)
+        {
+            sim.World.BeltPieces.TryResolve(id, out int s);
+            var q = sim.World.BeltPieces.Items[s];
+            return (q.From, q.To);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_belt_between_a_camp_and_a_tower_flows_to_the_tower_whichever_way_it_was_dragged(bool fromTower)
+        {
+            var sim = RichSim();
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(8, 10), 0));
+            Assert.True(camp.Ok, camp.ToString());
+            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(9, 6), 0)).Ok);
+            var ends = new List<Vec2> { new Vec2(8, 9), new Vec2(8, 6) };
+            if (fromTower) ends.Reverse();
+            var check = sim.Check(new PlaceBelt(ends));
+            Assert.True(check.Ok, check.ToString());
+            Assert.Equal(fromTower, check.Reversed);
+            Assert.Equal(new Vec2(8, 9), check.Points[0]);                                    // the ghost reads the flow here
+            var route = sim.RouteBeltPoints(ends[0], ends[1]);
+            Assert.True(route.Ok, route.Reason);
+            Assert.Equal(fromTower, route.Reversed);
+            Assert.Equal(new Vec2(8, 9), route.Points[0]);
+            var belt = sim.Apply(new PlaceBelt(ends));
+            Assert.Equal((new Vec2(8, 9), new Vec2(8, 6)), OnlyBeltOf(sim, belt.Id));
+        }
+
+        [Fact]
+        public void RouteBelt_named_from_the_tower_to_the_camp_runs_from_the_camp()
+        {
+            var sim = RichSim();
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(8, 10), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(9, 6), 0));
+            var route = sim.RouteBelt(tower.Id, camp.Id);
+            Assert.True(route.Ok, route.Reason);
+            Assert.True(route.Reversed);
+            var right = sim.RouteBelt(camp.Id, tower.Id);
+            Assert.False(right.Reversed);
+            Assert.Equal(right.Points, route.Points);
+        }
+
+        [Fact]
+        public void A_belt_dragged_from_a_tower_to_a_fed_fork_flows_out_of_the_fork()
+        {
+            var sim = RichSim();
+            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(9, 0), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceSplitter(new Vec2(6, 0), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(6, 4), new Vec2(6, 0) })).Ok);
+            G.Run(sim, 1);
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(8, 0), new Vec2(6, 0) }));
+            Assert.True(belt.Ok, belt.ToString());
+            Assert.Equal((new Vec2(6, 0), new Vec2(8, 0)), OnlyBeltOf(sim, belt.Id));
+        }
+
+        [Theory]
+        [InlineData(10, 14)]
+        [InlineData(14, 10)]
+        public void A_belt_between_two_empty_points_keeps_the_way_it_was_dragged(int x1, int x2)
+        {
+            var sim = RichSim();
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(x1, -8), new Vec2(x2, -8) }));
+            Assert.True(belt.Ok, belt.ToString());
+            Assert.Equal((new Vec2(x1, -8), new Vec2(x2, -8)), OnlyBeltOf(sim, belt.Id));
+        }
+
+        [Fact]
+        public void A_single_piece_follows_its_neighbours()
+        {
+            var sim = RichSim();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(10, -8), new Vec2(12, -8) })).Ok);
+            G.Run(sim, 1);
+            var after = sim.Apply(new PlaceBeltPiece(new Vec2(13, -8), 3));                   // drawn toward the open end: it carries on from it
+            Assert.True(after.Ok, after.ToString());
+            Assert.True(after.Reversed);
+            Assert.Equal((new Vec2(12, -8), new Vec2(13, -8)), OnlyBeltOf(sim, after.Id));
+            var before = sim.Apply(new PlaceBeltPiece(new Vec2(10, -8), 3));                  // drawn out of the belt's start: it feeds it
+            Assert.True(before.Ok, before.ToString());
+            Assert.Equal((new Vec2(9, -8), new Vec2(10, -8)), OnlyBeltOf(sim, before.Id));
+        }
+
         [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {

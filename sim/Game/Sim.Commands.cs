@@ -43,6 +43,8 @@ namespace Hollowtide.Game
         /// <summary>A belt route: the points to pass to PlaceBelt, or Ok false and a reason (no_output, no_input, no_route, not_found).</summary>
         public sealed class BeltRoute
         {
+            /// <summary>The ends made it run against the way it was asked: Points goes from the second point or id to the first.</summary>
+            public bool Reversed;
             public bool Ok;
             public string Reason;
             public IReadOnlyList<Vec2> Points = new Vec2[0];
@@ -62,7 +64,7 @@ namespace Hollowtide.Game
             if (key != routeCacheKey) { routeCache.Clear(); pointRouteCache.Clear(); routeCacheKey = key; }
             if (routeCache.TryGetValue((fromId, toId), out var known)) return known;
             var path = World.RouteBelt(fromId, toId, out string reason);
-            var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray() };
+            var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray(), Reversed = World.LastRouteReversed };
             routeCache[(fromId, toId)] = answer;
             return answer;
         }
@@ -82,7 +84,7 @@ namespace Hollowtide.Game
             if (pointRouteCache.TryGetValue(pk, out var known)) return known;
             if (pointRouteCache.Count > 4096) pointRouteCache.Clear();
             var path = World.RouteBeltPoints(from, to, out string reason);
-            var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray() };
+            var answer = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray(), Reversed = World.LastRouteReversed };
             pointRouteCache[pk] = answer;
             return answer;
         }
@@ -147,9 +149,12 @@ namespace Hollowtide.Game
                         if (b.Points == null) return c;
                         var pts = new List<Vec2>(b.Points.Count);
                         foreach (var p in b.Points) pts.Add(SnapBeltPoint(p));
+                        // It flows from what gives to what takes, whichever way it was drawn: Result.Reversed tells the screen.
+                        bool reversed = pts.Count >= 2 && World.BeltDrawnBackwards(pts[0], pts[pts.Count - 1]);
+                        if (reversed) pts.Reverse();
                         // An end within reach of a socket or a fork lands exactly on it, so a belt never stops short of a tower.
                         World.SnapBeltEnds(pts);
-                        return new PlaceBelt(pts);
+                        return new PlaceBelt(pts) { Reversed = reversed };
                     }
                 case PlaceSplitter sp:
                     {
@@ -348,10 +353,10 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             why = World.MissingReason(Content.Tables.Belt.CostPerMetre, length);
             if (why != null) return Result.Fail(why);
-            if (!apply) return Result.Success;
+            if (!apply) return new Result(true, null) { Points = c.Points, Reversed = c.Reversed };
             var ids = World.AddBelt(c.Points);
             World.Pay(Content.Tables.Belt.CostPerMetre, length, ids[0], c.Points[0]);
-            return Result.Made(ids[0]);
+            return new Result(true, null, null, ids[0]) { Points = c.Points, Reversed = c.Reversed };
         }
 
         Result DoPlaceSplitter(PlaceSplitter c, bool apply)

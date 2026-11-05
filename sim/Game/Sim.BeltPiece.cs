@@ -25,7 +25,7 @@ namespace Hollowtide.Game
             var belt = PieceAsBelt(c);
             var tiles = PreviewPieceTiles(belt.Points); // before laying it: the answer describes the change
             var r = DoPlaceBelt(belt, apply);
-            var answer = new Result(r.Ok, r.Reason, r.Refund, r.Id) { Tiles = tiles }; // never touch the shared Success result
+            var answer = new Result(r.Ok, r.Reason, r.Refund, r.Id) { Tiles = tiles, Points = belt.Points, Reversed = belt.Reversed }; // never touch the shared Success result
             return answer;
         }
 

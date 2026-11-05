@@ -151,6 +151,8 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
                 if (k == "fill" && v == "1") fillHoppers = true;
+                // give=0: place= spends the real pile instead of being given 200 of everything.
+                if (k == "give" && v == "0") giveForPlace = false;
                 // core=2: the core at that level, before place= runs, so higher buildings can be placed.
                 if (k == "core" && int.TryParse(v, out var cl)) coreLevel = cl;
                 // press=menu+Leave: from four seconds in, press these UI buttons by name, one a second, for a look.
@@ -225,6 +227,7 @@ namespace Hollowtide.World
         readonly System.Collections.Generic.List<(string kind, Vector2 pos)> toPlace = new System.Collections.Generic.List<(string, Vector2)>();
         readonly System.Collections.Generic.List<PlaceBelt> toBelts = new System.Collections.Generic.List<PlaceBelt>();
         int coreLevel;
+        bool giveForPlace = true;
 
         System.Collections.IEnumerator Press(string[] names)
         {
@@ -245,7 +248,7 @@ namespace Hollowtide.World
             looksDone = true;
             var st = ui.State;
             if (coreLevel > 0) ui.Send(new DebugSetCoreLevel { level = coreLevel }, r => Debug.Log($"core level {coreLevel}: " + (r.ok ? "ok" : r.reason)));
-            if (toPlace.Count > 0) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
+            if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
             foreach (var line in toBelts) ui.Send(line, r => Debug.Log("place belt: " + (r.ok ? "ok" : r.reason)));
             if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));

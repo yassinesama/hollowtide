@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Scripts/GhostArrows.cs" />
+    <Compile Include="../Scripts/RowPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

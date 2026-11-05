@@ -108,7 +108,7 @@ namespace Hollowtide.UI
         {
             var o = raw;
             o.rightDown = false;   // the Act button does the right click
-            if (placement.Active && (placement.Row.mode == PlaceMode.Point || placement.Row.mode == PlaceMode.Splitter || placement.Row.mode == PlaceMode.Gate))
+            if (placement.Active && !placement.DrawsRow && (placement.Row.mode == PlaceMode.Point || placement.Row.mode == PlaceMode.Splitter || placement.Row.mode == PlaceMode.Gate))
             {
                 // The ghost starts at the screen centre and one finger drags it.
                 if (ghostScreen.x < 0) ghostScreen = new Vector2(Screen.width / 2f, Screen.height / 2f);
@@ -126,7 +126,7 @@ namespace Hollowtide.UI
             // finger is now (the phone's right click), for a deliberate detour.
             if (placement.Active && placement.Dragging && placement.Row.mode == PlaceMode.Belt && Input.touchCount >= 2 && Input.GetTouch(1).phase == TouchPhase.Began)
                 o.rightDown = true;
-            if (placement.Active) return o;   // belts and walls: the finger draws; dismantle: the finger points
+            if (placement.Active) return o;   // belts, walls and rows: the finger draws; dismantle: the finger points
 
             // No tool: a long press opens the panel of what is under the finger; a short tap on empty
             // ground clears the selection and closes the load menu.

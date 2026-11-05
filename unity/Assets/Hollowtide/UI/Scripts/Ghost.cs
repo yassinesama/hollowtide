@@ -13,17 +13,26 @@ namespace Hollowtide.UI
         readonly Shader shader;
         int used;
 
-        public Ghost(string name)
+        // Pieces drawn over everything, belts and buildings included: the ghost's arrows.
+        public Ghost Over { get; private set; }
+
+        readonly bool overAll;
+
+        public Ghost(string name) : this(name, "Hollowtide/Glow") { Over = new Ghost(name + "Over", "Hollowtide/GhostOver"); }
+
+        Ghost(string name, string shaderName)
         {
             root = new GameObject(name).transform;
+            overAll = shaderName == "Hollowtide/GhostOver";
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cube = tmp.GetComponent<MeshFilter>().sharedMesh;
             Object.Destroy(tmp);
-            shader = Shader.Find("Hollowtide/Glow");
+            shader = Shader.Find(shaderName);
+            if (shader == null) shader = Shader.Find("Hollowtide/Glow");
             if (shader == null) shader = Shader.Find("UI/Default");
         }
 
-        public void Begin() => used = 0;
+        public void Begin() { used = 0; Over?.Begin(); }
 
         // center and size in Unity metres, yaw in Unity degrees around up.
         public void Box(Vector3 center, Vector3 size, float yaw, Color color)
@@ -42,6 +51,7 @@ namespace Hollowtide.UI
             var (t, mat) = pieces[used++];
             if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
             t.position = center; t.localScale = size; t.rotation = Quaternion.Euler(0, yaw, 0);
+            if (overAll) mat.renderQueue = 4000 + used;   // drawn in call order: an arrow's dark edge, then the arrow
             mat.SetColor("_BaseColor", color);
             mat.color = color;
         }
@@ -68,6 +78,7 @@ namespace Hollowtide.UI
 
         public void End()
         {
+            Over?.End();
             for (int i = used; i < pieces.Count; i++)
                 if (pieces[i].t.gameObject.activeSelf) pieces[i].t.gameObject.SetActive(false);
         }

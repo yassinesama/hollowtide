@@ -66,7 +66,7 @@ namespace Hollowtide.UI
             // Touch: with a belt, a wall or take down in hand, the one finger is the UI's from the
             // moment it lands, so the camera never pans it and the line's end stays put.
             || (touch != null && Placement.Active && Input.touchCount == 1 && touch.FingerOnWorld
-                && (Placement.Row.mode == PlaceMode.Belt || Placement.Row.mode == PlaceMode.Wall || Placement.Row.mode == PlaceMode.Dismantle)));
+                && (Placement.Row.mode == PlaceMode.Belt || Placement.Row.mode == PlaceMode.Wall || Placement.Row.mode == PlaceMode.Dismantle || Placement.DrawsRow)));
         // The small Find hero button: shift-world re-locks the camera on the hero.
         public System.Action OnFindHero;
         // A tap on the minimap: move the camera to this sim position and detach it from the hero.
@@ -616,6 +616,40 @@ namespace Hollowtide.UI
                     ScriptedInput = new UiInput { mouse = Scr(from + (to - from).normalized * 1.5f), leftHeld = true }; yield return null;
                     for (int k = 0; k < 30; k++) { ScriptedInput = new UiInput { mouse = Scr(to), leftHeld = true }; yield return new WaitForSecondsRealtime(0.1f); }
                     Debug.Log("ui shot: belt line " + Placement.LineInfo + "; hint: " + Placement.CursorText);
+                    keepHeld = true;
+                }
+                else if (key == "forkghost" && val != null)
+                {
+                    // forkghost=belt, entrance, exit or row: the fork ghost held there for the picture.
+                    Send(new DebugGive { item = "wood", count = 1000 }); Send(new DebugGive { item = "iron", count = 1000 }); Send(new DebugGive { item = "stone", count = 1000 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var fire = Game.State.hearthfire.pos;
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    var spot = PlacementTool.SnapPoint(fire + new Vector2(-10, -6));
+                    string ghostKind = "splitter";
+                    if (val == "belt" || val == "row")
+                    {
+                        var bc = new PlaceBelt(); bc.points.Add(spot + new Vector2(-4, 0)); bc.points.Add(spot + new Vector2(4, 0));
+                        Game.Send(bc, r => Debug.Log("ui shot: belt -> ok " + r.ok + " " + r.reason));
+                    }
+                    else
+                    {
+                        string kind = val == "entrance" ? "arrow_tower" : "lumber_camp";
+                        var bAt = PlacementTool.SnapBuilding(fire + new Vector2(9, 5), Catalog.Row(kind)?.size ?? 2f);
+                        Game.Send(new PlaceBuilding { kind = kind, pos = bAt, rotation = 0 }, r => Debug.Log("ui shot: building -> ok " + r.ok + " " + r.reason));
+                        // Where a player would hover: 0.9 m off the socket point, not on it.
+                        spot = bAt + new Vector2(-(Catalog.Row(kind)?.size ?? 2f) / 2f - 0.9f, 0);
+                    }
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    PickTool(ghostKind);
+                    ScriptedInput = new UiInput { mouse = Scr(spot) }; yield return null;
+                    if (val == "row")
+                    {
+                        ScriptedInput = new UiInput { mouse = Scr(spot), leftDown = true, leftHeld = true }; yield return null;
+                        ScriptedInput = new UiInput { mouse = Scr(spot + new Vector2(0, 8)), leftHeld = true };
+                    }
+                    yield return new WaitForSecondsRealtime(1f);
+                    Debug.Log("ui shot: fork ghost at " + spot + ", hint: " + Placement.CursorText);
                     keepHeld = true;
                 }
                 else if (key == "fork")

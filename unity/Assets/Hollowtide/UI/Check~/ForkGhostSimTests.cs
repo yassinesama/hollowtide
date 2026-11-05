@@ -24,7 +24,7 @@ namespace Hollowtide.UI.Check
             }
         }
 
-        static Hollowtide.Game.Sim Rich()
+        internal static Hollowtide.Game.Sim Rich()
         {
             string dir = Path.Combine(Repo, "content");
             var gc = GameContent.Build(ContentSet.FromDirectory(dir), 3, "desktop");
@@ -33,10 +33,10 @@ namespace Hollowtide.UI.Check
             return sim;
         }
 
-        static List<PlanLink> Plan(Result r) => r.Links.Select(l => new PlanLink(l.Side, l.Out)).ToList();
+        internal static List<PlanLink> Plan(Result r) => r.Links.Select(l => new PlanLink(l.Side, l.Out)).ToList();
 
         // "in 180": what a player reads from the arrows, colour left out.
-        static IEnumerable<string> Marks(IEnumerable<GhostArrow> a) => a.Select(x => (x.inward ? "in " : "out ") + x.angle).OrderBy(x => x);
+        internal static IEnumerable<string> Marks(IEnumerable<GhostArrow> a) => a.Select(x => (x.inward ? "in " : "out ") + x.angle).OrderBy(x => x);
 
         static int SideAngleToward(Vec2 from, Vec2 to)
         {

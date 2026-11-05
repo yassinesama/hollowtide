@@ -309,6 +309,8 @@ namespace Hollowtide.UI
         // The game's belt road between two points (sim RouteBeltPoints): fewest bends, ends snapped
         // onto a socket or fork within 1 m. false with "unchecked" while the game is still working.
         bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }
+        // The same road, and whether the game turned it round to run from giver to taker (into is in flow order).
+        bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason, out bool reversed) { reversed = false; return TryRoutePoints(from, to, into, out reason); }
 
         // A new run on another map (an id from the catalog's maps list). Defaults to a plain restart.
         void RestartOnMap(string mapId, System.Action done) => Restart(done);

@@ -33,7 +33,7 @@ namespace Hollowtide.Bridge
         // The tutorial, while one runs (State.Tutorial). The strings and the list are the sim's own, read only.
         public bool TutActive, TutDone, TutStalled, TutFinished, TutWantsRealGame, TutHasSpot, TutIsLine;
         public int TutStep, TutSteps;
-        public string TutText, TutSay, TutHelperText, TutBarKind;
+        public string TutText, TutTouchText, TutSay, TutHelperText, TutTouchHelperText, TutBarKind;
         public string[] TutBar;
         public float TutSpotX, TutSpotY, TutFromX, TutFromY, TutToX, TutToY;
         // The core's bill for its next level: item index, how many it asks, how many came. Empty at the top level.
@@ -191,7 +191,7 @@ namespace Hollowtide.Bridge
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             SpawnBatchSeconds = o.SpawnBatchSeconds;
             TutActive = o.TutActive; TutDone = o.TutDone; TutStalled = o.TutStalled; TutFinished = o.TutFinished; TutWantsRealGame = o.TutWantsRealGame; TutHasSpot = o.TutHasSpot; TutIsLine = o.TutIsLine;
-            TutStep = o.TutStep; TutSteps = o.TutSteps; TutText = o.TutText; TutSay = o.TutSay; TutHelperText = o.TutHelperText; TutBarKind = o.TutBarKind; TutBar = o.TutBar;
+            TutStep = o.TutStep; TutSteps = o.TutSteps; TutText = o.TutText; TutSay = o.TutSay; TutHelperText = o.TutHelperText; TutTouchText = o.TutTouchText; TutTouchHelperText = o.TutTouchHelperText; TutBarKind = o.TutBarKind; TutBar = o.TutBar;
             TutSpotX = o.TutSpotX; TutSpotY = o.TutSpotY; TutFromX = o.TutFromX; TutFromY = o.TutFromY; TutToX = o.TutToX; TutToY = o.TutToY;
             BillCount = o.BillCount;
             Array.Copy(o.BillItem, BillItem, o.BillCount); Array.Copy(o.BillAsked, BillAsked, o.BillCount); Array.Copy(o.BillDelivered, BillDelivered, o.BillCount);

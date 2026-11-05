@@ -479,7 +479,7 @@ namespace Hollowtide.Bridge
             s.SpawnBatchSeconds = st.SpawnBatchSeconds;
             var tut = st.Tutorial;
             s.TutActive = tut.Active; s.TutDone = tut.Done; s.TutStalled = tut.Stalled; s.TutFinished = tut.Finished; s.TutWantsRealGame = tut.WantsRealGame; s.TutHasSpot = tut.HasSpot; s.TutIsLine = tut.IsLine;
-            s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutBarKind = tut.BarKind; s.TutBar = tut.Bar;
+            s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutTouchText = tut.TouchText; s.TutTouchHelperText = tut.TouchHelperText; s.TutBarKind = tut.BarKind; s.TutBar = tut.Bar;
             s.TutSpotX = tut.Spot.x; s.TutSpotY = tut.Spot.y; s.TutFromX = tut.From.x; s.TutFromY = tut.From.y; s.TutToX = tut.To.x; s.TutToY = tut.To.y;
             s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
             for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; }

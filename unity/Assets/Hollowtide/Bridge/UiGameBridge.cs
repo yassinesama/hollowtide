@@ -400,7 +400,7 @@ namespace Hollowtide.Bridge
             st.spawnBatchSeconds = Mathf.RoundToInt(s.SpawnBatchSeconds);
             var tut = st.tutorial;
             tut.active = s.TutActive; tut.done = s.TutDone; tut.stalled = s.TutStalled; tut.finished = s.TutFinished; tut.wantsRealGame = s.TutWantsRealGame; tut.hasSpot = s.TutHasSpot; tut.isLine = s.TutIsLine;
-            tut.step = s.TutStep; tut.steps = s.TutSteps; tut.text = s.TutText; tut.say = s.TutSay; tut.helperText = s.TutHelperText; tut.barKind = s.TutBarKind;
+            tut.step = s.TutStep; tut.steps = s.TutSteps; tut.text = s.TutText; tut.say = s.TutSay; tut.helperText = s.TutHelperText; tut.touchText = s.TutTouchText; tut.helperTouchText = s.TutTouchHelperText; tut.barKind = s.TutBarKind;
             tut.bar.Clear();
             if (s.TutBar != null) tut.bar.AddRange(s.TutBar);
             tut.spot = new Vector2(s.TutSpotX, s.TutSpotY); tut.from = new Vector2(s.TutFromX, s.TutFromY); tut.to = new Vector2(s.TutToX, s.TutToY);

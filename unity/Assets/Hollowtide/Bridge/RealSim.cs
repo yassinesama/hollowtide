@@ -414,6 +414,8 @@ namespace Hollowtide.Bridge
             s.HearthUnitCap = h.UnitCap; s.HearthWoodToNext = h.WoodToNext; s.HearthReveal = h.RevealRadius;
             s.HearthId = h.Id; s.HearthX = h.Pos.x; s.HearthY = h.Pos.y; s.HearthLevel = h.Level; s.HearthLit = h.Lit;
             s.HearthHp = h.Hp; s.HearthMaxHp = h.MaxHp > 0 ? h.MaxHp : 1f;
+            s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
+            for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; }
             // Rifts: open, seen, and tonight's wave (filled by the sim only while seen).
             var rifts = st.Rifts;
             int rc = Math.Min(rifts.Count, s.RiftOpen.Length);

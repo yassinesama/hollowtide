@@ -28,6 +28,10 @@ namespace Hollowtide.Bridge
         public int HearthId;
         public float HearthX, HearthY;
         public int HearthLevel, HearthUnitCap, HearthWoodToNext;
+        // The core's bill for its next level: item index, how many it asks, how many came. Empty at the top level.
+        public const int MaxBill = 8;
+        public int BillCount;
+        public readonly int[] BillItem = new int[MaxBill], BillAsked = new int[MaxBill], BillDelivered = new int[MaxBill];
         public float HearthHp = 1f, HearthMaxHp = 1f;
         // Rifts, in the order of MapView.Rifts: open, seen (an outpost or the map shows it), tonight's wave.
         public int RiftCount;
@@ -172,6 +176,8 @@ namespace Hollowtide.Bridge
             RiftCount = o.RiftCount;
             for (int r = 0; r < o.RiftCount; r++) { RiftOpen[r] = o.RiftOpen[r]; RiftVisible[r] = o.RiftVisible[r]; RiftWave[r].Clear(); RiftWave[r].AddRange(o.RiftWave[r]); }
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
+            BillCount = o.BillCount;
+            Array.Copy(o.BillItem, BillItem, o.BillCount); Array.Copy(o.BillAsked, BillAsked, o.BillCount); Array.Copy(o.BillDelivered, BillDelivered, o.BillCount);
             HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
             WaveMultiplier = o.WaveMultiplier; HeroShooting = o.HeroShooting; HeroHasMoveTo = o.HeroHasMoveTo; HeroMoveToX = o.HeroMoveToX; HeroMoveToY = o.HeroMoveToY;
             HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;

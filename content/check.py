@@ -191,6 +191,62 @@ def main():
     print("\nall content checks passed (base files and ring views " + ", ".join(rings) + ")")
 
 
+def check_levels(folder, items, buildings, errors):
+    """The core level ladder (decided 5 Nov 13:40). Every item, building and wall says its level, and nothing may need
+    what its level has not unlocked: its price, the things its recipes eat or make. A tower or an extractor needs one
+    thing it can use at its own level; better ammo and further ores join as the core grows."""
+    table = buildings["hearthfire"].get("levels", [])
+    top = len(table)
+
+    def level(row, where):
+        n = row.get("level")
+        if not (isinstance(n, int) and 1 <= n <= top):
+            errors.append(f"{where}: level must be a whole number from 1 to {top}")
+            return None
+        return n
+
+    def too_high(names, n):
+        return sorted(k for k in names if k in items and items[k].get("level", top + 1) > n)
+
+    for iname, it in items.items():
+        level(it, f"item {iname}")
+    sights = [row.get("sightTiles", 0) for row in table]
+    if not all(a < b for a, b in zip(sights, sights[1:])):
+        errors.append(f"hearthfire levels: sightTiles must grow at every level, got {sights}")
+    for i, row in enumerate(table):
+        grow = row.get("toNext")
+        if i == top - 1:
+            if grow:
+                errors.append("hearthfire levels: the last level has nothing to grow to, so no toNext")
+        elif not grow or grow.get("item") not in items or not grow.get("count", 0) > 0:
+            errors.append(f"hearthfire level {row['level']}: toNext needs a known item and a count")
+        elif items[grow["item"]].get("level", top + 1) > row["level"]:
+            errors.append(f"hearthfire level {row['level']}: grows with {grow['item']}, which is not unlocked yet")
+    reinforce = buildings["hearthfire"].get("reinforceLevel")
+    if not (isinstance(reinforce, int) and 1 <= reinforce <= top):
+        errors.append("hearthfire: reinforceLevel must be a level")
+    for bname, b in list(buildings.items()) + [(f"wall {k}", w) for k, w in buildings["walls"].items()]:
+        if bname == "walls":
+            continue
+        n = level(b, bname)
+        if n is None:
+            continue
+        cost = {**b.get("cost", {}), **b.get("costPerTile", {}), **b.get("costPerMetre", {})}
+        if too_high(cost, n):
+            errors.append(f"{bname}: level {n} but its price needs {too_high(cost, n)}")
+        for r in b.get("recipes", []):
+            used = list(r["in"]) + list(r.get("out", {}))
+            if too_high(used, n):
+                errors.append(f"{bname}: level {n} but a recipe uses {too_high(used, n)}")
+        feeds = b.get("feeds", {})
+        if feeds and len(too_high(feeds, n)) == len(feeds):
+            errors.append(f"{bname}: level {n} but nothing it fires is unlocked by then")
+        if b.get("kind") == "extractor":
+            nodes = load(folder, "nodes.json")
+            if not any(items[nodes[k]["item"]].get("level", top + 1) <= n for k in b["nodeKinds"] if k in nodes):
+                errors.append(f"{bname}: level {n} but nothing it digs is unlocked by then")
+
+
 def check_view(folder, label, walk_maps):
     """Every check on one folder; walk_maps None walks every map, else only the listed ones. Returns the problems,
     each starting with label."""
@@ -258,6 +314,7 @@ def check_view(folder, label, walk_maps):
             for rj in rs[i + 1:]:
                 if set(rj["in"]) < set(ri["in"]):
                     errors.append(f"{bname}: recipe {sorted(rj['in'])} is listed after {sorted(ri['in'])} and would always win; list it first")
+    check_levels(folder, items, buildings, errors)
     # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.
     for bname, b in buildings.items():
         if bname != "walls" and not b.get("hp", 0) > 0:

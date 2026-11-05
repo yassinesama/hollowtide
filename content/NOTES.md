@@ -550,3 +550,12 @@ Bot on the wooded maps (sim de909b7, seeds 1 to 3):
 - Rocks go the way of the trees (Yassine): a quarry node is one boulder, radius 1 m, 60 stone, and grows back 1 stone every 18 s up to 60 (nodes.json), so the 3 ring rocks of a group feed one mine (1 stone every 6 s) for ever. Ores stay finite. Groups of 4: one boulder in the middle for the mine (it keeps its old id and spot on first: quarry_e, quarry_w, quarry_far), 3 on a 4 m ring (content/groves.py rock_nodes). Every quarry placement in mapgen.py is a group; clusters.py adds about 4 loose boulders a hectare (11 on a 200 by 140 m map) beyond the fire's clearing and off the roads, before the woods fill in round them. Equilibrium's two endless stone nodes stay single boulders: they never run out, and the prebuilt mines and belts leave no room for a ring there.
 - check.py: a mine on the middle rock of every group has at least 3 other rocks in reach (endless and loose rocks excepted). mapgen.py now also retries a map that leaves an open spot with no tree within 12 m (the boulders' clear zones crowded the filler groves on two seeds).
 - Run (battery rule): first, seed 1, ring 0, won day 6 (the bot now builds lumber_camp). Nothing else run.
+
+## Core levels (5 Nov, decision 13:40)
+
+The core (still the Hearthfire row) has 5 levels. Each item, building and wall has a `level` key. The table is `hearthfire.levels` in buildings.json: `sightTiles` 8, 10, 12, 14, 16 and `toNext` {item, count}, 30 wood, 30 stone, 30 iron, 30 frost_crystal. The last level has no `toNext`. `hearthfire.reinforceLevel` is 2. Levels 3 and up are the coordinator's proposal, so expect a reorder: change the `level` keys and the table, and check.py says what no longer fits. Rings stay separate, as the dev scope.
+
+- The old `woodToReach` and `revealRadius` stay in the table until the sim moves to `toNext` and `sightTiles`, so the running sim is unchanged.
+- check.py: a price and every recipe (what it eats and makes) must be at the building's level or below. A tower or extractor needs only one thing usable at its level, because better ammo and further ores join later (the arrow tower starts on wood, the mine at level 2 digs stone only).
+- Not named in the decision, my picks: fletcher 3 (it makes iron arrows), combiner 5 (its recipes reach pots), fire arrows 3, lapis 4 (the kiln eats it), fire and ice pots 5. Stone tips are no item, they come with stone at level 2.
+- Catapult price 10 wood, 10 stone, 5 iron became 10 wood, 15 stone: it sits at level 2 and iron only arrives at 3.

@@ -17,6 +17,7 @@ def log(msg: str) -> None:
 
 def main() -> None:
     url, out = sys.argv[1], sys.argv[2]
+    url += ("&" if "?" in url else "?") + "mute=1"   # a check is silent (Bridge/TestRun.cs)
     wait = float(sys.argv[3]) if len(sys.argv) > 3 else 6.0
     count = int(sys.argv[4]) if len(sys.argv) > 4 else 1
     gap = float(sys.argv[5]) if len(sys.argv) > 5 else 0.2

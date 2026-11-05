@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // What a building holds, seen on the building. An arrow tower keeps a tub of arrows on its roof rim,
+    // one tub per kind of ammo, from 1 to 8 arrows by how full that store is: empty, no tub. A stone
+    // arrow's tub is stone and its arrows grey, so the two read apart. A storehouse has no stock of its
+    // own (all goes to the one pile), so crates stand on its tile by the size of the pile: one per
+    // 50 items, up to 6. Everything is drawn instanced, read fresh from the sim every frame.
+    public sealed class StoreLooks
+    {
+        const int MostArrows = 8, MostCrates = 6, ItemsPerCrate = 50;
+        const float TubRadius = 0.17f, TubHeight = 0.2f, ArrowLength = 0.62f, ArrowWidth = 0.05f, TipSize = 0.11f, Spread = 0.09f, Lean = 9f;
+        const float CrateSize = 0.5f;
+
+        // The four spots on a roof rim, front ones first, so a first tub faces the usual camera.
+        static readonly Vector2[] Rim = { new Vector2(-0.5f, -0.55f), new Vector2(0.5f, -0.55f), new Vector2(-0.5f, 0.55f), new Vector2(0.5f, 0.55f) };
+        // Where crates stand on the tile: the four corners, then two on top of the front ones.
+        static readonly Vector3[] CrateSpots =
+        {
+            new Vector3(-0.72f, 0f, -0.72f), new Vector3(0.72f, 0f, -0.72f), new Vector3(-0.72f, 0f, 0.72f), new Vector3(0.72f, 0f, 0.72f),
+            new Vector3(-0.72f, CrateSize, -0.72f), new Vector3(0.72f, CrateSize, -0.72f),
+        };
+
+        sealed class Bundle { public InstancedBatch Tub, Shaft, Tip; }
+        readonly Dictionary<string, Bundle> bundles = new Dictionary<string, Bundle>();
+        readonly HashSet<int> stores = new HashSet<int>();
+        ModelStamp crate;
+
+        public static int ArrowsShown(int shots, int maxShots) =>
+            shots <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(MostArrows * (float)shots / Mathf.Max(1, maxShots)), 1, MostArrows);
+
+        public static int CratesShown(int pile) => Mathf.Clamp(Mathf.CeilToInt(pile / (float)ItemsPerCrate), 0, MostCrates);
+
+        public bool IsStorehouse(int building) => stores.Contains(building);
+
+        static Bundle Make(string item)
+        {
+            var tubWood = new Color(0.45f, 0.3f, 0.18f);
+            Color tub = tubWood, shaft = new Color(0.82f, 0.66f, 0.42f), tip = new Color(0.93f, 0.93f, 0.9f);
+            if (item == "stone_arrow") { tub = new Color(0.55f, 0.56f, 0.6f); shaft = new Color(0.48f, 0.48f, 0.52f); tip = new Color(0.72f, 0.73f, 0.76f); }
+            else if (item == "iron_arrow") { shaft = new Color(0.4f, 0.42f, 0.5f); tip = new Color(0.6f, 0.72f, 0.9f); }
+            else if (item == "fire_arrow") { tip = new Color(1f, 0.45f, 0.1f); }
+            var cube = WorldKit.Primitive(PrimitiveType.Cube);
+            return new Bundle
+            {
+                Tub = new InstancedBatch(WorldKit.Primitive(PrimitiveType.Cylinder), WorldKit.Toon(tub, null, 1.5f), false),
+                Shaft = new InstancedBatch(cube, WorldKit.Toon(shaft, null, 0f), false),
+                Tip = new InstancedBatch(cube, WorldKit.Toon(tip, null, 0f), false),
+            };
+        }
+
+        void Tub(Bundle b, Vector3 at, int arrows)
+        {
+            b.Tub.Add(Matrix4x4.TRS(at + Vector3.up * TubHeight / 2f, Quaternion.identity, new Vector3(2f * TubRadius, TubHeight / 2f, 2f * TubRadius)));
+            for (int i = 0; i < arrows; i++)
+            {
+                // Six round the edge, then two in the middle, each leaning out a little.
+                float a = i < 6 ? i * Mathf.PI / 3f : (i - 6) * Mathf.PI;
+                float r = i < 6 ? Spread : Spread * 0.3f;
+                var out1 = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                var lean = Quaternion.AngleAxis(Lean, Vector3.Cross(Vector3.up, out1));
+                var foot = at + out1 * r + Vector3.up * 0.04f;
+                b.Shaft.Add(Matrix4x4.TRS(foot + lean * Vector3.up * ArrowLength / 2f, lean, new Vector3(ArrowWidth, ArrowLength, ArrowWidth)));
+                b.Tip.Add(Matrix4x4.TRS(foot + lean * Vector3.up * ArrowLength, lean, Vector3.one * TipSize));
+            }
+        }
+
+        public void Show(Rect view)
+        {
+            foreach (var b in bundles.Values) { b.Tub.Clear(); b.Shaft.Clear(); b.Tip.Clear(); }
+            crate?.Clear();
+            stores.Clear();
+            var lines = FeelHooks.Stores;
+            int crates = CratesShown(FeelHooks.PileTotal);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var line = lines[i];
+                if (line.Wrecked) continue;
+                if (line.Kind == "storehouse") stores.Add(line.BuildingId);
+                if (line.Kind != "storehouse" && line.Kind != "arrow_tower") continue;
+                var building = FeelHooks.Building(line.BuildingId);
+                if (building == null || !building.gameObject.activeInHierarchy) continue;
+                var at = building.position;
+                if (!view.Contains(new Vector2(at.x, at.z))) continue;
+                if (line.Kind == "storehouse")
+                {
+                    if (crates == 0) continue;
+                    crate ??= new ModelStamp("World/Hex/crate_A_small", ArtTable.Texture("hexagons_medieval"), Color.white, CrateSize);
+                    for (int k = 0; k < crates; k++)
+                        crate.Add(Matrix4x4.TRS(at + CrateSpots[k], Quaternion.Euler(0f, 12f * k, 0f), Vector3.one));
+                    continue;
+                }
+                float roof = FeelHooks.TowerRoof(line.BuildingId);
+                if (roof <= 0f) continue;
+                for (int k = 0; k < line.Ammo.Count && k < Rim.Length; k++)
+                {
+                    var ammo = line.Ammo[k];
+                    if (string.IsNullOrEmpty(ammo.Item)) continue;
+                    int arrows = ArrowsShown(ammo.Shots, ammo.MaxShots);
+                    if (arrows == 0) continue;
+                    if (!bundles.TryGetValue(ammo.Item, out var bundle)) { bundle = Make(ammo.Item); bundles[ammo.Item] = bundle; }
+                    Tub(bundle, at + new Vector3(Rim[k].x, roof, Rim[k].y), arrows);
+                }
+            }
+            foreach (var b in bundles.Values) { b.Tub.Draw(); b.Shaft.Draw(); b.Tip.Draw(); }
+            crate?.Draw();
+        }
+    }
+}

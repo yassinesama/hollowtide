@@ -17,6 +17,7 @@ namespace Hollowtide.World
         readonly RockCuts rocks = new RockCuts();
         readonly Dictionary<int, Workshop> shops = new Dictionary<int, Workshop>();
         readonly ItemHops hops = new ItemHops();
+        readonly StoreLooks stores = new StoreLooks();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -51,10 +52,19 @@ namespace Hollowtide.World
             me.hops.Clear();
         }
 
-        // An item reached a refiner by belt: it hops in.
+        // An item reached a refiner or a storehouse by belt: it hops in. A storehouse's side is not
+        // known, so it hops from the usual camera's side, where it can be seen.
         static void Arrived(int building, string item, Vector3 at)
         {
-            if (me == null || !me.shops.TryGetValue(building, out var shop) || !shop.Home) return;
+            if (me == null) return;
+            if (me.stores.IsStorehouse(building))
+            {
+                var home = FeelHooks.Building(building);
+                if (home != null && home.gameObject.activeInHierarchy)
+                    me.hops.Add(item, at + Vector3.back + Vector3.up * 0.3f, at + Vector3.up * 1.1f, 0.35f, 1f, 0.3f);
+                return;
+            }
+            if (!me.shops.TryGetValue(building, out var shop) || !shop.Home) return;
             if (shop.Home.gameObject.activeInHierarchy) shop.TakeIn(me.hops, item, at);
         }
 
@@ -121,6 +131,7 @@ namespace Hollowtide.World
             foreach (var id in gone) { shops[id].Remove(); shops.Remove(id); }
             trees.Show(view);
             rocks.Show(view);
+            stores.Show(view);
             hops.Show();
         }
 

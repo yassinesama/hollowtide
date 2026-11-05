@@ -12,7 +12,9 @@ namespace Hollowtide.World
     // half of it left, 4 dry, 5 the worker at his next one. A run that never gets that far quits by
     // itself after GiveUpAfter seconds with the pictures it has. With -feelkind combiner (or any
     // refiner) there is no tree: it saves 1-item-in, 2-pounding and 3-item-out, then quits. Whatever
-    // it watches, a stall of a second or more saves one stall-<reason> picture per reason.
+    // it watches, a stall of a second or more saves one stall-<reason> picture per reason. With
+    // -feelkind arrow_tower or storehouse it saves one store-<what it shows> picture each time what the
+    // building shows changes, up to MostStoreShots, then quits.
     public sealed class FeelShots : MonoBehaviour
     {
         const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f;
@@ -23,6 +25,9 @@ namespace Hollowtide.World
         bool refiner, sawIn, sawPounding, sawOut;
         string stall = "";
         readonly HashSet<string> stallsSaved = new HashSet<string>();
+        const int MostStoreShots = 6;
+        int store, storeShots;
+        string storeShows;
 
         public static void StartIfAsked()
         {
@@ -75,12 +80,39 @@ namespace Hollowtide.World
             float now = Time.realtimeSinceStartup;
             if (now - started > GiveUpAfter && quitAt < 0f) { Debug.Log("feelshots: gave up at step " + step); Application.Quit(); }
             if (quitAt >= 0f) { if (now > quitAt) Application.Quit(); return; }
+            if (kind == "arrow_tower" || kind == "storehouse") { WatchStore(now); return; }
             if (step == 0 && !refiner) FindTree();
             if (camp == 0) FindRefiner();
             Watch(now);
             if (refiner && sawIn && sawPounding && sawOut) { quitAt = now + WaitToQuit; return; }
             if (step == 4 && now - dryAt > WaitAfterDry) { Save("4-dry"); step = 5; }
             if (step == 5 && now - dryAt > WaitAfterDry + WaitAfterNext) { Save("5-next-tree"); quitAt = now + WaitToQuit; }
+        }
+
+        // The first tower or storehouse of the asked kind, a picture each time what it shows changes.
+        void WatchStore(float now)
+        {
+            var lines = FeelHooks.Stores;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var line = lines[i];
+                if (line.Kind != kind || (store != 0 && line.BuildingId != store)) continue;
+                var building = FeelHooks.Building(line.BuildingId);
+                if (building == null) continue;
+                if (store == 0)
+                {
+                    store = line.BuildingId;
+                    WorldGame.LookAt = new Vector2(building.position.x, building.position.z);
+                    WorldGame.LookDistance = CameraDistance;
+                }
+                string shows = kind == "storehouse" ? "crates" + StoreLooks.CratesShown(FeelHooks.PileTotal) : "";
+                foreach (var ammo in line.Ammo) shows += ammo.Item + StoreLooks.ArrowsShown(ammo.Shots, ammo.MaxShots);
+                if (shows == storeShows) return;
+                storeShows = shows;
+                Save("store-" + (shows == "" ? "empty" : shows));
+                if (++storeShots >= MostStoreShots) quitAt = now + WaitToQuit;
+                return;
+            }
         }
 
         // The first building of the asked kind that works no node: camera on it.

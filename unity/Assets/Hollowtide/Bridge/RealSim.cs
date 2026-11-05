@@ -299,6 +299,7 @@ namespace Hollowtide.Bridge
             LastInReach = InReachOf(command, r);
             LastLinks = LinksOf(r);
             LastPoints = PointsOf(r); LastReversed = r.Reversed; LastEndsBesideBelt = r.EndsBesideBelt;
+            LastMissing = MissingOf(r);
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
@@ -310,6 +311,9 @@ namespace Hollowtide.Bridge
         public List<U.UiPieceLink> LastLinks;
         public List<UnityEngine.Vector2> LastPoints;
         public bool LastReversed, LastEndsBesideBelt;
+        public Dictionary<string, int> LastMissing;
+        // Grow refused: what the pile lacks of the bill, copied out; null otherwise.
+        static Dictionary<string, int> MissingOf(G.Result r) => r.Missing == null ? null : new Dictionary<string, int>(r.Missing);
 
         // A belt's points in flow order, giver to taker (the sim turns a belt drawn the other way
         // round); null when it gave none (refused, or not a belt). Copied.
@@ -351,7 +355,7 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt };
+            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, missing = MissingOf(r) };
         }
 
         // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".

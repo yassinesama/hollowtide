@@ -327,7 +327,7 @@ namespace Hollowtide.Bridge
             socketCache.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
             SimRunner.ApplyExtra extra = null;
-            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost, tiles = extra?.Tiles, inReach = extra?.InReach, links = extra?.Links, points = extra?.Points, endsBesideBelt = extra != null && extra.EndsBesideBelt, reversed = extra != null && extra.Reversed }));
+            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost, tiles = extra?.Tiles, inReach = extra?.InReach, links = extra?.Links, points = extra?.Points, endsBesideBelt = extra != null && extra.EndsBesideBelt, missing = extra?.Missing, reversed = extra != null && extra.Reversed }));
         }
 
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.

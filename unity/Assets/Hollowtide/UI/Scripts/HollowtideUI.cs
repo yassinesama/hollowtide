@@ -639,12 +639,56 @@ namespace Hollowtide.UI
                     var boxTo = boxAt + new Vector2(6, 6);
                     ScriptedInput = new UiInput { mouse = Scr(boxAt + new Vector2(-6, -2)), leftDown = true, leftHeld = true }; yield return null;
                     ScriptedInput = new UiInput { mouse = Scr(boxTo), leftHeld = true }; yield return new WaitForSecondsRealtime(0.5f);
-                    if (val == "ghost")
+                    if (val == "ghost" || val == "lay")
                     {
                         ScriptedInput = new UiInput { mouse = Scr(boxTo), leftUp = true }; yield return null;
                         ScriptedInput = new UiInput { mouse = Scr(boxAt + new Vector2(0, 12)) }; yield return new WaitForSecondsRealtime(1f);
                     }
+                    if (val == "lay")
+                    {
+                        // A real click lays it, then the mouse moves away so the laid pieces show.
+                        int beltsBefore = Game.State.belts.Count, towersBefore = Game.State.buildings.Count;
+                        var drop = Scr(boxAt + new Vector2(0, 12));
+                        ScriptedInput = new UiInput { mouse = drop, leftDown = true, leftHeld = true }; yield return null;
+                        ScriptedInput = new UiInput { mouse = drop, leftUp = true }; yield return null;
+                        ScriptedInput = new UiInput { mouse = Scr(boxAt + new Vector2(10, 20)) }; yield return new WaitForSecondsRealtime(1.5f);
+                        Debug.Log("ui shot: stamp laid, belts " + beltsBefore + " -> " + Game.State.belts.Count + ", buildings " + towersBefore + " -> " + Game.State.buildings.Count);
+                    }
                     Debug.Log("ui shot: stamp " + val + ", hint: " + Placement.CursorText);
+                    keepHeld = true;
+                }
+                else if (key == "wallshort")
+                {
+                    // A wall line longer than the wood: the green edges are laid, the red skipped.
+                    var fire = Game.State.hearthfire.pos;
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    Send(new DebugGive { item = "wood", count = 12 - Game.State.Pile("wood") });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    PickTool("palisade");
+                    var wa = fire + new Vector2(-8, 8); var wb = fire + new Vector2(8, 8);
+                    ScriptedInput = new UiInput { mouse = Scr(wa), leftDown = true, leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(wa + new Vector2(2, 0)), leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(wb), leftHeld = true }; yield return new WaitForSecondsRealtime(1.5f);
+                    Debug.Log("ui shot: wall short of wood, hint: " + Placement.CursorText);
+                    keepHeld = true;
+                }
+                else if (key == "beltflank")
+                {
+                    // A belt dragged to end against the side of a running belt: the ghost says it stops there.
+                    Send(new DebugGive { item = "wood", count = 100 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var fire = Game.State.hearthfire.pos;
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    var mid = PlacementTool.SnapPoint(fire + new Vector2(-10, -6));
+                    var running = new PlaceBelt(); running.points.Add(mid + new Vector2(-4, 0)); running.points.Add(mid + new Vector2(4, 0));
+                    Game.Send(running, r => Debug.Log("ui shot: belt -> ok " + r.ok + " " + r.reason));
+                    yield return new WaitForSecondsRealtime(1f);
+                    PickTool("belt");
+                    var top = mid + new Vector2(0, 8); var end = mid + new Vector2(0, 2);
+                    ScriptedInput = new UiInput { mouse = Scr(top), leftDown = true, leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(top + new Vector2(0, -2)), leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(end), leftHeld = true }; yield return new WaitForSecondsRealtime(1.5f);
+                    Debug.Log("ui shot: belt against a belt, hint: " + Placement.CursorText);
                     keepHeld = true;
                 }
                 else if (key == "gateghost")
@@ -678,6 +722,13 @@ namespace Hollowtide.UI
                     {
                         string kind = val == "entrance" ? "arrow_tower" : "forge";   // a forge gives on its west side, level 2 or more
                         var bAt = PlacementTool.SnapBuilding(fire + new Vector2(9, 5), Catalog.Row(kind)?.size ?? 2f);
+                        // The first spot with its tile and the one west of it empty: equilibrium is crowded.
+                        for (int tries = 0; tries < 40; tries++)
+                        {
+                            var free = Game.State;
+                            if (Picked.At(free, bAt, Catalog, false).kind == Picked.Kind.None && Picked.At(free, bAt + new Vector2(-2, 0), Catalog, false).kind == Picked.Kind.None) break;
+                            bAt += new Vector2(0, tries % 2 == 0 ? 2 : -2) * (tries + 1);
+                        }
                         Game.Send(new PlaceBuilding { kind = kind, pos = bAt, rotation = 0 }, r => Debug.Log("ui shot: building -> ok " + r.ok + " " + r.reason));
                         // Where a player would hover: the tile touching its west side, off centre.
                         spot = bAt + new Vector2(-(Catalog.Row(kind)?.size ?? 2f) / 2f - 0.9f, 0);

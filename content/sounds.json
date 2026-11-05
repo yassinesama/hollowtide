@@ -65,7 +65,7 @@
   "loops": {
     "music.day":        {"clip": "music_day_loop.wav", "volume": 0.35, "playIn": ["Day"], "fadeSeconds": 4, "note": "Day only. Dusk fades it out over the 20 s of dusk; no music at night"},
     "ambience.night":   {"clip": "night_crickets_loop.mp3", "volume": 0.4, "playIn": ["Dusk", "Night"], "fadeSeconds": 4},
-    "ambience.wind":    {"clip": "winter_wind.mp3", "volume": 0.3, "playIn": ["Day", "Dusk", "Night"], "season": "Winter", "fadeSeconds": 6},
+    "ambience.wind":    {"clip": "winter_wind_loop.ogg", "volume": 0.3, "playIn": ["Day", "Dusk", "Night"], "season": "Winter", "fadeSeconds": 6},
     "belt.hum":         {"clip": "belt_hum.ogg", "volume": 0.15, "near": "belt", "note": "3D, only for belts on screen and moving"},
     "tesla.idle":       {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
   },

@@ -401,14 +401,40 @@ namespace Hollowtide.Bridge
             return r.Ok;
         }
 
+        // -replay: each command at its tick, as tools/headless replay does, so the hash matches it.
+        public ReplayFile Replay;
+        int replayNext;
+        void ReplayBefore()
+        {
+            var cmds = Replay.Log.Commands;
+            while (replayNext < cmds.Count && cmds[replayNext].tick <= sim.TickCount)
+            {
+                var r = sim.Apply(cmds[replayNext].cmd);
+                if (!r.Ok) { Replay.Refused++; UnityEngine.Debug.Log($"replay refused at tick {cmds[replayNext].tick}: {r.Reason} {cmds[replayNext].cmd}"); }
+                replayNext++;
+                Replay.Applied = replayNext;
+            }
+        }
+        void ReplayAfter()
+        {
+            var cmds = Replay.Log.Commands;
+            bool done = replayNext >= cmds.Count && sim.TickCount >= Replay.EndTick;
+            if (Replay.Over || !(done || sim.Outcome != Hollowtide.Game.Outcome.Running)) return;
+            Replay.Hash = sim.Hash().ToString("x16");
+            Replay.Over = true;
+            UnityEngine.Debug.Log($"replay over at tick {sim.TickCount}: {Replay.Applied} of {cmds.Count} applied, {Replay.Refused} refused, hash {Replay.Hash}");
+        }
+
         public void Tick(List<WorldEvent> events)
         {
+            if (Replay != null) ReplayBefore();
             if (bot != null)
             {
                 bot.Step();
                 if (bot.Log.Count > botLogRead) lock (botLines) { for (int i = botLogRead; i < bot.Log.Count; i++) botLines.Add(bot.Log[i]); botLogRead = bot.Log.Count; }
             }
             var span = sim.Tick();
+            if (Replay != null) ReplayAfter();
             for (int i = 0; i < span.Length; i++)
             {
                 var e = span[i];

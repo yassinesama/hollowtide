@@ -42,6 +42,21 @@ namespace Hollowtide.World
             string map = null;
             foreach (var (k, v) in Address()) if (k == "map") map = v;
             for (int i = 0; i + 1 < cmd.Length; i++) if (cmd[i] == "-map") map = cmd[i + 1];
+            // -replay <file>: a test or a run log played on screen, on its own map, seed and ring.
+            ReplayFile replay = null;
+            for (int i = 0; i + 1 < cmd.Length; i++)
+                if (cmd[i] == "-replay")
+                {
+                    try
+                    {
+                        replay = ReplayFile.Load(cmd[i + 1]);
+                        foreach (var p in replay.Problems) Debug.Log("replay: " + p);
+                        map = replay.Map;
+                        runner.Seed = replay.Seed;
+                        RunLog.Enabled = false;   // a replay is not a new run to keep
+                    }
+                    catch (Exception e) { Debug.LogError("replay could not load: " + e.Message); replay = null; }
+                }
             if (map != null)
             {
                 map = map.Replace("\\", "/");
@@ -51,9 +66,14 @@ namespace Hollowtide.World
                 runner.MapName = map;
             }
             var allContent = ContentSource.LoadAll();
-            MaxRing = UiGameBridge.MapRing(runner.MapName, MaxRing);
+            MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
             runner.MaxRing = MaxRing;
-            try { runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot }); }
+            if (replay != null)
+            {
+                gameObject.AddComponent<ReplayBanner>().File = replay;
+                if (replay.HasBox) { WorldGame.LookAt = replay.Centre; WorldGame.LookDistance = replay.Distance; }
+            }
+            try { runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay }); }
             catch (Exception e)
             {
                 // A map that fails to load never stops the game: say why, start the first map.

@@ -299,7 +299,7 @@ namespace Hollowtide.Bridge
             if (startingGame) { done?.Invoke(); return; }
             startingGame = true;
             TutorialRun = mode == "tutorial";
-            try { RestartOnMap(mode == "sandbox" ? "equilibrium" : "first", null); }
+            try { RestartOnMap(mode == "sandbox" ? "equilibrium" : mode == "tutorial" ? "first" : "mountain-hold", null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
             startingGame = false;
             runner.SetSpeed(1);

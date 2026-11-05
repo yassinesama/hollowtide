@@ -25,7 +25,7 @@ namespace Hollowtide.Bridge
         [Tooltip("Run the sim on its own thread. Ignored on the web, where there are no threads.")]
         public bool Threaded = true;
         public ulong Seed = 1;
-        public string MapName = "maps/first";
+        public string MapName = "maps/mountain-hold";
 
         public ISimSource Sim { get; private set; }
         public Caps Caps { get; private set; }

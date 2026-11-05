@@ -18,6 +18,8 @@ namespace Hollowtide.World
         public Vector3 Focus;
         public float Distance = 40f, Yaw, MinDistance = 8f, MaxDistance = 110f, PanSpeed = 30f;
         public Rect Bounds = new Rect(-100, -70, 200, 140);
+        // Set by the game layer: the world z of the map's south edge. Negative infinity means no limit.
+        public float SouthEdge = float.NegativeInfinity;
         public bool EdgePan = true;
         bool dragging;
         Vector3 dragAnchor;
@@ -101,12 +103,31 @@ namespace Hollowtide.World
             float pitch = Mathf.Lerp(68f, 34f, close);
             var rot = Quaternion.Euler(pitch, Yaw, 0);
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
+            HoldSouthEdge(rot);
             // A short shake (a catapult rock landing): a small random nudge that fades out.
             if (shake > 0f)
             {
                 shake = Mathf.Max(0f, shake - dt * 2.5f);
                 transform.position += new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-0.5f, 0.5f), UnityEngine.Random.Range(-1f, 1f)) * shake * 0.6f;
             }
+        }
+
+        // The south edge of the map is the end of the world: no corner of the screen looks past it, at
+        // any zoom or turn. The camera slides north instead, so near the edge the hero sits below centre.
+        void HoldSouthEdge(Quaternion rot)
+        {
+            if (float.IsNegativeInfinity(SouthEdge)) return;
+            var ground = new Plane(Vector3.up, Vector3.zero);
+            float lowest = float.MaxValue;
+            for (int x = 0; x < 2; x++)
+                for (int y = 0; y < 2; y++)
+                {
+                    var ray = cam.ViewportPointToRay(new Vector3(x, y, 0f));
+                    if (ground.Raycast(ray, out var d)) lowest = Mathf.Min(lowest, ray.GetPoint(d).z);
+                }
+            if (lowest >= SouthEdge || lowest == float.MaxValue) return;
+            Focus.z += SouthEdge - lowest;
+            transform.position = Focus - rot * Vector3.forward * Distance;
         }
 
         float shake;

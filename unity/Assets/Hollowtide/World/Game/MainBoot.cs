@@ -67,6 +67,7 @@ namespace Hollowtide.World
             }
             // A plain launch is the normal game; -tutorial starts First Night, for scripts.
             UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
+            if (UiGameBridge.TutorialRun && map == null) runner.MapName = "maps/first";   // First Night stays on its own map
             var allContent = ContentSource.LoadAll();
             MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
             runner.MaxRing = MaxRing;

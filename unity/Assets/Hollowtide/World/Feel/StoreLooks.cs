@@ -11,7 +11,7 @@ namespace Hollowtide.World
     public sealed class StoreLooks
     {
         const int MostArrows = 8, MostCrates = 6, ItemsPerCrate = 50;
-        const float TubRadius = 0.17f, TubHeight = 0.2f, ArrowLength = 0.62f, ArrowWidth = 0.05f, TipSize = 0.11f, Spread = 0.09f, Lean = 9f;
+        const float TubRadius = 0.17f, TubHeight = 0.2f, ArrowLength = 0.62f, ArrowWidth = 0.05f, TipWidth = 0.07f, TipLength = 0.17f, Spread = 0.09f, Lean = 9f;
         const float CrateSize = 0.5f;
 
         // The four spots on a roof rim, front ones first, so a first tub faces the usual camera.
@@ -63,7 +63,7 @@ namespace Hollowtide.World
                 var lean = Quaternion.AngleAxis(Lean, Vector3.Cross(Vector3.up, out1));
                 var foot = at + out1 * r + Vector3.up * 0.04f;
                 b.Shaft.Add(Matrix4x4.TRS(foot + lean * Vector3.up * ArrowLength / 2f, lean, new Vector3(ArrowWidth, ArrowLength, ArrowWidth)));
-                b.Tip.Add(Matrix4x4.TRS(foot + lean * Vector3.up * ArrowLength, lean, Vector3.one * TipSize));
+                b.Tip.Add(Matrix4x4.TRS(foot + lean * Vector3.up * ArrowLength, lean, new Vector3(TipWidth, TipLength, TipWidth)));
             }
         }
 

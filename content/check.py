@@ -234,8 +234,8 @@ def check_view(folder, label, walk_maps):
             for field in ("tipsPerItem", "tipsMax", "damageScale", "projectile"):
                 if field not in tip:
                     errors.append(f"{bname} tip {item}: no {field}")
-        for k in b.get("costPerMetre", {}):
-            need_item(k, f"{bname} costPerMetre")
+        for k in {**b.get("costPerMetre", {}), **b.get("costPerTile", {})}:
+            need_item(k, f"{bname} costPerTile or costPerMetre")
         for item, feed in b.get("feeds", {}).items():
             need_item(item, f"{bname} feed")
             if feed["damageKind"] not in DAMAGE_KINDS:

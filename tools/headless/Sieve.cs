@@ -10,12 +10,13 @@ namespace Hollowtide.Headless
     /// <summary>
     /// headless -- sieve [folder]: collects the bugs from Yassine's games. Replays every run log (by default his folder), skipping those
     /// from before the current format and saying which; groups the refused commands by reason and by spot, and lists the belts whose
-    /// items stopped with nothing taking them; then prints the five most common findings, each with one log and tick to look at.
+    /// items stopped with nothing taking them; then prints the most common findings, each with one log and tick to look at.
     /// </summary>
     static class Sieve
     {
         sealed class Finding { public string What; public int Count; public string Log; public int Tick; }
 
+        const int Shown = 20;
         static readonly Dictionary<string, Finding> findings = new Dictionary<string, Finding>();
 
         static void Note(string what, string log, int tick)
@@ -35,7 +36,7 @@ namespace Hollowtide.Headless
         {
             folder = folder ?? Path.Combine(Environment.GetEnvironmentVariable("HOME") ?? "", "Library", "Logs", "hollowtide", "runs");
             var set = ContentSet.FromDirectory(content);
-            int played = 0;
+            int played = 0, endedEarly = 0;
             var skipped = new List<string>();
             foreach (var file in Directory.GetFiles(folder, "*.jsonl").OrderBy(f => f, StringComparer.Ordinal))
             {
@@ -52,6 +53,7 @@ namespace Hollowtide.Headless
                     foreach (var (tick, cmd) in log.Commands)
                     {
                         while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();
+                        if (sim.Outcome != Outcome.Running) { endedEarly++; break; }   // the run ended sooner than it did for him: the content moved, the rest is noise
                         var r = sim.Apply(cmd);
                         if (r.Ok) continue;
                         Note($"refused {r.Reason} ({cmd.GetType().Name})", name, tick);
@@ -69,10 +71,10 @@ namespace Hollowtide.Headless
                 }
                 catch (Exception e) { skipped.Add($"{name}: {e.Message}"); }
             }
-            Console.WriteLine($"sieve: {played} games replayed, {skipped.Count} skipped, from {folder}");
+            Console.WriteLine($"sieve: {played} games replayed, {endedEarly} of them ended before their log did, {skipped.Count} skipped, from {folder}");
             foreach (var s in skipped) Console.WriteLine("  skipped " + s);
-            Console.WriteLine("the five most common findings:");
-            foreach (var f in findings.Values.OrderByDescending(f => f.Count).ThenBy(f => f.What, StringComparer.Ordinal).Take(5))
+            Console.WriteLine($"the {Shown} most common findings:");
+            foreach (var f in findings.Values.OrderByDescending(f => f.Count).ThenBy(f => f.What, StringComparer.Ordinal).Take(Shown))
                 Console.WriteLine($"  {f.Count,3} x {f.What}, for example {f.Log} at tick {f.Tick}");
             return 0;
         }

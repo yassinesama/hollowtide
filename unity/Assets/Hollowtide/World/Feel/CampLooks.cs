@@ -13,10 +13,25 @@ namespace Hollowtide.World
             var tex = ArtTable.Texture("hexagons_medieval");
             var camp = new GameObject("lumber camp").transform;
             camp.SetParent(root, false);
-            Part(camp, "World/Hex/tent", new Vector3(-0.25f, 0f, 0.3f), 200f, 1.25f, tex);
+            Tent(camp, new Vector3(-0.3f, 0f, 0.3f), 20f);
             Part(camp, "World/Hex/resource_lumber", new Vector3(0.5f, 0f, 0.45f), 80f, 0.7f, tex);
             Block(camp, new Vector3(0.1f, 0f, -0.5f));
             return camp.gameObject;
+        }
+
+        // Two sheets of canvas leaning together on a ridge pole. The pack's tent reads as a table from
+        // the game's camera, so this one is made here.
+        static void Tent(Transform camp, Vector3 local, float turn)
+        {
+            var canvas = WorldKit.Toon(new Color(0.8f, 0.72f, 0.55f), null, 2f);
+            var pole = WorldKit.Toon(new Color(0.42f, 0.28f, 0.17f), null, 2f);
+            const float Tilt = 52f, Sheet = 0.95f, Length = 1.05f;
+            var at = camp.TransformPoint(local);
+            var facing = camp.rotation * Quaternion.Euler(0f, turn, 0f);
+            float across = Mathf.Cos(Tilt * Mathf.Deg2Rad) * Sheet / 2f, high = Mathf.Sin(Tilt * Mathf.Deg2Rad) * Sheet / 2f;
+            foreach (float side in new[] { -1f, 1f })
+                WorldKit.Box(camp, at + facing * new Vector3(side * across, high, 0f), facing * Quaternion.Euler(0f, 0f, -side * Tilt), new Vector3(Sheet, 0.04f, Length), canvas);
+            WorldKit.Box(camp, at + facing * new Vector3(0f, high * 2f + 0.02f, 0f), facing, new Vector3(0.07f, 0.07f, Length + 0.2f), pole);
         }
 
         // A model sitting on the ground at a spot of the tile (the spot turns with the building).

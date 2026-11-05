@@ -10,7 +10,10 @@ namespace Hollowtide.World
     // comes back. Only touched trees are here; they are drawn instanced, no object per tree.
     public sealed class CutTrees
     {
-        const float StumpRadius = 0.3f, StumpHeight = 0.55f, FallenLength = 1.4f, FallenLift = 0.32f;
+        // The stump is the trunk's width and knee high on the worker.
+        const float StumpRadius = 0.14f, StumpHeight = 0.42f, FallenLength = 1.4f, FallenLift = 0.2f;
+        // The fallen half is thinner than a scaled tree, so it does not stand like a second tree.
+        const float FallenGirth = 0.6f;
         // How far behind the stump the fallen half starts, and how far beside it, so it stays in the tile.
         const float FallenBack = 0.3f, FallenSide = 0.35f;
         const float SmallestFallen = 0.3f;
@@ -23,8 +26,9 @@ namespace Hollowtide.World
         ModelStamp fallen, sapling;
         InstancedBatch bark, top;
 
-        // A hit from a spot (the camp or the hero): the half falls away from it, along a tile diagonal,
-        // the only direction with room for it.
+        // A hit from a spot (the camp or the hero): the half falls along a tile diagonal, the only
+        // direction with room for it, sideways away from that spot and always north, away from the
+        // usual camera, so it never lies between the camera and the worker.
         public void Hit(int node, Vector3 from)
         {
             if (cuts.TryGetValue(node, out var known)) { known.WorkedAt = Time.time; known.Dry = false; return; }
@@ -32,7 +36,7 @@ namespace Hollowtide.World
             var root = FeelHooks.Node(node);
             if (root == null) return;
             var away = root.position - from;
-            var fall = new Vector3(away.x >= 0f ? 1f : -1f, 0f, away.z >= 0f ? 1f : -1f).normalized;
+            var fall = new Vector3(away.x >= 0f ? 1f : -1f, 0f, 1f).normalized;
             cuts[node] = new Cut { At = root.position, Fall = fall, WorkedAt = Time.time };
             FeelHooks.NodesDrawnByFeel.Add(node);
         }
@@ -80,7 +84,7 @@ namespace Hollowtide.World
                 {
                     float size = Mathf.Lerp(SmallestFallen, 1f, keep);
                     var start = c.At - c.Fall * FallenBack + side * FallenSide + Vector3.up * FallenLift;
-                    fallen.Add(Matrix4x4.TRS(start, Quaternion.FromToRotation(Vector3.up, c.Fall), Vector3.one * size));
+                    fallen.Add(Matrix4x4.TRS(start, Quaternion.FromToRotation(Vector3.up, c.Fall), new Vector3(size * FallenGirth, size, size * FallenGirth)));
                 }
                 if (growth > 0f)
                     sapling.Add(Matrix4x4.TRS(c.At - side * FallenSide, Quaternion.identity, Vector3.one * Mathf.Lerp(0.12f, 1f, growth)));

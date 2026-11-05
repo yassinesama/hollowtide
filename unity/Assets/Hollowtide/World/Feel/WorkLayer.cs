@@ -4,15 +4,16 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // The world showing its work (shift-feel). It starts by itself with the game, reads the sim's
-    // worksites every frame, keeps one woodcutter per lumber camp and draws the trees that were cut.
+    // worksites every frame, keeps one worker per lumber camp or mine and draws the cut trees and rocks.
     // Nothing here keeps its own clock: every motion comes from the sim's numbers and events.
     public sealed class WorkLayer : MonoBehaviour
     {
         static WorkLayer me;
-        readonly Dictionary<int, Woodcutter> cutters = new Dictionary<int, Woodcutter>();
+        readonly Dictionary<int, Worker> workers = new Dictionary<int, Worker>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<int> gone = new List<int>();
         readonly CutTrees trees = new CutTrees();
+        readonly RockCuts rocks = new RockCuts();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -30,27 +31,32 @@ namespace Hollowtide.World
             FeelShots.StartIfAsked();
         }
 
-        // One wood out of a camp: the hit. The tree its woodcutter is working takes it.
+        // One item out of a camp or mine: the hit. The tree or rock it is working takes it.
         static void Produced(int building, string item, Vector3 at)
         {
             if (me == null) return;
             var sites = FeelHooks.Worksites;
             for (int i = 0; i < sites.Count; i++)
-                if (sites[i].BuildingId == building && sites[i].Node != 0) { me.trees.Hit(sites[i].Node, at); return; }
+                if (sites[i].BuildingId == building && sites[i].Node != 0) { me.trees.Hit(sites[i].Node, at); me.rocks.Hit(sites[i].Node, at); return; }
         }
 
-        // The hero's own swing cuts a tree the same way.
+        // The hero's own swing cuts a tree or a rock the same way.
         static void HeroSwing(int node, string item, Vector3 at)
         {
             if (me == null) return;
             var hero = FeelHooks.Hero;
-            me.trees.Hit(node, hero != null ? hero.position : at);
+            var from = hero != null ? hero.position : at;
+            me.trees.Hit(node, from);
+            me.rocks.Hit(node, from);
         }
 
         static void Dry(int node, string item, Vector3 at, int emptiedBy) { if (me != null) me.trees.Dried(node); }
 
-        static bool Cuts(in FeelHooks.Worksite s) =>
-            !s.Wrecked && (s.Kind == "lumber_camp" || (s.Kind == "drill" && s.Node != 0 && FeelHooks.NodeKind(s.Node) == "woods"));
+        // Extractors have a worker, refiners do not. The old "drill" is a camp on trees, a mine elsewhere.
+        static bool HasWorker(in FeelHooks.Worksite s) =>
+            !s.Wrecked && (s.Kind == "lumber_camp" || s.Kind == "mine" || (s.Kind == "drill" && s.Node != 0));
+
+        static bool Mines(in FeelHooks.Worksite s) => s.Kind == "mine" || (s.Kind == "drill" && FeelHooks.NodeKind(s.Node) != "woods");
 
         void LateUpdate()
         {
@@ -60,20 +66,21 @@ namespace Hollowtide.World
             for (int i = 0; i < sites.Count; i++)
             {
                 var site = sites[i];
-                if (!Cuts(site)) continue;
+                if (!HasWorker(site)) continue;
                 seen.Add(site.BuildingId);
-                if (!cutters.TryGetValue(site.BuildingId, out var cutter))
+                if (!workers.TryGetValue(site.BuildingId, out var worker))
                 {
-                    cutter = new Woodcutter(transform);
-                    cutters[site.BuildingId] = cutter;
+                    worker = new Worker(transform, Mines(site));
+                    workers[site.BuildingId] = worker;
                 }
-                cutter.Tick(site, view);
+                worker.Tick(site, view);
                 if (site.Node != 0 && site.Stall == "") trees.Worked(site.Node);
             }
             gone.Clear();
-            foreach (var id in cutters.Keys) if (!seen.Contains(id)) gone.Add(id);
-            foreach (var id in gone) { cutters[id].Remove(); cutters.Remove(id); }
+            foreach (var id in workers.Keys) if (!seen.Contains(id)) gone.Add(id);
+            foreach (var id in gone) { workers[id].Remove(); workers.Remove(id); }
             trees.Show(view);
+            rocks.Show(view);
         }
     }
 }

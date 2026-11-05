@@ -2,23 +2,26 @@ using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // One hooded figure working for one lumber camp. He walks to the tree the camp is working and
-    // swings. The swing is read from the camp's progress toward its next wood, so the axe lands on the
-    // very moment the sim makes the wood, at any game speed, and he stops when the camp stops.
-    // He carries nothing and never walks home.
-    public sealed class Woodcutter
+    // One hooded figure working for one lumber camp or mine. He walks to the tree or rock the building
+    // is working and swings. The swing is read from the building's progress toward its next item, so
+    // the tool lands on the very moment the sim makes the item, at any game speed, and he stops when
+    // the building stops. He carries nothing and never walks home. A woodcutter has an axe; a miner
+    // wears duller clothes and has a pick.
+    public sealed class Worker
     {
         const string Chop = "1H_Melee_Attack_Chop", Walk = "Walking_A", Rest = "Idle";
-        const float BodyHeight = 1.9f, WalkSpeed = 2.6f, StandOff = 0.72f;
-        // Above this share of a metre from the spot he counts as walking.
-        const float Arrived = 0.05f;
+        const float BodyHeight = 1.9f, WalkSpeed = 2.6f, TreeStandOff = 0.72f, RockGap = 0.35f;
+        // Further than this from his spot, he walks (a rock shrinks, so a miner steps in now and then).
+        const float Arrived = 0.12f;
+        static readonly Color MinerTint = new Color(0.72f, 0.66f, 0.6f);
 
-        static Material axeLook;
+        static Material axeLook, pickWood, pickIron;
         // The moment in the chop clip when the axe is at its lowest, measured once from the clip.
         static float impact = -1f, clipLength = 1f;
 
         readonly Transform root;
         readonly Animation anim;
+        readonly bool miner;
         Transform home;
         string playing = "";
         Vector3 pos;
@@ -26,11 +29,12 @@ namespace Hollowtide.World
         // Progress as it last changed, and how fast it moves per second.
         float lastProgress, lastChange, rate = 0.5f;
 
-        public Woodcutter(Transform parent)
+        public Worker(Transform parent, bool miner)
         {
-            root = new GameObject("woodcutter").transform;
+            this.miner = miner;
+            root = new GameObject(miner ? "miner" : "woodcutter").transform;
             root.SetParent(parent, false);
-            var body = WorldKit.Model(root, "Characters/RogueHooded", Resources.Load<Texture2D>("Characters/rogue_texture"), Color.white, BodyHeight, true);
+            var body = WorldKit.Model(root, "Characters/RogueHooded", Resources.Load<Texture2D>("Characters/rogue_texture"), miner ? MinerTint : Color.white, BodyHeight, true);
             anim = body.GetComponentInChildren<Animation>();
             Transform hand = null;
             foreach (var t in body.GetComponentsInChildren<Transform>(true))
@@ -38,7 +42,7 @@ namespace Hollowtide.World
                 if (t.name.Contains("Knife") || t.name.Contains("Crossbow") || t.name.Contains("Throwable")) t.gameObject.SetActive(false);
                 if (t.name == "handslot.r") hand = t;
             }
-            if (hand != null) GiveAxe(hand);
+            if (hand != null) { if (miner) GivePick(hand); else GiveAxe(hand); }
             if (anim == null) return;
             foreach (var n in new[] { Walk, Rest }) if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
             if (anim[Chop] != null)
@@ -63,6 +67,20 @@ namespace Hollowtide.World
                 foreach (var r in axe.GetComponentsInChildren<Renderer>()) r.sharedMaterial = axeLook;
                 return;
             }
+        }
+
+        // No pick in the models: a handle and a bar, the same way the hero's is made. Sizes are in
+        // metres, so the hand's own scale is undone first.
+        static void GivePick(Transform hand)
+        {
+            pickWood ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
+            pickIron ??= WorldKit.Toon(new Color(0.58f, 0.6f, 0.64f), null, 2f);
+            var pick = new GameObject("pick").transform;
+            pick.SetParent(hand, false);
+            var s = hand.lossyScale;
+            pick.localScale = new Vector3(1f / s.x, 1f / s.y, 1f / s.z);
+            WorldKit.Box(pick, hand.position + hand.up * 0.2f, hand.rotation, new Vector3(0.06f, 0.7f, 0.06f), pickWood);
+            WorldKit.Box(pick, hand.position + hand.up * 0.55f, hand.rotation, new Vector3(0.5f, 0.07f, 0.09f), pickIron);
         }
 
         // Walks through the clip once and finds the lowest point of the hand after its highest: the hit.
@@ -104,7 +122,8 @@ namespace Hollowtide.World
             {
                 var toCamp = Vector3.ProjectOnPlane(building.position - tree.position, Vector3.up);
                 toCamp = toCamp.sqrMagnitude > 0.01f ? toCamp.normalized : Vector3.forward;
-                target = tree.position + toCamp * StandOff;
+                float standOff = miner ? RockCuts.RadiusAt(FeelHooks.NodeLeft(site.Node)) + RockGap : TreeStandOff;
+                target = tree.position + toCamp * standOff;
                 look = -toCamp;
             }
             var flat = Vector3.ProjectOnPlane(target - pos, Vector3.up);

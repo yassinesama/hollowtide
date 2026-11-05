@@ -3,15 +3,18 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // Proof pictures for the feel layer, taken on the sim's own moments so a shot lands on the hit, not
-    // near it. Started with -feelshots <folder> on the Mac app (with -opening, so a camp exists). It
-    // puts the camera on the first camp's tree, saves five pictures, then quits:
-    // 1 the wind up before the first hit, 2 the first hit, 3 a hit with under half the tree left,
-    // 4 the dry tree, 5 the woodcutter at his next tree.
+    // near it. Started with -feelshots <folder> on the Mac app, with a camp already working: the
+    // switch -switch place=lumber_camp_-13_-23 plus a belt switch does it on the default map. Add
+    // -feelkind mine to watch a mine instead of a lumber camp. It puts the camera on the first such
+    // building's tree or rock, side on so nothing stands between it and the worker, saves five
+    // pictures, then quits: 1 the wind up before the first hit, 2 the first hit, 3 a hit with under
+    // half of it left, 4 dry, 5 the worker at his next one. A run that never gets that far quits by
+    // itself after GiveUpAfter seconds with the pictures it has.
     public sealed class FeelShots : MonoBehaviour
     {
-        const float CameraDistance = 11f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f;
+        const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f;
 
-        string folder;
+        string folder, kind = "lumber_camp";
         int camp, tree, step;
         float dryAt = -1f, quitAt = -1f, started;
 
@@ -25,6 +28,7 @@ namespace Hollowtide.World
                 DontDestroyOnLoad(go);
                 var shots = go.AddComponent<FeelShots>();
                 shots.folder = args[i + 1];
+                for (int k = 0; k + 1 < args.Length; k++) if (args[k] == "-feelkind") shots.kind = args[k + 1];
                 shots.started = Time.realtimeSinceStartup;
                 System.IO.Directory.CreateDirectory(shots.folder);
                 FeelHooks.BuildingProduced += shots.Produced;
@@ -68,13 +72,20 @@ namespace Hollowtide.World
             for (int i = 0; i < sites.Count; i++)
             {
                 var s = sites[i];
-                if (s.Kind != "lumber_camp" || s.Node == 0) continue;
+                if (s.Kind != kind || s.Node == 0) continue;
                 var root = FeelHooks.Node(s.Node);
                 if (root == null) continue;
                 if (tree == 0)
                 {
                     camp = s.BuildingId;
                     tree = s.Node;
+                    // Looking across the line from the building to the tree, the worker in plain sight.
+                    var building = FeelHooks.Building(camp);
+                    if (building != null)
+                    {
+                        var line = building.position - root.position;
+                        WorldGame.LookYaw = Mathf.Atan2(line.x, line.z) * Mathf.Rad2Deg + 90f;
+                    }
                     WorldGame.LookAt = new Vector2(root.position.x, root.position.z);
                     WorldGame.LookDistance = CameraDistance;
                 }

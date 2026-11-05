@@ -17,3 +17,37 @@ Gravel path, card 3: congusbongus, "Footsteps on different surfaces", folder gra
 Leather boots, card 4: HaelDB, "Footsteps Leather, Cloth, Armor", the four leather steps. Offered under CC0 or OGA-BY 3.0, we take CC0. https://opengameart.org/content/footsteps-leather-cloth-armor
 
 CC0 means free to use with no credit needed: https://creativecommons.org/publicdomain/zero/1.0/
+
+## Rest of the sound pass
+
+All candidates below are CC0 (free, no credit needed), read on each pack's page on 5 Nov 2026. None is in the game yet. Where a pack offers several licences, we take CC0.
+
+Pages: axe.html, pick.html, arrow.html, enemy-death.html, dawn-dusk.html, all in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/
+
+Axe and pick:
+- Independent.nu, 35 wooden cracks, hits and destructions: https://opengameart.org/content/35-wooden-crackshitsdestructions
+- rubberduck, 75 CC0 breaking, falling and hit sfx: https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- kheetor, Tree chop, fall, thud: https://opengameart.org/content/tree-chop-fall-thud
+- qubodup, Impact: https://opengameart.org/content/impact
+- jordan4ibanez, Mining sample: https://opengameart.org/content/mining-sample
+- Vehicle, Fantasy sound effects tinysized: https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+
+Arrow:
+- Ben Jaszczak and Brian Nelson, Medieval sound effects, weapon textures: https://opengameart.org/content/medieval-sound-effects-weapon-textures
+- Ogrebane, Battle sound effects: https://opengameart.org/content/battle-sound-effects
+
+Enemy death:
+- AntumDeluge, Bones 2: https://opengameart.org/content/bones-2
+- congusbongus, Bones rattle: https://opengameart.org/content/bones-rattle
+- ArcadeParty, Zombie skeleton monster voice effects: https://opengameart.org/content/zombie-skeleton-monster-voice-effects
+- Ogrebane, Monster sound pack: https://opengameart.org/content/monster-sound-pack-volume-1
+
+Dawn and dusk:
+- StumpyStrust, Their Coming: https://opengameart.org/content/their-coming-generic-horn-sound
+- rubberduck, 100 CC0 SFX (gong, bell): https://opengameart.org/content/100-cc0-sfx
+- cynicmusic, Bell arpeggio 24: https://opengameart.org/content/bell-arpeggio-24
+- fvcalderan, Classic fanfare lick: https://opengameart.org/content/classic-fanfare-lick
+- Kresiek The Furry, Morning sounds perfect loop: https://opengameart.org/content/amb-morning-sounds-perfect-loop
+- HaelDB, Completion sound: https://opengameart.org/content/completion-sound
+
+The packs are not kept in the repo. To rebuild a page, download them again from these links and run build_choices.py on the folder.

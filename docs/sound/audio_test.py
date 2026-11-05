@@ -28,6 +28,7 @@ addEventListener('load', async function () {
       }
       const walk = document.querySelector('button[data-card=' + key + '][data-do=walk]');
       const count = async s => {
+        if (!walk) return 'no run button';
         speed = s; await press(walk);
         const n = playing.length, on = walk.classList.contains('on');
         stop();

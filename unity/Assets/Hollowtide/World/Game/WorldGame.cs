@@ -152,7 +152,6 @@ namespace Hollowtide.World
             fog.Show(cur);
             buildings.Show(cur);
             HideUnknownBuildings(cur);
-            CampAxes(cur);
             // After the buildings took this snapshot (a hook may look up a building placed this frame),
             // before the hero (his carry flyers start from these events).
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
@@ -326,7 +325,7 @@ namespace Hollowtide.World
         {
             hearth = null;
             nodeLooks.Clear();
-            nodeRoots.Clear(); woodsIds.Clear(); axes.Clear(); nodeRadius.Clear();
+            nodeRoots.Clear(); woodsIds.Clear(); nodeIndex.Clear(); nodeRadius.Clear();
             pileBatches.Clear();
             var content = ContentSource.LoadAll();
             var sim = runner.Sim;
@@ -454,7 +453,7 @@ namespace Hollowtide.World
                     float d = (new Vector2(n.X, n.Y) - new Vector2(root.position.x, root.position.z)).sqrMagnitude;
                     if (d < best) { best = d; near = n.Kind; }
                 }
-                return near == "woods" ? buildings.Makers["lumber_camp"](root) : buildings.Makers["mine"](root);
+                return buildings.Make(near == "woods" ? "lumber_camp" : "mine", root);
             };
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
@@ -527,6 +526,11 @@ namespace Hollowtide.World
             FeelHooks.hero = () => hero?.Root;
             FeelHooks.building = id => buildings.Find(id);
             FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
+            FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) && i < runner.Cur.NodeCount ? runner.Cur.NodeLeft[i] : 0f;
+            FeelHooks.nodeKind = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Kind : null;
+            FeelHooks.worksiteKinds = new HashSet<string>();
+            foreach (var name in sim.BuildingNames)
+                if ((string)b[name]?["kind"] is "extractor" or "refiner") FeelHooks.worksiteKinds.Add(name);
             FeelHooks.itemNames = runner.Sim.ItemNames;
             FeelHooks.itemLooks = belts.Looks;
 
@@ -597,10 +601,12 @@ namespace Hollowtide.World
         }
         readonly HashSet<int> woodsIds = new HashSet<int>();
         readonly Dictionary<int, float> nodeRadius = new Dictionary<int, float>();
-        sealed class NodeLook { public bool Woods, Boulder, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
+        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
         int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
+        // A node's sim id to its place in nodeLooks, which is also its place in the snapshot's NodeLeft.
+        readonly Dictionary<int, int> nodeIndex = new Dictionary<int, int>();
 
         void DecorateNode(NodeView n, Transform root)
         {
@@ -609,18 +615,19 @@ namespace Hollowtide.World
             float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
             float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
             if (woods && n.SimId != 0) woodsIds.Add(n.SimId);
+            if (n.SimId != 0) nodeIndex[n.SimId] = nodeLooks.Count;
             if (woods)
             {
                 // One big tree per node, drawn instanced in ShowNodes (thousands on the wooded maps):
                 // no GameObject per tree.
-                nodeLooks.Add(new NodeLook { Woods = true, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = scale });
+                nodeLooks.Add(new NodeLook { SimId = n.SimId, Kind = n.Kind, Woods = true, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = scale });
                 if (n.SimId != 0) nodeRoots[n.SimId] = root;
                 return;
             }
             // A rock node is one big boulder, tree sized (about the node's radius), drawn instanced in
             // ShowNodes through three sizes by the stone left; no heaps of small rocks (Yassine).
             if (n.SimId != 0) { nodeRoots[n.SimId] = root; nodeRadius[n.SimId] = Mathf.Clamp(n.Radius, 0.8f, 1.2f); }
-            nodeLooks.Add(new NodeLook { Woods = false, Boulder = true, Kind = n.Kind, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = Mathf.Clamp(n.Radius, 0.8f, 1.2f) * 2f });   // tree sized: a 2.5 m ore node gets a 2.4 m boulder, not 5 m
+            nodeLooks.Add(new NodeLook { SimId = n.SimId, Woods = false, Boulder = true, Kind = n.Kind, Root = root.gameObject, Pos = root.position, Rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), Scale = Mathf.Clamp(n.Radius, 0.8f, 1.2f) * 2f });   // tree sized: a 2.5 m ore node gets a 2.4 m boulder, not 5 m
             return;
         }
 
@@ -1193,50 +1200,6 @@ namespace Hollowtide.World
             }
         }
 
-        // Each working lumber camp's axe, stuck in the tree it is cutting (State.WorkingNodeId), and
-        // chips flying off that tree each time the camp makes wood.
-        readonly Dictionary<int, Transform> axes = new Dictionary<int, Transform>();
-        readonly HashSet<int> axesSeen = new HashSet<int>();
-        readonly List<int> axesGone = new List<int>();
-        Material axeWood, axeIron;
-        void CampAxes(RenderSnapshot s)
-        {
-            axesSeen.Clear();
-            for (int i = 0; i < s.BuildingCount; i++)
-            {
-                int node = s.BuildingWorkNode[i];
-                if (node == 0 || !nodeRoots.TryGetValue(node, out var tree)) continue;
-                bool woodNode = woodsIds.Contains(node);
-                int id = s.BuildingId[i];
-                axesSeen.Add(id);
-                if (axes.TryGetValue(id, out var have) && have != null && have.name != (woodNode ? "camp axe" : "mine pick")) { Destroy(have.gameObject); axes.Remove(id); }
-                if (!axes.TryGetValue(id, out var axe) || axe == null)
-                {
-                    axeWood ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
-                    axeIron ??= WorldKit.Toon(new Color(0.6f, 0.62f, 0.66f), null, 2f);
-                    axe = new GameObject(woodNode ? "camp axe" : "mine pick").transform;
-                    axe.SetParent(transform, false);
-                    WorldKit.Box(axe, Vector3.zero, Quaternion.identity, new Vector3(0.07f, 0.8f, 0.07f), axeWood).transform.localPosition = Vector3.up * 0.35f;
-                    if (woodNode) WorldKit.Box(axe, Vector3.zero, Quaternion.identity, new Vector3(0.3f, 0.2f, 0.05f), axeIron).transform.localPosition = new Vector3(0.12f, 0.72f, 0f);
-                    else WorldKit.Box(axe, Vector3.zero, Quaternion.identity, new Vector3(0.5f, 0.07f, 0.07f), axeIron).transform.localPosition = new Vector3(0f, 0.75f, 0f);   // a pick: a bar across the top
-                    axes[id] = axe;
-                }
-                // Leaning into the trunk on the camp's side, about knee height.
-                var camp = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-                var toCamp = Vector3.ProjectOnPlane(camp - tree.position, Vector3.up).normalized;
-                if (toCamp.sqrMagnitude < 0.01f) toCamp = Vector3.forward;
-                // In the trunk at knee height, or stuck in the boulder's face on the camp's side.
-                float rr = woodNode ? 0.35f : (nodeRadius.TryGetValue(node, out var nr) ? nr * 0.85f : 0.8f);
-                axe.position = tree.position + toCamp * rr + Vector3.up * (woodNode ? 0.3f : rr * 0.6f);
-                axe.rotation = Quaternion.LookRotation(-toCamp) * Quaternion.Euler(-35f, 0, 0);
-                bool shown = FogRenderer.Off || FogRenderer.Known(s, tree.position.x, tree.position.z);
-                if (axe.gameObject.activeSelf != shown) axe.gameObject.SetActive(shown);
-            }
-            axesGone.Clear();
-            foreach (var id in axes.Keys) if (!axesSeen.Contains(id)) axesGone.Add(id);
-            foreach (var id in axesGone) { if (axes[id] != null) Destroy(axes[id].gameObject); axes.Remove(id); }
-        }
-
         // Chips off the tree a camp is cutting, when the camp makes an item (ItemProduced at the camp).
         void CampChips(RenderSnapshot s, WorldEvent e)
         {
@@ -1282,11 +1245,13 @@ namespace Hollowtide.World
                 };
             foreach (var st in treeStamps) st.Clear();
             var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 8f);
+            bool feelDraws = FeelHooks.NodesDrawnByFeel.Count > 0;
             for (int i = 0; i < n; i++)
             {
                 float left = s.NodeLeft[i];
                 int want = left <= 0f ? 0 : left > 2f / 3f ? 3 : left > 1f / 3f ? 2 : 1;
                 var look = nodeLooks[i];
+                if (feelDraws && FeelHooks.NodesDrawnByFeel.Contains(look.SimId)) continue;
                 if (look.Boulder)
                 {
                     if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) continue;
@@ -1500,20 +1465,18 @@ namespace Hollowtide.World
         // (the same makers the world uses). Null for a kind with no maker.
         public GameObject MakeLook(string kind, bool stone, Transform parent)
         {
-            if (buildings == null || kind == null || !buildings.Makers.TryGetValue(kind, out var make)) return null;
-            buildings.MakingStone = stone;
-            try { return make(parent); } finally { buildings.MakingStone = false; }
+            return buildings != null ? buildings.Make(kind, parent, stone) : null;
         }
 
         static readonly Color WoodTint = new Color(0.82f, 0.6f, 0.4f);
         // The kinds whose model is stone: drawn wooden at level 1.
         static bool StoneModel(string kind) => kind.EndsWith("_tower") || kind == "catapult" || kind == "storehouse" || kind == "barracks" || kind == "forge";
 
-        // A lumber camp: the cut trunk and a small log pile (the axe stands in the tree being cut, CampAxes).
+        // A lumber camp: the cut trunk and a small log pile. In the game the feel layer's woodcutter does the cutting.
         public static GameObject CampLook(Transform root, Texture hexTex, float size, bool withAxe = false)
         {
-            // One thick stump with a pale cut top, and a small pile of logs beside it (the axe stands
-            // in the tree being cut, CampAxes; the bar icon shows it in the stump).
+            // One thick stump with a pale cut top, and a small pile of logs beside it (the bar icon
+            // shows an axe in the stump).
             var camp = new GameObject("lumber camp");
             camp.transform.SetParent(root, false);
             var bark = WorldKit.Toon(new Color(0.42f, 0.28f, 0.17f), null, 2f);

@@ -38,8 +38,22 @@ FeelHooks.HeroUnloaded += (item, targetId, from, to) => MyFlyer.Launch(item, fro
 |---|---|
 | FeelHooks.Hero | the hero's root transform (the body moves with it) |
 | FeelHooks.Building(id) | the root transform of a building's model, or null |
-| FeelHooks.Node(simNodeId) | the root transform of a resource node's cluster (three trees or rocks), or null |
+| FeelHooks.Node(simNodeId) | the root transform of a resource node (one tree or one boulder, drawn instanced under it), or null |
+| FeelHooks.NodeLeft(simNodeId) | how much of the node is left, 0 to 1; 0 if it is not on the map |
+| FeelHooks.NodeKind(simNodeId) | the node's kind: woods, stone, an ore; null if it is not on the map |
 | FeelHooks.Item(name) | the item's look: Mesh, Material, Scale, Lift (its height above a belt), Turn (its resting rotation) |
+
+## Worksites
+
+FeelHooks.Worksites is one line per extractor and refiner, rebuilt every frame just before the events, so read it from Update. Each line has BuildingId, Kind (lumber_camp, forge...), Node (the sim id of the node it works now, 0 for none), Progress (0 to 1 toward its next item), Stall ("" means working, else node_empty, waiting_for_input, output_full, frozen) and Wrecked.
+
+## Taking over a look
+
+FeelHooks.NodesDrawnByFeel is a set of node ids: add one and the world stops drawing that tree or boulder, so you can draw a cut tree in its place. It empties when a new run starts.
+
+FeelHooks.BuildingLooks maps a building kind to a function that makes its look under the root transform it is given. The world tries it first, for placed buildings and previews. It lasts across runs, so fill it once. The bar icons do not read it: they keep CampLook.
+
+Art in Art/Feel goes into the art table like Art/Models, so `WorldKit.Model` and `ArtTable.Model` find it by file name.
 
 ## What shift-world already draws
 
@@ -49,5 +63,6 @@ So nothing is drawn twice:
 - The wood pile beside the Hearthfire, as logs growing with the wood count.
 - Building shake and sparks on damage, rubble when destroyed, plank bits for broken belts.
 - Hit flashes on enemies.
+- Chips flying off a node when a lumber camp or mine makes an item (CampChips). The stuck axe is gone: your woodcutter replaces it.
 
 If shift-feel takes one of these over, say so and shift-world switches its own off.

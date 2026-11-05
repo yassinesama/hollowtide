@@ -58,7 +58,34 @@ namespace Hollowtide.World
             return null;
         }
 
+        // How much of a node is left, 0 to 1, and its kind ("woods", "stone", an ore). 0 and null when
+        // the node is not on the map.
+        public static float NodeLeft(int simNodeId) => nodeLeft != null ? nodeLeft(simNodeId) : 0f;
+        public static string NodeKind(int simNodeId) => nodeKind?.Invoke(simNodeId);
+
+        // One line per extractor and refiner, rebuilt every frame before the events: read it from Update.
+        public struct Worksite
+        {
+            public int BuildingId;
+            public string Kind;      // the building kind, "lumber_camp", "forge"...
+            public int Node;         // the sim id of the node it works now, 0 for none (refiners)
+            public float Progress;   // 0 to 1 toward its next item
+            public string Stall;     // "" working, or node_empty, waiting_for_input, output_full, frozen
+            public bool Wrecked;
+        }
+        public static IReadOnlyList<Worksite> Worksites => worksites;
+
+        // Node ids the feel layer draws itself: the world skips its own tree or boulder for these.
+        // Emptied when a new run starts, since ids change.
+        public static readonly HashSet<int> NodesDrawnByFeel = new HashSet<int>();
+        // Building kind to a function that makes its look, tried before the world's own. Bar icons do
+        // not read this. Lasts across runs: fill it once.
+        public static readonly Dictionary<string, Func<Transform, GameObject>> BuildingLooks = new Dictionary<string, Func<Transform, GameObject>>();
+
         // Filled by WorldGame.
+        internal static Func<int, float> nodeLeft;
+        internal static Func<int, string> nodeKind;
+        internal static HashSet<string> worksiteKinds;
         internal static Func<Transform> hero;
         internal static Func<int, Transform> building;
         internal static Func<int, Transform> node;
@@ -69,16 +96,21 @@ namespace Hollowtide.World
         static readonly Dictionary<int, Vector3> buildingAt = new Dictionary<int, Vector3>();
         static readonly Dictionary<int, int> towerAmmo = new Dictionary<int, int>();
         static readonly string[] StallNames = { "", "node_empty", "waiting_for_input", "output_full", "frozen" };
+        static readonly List<Worksite> worksites = new List<Worksite>();
 
-        internal static void Reset() { stallBefore.Clear(); buildingAt.Clear(); towerAmmo.Clear(); }
+        internal static void Reset() { stallBefore.Clear(); buildingAt.Clear(); towerAmmo.Clear(); worksites.Clear(); NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
         {
             buildingAt.Clear();
+            worksites.Clear();
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
+                if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
+                    worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallNames[Math.Min((int)s.BuildingStall[i], 4)], Wrecked = s.BuildingWrecked[i] });
                 int hn = s.HopperN[i], left = 0;
                 for (int h = 0; h < hn; h++) left += s.HopperCount[i * RenderSnapshot.MaxHoppers + h];
                 towerAmmo[s.BuildingId[i]] = left;

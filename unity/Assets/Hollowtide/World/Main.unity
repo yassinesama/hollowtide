@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &824463501
+--- !u!1001 &281722666
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -176,7 +176,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8d79c349b632947c29eaa5d35a6c01c0, type: 3}
---- !u!1 &956085083
+--- !u!1 &1814776163
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -184,9 +184,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 956085086}
-  - component: {fileID: 956085085}
-  - component: {fileID: 956085084}
+  - component: {fileID: 1814776166}
+  - component: {fileID: 1814776165}
+  - component: {fileID: 1814776164}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -194,13 +194,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &956085084
+--- !u!114 &1814776164
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 956085083}
+  m_GameObject: {fileID: 1814776163}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5f1dc08ddd6bb41a6b32d56e9737250c, type: 3}
@@ -218,15 +218,16 @@ MonoBehaviour:
     y: -70
     width: 200
     height: 140
+  HoldEdges: 0
   EdgePan: 1
   Locked: 1
---- !u!20 &956085085
+--- !u!20 &1814776165
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 956085083}
+  m_GameObject: {fileID: 1814776163}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
@@ -271,13 +272,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &956085086
+--- !u!4 &1814776166
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 956085083}
+  m_GameObject: {fileID: 1814776163}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -286,7 +287,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &958447469
+--- !u!1 &1837016814
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -294,9 +295,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 958447472}
-  - component: {fileID: 958447471}
-  - component: {fileID: 958447470}
+  - component: {fileID: 1837016817}
+  - component: {fileID: 1837016816}
+  - component: {fileID: 1837016815}
   m_Layer: 0
   m_Name: Main
   m_TagString: Untagged
@@ -304,13 +305,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &958447470
+--- !u!114 &1837016815
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 958447469}
+  m_GameObject: {fileID: 1837016814}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68ec51f2bc0ca478493e702b866a9dfb, type: 3}
@@ -318,13 +319,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hollowtide.World::Hollowtide.World.WorldGame
   CrowdScale: 0.55
   HeroScale: 0.62
---- !u!114 &958447471
+--- !u!114 &1837016816
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 958447469}
+  m_GameObject: {fileID: 1837016814}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e4c39bb13b0e049bda1a65eded018d0b, type: 3}
@@ -333,13 +334,13 @@ MonoBehaviour:
   Threaded: 1
   Seed: 1
   MaxRing: 0
---- !u!4 &958447472
+--- !u!4 &1837016817
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 958447469}
+  m_GameObject: {fileID: 1837016814}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -352,6 +353,6 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 958447472}
-  - {fileID: 956085086}
-  - {fileID: 824463501}
+  - {fileID: 1837016817}
+  - {fileID: 1814776166}
+  - {fileID: 281722666}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,15 +14,17 @@ namespace Hollowtide.World.Editor
         public const string ScenePath = "Assets/Hollowtide/World/Main.unity";
         const string UiPrefab = "Assets/Hollowtide/UI/Prefabs/HollowtideUI.prefab";
 
-        // Lists every model and texture shift-content placed in Art/Models into the art table the scene
-        // reads by name (World/Resources/World/ArtTable.asset).
+        // Lists every model and texture in Art/Models (shift-content) and Art/Feel (shift-feel) into the
+        // art table the scene reads by name (World/Resources/World/ArtTable.asset).
         public static void FillArtTable()
         {
             const string path = "Assets/Hollowtide/World/Resources/World/ArtTable.asset";
             var table = AssetDatabase.LoadAssetAtPath<ArtTable>(path);
             if (table == null) { table = ScriptableObject.CreateInstance<ArtTable>(); AssetDatabase.CreateAsset(table, path); }
             table.ModelNames.Clear(); table.Models.Clear(); table.TextureNames.Clear(); table.Textures.Clear();
-            foreach (var guid in AssetDatabase.FindAssets("t:GameObject", new[] { "Assets/Hollowtide/Art/Models" }))
+            var modelFolders = new List<string> { "Assets/Hollowtide/Art/Models" };
+            if (AssetDatabase.IsValidFolder("Assets/Hollowtide/Art/Feel")) modelFolders.Add("Assets/Hollowtide/Art/Feel");
+            foreach (var guid in AssetDatabase.FindAssets("t:GameObject", modelFolders.ToArray()))
             {
                 var p = AssetDatabase.GUIDToAssetPath(guid);
                 var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);
@@ -29,7 +32,7 @@ namespace Hollowtide.World.Editor
                 table.ModelNames.Add(Path.GetFileNameWithoutExtension(p));
                 table.Models.Add(go);
             }
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Hollowtide/Art/Models" }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", modelFolders.ToArray()))
             {
                 var p = AssetDatabase.GUIDToAssetPath(guid);
                 table.TextureNames.Add(Path.GetFileNameWithoutExtension(p));

@@ -13,6 +13,16 @@ namespace Hollowtide.World
     {
         public readonly Dictionary<string, Func<Transform, GameObject>> Makers = new Dictionary<string, Func<Transform, GameObject>>();
         public Func<Transform, GameObject> Fallback;
+
+        // A building's look: the feel layer's first (FeelHooks.BuildingLooks), then this table. Null if neither has it.
+        public GameObject Make(string kind, Transform root, bool stone = false)
+        {
+            if (kind == null) return null;
+            if (!FeelHooks.BuildingLooks.TryGetValue(kind, out var make) && !Makers.TryGetValue(kind, out make)) return null;
+            MakingStone = stone;
+            try { return make(root); } finally { MakingStone = false; }
+        }
+
         public Func<Transform, GameObject> Wreck;
         public IReadOnlyList<string> KindNames;
 
@@ -63,8 +73,7 @@ namespace Hollowtide.World
                     string kind = KindNames != null && s.BuildingKind[i] >= 0 && s.BuildingKind[i] < KindNames.Count ? KindNames[s.BuildingKind[i]] : null;
                     GameObject model;
                     if (wrecked && Wreck != null) model = Wreck(root);
-                    else if (kind != null && Makers.TryGetValue(kind, out var make)) { MakingStone = s.BuildingStone[i]; model = make(root); MakingStone = false; }
-                    else model = Fallback?.Invoke(root);
+                    else model = Make(kind, root, s.BuildingStone[i]) ?? Fallback?.Invoke(root);
                     byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Home = model != null ? model.transform.localPosition : Vector3.zero };
                 }
                 gone.Clear();

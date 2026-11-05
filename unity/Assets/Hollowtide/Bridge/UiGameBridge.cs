@@ -288,30 +288,26 @@ namespace Hollowtide.Bridge
             Restart(done);
         }
 
-        // The tutorial: the first launch plays it, on the first map, until a saved flag says it is done.
-        // Read by RealSim when it makes a sim, so a restart follows it.
+        // Which game runs: the menu's three choices. "play" the first map at level 1 with the ladder,
+        // "tutorial" First Night, "sandbox" the equilibrium world. RealSim reads TutorialRun when it makes a sim.
         public static bool TutorialRun;
-        const string TutorialFlag = "tutorialDone";
-        public static bool TutorialDone => PlayerPrefs.GetInt(TutorialFlag, 0) == 1;
-        bool leavingTutorial;
+        bool startingGame;
 
-        // Start the real game or Skip: remember it, and a fresh run on the first map at level 1.
-        void LeaveTutorial()
+        public void StartGame(string mode, Action done = null)
         {
-            if (leavingTutorial) return;
-            leavingTutorial = true;
-            PlayerPrefs.SetInt(TutorialFlag, 1); PlayerPrefs.Save();
-            TutorialRun = false;
-            RestartOnMap("first", () => leavingTutorial = false);
+            if (startingGame) return;
+            startingGame = true;
+            InMenu = false;
+            TutorialRun = mode == "tutorial";
+            RestartOnMap(mode == "sandbox" ? "equilibrium" : "first", () => { startingGame = false; runner.SetSpeed(1); done?.Invoke(); });
         }
+
+        // The Menu button: the run stops where it is and shift-ui's menu shows; StartGame leaves it.
+        public bool InMenu { get; private set; }
+        public void LeaveToMenu() { runner.SetSpeed(0); InMenu = true; }
 
         // The admin panel's "Play the tutorial again".
-        public void PlayTutorialAgain(Action done)
-        {
-            PlayerPrefs.DeleteKey(TutorialFlag); PlayerPrefs.Save();
-            TutorialRun = true;
-            RestartOnMap("first", done);
-        }
+        public void PlayTutorialAgain(Action done) => StartGame("tutorial", done);
 
         // The top strip's two toggles, kept across launches. The world's sound player reads them.
         public static bool MusicOn => PlayerPrefs.GetInt("musicOn", 1) == 1;
@@ -379,7 +375,7 @@ namespace Hollowtide.Bridge
         public void Refresh()
         {
             var s = runner.Cur;
-            if (s != null && TutorialRun && s.TutWantsRealGame) LeaveTutorial();
+            if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
             var sim = runner.Sim;
             var st = State;
             // What came in by belt lately, per building (storehouses show it; items, each once).

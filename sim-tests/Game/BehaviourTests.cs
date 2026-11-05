@@ -159,7 +159,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 20 * 60; i++) { bot.Step(); sim.Tick(); }
             int camp = -1;
             for (int s = 0; s < sim.World.Buildings.High; s++)
-                if (sim.World.Buildings.IsAlive(s) && Vec2.Dist(sim.World.Buildings.Items[s].Pos, new Vec2(-8, 11)) < 0.1f) camp = s;
+                if (sim.World.Buildings.IsAlive(s) && Vec2.Dist(sim.World.Buildings.Items[s].Pos, new Vec2(-7, 9)) < 0.1f) camp = s;
             Assert.True(camp >= 0);
             int first = sim.State.WorkingNodeId(sim.World.Buildings.Items[camp]);
             Assert.NotEqual(0, first);

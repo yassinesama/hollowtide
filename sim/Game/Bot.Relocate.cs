@@ -79,7 +79,7 @@ namespace Hollowtide.Game
                 if (Math.Abs(from.x - drill.Pos.x) <= drill.Half + 0.35f && Math.Abs(from.y - drill.Pos.y) <= drill.Half + 0.35f) { oldBelt = p; break; }
             }
             if (oldBelt < 0) return false;
-            var joinAt = st.Belts.Items[oldBelt].From;
+            var joinAt = st.Belts.Items[oldBelt].Pos;
 
             // The palisades the bot put round the dry drill come down with it.
             var palisades = new List<int>();
@@ -185,7 +185,7 @@ namespace Hollowtide.Game
             var flame = groups.Find(x => x.Name == "flame");
             if (flame == null || flame.Skipped) return;
             int towerId = 0;
-            Vec2 splitter = new Vec2(-15, 4);
+            Vec2 splitter = new Vec2(-15, 5);
             bool splitterUp = false;
             foreach (var step in flame.Steps)
             {
@@ -250,7 +250,7 @@ namespace Hollowtide.Game
             foreach (var step in arrows.Steps) if (step.Done && step.Command is PlaceBuilding pb && pb.Kind == "fletcher") fletcherId = step.Id;
             if (!splitterUp || fletcherId == 0) return;
             fireArrowBeltTried = true;
-            var path = RouteBelt(new Vec2(-15, 4), 0f, Vec2.Zero, new HashSet<int>(), fletcherId); // to a free input socket (the west one)
+            var path = RouteBelt(new Vec2(-15, 5), 0f, Vec2.Zero, new HashSet<int>(), fletcherId); // to a free taking side
             if (path == null) { Log.Add($"t={st.Clock.Tick / 20,4}s no belt route for coal to the fletcher: no fire arrows tonight"); return; }
             var r = sim.Apply(new PlaceBelt(path));
             if (!r.Ok) { fireArrowBeltTried = !r.Reason.StartsWith("not_enough_"); return; }

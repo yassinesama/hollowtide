@@ -57,7 +57,7 @@ namespace Hollowtide.Game
                     var at = lane[back];
                     var along = (lane[Math.Min(lane.Count - 1, back + 1)] - lane[back - 1]).Normalized;
                     if (along.LengthSq < 0.5f) continue;
-                    var across = new Vec2(-along.y, along.x);
+                    var across = Math.Abs(along.x) > Math.Abs(along.y) ? new Vec2(0, 1) : new Vec2(1, 0); // walls run along tile edges
                     bool known = false;
                     foreach (var p in laneWalls) if (Vec2.Dist(p, at) < 4) known = true;
                     if (known) { i += 4; continue; }

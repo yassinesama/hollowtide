@@ -283,6 +283,9 @@ namespace Hollowtide.Core
 
         readonly List<int> walkCells = new List<int>(), walkOuts = new List<int>();
 
+        /// <summary>The tiles a belt's points walk through, in order. False for a bad shape.</summary>
+        public bool BeltCells(IReadOnlyList<Vec2> points, List<int> cells) => WalkTiles(points, cells, walkOuts);
+
         /// <summary>
         /// Null when the belt can be laid, otherwise the reason; newTiles is how many tiles it adds. The points are tile centres, legs north,
         /// south, east or west. A first or last tile holding something is not laid over: the belt leaves it or arrives at it. On the way, a

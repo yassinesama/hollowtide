@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hollowtide.Core;
 
@@ -73,20 +74,25 @@ namespace Hollowtide.Game
             if (!buildPlan) return;
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
             if (sim.Map.Key != "maps/first") { BuildGenericPlan(); return; }
+            // Every spot is a tile centre (odd numbers), every wall end a tile corner (even numbers). A camp or mine gives from its south
+            // side at rotation 0, 180 turns it north, 270 east.
             G("wood",
-                new PlaceBuilding(ExtractorFor("woods"), V(-8, 11), 0),
-                new PlaceBelt(L(V(-8, 10), V(-8, 6))),
-                new PlaceBuilding("storehouse", V(-7.5f, 4.5f), 0));   // 3 m: centred on a half metre so its edges sit on whole metres
+                new PlaceBuilding(ExtractorFor("woods"), V(-7, 9), 0),
+                new PlaceBelt(L(V(-7, 7), V(-7, 5))),
+                new PlaceBuilding("storehouse", V(-7, 3), 0));
             G("arrows",
-                new PlaceBuilding(ExtractorFor("woods"), V(9, 13), 0),
-                new PlaceBelt(L(V(9, 12), V(9, 7))),
-                new PlaceSplitter(V(9, 7), 0),                                 // the arrow tower eats wood (content 160e236): one drill, a fork, two towers
-                new PlaceBelt(L(V(9, 7), V(-4, 7), V(-4, 0))),
-                new PlaceBelt(L(V(9, 7), V(11, 7), V(11, 0))),
-                new PlaceBuilding("arrow_tower", V(-4, -1), 0),
-                new PlaceBuilding("arrow_tower", V(11, -1), 0));
+                new PlaceBuilding(ExtractorFor("woods"), V(9, 11), 0),
+                new PlaceBelt(L(V(9, 9), V(9, 7))),
+                new PlaceSplitter(V(9, 5), 0),                                 // the arrow tower eats wood: one camp, a fork, two towers
+                new PlaceBelt(L(V(7, 5), V(-3, 5), V(-3, 1))),
+                new PlaceBelt(L(V(11, 5), V(11, 3))),
+                new PlaceBuilding("arrow_tower", V(-3, -1), 0),
+                new PlaceBuilding("arrow_tower", V(11, 1), 0));
+            G("stone",                                                        // a mine on the rocks by the west lane, into the storehouse's west side
+                new PlaceBuilding(ExtractorFor("quarry"), V(-13, 3), 270),
+                new PlaceBelt(L(V(-11, 3), V(-9, 3))));
             var walls = new List<Command>();
-            foreach (var d in new[] { V(-8, 11), V(9, 13) })
+            foreach (var d in new[] { V(-7, 9), V(9, 11) })
             {
                 // North, west and east sides; the south stays open for the belt.
                 walls.Add(new PlaceWall(d + V(-3, 3), d + V(3, 3), "palisade"));
@@ -96,24 +102,25 @@ namespace Hollowtide.Game
             G("palisades", walls.ToArray());
             groups[groups.Count - 1].MinWood = 100;
             G("iron",
-                new PlaceBuilding("forge", V(-3, -12), 0),                    // ore in at the south socket, iron out at the east socket
-                new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),                  // turned round: gives from its north side
-                new PlaceBelt(L(V(-3, -16), V(-3, -13))));
-            // From ring 1 the iron makes iron arrows for both towers (husks shrug off wood); at ring 0 it goes into the fire's south socket.
-            if (IronArrowsAvailable()) PlanIronArrows(V(4, -9), ("iron", 0), ("arrows", 5), ("arrows", 6));
-            else groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-2, -12), V(2, -12), V(2, -6), V(0, -6), V(0, -2))) });
+                new PlaceBuilding("forge", V(-3, -13), 0),                    // ore in at the south, iron out at the east
+                new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),
+                new PlaceBelt(L(V(-3, -15), V(-3, -13))));
+            // From ring 1 the iron makes iron arrows for both towers (husks shrug off wood); at ring 0 it goes into the fire's south side.
+            if (IronArrowsAvailable()) PlanIronArrows(V(5, -9), ("iron", 0), ("arrows", 5), ("arrows", 6));
+            else groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-1, -13), V(3, -13), V(3, -7), V(1, -7), V(1, -3))) });
             G("frost",
-                new PlaceBuilding("frost_tower", V(18, 1), 0),
-                new PlaceBuilding(ExtractorFor("lapis"), V(18, 6), 0),
-                new PlaceBelt(L(V(18, 5), V(18, 2))));
+                new PlaceBuilding("frost_tower", V(19, 1), 0),
+                new PlaceBuilding(ExtractorFor("lapis"), V(19, 7), 0),
+                new PlaceBelt(L(V(19, 5), V(19, 3))));
             G("flame",
-                new PlaceBuilding("flame_tower", V(-12, -4), 0),
-                new PlaceBuilding(ExtractorFor("coal"), V(-15, 12), 0),
-                new PlaceBelt(L(V(-15, 11), V(-15, 4))),
-                new PlaceSplitter(V(-15, 4), 0),
-                new PlaceBelt(L(V(-15, 4), V(-15, -4), V(-13, -4))),         // coal to the west flame tower
-                new PlaceBelt(L(V(-15, 4), V(-9, 4))),                       // coal into the storehouse (its west edge), for hand feeding in an emergency
-                new PlaceBuilding("flame_tower", V(14, 2), 0));               // east lane, fed by hand from the pile
+                new PlaceBuilding("flame_tower", V(-11, -3), 0),
+                new PlaceBuilding(ExtractorFor("coal"), V(-15, 13), 0),
+                new PlaceBelt(L(V(-15, 11), V(-15, 7))),
+                new PlaceSplitter(V(-15, 5), 0),
+                new PlaceBelt(L(V(-15, 3), V(-15, -3), V(-13, -3))),         // coal to the west flame tower
+                new PlaceBelt(L(V(-13, 5), V(-7, 5))),                       // coal onto the wood belt's last tile needs a merge: see below
+                new PlaceBuilding("belt_merge", V(-7, 5), 0),
+                new PlaceBuilding("flame_tower", V(15, 3), 0));               // east lane, fed by hand from the pile
         }
 
         /// <summary>The extractor row that works this node kind (a lumber camp on woods, a mine on rock and ores), or the old "drill".</summary>
@@ -157,8 +164,8 @@ namespace Hollowtide.Game
             var st0 = sim.State;
             if (st0.Clock.Tick % SimTime.TicksPerSecond == 0)
             {
-                string before = lackingNoted;
                 BuildStep();
+                GrowStep();
                 if (BossLane) BossLaneBuild();
                 if (st0.Clock.Phase == Phase.Day)
                 {
@@ -325,10 +332,35 @@ namespace Hollowtide.Game
             return l.Ok;
         }
 
+        /// <summary>A planned step waits for a higher core level.</summary>
+        bool wantsLevel;
+
+        /// <summary>
+        /// The core grows when the plan waits for it, or when the plan is done and wood is spare, and never with anything in ruins. What
+        /// the bill lacks is what the hero gathers next.
+        /// </summary>
+        void GrowStep()
+        {
+            var st = sim.State;
+            if (st.Wrecks.Count > 0 || st.Clock.Phase != Phase.Day || (!wantsLevel && !PlanDone)) return;
+            var grow = sim.Check(new GrowHearthfire());
+            if (!grow.Ok)
+            {
+                if (lacking == null && grow.Missing != null) foreach (var kv in grow.Missing) { lacking = kv.Key; break; }
+                return;
+            }
+            int wood = st.ItemIndex("wood"), billWood = st.Hearthfire.WoodToNext;
+            foreach (var line in st.Hearthfire.Bill) if (line.Item == wood) billWood = line.Count;
+            if (st.PileByItem[wood] < billWood + (wantsLevel ? 10 : WoodReserve)) { if (lacking == null) lacking = "wood"; return; }
+            sim.Apply(new GrowHearthfire());
+            Log.Add($"t={st.Clock.Tick / 20,4}s grew the Hearthfire to level {st.Hearthfire.Level}");
+        }
+
         void BuildStep()
         {
             var st = sim.State;
             lacking = null;
+            wantsLevel = false;
             // 1. Everything lost comes back first, on the same spot: ruins are rebuilt, missing belt segments re-laid.
             foreach (var g in groups)
             {
@@ -405,6 +437,12 @@ namespace Hollowtide.Game
                     {
                         lacking = r.Reason.Substring("not_enough_".Length);
                         return; // short of materials: wait, and gather what is missing
+                    }
+                    // Above the core's level, or a mine on an item not open yet: the plan waits for the level.
+                    if (r.Reason.StartsWith(Reasons.Locked) || (r.Reason == "no_node" && st.Hearthfire.Bill.Count > 0))
+                    {
+                        wantsLevel = true;
+                        break;
                     }
                     // In the dark: by day the hero goes to light it; that is not a reason to give up on the step.
                     if (r.Reason == Reasons.OutOfFog)
@@ -486,12 +524,23 @@ namespace Hollowtide.Game
             }
             if (step.Command is PlaceBelt belt)
             {
+                // Each run of lost tiles again, from the tile before it or on to the tile after, so it keeps its way.
+                var cells = new List<int>();
+                var w = sim.World;
+                if (!w.BeltCells(belt.Points, cells)) return Result.Fail(Reasons.BadShape);
                 Result last = Result.Success;
-                for (int i = 0; i + 1 < belt.Points.Count; i++)
+                for (int i = 0; i < cells.Count; i++)
                 {
-                    if (SegmentExists(belt.Points[i], belt.Points[i + 1])) continue;
-                    last = sim.Apply(new PlaceBelt(new List<Vec2> { belt.Points[i], belt.Points[i + 1] }));
+                    if (TileStands(cells[i])) continue;
+                    int j = i;
+                    while (j + 1 < cells.Count && !TileStands(cells[j + 1])) j++;
+                    int first = j + 1 < cells.Count || i == 0 ? i : i - 1, end = Math.Min(j + 1, cells.Count - 1);
+                    var pts = new List<Vec2>();
+                    for (int k = first; k <= end; k++) pts.Add(w.Grid.CellCentre(cells[k]));
+                    if (pts.Count < 2) return Result.Fail(Reasons.BadShape);
+                    last = sim.Apply(new PlaceBelt(pts));
                     if (!last.Ok) return last;
+                    i = j;
                 }
                 return last;
             }
@@ -500,17 +549,8 @@ namespace Hollowtide.Game
             return again;
         }
 
-        bool SegmentExists(Vec2 a, Vec2 b)
-        {
-            var belts = sim.State.Belts;
-            for (int p = 0; p < belts.High; p++)
-            {
-                if (!belts.IsAlive(p)) continue;
-                var piece = belts.Items[p];
-                if (Vec2.DistSq(piece.From, a) < 0.01f && Vec2.DistSq(piece.To, b) < 0.01f) return true;
-            }
-            return false;
-        }
+        /// <summary>A belt, or the fork or merge that took its place, stands on this tile.</summary>
+        bool TileStands(int cell) => !sim.World.TileEmpty(cell);
 
         bool Alive(PlanStep s)
         {
@@ -519,8 +559,9 @@ namespace Hollowtide.Game
             {
                 case Ids.KindBuilding: return st.Buildings.TryResolve(s.Id, out int b) && !st.Buildings.Items[b].Wrecked;
                 case Ids.KindBelt:
-                    var pb = (PlaceBelt)s.Command;
-                    for (int i = 0; i + 1 < pb.Points.Count; i++) if (!SegmentExists(pb.Points[i], pb.Points[i + 1])) return false;
+                    var cells = new List<int>();
+                    if (!sim.World.BeltCells(((PlaceBelt)s.Command).Points, cells)) return true;
+                    foreach (int c in cells) if (!TileStands(c)) return false;
                     return true;
                 case Ids.KindSplitter: return st.Splitters.TryResolve(s.Id, out _);
                 case Ids.KindWall: return st.Walls.TryResolve(s.Id, out _);
@@ -577,15 +618,9 @@ namespace Hollowtide.Game
                 foreach (var r in st.Ruins)
                     if (!r.Looted) { sim.Apply(new HeroMove(r.Pos)); return; }
 
-            // The plan is done and the pile has spare wood: grow the fire with it.
-            int wood = st.ItemIndex("wood");
-            // Keep a reserve of 60 wood for rebuilding, and never grow the fire while anything lies in ruins.
-            if (PlanDone && st.Wrecks.Count == 0 && st.Hearthfire.WoodToNext > 0 && st.PileByItem[wood] >= st.Hearthfire.WoodToNext + WoodReserve && sim.Apply(new GrowHearthfire()).Ok)
-                Log.Add($"t={st.Clock.Tick / 20,4}s grew the Hearthfire to level {st.Hearthfire.Level}");
-
             // Gather what the next build lacks; otherwise wood for the fire.
             // Gather what is lacking from the nearest node of that kind with something left; wood otherwise.
-            string kind = lacking switch { "stone" => "quarry", "lapis" => "lapis", "coal" => "coal", _ => "woods" };
+            string kind = lacking switch { "stone" => "quarry", "lapis" => "lapis", "coal" => "coal", "iron_ore" => "iron", _ => "woods" };
             if (storehouseId == 0) kind = "woods";
             int nodeId = NearestNodeOf(kind);
             if (nodeId == 0 && kind != "woods") nodeId = NearestNodeOf("woods");

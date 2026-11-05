@@ -2,11 +2,60 @@
 
 Written by shift-code-review. Report only, nothing fixed. The page Yassine reads is /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/reviews/code-review-2026-11-05.html
 
-Read at commit 4bd28d9 plus what was uncommitted in the shared checkout at that moment (shift-sim's tutorial work: sim/Game/Tutorial.cs and edits to Sim.cs, Sim.Commands.cs, Content.cs, Commands.cs). Line numbers come from that tree and will drift. Everything here is from reading the code and from one read only search script. No dotnet run, no build, no game run, so "bug" means the code says so, not that it was seen on screen. Findings already in the Codex A, B, C reviews and the sim rules review are not repeated.
+First pass read at commit 4bd28d9 plus what was uncommitted in the shared checkout at that moment (shift-sim's tutorial work: sim/Game/Tutorial.cs and edits to Sim.cs, Sim.Commands.cs, Content.cs, Commands.cs). Line numbers come from that tree and will drift. Everything here is from reading the code and from one read only search script. No dotnet run, no build, no game run, so "bug" means the code says so, not that it was seen on screen. Findings already in the Codex A, B, C reviews and the sim rules review are not repeated.
 
 Paths below are short, under /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/. "Bridge" is unity/Assets/Hollowtide/Bridge, "UI" is unity/Assets/Hollowtide/UI/Scripts, "World" is unity/Assets/Hollowtide/World.
 
-## The short version
+## Second pass, evening of 5 November
+
+Read at ff6cf5a: every code commit from 0b8fe93 to there, plus a look back at one tile and core levels (those landed before the first pass, so this pass only looks for what they left behind). Same limits: read only, no dotnet, no build, no game run. Findings 48 to 61 are new, ranked by value over cost; numbers 1 to 47 keep their meaning.
+
+The short version: nothing broke a wall, and the feel layer is the cleanest new code in the repo. The new risk is not in the code but around it: Play moved to Mountain hold while the bot, the balance page and the content check still look at First light. The old chains are still costing: two touch words needed edits in Tutorial.cs, RealSim, RenderSnapshot (twice), UiGameBridge and UiModel (commits 7426a81, 8165321).
+
+### New findings
+
+48. **Play runs on a map the checks do not watch.** Where: Bridge/UiGameBridge.cs:302 starts Play on Mountain hold, whose nights live in content/maps/mountain-hold.json under "waves". content/check.py reads waves.json only (line 404, 524); check_swarm never sees a map's rows, and a map's enemy names are not checked. content/balance_page.py never reads waves at all. `make headless` defaults to first.json (tools/headless/Program.cs:142) and sim/Game/Bot.cs:76 has its hand plan for First light only. What covers it today: sim-tests/Game/MapWavesTests.cs loads the map's waves. Why: the nights the player really meets are the ones no balance tool shows, and a typo in a map's enemy name throws at game start, then the game falls back to another map (finding 49). Smallest improvement: check.py walks every map's "waves" with the same rules, the balance page gets a Mountain hold block, and the bot sweep runs on it too. Owner: shift-content, shift-sim.
+
+49. **Which map goes with which mode lives in seven places.** Where: Bridge/SimRunner.cs:28, Bridge/UiGameBridge.cs:302 and 349, World/Game/MainBoot.cs:70 and 85, UI/UiCatalog.cs:203 and 204, sim/Game/Content.cs:154. What: "the first map" used to mean the game's map, so both fallbacks (UiGameBridge.cs:349, MainBoot.cs:85) send a failed load there. Now a broken Mountain hold drops a Play run onto First Night's map, with no tutorial running. Smallest improvement: one small GameMaps class in Bridge (Play, Tutorial, Sandbox, Fallback), used by all of them; the UiCatalog rows are placeholders and can go. Owner: shift-world.
+
+50. **Art files have no meta files in git, and the scene is rewritten by every build.** Where: about 105 .meta files under unity/Assets/Hollowtide/Art are untracked (git status), and unity/Assets/Resources.meta. Unity keeps each asset's id in its .meta, so a fresh clone invents new ids. ArtTable.asset holds 96 of them; MainScene.Make refills that table on every build (World/Editor/MainScene.cs:68), so a build survives, but the first open of a clean clone shows a broken table. The jam repo has to be public, so a clean clone is a real reader. Separately, 6 of the commits since 0b8fe93 touch World/Main.unity, 3 of them only "as the build rewrites it": about 150 lines of new random ids each, with no meaning, and a conflict waiting between sessions. Since MainScene.Make builds that scene from code, the file is a build result. Smallest improvement: commit the metas once. For the scene, commit it only when World/Editor/MainScene.cs changes. Owner: shift-game-design decides, shift-content commits the metas.
+
+51. **The clip list is a rule held by a comment.** Where: World/Editor/SmallerImports.cs:8 to 11 and 22. A clip name used in code but missing from KeptClips is gone from every build, with no error. Line 21 says the names come from HeroLook.cs and WorldGame's Bake calls, but World/Feel/Worker.cs:12 uses them too. It nearly bit already: Sit_Floor_Idle landed in a separate commit (152d7e3) after Worker needed it, and Worker falls back to Rest quietly (line 162), so a miss looks like a design choice. I compared every clip name in code with the list today: all present. RogueHooded.fbx.meta does not hold Sit_Floor_Idle yet, so the 8 character metas will change at the next import. Smallest improvement: one Clips class of named strings, used by HeroLook, Worker, the Bake calls and SmallerImports, so a new clip is added once. Owner: shift-world, with shift-feel for Worker.
+
+52. **The feel layer has no "new run" signal.** Where: World/Core/FeelHooks.cs:101 Reset is internal and silent. So each part guesses: World/Feel/Worker.cs:117 (a building more than 12 metres away means a new run), World/Feel/CutTrees.cs:70 (the set went empty), World/Feel/WorkLayer.cs:119 (the transform changed). All three work today, each by a different guess, and the next feel piece adds a fourth. Smallest improvement: `public static event Action RunStarted`, raised from Reset; WorkLayer drops all its workers, shops, cuts and hops there, and the guesses go. About 10 lines. Owner: shift-world for the event, shift-feel for the rest.
+
+53. **The feel layer could have its own wall for one file.** What: nothing in World/Core or World/Game names a Feel class (searched), since WorkLayer starts itself. Today that is only a habit. An asmdef in World/Feel referencing Hollowtide.World and Hollowtide.Bridge makes it a compiler rule, the same protection that keeps the UI clean. Check first that Feel uses nothing marked internal; WorldKit and ModelStamp have no internal members. FeelShots writing WorldGame.LookAt, LookYaw and LookDistance would still compile, since those are public. Smallest improvement: that one asmdef. Owner: shift-feel.
+
+54. **Feel names buildings by hand, and a new extractor would get a hammer.** Where: World/Feel/WorkLayer.cs:75, 77 and 89. What: anything that is not lumber_camp, mine or drill counts as a refiner, so a third extractor (a quarry) gets a hammer and no worker, with no error. FeelHooks already knows the difference (WorldGame reads "kind" to fill worksiteKinds) and drops it. "drill" is in no content row: it survives in WorkLayer, WorldGame, MainBoot, UiCatalog, UiIcons, HollowtideUI and BarKeys. Stall names now have a fourth home (Worker.cs:149, 162 to 165; finding 32). Smallest improvement: add `Extractor` to FeelHooks.Worksite; delete drill in one sweep. Owner: shift-feel, shift-world.
+
+55. **The UI folder now reaches into the renderer.** Where: UI/Hollowtide.UI.asmdef references Unity.RenderPipelines.Universal.Runtime and Core.Runtime, for one line in UI/Scripts/Loupe.cs:90, and Loupe makes a world camera. Finding 20 no longer reads true word for word: the UI still cannot see the sim, but it no longer references nothing. It matters for the reuse plan, where the UI should lift out with no renderer attached. Smallest improvement: UI keeps the window and PickGate; a LoupeCamera in World makes the picture, and MainBoot wires it with a callback the way hud.MakeBuildingLook works. About 30 lines move, then the two references go. Also unmeasured: while aiming, the phone draws the scene twice, small. Owner: shift-ui, shift-world.
+
+56. **Tap or aim is written twice.** Where: UI/Scripts/PickLift.cs PickGate is pure and tested under make ui-check, which is the right pattern. UI/Scripts/TouchLayout.cs:134 to 146 repeats the same choice inline for the building ghost, with its own flags (dragging, dragAiming, dragFrom, dragAt) and no test. Smallest improvement: a second small pure class beside PickGate for the ghost, or one gate with a mode. Owner: shift-ui.
+
+57. **WorldGame keeps growing, and shift-feel just showed the way out.** Where: World/Game/WorldGame.cs is 1,685 lines (1,618 at the first pass). Mountains added about 100 lines of terrain work (BuildMountains, DrawRocks), road 23. Going the right way: CampAxes left, 44 lines, once the feel layer took the job. Left over: nodeRadius is written and never read (lines 608, 634), CampChips (line 1227) and woodsIds are feel work, `r.Look + 3` is a bare number. RockMesh tries three places for one model (ArtTable, World/Hex, HexFull). Smallest improvement: finding 17's terrain split now, while one session is near it; move CampChips to Feel; delete nodeRadius. Owner: shift-world.
+
+58. **Core levels left two small repeats.** The level proof in content/check.py is excellent, keep it. What is left: UI/Scripts/UiCatalog.cs:160 pulls the number back out of the text "locked_2"; Bridge/UiGameBridge.cs:821 and 844 are the same line, as are 826 and 846, in two copies of the row builder; line 724 still reads "revealRadius", which the levels no longer have, they say sightTiles (finding 36). Smallest improvement: Result.NeedsLevel as a number, and one FillRow(row, spec). Owner: shift-sim, shift-world.
+
+59. **Old names after one tile.** Map.StartRevealRadius is now live sight for the whole game, not a start reveal (sim/Game/Sim.cs:272). costPerMetre, costIsPerMetre and perMetre live on in the Bridge, the UI and Content.cs. Finding 14 is still open: 24 lines with OneTile across the UI and MainBoot. Smallest improvement: rename when next touched; finding 14 is the one that buys something. Owner: shift-ui, shift-sim. Low.
+
+60. **Look switches keep arriving.** Where: World/Game/MainBoot.cs now holds 21 switches, plus -corestage (draws the core at a level) beside core= (really sets it), which are easy to confuse. yaw= landed under camera='s comment (line 166). Feel adds -feelshots and -feelkind, and FeelShots is 149 lines shipped in the game. Same shape as finding 16: move to one LookChecks class. Owner: shift-world. Low.
+
+61. **The road stand-in undercounts its own replacement.** Where: World/Game/WorldGame.cs RoadTiles says only that function changes when State.EnemyRoad lands. The field still walks the state chain, 7 stops (finding 9). The straight line also crosses the ridge on Mountain hold until then. Owner: shift-world. Low.
+
+### Status of the first pass
+
+- Closed: 2 (SimIds used everywhere), 3 (stamp copies plain, PlaceBuilding.material gone), 5 (one rule for arrow speed; 52567c0 settled that the speed table is in world units), 12 (no events read in Tutorial.cs now).
+- Partly: 1 (ranges now come from the sim's tables, UiGameBridge.cs:56; the second reader stays for everything else). 4 (arrows stick; bare numbers remain at WorldGame.cs:197, 241 to 243, 1418). 6 (gap price fixed; the UI still cannot see the running half wood).
+- Open and still worth it: 7 (event numbers hand typed), 8 (ApplyExtra now 12 fields), 9 (CopyFrom took 2 more edits today), 14, 16, 17.
+- Changed: 20, see finding 55.
+
+### What holds, new this pass
+
+- FeelHooks: the feel layer reads sim numbers and events, owns no clock, and needed no sim change. BuildingRenderer.Make replaced three copies of the same lookup with one door.
+- A map's waves use the same reader as the ring's (Content.cs ReadNights), with no second parser.
+- PickGate is pure and tested. CameraRig.HoldInside is small and readable. Rocks went instanced, so no object per rock.
+
+## The short version of the first pass
 
 The walls between the layers hold, and the compiler enforces them: the UI folder references nothing, and World cannot see the sim. The trouble is one layer in: the Bridge. It keeps its own copy of the content reader, the id layout and the event numbers, and it copies every field by hand through a long chain. Three of the four real bugs below come straight from those copies. So the best value is in the Bridge, and it is cheap, since no gameplay changes.
 
@@ -132,7 +181,9 @@ Found clean: map to screen has one door, WorldKit.ToWorld and Ghost.Ground. The 
 
 ## What will hurt in the next three weeks
 
-- **Tutorial.** The sim side exists, the screen side has nothing: RealSim never sets SimOptions.Tutorial, ToSim has no SkipTutorial or StartRealGame, State.Tutorial has no path through the snapshot. Each is a trip through the long chains. Do findings 7, 8, 9 first.
+- **Play's map.** Tuning Mountain hold with tools that look at First light. Findings 48 and 49.
+- **Feel keeps growing.** Each new piece needs the run signal, the role on Worksite and the clip list. Findings 51, 52, 54 are cheapest now, with 8 small files.
+- **Enemy road and other new state.** Each new field is a trip through the long chains, finding 61. Do findings 7, 8, 9 first.
 - **Cost of adding one thing today.** A new command: sim record, UI class, ToSim, KeyOf SameAsLast, Copy, FakeGame (6). A new state field: State, Fill, RenderSnapshot field, its constructor, CopyFrom, Refresh, UiModel (7). A new result field: 7, see finding 8. A new building: buildings.json, HollowtideCatalog, BarKeyMap, WorldGame.BuildingModels, TowerMotion if a tower (5).
 - **Levels.** Finding 1 again: every level number reaching the bar goes through the second reader. Bar kinds are checked by CheckBarKinds at run time only.
 - **Blueprint stamp.** UI/PlacementTool.Stamp.cs:38 to 43 asks one Check per piece per frame, up to 200. On the web that is 200 sim checks a frame. On desktop each uses the reflective key, and the 512 entry cache clears as the stamp moves. Add one batch check, or ask only when the stamp moves a tile.
@@ -140,4 +191,4 @@ Found clean: map to screen has one door, WorldKit.ToWorld and Ghost.Ground. The 
 
 ## Suggested order
 
-Today, Bridge only, no gameplay change: 1, 2, 7. Then 8, 9, 14, 16, which clear the way for the tutorial. Then 26, 34, 40. The rest as files are touched.
+Now: 48, 49, 50, 51, 52, which touch no gameplay. Then 7, 8, 9, 14, 16, 57. Then 26, 34, 40, 54, 55, 56. The rest as files are touched.

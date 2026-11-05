@@ -179,6 +179,8 @@ namespace Hollowtide.UI
             rateClock += Time.unscaledDeltaTime * s.clock.speed;
             if (rateClock < 1f) return;
             rateClock = Mathf.Min(rateClock - 1f, 1f);
+            // Before the first state the pile reads empty, and the start pile would count as income.
+            if (!pile.Exists(p => s.Pile(p.item) > 0)) return;
             var line = new System.Text.StringBuilder();
             foreach (var (item, _, _) in pile)
             {

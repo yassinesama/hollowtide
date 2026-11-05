@@ -97,6 +97,19 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
+        // "30 wood short": the game's own count, or the bill against the pile until it answers.
+        string ShortWords(UiHearthfire hf, UiState s)
+        {
+            var words = new List<string>();
+            var answer = Check?.Invoke(new GrowHearthfire());
+            if (answer != null && answer.Value.missing != null)
+                foreach (var kv in answer.Value.missing) words.Add(kv.Value + " " + catalog.ItemName(kv.Key) + " short");
+            else
+                foreach (var l in hf.bill)
+                    if (s.Pile(l.item) < l.count) words.Add(l.count - s.Pile(l.item) + " " + catalog.ItemName(l.item) + " short");
+            return string.Join(", ", words);
+        }
+
         public void Select(int id, bool isUnit) { SelectedId = id; SelectedIsUnit = isUnit; }
         public void Clear() => SelectedId = 0;
 
@@ -183,7 +196,7 @@ namespace Hollowtide.UI
                     var opens = catalog.rows.FindAll(r => r.level == hf.level + 1);
                     sb.Append("Next level: ").Append(opens.Count == 0 ? "more sight" : string.Join(", ", opens.ConvertAll(r => r.label))).Append('.');
                     growLine.text = sb.ToString();
-                    growText.text = "Level up";
+                    growText.text = ready ? "Level up" : ShortWords(hf, s);
                     grow.interactable = ready;
                 }
                 growLine.rectTransform.sizeDelta = new Vector2(-24, lines * 18f);

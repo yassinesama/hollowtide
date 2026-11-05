@@ -149,7 +149,7 @@ namespace Hollowtide.UI
                 s.costItems[i] = kv.Key; s.costNumbers[i] = num;
                 i++;
             }
-            if (n == 0)
+            if (n == 0 && row.mode == PlaceMode.Dismantle)
             {
                 var free = UiKit.Label("refund", frame.transform, "full refund", 10, UiKit.TextDim);
                 free.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 13), new Vector2(0, 14));

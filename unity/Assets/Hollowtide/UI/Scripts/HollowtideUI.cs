@@ -676,7 +676,7 @@ namespace Hollowtide.UI
                     }
                     else
                     {
-                        string kind = val == "entrance" ? "arrow_tower" : "lumber_camp";
+                        string kind = val == "entrance" ? "arrow_tower" : "forge";   // a forge gives on its west side, level 2 or more
                         var bAt = PlacementTool.SnapBuilding(fire + new Vector2(9, 5), Catalog.Row(kind)?.size ?? 2f);
                         Game.Send(new PlaceBuilding { kind = kind, pos = bAt, rotation = 0 }, r => Debug.Log("ui shot: building -> ok " + r.ok + " " + r.reason));
                         // Where a player would hover: the tile touching its west side, off centre.

@@ -526,10 +526,9 @@ namespace Hollowtide.Sim.Tests.Game
             var lines = new List<TowerAmmoLine>();
             sim.State.TowerAmmo(sim.State.Buildings.Items[ts], lines);
             Assert.Equal(ammo, Assert.Single(lines).Item);
-            Assert.Equal(10, lines[0].Shots);
-            Assert.Equal(100, lines[0].MaxShots);
+            Assert.Equal(100, lines[0].Shots);
+            Assert.Equal(200, lines[0].MaxShots);
             var k = sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind];
-            Assert.Equal(16, k.FeedByItem[ammo].Damage);
             int id = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), new Vec2(-27, 3), -1);
             sim.World.Enemies.TryResolve(id, out int es);
             sim.World.Enemies.hp[es] = 10000;
@@ -537,7 +536,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 20 * 3; i++) foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.ShotFired && e.Id == tower.Id) shots.Add(e);
             Assert.NotEmpty(shots);
             Assert.All(shots, e => Assert.Equal(k.FeedByItem[ammo].Projectile, e.Kind));
-            Assert.Equal(10 - shots.Count, sim.State.Arrows(sim.State.Buildings.Items[ts]));
+            Assert.Equal(100 - shots.Count, sim.State.Arrows(sim.State.Buildings.Items[ts]));
         }
 
         [Fact]
@@ -739,12 +738,12 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = RichSim();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             Assert.True(tower.Ok, tower.ToString());
-            Carry(sim, "coal", 5, "stone_arrow", 4);
+            Carry(sim, "coal", 5, "stone_arrow", 2);
             var give = sim.Apply(new HeroUnload(tower.Id));
             Assert.True(give.Ok, give.ToString());
             G.Run(sim, 20 * 6);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.Equal(40, sim.State.Arrows(sim.State.Buildings.Items[ts]));               // all of them, ten shots each
+            Assert.Equal(200, sim.State.Arrows(sim.State.Buildings.Items[ts]));              // both of them, a hundred shots each
             Assert.Equal(5, sim.slotCount[0]);                                                // the coal stays on his back
             Assert.Equal(sim.State.ItemIndex("coal"), sim.slotItem[0]);
             Assert.Equal(0, sim.slotCount[1]);

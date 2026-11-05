@@ -655,6 +655,13 @@ namespace Hollowtide.Core
                     }
                 }
 
+                // Sent to a point: it walks straight there and waits for the game to say what happens.
+                if (MarchTag != 0 && e.tag[s] == MarchTag)
+                {
+                    if (Vec2.Dist(pos, MarchPoint) > 1.5f) MoveEnemy(s, k, pos, (MarchPoint - pos).Normalized, step, events);
+                    continue;
+                }
+
                 // 2. Where to? The goal, or the nearest thing of the kind it hunts (looked up again once a second).
                 Vec2 dest = GoalPos;
                 int destBuilding = goalSlot;

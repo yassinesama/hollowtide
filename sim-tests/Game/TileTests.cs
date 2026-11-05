@@ -1125,10 +1125,10 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 1);
             sim.State.Buildings.TryResolve(combiner.Id, out int cs);
             var ev = new EventBuffer(64);
-            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("wood"), ev));
+            for (int i = 0; i < 3; i++) Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("wood"), ev));
             Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("stone"), ev));
             G.Run(sim, 20 * 4);
-            Assert.Equal(10, Arrows(sim, tower));
+            Assert.Equal(100, Arrows(sim, tower));
             sim.State.Buildings.TryResolve(tower, out int ts);
             var lines = new List<TowerAmmoLine>();
             sim.State.TowerAmmo(sim.State.Buildings.Items[ts], lines);
@@ -1189,6 +1189,46 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 5);
             Assert.Equal(15, sim.rateSpawned);
             Assert.Equal(Reasons.BadShape, sim.Check(new DebugSetSpawnBatch(0)).Reason);
+        }
+
+        [Fact]
+        public void A_tower_holds_a_stone_arrow_in_use_and_one_spare()
+        {
+            var sim = Rich(2);
+            int tower = Tower(sim, T(6, 6));
+            sim.World.Buildings.TryResolve(tower, out int ts);
+            ref Building b = ref sim.World.Buildings.items[ts];
+            int ammo = sim.State.ItemIndex("stone_arrow");
+            var ev = new EventBuffer(16);
+            Assert.True(sim.World.Insert(ref b, ammo, ev));
+            Assert.Equal(100, b.Shots[ammo]);                                                   // one item fills a hundred shots
+            b.Shots[ammo] = 50;                                                                 // half spent
+            Assert.True(sim.World.Insert(ref b, ammo, ev));
+            Assert.Equal(150, b.Shots[ammo]);
+            Assert.False(sim.World.Insert(ref b, ammo, ev));                                    // a third does not fit
+        }
+
+        [Fact]
+        public void A_tower_with_both_shoots_stone_first_and_the_damage_is_contents()
+        {
+            var sim = Rich();
+            int tower = Tower(sim, T(6, 6));
+            sim.World.Buildings.TryResolve(tower, out int ts);
+            int wood = sim.State.ItemIndex("wood"), ammo = sim.State.ItemIndex("stone_arrow");
+            var ev = new EventBuffer(16);
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[ts], wood, ev));
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[ts], ammo, ev));
+            var k = sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind];
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            Assert.Equal(ammo, sim.World.AmmoFor(sim.World.Buildings.Items[ts], k, runner));
+            var lines = new List<TowerAmmoLine>();
+            sim.State.TowerAmmo(sim.State.Buildings.Items[ts], lines);
+            Assert.Equal(ammo, lines[0].Item);                                                  // best first
+            var zero = GameContent.Build(G.Content(), 0).Tables;                                // the numbers Yassine meant are ring 0's
+            var row = zero.Buildings[zero.FindBuilding("arrow_tower")];
+            float hp = zero.Enemies[zero.FindEnemy("runner")].Hp;
+            Assert.True(row.FeedByItem[zero.Items.Find("stone_arrow")].Damage >= hp, "one stone shot kills a runner");
+            Assert.Equal(4, (int)System.Math.Ceiling(hp / row.FeedByItem[zero.Items.Find("wood")].Damage)); // four wood hits
         }
 
         [Fact]

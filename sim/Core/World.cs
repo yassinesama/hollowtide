@@ -412,16 +412,20 @@ namespace Hollowtide.Core
         /// A swarm: count enemies in this many groups, secondsApart between them, the first now. A group comes out whole in one tick, on one
         /// spot, so it walks as one. What does not divide evenly goes with the first groups.
         /// </summary>
-        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag)
+        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag, int markGroup = -1, int markTag = 0)
         {
             groups = Math.Max(1, Math.Min(groups, Math.Max(1, count)));
             for (int g = 0; g < groups; g++)
             {
                 int before = jobCount;
-                AddSpawnJob(pos, enemyKind, count / groups + (g < count % groups ? 1 : 0), 0f, tag);
+                AddSpawnJob(pos, enemyKind, count / groups + (g < count % groups ? 1 : 0), 0f, g == markGroup ? markTag : tag);
                 if (jobCount > before) jobTimer[jobCount - 1] = g * secondsApart;
             }
         }
+
+        /// <summary>Enemies with this tag leave their road and walk to MarchPoint. 0: none.</summary>
+        public int MarchTag;
+        public Vec2 MarchPoint;
 
         /// <summary>Forgets every enemy still waiting to come out.</summary>
         public void ClearSpawnJobs() { jobCount = 0; }

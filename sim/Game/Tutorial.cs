@@ -31,7 +31,7 @@ namespace Hollowtide.Game
         public int Count;
         // What follows: next, night, dawn or openRealGame.
         public string Do, ThenEnemy, ThenFrom, ThenText;
-        public int ThenCount, ThenGroups = 1, WallBreakPercent;
+        public int ThenCount, ThenGroups = 1, WallBreakPercent, WallBreakGroup;
         public float SecondsApart;
         public TutorialHelper Helper;
     }
@@ -96,7 +96,7 @@ namespace Hollowtide.Game
                     {
                         step.Do = J.S(then, "do"); step.ThenEnemy = J.S(then, "enemy"); step.ThenFrom = J.S(then, "from"); step.ThenText = J.S(then, "text");
                         step.ThenCount = J.I(then, "count", 0); step.ThenGroups = J.I(then, "groups", 1); step.SecondsApart = J.F(then, "secondsApart", 0);
-                        if (then["wallBreaks"] is JObject wb) step.WallBreakPercent = J.I(wb, "percent", 50);
+                        if (then["wallBreaks"] is JObject wb) { step.WallBreakPercent = J.I(wb, "percent", 50); step.WallBreakGroup = J.I(wb, "byGroup", 1); }
                     }
                     if (s["helper"] is JObject h)
                         step.Helper = new TutorialHelper
@@ -149,6 +149,7 @@ namespace Hollowtide.Game
         void TutorialAfterStep()
         {
             if (phase == Phase.Night && ++tutNightTicks > tutorial.NightMaxSeconds * SimTime.TicksPerSecond) SetPhase(Phase.Day); // dawn burns whoever is left
+            if (World.MarchTag != 0) WatchTheWall();
             if (tutFinished) return;
             var step = TutStep;
             if (step == null) { FinishTutorial(); return; }
@@ -234,7 +235,9 @@ namespace Hollowtide.Game
                         tutHurtWall = s.WallBreakPercent > 0;
                         tutBreakPercent = s.WallBreakPercent;
                         SetPhase(Phase.Night);
-                        World.AddSpawnGroups(from.Pos, enemy, s.ThenCount, s.ThenGroups, s.SecondsApart, 1);
+                        int edge = tutHurtWall ? TargetEdge() : -1;
+                        if (edge >= 0) { World.MarchTag = BreakerTag; World.MarchPoint = (World.Walls.items[edge].From + World.Walls.items[edge].To) * 0.5f; }
+                        World.AddSpawnGroups(from.Pos, enemy, s.ThenCount, s.ThenGroups, s.SecondsApart, 1, s.WallBreakGroup - 1, BreakerTag);
                         events.Add((int)EventType.WaveStarted, 0, -1, s.ThenCount, 0, from.Pos);
                         break;
                     }
@@ -242,7 +245,9 @@ namespace Hollowtide.Game
                     if (phase != Phase.Day) SetPhase(Phase.Day);
                     day++;
                     tutWaitTicks = (int)(tutorial.DawnSeconds * SimTime.TicksPerSecond);
-                    if (tutHurtWall) HurtOneWall();
+                    World.MarchTag = 0;
+                    if (tutHurtWall) HurtOneWall();                                            // the group fell before it got there
+                    GiveMendingWood();
                     break;
                 case "openRealGame":
                     FinishTutorial();
@@ -251,26 +256,62 @@ namespace Hollowtide.Game
             }
         }
 
-        int tutBreakPercent;
+        int tutBreakPercent, tutHurtEdge = -1;
+        const int BreakerTag = 2;
 
-        /// <summary>The first night with a wall: one edge of the line takes the hit, and the hero gets the wood it takes to mend, so the lesson is the mending and not the fetching.</summary>
-        void HurtOneWall()
+        /// <summary>The edge of the wall line nearest its middle, or -1.</summary>
+        int TargetEdge()
         {
-            tutHurtWall = false;
+            string name = tutorial.Steps.Find(x => x.Trigger == "wallMended")?.Place;
+            if (name == null) return -1;
+            var place = tutorial.Places[name];
             var w = World.Walls;
-            var place = tutorial.Steps.Find(x => x.Trigger == "wallMended")?.Place;
+            int best = -1;
+            float bd = float.MaxValue;
             for (int i = 0; i < w.High; i++)
             {
                 if (!w.IsAlive(i)) continue;
-                ref Wall wall = ref w.items[i];
-                if (place != null && !tutorial.Places[place].Holds((wall.From + wall.To) * 0.5f)) continue;
-                wall.Hp = Math.Min(wall.Hp, wall.MaxHp * tutBreakPercent / 100f);
-                var kind = Content.Tables.Walls[wall.Kind];
-                int need = (int)Math.Ceiling((wall.MaxHp - wall.Hp) / Math.Max(1f, kind.RepairPerItem));
-                int slot = SlotFor(kind.RepairItem);
-                if (slot >= 0) { slotItem[slot] = kind.RepairItem; slotCount[slot] = Math.Min(Content.Hero.StackMax, slotCount[slot] + need); }
-                return;
+                var mid = (w.items[i].From + w.items[i].To) * 0.5f;
+                if (!place.Holds(mid)) continue;
+                float d = Vec2.Dist(mid, place.Pos);
+                if (d < bd) { bd = d; best = i; }
             }
+            return best;
+        }
+
+        /// <summary>The marked group reached the wall: it takes the hit now and they go on down the road.</summary>
+        void WatchTheWall()
+        {
+            var e = World.Enemies;
+            for (int s = 0; s < e.High; s++)
+                if (e.IsAlive(s) && e.tag[s] == BreakerTag && Vec2.Dist(new Vec2(e.x[s], e.y[s]), World.MarchPoint) <= 2f)
+                {
+                    HurtOneWall();
+                    World.MarchTag = 0;
+                    return;
+                }
+        }
+
+        void HurtOneWall()
+        {
+            tutHurtWall = false;
+            int edge = TargetEdge();
+            if (edge < 0) return;
+            ref Wall wall = ref World.Walls.items[edge];
+            wall.Hp = Math.Min(wall.Hp, wall.MaxHp * tutBreakPercent / 100f);
+            tutHurtEdge = edge;
+        }
+
+        /// <summary>Dawn: the hero gets the wood the wall takes, so the lesson is the mending and not the fetching.</summary>
+        void GiveMendingWood()
+        {
+            if (tutHurtEdge < 0 || !World.Walls.IsAlive(tutHurtEdge)) return;
+            ref Wall wall = ref World.Walls.items[tutHurtEdge];
+            var kind = Content.Tables.Walls[wall.Kind];
+            int need = (int)Math.Ceiling((wall.MaxHp - wall.Hp) / Math.Max(1f, kind.RepairPerItem));
+            int slot = SlotFor(kind.RepairItem);
+            if (slot >= 0) { slotItem[slot] = kind.RepairItem; slotCount[slot] = Math.Min(Content.Hero.StackMax, slotCount[slot] + need); }
+            tutHurtEdge = -1;
         }
 
         void FinishTutorial()

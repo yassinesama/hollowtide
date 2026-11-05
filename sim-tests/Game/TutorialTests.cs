@@ -83,6 +83,15 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(wall.Ok, wall.ToString());
             Until(sim, 7);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            bool hitAtNight = false;
+            for (int i = 0; i < 20 * 60 && t.Step < 8; i++)
+            {
+                sim.Tick();
+                var edges = sim.State.Walls;
+                for (int s = 0; s < edges.High; s++)
+                    if (edges.IsAlive(s) && edges.Items[s].Hp < edges.Items[s].MaxHp && sim.State.Clock.Phase == Phase.Night) hitAtNight = true;
+            }
+            Assert.True(hitAtNight, "the marked group reached the wall before dawn");
             Until(sim, 8);
             int hurt = -1;
             var w = sim.State.Walls;

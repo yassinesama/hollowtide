@@ -13,13 +13,15 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed class ContentSet
     {
-        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings", "nodes" };
+        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings", "nodes", "tutorial" };
 
         public JObject Items, Buildings, Enemies, Units, Waves, Seasons, Hero, Limits;
         /// <summary>nodes.json: per node kind, its item, regrowPerSecond and maxAmount. Empty when the file is missing.</summary>
         public JObject Nodes = new JObject();
         /// <summary>rings.json: per ring number, a patch per file. Empty when the file is missing.</summary>
         public JObject Rings = new JObject();
+        /// <summary>tutorial.json: its steps and pieces. Empty when the file is missing.</summary>
+        public JObject Tutorial = new JObject();
 
         /// <summary>
         /// The content one ring build sees: the normal files with rings.json[ring] laid on top. Two objects merge key by key
@@ -34,7 +36,7 @@ namespace Hollowtide.Game
             return new ContentSet
             {
                 Items = P(Items, "items"), Buildings = P(Buildings, "buildings"), Enemies = P(Enemies, "enemies"), Units = P(Units, "units"),
-                Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings,
+                Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings, Tutorial = Tutorial,
                 Nodes = P(Nodes, "nodes"),
             };
         }
@@ -76,7 +78,7 @@ namespace Hollowtide.Game
             {
                 Items = Get("items", true), Buildings = Get("buildings", true), Enemies = Get("enemies", true),
                 Units = Get("units", false), Waves = Get("waves", true), Seasons = Get("seasons", true),
-                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false), Nodes = Get("nodes", false),
+                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false), Nodes = Get("nodes", false), Tutorial = Get("tutorial", false),
             };
         }
     }
@@ -136,6 +138,15 @@ namespace Hollowtide.Game
         public Dictionary<string, int> StartPile = new Dictionary<string, int> { { "wood", 40 }, { "stone", 20 } };
         /// <summary>The core's level at the start, before the prebuilt list is placed. SimOptions.StartLevel overrides it.</summary>
         public int StartLevel = 1;
+
+        /// <summary>This map with the tutorial's pile and pieces in place of its own.</summary>
+        internal MapData ForTutorial(TutorialPlan t)
+        {
+            var m = (MapData)MemberwiseClone();
+            m.StartPile = t.StartPile;
+            m.Prebuilt = t.Prebuilt;
+            return m;
+        }
         /// <summary>Lower left corner: the map is centred on (0, 0).</summary>
         public Vec2 Origin => new Vec2(-Width / 2, -Height / 2);
         /// <summary>The name rings.json uses for this map's patch, like maps/first.</summary>
@@ -309,6 +320,8 @@ namespace Hollowtide.Game
     public sealed class GameContent
     {
         public Tables Tables;
+        /// <summary>tutorial.json, or null.</summary>
+        public TutorialPlan Tutorial;
         public CalendarConfig Calendar = new CalendarConfig();
         public WavesConfig Waves = new WavesConfig();
         public HeroConfig Hero = new HeroConfig();
@@ -388,6 +401,7 @@ namespace Hollowtide.Game
         {
             var g = new GameContent { MaxRing = maxRing, RingPatch = c.Rings[maxRing.ToString(CultureInfo.InvariantCulture)] as JObject };
             c = c.ForRing(maxRing);
+            if (c.Tutorial.Count > 0) g.Tutorial = TutorialPlan.Read(c.Tutorial);
             lengthScale = J.S(c.Limits, "lengthsIn") == "tiles" ? TileSize : 1f;
             var t = new Tables();
             g.Tables = t;

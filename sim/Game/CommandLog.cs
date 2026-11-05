@@ -45,12 +45,20 @@ namespace Hollowtide.Game
             return new JObject { ["tick"] = tick, ["cmd"] = c.GetType().Name, ["args"] = args }.ToString(Formatting.None);
         }
 
+        /// <summary>The last line of a replay file: the tick its claim holds at, the claim in words, the world hash there.</summary>
+        public static string End(int tick, IEnumerable<string> assertions, ulong hash)
+            => new JObject { ["tick"] = tick, ["assertions"] = new JArray(assertions), ["hash"] = hash.ToString("x16") }.ToString(Formatting.None);
+
         public sealed class Log
         {
             public ulong Seed = 1;
             public string Map = "first.json";
             public int Ring = 3;
             public readonly List<(int tick, Command cmd)> Commands = new List<(int, Command)>();
+            /// <summary>From a last line with no cmd: the tick the claim holds at (0 none), the claim in words, the world hash at that tick.</summary>
+            public int EndTick;
+            public readonly List<string> Assertions = new List<string>();
+            public string Hash;
             /// <summary>Lines that could not be read, with why (an unknown command, a bad field).</summary>
             public readonly List<string> Problems = new List<string>();
         }
@@ -76,6 +84,14 @@ namespace Hollowtide.Game
                         continue;
                     }
                     first = false;
+                    if (o["cmd"] == null)
+                    {
+                        log.EndTick = o["tick"] != null ? (int)o["tick"] : 0;
+                        log.Hash = (string)o["hash"];
+                        if (o["assertions"] is JArray said) foreach (var a in said) log.Assertions.Add((string)a);
+                        else if (o["assertions"] != null) log.Assertions.Add((string)o["assertions"]);
+                        continue;
+                    }
                     string name = (string)o["cmd"];
                     var type = typeof(Command).Assembly.GetType("Hollowtide.Game." + name);
                     if (type == null || !typeof(Command).IsAssignableFrom(type)) { log.Problems.Add($"line {n}: unknown command {name}"); continue; }

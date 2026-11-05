@@ -24,14 +24,21 @@ namespace Hollowtide.Game
     public record PlaceSplitter(Vec2 Pos, int Rotation) : Command;
     /// <summary>
     /// kind: palisade, stone or gate. From and To: one straight line in any direction. Or a polyline (Points, at least two, every leg north,
-    /// south, east or west, like a belt): planned, paid and laid as one, so a player short of wood gets nothing rather than half a wall.
+    /// south, east or west, like a belt): planned as one line: it lays the edges it can and charges for those.
     /// </summary>
     public record PlaceWall(Vec2 From, Vec2 To, string Kind) : Command
     {
         public PlaceWall(IReadOnlyList<Vec2> points, string kind) : this(points[0], points[points.Count - 1], kind) { Points = points; }
+        /// <summary>For reading a command log: both forms have the same fields there.</summary>
+        [Newtonsoft.Json.JsonConstructor]
+        public PlaceWall(Vec2 from, Vec2 to, string kind, IReadOnlyList<Vec2> points) : this(from, to, kind) { Points = points; }
         /// <summary>The polyline, or null for the two point form.</summary>
         public IReadOnlyList<Vec2> Points { get; init; }
     }
+    /// <summary>Tutorial only: leave it now. State.Tutorial.WantsRealGame then asks the screen for the first map.</summary>
+    public record SkipTutorial() : Command;
+    /// <summary>Tutorial only: the last step's button. Same answer as SkipTutorial, once the tutorial is done or from any step.</summary>
+    public record StartRealGame() : Command;
     /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost.</summary>
     public record Remove(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
@@ -195,6 +202,7 @@ namespace Hollowtide.Game
 
         HeroLoaded = 101,          // Kind item
         HeroUnloaded = 102,        // Kind item, Other target id
+        TutorialFinished = 121,    // the tutorial is done or skipped
         HeroUnloadRefused = 120,   // Id hero unit, Kind item still on his back, Other target id, Amount the core level it needs (0: the target is full): he stops with it
         PhaseChanged = 103,        // Kind phase (Phase enum)
         SeasonChanged = 104,       // Kind season index

@@ -81,6 +81,7 @@ namespace Hollowtide.Game
         public readonly Clock Clock = new Clock();
         public readonly HearthfireView Hearthfire = new HearthfireView();
         public readonly HeroView Hero = new HeroView();
+        public readonly TutorialView Tutorial = new TutorialView();
         public Outcome Outcome { get; private set; }
         /// <summary>The ring this run loaded: the map's maxRing when it sets one, otherwise the build's.</summary>
         public int Ring => sim.Content.MaxRing;
@@ -219,6 +220,7 @@ namespace Hollowtide.Game
         internal void Refresh()
         {
             RefreshCounts();
+            sim.FillTutorialView(Tutorial);
             var c = Clock;
             c.Tick = sim.World.Tick;
             c.Day = sim.day;

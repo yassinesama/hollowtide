@@ -1,0 +1,118 @@
+using System;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    public class TutorialTests
+    {
+        static Hollowtide.Game.Sim New() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true });
+
+        static void Until(Hollowtide.Game.Sim sim, int step, int seconds = 90)
+        {
+            for (int i = 0; i < seconds * 20 && sim.State.Tutorial.Step < step; i++) sim.Tick();
+            Assert.Equal(step, sim.State.Tutorial.Step);
+        }
+
+        static int NearestTree(Hollowtide.Game.Sim sim)
+        {
+            var n = sim.State.Nodes;
+            int best = 0;
+            float d = float.MaxValue;
+            for (int s = 0; s < n.High; s++)
+            {
+                if (!n.IsAlive(s) || n.Items[s].Kind < 0 || sim.State.NodeKindName(n.Items[s].Kind) != "woods") continue;
+                float dd = Vec2.Dist(n.Items[s].Pos, sim.State.Hero.Pos);
+                if (dd < d) { d = dd; best = n.Items[s].Id; }
+            }
+            return best;
+        }
+
+        [Fact]
+        public void A_game_outside_the_tutorial_has_none()
+        {
+            var sim = G.New();
+            Assert.False(sim.State.Tutorial.Active);
+            Assert.Equal("no_tutorial", sim.Check(new SkipTutorial()).Reason);
+        }
+
+        [Fact]
+        public void The_tutorial_starts_with_its_own_pile_and_pieces_and_the_day_waits()
+        {
+            var sim = New();
+            var t = sim.State.Tutorial;
+            Assert.True(t.Active);
+            Assert.Equal(0, t.Step);
+            Assert.Equal("Move your hero to the trees.", t.Text);
+            Assert.Equal(40, sim.State.Pile["wood"]);
+            Assert.Equal(1, sim.State.Splitters.Count);
+            Assert.True(t.HasSpot);
+            G.Run(sim, 20 * 400);                                                               // far past a normal day
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.Equal(0, t.Step);
+            Assert.True(t.Stalled);
+            Assert.Equal(0, sim.World.PendingSpawns);
+        }
+
+        [Fact]
+        public void The_tutorial_plays_from_the_first_step_to_the_real_game()
+        {
+            var sim = New();
+            var t = sim.State.Tutorial;
+            var plan = sim.Content.Tutorial;
+            sim.Apply(new HeroMove(plan.Places["grove"].Pos));
+            Until(sim, 1);
+            Assert.True(sim.Apply(new HeroGather(NearestTree(sim))).Ok);
+            Until(sim, 2);
+            Assert.True(sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Ok);
+            Until(sim, 3);
+            Assert.Equal(new[] { "arrow_tower" }, t.Bar);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(15, 5), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            Until(sim, 4);
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { new Vec2(11, 5), new Vec2(13, 5) })).Ok);
+            Until(sim, 5);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Until(sim, 6);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            var wall = sim.Apply(new PlaceWall(new Vec2(18, -2), new Vec2(18, 4), "palisade"));
+            Assert.True(wall.Ok, wall.ToString());
+            Until(sim, 7);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Until(sim, 8);
+            int hurt = -1;
+            var w = sim.State.Walls;
+            for (int s = 0; s < w.High; s++) if (w.IsAlive(s) && w.Items[s].Hp < w.Items[s].MaxHp) hurt = w.Items[s].Id;
+            Assert.NotEqual(-1, hurt);
+            Assert.True(sim.State.Hero.StackCount > 0, "the wood to mend it is in his hands");
+            Assert.True(sim.Apply(new HeroUnload(hurt)).Ok);
+            Until(sim, 9);
+            Assert.False(t.WantsRealGame);
+            Assert.True(sim.Apply(new StartRealGame()).Ok);
+            G.Run(sim, 1);
+            Assert.True(t.Finished);
+            Assert.True(t.WantsRealGame);
+            Assert.Equal(Outcome.Running, sim.State.Outcome);
+        }
+
+        [Fact]
+        public void Skip_leaves_at_once()
+        {
+            var sim = New();
+            Assert.True(sim.Apply(new SkipTutorial()).Ok);
+            G.Run(sim, 1);
+            Assert.True(sim.State.Tutorial.Finished);
+            Assert.True(sim.State.Tutorial.WantsRealGame);
+        }
+
+        [Fact]
+        public void The_core_cannot_die_in_the_tutorial()
+        {
+            var sim = New();
+            sim.World.GoalRef.Hp = 0;
+            G.Run(sim, 5);
+            Assert.Equal(Outcome.Running, sim.State.Outcome);
+        }
+    }
+}

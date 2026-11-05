@@ -931,6 +931,24 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_fork_links_a_belt_starting_beside_it_in_the_check_and_after_it_stands()
+        {
+            foreach (bool corner in new[] { true, false })
+            {
+                var sim = Rich();
+                Assert.True(sim.Apply(corner ? new PlaceBelt(L(T(6, 12), T(6, 8), T(10, 8))) : new PlaceBelt(L(T(6, 12), T(6, 4)))).Ok);
+                var other = sim.Apply(new PlaceBelt(L(corner ? T(6, 7) : T(7, 8), corner ? T(2, 7) : T(11, 8)))); // its first tile touches the fork's tile on a free side
+                Assert.True(other.Ok, other.ToString());
+                var check = sim.Check(new PlaceSplitter(T(6, 8), 0));
+                Assert.True(check.Ok, check.ToString());
+                Assert.Contains(check.Links, l => l.OtherId == other.Id && l.Out);
+                Assert.True(sim.Apply(new PlaceSplitter(T(6, 8), 0)).Ok);
+                G.Run(sim, 1);
+                Assert.Equal(2, sim.State.Splitters.Items[0].OutCount);
+            }
+        }
+
+        [Fact]
         public void The_grid_cell_is_the_tile()
         {
             var sim = Rich();

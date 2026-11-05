@@ -16,6 +16,8 @@ namespace Hollowtide.Game
         public bool FireCannotGoOut = false;
         /// <summary>Tools and tests: the core's level at the start, 0 for the first.</summary>
         public int StartLevel = 0;
+        /// <summary>Play content/tutorial.json: its pile and pieces on this map, its steps in place of the calendar and the waves.</summary>
+        public bool Tutorial = false;
     }
 
     /// <summary>A spawn point of the Hollow.</summary>
@@ -79,8 +81,9 @@ namespace Hollowtide.Game
         public static Sim Create(MapData map, ContentSet content, ulong seed, SimOptions options = null)
         {
             options = options ?? new SimOptions();
-            if (map.MaxRing >= 0)
-                options = new SimOptions { MaxRing = map.MaxRing, Profile = options.Profile, IgnoreFog = options.IgnoreFog, FireCannotGoOut = options.FireCannotGoOut };
+            int ring = options.Tutorial && content.Tutorial["ring"] != null ? (int)content.Tutorial["ring"] : map.MaxRing;
+            if (ring >= 0)
+                options = new SimOptions { MaxRing = ring, Profile = options.Profile, IgnoreFog = options.IgnoreFog, FireCannotGoOut = options.FireCannotGoOut, StartLevel = options.StartLevel, Tutorial = options.Tutorial };
             return new Sim(map, GameContent.Build(content, options.MaxRing, options.Profile), seed, options);
         }
 
@@ -90,10 +93,15 @@ namespace Hollowtide.Game
         Sim(MapData map, GameContent content, ulong seed, SimOptions options)
         {
             map = map.WithRingPatch(content.RingPatch);
+            if (options.Tutorial)
+            {
+                tutorial = content.Tutorial ?? throw new ContentException("tutorial.json is missing");
+                map = map.ForTutorial(tutorial);
+            }
             Map = map;
             Content = content;
             this.options = options;
-            fireImmortal = options.FireCannotGoOut;
+            fireImmortal = options.FireCannotGoOut || (tutorial != null && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
             {
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed,
@@ -170,7 +178,8 @@ namespace Hollowtide.Game
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();
             RateStep();
-            if (outcome == Outcome.Running) CalendarAfterStep();
+            if (tutorial != null) TutorialAfterStep();
+            else if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
             returnedEvents = events.Count;
             return events.Span;
@@ -192,6 +201,7 @@ namespace Hollowtide.Game
             foreach (var r in rifts) h.Add(r.Open);
             foreach (var r in ruins) h.Add(r.Looted);
             h.Add(rateSpawned);
+            h.Add(tutStep); h.Add(tutDoneTicks); h.Add(tutWaitTicks);
             return h.Value;
         }
 
@@ -257,7 +267,7 @@ namespace Hollowtide.Game
         }
 
         internal int UnitCap => World.UnitCap;
-        internal float HearthfireRevealRadius => Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1].RevealRadius;
+        internal float HearthfireRevealRadius => tutorial != null ? tutorial.SightRadius : Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1].RevealRadius;
 
         void End(Outcome o)
         {

@@ -44,7 +44,7 @@ namespace Hollowtide.Game
                 {
                     int id = World.BeltPieces.IdOf(World.BeltOn(n));
                     if (o == World.Opposite(side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
-                    else if (side == replaced || World.InSide(n, o) == World.Opposite(side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
+                    else if (side == replaced || World.BeltTakesFrom(n, World.Opposite(side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     continue;
                 }
                 BuildingLink(n, side, true, true);

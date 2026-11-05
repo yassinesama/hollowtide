@@ -9,7 +9,14 @@ namespace Hollowtide.Game
     public sealed partial class Sim
     {
         /// <summary>Does the command now. The answer says ok or the short reason it was refused.</summary>
-        public Result Apply(Command command) => Run(command, apply: true);
+        public Result Apply(Command command)
+        {
+            Recorder?.Invoke(TickCount, command);
+            return Run(command, apply: true);
+        }
+
+        /// <summary>Told every command Apply receives, with the tick, in the order they came (a test that writes a replay file).</summary>
+        public Action<int, Command> Recorder;
 
         /// <summary>The answer Apply would give, without changing anything (for the placement ghost).</summary>
         public Result Check(Command command) => Run(command, apply: false);
@@ -276,6 +283,9 @@ namespace Hollowtide.Game
                         events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
                         return Result.Made(c.Id);
                     }
+                case SkipTutorial _:
+                case StartRealGame _:
+                    return DoTutorialEnd(apply);
                 case GrowHearthfire _:
                     {
                         if (CoreHasBills) return GrowByBill(apply);

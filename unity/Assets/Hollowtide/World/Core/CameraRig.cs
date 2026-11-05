@@ -18,8 +18,8 @@ namespace Hollowtide.World
         public Vector3 Focus;
         public float Distance = 40f, Yaw, MinDistance = 8f, MaxDistance = 110f, PanSpeed = 30f;
         public Rect Bounds = new Rect(-100, -70, 200, 140);
-        // Set by the game layer: the world z of the map's south edge. Negative infinity means no limit.
-        public float SouthEdge = float.NegativeInfinity;
+        // Set by the game layer: no corner of the screen looks past Bounds. Off for prebuilt worlds.
+        public bool HoldEdges;
         public bool EdgePan = true;
         bool dragging;
         Vector3 dragAnchor;
@@ -98,12 +98,8 @@ namespace Hollowtide.World
             Focus += Quaternion.Euler(0, Yaw, 0) * move * PanSpeed * (Distance / 40f) * dt;
             Focus.x = Mathf.Clamp(Focus.x, Bounds.xMin, Bounds.xMax);
             Focus.z = Mathf.Clamp(Focus.z, Bounds.yMin, Bounds.yMax);
-            float close = Mathf.InverseLerp(MaxDistance, MinDistance, Distance);
-            // Top down when far, more from the side when close.
-            float pitch = Mathf.Lerp(68f, 34f, close);
-            var rot = Quaternion.Euler(pitch, Yaw, 0);
-            transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
-            HoldSouthEdge(rot);
+            Place();
+            HoldInside();
             // A short shake (a catapult rock landing): a small random nudge that fades out.
             if (shake > 0f)
             {
@@ -112,22 +108,56 @@ namespace Hollowtide.World
             }
         }
 
-        // The south edge of the map is the end of the world: no corner of the screen looks past it, at
-        // any zoom or turn. The camera slides north instead, so near the edge the hero sits below centre.
-        void HoldSouthEdge(Quaternion rot)
+        // Puts the camera where Focus, Distance and Yaw say.
+        void Place()
         {
-            if (float.IsNegativeInfinity(SouthEdge)) return;
+            float close = Mathf.InverseLerp(MaxDistance, MinDistance, Distance);
+            // Top down when far, more from the side when close.
+            float pitch = Mathf.Lerp(68f, 34f, close);
+            var rot = Quaternion.Euler(pitch, Yaw, 0);
+            transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
+        }
+
+        // The ground rectangle that holds the four screen corners. False if a corner misses the ground.
+        bool Seen(out Rect seen)
+        {
             var ground = new Plane(Vector3.up, Vector3.zero);
-            float lowest = float.MaxValue;
-            for (int x = 0; x < 2; x++)
-                for (int y = 0; y < 2; y++)
-                {
-                    var ray = cam.ViewportPointToRay(new Vector3(x, y, 0f));
-                    if (ground.Raycast(ray, out var d)) lowest = Mathf.Min(lowest, ray.GetPoint(d).z);
-                }
-            if (lowest >= SouthEdge || lowest == float.MaxValue) return;
-            Focus.z += SouthEdge - lowest;
-            transform.position = Focus - rot * Vector3.forward * Distance;
+            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
+            seen = default;
+            for (int i = 0; i < 4; i++)
+            {
+                var ray = cam.ViewportPointToRay(new Vector3(i % 2, i / 2, 0f));
+                if (!ground.Raycast(ray, out var d)) return false;
+                var p = ray.GetPoint(d);
+                minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
+                minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z);
+            }
+            seen = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
+            return true;
+        }
+
+        // The map's edges are the end of the world: no corner of the screen looks past them, at any zoom
+        // or turn. Too wide a view zooms in until it fits, then the camera slides back inside, so near
+        // an edge the hero sits off centre. The pitch changes with the zoom, hence a few tries.
+        void HoldInside()
+        {
+            if (!HoldEdges) return;
+            Rect seen = default;
+            for (int i = 0; i < 4; i++)
+            {
+                if (!Seen(out seen)) return;
+                float fit = Mathf.Min(Bounds.width / seen.width, Bounds.height / seen.height);
+                if (fit >= 1f || Distance <= MinDistance) break;
+                Distance = Mathf.Max(MinDistance, Distance * fit * 0.995f);
+                target = Distance;
+                Place();
+            }
+            if (!Seen(out seen)) return;
+            if (seen.xMin < Bounds.xMin) Focus.x += Bounds.xMin - seen.xMin;
+            else if (seen.xMax > Bounds.xMax) Focus.x -= seen.xMax - Bounds.xMax;
+            if (seen.yMin < Bounds.yMin) Focus.z += Bounds.yMin - seen.yMin;
+            else if (seen.yMax > Bounds.yMax) Focus.z -= seen.yMax - Bounds.yMax;
+            Place();
         }
 
         float shake;

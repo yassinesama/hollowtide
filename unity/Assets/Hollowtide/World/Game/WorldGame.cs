@@ -339,7 +339,7 @@ namespace Hollowtide.World
             rig.Bounds = new Rect(-sim.Map.Width / 2, -sim.Map.Height / 2, sim.Map.Width, sim.Map.Height);
             rig.HeroFocus = () => WorldKit.ToWorld(runner.Cur.HeroX, runner.Cur.HeroY);
             rig.HomeFocus = () => WorldKit.ToWorld(runner.Cur.HearthX, runner.Cur.HearthY);
-            rig.SouthEdge = rig.Bounds.yMin;
+            rig.HoldEdges = true;
             // The fire is not always the map's centre (Mountain hold).
             var first = runner.Cur;
             rig.Jump(WorldKit.ToWorld(first.HearthX, first.HearthY), 46f);
@@ -363,7 +363,7 @@ namespace Hollowtide.World
                 rig.MaxDistance = Mathf.Max(rig.MaxDistance, fit * 1.1f);
                 rig.Jump(WorldKit.ToWorld((minX + maxX) / 2f, (minY + maxY) / 2f), Mathf.Min(fit, rig.MaxDistance));
                 rig.Locked = false;   // the whole world in view; F or "find the hero" goes to him
-                rig.SouthEdge = float.NegativeInfinity;   // the framing above must stand as computed
+                rig.HoldEdges = false;   // the framing above must stand as computed
             }
             ReadAddress(rig);
             var sunGo = new GameObject("Sun");
@@ -803,36 +803,74 @@ namespace Hollowtide.World
         // one rock per rock cell and one tree group per forest cell, each fitting its cell, nothing
         // beyond the cell's edge. What you see is exactly what blocks. A cell with rock on all four
         // sides gets a tall peak, an edge cell a low rock, so a ridge reads as a ridge from above.
+        // The rocks are drawn instanced with no game object each, so a phone does not carry hundreds
+        // of objects, and each one still appears only once its own cell is seen.
+        struct Rock { public int Look; public Matrix4x4 Place; public float X, Z; public bool Seen; }
+        readonly List<Rock> rocks = new List<Rock>();
+        readonly List<InstancedBatch> rockBatches = new List<InstancedBatch>();
         readonly List<Material> mountainMats = new List<Material>();
-        int mountainSeason = -1;
+        int mountainSeason = -1, rockFog = -1;
         static readonly Color RockGrey = new Color(0.42f, 0.41f, 0.43f), Snowy = new Color(0.88f, 0.9f, 0.95f);
+
+        static Mesh RockMesh(string file)
+        {
+            var prefab = ArtTable.Model(file) ?? Resources.Load<GameObject>("World/Hex/" + file) ?? Resources.Load<GameObject>("HexFull/" + file);
+            var mesh = prefab != null ? prefab.GetComponentInChildren<MeshFilter>()?.sharedMesh : null;
+            if (mesh == null) Debug.LogWarning("missing rock model " + file);
+            return mesh;
+        }
+
         void BuildMountains(MapView map)
         {
-            mountainMats.Clear(); mountainSeason = -1;
+            mountainMats.Clear(); mountainSeason = -1; rockFog = -1;
+            rocks.Clear(); rockBatches.Clear();
             tall.Clear(); tallFog = -1;
             if (map.GridCell <= 0f) return;
-            Transform parent = null;
+            var mat = WorldKit.Toon(RockGrey, hexTex, 3f);
+            mountainMats.Add(mat);
+            foreach (var file in new[] { "mountain_A", "mountain_C", "rock_single_D" }) rockBatches.Add(new InstancedBatch(RockMesh(file), mat, true));
             var rng = new System.Random(7);
             int w = map.GridWidth, h = map.GridHeight;
             float c = map.GridCell;
-            bool Rock(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 3;
+            bool IsRock(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 3;
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    if (!Rock(x, y)) continue;
-                    if (parent == null) { parent = new GameObject("mountains").transform; parent.SetParent(transform, false); }
-                    bool inner = Rock(x - 1, y) && Rock(x + 1, y) && Rock(x, y - 1) && Rock(x, y + 1);
-                    var t = new GameObject("rock").transform;
-                    t.SetParent(parent, false);
-                    t.position = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
-                    t.rotation = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
+                    if (!IsRock(x, y)) continue;
+                    bool inner = IsRock(x - 1, y) && IsRock(x + 1, y) && IsRock(x, y - 1) && IsRock(x, y + 1);
+                    var turn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
+                    int look = inner ? (rng.NextDouble() < 0.5 ? 0 : 1) : 2;
+                    var mesh = rockBatches[look].Mesh;
+                    if (mesh == null) continue;
                     // Footprint = the cell (a little over, so neighbours touch with no gap of grass).
-                    string model = inner ? (rng.NextDouble() < 0.5 ? "mountain_A" : "mountain_C") : "rock_single_D";
-                    var go = WorldKit.Model(t, "World/Hex/" + model, hexTex, RockGrey, c * 1.05f);
-                    if (inner) t.localScale = new Vector3(1f, 1.6f + (float)rng.NextDouble() * 0.8f, 1f);
-                    tall.Add(t);
-                    foreach (var r in go.GetComponentsInChildren<Renderer>()) if (!mountainMats.Contains(r.sharedMaterial)) mountainMats.Add(r.sharedMaterial);
+                    var b = mesh.bounds;
+                    float fit = c * 1.05f / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
+                    var scale = new Vector3(fit, fit * (inner ? 1.6f + (float)rng.NextDouble() * 0.8f : 1f), fit);
+                    var at = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
+                    var seat = turn * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
+                    rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, turn, scale), X = at.x, Z = at.z });
                 }
+        }
+
+        // Every frame: the rocks that are seen and near the screen.
+        void DrawRocks(RenderSnapshot s)
+        {
+            if (rocks.Count == 0) return;
+            if (s.FogVersion != rockFog)
+            {
+                rockFog = s.FogVersion;
+                for (int i = 0; i < rocks.Count; i++)
+                {
+                    var r = rocks[i];
+                    r.Seen = FogRenderer.Off || FogRenderer.Known(s, r.X, r.Z);
+                    rocks[i] = r;
+                }
+            }
+            var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 12f);
+            foreach (var b in rockBatches) b.Clear();
+            foreach (var r in rocks)
+                if (r.Seen && view.Contains(new Vector2(r.X, r.Z))) rockBatches[r.Look].Add(r.Place);
+            foreach (var b in rockBatches) b.Draw();
         }
 
         void BuildForest(MapView map)
@@ -996,6 +1034,7 @@ namespace Hollowtide.World
         void ShowMountains(RenderSnapshot s)
         {
             ShowTall(s);
+            DrawRocks(s);
             if (mountainMats.Count == 0 || s.Season == mountainSeason) return;   // (tall pieces handled above)
             mountainSeason = s.Season;
             var c = s.Season == 1 ? Snowy : RockGrey;   // winter: snow over the ridges

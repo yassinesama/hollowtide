@@ -162,6 +162,7 @@ namespace Hollowtide.World
                     toBelt = line;
                 }
                 // camera=x_y_distance: a look check's camera, close in on a spot.
+                if (k == "yaw" && float.TryParse(v, out var yw)) WorldGame.LookYaw = yw;
                 if (k == "camera") { var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;

@@ -106,6 +106,7 @@ namespace Hollowtide.World
         // A look check's camera spot (the camera= switch): set once, the camera goes there.
         public static Vector2? LookAt;
         public static float LookDistance = 14f;
+        public static float LookYaw;
         // A look check's core level (MainBoot's -corestage), 0 for the real one.
         public static int CoreStage;
         Texture2D hexTex;
@@ -167,6 +168,7 @@ namespace Hollowtide.World
             tileGrid.Show(GridAt?.Invoke());
             if (LookAt.HasValue && rig != null)
             {
+                rig.Yaw = LookYaw;
                 rig.Jump(WorldKit.ToWorld(LookAt.Value.x, LookAt.Value.y), LookDistance);
                 rig.Locked = false;
                 LookAt = null;
@@ -804,13 +806,17 @@ namespace Hollowtide.World
         // beyond the cell's edge. What you see is exactly what blocks. A cell with rock on all four
         // sides gets a tall peak, an edge cell a low rock, so a ridge reads as a ridge from above.
         // The rocks are drawn instanced with no game object each, so a phone does not carry hundreds
-        // of objects, and each one still appears only once its own cell is seen.
+        // of objects. Mountains are landmarks: always drawn, dimmed and over the fog sheet until seen,
+        // so the valley's shape shows from the first second (Yassine).
         struct Rock { public int Look; public Matrix4x4 Place; public float X, Z; public bool Seen; }
         readonly List<Rock> rocks = new List<Rock>();
         readonly List<InstancedBatch> rockBatches = new List<InstancedBatch>();
         readonly List<Material> mountainMats = new List<Material>();
         int mountainSeason = -1, rockFog = -1;
-        static readonly Color RockGrey = new Color(0.42f, 0.41f, 0.43f), Snowy = new Color(0.88f, 0.9f, 0.95f);
+        Material rockDim;
+        const float RockDimming = 0.5f;
+        const int AfterFog = 3060;   // WorldFog draws at Transparent+50 (3050)
+        static readonly Color RockGrey = new Color(0.72f, 0.7f, 0.68f), Snowy = new Color(0.88f, 0.9f, 0.95f);
 
         static Mesh RockMesh(string file)
         {
@@ -828,16 +834,38 @@ namespace Hollowtide.World
             if (map.GridCell <= 0f) return;
             var mat = WorldKit.Toon(RockGrey, hexTex, 3f);
             mountainMats.Add(mat);
-            foreach (var file in new[] { "mountain_A", "mountain_C", "rock_single_D" }) rockBatches.Add(new InstancedBatch(RockMesh(file), mat, true));
+            rockDim = WorldKit.Toon(RockGrey * RockDimming, hexTex, 3f);
+            rockDim.renderQueue = AfterFog;
+            var files = new[] { "mountain_A", "mountain_C", "rock_single_D" };
+            foreach (var file in files) rockBatches.Add(new InstancedBatch(RockMesh(file), mat, true));
+            foreach (var batch in rockBatches.ToArray()) rockBatches.Add(new InstancedBatch(batch.Mesh, rockDim, false));
             var rng = new System.Random(7);
             int w = map.GridWidth, h = map.GridHeight;
             float c = map.GridCell;
             bool IsRock(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 3;
+            // How many cells to the nearest open ground, so a ridge climbs toward its spine.
+            var depth = new int[w * h];
+            for (int i = 0; i < w * h; i++) depth[i] = map.GridTerrain[i] == 3 ? int.MaxValue : 0;
+            for (int round = 1; round < 12; round++)
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        if (depth[y * w + x] != int.MaxValue) continue;
+                        bool next = false;
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int nx = x + dx, ny = y + dy;
+                                if (nx >= 0 && ny >= 0 && nx < w && ny < h && depth[ny * w + nx] != int.MaxValue && depth[ny * w + nx] < round) next = true;
+                            }
+                        if (next) depth[y * w + x] = round;
+                    }
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
                     if (!IsRock(x, y)) continue;
                     bool inner = IsRock(x - 1, y) && IsRock(x + 1, y) && IsRock(x, y - 1) && IsRock(x, y + 1);
+                    int deep = Mathf.Min(depth[y * w + x], 8);
                     var turn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
                     int look = inner ? (rng.NextDouble() < 0.5 ? 0 : 1) : 2;
                     var mesh = rockBatches[look].Mesh;
@@ -845,14 +873,26 @@ namespace Hollowtide.World
                     // Footprint = the cell (a little over, so neighbours touch with no gap of grass).
                     var b = mesh.bounds;
                     float fit = c * 1.05f / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
-                    var scale = new Vector3(fit, fit * (inner ? 1.6f + (float)rng.NextDouble() * 0.8f : 1f), fit);
+                    // Low at the valley's edge, climbing toward the spine.
+                    var scale = new Vector3(fit, fit * (inner ? 1f + deep * 0.4f + (float)rng.NextDouble() * 0.4f : 1f), fit);
                     var at = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
                     var seat = turn * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
                     rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, turn, scale), X = at.x, Z = at.z });
+                    // Along the spine, every third cell, one big peak over the small rocks. Its footprint
+                    // stays inside the ridge: it needs two cells of rock on every side.
+                    if (deep < 3 || x % 3 != 0 || y % 3 != 0) continue;
+                    var peak = rockBatches[rng.NextDouble() < 0.5 ? 0 : 1];
+                    if (peak.Mesh == null) continue;
+                    var pb = peak.Mesh.bounds;
+                    float wide = c * 4.2f / Mathf.Max(0.001f, Mathf.Max(pb.size.x, pb.size.z));
+                    var peakScale = new Vector3(wide, wide * (1.5f + deep * 0.22f + (float)rng.NextDouble() * 0.5f), wide);
+                    var peakTurn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
+                    var peakSeat = peakTurn * Vector3.Scale(peakScale, new Vector3(-pb.center.x, -pb.min.y, -pb.center.z));
+                    rocks.Add(new Rock { Look = rockBatches.IndexOf(peak), Place = Matrix4x4.TRS(at + peakSeat, peakTurn, peakScale), X = at.x, Z = at.z });
                 }
         }
 
-        // Every frame: the rocks that are seen and near the screen.
+        // Every frame: the rocks near the screen, normal once seen, dimmed over the fog before that.
         void DrawRocks(RenderSnapshot s)
         {
             if (rocks.Count == 0) return;
@@ -869,7 +909,7 @@ namespace Hollowtide.World
             var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 12f);
             foreach (var b in rockBatches) b.Clear();
             foreach (var r in rocks)
-                if (r.Seen && view.Contains(new Vector2(r.X, r.Z))) rockBatches[r.Look].Add(r.Place);
+                if (view.Contains(new Vector2(r.X, r.Z))) rockBatches[r.Seen ? r.Look : r.Look + 3].Add(r.Place);
             foreach (var b in rockBatches) b.Draw();
         }
 
@@ -1039,6 +1079,7 @@ namespace Hollowtide.World
             mountainSeason = s.Season;
             var c = s.Season == 1 ? Snowy : RockGrey;   // winter: snow over the ridges
             foreach (var m in mountainMats) if (m != null && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (rockDim != null) rockDim.SetColor("_BaseColor", c * RockDimming);
         }
 
         // Rifts: a stone arch over a glowing purple disc where enemies come from, grey once closed;

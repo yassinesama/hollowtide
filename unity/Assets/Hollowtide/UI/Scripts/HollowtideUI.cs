@@ -171,10 +171,10 @@ namespace Hollowtide.UI
         }
 
         // The bar and the admin panel list only the open rings; rebuild them when the ring changes.
-        void RebuildForRing()
+        void RebuildForRing(bool keepTool = false)
         {
             builtRing = Catalog.maxRing;
-            if (bar != null) { Placement.Cancel(); bar.Destroy(); }
+            if (bar != null) { if (!keepTool) Placement.Cancel(); bar.Destroy(); }
             bar = new BuildBar(safeRoot, Catalog, PickRow);
             if (admin != null)
             {
@@ -937,6 +937,9 @@ namespace Hollowtide.UI
             FitSafeArea();
             PortraitSign();
             if (Catalog.maxRing != builtRing || Catalog.loadedVersion != builtLoaded) { builtLoaded = Catalog.loadedVersion; RebuildForRing(); }
+            // The bar lists what the core has unlocked: a level up adds rows and keeps the tool in hand.
+            int coreLevel = Game.State.hearthfire.level;
+            if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
             var input = ScriptedInput ?? UiInput.FromMouse();
             if (touch != null && ScriptedInput == null)
                 input = touch.Shape(input, s, Placement, id => selection.Select(id, s.units != null && System.Array.Exists(s.units, u => u.id == id && id != 0)),
@@ -952,6 +955,7 @@ namespace Hollowtide.UI
             if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
             if (!ended && input.undo) UndoLast();
+            if (!ended && input.copy) PickTool("stamp");
             if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
                 var keyed = bar.KeyPressed(BuildMode);

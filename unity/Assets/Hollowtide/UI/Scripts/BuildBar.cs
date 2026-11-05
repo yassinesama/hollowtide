@@ -209,9 +209,8 @@ namespace Hollowtide.UI
             foreach (var s in slots)
             {
                 string miss = Missing(s.row, state, catalog, out _);
-                bool locked = s.row.level > state.hearthfire.level;
-                s.shade.enabled = miss != null || locked;
-                s.need.text = locked ? "needs level " + s.row.level : miss != null ? "need " + catalog.ItemName(miss) : "";
+                s.shade.enabled = miss != null;
+                s.need.text = miss != null ? "need " + catalog.ItemName(miss) : "";
                 for (int i = 0; i < s.costItems.Length; i++)
                     s.costNumbers[i].color = state.Pile(s.costItems[i]) >= Need(s.row, s.costItems[i]) ? UiKit.Text : UiKit.Bad;
                 var fill = s.frame.transform.GetChild(0).GetComponent<Image>();
@@ -226,8 +225,7 @@ namespace Hollowtide.UI
             var words = new StringBuilder(tip.row.hint);
             foreach (var (ring, line) in tip.row.ringHints) if (ring <= catalog.maxRing) words.Append(' ').Append(line);
             string m = Missing(tip.row, state, catalog, out int shortBy);
-            string warn = tip.row.level > state.hearthfire.level ? "Needs level " + tip.row.level : m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : null;
-            card.Show(tip.row, tip.row.label, words.ToString(), true, warn, UiKit.Bad);
+            card.Show(tip.row, tip.row.label, words.ToString(), true, m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : null, UiKit.Bad);
             // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
             float k = Root.localScale.x;
             float barLeft = -Root.sizeDelta.x / 2f;

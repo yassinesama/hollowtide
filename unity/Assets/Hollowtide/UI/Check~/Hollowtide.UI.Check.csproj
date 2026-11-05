@@ -22,6 +22,7 @@
     <Compile Include="../Scripts/TilePlan.cs" />
     <Compile Include="../Scripts/BarKeyMap.cs" />
     <Compile Include="../Scripts/BlueprintPlan.cs" />
+    <Compile Include="../Scripts/PileRate.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

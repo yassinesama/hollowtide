@@ -107,7 +107,8 @@ namespace Hollowtide.UI
         // Bump loadedVersion when it changes, and the bar is built again.
         public readonly HashSet<string> loaded = new HashSet<string>();
         public int loadedVersion;
-        public bool Shows(BarRow r) => r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
+        public int coreLevel = 1;   // the core's level now: higher rows wait off the bar
+        public bool Shows(BarRow r) => r.ring <= maxRing && BarKeyMap.Shown(r.level, coreLevel) && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
         public List<string> groups = new List<string>();
         public List<string> pileOrder = new List<string>();
         public Dictionary<string, Color> itemColors = new Dictionary<string, Color>();

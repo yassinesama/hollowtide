@@ -54,11 +54,19 @@ namespace Hollowtide.UI.Check
             return rows;
         }
 
-        // The bar as BuildBar fills it: one slot per row, in order.
-        static BarMap<string> Bar()
+        // The core level that unlocks a row, from content; rows without one are there from the start.
+        static int LevelOf(string kind)
+        {
+            var b = JObject.Parse(File.ReadAllText(Path.Combine(Repo, "content", "buildings.json")));
+            var spec = b[kind] ?? b["walls"]?[kind];
+            return spec?["level"] != null ? (int)spec["level"] : 1;
+        }
+
+        // The bar as BuildBar fills it: one slot per row the core has unlocked, in order.
+        static BarMap<string> Bar(int coreLevel = 99)
         {
             var map = new BarMap<string>();
-            foreach (var (kind, _) in Rows()) map.Add(BarKeyMap.KeyOf(kind), kind);
+            foreach (var (kind, _) in Rows()) if (BarKeyMap.Shown(LevelOf(kind), coreLevel)) map.Add(BarKeyMap.KeyOf(kind), kind);
             return map;
         }
 
@@ -99,6 +107,28 @@ namespace Hollowtide.UI.Check
             string other = kind == "belt" ? "gate" : "belt";
             string picked = Bar().Press(Table()[name], true);
             Assert.Equal(kind, BarMap<string>.ToolAfter(other, picked));
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public void A_row_above_the_core_is_off_the_bar_and_its_key_does_nothing(int coreLevel)
+        {
+            var bar = Bar(coreLevel);
+            foreach (var (kind, _) in Rows())
+            {
+                bool shown = LevelOf(kind) <= coreLevel;
+                Assert.Equal(shown ? kind : null, bar.Press(BarKeyMap.KeyOf(kind), true));
+            }
+        }
+
+        [Fact]
+        public void At_level_one_something_is_hidden_and_the_basics_are_there()
+        {
+            var bar = Bar(1);
+            Assert.True(bar.Count < Rows().Count);
+            foreach (var kind in new[] { "belt", "lumber_camp", "arrow_tower", "dismantle" }) Assert.Equal(kind, bar.Press(BarKeyMap.KeyOf(kind), true));
         }
 
         [Fact]

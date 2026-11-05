@@ -23,6 +23,9 @@ namespace Hollowtide.UI
         // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and X (units).
         public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "X" };
 
+        // What the core has not unlocked is not on the bar at all, so its key picks nothing.
+        public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;
+
         public static string KeyOf(string kind) => Keys.TryGetValue(kind, out var k) ? k : null;
         public static bool IsDigit(string key) => key != null && key.Length == 1 && char.IsDigit(key[0]);
         public static bool Picks(string key, bool buildMode) => !string.IsNullOrEmpty(key) && (buildMode || !IsDigit(key));

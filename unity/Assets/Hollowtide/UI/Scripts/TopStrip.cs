@@ -16,6 +16,11 @@ namespace Hollowtide.UI
         readonly List<(string item, GameObject go, Text count)> pile = new List<(string, GameObject, Text)>();
         readonly RectTransform pileRow;
         readonly Image[] speedFrames = new Image[4];
+        // Under the strip: what each item gained and lost over the last game minute.
+        readonly Dictionary<string, PileRate> rates = new Dictionary<string, PileRate>();
+        readonly Text rateLine;
+        float rateClock;
+
         // The name of the pile item under the mouse, so the cursor label can say "coal".
         public string HoveredItem { get; private set; }
 
@@ -131,7 +136,11 @@ namespace Hollowtide.UI
                 exit.callback.AddListener(_ => { if (HoveredItem == name) HoveredItem = null; });
                 trig.triggers.Add(enter); trig.triggers.Add(exit);
                 pile.Add((item, cell.gameObject, n));
+                rates[item] = new PileRate();
             }
+            rateLine = UiKit.Label("income", t, "", 12, UiKit.Text, TextAnchor.MiddleCenter, true);
+            rateLine.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(700, 16));
+            rateLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
 
             // Speed buttons, far right.
             string[] names = { "||", "1x", "2x", "3x" };   // keys: Space pauses, 1 2 3 pick the speed
@@ -163,6 +172,23 @@ namespace Hollowtide.UI
             fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-474, 0), new Vector2(130, 24));
         }
 
+        // Game seconds, so a pause stops the count and 3x speed is still per game minute.
+        void RatesFrame(UiState s)
+        {
+            rateClock += Time.unscaledDeltaTime * s.clock.speed;
+            if (rateClock < 1f) return;
+            rateClock = Mathf.Min(rateClock - 1f, 1f);
+            var line = new System.Text.StringBuilder();
+            foreach (var (item, _, _) in pile)
+            {
+                var r = rates[item];
+                r.Second(s.Pile(item));
+                if (r.In == 0 && r.Out == 0) continue;
+                line.Append(line.Length == 0 ? "a minute: " : "   ").Append(catalog.ItemName(item)).Append(" +").Append(r.In).Append(" -").Append(r.Out);
+            }
+            rateLine.text = line.ToString();
+        }
+
         public void Refresh(UiState s, float phaseLength)
         {
             var c = s.clock;
@@ -184,6 +210,8 @@ namespace Hollowtide.UI
                 if (go.activeSelf != (n > 0)) go.SetActive(n > 0);
                 count.text = n.ToString();
             }
+
+            RatesFrame(s);
 
             foreach (var kv in gains)
             {

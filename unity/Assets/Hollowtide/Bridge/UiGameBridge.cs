@@ -770,16 +770,18 @@ namespace Hollowtide.Bridge
                 JToken spec = b[row.kind];
                 if (spec == null && b["walls"] != null) spec = b["walls"][row.kind];
                 if (spec == null) continue;
-                var cost = spec["cost"] ?? spec["costPerMetre"];
+                // The belt's price: costPerTile, or the older keys, so both old and new content load.
+                var perLength = spec["costPerTile"] ?? spec["costPerMetre"];
+                var cost = spec["costPerTile"] ?? spec["cost"] ?? spec["costPerMetre"];
                 if (cost is JObject co)
                 {
                     row.cost.Clear();
                     foreach (var p in co.Properties()) row.cost[p.Name] = (int)p.Value;
-                    row.costIsPerMetre = spec["costPerMetre"] != null && spec["cost"] == null;
+                    row.costIsPerMetre = spec["costPerTile"] != null || (spec["costPerMetre"] != null && spec["cost"] == null);
                 }
                 if (spec["size"] != null) row.size = (float)spec["size"];
                 // Price per metre with its decimals (belt wood 0.5); the UI rounds up like the sim.
-                if (spec["costPerMetre"] is JObject pm) { row.perMetre.Clear(); foreach (var p in pm.Properties()) row.perMetre[p.Name] = (float)p.Value; }
+                if (perLength is JObject pm) { row.perMetre.Clear(); foreach (var p in pm.Properties()) row.perMetre[p.Name] = (float)p.Value; }
                 // The ring the row belongs to; walls carry it per kind, the rest at the top level.
                 if (spec["ring"] != null) row.ring = (int)spec["ring"];
                 else if (b["walls"]?["ring"] != null) row.ring = (int)b["walls"]["ring"];

@@ -225,7 +225,7 @@ namespace Hollowtide.Bridge
             switch (c)
             {
                 case Command g: return g;
-                case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation) { Material = (byte)(b.material == 1 ? 1 : 0) };   // 1: built reinforced (stone) at once
+                case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation);
                 case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts); }
                 case U.PlaceSplitter b: return new G.PlaceSplitter(V(b.pos), b.rotation);
                 // A drawn wall, straight or with corners, is one polyline: one plan, all legs or none.

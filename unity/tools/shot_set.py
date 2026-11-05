@@ -3,8 +3,8 @@
 
 Usage (one grant, one set): unity/tools/with-lock.sh python3 -I unity/tools/shot_set.py <list file> <out folder>
 
-Each line of the list file is: <picture name> <seconds> <shot steps...>; blank lines and # lines are
-skipped. Every launch is muted by the -uishot rule (Bridge/TestRun.cs). Writes <name>.png and <name>.log
+Each line of the list file is: <picture name> <seconds> <shot steps...>, then any more app arguments
+(-map maps/equilibrium.json, -corestage 3, -switch camera=0_0_12); blank lines and # lines are skipped. Every launch is muted by the -uishot rule (Bridge/TestRun.cs). Writes <name>.png and <name>.log
 into the folder, and ui-shot-lines.txt with every "ui shot:" line by picture.
 """
 import subprocess
@@ -32,7 +32,7 @@ def main():
         cmd = [str(APP), "-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720",
                "-ApplePersistenceIgnoreState", "YES", "-logFile", str(log), "-uishot", str(png), seconds, *steps]
         try:
-            code = subprocess.run(cmd, timeout=float(seconds) + 60).returncode
+            code = subprocess.run(cmd, timeout=float(seconds) + 60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
         except subprocess.TimeoutExpired:
             code = "timed out"
         text = log.read_text(errors="replace") if log.exists() else ""

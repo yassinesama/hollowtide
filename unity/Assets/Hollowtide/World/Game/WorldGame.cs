@@ -103,6 +103,9 @@ namespace Hollowtide.World
         TileGrid tileGrid;
         // Set by MainBoot: the ground under the pointer while a tool is in hand, null otherwise.
         public static System.Func<Vector2?> GridAt;
+        // A look check's camera spot (the camera= switch): set once, the camera goes there.
+        public static Vector2? LookAt;
+        public static float LookDistance = 14f;
         // A look check's core level (MainBoot's -corestage), 0 for the real one.
         public static int CoreStage;
         Texture2D hexTex;
@@ -163,6 +166,12 @@ namespace Hollowtide.World
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur, woodIndex);
             tileGrid.Show(GridAt?.Invoke());
+            if (LookAt.HasValue && rig != null)
+            {
+                rig.Jump(WorldKit.ToWorld(LookAt.Value.x, LookAt.Value.y), LookDistance);
+                rig.Locked = false;
+                LookAt = null;
+            }
             Lightning(cur);
             WardenSpin(prev, cur);
             foreach (var e in runner.Events)

@@ -128,6 +128,8 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
                 if (k == "fill" && v == "1") fillHoppers = true;
+                // camera=x_y_distance: a look check's camera, close in on a spot.
+                if (k == "camera") { var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;
                 // feed=catapult.fire_pot: that tower kind loaded with that ammo (after the fill).
@@ -269,14 +271,22 @@ namespace Hollowtide.World
 
         static IEnumerable<(string, string)> Address()
         {
+            // The web address's ?a=1&b=2, and on the Mac app the same switches as -switch a=1 -switch b=2.
             var url = Application.absoluteURL;
             int q = url.IndexOf('?');
-            if (q < 0) yield break;
-            foreach (var pair in url.Substring(q + 1).Split('&'))
-            {
-                var kv = pair.Split('=');
-                if (kv.Length == 2) yield return (kv[0], kv[1]);
-            }
+            if (q >= 0)
+                foreach (var pair in url.Substring(q + 1).Split('&'))
+                {
+                    var kv = pair.Split('=');
+                    if (kv.Length == 2) yield return (kv[0], kv[1]);
+                }
+            var cmd = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < cmd.Length; i++)
+                if (cmd[i] == "-switch")
+                {
+                    var kv = cmd[i + 1].Split('=');
+                    if (kv.Length == 2) yield return (kv[0], kv[1]);
+                }
         }
     }
 

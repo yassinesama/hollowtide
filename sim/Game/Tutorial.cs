@@ -17,12 +17,12 @@ namespace Hollowtide.Game
     /// <summary>The pointer of one step, for the screen.</summary>
     public sealed class TutorialHelper
     {
-        public string Kind, Text, Place, Building, GhostAt, GhostLine, From, To;
+        public string Kind, Text, TouchText, Place, Building, GhostAt, GhostLine, From, To;
     }
 
     public sealed class TutorialStep
     {
-        public string Id, Icon, Text;
+        public string Id, Icon, Text, TouchText;
         public float Seconds;
         /// <summary>The kinds the build bar shows on this step.</summary>
         public string[] Bar = new string[0];
@@ -85,7 +85,7 @@ namespace Hollowtide.Game
             if (j["steps"] is JArray steps)
                 foreach (JObject s in steps)
                 {
-                    var step = new TutorialStep { Id = J.S(s, "id"), Icon = J.S(s, "icon"), Text = J.S(s, "text"), Seconds = J.F(s, "seconds", 0) };
+                    var step = new TutorialStep { Id = J.S(s, "id"), Icon = J.S(s, "icon"), Text = J.S(s, "text"), TouchText = J.S(s, "touchText"), Seconds = J.F(s, "seconds", 0) };
                     if (s["bar"] is JArray bar) { step.Bar = new string[bar.Count]; for (int i = 0; i < bar.Count; i++) step.Bar[i] = (string)bar[i]; }
                     if (s["pass"] is JObject pass)
                     {
@@ -101,7 +101,7 @@ namespace Hollowtide.Game
                     if (s["helper"] is JObject h)
                         step.Helper = new TutorialHelper
                         {
-                            Kind = J.S(h, "kind"), Text = J.S(h, "text"), Place = J.S(h, "place"), Building = J.S(h, "building"),
+                            Kind = J.S(h, "kind"), Text = J.S(h, "text"), TouchText = J.S(h, "touchText"), Place = J.S(h, "place"), Building = J.S(h, "building"),
                             GhostAt = J.S(h, "ghostAt"), GhostLine = J.S(h, "ghostLine"), From = J.S(h, "from"), To = J.S(h, "to"),
                         };
                     t.Steps.Add(step);
@@ -117,6 +117,8 @@ namespace Hollowtide.Game
         /// <summary>Step index and how many there are.</summary>
         public int Step, Steps;
         public string Id, Text, Icon;
+        /// <summary>The touch words for Text and HelperText. Empty when the content has none: the screen falls back to the plain ones.</summary>
+        public string TouchText = "", TouchHelperText = "";
         /// <summary>The step just passed: true for about a second, for the tick mark, before the next one shows.</summary>
         public bool Done;
         /// <summary>No pass for stallSeconds: show the helper's text and pointer.</summary>
@@ -342,10 +344,10 @@ namespace Hollowtide.Game
             v.Say = tutSay;
             v.Stalled = tutStallTicks > tutorial.StallSeconds * SimTime.TicksPerSecond;
             var s = TutStep;
-            v.Id = s?.Id; v.Text = s?.Text; v.Icon = s?.Icon;
+            v.Id = s?.Id; v.Text = s?.Text; v.Icon = s?.Icon; v.TouchText = s?.TouchText ?? "";
             v.Bar = s?.Bar ?? v.Bar;
             var h = s?.Helper;
-            v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.BarKind = h?.Building;
+            v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.TouchHelperText = h?.TouchText ?? ""; v.BarKind = h?.Building;
             if (h?.From != null && h.To != null && tutorial.Places.ContainsKey(h.From) && tutorial.Places.ContainsKey(h.To))
             {
                 v.HasSpot = v.IsLine = true;

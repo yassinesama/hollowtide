@@ -56,6 +56,20 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_step_shows_its_touch_words_and_a_step_without_them_shows_empty()
+        {
+            var sim = New();
+            var t = sim.State.Tutorial;
+            var plan = sim.Content.Tutorial;
+            Assert.Equal("", t.TouchText);                                                      // the walk step has none of its own
+            Assert.Equal("Tap the ground to walk.", t.TouchHelperText);
+            sim.Apply(new HeroMove(plan.Places["grove"].Pos));
+            Until(sim, 1);
+            Assert.Equal("Tap a tree to chop it.", t.TouchText);
+            Assert.NotEqual(t.Text, t.TouchText);
+        }
+
+        [Fact]
         public void The_tutorial_plays_from_the_first_step_to_the_real_game()
         {
             var sim = New();
@@ -76,6 +90,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(plan.Places["towerSpot"].Pos, t.To);
             Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { new Vec2(11, 5), new Vec2(13, 5) })).Ok);
             Until(sim, 5);
+            Assert.Equal("", t.TouchHelperText);                                                // a helper without touch words
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Until(sim, 6);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
@@ -100,6 +115,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.State.Hero.StackCount > 0, "the wood to mend it is in his hands");
             Assert.True(sim.Apply(new HeroUnload(hurt)).Ok);
             Until(sim, 9);
+            Assert.Equal("", t.TouchHelperText);                                                // the last step has no helper
             Assert.False(t.WantsRealGame);
             Assert.True(sim.Apply(new StartRealGame()).Ok);
             G.Run(sim, 1);

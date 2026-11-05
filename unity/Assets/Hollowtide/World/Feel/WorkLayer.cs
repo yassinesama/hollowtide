@@ -27,6 +27,7 @@ namespace Hollowtide.World
             FeelHooks.HeroGatherTick += HeroSwing;
             FeelHooks.NodeDry -= Dry;
             FeelHooks.NodeDry += Dry;
+            FeelShots.StartIfAsked();
         }
 
         // One wood out of a camp: the hit. The tree its woodcutter is working takes it.

@@ -24,8 +24,8 @@
     "RunWon":                  {"clip": "won.ogg", "volume": 1.0, "pitchJitter": 0},
     "RunLost":                 {"clip": "lost.ogg", "volume": 1.0, "pitchJitter": 0},
 
-    "ShotFired.arrow":         {"clip": ["shot_arrow_release.wav", "shot_arrow.ogg"], "volume": 0.5},
-    "ShotFired.ironArrow":     {"clip": ["shot_arrow_release.wav", "shot_arrow.ogg"], "volume": 0.5, "pitch": 0.9},
+    "ShotFired.arrow":         {"clip": "shot_arrow_release.wav", "volume": 0.5},
+    "ShotFired.ironArrow":     {"clip": "shot_arrow_release.wav", "volume": 0.5, "pitch": 0.9},
     "ShotFired.fireArrow":     {"clip": ["shot_arrow_release.wav", "shot_flame.ogg"], "volume": 0.5},
     "ShotFired.flame":         {"clip": "shot_flame.ogg", "volume": 0.6},
     "ShotFired.frost":         {"clip": ["shot_frost_whoosh.wav", "shot_frost.ogg"], "volume": 0.6},

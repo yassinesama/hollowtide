@@ -24,19 +24,23 @@ namespace Hollowtide.Sim.Tests.Game
         const ulong Seed = 1;
         const int Ring = 3;
 
-        public Scene([CallerMemberName] string test = null)
+        readonly bool tutorial;
+
+        public Scene(bool tutorial = false, [CallerMemberName] string test = null)
         {
             name = test;
-            Sim = Make();
-            lines.Add(CommandLog.Header(Seed, "first.json", Ring));
+            this.tutorial = tutorial;
+            Sim = Make(tutorial);
+            lines.Add(CommandLog.Header(Seed, "first.json", tutorial ? 0 : Ring, tutorial));
             Sim.Recorder = (tick, c) => lines.Add(CommandLog.Line(tick, c));
+            if (tutorial) return;
             Sim.Apply(new DebugSetCoreLevel(5));                                                 // all open, and the core sees far
             Sim.Apply(new DebugGive("wood", 500));
             Sim.Apply(new DebugGive("stone", 200));
             Seconds(1);
         }
 
-        static Hollowtide.Game.Sim Make() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), Seed, new SimOptions { MaxRing = Ring });
+        static Hollowtide.Game.Sim Make(bool tutorial) => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), Seed, new SimOptions { MaxRing = Ring, Tutorial = tutorial });
 
         public List<SimEvent> Seconds(float s) => G.Run(Sim, (int)(s * 20));
 
@@ -74,7 +78,8 @@ namespace Hollowtide.Sim.Tests.Game
             lines.Add(CommandLog.End(end, said, hash));
             var log = CommandLog.Read(lines);
             Assert.Empty(log.Problems);
-            var again = Make();
+            Assert.Equal(tutorial, log.Tutorial);
+            var again = Make(tutorial);
             foreach (var (tick, cmd) in log.Commands)
             {
                 while (again.TickCount < tick) again.Tick();
@@ -97,7 +102,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>One camp into a storehouse down a trunk, a second camp's belt ending against the trunk's east side at (9, 5).</summary>
         static Scene TrunkAndSideBelt([CallerMemberName] string test = null)
         {
-            var w = new Scene(test);
+            var w = new Scene(test: test);
             w.Do(new PlaceBuilding(Camp, V(9, 11), 0));
             w.Do(new PlaceBuilding("storehouse", V(9, 1), 0));
             w.Do(new PlaceBelt(L(V(9, 9), V(9, 3))));
@@ -204,6 +209,81 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(w.Arrows(west) > 0);
             w.Say("the east belt is drawn camp to tower, the west one tower to camp");
             w.Say($"both flow from the camp into the tower: {w.Arrows(east)} and {w.Arrows(west)} arrows");
+            w.Finish();
+        }
+
+        [Fact]
+        public void First_Night_first_steps()
+        {
+            var w = new Scene(tutorial: true);
+            var t = w.Sim.State.Tutorial;
+            w.Do(new HeroMove(w.Sim.Content.Tutorial.Places["grove"].Pos));
+            TutorialTests.Until(w.Sim, 1);
+            w.Do(new HeroGather(TutorialTests.NearestTree(w.Sim)));
+            TutorialTests.Until(w.Sim, 2);
+            w.Do(new HeroUnload(w.Sim.State.Hearthfire.Id));
+            TutorialTests.Until(w.Sim, 3);
+            w.Seconds(2);
+            Assert.Equal("tower", t.Id);
+            w.Say("he walks to the trees, chops three logs and hands them to the core");
+            w.Say("each step passes as he does it, and the next one shows");
+            w.Finish();
+        }
+
+        /// <summary>
+        /// A player in a hurry: for each step it reads the trigger and does the one logical thing, then the step must pass within its seconds
+        /// from tutorial.json, plus a little for the tick mark and the dawn pause. It reads no step by name, so a new step of a known trigger
+        /// plays by itself.
+        /// </summary>
+        static void PlayStep(Scene w, TutorialStep step, TutorialPlan plan)
+        {
+            var sim = w.Sim;
+            TutorialPlace place = step.Place != null ? plan.Places[step.Place] : null;
+            switch (step.Trigger)
+            {
+                case "heroNear": w.Do(new HeroMove(place.Pos)); break;
+                case "heroCarrying": w.Do(new HeroGather(TutorialTests.NearestTree(sim))); break;
+                case "handedToCore": w.Do(new HeroUnload(sim.State.Hearthfire.Id)); break;
+                case "buildingPlaced": w.Do(new PlaceBuilding(step.Kind, place.Pos, 0)); break;
+                case "towerFed": w.Do(new PlaceBelt(L(plan.Places[step.Helper.From].Pos, plan.Places[step.Helper.To].Pos))); break;
+                case "wallEdges": w.Do(new PlaceWall(place.From, place.To, step.Kind)); break;
+                case "wallMended":
+                    {
+                        var walls = sim.State.Walls;
+                        for (int s = 0; s < walls.High; s++)
+                            if (walls.IsAlive(s) && walls.Items[s].Hp < walls.Items[s].MaxHp) { w.Do(new HeroUnload(walls.Items[s].Id)); break; }
+                        break;
+                    }
+                case "buttonPressed": w.Do(new StartRealGame()); break;
+                case "enemiesDead": break;                                                       // the tower and the hero's bow do it
+                default: throw new Exception("the bot knows no trigger " + step.Trigger);
+            }
+        }
+
+        [Fact]
+        public void First_Night_full()
+        {
+            var w = new Scene(tutorial: true);
+            var t = w.Sim.State.Tutorial;
+            var plan = w.Sim.Content.Tutorial;
+            int started = w.Sim.TickCount;
+            for (int i = 0; i < plan.Steps.Count; i++)
+            {
+                var step = plan.Steps[i];
+                while (t.Done || t.Step != i) { if (t.Finished) break; w.Sim.Tick(); }               // wait for the step to show
+                Assert.Equal(step.Id, t.Id);
+                int at = w.Sim.TickCount, budget = (int)((step.Seconds + 5) * 20);
+                PlayStep(w, step, plan);
+                while (t.Step == i && !t.Finished && w.Sim.TickCount - at < budget) w.Sim.Tick();
+                Assert.True(t.Step != i || t.Finished, $"step {step.Id} did not pass in {budget / 20} s");
+                w.Say($"{step.Id}: {(w.Sim.TickCount - at) / 20f:0.0} s of {step.Seconds:0}");
+            }
+            w.Seconds(1);
+            Assert.True(t.Finished);
+            Assert.True(t.WantsRealGame);
+            Assert.Equal(Outcome.Running, w.Sim.State.Outcome);
+            float total = (w.Sim.TickCount - started) / 20f;
+            w.Say($"every step passed by playing it, {total:0} s in all");
             w.Finish();
         }
 

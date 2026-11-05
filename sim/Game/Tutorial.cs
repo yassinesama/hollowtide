@@ -162,7 +162,15 @@ namespace Hollowtide.Game
                 return;
             }
             tutStallTicks++;
-            if (Passed(step)) tutDoneTicks = SimTime.TicksPerSecond;
+            if (Passed(step) || AlreadyAhead(step)) tutDoneTicks = SimTime.TicksPerSecond;
+        }
+
+        /// <summary>A walk step is only the way to the trees: a player who chopped other trees first is past it, not stuck on it.</summary>
+        bool AlreadyAhead(TutorialStep s)
+        {
+            if (s.Trigger != "heroNear" || tutStep + 1 >= tutorial.Steps.Count) return false;
+            var next = tutorial.Steps[tutStep + 1];
+            return next.Trigger == "heroCarrying" && Passed(next);
         }
 
         bool Passed(TutorialStep s)

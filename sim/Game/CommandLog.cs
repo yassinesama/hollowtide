@@ -35,8 +35,12 @@ namespace Hollowtide.Game
             }
         }
 
-        public static string Header(ulong seed, string map, int ring)
-            => new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring }.ToString(Formatting.None);
+        public static string Header(ulong seed, string map, int ring, bool tutorial = false)
+        {
+            var o = new JObject { ["seed"] = seed, ["map"] = map, ["ring"] = ring };
+            if (tutorial) o["tutorial"] = true;
+            return o.ToString(Formatting.None);
+        }
 
         public static string Line(int tick, Command c)
         {
@@ -54,6 +58,8 @@ namespace Hollowtide.Game
             public ulong Seed = 1;
             public string Map = "first.json";
             public int Ring = 3;
+            /// <summary>Played in tutorial mode (SimOptions.Tutorial).</summary>
+            public bool Tutorial;
             public readonly List<(int tick, Command cmd)> Commands = new List<(int, Command)>();
             /// <summary>From a last line with no cmd: the tick the claim holds at (0 none), the claim in words, the world hash at that tick.</summary>
             public int EndTick;
@@ -80,6 +86,7 @@ namespace Hollowtide.Game
                         log.Seed = o["seed"] != null ? (ulong)o["seed"] : 1;
                         log.Map = (string)o["map"] ?? log.Map;
                         log.Ring = o["ring"] != null ? (int)o["ring"] : log.Ring;
+                        log.Tutorial = o["tutorial"] != null && (bool)o["tutorial"];
                         first = false;
                         continue;
                     }

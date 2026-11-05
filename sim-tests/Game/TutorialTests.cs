@@ -9,13 +9,13 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static Hollowtide.Game.Sim New() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true });
 
-        static void Until(Hollowtide.Game.Sim sim, int step, int seconds = 90)
+        internal static void Until(Hollowtide.Game.Sim sim, int step, int seconds = 90)
         {
             for (int i = 0; i < seconds * 20 && sim.State.Tutorial.Step < step; i++) sim.Tick();
             Assert.Equal(step, sim.State.Tutorial.Step);
         }
 
-        static int NearestTree(Hollowtide.Game.Sim sim)
+        internal static int NearestTree(Hollowtide.Game.Sim sim)
         {
             var n = sim.State.Nodes;
             int best = 0;
@@ -97,6 +97,26 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(t.Finished);
             Assert.True(t.WantsRealGame);
             Assert.Equal(Outcome.Running, sim.State.Outcome);
+        }
+
+        [Fact]
+        public void Chopping_other_trees_before_the_walk_step_does_not_stick_the_tutorial()
+        {
+            // Yassine's 14:49 run: the nearest trees to the hero are south of the core, the walk step's grove is north.
+            var sim = New();
+            Assert.True(sim.Apply(new HeroGather(G.NodeId(sim, "woods_s_6"))).Ok);
+            Until(sim, 1);
+            Until(sim, 2);
+            Assert.Equal("core", sim.State.Tutorial.Id);
+            Assert.True(sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Ok);
+            Until(sim, 3);
+        }
+
+        [Fact]
+        public void A_log_says_it_was_a_tutorial()
+        {
+            Assert.True(CommandLog.Read(new[] { CommandLog.Header(1, "first.json", 0, tutorial: true) }).Tutorial);
+            Assert.False(CommandLog.Read(new[] { CommandLog.Header(1, "first.json", 0) }).Tutorial);
         }
 
         [Fact]

@@ -44,6 +44,18 @@ namespace Hollowtide.Bridge
             Catalog.loaded.Clear();
             foreach (var n in runner.Sim.BuildingNames) Catalog.loaded.Add(n);
             Catalog.loadedVersion++;
+            // Sizes on the ghost come from the sim's own tables: ring patches applied, in world units.
+            if (runner.Sim is RealSim real)
+            {
+                var tables = real.Sim.Content.Tables;
+                foreach (var row in Catalog.rows)
+                {
+                    int k = tables.FindBuilding(row.kind);
+                    if (k < 0) continue;
+                    var b = tables.Buildings[k];
+                    row.size = b.Size; row.range = b.Range; row.minRange = b.MinRange; row.sight = b.RevealRadius; row.workRadius = b.WorkRadius;
+                }
+            }
         }
 
         // An instant answer is only safe when the sim is not ticking on another thread (the web build).
@@ -755,11 +767,7 @@ namespace Hollowtide.Bridge
             if ((spec["nodeKinds"] ?? spec["nodes"]) is JArray nodeKinds && row.makes.Count == 0)
                 foreach (var x in nodeKinds) { var item = NodeItem((string)x); if (item != null && !row.makes.Contains(item)) row.makes.Add(item); }
             // Rings for the ghost: a tower's reach and dead zone, and how far a building sees (the outpost).
-            if (spec["range"] != null) row.range = (float)spec["range"];
-            if (spec["minRange"] != null) row.minRange = (float)spec["minRange"];
-            if (spec["revealRadius"] != null) row.sight = (float)spec["revealRadius"];
             // A lumber camp or mine works the nodes inside this circle (shown on hover and in the ghost).
-            if (spec["workRadius"] != null) row.workRadius = (float)spec["workRadius"];
         }
 
         // A node kind's item: woods give wood, quarry stone, the others their own name's ore.

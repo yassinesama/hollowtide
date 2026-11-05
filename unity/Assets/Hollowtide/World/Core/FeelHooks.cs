@@ -169,8 +169,8 @@ namespace Hollowtide.World
         // Where a target stands: an enemy's slot from its id, else the event's spot.
         static Vector3 TargetAt(RenderSnapshot s, int id, Vector3 fallback)
         {
-            int slot = id & 0xFFFF;
-            if (((id >> 16) & 0xF) == 1 && slot < s.Enemies.High && s.Enemies.Alive[slot]) return WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot], 1f);
+            int slot = SimIds.Slot(id);
+            if (SimIds.IsEnemy(id) && slot < s.Enemies.High && s.Enemies.Alive[slot]) return WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot], 1f);
             return fallback;
         }
 

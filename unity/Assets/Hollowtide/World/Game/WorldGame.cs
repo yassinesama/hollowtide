@@ -185,19 +185,19 @@ namespace Hollowtide.World
                     if (e.Other == 3) continue;   // the hero has his own look and respawn
                     if (e.Other == 1) EnemyDeath(e);
                     var movers = e.Other == 2 ? prev.Units : prev.Enemies;
-                    int slot = e.Id & 0xFFFF;
+                    int slot = SimIds.Slot(e.Id);
                     float face = slot < movers.High && movers.Alive[slot] ? movers.Facing[slot] : 0f;
                     (e.Other == 2 ? units : crowd).AddCorpse(e.Kind, e.X, e.Y, face);
                 }
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
-                if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 1) crowd.Hit(e.Id & 0xFFFF, LastShooterNear(cur, e.X, e.Y), e.Kind == 2 || e.Kind == 5 || e.Kind == 6);
+                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), e.Kind == 2 || e.Kind == 5 || e.Kind == 6);
                 if (e.Type == EventTypes.ItemProduced) CampChips(cur, e);
                 // A wind-up before a blow: the enemy holds still; the warden's reach grows as a red
                 // ring over the wind-up, so the player sees where the spin will land and has time to step out.
-                if (e.Type == EventTypes.AttackWindup && ((e.Id >> 16) & 0xF) == 1)
+                if (e.Type == EventTypes.AttackWindup && SimIds.IsEnemy(e.Id))
                 {
                     float secs = e.Other / 20f;   // ticks to seconds (20 ticks a second)
-                    int ws = e.Id & 0xFFFF;
+                    int ws = SimIds.Slot(e.Id);
                     crowd.Hold(ws, secs);
                     if (e.Kind >= 0 && e.Kind < runner.Sim.EnemyNames.Count && runner.Sim.EnemyNames[e.Kind] == "rift_warden" && ws < cur.Enemies.High && cur.Enemies.Alive[ws]
                         && FogRenderer.Revealed(cur, cur.Enemies.X[ws], cur.Enemies.Y[ws]))
@@ -206,12 +206,12 @@ namespace Hollowtide.World
                 // A bare tree or rock has grown back: a small puff where it stands.
                 if (e.Type == EventTypes.NodeRegrown && FogRenderer.Revealed(cur, e.X, e.Y))
                     marks.Spawn(GroundMarks.Kind.Mist, WorldKit.ToWorld(e.X, e.Y), 0.5f, 1.4f, 0.8f, 0.8f, 0.5f, default, 0.4f);
-                if (e.Type == EventTypes.SunburnStarted) crowd.SunburnUntil[e.Id & 0xFFFF] = Time.time + 5f;
+                if (e.Type == EventTypes.SunburnStarted) crowd.SunburnUntil[SimIds.Slot(e.Id)] = Time.time + 5f;
                 // A shot that did no harm (Bounced): a husk lifts its shield, a white spark where the
                 // arrow struck and a flinch; a ghost lets it pass, no spark.
-                if (e.Type == EventTypes.Bounced && ((e.Id >> 16) & 0xF) == 1)
+                if (e.Type == EventTypes.Bounced && SimIds.IsEnemy(e.Id))
                 {
-                    int bs = e.Id & 0xFFFF;
+                    int bs = SimIds.Slot(e.Id);
                     var en = cur.Enemies;
                     string bk = bs < en.High && en.Alive[bs] && en.Kind[bs] >= 0 && en.Kind[bs] < runner.Sim.EnemyNames.Count ? runner.Sim.EnemyNames[en.Kind[bs]] : "";
                     if (bk != "ghost")
@@ -221,20 +221,19 @@ namespace Hollowtide.World
                     }
                 }
                 // A knight takes a blow on its shield: a white spark.
-                if (e.Type == EventTypes.Hit && ((e.Id >> 16) & 0xF) == 2)
+                if (e.Type == EventTypes.Hit && SimIds.IsUnit(e.Id))
                 {
-                    int us = e.Id & 0xFFFF;
+                    int us = SimIds.Slot(e.Id);
                     var un = cur.Units;
                     if (us < un.High && un.Alive[us] && un.Kind[us] >= 0 && un.Kind[us] < runner.Sim.UnitNames.Count && runner.Sim.UnitNames[un.Kind[us]] == "knight")
                         marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.45f, 0.12f, 0.2f, 0.2f, 0.15f);
                 }
                 // Landings: fire, frost and rock hits burst (damage kinds 2 fire, 3 frost, 6 rock);
-                // a rock on screen shakes the camera a little. An arrow (pierce, 1) stays stuck a moment.
+                // a rock on screen shakes the camera a little.
                 if (e.Type == EventTypes.Hit)
                 {
                     var at = WorldKit.ToWorld(e.X, e.Y, 0.6f);
                     var ground = WorldKit.ToWorld(e.X, e.Y);
-                    if (e.Kind == 1) StickArrow(e.X, e.Y);
                     if (e.Kind == 2) booms.Spawn(at);
                     else if (e.Kind == 3) frosts.Spawn(at);
                     else if (e.Kind == 6) dusts.Spawn(at);
@@ -246,6 +245,7 @@ namespace Hollowtide.World
                     string shot = e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : "";
                     var ground = WorldKit.ToWorld(e.X, e.Y);
                     float radius = e.Amount, seconds = e.Other / 1000f;
+                    if (shot == "arrow" || shot == "ironArrow") StickArrow(e.X, e.Y);   // stays stuck a moment
                     if (shot == "flame") radius = Mathf.Min(radius, 0.8f);   // the cone's reach is not a splash: a small scorch per tongue
                     if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
                     else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);
@@ -255,7 +255,7 @@ namespace Hollowtide.World
                 if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);
                 // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
                 if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "flame")
-                    FlameCone(cur, e, IsUnitId(e.Id) ? 4f : 5f, IsUnitId(e.Id) ? 4 : 8);
+                    FlameCone(cur, e, SimIds.IsUnit(e.Id) ? 4f : 5f, SimIds.IsUnit(e.Id) ? 4 : 8);
                 if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "holyPulse")
                     Landing.Holy(marks, WorldKit.ToWorld(e.X, e.Y), this);
                 // A hit that did nothing (immune or armoured): a small grey tink, no flash.
@@ -1452,13 +1452,11 @@ namespace Hollowtide.World
             return camp;
         }
 
-        static bool IsUnitId(int id) => ((id >> 16) & 0xF) == 2;
-
         // The flame cone (VFX brief 2b): flame pictures thrown from the mouth toward the target, each
         // flying the reach in 0.4 s with a spread inside 60 degrees, growing from 0.3 to 1.2 m and fading.
         void FlameCone(RenderSnapshot s, WorldEvent e, float reach, int count)
         {
-            int slot = e.Other & 0xFFFF;
+            int slot = SimIds.Slot(e.Other);
             Vector2 aim = slot < s.Enemies.High && s.Enemies.Alive[slot] ? new Vector2(s.Enemies.X[slot] - e.X, s.Enemies.Y[slot] - e.Y) : Vector2.right;
             if (aim.sqrMagnitude < 0.01f) aim = Vector2.right;
             float baseAngle = Mathf.Atan2(aim.y, aim.x);

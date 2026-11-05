@@ -1,0 +1,765 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.Core
+{
+    // The tile is the unit: one map cell. Everything built stands on whole tiles. A side of a tile takes or gives, and two touching tiles
+    // with a giving side against a taking side feed each other. A belt tile stores only the side its items leave by; the side they come in
+    // by follows from who feeds it, so a tile turns by itself when its feeder is beside it.
+    public sealed partial class World
+    {
+        /// <summary>Per cell, the slot plus one of what stands there, 0 for nothing.</summary>
+        readonly int[] beltAt, forkAt, buildingAt;
+
+        /// <summary>While a Check previews belt tiles: cell to out side, seen as if they were laid.</summary>
+        readonly Dictionary<int, int> tilePreview = new Dictionary<int, int>();
+
+        public static int Opposite(int side) => (side + 2) % 4;
+
+        /// <summary>The cell one tile away on this side (0 north, 1 east, 2 south, 3 west), or -1 off the map.</summary>
+        public int Neighbour(int cell, int side)
+        {
+            int x = cell % Grid.Width, y = cell / Grid.Width;
+            if (side == 0) y++; else if (side == 1) x++; else if (side == 2) y--; else x--;
+            return x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height ? -1 : y * Grid.Width + x;
+        }
+
+        /// <summary>The side of cell a that touches cell b, or -1 when they do not touch.</summary>
+        public int SideToward(int a, int b)
+        {
+            for (int s = 0; s < 4; s++) if (Neighbour(a, s) == b) return s;
+            return -1;
+        }
+
+        public int BeltOn(int cell) => beltAt[cell] - 1;
+        public int ForkOn(int cell) => forkAt[cell] - 1;
+        public int BuildingOn(int cell) => buildingAt[cell] - 1;
+
+        /// <summary>Nothing built on this cell: no building, belt or fork.</summary>
+        public bool TileEmpty(int cell) => buildingAt[cell] == 0 && forkAt[cell] == 0 && TileOut(cell) < 0;
+
+        /// <summary>The side a belt tile gives by, -1 when no belt stands here (or is previewed here).</summary>
+        public int TileOut(int cell)
+        {
+            if (tilePreview.Count > 0 && tilePreview.TryGetValue(cell, out int o)) return o;
+            return beltAt[cell] > 0 ? BeltPieces.items[beltAt[cell] - 1].Out : -1;
+        }
+
+        /// <summary>Does this building take on this side (after its rotation)?</summary>
+        public bool TakesOn(int slot, int side)
+        {
+            ref readonly Building b = ref Buildings.items[slot];
+            return TakesInput(b.Kind) && (Sides.Rotate(InSidesOf(b.Kind), b.Rotation) & (1 << side)) != 0;
+        }
+
+        /// <summary>Does this building give on this side (after its rotation)?</summary>
+        public bool GivesOn(int slot, int side)
+        {
+            ref readonly Building b = ref Buildings.items[slot];
+            return GivesOutput(b.Kind) && (Sides.Rotate(OutSidesOf(b.Kind), b.Rotation) & (1 << side)) != 0;
+        }
+
+        /// <summary>A belt or a building on this side of the cell gives into it (a fork is asked apart: it gives only into a belt that comes from it).</summary>
+        bool FedFrom(int cell, int side)
+        {
+            int n = Neighbour(cell, side);
+            if (n < 0) return false;
+            if (TileOut(n) == Opposite(side)) return true;
+            return buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(side));
+        }
+
+        /// <summary>
+        /// The side a belt tile's items come in by: the one behind it when something feeds it there, else its only feeder on a flank (it
+        /// turns), else a fork touching it, else behind it.
+        /// </summary>
+        public int InSide(int cell, int outSide)
+        {
+            int back = Opposite(outSide);
+            int behind = Neighbour(cell, back);
+            if (FedFrom(cell, back) || (behind >= 0 && forkAt[behind] > 0)) return back;
+            int feeders = 0, only = -1;
+            for (int s = 0; s < 4; s++)
+                if (s != outSide && s != back && FedFrom(cell, s)) { feeders++; only = s; }
+            if (feeders == 1) return only;
+            if (feeders > 1) return back;
+            for (int s = 0; s < 4; s++)
+            {
+                if (s == outSide || s == back) continue;
+                int n = Neighbour(cell, s);
+                if (n >= 0 && forkAt[n] > 0) return s;
+            }
+            return back;
+        }
+
+        /// <summary>Something takes what leaves this belt tile by outSide: a fork, a belt not coming straight at it, a building taking on that side.</summary>
+        public bool TileHasNext(int cell, int outSide)
+        {
+            int n = Neighbour(cell, outSide);
+            if (n < 0) return false;
+            if (forkAt[n] > 0) return true;
+            int t = TileOut(n);
+            if (t >= 0) return t != Opposite(outSide);
+            return buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(outSide));
+        }
+
+        /// <summary>How a belt tile looks now, worked out fresh from its neighbours (also over a preview).</summary>
+        public void TileLook(int cell, int outSide, out int inSide, out bool sideJoin, out bool openEnd)
+        {
+            inSide = InSide(cell, outSide);
+            openEnd = !TileHasNext(cell, outSide);
+            sideJoin = false;
+            for (int s = 0; s < 4; s++)
+                if (s != outSide && s != inSide && FedFrom(cell, s)) sideJoin = true;
+        }
+
+        /// <summary>Shows one belt tile as if laid, for the look functions, until ClearTilePreview.</summary>
+        public void PreviewTile(int cell, int outSide) => tilePreview[cell] = outSide;
+        public void ClearTilePreview() => tilePreview.Clear();
+
+        /// <summary>Stamps the building map; a ruin still stands on its tiles.</summary>
+        void StampBuildingTiles()
+        {
+            Array.Clear(buildingAt, 0, buildingAt.Length);
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref readonly Building b = ref Buildings.items[s];
+                int x0 = Grid.CellX(b.Pos.x - b.Half + 0.01f), x1 = Grid.CellX(b.Pos.x + b.Half - 0.01f), y0 = Grid.CellY(b.Pos.y - b.Half + 0.01f), y1 = Grid.CellY(b.Pos.y + b.Half - 0.01f);
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++) buildingAt[y * Grid.Width + x] = s + 1;
+            }
+        }
+
+        /// <summary>The side of this building has a tile free beside it, for one more belt.</summary>
+        bool SideFree(int slot, int side)
+        {
+            ref readonly Building b = ref Buildings.items[slot];
+            int x0 = Grid.CellX(b.Pos.x - b.Half + 0.01f), x1 = Grid.CellX(b.Pos.x + b.Half - 0.01f), y0 = Grid.CellY(b.Pos.y - b.Half + 0.01f), y1 = Grid.CellY(b.Pos.y + b.Half - 0.01f);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int n = Neighbour(y * Grid.Width + x, side);
+                    if (n >= 0 && buildingAt[n] != slot + 1 && TileEmpty(n)) return true;
+                }
+            return false;
+        }
+
+        // ----- which way a belt flows -----
+
+        /// <summary>
+        /// A belt flows from what gives to what takes, whichever way it was drawn. True when its two end tiles say first and last are the
+        /// wrong way round: more of them speak for the other direction. No word from either end, or a tie, keeps the order drawn.
+        /// </summary>
+        public bool BeltDrawnBackwards(int first, int last)
+        {
+            EndSays(first, out bool firstGives, out bool firstTakes);
+            EndSays(last, out bool lastGives, out bool lastTakes);
+            int along = (firstGives ? 1 : 0) + (lastTakes ? 1 : 0), against = (firstTakes ? 1 : 0) + (lastGives ? 1 : 0);
+            return against > along;
+        }
+
+        /// <summary>
+        /// What a tile says about a belt ending on it. Gives: a building that gives, a fed fork, a belt's open end. Takes: a building that
+        /// takes, the first tile of a belt. A fork nothing feeds, or a belt tile with both a feeder and a way on, says nothing. An empty tile
+        /// speaks for what touches it: a building's side, a fed fork.
+        /// </summary>
+        public void EndSays(int cell, out bool gives, out bool takes)
+        {
+            gives = takes = false;
+            if (TileSays(cell, out gives, out takes)) return;
+            for (int s = 0; s < 4; s++)
+            {
+                int n = Neighbour(cell, s);
+                if (n < 0) continue;
+                if (forkAt[n] > 0 && ForkFed(forkAt[n] - 1)) gives = true;
+                if (buildingAt[n] == 0) continue;
+                gives |= GivesOn(buildingAt[n] - 1, Opposite(s)) && SideFree(buildingAt[n] - 1, Opposite(s));
+                takes |= TakesOn(buildingAt[n] - 1, Opposite(s)) && SideFree(buildingAt[n] - 1, Opposite(s));
+            }
+        }
+
+        /// <summary>The same, for what stands on the tile itself. False when nothing does.</summary>
+        public bool TileSays(int cell, out bool gives, out bool takes)
+        {
+            gives = takes = false;
+            if (buildingAt[cell] > 0)
+            {
+                int k = Buildings.items[buildingAt[cell] - 1].Kind;
+                gives = GivesOutput(k); takes = TakesInput(k);
+                return true;
+            }
+            if (forkAt[cell] > 0) { gives = ForkFed(forkAt[cell] - 1); return true; }
+            int o = TileOut(cell);
+            if (o < 0) return false;
+            bool hasNext = TileHasNext(cell, o), fed = false;
+            for (int s = 0; s < 4; s++)
+            {
+                if (s == o) continue;
+                int n = Neighbour(cell, s);
+                if (FedFrom(cell, s) || (n >= 0 && forkAt[n] > 0)) fed = true;
+            }
+            gives = !hasNext;
+            takes = !fed;
+            return true;
+        }
+
+        /// <summary>
+        /// Something really feeds this fork: a building, a belt that does not come out of a dead fork, or the fork before it in a chain. The
+        /// chain links alone do not tell: a belt out of a dead fork makes the next fork count as fed, and that one then lists the dead fork
+        /// as its follower. A loop feeds nothing.
+        /// </summary>
+        bool ForkFed(int fork, int depth = 0)
+        {
+            if (depth > 64) return false;
+            int c = Splitters.items[fork].Cell;
+            for (int s = 0; s < 4; s++)
+            {
+                int n = Neighbour(c, s);
+                if (n < 0) continue;
+                if (buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(s))) return true;
+                if (TileOut(n) == Opposite(s) && BeltFed(n, depth + 1)) return true;
+            }
+            int up = Splitters.items[fork].Up;
+            return up >= 0 && up != fork && Splitters.IsAlive(up) && ForkFed(up, depth + 1);
+        }
+
+        /// <summary>A belt tile is fed unless, walking back up it, it comes out of a dead fork or runs in a loop.</summary>
+        bool BeltFed(int cell, int depth)
+        {
+            for (int steps = 0; steps < Grid.CellCount; steps++)
+            {
+                int side = InSide(cell, TileOut(cell));
+                int n = Neighbour(cell, side);
+                if (n < 0) return true;
+                if (forkAt[n] > 0) return ForkFed(forkAt[n] - 1, depth + 1);
+                if (TileOut(n) != Opposite(side)) return true;
+                cell = n;
+            }
+            return false;
+        }
+
+        // ----- laying belts -----
+
+        /// <summary>The cells a polyline of tile centres walks through, each with the side it leaves by (the last one keeps the last leg's side).</summary>
+        bool WalkTiles(IReadOnlyList<Vec2> points, List<int> cells, List<int> outs)
+        {
+            cells.Clear(); outs.Clear();
+            if (points == null || points.Count < 2) return false;
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                int a = Grid.CellOf(points[i]), b = Grid.CellOf(points[i + 1]);
+                int ax = a % Grid.Width, ay = a / Grid.Width, bx = b % Grid.Width, by = b / Grid.Width;
+                if ((ax != bx && ay != by) || a == b) return false;
+                int side = ay != by ? (by > ay ? 0 : 2) : (bx > ax ? 1 : 3);
+                for (int c = a; c != b; c = Neighbour(c, side)) { cells.Add(c); outs.Add(side); }
+                if (i + 2 == points.Count) { cells.Add(b); outs.Add(side); }
+            }
+            return true;
+        }
+
+        readonly List<int> walkCells = new List<int>(), walkOuts = new List<int>();
+
+        /// <summary>
+        /// Null when the belt can be laid, otherwise the reason; newTiles is how many tiles it adds. The points are tile centres, legs north,
+        /// south, east or west. A first or last tile holding something is not laid over: the belt leaves it or arrives at it. On the way, a
+        /// fork is passed through, a building blocks, another belt is belt_crossing. The first tile may be a belt's open end, which then
+        /// carries on; the last may be any belt tile not facing it.
+        /// </summary>
+        public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles)
+        {
+            newTiles = 0;
+            if (!WalkTiles(points, walkCells, walkOuts)) return "bad_shape";
+            for (int i = 0; i < walkCells.Count; i++)
+            {
+                int c = walkCells[i];
+                bool first = i == 0, last = i == walkCells.Count - 1;
+                var p = Grid.CellCentre(c);
+                if (!Grid.InMap(p)) return "blocked";
+                if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
+                if (!Buildable(c)) return Unbuildable(c);
+                if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return "cliff"; // a belt crosses a cliff only at a ramp
+                if (WallBlocksBelt(c, p)) return "blocked";
+                int arriving = i > 0 ? walkOuts[i - 1] : -1;
+                if (buildingAt[c] > 0)
+                {
+                    if (!first && !last) return "blocked";
+                    if (last && !TakesOn(buildingAt[c] - 1, Opposite(arriving))) return "no_input";
+                    continue;
+                }
+                if (forkAt[c] > 0) continue;
+                int o = TileOut(c);
+                if (o >= 0)
+                {
+                    if (last) { if (o == Opposite(arriving)) return "belt_crossing"; continue; }
+                    if (first && !TileHasNext(c, o)) continue;
+                    return "belt_crossing";
+                }
+                newTiles++;
+            }
+            return newTiles > 0 ? null : "bad_shape";
+        }
+
+        /// <summary>Lays the tiles of a checked polyline, without payment. Returns the ids of the new tiles in order.</summary>
+        public int[] AddBelt(IReadOnlyList<Vec2> points)
+        {
+            if (!WalkTiles(points, walkCells, walkOuts)) return new int[0];
+            var ids = new List<int>();
+            for (int i = 0; i < walkCells.Count; i++)
+            {
+                int c = walkCells[i];
+                if (buildingAt[c] > 0 || forkAt[c] > 0) continue;
+                if (beltAt[c] > 0)
+                {
+                    if (i == 0) BeltPieces.items[beltAt[c] - 1].Out = (byte)walkOuts[0]; // the open end it carries on from turns to follow
+                    continue;
+                }
+                ids.Add(AddBeltTile(c, walkOuts[i]));
+            }
+            LinksChanged();
+            return ids.ToArray();
+        }
+
+        /// <summary>One belt tile, without checks or payment. Its look and links come at the next Relink.</summary>
+        public int AddBeltTile(int cell, int outSide)
+        {
+            if (!BeltPieces.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many belt pieces");
+            var pos = Grid.CellCentre(cell);
+            BeltPieces.items[slot] = new BeltPiece
+            {
+                Id = id, Cell = cell, Pos = pos, Out = (byte)outSide, In = (byte)Opposite(outSide), Length = Grid.CellSize,
+                Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
+                Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp, MergeWant = -1, SideTurn = true,
+            };
+            SetBeltEnds(ref BeltPieces.items[slot]);
+            beltAt[cell] = slot + 1;
+            for (int g = beltGaps.Count - 1; g >= 0; g--) // a tile laid over a gap fills it
+                if (Grid.CellOf((beltGaps[g].From + beltGaps[g].To) * 0.5f) == cell) beltGaps.RemoveAt(g);
+            LinksChanged();
+            return id;
+        }
+
+        /// <summary>Per item, what was paid over the price of the tiles laid: half a wood a tile adds up exactly, however they are laid or taken up.</summary>
+        float[] tilePaidAhead;
+
+        float[] TilePaidAhead => tilePaidAhead ?? (tilePaidAhead = new float[Tables.Items.Count]);
+
+        /// <summary>The reason these tiles cannot be paid for, or null.</summary>
+        public string MissingForTiles(float tiles)
+        {
+            var c = Tables.Belt.CostPerTile;
+            for (int i = 0; i < c.Items.Length; i++)
+                if (pile[c.Items[i]] < Cost.Charge(Math.Max(0f, c.Counts[i] * tiles - TilePaidAhead[c.Items[i]]), 1f)) return "not_enough_" + Tables.Items[c.Items[i]];
+            return null;
+        }
+
+        public void PayTiles(float tiles, int toId, Vec2 toPos)
+        {
+            var c = Tables.Belt.CostPerTile;
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                int item = c.Items[i];
+                float need = c.Counts[i] * tiles, used = Math.Min(TilePaidAhead[item], need);
+                TilePaidAhead[item] -= used;
+                need -= used;
+                int whole = Cost.Charge(need, 1f);
+                TilePaidAhead[item] += whole - need;
+                if (whole > 0) AddToPile(item, -whole, toId, toPos);
+            }
+        }
+
+        public void RefundTiles(float tiles, int fromId, Vec2 fromPos)
+        {
+            var c = Tables.Belt.CostPerTile;
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                int item = c.Items[i];
+                TilePaidAhead[item] += c.Counts[i] * tiles;
+                int whole = (int)Math.Floor(TilePaidAhead[item] + 1e-4f);
+                TilePaidAhead[item] -= whole;
+                if (whole > 0) AddToPile(item, whole, fromId, fromPos);
+            }
+        }
+
+        /// <summary>Null when one belt tile can stand here (the same reasons as a belt).</summary>
+        public string CheckBeltTile(int cell)
+        {
+            var p = Grid.CellCentre(cell);
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
+            if (!Buildable(cell)) return Unbuildable(cell);
+            if (WallBlocksBelt(cell, p)) return "blocked";
+            if (buildingAt[cell] > 0 || forkAt[cell] > 0) return "blocked";
+            return null;
+        }
+
+        /// <summary>Turns an open belt tile to give by another side.</summary>
+        public void TurnBeltTile(int cell, int outSide)
+        {
+            BeltPieces.items[beltAt[cell] - 1].Out = (byte)outSide;
+            LinksChanged();
+        }
+
+        bool WallBlocksBelt(int cell, Vec2 p)
+        {
+            int bl = Grid.blocker[cell];
+            if (bl == 0 || Ids.Kind(bl) != Ids.KindWall || !Walls.TryResolve(bl, out int ws) || Tables.Walls[Walls.items[ws].Kind].BeltsCross) return false;
+            ref readonly Wall w = ref Walls.items[ws];
+            return DistPointSegment(p, w.From, w.To) < 0.5f; // the cell is coarse: only when the belt really comes close to the wall line
+        }
+
+        void SetBeltEnds(ref BeltPiece q)
+        {
+            float half = Grid.CellSize * 0.5f;
+            q.From = q.Pos + Step(q.In) * half;
+            q.To = q.Pos + Step(q.Out) * half;
+        }
+
+        /// <summary>Takes a belt tile off the map. Its items go to the pile when kept is true, otherwise they are lost.</summary>
+        void FreeBeltTile(int slot, bool keepItems, int id, Vec2 at)
+        {
+            ref BeltPiece p = ref BeltPieces.items[slot];
+            for (int it = p.Head; it != -1;)
+            {
+                int nx = BeltItems.next[it];
+                if (keepItems) AddToPile(BeltItems.item[it], 1, id, at);
+                BeltItems.slots.Free(it);
+                it = nx;
+            }
+            beltAt[p.Cell] = 0;
+            BeltPieces.slots.Free(slot);
+            LinksChanged();
+        }
+
+        // ----- forks -----
+
+        public string CheckSplitter(Vec2 pos)
+        {
+            if (!Grid.InMap(pos)) return "blocked";
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
+            int c = Grid.CellOf(pos);
+            if (!Buildable(c)) return Unbuildable(c);
+            return forkAt[c] > 0 || buildingAt[c] > 0 ? "blocked" : null;
+        }
+
+        /// <summary>A fork on a tile; dropped on a belt tile it takes that tile's place, whose items and price go back to the pile.</summary>
+        public int AddSplitter(Vec2 pos, int rotation)
+        {
+            int cell = Grid.CellOf(pos);
+            if (beltAt[cell] > 0) ReplaceBeltTile(cell);
+            if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
+            Splitters.items[slot] = new Splitter { Id = id, Cell = cell, Pos = Grid.CellCentre(cell), Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp,
+                Into = new int[4], Next = new int[4], Up = -1, Credit = new int[12], Weight = 1 };
+            forkAt[cell] = slot + 1;
+            LinksChanged();
+            return id;
+        }
+
+        /// <summary>Clears a belt tile for what is being put in its place.</summary>
+        void ReplaceBeltTile(int cell)
+        {
+            int slot = beltAt[cell] - 1;
+            int id = BeltPieces.items[slot].Id;
+            RefundTiles(1, id, Grid.CellCentre(cell));
+            FreeBeltTile(slot, true, id, Grid.CellCentre(cell));
+        }
+
+        /// <summary>
+        /// Can this kind (a merge) go on the belt tile at cell? Null and the rotation to use, "not_on_belt" when no belt stands there (place
+        /// it as any building), or a refusal: no_fit when the belts there cannot meet its sides, or the usual placement reasons.
+        /// </summary>
+        public string CheckMergeOnBelt(int kind, Vec2 p, int wantRotation, out int rotation)
+        {
+            rotation = wantRotation;
+            int cell = Grid.CellOf(p);
+            if (beltAt[cell] == 0) return "not_on_belt";
+            int outSide = BeltPieces.items[beltAt[cell] - 1].Out;
+            int Fits(int rot)
+            {
+                int ins = Sides.Rotate(InSidesOf(kind), rot), outs = Sides.Rotate(OutSidesOf(kind), rot);
+                if ((outs & (1 << outSide)) == 0) return -1;
+                for (int s = 0; s < 4; s++)
+                {
+                    int n = Neighbour(cell, s);
+                    if (n >= 0 && TileOut(n) == Opposite(s) && (ins & (1 << s)) == 0) return -1;
+                }
+                return rot;
+            }
+            int chosen = Fits(((wantRotation % 360) + 360) % 360 / 90 * 90);
+            for (int r = 0; r < 360 && chosen < 0; r += 90) chosen = Fits(r);
+            if (chosen < 0) return "no_fit";
+            rotation = chosen;
+            onBeltTile = cell;
+            try { return CheckBuilding(kind, p, out _); }
+            finally { onBeltTile = -1; }
+        }
+
+        /// <summary>Puts a merge on a belt tile (checked first with CheckMergeOnBelt), in that tile's place. Returns its id.</summary>
+        public int AddMergeOnBelt(int kind, Vec2 p, int rotation)
+        {
+            ReplaceBeltTile(Grid.CellOf(p));
+            return AddBuilding(kind, p, rotation, -1);
+        }
+
+        /// <summary>While checking a merge on a belt: the tile it replaces (its belt does not stand in the way).</summary>
+        int onBeltTile = -1;
+
+        static Vec2 Step(int side) => side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+
+        // ----- links -----
+
+        /// <summary>Works out every belt tile's look and what every tile, fork and building gives into. Runs at the tick after a change.</summary>
+        void Relink()
+        {
+            linksDirty = false;
+            LinkVersion++;
+            for (int s = 0; s < Buildings.High; s++)
+                if (Buildings.IsAlive(s)) { ref Building b = ref Buildings.items[s]; b.OutWayCount = 0; b.InPieceCount = 0; b.InFromCount = 0; b.InForkCount = 0; }
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref BeltPiece q = ref BeltPieces.items[p];
+                q.In = (byte)InSide(q.Cell, q.Out);
+                SetBeltEnds(ref q);
+            }
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref BeltPiece q = ref BeltPieces.items[p];
+                q.NextType = BeltNext.None; q.NextSlot = -1;
+                int back = Opposite(q.Out);
+                int n = Neighbour(q.Cell, q.Out);
+                if (n < 0) continue;
+                if (forkAt[n] > 0) { q.NextType = BeltNext.Splitter; q.NextSlot = forkAt[n] - 1; continue; }
+                if (beltAt[n] > 0)
+                {
+                    ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+                    if (t.Out == back) continue; // head on: both stop
+                    if (t.In == back) { q.NextType = BeltNext.Piece; q.NextSlot = beltAt[n] - 1; }
+                    else { q.NextType = BeltNext.Merge; q.NextSlot = beltAt[n] - 1; q.MergeDist = t.Length * 0.5f; } // into its side, at its middle
+                    continue;
+                }
+                if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
+                {
+                    int into = buildingAt[n] - 1;
+                    q.NextType = BeltNext.Building; q.NextSlot = into;
+                    ref Building b = ref Buildings.items[into];
+                    if (Tables.Buildings[b.Kind].Role == BuildingRole.Merge && b.InPieceCount < b.InPieces.Length) b.InPieces[b.InPieceCount++] = p;
+                }
+            }
+            for (int f = 0; f < Splitters.High; f++)
+            {
+                if (!Splitters.IsAlive(f)) continue;
+                ref Splitter sp = ref Splitters.items[f];
+                sp.OutCount = 0; sp.IntoCount = 0;
+                for (int s = 0; s < 4; s++)
+                {
+                    int n = Neighbour(sp.Cell, s);
+                    if (n < 0) continue;
+                    if (beltAt[n] > 0)
+                    {
+                        ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+                        if (t.In == Opposite(s) && t.Out != Opposite(s)) sp.Outs[sp.OutCount++] = beltAt[n] - 1;
+                    }
+                    else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(s)))
+                    {
+                        ref Building b = ref Buildings.items[buildingAt[n] - 1];
+                        bool once = false;
+                        for (int i = 0; i < sp.IntoCount; i++) once |= sp.Into[i] == buildingAt[n] - 1;
+                        if (once) continue;
+                        if (Tables.Buildings[b.Kind].Role == BuildingRole.Merge) { if (b.InForkCount < b.InForks.Length) b.InForks[b.InForkCount++] = f; }
+                        else sp.Into[sp.IntoCount++] = buildingAt[n] - 1;
+                    }
+                }
+            }
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s) || !GivesOutput(Buildings.items[s].Kind)) continue;
+                ref Building b = ref Buildings.items[s];
+                int x0 = Grid.CellX(b.Pos.x - b.Half + 0.01f), x1 = Grid.CellX(b.Pos.x + b.Half - 0.01f), y0 = Grid.CellY(b.Pos.y - b.Half + 0.01f), y1 = Grid.CellY(b.Pos.y + b.Half - 0.01f);
+                for (int side = 0; side < 4; side++)
+                {
+                    if (!GivesOn(s, side)) continue;
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            int n = Neighbour(y * Grid.Width + x, side);
+                            if (n < 0 || buildingAt[n] == s + 1 || b.OutWayCount >= b.OutWays.Length) continue;
+                            int back = Opposite(side);
+                            if (forkAt[n] > 0) b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Fork, Slot = forkAt[n] - 1 };
+                            else if (beltAt[n] > 0)
+                            {
+                                ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+                                if (t.Out == back) continue; // it runs into this side
+                                b.OutWays[b.OutWayCount++] = new OutWay { Kind = t.In == back ? OutWayKind.BeltStart : OutWayKind.BeltSide, Slot = beltAt[n] - 1 };
+                            }
+                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
+                            {
+                                int into = buildingAt[n] - 1;
+                                b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Building, Slot = into };
+                                ref Building t = ref Buildings.items[into];
+                                if (Tables.Buildings[t.Kind].Role == BuildingRole.Merge && t.InFromCount < t.InFrom.Length) t.InFrom[t.InFromCount++] = s;
+                            }
+                        }
+                }
+            }
+            LinkForkChains();
+        }
+
+        // ----- routing -----
+
+        readonly List<int> routeFrom = new List<int>(), routeTo = new List<int>();
+
+        /// <summary>The last RouteBelt or RouteBeltPoints answer runs from its second argument to its first (see BeltDrawnBackwards).</summary>
+        public bool LastRouteReversed { get; private set; }
+
+        /// <summary>How many search steps one route may take (about 40 by 40 tiles of open ground, four ways each).</summary>
+        public const int RouteSearchLimit = 60000;
+
+        /// <summary>The tiles of a building or fork, or false for an id that is neither.</summary>
+        public bool TilesOfThing(int id, List<int> into) => TilesOf(id, into);
+
+        bool TilesOf(int id, List<int> into)
+        {
+            into.Clear();
+            if (Ids.Kind(id) == Ids.KindSplitter)
+            {
+                if (!Splitters.TryResolve(id, out int f)) return false;
+                into.Add(Splitters.items[f].Cell);
+                return true;
+            }
+            if (!Buildings.TryResolve(id, out int s)) return false;
+            ref readonly Building b = ref Buildings.items[s];
+            int x0 = Grid.CellX(b.Pos.x - b.Half + 0.01f), x1 = Grid.CellX(b.Pos.x + b.Half - 0.01f), y0 = Grid.CellY(b.Pos.y - b.Half + 0.01f), y1 = Grid.CellY(b.Pos.y + b.Half - 0.01f);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++) into.Add(y * Grid.Width + x);
+            return true;
+        }
+
+        bool IdGives(int id) => Ids.Kind(id) == Ids.KindSplitter || (Buildings.TryResolve(id, out int s) && GivesOutput(Buildings.items[s].Kind));
+        bool IdTakes(int id) => Ids.Kind(id) == Ids.KindSplitter || (Buildings.TryResolve(id, out int s) && TakesInput(Buildings.items[s].Kind));
+
+        /// <summary>
+        /// The belt with the fewest tiles and turns from a building or fork to another, as tile centres from a tile of the first to a tile
+        /// of the second (which PlaceBelt does not lay over). Null and a reason when there is none: no_output, no_input, no_route, or
+        /// not_found for an id that is neither. Named the wrong way round, it runs the other way. Read only.
+        /// </summary>
+        public List<Vec2> RouteBelt(int fromId, int toId, out string reason)
+        {
+            LastRouteReversed = false;
+            if (!TilesOf(fromId, routeFrom) || !TilesOf(toId, routeTo)) { reason = "not_found"; return null; }
+            if ((!IdGives(fromId) || !IdTakes(toId)) && IdGives(toId) && IdTakes(fromId))
+            {
+                int swap = fromId; fromId = toId; toId = swap;
+                LastRouteReversed = true;
+                TilesOf(fromId, routeFrom); TilesOf(toId, routeTo);
+            }
+            if (!IdGives(fromId)) { reason = "no_output"; return null; }
+            if (!IdTakes(toId)) { reason = "no_input"; return null; }
+            var path = RouteTiles(routeFrom, routeTo);
+            reason = path == null ? "no_route" : null;
+            return path;
+        }
+
+        /// <summary>
+        /// The straightest belt between two tiles for a drag, as tile centres, flowing from what gives to what takes. Either end may be empty
+        /// ground, or hold a building, fork or belt, which the belt then leaves or arrives at. Null and a reason when there is none:
+        /// bad_shape (the same tile), out_of_fog, rock, forest, blocked, cliff, no_input, no_route. Read only.
+        /// </summary>
+        public List<Vec2> RouteBeltPoints(Vec2 from, Vec2 to, out string reason)
+        {
+            int a = Grid.CellOf(from), b = Grid.CellOf(to);
+            LastRouteReversed = BeltDrawnBackwards(a, b);
+            if (LastRouteReversed) { int swap = a; a = b; b = swap; }
+            reason = RouteEnd(a, routeFrom) ?? RouteEnd(b, routeTo);
+            if (reason != null) return null;
+            if (a == b || routeTo.Contains(a)) { reason = "bad_shape"; return null; }
+            if (buildingAt[b] > 0 && !TakesInput(Buildings.items[buildingAt[b] - 1].Kind)) { reason = "no_input"; return null; }
+            var path = RouteTiles(routeFrom, routeTo);
+            if (path == null) reason = "no_route";
+            return path;
+        }
+
+        string RouteEnd(int cell, List<int> into)
+        {
+            into.Clear();
+            var p = Grid.CellCentre(cell);
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
+            if (buildingAt[cell] > 0) { TilesOf(Buildings.items[buildingAt[cell] - 1].Id, into); return null; }
+            if (!Buildable(cell)) return Unbuildable(cell);
+            into.Add(cell);
+            return null;
+        }
+
+        bool CanLeave(int cell, int side)
+        {
+            if (buildingAt[cell] > 0 && GivesOutput(Buildings.items[buildingAt[cell] - 1].Kind)) return GivesOn(buildingAt[cell] - 1, side);
+            return true;
+        }
+
+        bool CanEnter(int cell, int side)
+        {
+            if (buildingAt[cell] > 0) return TakesOn(buildingAt[cell] - 1, Opposite(side));
+            int o = TileOut(cell);
+            return o < 0 || o != Opposite(side);
+        }
+
+        /// <summary>
+        /// The router underneath: the cheapest walk over free tiles (a turn costs like four tiles) from any start cell to any goal cell, both
+        /// ends included, as tile centres at its ends and corners. Null when there is no way.
+        /// </summary>
+        public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals)
+        {
+            if (starts.Count == 0 || goals.Count == 0) return null;
+            var isGoal = new HashSet<int>(goals);
+            var isStart = new HashSet<int>(starts);
+            var cost = new int[Grid.CellCount * 4];
+            for (int i = 0; i < cost.Length; i++) cost[i] = int.MaxValue;
+            var prev = new int[cost.Length];
+            var open = new SortedSet<(int c, int state)>();
+            foreach (int cell in starts)
+                for (int d = 0; d < 4; d++)
+                {
+                    if (!CanLeave(cell, d)) continue;
+                    cost[cell * 4 + d] = 0; prev[cell * 4 + d] = -1;
+                    open.Add((0, cell * 4 + d));
+                }
+            int searched = 0;
+            while (open.Count > 0)
+            {
+                // Bounded: the screen asks while the player drags, so a search gives up after RouteSearchLimit steps (no_route).
+                if (++searched > RouteSearchLimit) return null;
+                var top = open.Min;
+                open.Remove(top);
+                int state = top.state, c = top.c;
+                if (c != cost[state]) continue;
+                int cell = state / 4, dir = state % 4;
+                int n = Neighbour(cell, dir);
+                if (n < 0 || isStart.Contains(n) || !StepFree(cell, n)) continue;
+                if (isGoal.Contains(n))
+                {
+                    if (!CanEnter(n, dir)) continue;
+                    var cells = new List<int> { n };
+                    for (int s = state; s >= 0; s = prev[s]) cells.Add(s / 4);
+                    cells.Reverse();
+                    var clean = new List<Vec2> { Grid.CellCentre(cells[0]) };
+                    for (int k = 1; k + 1 < cells.Count; k++)
+                        if (cells[k] - cells[k - 1] != cells[k + 1] - cells[k]) clean.Add(Grid.CellCentre(cells[k]));
+                    clean.Add(Grid.CellCentre(cells[cells.Count - 1]));
+                    return clean;
+                }
+                if (!TileEmpty(n) || !Buildable(n)) continue;
+                if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
+                for (int nd = 0; nd < 4; nd++)
+                {
+                    if (nd == Opposite(dir)) continue;
+                    int nstate = n * 4 + nd;
+                    int ncost = c + 1 + (nd == dir ? 0 : 4);
+                    if (ncost < cost[nstate]) { cost[nstate] = ncost; prev[nstate] = state; open.Add((ncost, nstate)); }
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Can a belt step from this tile to the touching one? No cliff, no wall that belts cannot cross.</summary>
+        bool StepFree(int a, int b) => !Grid.CliffBetween(a, b) && !WallBlocksBelt(b, Grid.CellCentre(b));
+    }
+}

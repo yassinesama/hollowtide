@@ -202,9 +202,9 @@ namespace Hollowtide.Sim.Tests.Core
             int orePressed = boltsMade / 2 + pressBusy; // two bolts per ore; a recipe in progress has eaten its ore already
             Assert.Equal((int)mined, oreOnBelts + oreInMine + oreInPress + orePressed);
             // The tower belt is full: items sit at the spacing all the way back.
-            var piece = w.BeltPieces.Items.ToArray().Where(p => p.Id != 0 && p.From.x > 20).First();
-            Assert.True(piece.Stopped);
-            Assert.InRange(piece.ItemCount, 15, 17); // 8 m at 0.5 m spacing
+            var tiles = w.BeltPieces.Items.ToArray().Where(p => p.Id != 0 && p.From.x > 20).ToList();
+            Assert.True(tiles.First().Stopped);
+            Assert.InRange(tiles.Sum(p => p.ItemCount), 11, 14); // 6 m of tiles at 0.5 m spacing
         }
 
         [Fact]

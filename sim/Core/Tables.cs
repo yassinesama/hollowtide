@@ -257,7 +257,7 @@ namespace Hollowtide.Core
         }
     }
 
-    /// <summary>A point on a building's side where one belt may end (In) or start (not In). Free when no belt uses it yet.</summary>
+    /// <summary>One side of a building that takes (In) or gives (not In). Pos is the side's middle. Free when a tile beside it is still empty.</summary>
     public struct Socket
     {
         public Vec2 Pos;
@@ -285,7 +285,7 @@ namespace Hollowtide.Core
 
     public sealed class BeltSpec
     {
-        public Cost CostPerMetre = Cost.Free;
+        public Cost CostPerTile = Cost.Free;
         public float Speed = 2f;
         public float Spacing = 0.6f;
         public float PieceHp = 30f;

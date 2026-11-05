@@ -184,7 +184,7 @@ namespace Hollowtide.Sim.Tests.Core
         {
             // The game's own belt: 1.5 m a second, 0.75 m between items, a mine making one a second on each belt.
             var t = TinyGame.MakeTables();
-            t.Belt = new BeltSpec { Speed = 1.5f, Spacing = 0.75f, CostPerMetre = Cost.Free };
+            t.Belt = new BeltSpec { Speed = 1.5f, Spacing = 0.75f, CostPerTile = Cost.Free };
             t.Buildings[TinyGame.Mine].SecondsPerItem = 1f;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
             w.Fog.RevealAll();

@@ -265,23 +265,20 @@ namespace Hollowtide.Core
         public float RateScale;
         /// <summary>Seconds left frozen (does not shoot).</summary>
         public float FrozenLeft;
-        public int[] OutPieces;          // belt piece slots that leave this building
-        public int OutPieceCount;
+        /// <summary>Where its giving sides lead, taken in turn: belts, forks, buildings touching them.</summary>
+        public OutWay[] OutWays;
+        public int OutWayCount;
         /// <summary>An extractor working a circle: the node kind it works (or -1), its NodeSlot being the node it works now.</summary>
         public int NodeKind;
-        /// <summary>A merge's input belts: the piece slots that end at its input sockets, and whose turn is next.</summary>
+        /// <summary>A merge's input belts: the tiles giving into its taking sides, and whose turn is next.</summary>
         public int[] InPieces;
         public int InPieceCount, InRoundRobin;
-        /// <summary>A building whose input socket touches one of this building's output sockets (slot, or -1): items go straight in, no belt.</summary>
-        public int OutInto;
-        /// <summary>A merge's other feeders: buildings whose output socket touches one of its input sockets (slots).</summary>
+        /// <summary>A merge's other feeders: buildings whose giving side touches one of its taking sides (slots).</summary>
         public int[] InFrom;
         public int InFromCount;
-        /// <summary>A merge's feeding forks: forks sitting on its input sockets (slots).</summary>
+        /// <summary>A merge's feeding forks: forks touching its taking sides (slots).</summary>
         public int[] InForks;
         public int InForkCount;
-        /// <summary>A fork sitting on this building's output socket (slot, or -1): the building hands items straight to it.</summary>
-        public int OutSplitter;
         public int OutRoundRobin;
         public int NodeSlot;             // an extractor's node, or -1
         public float ExtractCarry;
@@ -313,20 +310,40 @@ namespace Hollowtide.Core
     public struct BeltGap
     {
         public Vec2 From, To;
+        /// <summary>The tile, and the side it gave by: PlaceBeltPiece(Pos, Out) lays it again.</summary>
+        public Vec2 Pos;
+        public int Out;
     }
 
     public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3, Merge = 4 }
 
+    public enum OutWayKind : byte { BeltStart = 0, BeltSide = 1, Fork = 2, Building = 3 }
+
+    /// <summary>One way out of a building's giving side. Slot is the belt tile, fork or building.</summary>
+    public struct OutWay
+    {
+        public OutWayKind Kind;
+        public int Slot;
+    }
+
+    /// <summary>One belt tile. It gives by Out; In follows from who feeds it, and a tile whose In is not behind it turns inside itself.</summary>
     public struct BeltPiece
     {
         public int Id;
+        /// <summary>Its tile, as a cell and as that tile's centre.</summary>
+        public int Cell;
+        public Vec2 Pos;
+        /// <summary>The sides items come in and leave by: 0 north, 1 east, 2 south, 3 west.</summary>
+        public byte In, Out;
+        /// <summary>The middles of those two sides: where its items start and end.</summary>
         public Vec2 From, To;
+        /// <summary>Its length along the items' way: one tile.</summary>
         public float Length;
         public float Speed;
         public int Head, Tail, ItemCount;
         public BeltNext NextType;
         public int NextSlot;
-        /// <summary>For a merge: how far along the other piece this piece's end joins it, in metres.</summary>
+        /// <summary>Into another tile's side: how far along that tile it joins.</summary>
         public float MergeDist;
         /// <summary>True when the front item is waiting because nothing takes it.</summary>
         public bool Stopped;
@@ -345,6 +362,8 @@ namespace Hollowtide.Core
     public struct Splitter
     {
         public int Id;
+        /// <summary>Its tile, as a cell and as that tile's centre.</summary>
+        public int Cell;
         public Vec2 Pos;
         public int Rotation;
         /// <summary>The item inside, or -1.</summary>
@@ -353,14 +372,15 @@ namespace Hollowtide.Core
         public int OutCount;
         public int RoundRobin;
         public float Hp, MaxHp;
-        /// <summary>A building whose input socket the fork sits on (slot, or -1): it gives into it like into one more belt.</summary>
-        public int IntoBuilding;
-        /// <summary>Forks next to it (1 or 2 m away on a line) that it passes items on to, and the one that feeds it (or -1).</summary>
+        /// <summary>Buildings it touches on a taking side (slots): it gives into each like into one more belt.</summary>
+        public int[] Into;
+        public int IntoCount;
+        /// <summary>Forks touching it that it passes items on to, and the one that feeds it (or -1).</summary>
         public int[] Next;
         public int NextCount, Up;
-        /// <summary>How many final ways out lie behind this fork (its belts, its building, the forks after it): its fair share upstream.</summary>
+        /// <summary>How many final ways out lie behind this fork (its belts, its buildings, the forks after it): its fair share upstream.</summary>
         public int Weight;
-        /// <summary>Turn-taking credit per way (smooth weighted turns: belts, then the building, then the next forks).</summary>
+        /// <summary>Turn-taking credit per way (smooth weighted turns: belts, then the buildings, then the next forks).</summary>
         public int[] Credit;
     }
 

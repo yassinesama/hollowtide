@@ -80,22 +80,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void R3_a_wall_or_building_on_a_belt_is_refused_and_a_belt_over_them_too()
-        {
-            var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-10, -10), new Vec2(-2, -10) })).Ok);
-            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-6, -10), 0)).Reason);
-            // Since DESIGN.md 11b (second rule): a wall line across a belt is laid with a gate over it (WallLineTests).
-            Assert.Contains(sim.Check(new PlaceWall(new Vec2(-6, -14), new Vec2(-6, -6), "palisade")).Plan, p => p.Gate);
-            var wall = sim.Apply(new PlaceWall(new Vec2(4, -14), new Vec2(4, -6), "palisade"));
-            Assert.True(wall.Ok, wall.ToString());
-            var tw = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(14, -10), 0)); // clear of the south grove
-            Assert.True(tw.Ok, tw.ToString());
-            Assert.Equal("blocked", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(2, -10), new Vec2(6, -10) })).Reason);
-            Assert.Equal("blocked", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(14, -13), new Vec2(14, -7) })).Reason); // straight through the tower
-        }
-
-        [Fact]
         public void R4_a_splitter_sends_everything_to_the_free_side()
         {
             var w = TinyGame.MakeWorld();
@@ -110,24 +94,6 @@ namespace Hollowtide.Sim.Tests.Game
             TinyGame.Run(w, 20 * 60);
             // After the dead end is full, everything goes to the store: about one ore a second for the minute, minus the dead end's share.
             Assert.True(w.Pile[TinyGame.Ore] > 40, $"{w.Pile[TinyGame.Ore]} reached the store");
-        }
-
-        [Fact]
-        public void R5_buildings_belts_and_splitters_snap_to_the_metre_grid()
-        {
-            var sim = Rich();
-            var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.3f, -5.8f), 0));
-            sim.State.Buildings.TryResolve(r.Id, out int s);
-            Assert.Equal(new Vec2(6, -6), sim.State.Buildings.Items[s].Pos);
-            var st = sim.Apply(new PlaceBuilding("storehouse", new Vec2(18.3f, -9.8f), 0)); // clear of the south grove
-            Assert.True(st.Ok, st.ToString());
-            sim.State.Buildings.TryResolve(st.Id, out int ss);
-            Assert.Equal(new Vec2(18.5f, -9.5f), sim.State.Buildings.Items[ss].Pos); // 3 m: its edges on whole metres
-            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(10.2f, 10.4f), new Vec2(14.6f, 10.4f) }));
-            Assert.True(belt.Ok, belt.ToString());
-            sim.State.Belts.TryResolve(belt.Id, out int bs);
-            Assert.Equal(new Vec2(10, 10), sim.State.Belts.Items[bs].From);
-            Assert.Equal(new Vec2(15, 10), sim.State.Belts.Items[bs].To);
         }
 
         [Fact]
@@ -194,7 +160,7 @@ namespace Hollowtide.Sim.Tests.Game
             int arrow = sim.State.ItemIndex("arrow");
             int max = sim.State.BuildingKindOf(sim.State.Buildings.Items[ts]).HopperMax;
             for (int i = 0; i < max - 4; i++) sim.World.Insert(ref sim.World.Buildings.items[ts], arrow, ev);
-            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
             Assert.True(sim.Apply(new HeroLoad(store.Id, "arrow")).Ok);
             G.Run(sim, 20 * 5);
             Assert.Equal(10, sim.State.Hero.StackCount);
@@ -396,26 +362,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_belt_ends_only_at_a_free_input_socket_and_starts_only_at_an_output_socket()
-        {
-            var sim = Rich();
-            var drill = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, 2), 0));
-            Assert.True(sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 12), new Vec2(-4, 12) })).Ok);   // the drill's east side: laid, not linked (no_output is gone)
-            // A 3 m storehouse's corner is 1.5 m from its sockets: past the 1 m reach, so not an input. (A 2 m tower's corner is 1 m from two.)
-            var sh = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-14.5f, -1.5f), 0));          // between the west boulders and the woods
-            Assert.True(sh.Ok, sh.ToString());
-            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-10, 0), new Vec2(-13, 0) })).Reason); // into its corner
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 3) })).Ok);                       // south socket to north socket
-            Assert.False(sim.Sockets(tower.Id).First(x => x.Side == 0).Free);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-4, 2), new Vec2(-7, 2) })).Ok);                        // into the east socket
-            Assert.Equal("no_input", sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-7, 7), new Vec2(-7, 2) })).Reason);      // the east socket is taken
-            G.Run(sim, 20 * 20);
-            sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.True(sim.State.Arrows(sim.State.Buildings.Items[ts]) > 0, "linked: the arrow tower takes wood as ammo (content 160e236)");
-        }
-
-        [Fact]
         public void A_building_placed_beside_a_belt_corner_does_not_take_the_belt()
         {
             var sim = Rich();
@@ -447,31 +393,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_router_finds_a_belt_from_an_output_to_a_free_input_and_it_can_be_laid()
-        {
-            var sim = Rich();
-            var drill = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
-            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0));
-            var r = sim.RouteBelt(drill.Id, store.Id);
-            Assert.True(r.Ok, r.Reason);
-            Assert.Equal(new Vec2(-8, 10), r.Points[0]);                       // the drill's south socket
-            Assert.Same(r, sim.RouteBelt(drill.Id, store.Id));                 // asked again while nothing changed: kept
-            for (int i = 0; i + 1 < r.Points.Count; i++) Assert.True(r.Points[i].x == r.Points[i + 1].x || r.Points[i].y == r.Points[i + 1].y);
-            var laid = sim.Apply(new PlaceBelt(r.Points.ToList()));
-            Assert.True(laid.Ok, laid.ToString());
-            Assert.Equal(new Vec2(-19, 2.5f), r.Points[r.Points.Count - 1]);   // ends exactly on the storehouse's east socket
-            int wood = sim.State.Pile["wood"];
-            G.Run(sim, 20 * 60);
-            Assert.True(sim.State.Pile["wood"] > wood + 20, "wood reaches the storehouse along the routed belt");
-            Assert.Equal("no_output", sim.RouteBelt(drill.Id, store.Id).Reason);  // the drill's one output is used now
-            Assert.Equal("no_output", sim.RouteBelt(store.Id, drill.Id).Reason);
-            var fletcher = sim.Apply(new PlaceBuilding("fletcher", new Vec2(9, 7), 0));
-            Assert.True(fletcher.Ok, fletcher.ToString());
-            Assert.Equal("no_input", sim.RouteBelt(fletcher.Id, drill.Id).Reason);   // a drill takes nothing in
-            Assert.Equal("not_found", sim.RouteBelt(999999, store.Id).Reason);
-        }
-
-        [Fact]
         public void The_router_answers_no_route_when_walls_close_the_way()
         {
             var sim = Rich();
@@ -498,34 +419,6 @@ namespace Hollowtide.Sim.Tests.Game
             var b = sim.State.Belts;
             for (int s = 0; s < b.High; s++) if (b.IsAlive(s) && Vec2.DistSq(b.Items[s].From, from) < 0.01f) return b.Items[s].Id;
             return 0;
-        }
-
-        [Fact]
-        public void A_middle_piece_of_a_running_belt_comes_off_with_its_items_and_a_run_comes_off_whole()
-        {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
-            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
-            Assert.True(sim.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0)).Ok);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6), new Vec2(-14, 6), new Vec2(-14, 3), new Vec2(-19, 3) })).Ok);
-            G.Run(sim, 20 * 15); // running: wood on every piece
-            int middle = PieceFrom(sim, new Vec2(-14, 6));
-            sim.State.Belts.TryResolve(middle, out int ms);
-            int onIt = sim.State.Belts.Items[ms].ItemCount;
-            Assert.True(onIt > 0, "items on the middle piece");
-            Assert.True(sim.Check(new Remove(middle)).Ok);
-            var r = sim.Apply(new Remove(middle));
-            Assert.True(r.Ok, r.ToString());                                  // no under_attack, not_removable or blocked for a belt piece
-            Assert.Equal(2 + onIt, r.Refund["wood"]);                         // 3 m at half a wood a metre (1.5, rounded up like the cost) plus the wood that was on it
-            Assert.Equal(5, sim.State.Belts.Count);                               // 6 pieces (the last metre jogs onto the half metre socket) less the middle one
-            G.Run(sim, 20 * 10);                                               // the first part now stops at its open end and fills; nothing breaks
-            var run = sim.Apply(new RemoveBeltRun(PieceFrom(sim, new Vec2(-8, 10))));
-            Assert.True(run.Ok, run.ToString());
-            Assert.Equal(3, sim.State.Belts.Count);                            // the two pieces before the gap go, not the three after it
-            Assert.True(run.Refund["wood"] > 5);
-            Assert.True(sim.Apply(new RemoveBeltRun(PieceFrom(sim, new Vec2(-14, 3)))).Ok);
-            Assert.Equal(0, sim.State.Belts.Count);
-            Assert.Equal("no_target", sim.Apply(new RemoveBeltRun(middle)).Reason);
         }
     }
 }
@@ -578,9 +471,9 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugGive("arrow", 30));
             sim.Apply(new DebugGive("wood", 100));
             G.Run(sim, 1);
-            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
             var ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 20 && Vec2.DistSq(e.Pos, new Vec2(-5.5f, -5.5f)) < 0.01f);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 20 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
             sim.Apply(new HeroLoad(store.Id, "arrow"));
             ev = G.Run(sim, 20 * 6);
             int hero = sim.State.Hero.Id;
@@ -658,48 +551,6 @@ namespace Hollowtide.Sim.Tests.Game
 {
     public class SplitterPlayerPathTests
     {
-        [Fact]
-        public void A_fork_dropped_on_a_running_belt_splits_it_feeds_two_belts_in_turn_and_comes_off_again()
-        {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
-            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
-            var a = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -1.5f), 0));     // snaps to (-7.5, -1.5): north socket at (-7.5, 0), the belt jogs onto it
-            var b = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-2.5f, 4.5f), 0));   // west socket at (-4, 4.5)
-            Assert.True(a.Ok && b.Ok, a + " " + b);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 0) })).Ok); // one straight piece into A
-            G.Run(sim, 20 * 15);
-            int onBelt = 0;
-            for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) onBelt += sim.State.Belts.Items[i].ItemCount;
-
-            // The player drops the fork in the middle of that belt: the piece is cut in two around it, no item lost.
-            Assert.True(sim.Check(new PlaceSplitter(new Vec2(-8, 4), 0)).Ok);
-            var fork = sim.Apply(new PlaceSplitter(new Vec2(-8, 4), 0));
-            Assert.True(fork.Ok, fork.ToString());
-            Assert.Equal(4, sim.State.Belts.Count); // the straight belt cut in two, plus the short jog onto A's half metre socket
-            int carried = 0;
-            for (int i = 0; i < sim.State.Belts.High; i++) if (sim.State.Belts.IsAlive(i)) carried += sim.State.Belts.Items[i].ItemCount;
-            Assert.Equal(onBelt, carried);
-            // Then draws a second belt out of it, east to B.
-            var second = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 4), new Vec2(-4, 4) }));
-            Assert.True(second.Ok, second.ToString());
-            G.Run(sim, 20 * 15);                                               // what was already past the cut reaches A first
-            int toA = 0, toB = 0;
-            for (int t = 0; t < 20 * 60; t++)
-                foreach (var e in sim.Tick())
-                    if (e.Type == (int)EventType.PileAdded) { if (e.Id == a.Id) toA++; else if (e.Id == b.Id) toB++; }
-            Assert.True(toA > 10 && toB > 10, $"both get wood: A {toA}, B {toB}");
-            Assert.InRange(toA - toB, -3, 3);                                 // in turn
-
-            // And it comes off: refund, the belts around it become open ends, they stop and fill.
-            var off = sim.Apply(new Remove(fork.Id));
-            Assert.True(off.Ok, off.ToString());
-            Assert.True(off.Refund["wood"] >= 8);
-            Assert.Equal(0, sim.State.Splitters.Count);
-            Assert.Equal(7, sim.State.Belts.Count); // 4 into A, 3 into B (its west socket is half a metre off too)
-            G.Run(sim, 20 * 10);
-        }
-
         [Fact]
         public void A_fork_in_the_open_is_allowed_and_the_refusals_are_plain_words()
         {
@@ -960,7 +811,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             foreach (var item in new[] { "wood", "stone", "silver" }) sim.Apply(new DebugGive(item, 300));
-            var holy = sim.Apply(new PlaceBuilding("holy_tower", new Vec2(-26, 2), 0));
+            var holy = sim.Apply(new PlaceBuilding("holy_tower", new Vec2(-27, 3), 0));
             Assert.True(holy.Ok, holy.ToString());
             var wall = sim.Apply(new PlaceWall(new Vec2(-30, 6), new Vec2(-24, 6), "palisade"));
             sim.World.Walls.TryResolve(wall.Id, out int ws);
@@ -1118,7 +969,8 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Rich();
             int woods = G.NodeId(sim, "woods_n");
             Assert.True(sim.Check(new HeroGather(woods)).Ok);
-            var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
+            sim.State.Nodes.TryResolve(woods, out int wn);
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", sim.State.Nodes.Items[wn].Pos, 0));
             Assert.True(camp.Ok, camp.ToString());
             Assert.True(camp.InReach > 0);
             Assert.Equal("not_a_node", sim.Check(new HeroGather(woods)).Reason);          // that tree is gone

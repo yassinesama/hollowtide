@@ -515,7 +515,7 @@ namespace Hollowtide.Game
                 }
                 for (int i = 0; i < p.Splitters.Count; i++)
                 {
-                    var pos = SnapPoint(p.Splitters[i].pos);
+                    var pos = SnapTile(p.Splitters[i].pos);
                     string why = World.CheckSplitter(pos);
                     if (why != null) throw new ContentException($"prebuilt splitters[{i}] at {pos}: {why}");
                     World.AddSplitter(pos, Rotation(p.Splitters[i].rotation));
@@ -525,8 +525,7 @@ namespace Hollowtide.Game
                 for (int i = 0; i < p.Belts.Count; i++)
                 {
                     var pts = new List<Vec2>();
-                    foreach (var q in p.Belts[i]) pts.Add(SnapBeltPoint(q));
-                    World.SnapBeltEnds(pts);
+                    foreach (var q in p.Belts[i]) pts.Add(SnapTile(q));
                     string why = World.CheckBelt(pts, out _);
                     if (why != null)
                     {

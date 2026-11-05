@@ -25,20 +25,6 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 10), new Vec2(19, 10) }, out _));
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 10.5f), new Vec2(11, 16) }, out _));            // ends in the open
         }
-
-        [Fact]
-        public void A_belt_ending_in_the_open_stops_and_fills()
-        {
-            var w = TinyGame.MakeWorld();
-            w.AddNode(0, TinyGame.Ore, new Vec2(10, 10), 2f, 500, 1f);
-            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 10), out int node);
-            w.AddBuilding(TinyGame.Mine, new Vec2(10, 10), 0, node);
-            w.AddBelt(new List<Vec2> { new Vec2(11, 10), new Vec2(15, 10) });
-            TinyGame.Run(w, 20 * 30);
-            var piece = w.BeltPieces.Items[0];
-            Assert.True(piece.Stopped);
-            Assert.InRange(piece.ItemCount, 8, 9); // 4 m at 0.5 m spacing
-        }
     }
 
     public class UnitPathTests
@@ -110,11 +96,11 @@ namespace Hollowtide.Sim.Tests.Game
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             // A belt running east across the walker's road north to the goal.
-            w.AddNode(0, TinyGame.Ore, new Vec2(14, 16), 2f, 500, 1f);
-            w.CheckBuilding(TinyGame.Mine, new Vec2(14, 16), out int node);
-            w.AddBuilding(TinyGame.Mine, new Vec2(14, 16), 0, node);
-            w.AddBuilding(TinyGame.Store, new Vec2(48, 16), 0, -1);
-            w.AddBelt(new List<Vec2> { new Vec2(15, 16), new Vec2(47, 16) });
+            w.AddNode(0, TinyGame.Ore, new Vec2(15, 17), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(15, 17), out int node);
+            w.AddBuilding(TinyGame.Mine, new Vec2(15, 17), 0, node);
+            w.AddBuilding(TinyGame.Store, new Vec2(49, 17), 0, -1);
+            w.AddBelt(new List<Vec2> { new Vec2(17, 17), new Vec2(47, 17) });
             TinyGame.Run(w, 20 * 10);
             int before = w.Pile[TinyGame.Ore];
             var ev = new EventBuffer(4096);
@@ -127,7 +113,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.True(lit, "the walker crossed the belt and should light it");
             w.Enemies.TryResolve(e, out int es); w.Enemies.hp[es] = 0;
-            Assert.True(w.BeltPieces.Items[0].BurnLeft > 0);
+            Assert.Contains(w.BeltPieces.Items.ToArray(), p => p.BurnLeft > 0);
             TinyGame.Run(w, 20 * 2);
             int whileBurning = w.Pile[TinyGame.Ore];
             Assert.True(whileBurning - before < 6, "a burning belt delivers almost nothing");

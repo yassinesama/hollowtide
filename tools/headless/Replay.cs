@@ -48,7 +48,7 @@ namespace Hollowtide.Headless
             {
                 if (!w.Splitters.IsAlive(s)) continue;
                 var f = w.Splitters.Items[s];
-                Console.WriteLine($"fork {w.Splitters.IdOf(s)} at {f.Pos}: {f.OutCount} belts out, into building {(f.IntoBuilding >= 0 ? w.Buildings.Items[f.IntoBuilding].Id : 0)}, {f.NextCount} forks after, fed {(f.Up >= 0 ? "yes" : "no")}, holds {(f.Held >= 0 ? st.ItemName(f.Held) : "nothing")}");
+                Console.WriteLine($"fork {w.Splitters.IdOf(s)} at {f.Pos}: {f.OutCount} belts out, into {f.IntoCount} buildings, {f.NextCount} forks after, fed {(f.Up >= 0 ? "yes" : "no")}, holds {(f.Held >= 0 ? st.ItemName(f.Held) : "nothing")}");
             }
             for (int b = 0; b < w.Buildings.High; b++)
             {

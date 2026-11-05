@@ -43,7 +43,7 @@ namespace Hollowtide.Sim.Tests.Core
             t.Walls.Add(new WallKind { Name = "fence", Hp = 100, CostPerMetre = new Cost(new[] { Ore }, new[] { 1 }) });
             t.Units.Add(new UnitKind { Name = "guard", Hp = 50, Speed = 3, Range = 6, Shot = new ShotKind { Projectile = 0, Damage = 5, ShotsPerSecond = 1 } });
 
-            t.Belt = new BeltSpec { Speed = 2f, Spacing = 0.5f, CostPerMetre = Cost.Free };
+            t.Belt = new BeltSpec { Speed = 2f, Spacing = 0.5f, CostPerTile = Cost.Free };
             t.Limits = limits ?? new Limits { MaxEnemies = 512, MaxProjectiles = 512, MaxBeltItems = 512, MaxUnits = 64 };
             return t;
         }

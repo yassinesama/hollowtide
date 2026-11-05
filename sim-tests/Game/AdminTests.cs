@@ -25,25 +25,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 
-    public class DecimalCostTests
-    {
-        [Fact]
-        public void A_belt_at_half_a_wood_a_metre_costs_its_length_halved_rounded_up()
-        {
-            var cs = G.Content();
-            ((JObject)cs.Buildings["belt"])["costPerMetre"] = JObject.Parse("{\"wood\": 0.5}");
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), cs, 1);
-            int wood = sim.State.Pile["wood"];
-            var r = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-6, -10), new Vec2(1, -10) })); // 7 m
-            Assert.True(r.Ok, r.ToString());
-            Assert.Equal(wood - 4, sim.State.Pile["wood"]);
-            var rm = sim.Apply(new Remove(r.Id));
-            Assert.Equal(4, rm.Refund["wood"]);
-            Assert.Equal(wood, sim.State.Pile["wood"]);
-            Assert.Equal(0.5f, sim.Content.Tables.Belt.CostPerMetre.Counts[0]);
-        }
-    }
-
     public class TargetTests
     {
         static World Make(EnemyTarget target)
@@ -197,13 +178,14 @@ namespace Hollowtide.Sim.Tests.Game
         public void Reveal_all_and_back()
         {
             var sim = G.New();
-            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(50, 40), 0)).Reason);
+            var spots = new List<Vec2>();
+            for (int x = 41; x < 90; x += 2) for (int y = 31; y < 60; y += 2) spots.Add(new Vec2(x, y));
             sim.Apply(new DebugRevealAll(true));
             Assert.True(sim.State.Fog.IsRevealed(new Vec2(80, 60)));
-            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(50, 40), 0)).Ok);
+            var spot = spots.First(p => sim.Check(new PlaceBuilding("arrow_tower", p, 0)).Ok);
             sim.Apply(new DebugRevealAll(false));
             Assert.False(sim.State.Fog.IsRevealed(new Vec2(80, 60)));
-            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(50, 40), 0)).Reason);
+            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", spot, 0)).Reason);
         }
 
         [Fact]

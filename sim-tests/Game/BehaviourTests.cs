@@ -282,10 +282,10 @@ namespace Hollowtide.Sim.Tests.Game
             w.Tables.Enemies[TinyGame.Walker].Breaker = true;
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
-            w.AddNode(0, TinyGame.Ore, new Vec2(10, 12), 2f, 500, 1f);
-            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 12), out int node);
-            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(10, 12), 0, node);
-            int belt = w.AddBelt(new List<Vec2> { new Vec2(11, 12), new Vec2(16, 12) })[0];
+            w.AddNode(0, TinyGame.Ore, new Vec2(11, 13), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(11, 13), out int node);
+            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(11, 13), 0, node);
+            var beltTiles = w.AddBelt(new List<Vec2> { new Vec2(13, 13), new Vec2(17, 13) });
             int fence = w.AddWall(TinyGame.Fence, new Vec2(12, 15), new Vec2(16, 15));      // a palisade in front of the belt
             TinyGame.Run(w, 20 * 10);
             Assert.True(w.BeltItems.Count > 3);
@@ -298,14 +298,14 @@ namespace Hollowtide.Sim.Tests.Game
                 foreach (var e in ev.Span.ToArray())
                     if ((e.Type == CoreEvents.WallDestroyed || e.Type == CoreEvents.BuildingDestroyed || e.Type == CoreEvents.BeltDestroyed) && !order.Contains(e.Id)) order.Add(e.Id);
             }
-            Assert.Equal(new List<int> { fence, mine, belt }, order);
-            Assert.Equal(0, w.BeltItems.Count);
-            // The destroyed piece left a gap; laying that one segment again is allowed and fills it.
+            Assert.Equal(new List<int> { fence, mine }, order.Take(2).ToList());
+            Assert.Contains(order[2], beltTiles);
+            // The destroyed tile left a gap; laying that one tile again is allowed and fills it.
             Assert.Single(w.BeltGaps);
             var gap = w.BeltGaps[0];
-            Assert.Null(w.CheckBelt(new List<Vec2> { gap.From, gap.To }, out float len));
-            Assert.Equal(5f, len);
-            w.AddBelt(new List<Vec2> { gap.From, gap.To });
+            int cell = w.Grid.CellOf(gap.Pos);
+            Assert.Null(w.CheckBeltTile(cell));
+            w.AddBeltTile(cell, gap.Out);
             Assert.Empty(w.BeltGaps);
         }
     }

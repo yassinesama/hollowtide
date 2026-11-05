@@ -321,7 +321,7 @@ namespace Hollowtide.Game
         /// <summary>
         /// The sockets of a building kind turned by a rotation, from the catalog alone (no world needed): each as its side (0 north,
         /// 1 east, 2 south, 3 west) and whether belts go in there; inputs first, then outputs, sides in that order. The very sides
-        /// placement and Check link belts to. Empty for "splitter" (a fork is a point, no sides) and for an unknown kind.
+        /// placement and Check link belts to. Empty for "splitter" (a fork has no fixed sides) and for an unknown kind.
         /// </summary>
         public IReadOnlyList<(int side, bool input)> Sockets(string kind, int rotation)
         {
@@ -334,6 +334,9 @@ namespace Hollowtide.Game
             for (int s = 0; s < 4; s++) if ((outs & (1 << s)) != 0) list.Add((s, false));
             return list;
         }
+
+        /// <summary>How long a tile is in world units: the one place that says it. Every length in content is a count of tiles.</summary>
+        public const float TileSize = 2f;
 
         /// <summary>The stone upgrade's hit point scale (limits.json stoneHpScale, default 2).</summary>
         public float StoneHpScale = 2f;
@@ -490,7 +493,7 @@ namespace Hollowtide.Game
                 if (p.Name == "belt")
                 {
                     g.BeltAllowed = J.I(b, "ring", 1) <= maxRing;
-                    t.Belt.CostPerMetre = CostOf(t, b["costPerMetre"]);
+                    t.Belt.CostPerTile = CostOf(t, b["costPerTile"] ?? b["costPerMetre"]);
                     t.Belt.Speed = J.F(b, "speed", 1.5f);
                     t.Belt.Spacing = J.F(b, "spacing", 0.75f);
                     t.Belt.PieceHp = J.F(b, "hp", 30);
@@ -520,7 +523,7 @@ namespace Hollowtide.Game
                 string kind = J.S(b, "kind") ?? (p.Name == "belt_merge" ? "merge" : null);
                 var bk = new BuildingKind
                 {
-                    Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "size", 2),
+                    Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", p.Name == "hearthfire" ? 2 : 1) * TileSize,
                     HopperMax = J.I(b, "hopperMax", 10), Range = J.F(b, "range", 8), MinRange = J.F(b, "minRange", 0),
                     HitsAir = J.B(b, "hitsAir", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
                     SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = J.F(b, "revealRadius", 6), WorkRadius = J.F(b, "workRadius", 0),

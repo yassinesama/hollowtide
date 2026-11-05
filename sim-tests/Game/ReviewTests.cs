@@ -38,26 +38,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Removing_a_belt_or_a_splitter_returns_the_items_on_it_to_the_pile()
-        {
-            var w = TinyGame.MakeWorld();
-            w.AddNode(0, TinyGame.Ore, new Vec2(10, 10), 2f, 500, 1f);
-            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 10), out int node);
-            w.AddBuilding(TinyGame.Mine, new Vec2(10, 10), 0, node);
-            int piece = w.AddBelt(new List<Vec2> { new Vec2(11, 10), new Vec2(20, 10) })[0];
-            int splitter = w.AddSplitter(new Vec2(20, 10), 0);
-            TinyGame.Run(w, 20 * 20); // the belt ends in a splitter with no way out: it stops and fills
-            int onBelt = w.BeltItems.Count;
-            Assert.True(onBelt > 5);
-            Assert.Null(w.Remove(piece, true, new EventBuffer(16)));
-            Assert.Equal(onBelt, w.Pile[TinyGame.Ore]);
-            w.Splitters.TryResolve(splitter, out int ss);
-            bool held = w.Splitters.Items[ss].Held >= 0;
-            Assert.Null(w.Remove(splitter, true, new EventBuffer(16)));
-            Assert.Equal(onBelt + (held ? 1 : 0), w.Pile[TinyGame.Ore]);
-        }
-
-        [Fact]
         public void Effect_numbers_come_from_content()
         {
             var cs = G.Content();

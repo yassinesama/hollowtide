@@ -186,27 +186,12 @@ namespace Hollowtide.Core
                 if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 if (b.OutTotal == 0) continue;
-                // Straight into a building pressed against its output (a merge pulls for itself instead).
-                if (b.OutInto >= 0 && Working(b.OutInto) && Tables.Buildings[Buildings.items[b.OutInto].Kind].Role != BuildingRole.Merge)
+                for (int tries = 0; tries < b.OutWayCount && b.OutTotal > 0; tries++)
                 {
-                    int di = FirstStocked(b.Out);
-                    if (di >= 0 && Insert(ref Buildings.items[b.OutInto], di, events)) { b.Out[di]--; b.OutTotal--; }
-                }
-                if (b.OutTotal == 0) continue;
-                // Straight into a fork sitting on its output socket.
-                if (b.OutSplitter >= 0 && Splitters.IsAlive(b.OutSplitter) && Splitters.items[b.OutSplitter].Held < 0)
-                {
-                    int fi = FirstStocked(b.Out);
-                    if (fi >= 0) { Splitters.items[b.OutSplitter].Held = fi; b.Out[fi]--; b.OutTotal--; }
-                }
-                if (b.OutTotal == 0 || b.OutPieceCount == 0) continue;
-                for (int tries = 0; tries < b.OutPieceCount && b.OutTotal > 0; tries++)
-                {
-                    int p = b.OutPieces[b.OutRoundRobin % b.OutPieceCount];
+                    var way = b.OutWays[b.OutRoundRobin % b.OutWayCount];
                     b.OutRoundRobin++;
-                    if (!CanAppend(p, spacing)) continue;
                     int item = FirstStocked(b.Out);
-                    if (item < 0 || !AppendItem(p, item, 0f)) continue;
+                    if (item < 0 || !GiveOut(way, item, spacing, events)) continue;
                     b.Out[item]--;
                     b.OutTotal--;
                 }
@@ -236,6 +221,12 @@ namespace Hollowtide.Core
                 if (piece.ItemCount == 0) { piece.Stopped = false; continue; }
                 float step = piece.Speed * BeltSpeedScale * dt;
                 float limit = piece.Length;
+                // A stopped tile ahead: its last item is the one to keep a spacing from, over the edge between the two tiles.
+                if (piece.NextType == BeltNext.Piece && BeltPieces.items[piece.NextSlot].ItemCount > 0)
+                {
+                    float tail = bi.dist[BeltPieces.items[piece.NextSlot].Tail];
+                    if (tail < spacing) limit = piece.Length - (spacing - tail);
+                }
                 int it = piece.Head;
                 bool front = true;
                 piece.Stopped = false;
@@ -264,13 +255,38 @@ namespace Hollowtide.Core
                         d = piece.Length;
                         piece.Stopped = true;
                     }
-                    if (d > limit) d = limit;
+                    if (d > limit) { d = limit; if (front) piece.Stopped = true; }
                     if (d < bi.dist[it]) d = bi.dist[it]; // never roll backwards
                     bi.dist[it] = d;
                     limit = d - spacing;
                     front = false;
                     it = behind;
                 }
+            }
+        }
+
+        /// <summary>One item from a building down one of its ways. False when that way cannot take it now.</summary>
+        bool GiveOut(OutWay way, int item, float spacing, EventBuffer events)
+        {
+            switch (way.Kind)
+            {
+                case OutWayKind.BeltStart:
+                    return CanAppend(way.Slot, spacing) && AppendItem(way.Slot, item, 0f);
+                case OutWayKind.BeltSide:
+                    {
+                        float mid = BeltPieces.items[way.Slot].Length * 0.5f;
+                        if (!CanInsertAt(way.Slot, mid) || !BeltItems.slots.TryAlloc(out int s, out _)) return false;
+                        BeltItems.item[s] = item;
+                        InsertAt(way.Slot, s, mid);
+                        return true;
+                    }
+                case OutWayKind.Fork:
+                    if (Splitters.items[way.Slot].Held >= 0) return false;
+                    Splitters.items[way.Slot].Held = item;
+                    return true;
+                default:
+                    // Straight into the building it touches (a merge pulls for itself instead).
+                    return Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role != BuildingRole.Merge && Insert(ref Buildings.items[way.Slot], item, events);
             }
         }
 
@@ -409,12 +425,12 @@ namespace Hollowtide.Core
             p.ItemCount++;
         }
 
-        /// <summary>Where a belt item is on the map right now.</summary>
+        /// <summary>Where a belt item is on the map right now: along the curve from the side it came in by, past the centre, to the side it leaves by.</summary>
         public Vec2 BeltItemPosition(int itemSlot)
         {
             ref readonly BeltPiece p = ref BeltPieces.items[BeltItems.piece[itemSlot]];
-            float t = p.Length > 0 ? BeltItems.dist[itemSlot] / p.Length : 0;
-            return new Vec2(p.From.x + (p.To.x - p.From.x) * t, p.From.y + (p.To.y - p.From.y) * t);
+            float t = p.Length > 0 ? BeltItems.dist[itemSlot] / p.Length : 0, u = 1f - t;
+            return new Vec2(u * u * p.From.x + 2 * u * t * p.Pos.x + t * t * p.To.x, u * u * p.From.y + 2 * u * t * p.Pos.y + t * t * p.To.y);
         }
     }
 }

@@ -156,32 +156,20 @@ namespace Hollowtide.Game
             var st = sim.State;
             var w = sim.World;
             rotation = 0;
-            var starts = new List<Vec2>();
+            var starts = new List<int>();
+            var goals = new List<int>();
             int placed = 0;
             for (int s = 0; s < st.Buildings.High; s++)
                 if (half > 0 && st.Buildings.IsAlive(s) && Vec2.DistSq(st.Buildings.Items[s].Pos, from) < 0.01f) placed = st.Buildings.Items[s].Id;
-            if (half <= 0) starts.Add(new Vec2((float)Math.Round(from.x), (float)Math.Round(from.y)));
-            else if (placed != 0 && !ignore.Contains(placed)) { foreach (var so in sim.Sockets(placed)) if (!so.In && so.Free) World.LatticeNear(so.Pos, from, half, starts); }
-            else for (int side = 0; side < 4; side++) World.LatticeNear(World.SidePoint(from, half, side), from, half, starts);
-            var goals = new List<Vec2>();
-            ignore = new HashSet<int>(ignore);
-            if (toBuilding != 0)
+            if (placed == 0 || !w.TilesOfThing(placed, starts)) starts.Add(w.Grid.CellOf(from));
+            if (toBuilding != 0) w.TilesOfThing(toBuilding, goals);
+            else goals.Add(w.Grid.CellOf(toPoint));
+            var path = w.RouteTiles(starts, goals);
+            if (path != null && half > 0 && placed == 0)
             {
-                foreach (var so in sim.Sockets(toBuilding))
-                    if (so.In && so.Free) { st.Buildings.TryResolve(toBuilding, out int tbs); var tb = st.Buildings.Items[tbs]; World.LatticeNear(so.Pos, tb.Pos, tb.Half, goals); }
-                ignore.Add(toBuilding);
+                int side = w.SideToward(w.Grid.CellOf(path[0]), w.Grid.CellOf(path[0] + BeltShapes.Step(BeltShapes.SideOf(path[1] - path[0])) * w.Grid.CellSize));
+                rotation = new[] { 180, 270, 0, 90 }[side];
             }
-            else
-            {
-                if (Math.Abs(toPoint.x - Math.Round(toPoint.x)) > 0.01f || Math.Abs(toPoint.y - Math.Round(toPoint.y)) > 0.01f) return null;
-                goals.Add(toPoint);
-            }
-            // The from building itself (when placed) is free ground at its socket, never crossed.
-            if (placed != 0) ignore.Add(placed);
-            var path = w.RouteLattice(starts, goals, ignore, true, from, half);
-            if (path != null && half > 0)
-                for (int side = 0; side < 4; side++)
-                    if (Vec2.DistSq(World.SidePoint(from, half, side), path[0]) <= World.LinkTolerance * World.LinkTolerance) rotation = new[] { 180, 270, 0, 90 }[side];
             return path;
         }
 

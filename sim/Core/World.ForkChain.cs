@@ -2,9 +2,9 @@ using System;
 
 namespace Hollowtide.Core
 {
-    // Forks and merges pressed together, no belts between: a fork passes items to the fork next to it (1 or 2 m away on a line), a fork
-    // on a merge's taking socket feeds the merge, a merge's giving socket on a fork feeds the fork, a merge on a merge feeds it. A chain of
-    // forks shares by what lies behind each way, so a column of four forks beside four towers gives each tower a quarter.
+    // Forks and merges touching, no belts between: a fork passes items to the fork beside it, a fork touching a merge's taking side feeds
+    // the merge, a merge's giving side on a fork feeds the fork, a merge on a merge feeds it. A chain of forks shares by what lies behind
+    // each way, so a column of four forks beside four towers gives each tower a quarter.
     public sealed partial class World
     {
         int[] chainQueue = new int[0];
@@ -18,13 +18,6 @@ namespace Hollowtide.Core
                 if (!Splitters.IsAlive(s)) continue;
                 ref Splitter sp = ref Splitters.items[s];
                 sp.NextCount = 0; sp.Up = -1; sp.Weight = 1;
-                // A fork on a merge's taking socket: the merge pulls from it.
-                if (sp.IntoBuilding >= 0 && Tables.Buildings[Buildings.items[sp.IntoBuilding].Kind].Role == BuildingRole.Merge)
-                {
-                    ref Building m = ref Buildings.items[sp.IntoBuilding];
-                    if (m.InForkCount < m.InForks.Length) m.InForks[m.InForkCount++] = s;
-                    sp.IntoBuilding = -1;
-                }
             }
             // Which forks are fed from outside the chain: a belt, a building's exit or a merge.
             if (chainQueue.Length < n) chainQueue = new int[Math.Max(16, n)];
@@ -34,22 +27,23 @@ namespace Hollowtide.Core
                 if (!Splitters.IsAlive(s)) continue;
                 bool fed = false;
                 for (int p = 0; p < BeltPieces.High && !fed; p++) if (BeltPieces.IsAlive(p) && BeltPieces.items[p].NextType == BeltNext.Splitter && BeltPieces.items[p].NextSlot == s) fed = true;
-                for (int b = 0; b < Buildings.High && !fed; b++) if (Buildings.IsAlive(b) && Buildings.items[b].OutSplitter == s) fed = true;
+                for (int b = 0; b < Buildings.High && !fed; b++)
+                    if (Buildings.IsAlive(b))
+                        for (int w = 0; w < Buildings.items[b].OutWayCount && !fed; w++)
+                            fed = Buildings.items[b].OutWays[w].Kind == OutWayKind.Fork && Buildings.items[b].OutWays[w].Slot == s;
                 if (fed) { Splitters.items[s].Up = s; chainQueue[tail++] = s; } // its own mark: visited, fed from outside
             }
             // Out from the fed forks to their neighbours, each fork once.
             while (head < tail)
             {
                 int f = chainQueue[head++];
-                var at = Splitters.items[f].Pos;
-                for (int o = 0; o < n; o++)
+                for (int side = 0; side < 4; side++)
                 {
-                    if (o == f || !Splitters.IsAlive(o) || Splitters.items[o].Up != -1) continue;
-                    var d = Splitters.items[o].Pos - at;
-                    bool onLine = (Math.Abs(d.x) < 0.01f && Math.Abs(d.y) <= 2.05f) || (Math.Abs(d.y) < 0.01f && Math.Abs(d.x) <= 2.05f);
-                    if (!onLine || d.LengthSq < 0.25f) continue;
+                    int c = Neighbour(Splitters.items[f].Cell, side);
+                    if (c < 0 || forkAt[c] == 0) continue;
+                    int o = forkAt[c] - 1;
+                    if (Splitters.items[o].Up != -1) continue;
                     ref Splitter from = ref Splitters.items[f];
-                    if (from.NextCount >= from.Next.Length) break;
                     from.Next[from.NextCount++] = o;
                     Splitters.items[o].Up = f;
                     chainQueue[tail++] = o;
@@ -59,7 +53,7 @@ namespace Hollowtide.Core
             for (int i = tail - 1; i >= 0; i--)
             {
                 ref Splitter sp = ref Splitters.items[chainQueue[i]];
-                int w = sp.OutCount + (sp.IntoBuilding >= 0 ? 1 : 0);
+                int w = sp.OutCount + sp.IntoCount;
                 for (int k = 0; k < sp.NextCount; k++) w += Splitters.items[sp.Next[k]].Weight;
                 sp.Weight = Math.Max(1, w);
             }
@@ -72,7 +66,7 @@ namespace Hollowtide.Core
         void StepFork(int s, float spacing, EventBuffer events)
         {
             ref Splitter sp = ref Splitters.items[s];
-            int ways = sp.OutCount + 1 + sp.NextCount; // belts, building (slot OutCount), next forks
+            int ways = sp.OutCount + sp.IntoCount + sp.NextCount; // belts, buildings, next forks
             if (sp.Held < 0) return;
             int total = 0, best = -1;
             for (int w = 0; w < ways; w++)
@@ -87,8 +81,8 @@ namespace Hollowtide.Core
             sp.Credit[best] -= total;
             int item = sp.Held;
             if (best < sp.OutCount) { if (AppendItem(sp.Outs[best], item, 0f)) sp.Held = -1; }
-            else if (best == sp.OutCount) { if (Insert(ref Buildings.items[sp.IntoBuilding], item, events)) sp.Held = -1; }
-            else { Splitters.items[sp.Next[best - sp.OutCount - 1]].Held = item; sp.Held = -1; }
+            else if (best < sp.OutCount + sp.IntoCount) { if (Insert(ref Buildings.items[sp.Into[best - sp.OutCount]], item, events)) sp.Held = -1; }
+            else { Splitters.items[sp.Next[best - sp.OutCount - sp.IntoCount]].Held = item; sp.Held = -1; }
         }
 
         /// <summary>
@@ -103,19 +97,24 @@ namespace Hollowtide.Core
                 if (!Working(s)) continue;
                 ref Building m = ref Buildings.items[s];
                 if (Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
-                if (m.OutInto >= 0 && Working(m.OutInto) && Tables.Buildings[Buildings.items[m.OutInto].Kind].Role == BuildingRole.Merge) continue;
+                if (m.OutWayCount == 0) continue;
+                var way = m.OutWays[0]; // one giving side, one way
+                if (way.Kind == OutWayKind.Building && Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role == BuildingRole.Merge) continue;
                 if (m.Cooldown > 0) { m.Cooldown -= dt; continue; }
-                int outP = m.OutPieceCount > 0 ? m.OutPieces[0] : -1;
-                int outFork = m.OutSplitter >= 0 && Splitters.IsAlive(m.OutSplitter) ? m.OutSplitter : -1;
-                int outB = m.OutInto >= 0 && Working(m.OutInto) ? m.OutInto : -1;
+                int outP = way.Kind == OutWayKind.BeltStart ? way.Slot : -1;
+                int outFork = way.Kind == OutWayKind.Fork && Splitters.IsAlive(way.Slot) ? way.Slot : -1;
+                int outB = way.Kind == OutWayKind.Building && Working(way.Slot) ? way.Slot : -1;
+                if (way.Kind == OutWayKind.BeltSide) { outP = way.Slot; if (!CanInsertAt(outP, BeltPieces.items[outP].Length * 0.5f)) continue; }
+                else
                 if (outP >= 0) { if (!CanAppend(outP, spacing)) continue; }
                 else if (outFork >= 0) { if (Splitters.items[outFork].Held >= 0) continue; }
                 else if (outB < 0) continue;
-                int item = MergePeek(s, 0, out int way);
+                int item = MergePeek(s, 0, out int feeder);
                 if (item < 0) continue;
                 if (outP < 0 && outFork < 0 && !Accepts(Buildings.items[outB], item)) continue;
-                MergeTake(s, way, 0);
-                if (outP >= 0) AppendItem(outP, item, 0f);
+                MergeTake(s, feeder, 0);
+                if (way.Kind == OutWayKind.BeltSide) GiveOut(way, item, spacing, events);
+                else if (outP >= 0) AppendItem(outP, item, 0f);
                 else if (outFork >= 0) Splitters.items[outFork].Held = item;
                 else { Insert(ref Buildings.items[outB], item, events); m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale); }
             }
@@ -183,8 +182,8 @@ namespace Hollowtide.Core
         int WayWeight(ref Splitter sp, int w, float spacing)
         {
             if (w < sp.OutCount) return CanAppend(sp.Outs[w], spacing) ? 1 : 0;
-            if (w == sp.OutCount) return sp.IntoBuilding >= 0 && Buildings.IsAlive(sp.IntoBuilding) && Accepts(Buildings.items[sp.IntoBuilding], sp.Held) ? 1 : 0;
-            ref Splitter next = ref Splitters.items[sp.Next[w - sp.OutCount - 1]];
+            if (w < sp.OutCount + sp.IntoCount) return Buildings.IsAlive(sp.Into[w - sp.OutCount]) && Accepts(Buildings.items[sp.Into[w - sp.OutCount]], sp.Held) ? 1 : 0;
+            ref Splitter next = ref Splitters.items[sp.Next[w - sp.OutCount - sp.IntoCount]];
             return next.Held < 0 ? next.Weight : 0;
         }
     }

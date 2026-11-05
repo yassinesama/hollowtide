@@ -4,79 +4,73 @@ using Hollowtide.Core;
 
 namespace Hollowtide.Game
 {
-    // One belt tile at a time (DESIGN.md, 4 Nov second batch, option A): a 1 m piece from a whole metre point toward one side. It joins a
-    // belt whose open end it starts on, and its end links like any belt end (a socket or fork within reach, another belt's start or side).
+    // One belt tile at a time: the tile at Pos, its items leaving by ToSide, unless its neighbours say it flows the other way.
     public sealed partial class Sim
     {
-        readonly List<RawBeltTile> previewRaw = new List<RawBeltTile>();
-        readonly List<BeltTile> previewTiles = new List<BeltTile>(), previewAnswer = new List<BeltTile>();
-        readonly Dictionary<long, int> previewIndex = new Dictionary<long, int>();
-
-        /// <summary>The 1 m belt a PlaceBeltPiece lays, as the points PlaceBelt would take (snapped, the end on a socket or fork within reach).</summary>
-        PlaceBelt PieceAsBelt(PlaceBeltPiece c)
-        {
-            var at = SnapPoint(c.Pos);
-            int side = ((c.ToSide % 4) + 4) % 4;
-            return (PlaceBelt)Snap(new PlaceBelt(new List<Vec2> { at, at + BeltShapes.Step(side) }));
-        }
+        readonly List<BeltTile> previewAnswer = new List<BeltTile>();
 
         Result DoPlaceBeltPiece(PlaceBeltPiece c, bool apply)
         {
-            var belt = PieceAsBelt(c);
-            var tiles = PreviewPieceTiles(belt.Points); // before laying it: the answer describes the change
-            var r = DoPlaceBelt(belt, apply);
-            var answer = new Result(r.Ok, r.Reason, r.Refund, r.Id) { Tiles = tiles, Points = belt.Points, Reversed = belt.Reversed }; // never touch the shared Success result
-            return answer;
+            if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
+            var at = SnapTile(c.Pos);
+            int cell = World.Grid.CellOf(at);
+            int side = ((c.ToSide % 4) + 4) % 4;
+            int ahead = World.Neighbour(cell, side), behind = World.Neighbour(cell, World.Opposite(side));
+            bool flip = PieceFlows(ahead, behind);
+            int outSide = flip ? World.Opposite(side) : side;
+            int existing = World.TileOut(cell);
+            string why = existing >= 0
+                ? (World.TileHasNext(cell, existing) || existing == outSide ? "belt_crossing" : null) // only an open end may turn
+                : World.CheckBeltTile(cell);
+            if (why == null && existing < 0) why = World.MissingForTiles(1f);
+            var tiles = why == null ? PreviewTile(cell, outSide) : (IReadOnlyList<BeltTile>)new BeltTile[0];
+            var points = new List<Vec2> { at, at + BeltShapes.Step(outSide) * World.Grid.CellSize };
+            if (why != null) return new Result(false, why) { Tiles = tiles, Points = points, Reversed = flip };
+            int id = 0;
+            if (apply)
+            {
+                if (existing >= 0) { World.TurnBeltTile(cell, outSide); id = World.BeltPieces.items[World.BeltOn(cell)].Id; }
+                else
+                {
+                    id = World.AddBeltTile(cell, outSide);
+                    World.PayTiles(1f, id, at);
+                }
+            }
+            return new Result(true, null, null, id) { Tiles = tiles, Points = points, Reversed = flip };
+        }
+
+        /// <summary>The tile ahead and the tile behind vote like a belt's two ends: true when they say the piece flows the other way.</summary>
+        bool PieceFlows(int ahead, int behind)
+        {
+            bool aheadGives = false, aheadTakes = false, behindGives = false, behindTakes = false;
+            if (ahead >= 0) World.TileSays(ahead, out aheadGives, out aheadTakes);
+            if (behind >= 0) World.TileSays(behind, out behindGives, out behindTakes);
+            return (aheadGives ? 1 : 0) + (behindTakes ? 1 : 0) > (behindGives ? 1 : 0) + (aheadTakes ? 1 : 0);
         }
 
         /// <summary>
-        /// The tiles that change if this belt is laid: the new ones (IsNew) and the existing ones whose look changes (a straight that becomes
-        /// a curve, an open end that becomes a plain tile). Worked out without touching the world. Reused by the next call: copy to keep.
+        /// The tiles that change if this belt tile is laid: the new one (IsNew) and the existing ones touching it whose look changes.
+        /// Worked out without touching the world. Reused by the next call: copy to keep.
         /// </summary>
-        IReadOnlyList<BeltTile> PreviewPieceTiles(IReadOnlyList<Vec2> pts)
+        IReadOnlyList<BeltTile> PreviewTile(int cell, int outSide)
         {
             previewAnswer.Clear();
-            var now = State.BeltTiles; // the current looks, for comparison
-            BeltShapes.FromWorld(World, previewRaw);
-            if (pts == null || pts.Count < 2) return previewAnswer;
-            // The old open end where the new piece starts (or lands) is no longer an end.
-            previewRaw.RemoveAll(t => t.OpenEnd && (Near(t.Pos, pts[0]) || Near(t.Pos, pts[pts.Count - 1])));
-            for (int i = 0; i + 1 < pts.Count; i++)
+            var changed = new List<(int cell, BeltTile before)>();
+            for (int s = 0; s < 4; s++)
             {
-                var d = pts[i + 1] - pts[i];
-                float len = Math.Abs(d.x) + Math.Abs(d.y);
-                if (len < 0.01f) continue;
-                byte o = BeltShapes.SideOf(d);
-                var step = d * (1f / len);
-                for (int k = 0; k < len - 0.01f; k++)
-                {
-                    var p = pts[i] + step * k;
-                    previewRaw.RemoveAll(t => Near(t.Pos, p));
-                    previewRaw.Add(new RawBeltTile { Pos = p, Out = o, IsNew = true });
-                }
+                int n = World.Neighbour(cell, s);
+                int o = n >= 0 ? World.TileOut(n) : -1;
+                if (o >= 0) changed.Add((n, BeltShapes.Look(World, n, o, World.BeltPieces.IdOf(World.BeltOn(n)), false)));
             }
-            // Its end: an open end unless it lands on a belt, a fork or a socket.
-            var end = pts[pts.Count - 1];
-            var lastStep = pts[pts.Count - 1] - pts[pts.Count - 2];
-            bool linked = World.NearestSplitter(end) >= 0 || World.NearestSocket(end, true, false, out _, out _, out _)
-                          || previewRaw.Exists(t => !t.OpenEnd && Near(t.Pos, end));
-            if (!linked) previewRaw.Add(new RawBeltTile { Pos = end, Out = BeltShapes.SideOf(lastStep), OpenEnd = true, IsNew = true });
-            BeltShapes.Derive(previewRaw, previewTiles, previewIndex);
-            foreach (var t in previewTiles)
+            World.PreviewTile(cell, outSide);
+            previewAnswer.Add(BeltShapes.Look(World, cell, outSide, 0, true));
+            foreach (var (n, before) in changed)
             {
-                if (t.IsNew) { previewAnswer.Add(t); continue; }
-                // An existing tile next to the new ones whose look changes.
-                bool beside = false;
-                foreach (var n in previewTiles) if (n.IsNew && Vec2.DistSq(n.Pos, t.Pos) <= 1.01f) { beside = true; break; }
-                if (!beside) continue;
-                bool same = false;
-                foreach (var o in now)
-                    if (Near(o.Pos, t.Pos) && o.FromSide == t.FromSide && o.ToSide == t.ToSide && o.OpenEnd == t.OpenEnd && o.SideJoin == t.SideJoin) { same = true; break; }
-                if (!same) previewAnswer.Add(t);
+                var now = BeltShapes.Look(World, n, World.TileOut(n), before.PieceId, false);
+                if (now.FromSide != before.FromSide || now.ToSide != before.ToSide || now.OpenEnd != before.OpenEnd || now.SideJoin != before.SideJoin) previewAnswer.Add(now);
             }
+            World.ClearTilePreview();
             return previewAnswer;
         }
-
-        static bool Near(Vec2 a, Vec2 b) => Vec2.DistSq(a, b) < 0.01f;
     }
 }

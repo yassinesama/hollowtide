@@ -89,37 +89,19 @@ namespace Hollowtide.Game
             return answer;
         }
 
+        /// <summary>The middle of the tile holding p: where everything one tile wide stands.</summary>
+        public Vec2 SnapTile(Vec2 p) => World.Grid.CellCentre(World.Grid.CellOf(p));
+
         /// <summary>
-        /// The invisible 1 m grid: a building's lower left corner lands on whole metres (so a 2 m building is centred on a whole metre and a
-        /// 3 m one on a half), belt points and splitters on whole metres. Check and Apply snap the same way, and so does the UI's ghost.
+        /// Where a building dropped at p stands: on the tile under p, or for a 2 by 2 one on the tile corner nearest p, so its footprint is
+        /// whole tiles. Check and Apply snap the same way, and so does the UI's ghost.
         /// </summary>
-        public static Vec2 SnapBuilding(Vec2 p, float size)
+        public Vec2 SnapBuilding(Vec2 p, float size)
         {
-            // A 1 m building (the belt merge) sits on a belt point like the fork: centre on a whole metre, so its sockets lie half a
-            // metre out on the very lines the belts run along and a belt enters it straight.
-            if (size <= 1.01f) return SnapPoint(p);
-            float half = size * 0.5f;
-            return new Vec2((float)Math.Floor(p.x - half + 0.5f) + half, (float)Math.Floor(p.y - half + 0.5f) + half);
-        }
-
-        public static Vec2 SnapPoint(Vec2 p) => new Vec2((float)Math.Floor(p.x + 0.5f), (float)Math.Floor(p.y + 0.5f));
-
-        /// <summary>
-        /// A fork or merge drop: onto the nearest belt point within half a metre (a whole or a half metre point), otherwise the plain
-        /// whole metre where it was put; belts drawn to it later link to it. Its position and rotation are never moved afterwards.
-        /// </summary>
-        Vec2 OnBelt(Vec2 p) => World.NearestBeltPoint(p, 0.5f, out var at) ? at : SnapPoint(p);
-
-        /// <summary>
-        /// A belt point: onto whole metres, except a point already exactly on a half metre (a 3 m building's socket, or the short jog
-        /// RouteBelt makes in front of one), which is kept, so a route handed back to PlaceBelt lays exactly as it was answered.
-        /// </summary>
-        public static Vec2 SnapBeltPoint(Vec2 p) => new Vec2(SnapBeltCoord(p.x), SnapBeltCoord(p.y));
-
-        static float SnapBeltCoord(float v)
-        {
-            float twice = v * 2f;
-            return Math.Abs(twice - (float)Math.Round(twice)) < 0.002f ? (float)Math.Round(twice) * 0.5f : (float)Math.Floor(v + 0.5f);
+            var g = World.Grid;
+            int tiles = (int)Math.Round(size / g.CellSize);
+            if (tiles % 2 == 1) return SnapTile(p);
+            return new Vec2(g.Origin.x + (float)Math.Round((p.x - g.Origin.x) / g.CellSize) * g.CellSize, g.Origin.y + (float)Math.Round((p.y - g.Origin.y) / g.CellSize) * g.CellSize);
         }
 
         /// <summary>The belt as it will really be laid (points on the grid, ends on their socket or fork), for callers that remember it.</summary>
@@ -133,44 +115,69 @@ namespace Hollowtide.Game
                     {
                         int k = Content.Tables.FindBuilding(b.Kind);
                         if (k < 0) return c;
-                        float size = Content.Tables.Buildings[k].Size;
-                        if (size > 1.01f) return b with { Pos = SnapBuilding(b.Pos, size) };
-                        // A 1 m merge: on a belt point when dropped within half a metre of one (it cuts in, like a fork), else pressed on a
-                        // building's entrance when dropped beside it (it then feeds it straight in), else the whole metre under it.
-                        if (World.NearestBeltPoint(b.Pos, 0.5f, out var beltPoint)) return b with { Pos = beltPoint };
-                        // Pressed on an entrance: at the player's turn when it fits, else turned so its giving side faces the entrance.
-                        if (World.PressedAgainstInput(k, Rotation(b.Rotation), b.Pos, 0.75f, out var pressed)) return b with { Pos = pressed };
-                        for (int r = 0; r < 360; r += 90)
-                            if (r != Rotation(b.Rotation) && World.PressedAgainstInput(k, r, b.Pos, 0.75f, out pressed)) return b with { Pos = pressed, Rotation = r };
-                        return b with { Pos = SnapPoint(b.Pos) };
+                        var at = SnapBuilding(b.Pos, Content.Tables.Buildings[k].Size);
+                        // A merge not on a belt, its giving side not on a taker but another turn's is: it turns to feed it.
+                        if (Content.Tables.Buildings[k].Role == BuildingRole.Merge && World.BeltOn(World.Grid.CellOf(at)) < 0 && !MergeFeedsAt(k, at, Rotation(b.Rotation)))
+                            for (int r = 0; r < 360; r += 90)
+                                if (MergeFeedsAt(k, at, r)) return b with { Pos = at, Rotation = r };
+                        return b with { Pos = at };
                     }
                 case PlaceBelt b:
                     {
                         if (b.Points == null) return c;
                         var pts = new List<Vec2>(b.Points.Count);
-                        foreach (var p in b.Points) pts.Add(SnapBeltPoint(p));
+                        foreach (var p in b.Points)
+                        {
+                            var t = SnapTile(p);
+                            if (pts.Count == 0 || World.Grid.CellOf(pts[pts.Count - 1]) != World.Grid.CellOf(t)) pts.Add(t);
+                        }
+                        if (pts.Count == 1) pts.Add(pts[0]); // one tile: bad_shape
                         // It flows from what gives to what takes, whichever way it was drawn: Result.Reversed tells the screen.
-                        bool reversed = pts.Count >= 2 && World.BeltDrawnBackwards(pts[0], pts[pts.Count - 1]);
+                        bool reversed = World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]));
                         if (reversed) pts.Reverse();
-                        // An end within reach of a socket or a fork lands exactly on it, so a belt never stops short of a tower.
-                        World.SnapBeltEnds(pts);
+                        TurnEndIntoTaker(pts);
                         return new PlaceBelt(pts) { Reversed = reversed };
                     }
                 case PlaceSplitter sp:
-                    {
-                        // A fork is a point: on a belt point within half a metre, else on a building's socket point within half a metre
-                        // (then it feeds that entrance or takes from that exit), else the whole metre.
-                        if (World.NearestBeltPoint(sp.Pos, 0.5f, out var bp)) return sp with { Pos = bp };
-                        if (World.NearestSocket(sp.Pos, true, true, out _, out _, out var inSock) && Vec2.DistSq(inSock, sp.Pos) <= 0.25f) return sp with { Pos = inSock };
-                        if (World.NearestSocket(sp.Pos, false, true, out _, out _, out var outSock) && Vec2.DistSq(outSock, sp.Pos) <= 0.25f) return sp with { Pos = outSock };
-                        return sp with { Pos = SnapPoint(sp.Pos) };
-                    }
+                    return sp with { Pos = SnapTile(sp.Pos) };
                 case MoveBuilding m:
                     {
                         if (!World.Buildings.TryResolve(m.Id, out int ms)) return c;
                         return m with { Pos = SnapBuilding(m.Pos, Content.Tables.Buildings[World.Buildings.items[ms].Kind].Size) };
                     }
                 default: return c;
+            }
+        }
+
+        bool MergeFeedsAt(int kind, Vec2 at, int rotation)
+        {
+            int cell = World.Grid.CellOf(at), outs = Sides.Rotate(World.OutSidesOf(kind), rotation);
+            for (int s = 0; s < 4; s++)
+            {
+                int n = World.Neighbour(cell, s);
+                if ((outs & (1 << s)) != 0 && n >= 0 && World.BuildingOn(n) >= 0 && World.TakesOn(World.BuildingOn(n), World.Opposite(s))) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A belt ending on an empty tile beside a free taking side or a fork, not aimed at it: its last tile turns to feed it.</summary>
+        void TurnEndIntoTaker(List<Vec2> pts)
+        {
+            if (pts.Count < 2) return;
+            int last = World.Grid.CellOf(pts[pts.Count - 1]), before = World.Grid.CellOf(pts[pts.Count - 2]);
+            if (last == before || !World.TileEmpty(last)) return;
+            var d = pts[pts.Count - 1] - pts[pts.Count - 2];
+            int travel = BeltShapes.SideOf(d);
+            if (World.TileHasNext(last, travel)) return;
+            for (int s = 0; s < 4; s++)
+            {
+                int n = World.Neighbour(last, s);
+                if (s == World.Opposite(travel) || n < 0) continue;
+                if (World.ForkOn(n) >= 0 || (World.BuildingOn(n) >= 0 && World.TakesOn(World.BuildingOn(n), World.Opposite(s))))
+                {
+                    pts.Add(World.Grid.CellCentre(n));
+                    return;
+                }
             }
         }
 
@@ -349,13 +356,13 @@ namespace Hollowtide.Game
         Result DoPlaceBelt(PlaceBelt c, bool apply)
         {
             if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
-            string why = World.CheckBelt(c.Points, out float length);
+            string why = World.CheckBelt(c.Points, out float tiles);
             if (why != null) return Result.Fail(why);
-            why = World.MissingReason(Content.Tables.Belt.CostPerMetre, length);
+            why = World.MissingForTiles(tiles);
             if (why != null) return Result.Fail(why);
             if (!apply) return new Result(true, null) { Points = c.Points, Reversed = c.Reversed };
             var ids = World.AddBelt(c.Points);
-            World.Pay(Content.Tables.Belt.CostPerMetre, length, ids[0], c.Points[0]);
+            World.PayTiles(tiles, ids[0], c.Points[0]);
             return new Result(true, null, null, ids[0]) { Points = c.Points, Reversed = c.Reversed };
         }
 
@@ -441,22 +448,15 @@ namespace Hollowtide.Game
         {
             if (Ids.Kind(c.Id) != Ids.KindBelt || !World.BeltPieces.TryResolve(c.Id, out int first)) return Result.Fail(Reasons.NoTarget);
             if (!apply) return Result.Success;
-            // Walk both ways along pieces that meet end to end (one piece's end on the next one's start). A splitter, a building or a merge ends the run.
+            // Walk both ways along tiles that hand on to each other. A fork, a building or a side join ends the run.
             var run = new List<int> { first };
             var seen = new HashSet<int> { first };
             for (int k = 0; k < run.Count; k++)
             {
                 ref readonly BeltPiece p = ref World.BeltPieces.items[run[k]];
+                if (p.NextType == BeltNext.Piece && seen.Add(p.NextSlot)) run.Add(p.NextSlot);
                 for (int q = 0; q < World.BeltPieces.High; q++)
-                {
-                    if (!World.BeltPieces.IsAlive(q) || seen.Contains(q)) continue;
-                    ref readonly BeltPiece o = ref World.BeltPieces.items[q];
-                    bool next = Vec2.DistSq(o.From, p.To) < 0.0025f, prev = Vec2.DistSq(o.To, p.From) < 0.0025f;
-                    if (!next && !prev) continue;
-                    if (next && SplitterAt(p.To)) continue;
-                    if (prev && SplitterAt(p.From)) continue;
-                    seen.Add(q); run.Add(q);
-                }
+                    if (World.BeltPieces.IsAlive(q) && World.BeltPieces.items[q].NextType == BeltNext.Piece && World.BeltPieces.items[q].NextSlot == run[k] && seen.Add(q)) run.Add(q);
             }
             var before = World.Pile.ToArray();
             var ids = new List<int>();
@@ -467,13 +467,6 @@ namespace Hollowtide.Game
             for (int i = 0; i < after.Length; i++)
                 if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
             return new Result(true, null, refund);
-        }
-
-        bool SplitterAt(Vec2 p)
-        {
-            for (int s = 0; s < World.Splitters.High; s++)
-                if (World.Splitters.IsAlive(s) && Vec2.DistSq(World.Splitters.items[s].Pos, p) <= World.SnapTolerance * World.SnapTolerance) return true;
-            return false;
         }
 
         Result DoRemove(Remove c, bool apply)

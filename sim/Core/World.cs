@@ -121,6 +121,7 @@ namespace Hollowtide.Core
             Rng = new Rng(options.Seed);
             Grid = new Grid(options.Origin, options.Width, options.Height, options.PathCellSize);
             Flow = new FlowField(Grid);
+            beltAt = new int[Grid.CellCount]; forkAt = new int[Grid.CellCount]; buildingAt = new int[Grid.CellCount];
             BuildBreakClasses();
             Fog = new Fog(options.Origin, options.Width, options.Height, options.FogCellSize);
             Enemies = new EnemyStore(lim.MaxEnemies);

@@ -260,7 +260,7 @@ namespace Hollowtide.Game
                         for (int dx = -ring; dx <= ring; dx++)
                         {
                             if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
-                            var p = Sim.SnapBuilding(near + new Vec2(dx, dy), size);
+                            var p = sim.SnapBuilding(near + new Vec2(dx, dy), size);
                             if (Overlaps(p, size * 0.5f + 1f)) continue;
                             if (k >= 0 && w.CheckBuilding(k, p, out _) != null) continue;
                             reserved.Add((p, size * 0.5f + 1f));
@@ -268,7 +268,7 @@ namespace Hollowtide.Game
                         }
             }
             finally { w.Options.PlaceOnlyInRevealed = fogRule; }
-            return Sim.SnapBuilding(near, size);
+            return sim.SnapBuilding(near, size);
         }
 
         bool Overlaps(Vec2 p, float h)

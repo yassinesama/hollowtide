@@ -1068,6 +1068,50 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void An_open_end_beside_what_goes_up_turns_to_feed_it()
+        {
+            foreach (string what in new[] { "belt_merge", "splitter", "arrow_tower" })
+            {
+                var sim = Rich();
+                var belt = sim.Apply(new PlaceBelt(L(T(4, 8), T(8, 8))));                       // flows east, its open end at (8, 8)
+                Assert.True(belt.Ok, belt.ToString());
+                G.Run(sim, 1);
+                var spot = T(8, 7);                                                             // south of the open end, the belt not aimed at it
+                int tower;
+                if (what == "splitter")
+                {
+                    var check = sim.Check(new PlaceSplitter(spot, 0));
+                    Assert.Contains(check.Links, l => !l.Out && l.Side == 0);
+                    Assert.True(sim.Apply(new PlaceSplitter(spot, 0)).Ok);
+                    tower = Tower(sim, T(8, 6));
+                }
+                else if (what == "belt_merge")
+                {
+                    var check = sim.Check(new PlaceBuilding(what, spot, 0));                    // takes north, east and west, gives south
+                    Assert.Contains(check.Links, l => !l.Out && l.Side == 0);
+                    Assert.True(sim.Apply(new PlaceBuilding(what, spot, 0)).Ok);
+                    tower = Tower(sim, T(8, 6));
+                }
+                else tower = Tower(sim, spot);
+                G.Run(sim, 1);
+                Assert.Equal(2, Tile(sim, T(8, 8)).Out);
+                Feed(sim, belt.Id, 3);
+                Assert.True(Arrows(sim, tower) > 0, what);
+            }
+        }
+
+        [Fact]
+        public void A_tile_a_belt_leaves_from_or_a_lone_stub_does_not_turn()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBeltPiece(T(8, 8), 1)).Ok);                          // nothing feeds it
+            G.Run(sim, 1);
+            Tower(sim, T(8, 7));
+            G.Run(sim, 1);
+            Assert.Equal(1, Tile(sim, T(8, 8)).Out);
+        }
+
+        [Fact]
         public void The_grid_cell_is_the_tile()
         {
             var sim = Rich();

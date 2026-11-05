@@ -108,6 +108,42 @@ namespace Hollowtide.Core
             return true;
         }
 
+        /// <summary>
+        /// The tile on this side of a cell is the open end of a belt that carries something, not aimed at the cell and not leaving from it:
+        /// what stands on the cell can take its items, as if the belt had been laid after it.
+        /// </summary>
+        public bool EndTurnsInto(int cell, int side)
+        {
+            int n = Neighbour(cell, side), back = Opposite(side);
+            if (n < 0 || beltAt[n] == 0 || WallBars(n, cell)) return false;
+            int o = TileOut(n);
+            if (o == back || TileHasNext(n, o) || InSide(n, o) == back) return false;
+            for (int s = 0; s < 4; s++) if (s != o && s != back && FedFrom(n, s)) return true;
+            return false;
+        }
+
+        /// <summary>Open ends beside what just went up on these tiles turn to feed it, when it takes on that side. A fork takes on all of them.</summary>
+        void TurnOpenEndsInto(int building, int x0, int x1, int y0, int y1)
+        {
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int cell = y * Grid.Width + x;
+                    for (int s = 0; s < 4; s++)
+                    {
+                        if (!EndTurnsInto(cell, s) || (building >= 0 && !TakesOn(building, s))) continue;
+                        BeltPieces.items[beltAt[Neighbour(cell, s)] - 1].Out = (byte)Opposite(s);
+                        LinksChanged();
+                    }
+                }
+        }
+
+        void TurnOpenEndsInto(int building)
+        {
+            ref readonly Building b = ref Buildings.items[building];
+            TurnOpenEndsInto(building, Grid.CellX(b.Pos.x - b.Half + 0.01f), Grid.CellX(b.Pos.x + b.Half - 0.01f), Grid.CellY(b.Pos.y - b.Half + 0.01f), Grid.CellY(b.Pos.y + b.Half - 0.01f));
+        }
+
         /// <summary>A belt laid along these points would end against the flank of a running belt: it stops there until a merge goes on that tile.</summary>
         public bool BeltEndsBesideBelt(IReadOnlyList<Vec2> points)
         {
@@ -468,6 +504,7 @@ namespace Hollowtide.Core
                 Into = new int[4], Next = new int[4], Up = -1, Credit = new int[12], Weight = 1 };
             forkAt[cell] = slot + 1;
             LinksChanged();
+            TurnOpenEndsInto(-1, cell % Grid.Width, cell % Grid.Width, cell / Grid.Width, cell / Grid.Width);
             return id;
         }
 

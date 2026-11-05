@@ -43,7 +43,7 @@ namespace Hollowtide.Game
                 if (o >= 0)
                 {
                     int id = World.BeltPieces.IdOf(World.BeltOn(n));
-                    if (o == World.Opposite(side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
+                    if (o == World.Opposite(side) || World.EndTurnsInto(cell, side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
                     else if (side == replaced || World.BeltTakesFrom(n, World.Opposite(side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     continue;
                 }
@@ -71,7 +71,7 @@ namespace Hollowtide.Game
                 if (o >= 0)
                 {
                     int id = World.BeltPieces.IdOf(World.BeltOn(n));
-                    if (isIn && o == World.Opposite(side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
+                    if (isIn && (o == World.Opposite(side) || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
                     else if (isOut && (side == replaced || World.BeltTakesFrom(n, World.Opposite(side)))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     continue;
                 }

@@ -110,6 +110,7 @@ namespace Hollowtide.Core
             }
             else if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
             StructureChanged();
+            TurnOpenEndsInto(slot);
             return id;
         }
 
@@ -191,6 +192,7 @@ namespace Hollowtide.Core
             b.NodeSlot = nodeSlot;
             if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
             StructureChanged();
+            TurnOpenEndsInto(s);
         }
 
         // ----- walls -----

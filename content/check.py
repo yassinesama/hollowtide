@@ -231,6 +231,86 @@ def check_on_tiles(m, mname, errors):
             errors.append(f"{mname}: prebuilt wall {a} to {b} must run corner to corner, north, south, east or west")
 
 
+TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind", "place"],
+                     "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"]}
+TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "from", "spawnOverSeconds", "text"], "dawn": ["text"], "openRealGame": []}
+TUTORIAL_HELPERS = {"arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall"}
+
+
+def check_tutorial(folder, items, buildings, enemies, errors):
+    """First Night (content/tutorial.json, decided 5 Nov 14:50): every step has one short instruction, a trigger the sim
+    can check, what happens next and a helper for a stalled player; names exist; the planned time fits; the prebuilt
+    pieces and the marked spots stand on free tiles of the map."""
+    t = load(folder, "tutorial.json")
+    places = t["places"]
+    m = load(folder, os.path.join("maps", t["map"] + ".json"))
+    trees = {tuple(n["pos"]): n["id"] for n in m["nodes"] if n["kind"] == "woods"}
+    ores = [n for n in m["nodes"] if n["kind"] != "woods"]
+
+    def must_be_free(pos, what, allow_tree=False):
+        if TERRAIN.on_tile(*pos) != tuple(pos):
+            errors.append(f"tutorial: {what} at {pos} is not on a tile centre")
+        if tuple(pos) in trees and not allow_tree:
+            errors.append(f"tutorial: {what} at {pos} stands on tree {trees[tuple(pos)]}")
+        for n in ores:
+            if math.dist(pos, n["pos"]) < n["radius"] and not allow_tree:
+                errors.append(f"tutorial: {what} at {pos} stands on node {n['id']}")
+
+    pre = t["prebuilt"]
+    for b in pre["buildings"]:
+        must_be_free(b["pos"], b["kind"], allow_tree=b["kind"] == "lumber_camp")
+    for s in pre["splitters"]:
+        must_be_free(s["pos"], "fork")
+    for line in pre["belts"]:
+        for a, b in zip(line, line[1:]):
+            if a[0] != b[0] and a[1] != b[1]:
+                errors.append(f"tutorial: belt leg {a} to {b} must run north, south, east or west")
+            steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
+            for s in range(1, steps):
+                must_be_free([a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps], "belt tile")
+    must_be_free(places["towerSpot"]["pos"], "tower spot")
+    must_be_free(places["spawn"]["pos"], "spawn")
+    planned = sum(s["seconds"] for s in t["steps"])
+    if planned > t["targetSeconds"]:
+        errors.append(f"tutorial: the steps plan {planned} s, over the {t['targetSeconds']} s target")
+    ids = [s["id"] for s in t["steps"]]
+    if len(set(ids)) != len(ids):
+        errors.append("tutorial: two steps share an id")
+    if t["steps"][-1]["then"]["do"] != "openRealGame":
+        errors.append("tutorial: the last step opens the real game")
+    for s in t["steps"]:
+        where = f"tutorial step {s['id']}"
+        if not 0 < len(s["text"]) <= 45:
+            errors.append(f"{where}: the instruction must be one short line, 45 letters at most")
+        passing, then = s["pass"], s["then"]
+        need = TUTORIAL_TRIGGERS.get(passing["trigger"])
+        if need is None:
+            errors.append(f"{where}: unknown trigger {passing['trigger']}")
+        for field in need or []:
+            if field not in passing:
+                errors.append(f"{where}: trigger {passing['trigger']} needs {field}")
+        need = TUTORIAL_THEN.get(then["do"])
+        if need is None:
+            errors.append(f"{where}: unknown action {then['do']}")
+        for field in need or []:
+            if field not in then:
+                errors.append(f"{where}: action {then['do']} needs {field}")
+        if then["do"] == "night" and then["enemy"] not in enemies:
+            errors.append(f"{where}: unknown enemy {then['enemy']}")
+        if passing.get("item") and passing["item"] not in items:
+            errors.append(f"{where}: unknown item {passing['item']}")
+        for key in ("place",):
+            if key in passing and passing[key] not in places:
+                errors.append(f"{where}: unknown place {passing[key]}")
+        for b in s["bar"]:
+            if b not in buildings and b not in buildings["walls"]:
+                errors.append(f"{where}: unknown bar entry {b}")
+        if s["id"] != t["steps"][-1]["id"]:
+            helper = s.get("helper")
+            if not helper or helper.get("kind") not in TUTORIAL_HELPERS or not helper.get("text"):
+                errors.append(f"{where}: a step needs a helper for a stalled player, with words")
+
+
 def check_levels(folder, items, buildings, errors):
     """The core level ladder (decided 5 Nov 13:40). Every item, building and wall says its level, and nothing may need
     what its level has not unlocked: its price is at its level, and a recipe eats nothing above the level of what it
@@ -366,6 +446,7 @@ def check_view(folder, label, walk_maps):
                 if set(rj["in"]) < set(ri["in"]):
                     errors.append(f"{bname}: recipe {sorted(rj['in'])} is listed after {sorted(ri['in'])} and would always win; list it first")
     check_levels(folder, items, buildings, errors)
+    check_tutorial(folder, items, buildings, enemies, errors)
     # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.
     for bname, b in buildings.items():
         if bname != "walls" and not b.get("hp", 0) > 0:

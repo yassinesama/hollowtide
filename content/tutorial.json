@@ -1,0 +1,105 @@
+{
+  "name": "First Night",
+  "targetSeconds": 300,
+  "map": "first",
+  "ring": 0,
+  "sightTiles": 14,
+  "startPile": {"wood": 40},
+  "clock": {
+    "dayWaitsForThePlayer": true,
+    "nightMaxSeconds": 45,
+    "dawnSeconds": 3
+  },
+  "rules": {
+    "coreCanDie": false,
+    "heroRespawnSeconds": 3,
+    "wavesFromFile": false,
+    "stallSeconds": 20
+  },
+  "prebuilt": {
+    "buildings": [{"kind": "lumber_camp", "pos": [4.5, 6.5], "rotation": 0}],
+    "splitters": [{"pos": [4.5, 2.5], "rotation": 0}],
+    "belts": [
+      [[4.5, 6.5], [4.5, 2.5]],
+      [[4.5, 2.5], [0.5, 2.5], [0.5, 0.5]]
+    ]
+  },
+  "places": {
+    "grove": {"pos": [-3.5, 5.5], "radius": 3},
+    "towerSpot": {"pos": [7.5, 2.5], "radius": 3},
+    "fork": {"pos": [4.5, 2.5]},
+    "wallSpot": {"from": [9, -1], "to": [9, 2], "radius": 4},
+    "spawn": {"pos": [12.5, 0.5]}
+  },
+  "steps": [
+    {
+      "id": "walk", "icon": "Buildings/lumber_camp", "seconds": 10, "bar": [],
+      "text": "Move your hero to the trees.",
+      "pass": {"trigger": "heroNear", "place": "grove"},
+      "then": {"do": "next"},
+      "helper": {"kind": "arrowToPlace", "place": "grove", "text": "Right click the ground to walk. On a phone, tap it."}
+    },
+    {
+      "id": "gather", "icon": "Items/wood", "seconds": 15, "bar": [],
+      "text": "Right click a tree to chop it.",
+      "pass": {"trigger": "heroCarrying", "item": "wood", "count": 3},
+      "then": {"do": "next"},
+      "helper": {"kind": "arrowToPlace", "place": "grove", "text": "Your hero chops one wood a second. On a phone, tap the tree."}
+    },
+    {
+      "id": "core", "icon": "Buildings/storehouse", "seconds": 15, "bar": [],
+      "text": "Hand the wood to the core.",
+      "pass": {"trigger": "handedToCore", "item": "wood", "count": 3},
+      "then": {"do": "next"},
+      "helper": {"kind": "arrowToCore", "text": "Right click the core. What you bring pays for building."}
+    },
+    {
+      "id": "tower", "icon": "Buildings/arrow_tower", "seconds": 20, "bar": ["arrow_tower"],
+      "text": "Build an arrow tower by the road.",
+      "pass": {"trigger": "buildingPlaced", "kind": "arrow_tower", "place": "towerSpot"},
+      "then": {"do": "next"},
+      "helper": {"kind": "arrowToBar", "building": "arrow_tower", "ghostAt": "towerSpot", "text": "Pick the tower on the bar, then click the glowing spot."}
+    },
+    {
+      "id": "belt", "icon": "Buildings/belt", "seconds": 25, "bar": ["arrow_tower", "belt"],
+      "text": "Drag a belt from the fork to your tower.",
+      "pass": {"trigger": "towerFed", "kind": "arrow_tower", "count": 1},
+      "then": {"do": "night", "enemy": "runner", "count": 3, "from": "spawn", "spawnOverSeconds": 6, "text": "Night! Your tower and your hero shoot on their own."},
+      "helper": {"kind": "greenRoad", "from": "fork", "to": "towerSpot", "text": "Pick the belt, press on the fork, let go on the tower."}
+    },
+    {
+      "id": "night1", "icon": "Enemies/runner", "seconds": 30, "bar": [],
+      "text": "Stop the runners.",
+      "pass": {"trigger": "enemiesDead"},
+      "then": {"do": "dawn", "text": "Dawn. Wood kept riding the belt, so the tower never ran out."},
+      "helper": {"kind": "arrowToEnemy", "text": "Walk your hero near them. The bow fires by itself."}
+    },
+    {
+      "id": "wall", "icon": "Buildings/palisade", "seconds": 25, "bar": ["arrow_tower", "belt", "palisade"],
+      "text": "Build a wall across the road.",
+      "pass": {"trigger": "wallEdges", "kind": "palisade", "count": 3, "place": "wallSpot"},
+      "then": {"do": "night", "enemy": "runner", "count": 6, "from": "spawn", "spawnOverSeconds": 8, "wallBreaks": {"percent": 50, "byFirstEnemies": 2}, "text": "More tonight. They will hit your wall."},
+      "helper": {"kind": "arrowToBar", "building": "palisade", "ghostLine": "wallSpot", "text": "Pick the wooden wall and drag along the glowing line."}
+    },
+    {
+      "id": "night2", "icon": "Enemies/runner", "seconds": 40, "bar": [],
+      "text": "Hold the road.",
+      "pass": {"trigger": "enemiesDead"},
+      "then": {"do": "dawn", "text": "Dawn. They hurt your wall."},
+      "helper": {"kind": "arrowToEnemy", "text": "Walk your hero near them. The bow fires by itself."}
+    },
+    {
+      "id": "mend", "icon": "Buildings/palisade", "seconds": 30, "bar": [],
+      "text": "Mend the wall with wood.",
+      "pass": {"trigger": "wallMended", "place": "wallSpot"},
+      "then": {"do": "next"},
+      "helper": {"kind": "arrowToWall", "text": "Carry wood to the wall and right click it."}
+    },
+    {
+      "id": "ready", "icon": "Items/arrow", "seconds": 10, "bar": [],
+      "text": "You are ready.",
+      "pass": {"trigger": "buttonPressed", "button": "Start the real game"},
+      "then": {"do": "openRealGame"}
+    }
+  ]
+}

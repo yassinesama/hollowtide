@@ -572,3 +572,11 @@ Every length in content is now a tile count; a tile is 2 of the sim's world unit
 - first and equilibrium: content/hand_maps.py keeps them. first is the hand-made map, every node moved to the nearest free tile, its filler woods grown again. equilibrium's whole layout is tile numbers in that file: belts run from a building's tile to a building's tile, west and east are mirrors, the road gap between the walls is 4 tiles (it was 3).
 - rings.json: the two ring 0 ruins of map first moved to tiles, since a ring patch uses its map's unit.
 - Not run: bot sweeps. Maps are proved by check.py and check-maps only.
+
+## First Night tutorial (5 Nov, decision 14:50)
+
+content/tutorial.json is the script: 10 steps, each with one line, a trigger the sim can check, what happens next and a helper after 20 seconds stuck. Planned at 3 min 40 s, an estimate, not timed with a player. It runs on map first at ring 0, with its own prebuilt block, so first.json stays as it is.
+
+Coordinates are tiles. The camp stands on woods_ne at (4.5, 6.5), a belt runs south to the fork at (4.5, 2.5) and on into the core, so wood keeps arriving and the player can always afford the next step. The tower spot is (7.5, 2.5), the wall spot 3 edges from (9, -1) to (9, 2), and runners start at (12.5, 0.5) on the east road. Laid on a copy of first.json, these all load in check-maps. check.py checks the file: names, trigger fields, one short line, the planned time, free tiles.
+
+Nothing reads this file yet. The sim needs a step runner, spawns at a point, a core that cannot die, and a scripted wall hit, since a runner would walk round a short wall.

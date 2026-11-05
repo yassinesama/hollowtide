@@ -86,6 +86,33 @@ namespace Hollowtide.UI.Check
             Assert.True(sim.World.TileHasNext(sim.World.Grid.CellOf(new Vec2(-29, 1)), West));
         }
 
+        // The ghost finds wall corners through SnapBuilding at two tiles: it must be the sim's corner.
+        [Theory]
+        [InlineData(-5.3f, 7.9f)]
+        [InlineData(0.4f, -0.4f)]
+        [InlineData(13.1f, 2.2f)]
+        public void A_wall_corner_is_where_a_two_tile_building_centres(float x, float y)
+        {
+            var sim = ForkGhostSimTests.Rich();
+            var p = new Vec2(x, y);
+            var two = sim.SnapBuilding(p, GameContent.TileSize * 2f);
+            var corner = sim.World.Grid.SnapCorner(p);
+            Assert.Equal(corner.x, two.x);
+            Assert.Equal(corner.y, two.y);
+        }
+
+        // The gate's ends as the ghost sends them: one edge, corner to corner, either way round.
+        [Theory]
+        [InlineData(-28f, -25f, -28f, -27f)]   // north to south, on a tile corner's x
+        [InlineData(-27f, -24f, -25f, -24f)]   // east to west, on a tile corner's y
+        public void A_gate_is_one_edge(float x0, float y0, float x1, float y1)
+        {
+            var sim = ForkGhostSimTests.Rich();
+            var r = sim.Check(new PlaceWall(new Vec2(x0, y0), new Vec2(x1, y1), "gate"));
+            Assert.True(r.Ok, r.ToString());
+            Assert.Single(r.Plan);
+        }
+
         static int BeltTiles(Hollowtide.Game.Sim sim)
         {
             int n = 0;

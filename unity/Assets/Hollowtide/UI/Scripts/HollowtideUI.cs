@@ -534,7 +534,7 @@ namespace Hollowtide.UI
                     }
                     else if (val == "retreat")
                     {
-                        // Out 10 m east and back to 4 m, still held: the road is 4 m and nothing is laid yet.
+                        // Out 5 tiles east and back to 2, still held: the road is 2 tiles and nothing is laid yet.
                         int before = Game.State.belts.Count;
                         yield return Drag(new[] { new Vector2(0, 0), new Vector2(10, 0), new Vector2(4, 0) }, false);
                         Debug.Log("ui shot: retreat, belts before " + before + ", while held " + Game.State.belts.Count);
@@ -550,7 +550,7 @@ namespace Hollowtide.UI
                     else if (val == "clicks")
                     {
                         ScriptedInput = new UiInput { mouse = Scr(O), rotate = true }; yield return null;
-                        foreach (var c in new[] { new Vector2(0, 0), new Vector2(2, 0), new Vector2(2, 1), new Vector2(2, 2), new Vector2(3, 2) })
+                        foreach (var c in new[] { new Vector2(0, 0), new Vector2(2, 0), new Vector2(2, 2), new Vector2(2, 4), new Vector2(4, 4) })
                         {
                             var m = Scr(O + c);
                             ScriptedInput = new UiInput { mouse = m, leftDown = true, leftHeld = true }; yield return null;
@@ -565,7 +565,7 @@ namespace Hollowtide.UI
                 else if (key == "beltend")
                 {
                     // The belt tool dragged by the real UI path and held, for the picture:
-                    //   beltend=tower  end 0.8 m off a tower's west socket: the last piece must reach the socket
+                    //   beltend=tower  end on the tile west of a tower: the last tile must feed it
                     //   beltend=forka  two forks side by side, the cursor on the first (forkb: the second): the end glues to that one
                     //   beltend=round  a wall between a camp and a tower: the game's road round it, green
                     Send(new DebugGive { item = "wood", count = 300 }); Send(new DebugGive { item = "stone", count = 200 }); Send(new DebugGive { item = "iron", count = 50 });
@@ -580,9 +580,9 @@ namespace Hollowtide.UI
                         var bc = new PlaceBelt(); bc.points.Add(f0); bc.points.Add(f0 + new Vector2(8, 0));
                         Game.Send(bc, r => Debug.Log("ui shot: belt for the forks -> ok " + r.ok + " " + r.reason));
                         yield return new WaitForSecondsRealtime(0.8f);
-                        foreach (var dx in new[] { 3f, 4f })
+                        foreach (var dx in new[] { 2f, 4f })
                         {
-                            var at2 = PlacementTool.SnapBuilding(f0 + new Vector2(dx, 0), 1f);
+                            var at2 = PlacementTool.SnapPoint(f0 + new Vector2(dx, 0));
                             Game.Send(new PlaceSplitter { pos = at2, rotation = 0 }, r => Debug.Log("ui shot: fork at " + at2 + " -> ok " + r.ok + " " + r.reason));
                             yield return new WaitForSecondsRealtime(0.8f);
                         }
@@ -621,6 +621,19 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: belt line " + Placement.LineInfo + "; hint: " + Placement.CursorText);
                     keepHeld = true;
                 }
+                else if (key == "gateghost")
+                {
+                    // gateghost=plain or turned: the gate ghost held off centre: one tile edge, corner to corner.
+                    var fire = Game.State.hearthfire.pos;
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    var spot = PlacementTool.SnapPoint(fire + new Vector2(6, 6)) + new Vector2(0.4f, 0.8f);
+                    PickTool("gate");
+                    ScriptedInput = new UiInput { mouse = Scr(spot) }; yield return null;
+                    if (val == "turned") { ScriptedInput = new UiInput { mouse = Scr(spot), rotate = true }; yield return null; ScriptedInput = new UiInput { mouse = Scr(spot) }; }
+                    yield return new WaitForSecondsRealtime(1f);
+                    Debug.Log("ui shot: gate ghost, hint: " + Placement.CursorText);
+                    keepHeld = true;
+                }
                 else if (key == "forkghost" && val != null)
                 {
                     // forkghost=belt, entrance, exit or row: the fork ghost held there for the picture.
@@ -640,7 +653,7 @@ namespace Hollowtide.UI
                         string kind = val == "entrance" ? "arrow_tower" : "lumber_camp";
                         var bAt = PlacementTool.SnapBuilding(fire + new Vector2(9, 5), Catalog.Row(kind)?.size ?? 2f);
                         Game.Send(new PlaceBuilding { kind = kind, pos = bAt, rotation = 0 }, r => Debug.Log("ui shot: building -> ok " + r.ok + " " + r.reason));
-                        // Where a player would hover: 0.9 m off the socket point, not on it.
+                        // Where a player would hover: the tile touching its west side, off centre.
                         spot = bAt + new Vector2(-(Catalog.Row(kind)?.size ?? 2f) / 2f - 0.9f, 0);
                     }
                     yield return new WaitForSecondsRealtime(1.5f);
@@ -664,7 +677,7 @@ namespace Hollowtide.UI
                     var bc = new PlaceBelt(); bc.points.Add(f0); bc.points.Add(f0 + new Vector2(8, 0));
                     Game.Send(bc, r => Debug.Log("ui shot: belt for the fork -> ok " + r.ok + " " + r.reason));
                     yield return new WaitForSecondsRealtime(0.8f);
-                    var forkAt = PlacementTool.SnapBuilding(f0 + new Vector2(4, 0), 1f);
+                    var forkAt = PlacementTool.SnapPoint(f0 + new Vector2(4, 0));
                     Game.Send(new PlaceSplitter { pos = forkAt, rotation = 0 }, r => Debug.Log("ui shot: fork at " + forkAt + " -> ok " + r.ok + " " + r.reason));
                     yield return new WaitForSecondsRealtime(0.8f);
                     var fk = Game.State.buildings.Find(x => x.kind == "splitter");

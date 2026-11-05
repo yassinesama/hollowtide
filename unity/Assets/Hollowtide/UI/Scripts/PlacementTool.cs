@@ -233,8 +233,16 @@ namespace Hollowtide.UI
         public static System.Func<Vector2, Vector2> SnapPointRule;
         public static System.Func<Vector2, float, Vector2> SnapBuildingRule;
 
-        // Walls keep whole world units until they move to tile edges (step 3 of the tile rework).
-        static Vector2 SnapWall(Vector2 p) => OneTile ? new Vector2(Mathf.Round(p.x), Mathf.Round(p.y)) : SnapPoint(p);
+        // A wall end sits where tile corners meet, the same spot a 2 by 2 building centres on.
+        static Vector2 SnapWall(Vector2 p) => OneTile ? SnapBuilding(p, Tile * 2f) : SnapPoint(p);
+
+        // A gate is one tile edge: the middle of the edge nearest p, north to south at rotation 0 and
+        // 180, east to west at 90 and 270, so both its ends land on tile corners.
+        Vector2 GateSpot(Vector2 p)
+        {
+            var corner = SnapWall(p); var centre = SnapPoint(p);
+            return Rotation % 180 == 0 ? new Vector2(corner.x, centre.y) : new Vector2(centre.x, corner.y);
+        }
 
         public static Vector2 SnapPoint(Vector2 p) => SnapPointRule != null ? SnapPointRule(p) : new Vector2(Mathf.Round(p.x / Snap) * Snap, Mathf.Round(p.y / Snap) * Snap);
 
@@ -345,7 +353,7 @@ namespace Hollowtide.UI
         // merge only notes what stands there, for its arrows until the game answers.
         Vector2 TileSpot(Vector2 ground, IUiGame game)
         {
-            if (Row.mode == PlaceMode.Gate) return SnapWall(ground);
+            if (Row.mode == PlaceMode.Gate) return GateSpot(ground);
             var q = SnapBuilding(ground, Row.size);
             if (Row.mode != PlaceMode.Splitter && Row.kind != "belt_merge") return q;
             forkBelt = BeltOnTile(game.State, q);
@@ -700,7 +708,7 @@ namespace Hollowtide.UI
         Vector2 SnapEnd(Vector2 p, IUiGame game, bool isStart)
         {
             var s = game.State;
-            if (Row.mode == PlaceMode.Wall)
+            if (Row.mode == PlaceMode.Wall && !OneTile)   // on tile edges a wall may run along a building
             {
                 foreach (var b in s.buildings)
                 {
@@ -1273,7 +1281,7 @@ namespace Hollowtide.UI
 
         string BlockText(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + catalog.ItemName(reason.Substring(11)) + " for the whole wall"
             : reason == "out_of_fog" ? "you cannot see that part yet"
-            : reason == "bad_shape" ? "walls run north, south, east or west only"
+            : reason == "bad_shape" ? "walls run straight: north, south, east or west"
             : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
             : catalog.ReasonText(reason).ToLower();
 

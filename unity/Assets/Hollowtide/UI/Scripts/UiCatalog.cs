@@ -47,7 +47,7 @@ namespace Hollowtide.UI
         float sizeSet = 2f;
         public float size
         {
-            get => !PlacementTool.OneTile ? sizeSet : mode == PlaceMode.Point || mode == PlaceMode.Splitter ? PlacementTool.Tile : mode == PlaceMode.Belt ? sizeSet * PlacementTool.Tile : sizeSet;
+            get => !PlacementTool.OneTile ? sizeSet : mode == PlaceMode.Point || mode == PlaceMode.Splitter || mode == PlaceMode.Gate ? PlacementTool.Tile : mode == PlaceMode.Belt ? sizeSet * PlacementTool.Tile : sizeSet;
             set => sizeSet = value;
         }
         public PlaceMode mode = PlaceMode.Point;

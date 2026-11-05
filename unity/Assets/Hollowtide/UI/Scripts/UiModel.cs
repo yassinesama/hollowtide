@@ -29,6 +29,8 @@ namespace Hollowtide.UI
         public int max = 10;
     }
 
+    public struct UiAmmoLine { public string item; public int shots, maxShots; }
+
     // A building, a tower, a barracks, a storehouse, a splitter: anything placed with a size.
     public class UiBuilding
     {
@@ -46,9 +48,11 @@ namespace Hollowtide.UI
         // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
         // Negative when the sim does not say.
         public float fedPercent = -1f;
-        // An arrow tower's two stores (the sim's Arrows and Tips): arrows it shoots, stone tips that
-        // double the damage of as many shots. -1 when the building has none.
-        public int arrows = -1, tips = -1, arrowsMax = 100, tipsMax = 100;
+        // A tower's ammo in shots (the sim's TowerAmmo): only what it holds, in feed order. Empty means
+        // it has nothing to fire. showsAmmo is true for every tower.
+        public bool showsAmmo;
+        public List<UiAmmoLine> ammo = new List<UiAmmoLine>();
+        public int arrows = -1, tips = -1, arrowsMax = 100, tipsMax = 100;   // old: unread, go when the bridge stops filling them
         // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
         public bool stone;
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
@@ -322,8 +326,8 @@ namespace Hollowtide.UI
         bool IsSoundsOn => true;
         void SetMusicOn(bool on) { }
         void SetSoundsOn(bool on) { }
-        // First Night again: clears the saved flag and restarts in the tutorial.
-        void PlayTutorialAgain(System.Action done) => UnityEngine.Debug.LogWarning("PlayTutorialAgain is not wired in this IUiGame yet");
+        // A new game from the start menu: mode is StartMenu.Play, FirstNight or Sandbox.
+        void StartGame(string mode, System.Action done) { UnityEngine.Debug.LogWarning("StartGame is not wired in this IUiGame yet"); done?.Invoke(); }
         // Belt auto-connect: the shortest straight-line belt from a free output of one building to a
         // free input of the other (sim.RouteBelt). False with a reason: no_output, no_input, no_route,
         // or unchecked when the game cannot answer.

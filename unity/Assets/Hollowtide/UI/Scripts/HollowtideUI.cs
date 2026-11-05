@@ -41,6 +41,8 @@ namespace Hollowtide.UI
         BuildBar bar;
         StampPanel stamps;
         TutorialCard tutorial;
+        StartMenu menu;
+        int speedBeforeMenu = 1;
         string builtStepBar = "";
         TopStrip top;
         WorldOverlay overlay;
@@ -895,6 +897,16 @@ namespace Hollowtide.UI
             top.OnMusic = () => Game.SetMusicOn(!Game.IsMusicOn);
             top.OnSounds = () => Game.SetSoundsOn(!Game.IsSoundsOn);
             tutorial = new TutorialCard(safeRoot, stripHeight + 22f);
+            menu = new StartMenu(safeRoot, mode =>
+            {
+                banners.SetRestarting(true);
+                Game.StartGame(mode, () => { menu.Close(); NewRunReady(); });
+            }, stop =>
+            {
+                if (stop) { speedBeforeMenu = Game.State.clock.speed; Send(new SetSpeed { speed = 0 }); }
+                else Send(new SetSpeed { speed = speedBeforeMenu });
+            });
+            top.OnMenu = () => menu.Ask();
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
             tutorial.BarButton = kind => bar.ButtonOnScreen(kind);
@@ -953,22 +965,25 @@ namespace Hollowtide.UI
         // Play again (mapId null: same map) or the admin panel's map buttons.
         public void RestartWith(string mapId) => RestartWith(mapId, -1);
 
+        // A new run has started: clear everything the UI remembers about the old one.
+        void NewRunReady()
+        {
+            Placement.Cancel();
+            selection.Clear();
+            hero.CloseLoadMenu();
+            seenPhase = (UiPhase)(-1);
+            speedBeforePause = 1;
+            banners.ResetRun();
+            top.ResetRun();
+            admin.ResetRun();
+            OnPlayAgain?.Invoke();
+        }
+
         // ring -1 keeps the map's own ring.
         public void RestartWith(string mapId, int ring)
         {
             banners.SetRestarting(true);
-            System.Action done = () =>
-            {
-                Placement.Cancel();
-                selection.Clear();
-                hero.CloseLoadMenu();
-                seenPhase = (UiPhase)(-1);
-                speedBeforePause = 1;
-                banners.ResetRun();
-                top.ResetRun();
-                admin.ResetRun();
-                OnPlayAgain?.Invoke();
-            };
+            System.Action done = NewRunReady;
             if (mapId == null) Game.Restart(done);
             else if (ring >= 0) Game.RestartOnMapAtRing(mapId, ring, done);
             else Game.RestartOnMap(mapId, done);
@@ -1035,7 +1050,10 @@ namespace Hollowtide.UI
             }
             int coreLevel = Game.State.hearthfire.level;
             if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
+            if (menu != null && menu.Open) { menu.Keys(); return; }
             var input = ScriptedInput ?? UiInput.FromMouse();
+            // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
+            bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
             if (touch != null && ScriptedInput == null)
                 input = touch.Shape(input, s, Placement, id => selection.Select(id, s.units != null && System.Array.Exists(s.units, u => u.id == id && id != 0)),
                     p => { var g = GroundUnder(p); return g == null ? default : Picked.At(s, g.Value, Catalog, true); });
@@ -1049,6 +1067,7 @@ namespace Hollowtide.UI
             if (!ended && input.speedKey > 0 && !BuildMode) Send(new SetSpeed { speed = input.speedKey });
             if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
+            if (escapeToMenu) menu.Ask();
             if (!ended && input.undo) UndoLast();
             if (!ended && input.copy) PickTool("stamp");
             if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))

@@ -150,7 +150,7 @@ namespace Hollowtide.UI
             foreach (var item in store.arriving)
                 foreach (var t in s.buildings)
                 {
-                    if (t.wrecked || !t.hasHopper || (t.arrows >= 0 ? t.arrows > 0 : t.hopper.count > 0)) continue;
+                    if (t.wrecked || (!t.hasHopper && !t.showsAmmo) || (t.showsAmmo ? t.ammo.Count > 0 : t.hopper.count > 0)) continue;
                     var row = catalog.Row(t.kind);
                     if (row == null || !row.isTower || !t.accepts.Contains(item)) continue;
                     string tower = "the " + row.label.ToLower();
@@ -243,8 +243,7 @@ namespace Hollowtide.UI
                 var top = Ghost.Ground(b.pos, height + 0.4f);
                 HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
                 if (row == null) continue;
-                // An arrow tower is empty when it has no arrows; stone tips alone shoot nothing.
-                bool empty = b.arrows >= 0 ? b.arrows <= 0 : b.hasHopper && b.hopper.count <= 0;
+                bool empty = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
                 if (row.isTower && night && empty)
                 {
                     if (ToCanvas(top, out var ap))
@@ -256,12 +255,13 @@ namespace Hollowtide.UI
                     }
                     continue;
                 }
-                if (b.arrows >= 0)
+                if (b.showsAmmo)
                 {
-                    // Two thin bars: brown for arrows, grey for stone tips.
+                    // One bar: every shot it holds, whatever the ammo.
                     if (!ToCanvas(top, out var ap2)) continue;
-                    AmmoBar(ap2 + new Vector2(0, 14), b.arrows, b.arrowsMax, new Color(0.62f, 0.4f, 0.2f));
-                    AmmoBar(ap2 + new Vector2(0, 7), Mathf.Max(0, b.tips), b.tipsMax, new Color(0.72f, 0.72f, 0.74f));
+                    int shots = 0, room = 0;
+                    foreach (var a in b.ammo) { shots += a.shots; room += a.maxShots; }
+                    AmmoBar(ap2 + new Vector2(0, 10), shots, Mathf.Max(1, room), new Color(0.62f, 0.4f, 0.2f));
                     continue;
                 }
                 if ((row.showsHopper && b.hasHopper) || row.showsPile)

@@ -277,11 +277,15 @@ namespace Hollowtide.UI
                 var sb = new StringBuilder();
                 sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
                 if (b.stone) sb.Insert(0, "Reinforced. ");
-                if (b.arrows >= 0) sb.Append(",  ").Append(b.arrows).Append(" of ").Append(b.arrowsMax).Append(" arrows, ").Append(Mathf.Max(0, b.tips)).Append(" of ").Append(b.tipsMax).Append(" stone tips");
+                if (b.showsAmmo)
+                {
+                    if (b.ammo.Count == 0) sb.Append(",  nothing to fire");
+                    foreach (var a in b.ammo) sb.Append('\n').Append(catalog.ItemName(a.item)).Append(' ').Append(a.shots).Append(" of ").Append(a.maxShots).Append(" shots");
+                }
                 else if (b.hasHopper) sb.Append(",  ").Append(b.hopper.count).Append(" of ").Append(b.hopper.max).Append(' ').Append(b.hopper.item != null ? catalog.ItemName(b.hopper.item) : "inside");
-                if (b.hasHopper && row != null && row.isTower && b.hopper.item != null)
+                if (!b.showsAmmo && b.hasHopper && row != null && row.isTower && b.hopper.item != null)
                     sb.Append(" (").Append(b.hopper.count * (row.shotsPerItem.TryGetValue(b.hopper.item, out int per) ? per : 1)).Append(" shots)");
-                foreach (var h in b.moreHoppers) sb.Append(" and ").Append(h.count).Append(" of ").Append(h.max).Append(' ').Append(h.item != null ? catalog.ItemName(h.item) : "inside");
+                if (!b.showsAmmo) foreach (var h in b.moreHoppers) sb.Append(" and ").Append(h.count).Append(" of ").Append(h.max).Append(' ').Append(h.item != null ? catalog.ItemName(h.item) : "inside");
                 var fed = FedText(b);
                 if (fed.Length > 0) sb.Append(",  ").Append(fed);
                 info.text = sb.ToString();

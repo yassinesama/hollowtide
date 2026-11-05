@@ -65,6 +65,12 @@ namespace Hollowtide.UI
             {
                 fullRect.anchoredPosition = new Vector2(-10, fullRect.anchoredPosition.y);
                 adminRect.anchoredPosition = new Vector2(-280, adminRect.anchoredPosition.y);
+                // Clear of Admin there: Mus, Snd and Menu step left.
+                foreach (var name in new[] { "Mus", "Snd", "menu" })
+                {
+                    var r = stripRect.Find(name) as RectTransform;
+                    if (r != null) r.anchoredPosition += new Vector2(-24, 0);
+                }
                 for (int i = 0; i < 4; i++)
                 {
                     var sp = stripRect.Find("speed " + i) as RectTransform;
@@ -75,7 +81,7 @@ namespace Hollowtide.UI
             return tall;
         }
 
-        public System.Action OnMusic, OnSounds;
+        public System.Action OnMusic, OnSounds, OnMenu;
         readonly GameObject musicBar, soundsBar;
         public void ShowSound(bool music, bool sounds) { musicBar.SetActive(!music); soundsBar.SetActive(!sounds); }
 
@@ -173,14 +179,16 @@ namespace Hollowtide.UI
             admin.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(64, 30));
 
             // Music and Sounds, left of Full screen: a red bar across means off.
-            musicBar = Toggle(t, "Mus", -352, () => OnMusic?.Invoke());
-            soundsBar = Toggle(t, "Snd", -394, () => OnSounds?.Invoke());
+            musicBar = Toggle(t, "Mus", -332, () => OnMusic?.Invoke());
+            soundsBar = Toggle(t, "Snd", -374, () => OnSounds?.Invoke());
+            var menu = UiKit.Button("menu", t, "Menu", 13, () => OnMenu?.Invoke());
+            menu.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-416, 0), new Vector2(44, 30));
 
             // Full screen, left of the speed buttons. On the web this asks the browser for the whole
             // screen (it only allows that from a click), on the desktop it fills the screen.
             // Edge panning only works when the game has the whole screen.
             var full = UiKit.Button("fullscreen", t, "Full screen", 13, () => Screen.fullScreen = !Screen.fullScreen);
-            full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(96, 30));
+            full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(76, 30));
             fullText = full.GetComponentInChildren<Text>();
 
             // The core's level, right of the pile: a small cyan gem, a square stood on its corner.

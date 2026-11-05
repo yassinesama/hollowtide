@@ -77,9 +77,10 @@ namespace Hollowtide.UI
             var sb = new System.Text.StringBuilder();
             sb.Append("Health ").Append(Mathf.CeilToInt(b.hp)).Append(" of ").Append(Mathf.CeilToInt(b.maxHp));
             if (b.stone) sb.Insert(0, "Reinforced. ");
-            if (b.arrows >= 0)
+            if (b.showsAmmo)
             {
-                sb.Append(". ").Append(b.arrows).Append(" arrows, ").Append(Mathf.Max(0, b.tips)).Append(" stone tips");
+                if (b.ammo.Count == 0) sb.Append(". Nothing to fire");
+                foreach (var a in b.ammo) sb.Append('\n').Append(catalog.ItemName(a.item)).Append(' ').Append(a.shots).Append(" of ").Append(a.maxShots).Append(" shots");
                 return sb.ToString();
             }
             if (b.hasHopper)

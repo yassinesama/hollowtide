@@ -199,6 +199,7 @@ namespace Hollowtide.UI
         public string mapName;        // shown small next to the day, e.g. "First light"
         public string mapId;          // the id the catalog's maps list uses, e.g. "first" or "gen-1234"
         public UiTutorial tutorial = new UiTutorial();
+        public List<UiNightGroup> nextNight = new List<UiNightGroup>();   // from State.NextNight, empty when not known
         // On an endless map there is no wave list: monsters keep coming at about this many a minute.
         // 0 on a map with waves.
         public float endlessPerMinute;

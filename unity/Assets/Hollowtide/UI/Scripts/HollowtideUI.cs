@@ -1113,6 +1113,7 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
+            if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();

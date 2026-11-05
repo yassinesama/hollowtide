@@ -83,7 +83,17 @@ namespace Hollowtide.UI
                 }
             }
             stripRect.sizeDelta = new Vector2(stripRect.sizeDelta.x, tall);
+            nightLine.rectTransform.anchoredPosition = new Vector2(0, -tall);
             return tall;
+        }
+
+        // The small line under the strip: what tonight brings. Empty hides it.
+        readonly Text nightLine;
+        public void ShowNight(string words)
+        {
+            if (nightLine.text != words) nightLine.text = words;
+            bool on = words.Length > 0;
+            if (nightLine.gameObject.activeSelf != on) nightLine.gameObject.SetActive(on);
         }
 
         public System.Action OnMusic, OnSounds, OnMenu;
@@ -109,6 +119,10 @@ namespace Hollowtide.UI
             stripRoot = strip.transform;
             stripRect = strip.rectTransform;
             strip.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, 2), new Vector2(-12, H));
+            nightLine = UiKit.Label("tonight", canvas, "", 14, UiKit.Text, TextAnchor.MiddleCenter, true);
+            nightLine.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -H), new Vector2(760, 20));
+            nightLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
+            nightLine.gameObject.SetActive(false);
             var t = strip.transform;
 
             // Clock, left.

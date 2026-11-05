@@ -122,11 +122,15 @@ namespace Hollowtide.Bridge
 
         // A belt between two free points: asked on the sim thread, cached per pair (to a quarter metre)
         // like the other answers; false with "unchecked" until the first answer.
-        readonly Dictionary<(int, int, int, int), (bool ok, string reason, List<Vector2> points, float at)> pointRouteCache = new Dictionary<(int, int, int, int), (bool, string, List<Vector2>, float)>();
+        readonly Dictionary<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed, float at)> pointRouteCache = new Dictionary<(int, int, int, int), (bool, string, List<Vector2>, bool, float)>();
         readonly HashSet<(int, int, int, int)> pointRouteAsked = new HashSet<(int, int, int, int)>();
-        public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason)
+        public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason) => TryRoutePoints(from, to, into, out reason, out _);
+
+        // The same, and whether the sim turned the route round: true when items will flow from "to"
+        // to "from" (a belt runs from what gives to what takes, whichever way it was drawn).
+        public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason, out bool reversed)
         {
-            into.Clear(); reason = "unchecked";
+            into.Clear(); reason = "unchecked"; reversed = false;
             if (!(runner.Sim is RealSim real)) return false;
             var key = (Mathf.RoundToInt(from.x * 4), Mathf.RoundToInt(from.y * 4), Mathf.RoundToInt(to.x * 4), Mathf.RoundToInt(to.y * 4));
             bool have = pointRouteCache.TryGetValue(key, out var hit) && Time.unscaledTime - hit.at < 1f;
@@ -136,13 +140,14 @@ namespace Hollowtide.Bridge
                 runner.Ask(() => real.RoutePoints(from, to), a =>
                 {
                     pointRouteAsked.Remove(key);
-                    if (run != runner.RunNumber || !(a is ValueTuple<bool, string, List<Vector2>> r)) return;
+                    if (run != runner.RunNumber || !(a is ValueTuple<bool, string, List<Vector2>, bool> r)) return;
                     if (pointRouteCache.Count > 512) pointRouteCache.Clear();
-                    pointRouteCache[key] = (r.Item1, r.Item2, r.Item3, Time.unscaledTime);
+                    pointRouteCache[key] = (r.Item1, r.Item2, r.Item3, r.Item4, Time.unscaledTime);
                 });
             }
             if (!have) return false;
             reason = hit.reason;
+            reversed = hit.reversed;
             into.AddRange(hit.points);
             return hit.ok;
         }
@@ -322,7 +327,7 @@ namespace Hollowtide.Bridge
             socketCache.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
             SimRunner.ApplyExtra extra = null;
-            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost, tiles = extra?.Tiles, inReach = extra?.InReach, links = extra?.Links }));
+            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost, tiles = extra?.Tiles, inReach = extra?.InReach, links = extra?.Links, points = extra?.Points, reversed = extra != null && extra.Reversed }));
         }
 
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.

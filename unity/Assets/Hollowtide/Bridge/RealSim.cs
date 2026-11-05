@@ -51,12 +51,12 @@ namespace Hollowtide.Bridge
         }
 
         // A belt from any point to any point, the way the sim would lay it (RouteBeltPoints).
-        public (bool ok, string reason, List<UnityEngine.Vector2> points) RoutePoints(UnityEngine.Vector2 from, UnityEngine.Vector2 to)
+        public (bool ok, string reason, List<UnityEngine.Vector2> points, bool reversed) RoutePoints(UnityEngine.Vector2 from, UnityEngine.Vector2 to)
         {
             var r = sim.RouteBeltPoints(new Vec2(from.x, from.y), new Vec2(to.x, to.y));
             var pts = new List<UnityEngine.Vector2>();
             if (r.Points != null) foreach (var p in r.Points) pts.Add(new UnityEngine.Vector2(p.x, p.y));
-            return (r.Ok, r.Reason, pts);
+            return (r.Ok, r.Reason, pts, r.Reversed);
         }
 
         RunLog log;
@@ -305,6 +305,7 @@ namespace Hollowtide.Bridge
             LastTiles = TilesOf(r);
             LastInReach = InReachOf(command, r);
             LastLinks = LinksOf(r);
+            LastPoints = PointsOf(r); LastReversed = r.Reversed;
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
@@ -314,6 +315,18 @@ namespace Hollowtide.Bridge
         public List<U.UiTile> LastTiles;
         public int? LastInReach;
         public List<U.UiPieceLink> LastLinks;
+        public List<UnityEngine.Vector2> LastPoints;
+        public bool LastReversed;
+
+        // A belt's points in flow order, giver to taker (the sim turns a belt drawn the other way
+        // round); null when it gave none (refused, or not a belt). Copied.
+        static List<UnityEngine.Vector2> PointsOf(G.Result r)
+        {
+            if (r.Points == null) return null;
+            var list = new List<UnityEngine.Vector2>(r.Points.Count);
+            foreach (var p in r.Points) list.Add(new UnityEngine.Vector2(p.x, p.y));
+            return list;
+        }
 
         // What a fork or merge would join (Check) or joined (Apply), copied (the sim reuses its list).
         static List<U.UiPieceLink> LinksOf(G.Result r)
@@ -345,7 +358,7 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r) };
+            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed };
         }
 
         // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".

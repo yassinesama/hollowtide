@@ -28,6 +28,8 @@ namespace Hollowtide.World
         ProjectileRenderer shots;
         BarLayer bars;
         public static SoundPlayer Sounds;
+        // A look check's camera spot (MainBoot's -forkgap): set once, the camera goes there, close in.
+        public static Vector2? LookAt;
         HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
         GroundMarks marks;
 
@@ -157,6 +159,12 @@ namespace Hollowtide.World
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur, woodIndex);
+            if (LookAt.HasValue && rig != null)
+            {
+                rig.Jump(new Vector3(LookAt.Value.x, 0, LookAt.Value.y), 14f);
+                rig.Locked = false;
+                LookAt = null;
+            }
             Lightning(cur);
             WardenSpin(prev, cur);
             foreach (var e in runner.Events)

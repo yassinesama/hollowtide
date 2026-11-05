@@ -384,6 +384,12 @@ namespace Hollowtide.Bridge
             st.hearthfire.id = s.HearthId;
             st.hearthfire.unitCap = s.HearthUnitCap;
             st.hearthfire.lightRadius = s.HearthReveal;
+            var tut = st.tutorial;
+            tut.active = s.TutActive; tut.done = s.TutDone; tut.stalled = s.TutStalled; tut.finished = s.TutFinished; tut.wantsRealGame = s.TutWantsRealGame; tut.hasSpot = s.TutHasSpot; tut.isLine = s.TutIsLine;
+            tut.step = s.TutStep; tut.steps = s.TutSteps; tut.text = s.TutText; tut.say = s.TutSay; tut.helperText = s.TutHelperText; tut.barKind = s.TutBarKind;
+            tut.bar.Clear();
+            if (s.TutBar != null) tut.bar.AddRange(s.TutBar);
+            tut.spot = new Vector2(s.TutSpotX, s.TutSpotY); tut.from = new Vector2(s.TutFromX, s.TutFromY); tut.to = new Vector2(s.TutToX, s.TutToY);
             st.hearthfire.bill.Clear();
             for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i] });
             var next = NextLevel(s.HearthLevel);

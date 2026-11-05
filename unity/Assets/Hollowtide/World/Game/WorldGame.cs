@@ -1532,14 +1532,14 @@ namespace Hollowtide.World
         }
 
         // The core, a dummy 2 by 2 until the real one arrives (DESIGN.md, 5 Nov 13:40). It grows with its
-        // level, placeholder art from the sets we have: 1 a pyre, 2 a stone ring round it, 3 iron
-        // braziers, 4 crystal lights, 5 banners. Each stage adds to the ones before.
+        // level, placeholder art from the sets we have. Always a stone plinth with a tall standing stone
+        // and a glowing crystal set in its top (Yassine, 5 Nov: no fire); then 2 a stone ring round it,
+        // 3 iron braziers, 4 crystal lights, 5 banners. Each stage adds to the ones before.
         sealed class HearthLook
         {
             readonly Transform root;
-            readonly List<Transform> flames = new List<Transform>();
-            readonly List<Transform> embers = new List<Transform>();
-            const int Tongues = 15, Embers = 10;
+            const float GemHeight = 3.5f;
+            readonly Transform gem;
             readonly Light light;
             readonly Texture hexTex;
 
@@ -1577,26 +1577,20 @@ namespace Hollowtide.World
                     WorldKit.Model(banner, "World/Hex/flag_red", hexTex, Color.white, 2.4f, true);
                     stages[5].Add(banner.gameObject);
                 }
-                var logs = new GameObject("logs").transform;
-                logs.SetParent(root, false);
-                logs.position = root.position;
-                WorldKit.Model(logs, "World/Hex/resource_lumber", hexTex, new Color(0.7f, 0.55f, 0.45f), 1.5f);
-                // Flame tongues: tall thin shapes leaning out in a ring (dark red outside, yellow in the
-                // middle), so from the top camera the fire reads as a flickering star, not a ball.
-                var outer = WorldKit.Flat(new Color(0.95f, 0.25f, 0.03f, 0.9f));
-                var mid = WorldKit.Flat(new Color(1f, 0.55f, 0.08f, 0.9f));
-                var core = WorldKit.Flat(new Color(1f, 0.92f, 0.5f, 0.95f));
-                for (int i = 0; i < Tongues; i++)
-                    flames.Add(WorldKit.Box(root, root.position, Quaternion.identity, Vector3.one, i < 7 ? outer : i < 12 ? mid : core, PrimitiveType.Sphere).transform);
-                var ember = WorldKit.Flat(new Color(1f, 0.7f, 0.2f, 1f));
-                for (int i = 0; i < Embers; i++)
-                    embers.Add(WorldKit.Box(root, root.position, Quaternion.identity, Vector3.one * 0.12f, ember, PrimitiveType.Cube).transform);
+                var stone = WorldKit.Toon(new Color(0.56f, 0.56f, 0.6f));
+                var dark = WorldKit.Toon(new Color(0.42f, 0.42f, 0.47f));
+                var c0 = root.position;
+                WorldKit.Box(root, c0 + Vector3.up * 0.15f, Quaternion.identity, new Vector3(2.5f, 0.3f, 2.5f), dark);
+                WorldKit.Box(root, c0 + Vector3.up * 0.4f, Quaternion.identity, new Vector3(1.8f, 0.2f, 1.8f), stone);
+                WorldKit.Box(root, c0 + Vector3.up * 1.2f, Quaternion.identity, new Vector3(0.95f, 1.4f, 0.95f), stone);
+                WorldKit.Box(root, c0 + Vector3.up * 2.4f, Quaternion.identity, new Vector3(0.72f, 1.0f, 0.72f), dark);
+                gem = WorldKit.Box(root, c0 + Vector3.up * GemHeight, Quaternion.identity, new Vector3(0.5f, 0.8f, 0.5f), WorldKit.Flat(new Color(0.45f, 0.9f, 1f, 1f))).transform;
                 var lg = new GameObject("light").transform;
                 lg.SetParent(root, false);
-                lg.position = root.position + Vector3.up * 2f;
+                lg.position = c0 + Vector3.up * GemHeight;
                 light = lg.gameObject.AddComponent<Light>();
                 light.type = LightType.Point;
-                light.color = new Color(1f, 0.6f, 0.25f);
+                light.color = new Color(0.55f, 0.82f, 1f);
             }
 
             readonly List<GameObject> woodPile = new List<GameObject>();
@@ -1634,35 +1628,11 @@ namespace Hollowtide.World
                 ShowWood(s, wood);
                 ShowStage(CoreStage > 0 ? CoreStage : s.HearthLevel);
                 float t = Time.time;
-                float size = s.HearthLit ? 0.8f + 0.25f * Mathf.Max(1, s.HearthLevel) : 0.05f;
-                for (int i = 0; i < flames.Count; i++)
-                {
-                    // Ring 0: seven outer tongues leaning out; ring 1: five; ring 2: three tall core tongues.
-                    int ring = i < 7 ? 0 : i < 12 ? 1 : 2;
-                    int k = ring == 0 ? i : ring == 1 ? i - 7 : i - 12;
-                    int count = ring == 0 ? 7 : ring == 1 ? 5 : 3;
-                    float ang = (k + ring * 0.5f) * Mathf.PI * 2f / count + Mathf.Sin(t * 1.3f + i) * 0.15f;
-                    float spread = (ring == 0 ? 0.55f : ring == 1 ? 0.3f : 0.08f) * size;
-                    float flick = 1f + Mathf.Sin(t * (8f + i * 1.7f) + i * 2.1f) * 0.18f + Mathf.Sin(t * (19f + i) + i) * 0.07f;
-                    float h = size * (ring == 0 ? 1.1f : ring == 1 ? 1.5f : 2.0f) * flick;
-                    float w = size * (ring == 0 ? 0.38f : ring == 1 ? 0.34f : 0.3f);
-                    var dir = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
-                    float lean = (ring == 0 ? 28f : ring == 1 ? 16f : 4f) + Mathf.Sin(t * 5f + i * 1.3f) * 8f;
-                    flames[i].rotation = Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, dir));
-                    flames[i].localScale = new Vector3(w, h, w);
-                    flames[i].position = root.position + dir * spread + Vector3.up * (0.35f + h * 0.45f);
-                }
-                for (int i = 0; i < embers.Count; i++)
-                {
-                    // Each ember rises 3 m over 1.6 s, drifting, then starts again at the fire.
-                    float life = Mathf.Repeat(t / 1.6f + i / (float)Embers, 1f);
-                    float a = i * 2.4f + t * 0.7f;
-                    embers[i].gameObject.SetActive(s.HearthLit);
-                    embers[i].position = root.position + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (0.3f + life * 0.9f) * size + Vector3.up * (0.8f + life * 3f * size);
-                    embers[i].localScale = Vector3.one * 0.14f * (1f - life);
-                    embers[i].rotation = Quaternion.Euler(t * 200f + i * 40, t * 150f, 0);
-                }
-                light.intensity = s.HearthLit ? 2f + s.HearthLevel * 0.5f + Mathf.Sin(t * 11f) * 0.25f : 0f;
+                // The crystal turns and breathes while the core lives; out, it is gone.
+                gem.gameObject.SetActive(s.HearthLit);
+                gem.position = root.position + Vector3.up * (GemHeight + Mathf.Sin(t * 1.4f) * 0.06f);
+                gem.rotation = Quaternion.Euler(0, t * 25f, 0) * Quaternion.Euler(35f, 0, 35f);
+                light.intensity = s.HearthLit ? 2f + s.HearthLevel * 0.5f + Mathf.Sin(t * 1.4f) * 0.2f : 0f;
                 light.range = 7f + s.HearthLevel * 2f;
             }
         }

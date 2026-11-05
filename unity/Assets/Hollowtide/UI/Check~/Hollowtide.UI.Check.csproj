@@ -25,7 +25,6 @@
     <Compile Include="../Scripts/PileRate.cs" />
     <Compile Include="../Scripts/PickLift.cs" />
     <Compile Include="../Scripts/NightWords.cs" />
-    <Compile Include="../Scripts/RoadDots.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

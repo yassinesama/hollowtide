@@ -200,7 +200,6 @@ namespace Hollowtide.UI
         public string mapId;          // the id the catalog's maps list uses, e.g. "first" or "gen-1234"
         public UiTutorial tutorial = new UiTutorial();
         public List<UiNightGroup> nextNight = new List<UiNightGroup>();   // from State.NextNight, empty when not known
-        public List<Vector2> enemyRoad = new List<Vector2>();             // from State.EnemyRoad: rift to core, sim metres
         // On an endless map there is no wave list: monsters keep coming at about this many a minute.
         // 0 on a map with waves.
         public float endlessPerMinute;

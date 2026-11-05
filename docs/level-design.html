@@ -35,7 +35,7 @@ h1 { font-size:28px; margin:0 0 2px; } .sub { color:#aab2bc; margin:0 0 14px; }
 .OFF { background:#0b0d11; color:#6b7480; } .PREBUILT { background:#4b8fc9; color:#0d1620; font-weight:600; }
 .key { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; } .key .k { padding:3px 12px; border-radius:6px; font-size:13px; }
 .count { text-align:center; font-size:15px; } .tot th { color:#aab2bc; }
-.right > .pop { left:auto; right:0; }
+.right > .pop, .newm .pop, .col:last-child .pop { left:auto; right:0; }
 .chart { display:flex; align-items:flex-end; gap:8px; height:84px; background:#1c2128; border-radius:10px; padding:10px 14px 6px; }
 .col { flex-direction:column; justify-content:flex-end; flex:1; height:100%; } .bar { display:block; width:100%; border-radius:4px 4px 0 0; } .bn { font-size:12px; color:#aab2bc; }
 .col .pop { top:auto; bottom:calc(100% + 6px); left:0; width:170px; }
@@ -49,7 +49,7 @@ h3 { font-size:20px; margin:30px 0 10px; }
 details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:12px 0; } summary { cursor:pointer; font-weight:700; }
 a { color:#8cc4ff; } details li { font-size:14px; margin:4px 0; }
 .st { font-weight:700; }
-@media (max-width:1000px) { .band { grid-template-columns:96px 1fr; } .mx { font-size:11px; } .mx th { width:74px; } .sk { grid-column:1 / 3; padding:0 12px; } .press { grid-column:1 / 3; } .cards { grid-template-columns:1fr; } .pop { width:220px; } }
+@media (max-width:1000px) { .band { grid-template-columns:96px 1fr; } .mx { font-size:11px; } .mx th { width:74px; } .sk { grid-column:1 / 3; padding:0 12px; } .press { grid-column:1 / 3; } .cards { grid-template-columns:1fr; } .pop, .right > .pop, .newm .pop, .col .pop, .col:last-child .pop { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; font-size:15px; } }
 </style></head><body><main>
 <h1>Hollowtide level design</h1>
 <p class="sub">Every feature, every level. Hover or tap anything for the detail. Nothing here has been played yet.</p>

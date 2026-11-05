@@ -145,6 +145,10 @@ sim-sync:
 sim-check:
 	$(DOTNET) test Hollowtide.sln
 
+# shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
+ui-check:
+	$(DOTNET) test "unity/Assets/Hollowtide/UI/Check~/Hollowtide.UI.Check.csproj"
+
 # Play the first map headless with the bot, twice, and compare the hashes. The sim without Unity.
 headless:
 	$(DOTNET) run -c Release --project tools/headless

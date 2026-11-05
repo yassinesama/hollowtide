@@ -743,11 +743,9 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Ring_zero_night_one_spreads_its_wave_over_its_own_sixty_seconds_and_is_shown_at_dusk()
+        public void Ring_zero_night_one_comes_as_a_swarm_and_is_shown_at_dusk()
         {
             var gc = GameContent.Build(G.Content(), 0);
-            Assert.Equal(30f, gc.Waves.SpawnOverSeconds);                                     // the ring 0 file value
-            Assert.Equal(60f, gc.Waves.Nights.Find(n => n.Night == 1).SpawnOverSeconds);      // night 1's own
             var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true });
             var seen = new HashSet<int>();
             int at35 = -1;
@@ -758,10 +756,11 @@ namespace Hollowtide.Sim.Tests.Game
                 for (int s = 0; s < en.High; s++) if (en.IsAlive(s)) seen.Add(en.IdOf(s));
                 if (sim.State.Clock.Phase == Phase.Night && sim.State.Clock.SecondsLeftInPhase <= sim.Content.Calendar.NightSeconds - 35) at35 = seen.Count;
             }
-            Assert.InRange(at35, 3, 7);                                                       // 35 s in: about half of the 8, not all of them
+            var row = gc.Waves.Nights.Find(n => n.Night == 1).PerRift[0];
+            Assert.True(at35 >= sim.State.Rifts.Count * row.Count / row.Groups);               // the first group came out whole, per rift
 
             // The full game's first map hides the rifts (outposts show them), but night 1 is shown at dusk all the same.
-            var full = G.New();
+            var full = G.New(o: new SimOptions { FireCannotGoOut = true });
             Assert.False(full.Map.RiftsAlwaysVisible);
             int previews = 0;
             for (int t = 0; t < 20 * 200 && full.State.Clock.Day == 1; t++)
@@ -810,7 +809,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_rift_closed_in_the_middle_of_its_wave_sends_no_more_of_it()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; }, o: new SimOptions { FireCannotGoOut = true });
+            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; foreach (var row in c.Waves.Nights[0].PerRift) { row.Groups = 4; row.SecondsApart = 20; } }, o: new SimOptions { FireCannotGoOut = true });
             G.Run(sim, 20 * 5);                                                       // the night's waves have started
             var west = sim.State.Rifts[0];
             int pendingBefore = sim.World.PendingSpawns;

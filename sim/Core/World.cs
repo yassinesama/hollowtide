@@ -408,6 +408,21 @@ namespace Hollowtide.Core
             jobTimer[j] = 0f;
         }
 
+        /// <summary>
+        /// A swarm: count enemies in this many groups, secondsApart between them, the first now. A group comes out whole in one tick, on one
+        /// spot, so it walks as one. What does not divide evenly goes with the first groups.
+        /// </summary>
+        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag)
+        {
+            groups = Math.Max(1, Math.Min(groups, Math.Max(1, count)));
+            for (int g = 0; g < groups; g++)
+            {
+                int before = jobCount;
+                AddSpawnJob(pos, enemyKind, count / groups + (g < count % groups ? 1 : 0), 0f, tag);
+                if (jobCount > before) jobTimer[jobCount - 1] = g * secondsApart;
+            }
+        }
+
         /// <summary>Forgets every enemy still waiting to come out.</summary>
         public void ClearSpawnJobs() { jobCount = 0; }
 
@@ -438,7 +453,7 @@ namespace Hollowtide.Core
                 jobTimer[j] -= SimTime.Dt;
                 while (jobLeft[j] > 0 && jobTimer[j] <= 0f)
                 {
-                    float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 2f);
+                    float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 0.5f);
                     var p = new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r);
                     if (SpawnEnemy(jobKind[j], p, jobTag[j]) == 0) { Stats.SpawnsDelayed++; break; }
                     jobLeft[j]--;

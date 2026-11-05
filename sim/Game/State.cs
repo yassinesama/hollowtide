@@ -119,6 +119,8 @@ namespace Hollowtide.Game
         /// <summary>The live spawn rate of each enemy kind, enemies a minute, indexed like EnemyKindName. Changed by DebugSetSpawnRate.</summary>
         public ReadOnlySpan<float> SpawnRates => sim.spawnRates;
         /// <summary>The live spawn rate of one kind by name (0 when unknown).</summary>
+        /// <summary>The keep-spawning rates come out as one batch every this many seconds.</summary>
+        public float SpawnBatchSeconds => sim.batchSeconds;
         public float SpawnRate(string kind) { int k = t.FindEnemy(kind); return k < 0 ? 0 : sim.spawnRates[k]; }
         /// <summary>The admin wave size (DebugWaveMultiplier): 1 is the content's waves.</summary>
         public float WaveMultiplier => sim.waveMultiplier;

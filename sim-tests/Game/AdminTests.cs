@@ -11,11 +11,8 @@ namespace Hollowtide.Sim.Tests.Game
     public class RingPatchTests
     {
         [Fact]
-        public void Ring_zero_patches_the_map_and_the_wave_spread()
+        public void Ring_zero_patches_the_map()
         {
-            var gc = GameContent.Build(G.Content(), maxRing: 0);
-            Assert.Equal(30f, gc.Waves.SpawnOverSeconds);
-            Assert.Equal(60f, GameContent.Build(G.Content(), maxRing: 3).Waves.SpawnOverSeconds);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
             var rewards = sim.State.Ruins.SelectMany(r => r.Reward.Keys).Distinct().ToList();
             Assert.Contains("wood", rewards);

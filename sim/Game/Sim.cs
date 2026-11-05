@@ -369,14 +369,14 @@ namespace Hollowtide.Game
             foreach (var n in nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
             if (found != null)
             {
-                foreach (var e in found.PerRift) into.Add(new WaveEntry { Enemy = e.Enemy, Count = e.Count });
+                foreach (var e in found.PerRift) AddRow(into, e, e.Count);
                 boss = found.Boss; bossRift = found.BossRift;
             }
             else
             {
                 double grow = 1;
                 for (int n = last.Night; n < night; n++) grow *= Content.Waves.NightlyGrowth;
-                foreach (var e in last.PerRift) into.Add(new WaveEntry { Enemy = e.Enemy, Count = (int)Math.Round(e.Count * grow) });
+                foreach (var e in last.PerRift) AddRow(into, e, (int)Math.Round(e.Count * grow));
             }
             // The admin wave size slider (DebugWaveMultiplier): every count of the night, the preview included. The boss stays one.
             if (waveMultiplier != 1f) foreach (var e in into) e.Count = Math.Max(0, (int)Math.Round(e.Count * waveMultiplier));
@@ -410,7 +410,24 @@ namespace Hollowtide.Game
             return false;
         }
 
-        readonly List<WaveEntry> waveScratch = new List<WaveEntry>();
+        readonly List<WaveEntry> waveScratch = new List<WaveEntry>(WaveRows);
+        const int WaveRows = 16;
+        readonly WaveEntry[] waveRows = NewWaveRows();
+
+        static WaveEntry[] NewWaveRows()
+        {
+            var rows = new WaveEntry[WaveRows];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new WaveEntry();
+            return rows;
+        }
+
+        /// <summary>One row of tonight's wave. The night's own list reuses its rows, so the tick that starts a night allocates nothing.</summary>
+        void AddRow(List<WaveEntry> into, WaveEntry from, int count)
+        {
+            var row = into == waveScratch && into.Count < WaveRows ? waveRows[into.Count] : new WaveEntry();
+            row.Enemy = from.Enemy; row.Count = count; row.Groups = from.Groups; row.SecondsApart = from.SecondsApart;
+            into.Add(row);
+        }
 
         // ----- live spawn rates (the endless map's block, the admin sliders) -----
 
@@ -447,25 +464,33 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>The rates are released as batches, so they come as a swarm and not a trickle: 30 a minute every 10 s is 5 at once.</summary>
+        internal float batchSeconds = 10f;
+        float batchTimer;
+
         void RateStep()
         {
+            batchTimer += SimTime.Dt;
+            if (batchTimer < batchSeconds) return;
+            batchTimer -= batchSeconds;
             for (int k = 0; k < spawnRates.Length; k++)
             {
                 float rate = spawnRates[k] * waveMultiplier;
                 if (rate <= 0) continue;
-                rateTimers[k] += SimTime.Dt;
-                float every = 60f / rate;
-                while (rateTimers[k] >= every)
+                rateTimers[k] += rate * batchSeconds / 60f;                                    // what is owed: the part under one waits for the next batch
+                int batch = (int)rateTimers[k];
+                if (batch == 0) continue;
+                rateTimers[k] -= batch;
+                int rift = -1;
+                for (int tries = 0; tries < rifts.Count; tries++)
                 {
-                    rateTimers[k] -= every;
-                    int rift = -1;
-                    for (int tries = 0; tries < rifts.Count; tries++)
-                    {
-                        int r = (rateRift + tries) % rifts.Count;
-                        if (rifts[r].Open) { rift = r; rateRift = r + 1; break; }
-                    }
-                    if (rift < 0) return;
-                    float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 2f);
+                    int r = (rateRift + tries) % rifts.Count;
+                    if (rifts[r].Open) { rift = r; rateRift = r + 1; break; }
+                }
+                if (rift < 0) return;
+                for (int n = 0; n < batch; n++)
+                {
+                    float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 1f);
                     var pos = rifts[rift].Pos + new Vec2(DetMath.Cos(a) * d, DetMath.Sin(a) * d);
                     // A negative tag spares it from daylight: rate spawns come day and night.
                     if (World.SpawnEnemy(k, pos, -(rift + 1)) != 0) rateSpawned++;
@@ -483,8 +508,6 @@ namespace Hollowtide.Game
             foreach (var r0 in rifts) if (!r0.Open) closed++;
             if (closed > 0)
                 for (int i = 0; i < waveScratch.Count; i++) waveScratch[i].Count = (int)Math.Round(waveScratch[i].Count * (1 + 0.5 * closed));
-            float over = Content.Waves.SpawnOverSeconds;
-            foreach (var n in Content.Waves.Nights) if (n.Night == day && n.SpawnOverSeconds >= 0) over = n.SpawnOverSeconds; // a night may spread its own wave
             for (int i = 0; i < rifts.Count; i++)
             {
                 var r = rifts[i];
@@ -492,7 +515,7 @@ namespace Hollowtide.Game
                 int total = 0;
                 foreach (var e in waveScratch)
                 {
-                    World.AddSpawnJob(r.Pos, e.Enemy, e.Count, over, i + 1);
+                    World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1);
                     total += e.Count;
                 }
                 if (boss >= 0 && bossRift == i) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1); total++; }

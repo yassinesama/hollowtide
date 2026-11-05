@@ -31,8 +31,8 @@ namespace Hollowtide.Game
         public int Count;
         // What follows: next, night, dawn or openRealGame.
         public string Do, ThenEnemy, ThenFrom, ThenText;
-        public int ThenCount, WallBreakPercent;
-        public float SpawnOverSeconds;
+        public int ThenCount, ThenGroups = 1, WallBreakPercent;
+        public float SecondsApart;
         public TutorialHelper Helper;
     }
 
@@ -95,7 +95,7 @@ namespace Hollowtide.Game
                     if (s["then"] is JObject then)
                     {
                         step.Do = J.S(then, "do"); step.ThenEnemy = J.S(then, "enemy"); step.ThenFrom = J.S(then, "from"); step.ThenText = J.S(then, "text");
-                        step.ThenCount = J.I(then, "count", 0); step.SpawnOverSeconds = J.F(then, "spawnOverSeconds", 0);
+                        step.ThenCount = J.I(then, "count", 0); step.ThenGroups = J.I(then, "groups", 1); step.SecondsApart = J.F(then, "secondsApart", 0);
                         if (then["wallBreaks"] is JObject wb) step.WallBreakPercent = J.I(wb, "percent", 50);
                     }
                     if (s["helper"] is JObject h)
@@ -234,7 +234,7 @@ namespace Hollowtide.Game
                         tutHurtWall = s.WallBreakPercent > 0;
                         tutBreakPercent = s.WallBreakPercent;
                         SetPhase(Phase.Night);
-                        World.AddSpawnJob(from.Pos, enemy, s.ThenCount, s.SpawnOverSeconds, 1);
+                        World.AddSpawnGroups(from.Pos, enemy, s.ThenCount, s.ThenGroups, s.SecondsApart, 1);
                         events.Add((int)EventType.WaveStarted, 0, -1, s.ThenCount, 0, from.Pos);
                         break;
                     }

@@ -94,6 +94,8 @@ namespace Hollowtide.Game
     public record RemoveBeltRun(int Id) : Command;
     /// <summary>Enemies a minute of one kind, 0 to 120, evenly over time and across the open rifts, day and night, on top of the map's own waves.</summary>
     public record DebugSetSpawnRate(string Kind, float PerMinute) : Command;
+    /// <summary>Admin: the keep-spawning rates come out as one batch every this many seconds, 1 to 60.</summary>
+    public record DebugSetSpawnBatch(float Seconds) : Command;
     /// <summary>Admin wave size on every map: multiplies every night's enemy counts (and the dusk preview) and the live spawn rates. 1 is normal, 0 to 10.</summary>
     public record DebugWaveMultiplier(float Multiplier) : Command;
 

@@ -284,7 +284,8 @@ namespace Hollowtide.Game
         public int TotalNights => NightsPerSeason * Math.Max(1, Seasons.Count);
     }
 
-    public sealed class WaveEntry { public int Enemy; public int Count; }
+    /// <summary>One kind in a night's wave: how many, in how many groups, how far apart. Each group comes out whole, as a swarm.</summary>
+    public sealed class WaveEntry { public int Enemy; public int Count; public int Groups = 1; public float SecondsApart; }
 
     public sealed class NightWaves
     {
@@ -292,14 +293,11 @@ namespace Hollowtide.Game
         public readonly List<WaveEntry> PerRift = new List<WaveEntry>();
         public int Boss = -1;
         public int BossRift;
-        /// <summary>This night's own spawn spread in seconds, or -1 to use the file's spawnOverSeconds.</summary>
-        public float SpawnOverSeconds = -1;
     }
 
     public sealed class WavesConfig
     {
         public float NightlyGrowth = 1.2f;
-        public float SpawnOverSeconds = 60;
         public readonly List<NightWaves> Nights = new List<NightWaves>();
     }
 
@@ -671,11 +669,10 @@ namespace Hollowtide.Game
             // Waves.
             var wv = c.Waves;
             g.Waves.NightlyGrowth = J.F(wv, "nightlyGrowth", 1.2f);
-            g.Waves.SpawnOverSeconds = J.F(wv, "spawnOverSeconds", 60);
             if (wv["nights"] is JArray nights)
                 foreach (JObject n in nights)
                 {
-                    var nw = new NightWaves { Night = J.I(n, "night", g.Waves.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0), SpawnOverSeconds = J.F(n, "spawnOverSeconds", -1) };
+                    var nw = new NightWaves { Night = J.I(n, "night", g.Waves.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0) };
                     if (n["perRift"] is JArray pr)
                         foreach (JObject e in pr)
                         {
@@ -686,7 +683,7 @@ namespace Hollowtide.Game
                                 if (c.Enemies[en] == null) throw new ContentException($"waves.json names unknown enemy {en}");
                                 continue; // a later ring than this build
                             }
-                            nw.PerRift.Add(new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0) });
+                            nw.PerRift.Add(new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0) });
                         }
                     string boss = J.S(n, "boss");
                     if (boss != null) nw.Boss = t.FindEnemy(boss);

@@ -1136,6 +1136,62 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_wave_of_twelve_comes_out_whole_and_reaches_the_line_together()
+        {
+            var sim = G.New();
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            sim.World.AddSpawnGroups(sim.State.Rifts[0].Pos, runner, 12, 1, 0, -1);
+            G.Run(sim, 1);
+            Assert.Equal(0, sim.World.PendingSpawns);
+            var first = new Dictionary<int, int>();
+            var e = sim.State.Enemies;
+            for (int t = 0; t < 20 * 90 && first.Count < 12; t++)
+            {
+                sim.Tick();
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.IsAlive(s) || sim.Content.Tables.Enemies[e.Kind[s]].Stationary) continue;
+                    if (Vec2.Dist(new Vec2(e.X[s], e.Y[s]), Vec2.Zero) < 30 && !first.ContainsKey(e.IdOf(s))) first[e.IdOf(s)] = t;
+                }
+            }
+            Assert.Equal(12, first.Count);
+            Assert.InRange(first.Values.Max() - first.Values.Min(), 0, 30);                    // 1.15 s as measured: the crowd spreads a little on the way
+        }
+
+        [Fact]
+        public void A_wave_in_groups_comes_group_by_group()
+        {
+            var sim = G.New();
+            sim.World.AddSpawnGroups(sim.State.Rifts[0].Pos, sim.Content.Tables.FindEnemy("runner"), 10, 3, 8f, -1);
+            G.Run(sim, 2);
+            Assert.Equal(6, sim.World.PendingSpawns);                                           // 4 first: the rest goes with the first groups
+            G.Run(sim, 20 * 8);
+            Assert.Equal(3, sim.World.PendingSpawns);
+            G.Run(sim, 20 * 8);
+            Assert.Equal(0, sim.World.PendingSpawns);
+        }
+
+        [Fact]
+        public void The_admin_rate_comes_out_in_batches()
+        {
+            var sim = G.New();
+            Assert.Equal(10f, sim.State.SpawnBatchSeconds);
+            Assert.True(sim.Apply(new DebugSetSpawnRate("runner", 30)).Ok);
+            G.Run(sim, 20 * 10 - 1);
+            Assert.Equal(0, sim.rateSpawned);
+            G.Run(sim, 1);
+            Assert.Equal(5, sim.rateSpawned);                                                   // 30 a minute: 5 at once
+            G.Run(sim, 20 * 10);
+            Assert.Equal(10, sim.rateSpawned);
+            Assert.True(sim.Apply(new DebugSetSpawnBatch(5)).Ok);
+            G.Run(sim, 20 * 5);
+            Assert.Equal(12, sim.rateSpawned);                                                  // 2.5 owed: 2 now, the half waits
+            G.Run(sim, 20 * 5);
+            Assert.Equal(15, sim.rateSpawned);
+            Assert.Equal(Reasons.BadShape, sim.Check(new DebugSetSpawnBatch(0)).Reason);
+        }
+
+        [Fact]
         public void The_grid_cell_is_the_tile()
         {
             var sim = Rich();

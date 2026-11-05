@@ -139,6 +139,10 @@ namespace Hollowtide.Game
                     waveMultiplier = c.Multiplier;
                     if (phase == Phase.Dusk) PreviewWaves(); // the shown wave follows the slider
                     return Result.Success;
+                case DebugSetSpawnBatch c:
+                    if (c.Seconds < 1 || c.Seconds > 60 || float.IsNaN(c.Seconds)) return Result.Fail(Reasons.BadShape);
+                    if (apply) batchSeconds = c.Seconds;
+                    return Result.Success;
                 case DebugSetSpawnRate c:
                     {
                         int k = t.FindEnemy(c.Kind);

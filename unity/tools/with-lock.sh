@@ -4,13 +4,31 @@
 # either works (we hold it) or fails (someone else does, so wait). It is removed when the command
 # ends, even on failure. A lock older than 30 minutes is treated as left over and taken.
 #
-# Usage: unity/tools/with-lock.sh <command> [arguments...]
+# Every heavy run also needs a grant: the file unity/.build-grant, written by shift-game-design
+# (first line the session name, second the purpose). Without it the run is refused. The grant is
+# moved into the lock when the lock is taken, so it is gone when the run ends, however it ends: one
+# grant, one run. Several steps that make one run go under one call (make mac does).
+#
+# Usage: unity/tools/with-lock.sh [--no-grant] <command> [arguments...]
+# --no-grant holds the lock only, for what starts no Unity work: the upload after a web build, and
+# Yassine's own make play.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 LOCK="$HERE/.build-lock"
+GRANT="$HERE/.build-grant"
 
 say() { echo "$(date +%H:%M:%S) build lock: $*"; }
+
+refuse() {
+  say "REFUSED, no grant for: $*"
+  say "ask shift-game-design for this run (CONTRACT.md section 7b2); $GRANT is its to write"
+  exit 75
+}
+
+need_grant=1
+if [ "${1:-}" = "--no-grant" ]; then need_grant=0; shift; fi
+if [ "$need_grant" -eq 1 ] && [ ! -f "$GRANT" ]; then refuse "$*"; fi
 
 waited=0
 until mkdir "$LOCK" 2>/dev/null; do
@@ -32,6 +50,11 @@ done
 echo "$(whoami) $$ $(date +%H:%M:%S) $*" > "$LOCK/owner"
 trap 'find "$LOCK" -delete 2>/dev/null' EXIT
 trap 'exit 143' TERM INT HUP
+if [ "$need_grant" -eq 1 ]; then
+  # The grant may have gone while this run waited for the lock; mv lets only one run have it.
+  mv "$GRANT" "$LOCK/grant" 2>/dev/null || refuse "$*"
+  say "grant: $(tr '\n' ' ' < "$LOCK/grant")"
+fi
 say "taken for: $*"
 "$@"
 status=$?

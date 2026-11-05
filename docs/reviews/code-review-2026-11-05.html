@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollowtide code review</title>
+<style>
+body { margin:0; background:#14171c; color:#e6e8eb; font:16px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+main { max-width:1180px; margin:0 auto; padding:20px 16px 80px; }
+h1 { font-size:28px; margin:0 0 2px; } h3 { font-size:20px; margin:30px 0 10px; } .sub { color:#aab2bc; margin:0 0 14px; }
+.tip { position:relative; display:inline-flex; align-items:center; cursor:help; outline:none; }
+.pop { display:none; position:absolute; z-index:20; left:0; top:calc(100% + 6px); width:280px; background:#000; color:#fff; border:1px solid #6b7480; border-radius:8px; padding:9px 11px; font-size:14px; font-weight:400; line-height:1.4; text-align:left; box-shadow:0 6px 18px #000; }
+.tip:hover > .pop, .tip:focus > .pop { display:block; }
+.right > .pop { left:auto; right:0; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+.stat { display:block; background:#1c2128; border-radius:10px; padding:10px 14px; border-left:6px solid; }
+.num { display:block; font-size:36px; font-weight:800; line-height:1.1; } .lab { display:block; color:#aab2bc; font-size:14px; }
+.key { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; } .key .k { padding:3px 12px; border-radius:6px; font-size:13px; }
+.BUG { background:#d23b3b; color:#fff; font-weight:700; } .FIX { background:#e06a2c; color:#14171c; font-weight:600; } .WATCH { background:#d9a441; color:#14171c; } .GOOD { background:#2c7a4b; color:#fff; } .OFF { background:#0b0d11; color:#6b7480; }
+.top { display:flex; width:100%; align-items:center; gap:10px; background:#1c2128; border-radius:8px; padding:7px 10px; margin:4px 0; box-sizing:border-box; }
+.rank { font-weight:800; width:24px; text-align:right; flex:none; } .st { flex:none; width:68px; text-align:center; padding:2px 0; border-radius:5px; font-size:12px; }
+.what { flex:1; min-width:0; } .own { flex:none; color:#aab2bc; font-size:13px; }
+.mx { width:100%; border-collapse:separate; border-spacing:2px; table-layout:fixed; font-size:13px; }
+.mx th { text-align:left; font-weight:600; padding:3px 6px; width:92px; } .mx th.lv { width:auto; text-align:center; background:#2d343d; border-radius:6px 6px 0 0; }
+.c { border-radius:4px; text-align:center; padding:0; } .c .tip { display:flex; justify-content:center; width:100%; padding:6px 2px; }
+.bars { background:#1c2128; border-radius:10px; padding:10px 14px; }
+.br { display:flex; width:100%; align-items:center; gap:8px; margin:5px 0; } .bl { width:170px; flex:none; font-size:14px; } .bt { flex:1; min-width:0; } .bb { display:block; height:16px; border-radius:3px; } .bv { flex:none; width:48px; font-weight:700; text-align:right; font-size:14px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .two h3 { margin-top:24px; }
+.chain { display:flex; width:100%; flex-wrap:wrap; align-items:center; gap:4px; background:#1c2128; border-radius:8px; padding:8px 10px; margin:5px 0; box-sizing:border-box; }
+.cn { width:136px; font-weight:700; flex:none; } .stop { background:#2d343d; border-radius:5px; padding:2px 7px; font-size:12px; } .arr { color:#6b7480; font-size:12px; } .cnt { margin-left:auto; font-weight:800; color:#e06a2c; }
+.band { display:grid; grid-template-columns:150px 1fr; border:2px solid; border-radius:12px; margin:10px 0; background:#1c2128; }
+.head { padding:12px; border-radius:9px 0 0 9px; color:#fff; font-weight:700; font-size:18px; display:flex; align-items:center; } .mid { padding:9px 12px; min-width:0; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .chip { background:#2d343d; border-radius:12px; padding:3px 10px; font-size:13px; font-weight:600; }
+.cards { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.q { display:block; background:#1c2128; border:1px solid #39414c; border-radius:10px; padding:11px 13px; }
+.qn { display:inline-block; background:#d9a441; color:#14171c; font-weight:800; width:24px; height:24px; line-height:24px; text-align:center; border-radius:50%; margin-right:7px; }
+.qt { font-size:17px; } .pills { display:flex; gap:6px; margin:8px 0 5px; } .pill { padding:2px 14px; border-radius:12px; background:#2d343d; color:#8b939d; font-weight:700; } .pill.on { background:#2fa35a; color:#fff; } .ql { display:block; font-size:14px; color:#cfd3d8; }
+details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:12px 0; } summary { cursor:pointer; font-weight:700; } details li { font-size:14px; margin:4px 0; }
+svg.map { width:100%; display:block; background:#1c2128; border-radius:10px; }
+@media (max-width:1000px) {
+  .stats { grid-template-columns:repeat(2,1fr); } .two, .cards { grid-template-columns:1fr; } .band { grid-template-columns:96px 1fr; }
+  .mx { font-size:10px; } .mx th { width:52px; } .bl { width:120px; } .own { display:none; } .cn { width:100%; }
+  .pop, .right > .pop { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; font-size:15px; }
+}
+</style></head><body><main>
+<h1>How the game is built</h1>
+<p class="sub">Code review, 5 Nov. Read only: nothing was run, nothing was fixed. Hover or tap anything.</p>
+<div class="stats">
+<span class="tip stat" style="border-color:#d23b3b" tabindex="0"><span class="num" style="color:#d23b3b">6</span><span class="lab">bugs from repeated rules</span><span class="pop">Found by reading the code, not seen on screen yet. Each one comes from a rule written in two places.</span></span>
+<span class="tip stat" style="border-color:#d9a441" tabindex="0"><span class="num" style="color:#d9a441">47</span><span class="lab">findings</span><span class="pop">The full list for the workers is in code-review-2026-11-05.md, ranked by value over cost.</span></span>
+<span class="tip stat" style="border-color:#2c7a4b" tabindex="0"><span class="num" style="color:#2c7a4b">2</span><span class="lab">walls hold</span><span class="pop">The UI cannot touch the sim, and the world cannot see it. The compiler refuses it. Core still has no game words.</span></span>
+<span class="tip stat" style="border-color:#e06a2c" tabindex="0"><span class="num" style="color:#e06a2c">1</span><span class="lab">weak spot: the bridge</span><span class="pop">The bridge is the glue between the sim and the screen. It keeps its own copies of things the sim already knows.</span></span>
+</div>
+<h3>Top ten</h3>
+<span class="tip top" tabindex="0"><span class="rank">1</span><span class="st BUG">Bug</span><span class="what">Ghost circles show half the true size</span><span class="own">shift-world</span><span class="pop">Finding 1. A tower's range is 9 tiles, the ghost draws 4.5. A lumber camp's circle is 3 tiles, it shows 1.5. The bridge reads the content files a second time and forgets that lengths are in tiles. It also skips the ring changes.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">2</span><span class="st BUG">Bug</span><span class="what">Knight spark and pyromancer flame look wrong</span><span class="own">shift-world</span><span class="pop">Finding 2. Every thing has an id number with a kind inside it. The world code says a unit is kind 2. The sim says kind 3. Written out by hand on 15 lines, wrong on 2.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">3</span><span class="st BUG">Bug</span><span class="what">Stamp charges stone, lays wood</span><span class="own">shift-sim + ui</span><span class="pop">Finding 3. Copy a stone tower and the bill adds the stone, then a wood tower appears. The stone setting is dropped on the way to the sim. See question 1 below.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">4</span><span class="st BUG">Bug</span><span class="what">Plain arrows never stick in the ground</span><span class="own">shift-world</span><span class="pop">Finding 4. The drawing code looks for damage kind number 1, but plain arrows are number 0 now. A number with no name went stale.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">5</span><span class="st BUG">Bug</span><span class="what">Hero arrows fly at half speed</span><span class="own">shift-sim</span><span class="pop">Finding 5. Tower arrows are doubled from tiles to world units. The hero's arrow was typed in by hand and is not: 24 against 48.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">6</span><span class="st BUG">Bug</span><span class="what">Broken belt says the wrong price</span><span class="own">shift-ui</span><span class="pop">Finding 6. A 4 tile gap says 4 wood and costs 2. The length goes in world units, the price expects tiles.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">7</span><span class="st FIX">Fix soon</span><span class="what">Link event numbers to the sim</span><span class="own">shift-world</span><span class="pop">Finding 7. The bridge retypes every event number by hand and 4 are missing. Written as a link, the compiler keeps them equal. A few lines, no risk.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">8</span><span class="st FIX">Fix soon</span><span class="what">One sim answer, one trip</span><span class="own">shift-world</span><span class="pop">Finding 8. Adding one thing to a sim answer means 7 edits, and forgetting one fails silently. One function can do it. Removes about 40 lines.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">9</span><span class="st FIX">Fix soon</span><span class="what">Delete the old sim from the placement tool</span><span class="own">shift-ui</span><span class="pop">Finding 14. About 250 lines run only with the old 1 metre belts, which are gone. Worse: the UI test scene runs only those old lines, not what players get.</span></span>
+<span class="tip top" tabindex="0"><span class="rank">10</span><span class="st FIX">Fix soon</span><span class="what">Test the bridge</span><span class="own">shift-world + ui</span><span class="pop">Finding 40. The tests are strong in the sim and in the plain UI files. The bridge has none, and neither does the code that reads its numbers, which is where 4 of the 6 bugs live. Example test: the ghost's range equals the sim's range.</span></span>
+<h3>Where the trouble sits</h3>
+<div class="key">
+<span class="k BUG"><span class="tip" tabindex="0">Bug<span class="pop">A real bug starts here.</span></span></span>
+<span class="k FIX"><span class="tip" tabindex="0">Fix soon<span class="pop">Worth a worker's time soon.</span></span></span>
+<span class="k WATCH"><span class="tip" tabindex="0">Watch<span class="pop">Fine today, will hurt if it grows.</span></span></span>
+<span class="k GOOD"><span class="tip" tabindex="0">Good<span class="pop">Healthy. Keep it this way.</span></span></span>
+<span class="k OFF"><span class="tip" tabindex="0">None<span class="pop">Does not apply.</span></span></span>
+</div><table class="mx"><tr><th></th>
+<th class="lv">Class shape</th>
+<th class="lv">Plugging</th>
+<th class="lv">Repeats</th>
+<th class="lv">Numbers in data</th>
+<th class="lv">Tests</th>
+<th class="lv">Next 3 weeks</th>
+</tr>
+<tr><th>Sim Core</th>
+<td class="c WATCH"><span class="tip" tabindex="0"><span>Watch</span><span class="pop">World is 4,475 lines over 9 files. Combat alone is 1,214. Fine for now, split after the tutorial.</span></span></td>
+<td class="c GOOD"><span class="tip" tabindex="0"><span>Good</span><span class="pop">Knows no Unity, no game words. The wall holds.</span></span></td>
+<td class="c GOOD"><span class="tip" tabindex="0"><span>Good</span><span class="pop">Very little repeated.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">A few numbers in code, like lightning jump reach 3.</span></span></td>
+<td class="c GOOD"><span class="tip right" tabindex="0"><span>Good</span><span class="pop">Tiny fake game, 30 tests, a test that bans game words.</span></span></td>
+<td class="c GOOD"><span class="tip right" tabindex="0"><span>Good</span><span class="pop">Nothing here is under pressure.</span></span></td>
+</tr>
+<tr><th>Sim Game</th>
+<td class="c WATCH"><span class="tip" tabindex="0"><span>Watch</span><span class="pop">One long command switch with some rules inside it. Check and Apply share one path, which is the best idea in the sim.</span></span></td>
+<td class="c WATCH"><span class="tip" tabindex="0"><span>Watch</span><span class="pop">Tutorial counts events, and the contract says events never drive play.</span></span></td>
+<td class="c WATCH"><span class="tip" tabindex="0"><span>Watch</span><span class="pop">Options copied field by field, the way StartLevel got lost.</span></span></td>
+<td class="c FIX"><span class="tip right" tabindex="0"><span>Fix soon</span><span class="pop">Rift bonus typed twice, projectile speeds and node items in code.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Many tests, but files named by date, and 191 checks on bare numbers.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">The bot holds 55 content names.</span></span></td>
+</tr>
+<tr><th>Bridge</th>
+<td class="c FIX"><span class="tip" tabindex="0"><span>Fix soon</span><span class="pop">Fill is one 250 line method. The catalog builder is 160 lines.</span></span></td>
+<td class="c FIX"><span class="tip" tabindex="0"><span>Fix soon</span><span class="pop">Reaches past State into the sim's insides, and turns blocked into rock itself.</span></span></td>
+<td class="c BUG"><span class="tip" tabindex="0"><span>Bug</span><span class="pop">Own copy of content reading, ids, events. Source of most bugs.</span></span></td>
+<td class="c BUG"><span class="tip right" tabindex="0"><span>Bug</span><span class="pop">Reads content raw: wrong units, no ring changes. Caps are typed in too.</span></span></td>
+<td class="c BUG"><span class="tip right" tabindex="0"><span>Bug</span><span class="pop">No tests at all.</span></span></td>
+<td class="c FIX"><span class="tip right" tabindex="0"><span>Fix soon</span><span class="pop">Each new field is a 7 stop trip. The tutorial has no path through yet.</span></span></td>
+</tr>
+<tr><th>UI</th>
+<td class="c FIX"><span class="tip" tabindex="0"><span>Fix soon</span><span class="pop">Placement tool: 1,952 lines, about 150 fields. Main UI class holds a 570 line test script.</span></span></td>
+<td class="c GOOD"><span class="tip" tabindex="0"><span>Good</span><span class="pop">References nothing, so it cannot touch the sim. Very clean.</span></span></td>
+<td class="c FIX"><span class="tip" tabindex="0"><span>Fix soon</span><span class="pop">Three number systems for directions, four ways to word a reason.</span></span></td>
+<td class="c FIX"><span class="tip right" tabindex="0"><span>Fix soon</span><span class="pop">The default bar holds old prices: merge 8 wood, really 1.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Six plain files are tested against the real sim, which is excellent. The placement tool is not.</span></span></td>
+<td class="c FIX"><span class="tip right" tabindex="0"><span>Fix soon</span><span class="pop">Stamp asks 200 questions a frame.</span></span></td>
+</tr>
+<tr><th>World</th>
+<td class="c FIX"><span class="tip" tabindex="0"><span>Fix soon</span><span class="pop">WorldGame: 1,618 lines doing seven jobs.</span></span></td>
+<td class="c GOOD"><span class="tip" tabindex="0"><span>Good</span><span class="pop">Reads only the snapshot. It cannot see the sim.</span></span></td>
+<td class="c BUG"><span class="tip" tabindex="0"><span>Bug</span><span class="pop">Id sums copied by hand, 2 wrong.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Effects keyed by bare numbers, like 2 for fire.</span></span></td>
+<td class="c OFF"><span class="tip right" tabindex="0"><span>None</span><span class="pop">No automatic tests here. Normal for drawing code.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Each new building needs a model row by hand.</span></span></td>
+</tr>
+<tr><th>Content</th>
+<td class="c GOOD"><span class="tip" tabindex="0"><span>Good</span><span class="pop">Plain files, one per kind, clean.</span></span></td>
+<td class="c GOOD"><span class="tip" tabindex="0"><span>Good</span><span class="pop">check.py proves rates and names.</span></span></td>
+<td class="c WATCH"><span class="tip" tabindex="0"><span>Watch</span><span class="pop">Names and colours also typed in the UI. Wood has two colours.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Some keys nothing reads, such as atCap.</span></span></td>
+<td class="c GOOD"><span class="tip right" tabindex="0"><span>Good</span><span class="pop">check.py is strong. Should also check maps have even size.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Level numbers reach the bar through the broken reader.</span></span></td>
+</tr>
+<tr><th>Tests</th>
+<td class="c WATCH"><span class="tip" tabindex="0"><span>Watch</span><span class="pop">A rich sim helper is written 7 times.</span></span></td>
+<td class="c OFF"><span class="tip" tabindex="0"><span>None</span><span class="pop">Not relevant.</span></span></td>
+<td class="c WATCH"><span class="tip" tabindex="0"><span>Watch</span><span class="pop">Fake game and stub sim follow their own rules.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Prices pinned in tests break when content changes.</span></span></td>
+<td class="c GOOD"><span class="tip right" tabindex="0"><span>Good</span><span class="pop">Hundreds of tests, real replays, 2 known weak ones from Codex.</span></span></td>
+<td class="c WATCH"><span class="tip right" tabindex="0"><span>Watch</span><span class="pop">Rebalancing will trip the pinned numbers.</span></span></td>
+</tr>
+</table>
+<h3>Why the bridge</h3>
+<svg viewBox="0 0 900 190" class="map" role="img" aria-label="The sim on the left, the bridge in the middle with four copies in red, the UI and the world on the right">
+<rect x="20" y="35" width="210" height="125" rx="10" fill="#2c7a4b"/><text x="125" y="62" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">Sim</text>
+<text x="125" y="90" fill="#fff" font-size="14" text-anchor="middle">knows the content</text><text x="125" y="112" fill="#fff" font-size="14" text-anchor="middle">knows the ids</text><text x="125" y="134" fill="#fff" font-size="14" text-anchor="middle">knows the events</text>
+<rect x="300" y="20" width="300" height="155" rx="10" fill="#2d343d" stroke="#e06a2c" stroke-width="3"/><text x="450" y="46" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">Bridge</text>
+<rect x="315" y="60" width="130" height="46" rx="6" fill="#d23b3b"/><text x="380" y="88" fill="#fff" font-size="13" text-anchor="middle">copy of content</text>
+<rect x="455" y="60" width="130" height="46" rx="6" fill="#d23b3b"/><text x="520" y="88" fill="#fff" font-size="13" text-anchor="middle">copy of ids</text>
+<rect x="315" y="116" width="130" height="46" rx="6" fill="#d23b3b"/><text x="380" y="144" fill="#fff" font-size="13" text-anchor="middle">copy of events</text>
+<rect x="455" y="116" width="130" height="46" rx="6" fill="#d23b3b"/><text x="520" y="144" fill="#fff" font-size="13" text-anchor="middle">copy of caps</text>
+<rect x="670" y="20" width="210" height="70" rx="10" fill="#2f6fb5"/><text x="775" y="62" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">UI</text>
+<rect x="670" y="105" width="210" height="70" rx="10" fill="#7c5cc4"/><text x="775" y="147" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">World</text>
+<path d="M230 97 H296" stroke="#aab2bc" stroke-width="3"/><path d="M600 60 H666 M600 135 H666" stroke="#aab2bc" stroke-width="3"/>
+<path d="M296 97 l-10 -6 v12 z M666 60 l-10 -6 v12 z M666 135 l-10 -6 v12 z" fill="#aab2bc"/></svg>
+<div class="two"><div><h3>Same rule, written many times</h3><div class="bars">
+<span class="tip br" tabindex="0"><span class="bl">Id number layout</span><span class="bt"><i class="bb" style="width:100%;background:#d23b3b"></i></span><span class="bv">15</span><span class="pop">Finding 2. 15 hand written sums in World and Bridge. 1 place is enough: a small SimIds class in the bridge.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Directions and turns</span><span class="bt"><i class="bb" style="width:67%;background:#d23b3b"></i></span><span class="bv">10</span><span class="pop">Finding 26. 10 helpers across sim and UI, with 3 numbering systems. North is 0 in one, east is 0 in another. Should be 1 file.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Snap to a tile</span><span class="bt"><i class="bb" style="width:53%;background:#d23b3b"></i></span><span class="bv">8</span><span class="pop">Finding 25. 8 places. The sim's rule should be the only one. The UI copies only work while maps have an even size.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Point inside a shape</span><span class="bt"><i class="bb" style="width:40%;background:#e06a2c"></i></span><span class="bv">6</span><span class="pop">Finding 30. 6 copies, 1 never called. Should be 2: one in the sim, one in Unity.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Reasons to words</span><span class="bt"><i class="bb" style="width:27%;background:#e06a2c"></i></span><span class="bv">4</span><span class="pop">Finding 29. A table plus 3 special cases in the placement tool. One table is enough.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Price rounding</span><span class="bt"><i class="bb" style="width:27%;background:#e06a2c"></i></span><span class="bv">4</span><span class="pop">Finding 28. 4 places. The sim also carries a running half wood that the UI cannot see. The sim should state the price.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Socket sides</span><span class="bt"><i class="bb" style="width:27%;background:#e06a2c"></i></span><span class="bv">4</span><span class="pop">Finding 27. Which sides of a building take and give. Content has it for every building now.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Node to item</span><span class="bt"><i class="bb" style="width:20%;background:#d9a441"></i></span><span class="bv">3</span><span class="pop">Finding 31. 3 tables, and new nodes in content are ignored. nodes.json should decide.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Stall names</span><span class="bt"><i class="bb" style="width:20%;background:#d9a441"></i></span><span class="bv">3</span><span class="pop">Finding 32. 3 lists of why a building is quiet.</span></span>
+</div></div><div><h3>Biggest classes, in lines</h3><div class="bars">
+<span class="tip br" tabindex="0"><span class="bl">World (sim)</span><span class="bt"><i class="bb" style="width:100%;background:#4b8fc9"></i></span><span class="bv">4,475</span><span class="pop">9 files. Big but tidy. Combat could split later.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Sim (game rules)</span><span class="bt"><i class="bb" style="width:46%;background:#4b8fc9"></i></span><span class="bv">2,049</span><span class="pop">Includes the tutorial. Fine.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">PlacementTool</span><span class="bt"><i class="bb" style="width:44%;background:#e06a2c"></i></span><span class="bv">1,952</span><span class="pop">One class, all build tools share its flags. About 250 lines are dead.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">WorldGame</span><span class="bt"><i class="bb" style="width:36%;background:#e06a2c"></i></span><span class="bv">1,618</span><span class="pop">Seven jobs in one class.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">HollowtideUI</span><span class="bt"><i class="bb" style="width:31%;background:#e06a2c"></i></span><span class="bv">1,401</span><span class="pop">570 lines are a screenshot test script.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">Bot</span><span class="bt"><i class="bb" style="width:31%;background:#4b8fc9"></i></span><span class="bv">1,399</span><span class="pop">4 files. Fine.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">UiGameBridge</span><span class="bt"><i class="bb" style="width:19%;background:#d23b3b"></i></span><span class="bv">854</span><span class="pop">Half of it is a second content reader.</span></span>
+<span class="tip br" tabindex="0"><span class="bl">RealSim</span><span class="bt"><i class="bb" style="width:16%;background:#d9a441"></i></span><span class="bv">700</span><span class="pop">One method is 250 lines.</span></span>
+</div></div></div>
+<h3>Places to edit to add one thing</h3>
+<span class="tip chain" tabindex="0"><span class="cn">New command</span><span class="stop">sim record</span><span class="arr"> &gt; </span><span class="stop">UI class</span><span class="arr"> &gt; </span><span class="stop">ToSim</span><span class="arr"> &gt; </span><span class="stop">key match</span><span class="arr"> &gt; </span><span class="stop">key copy</span><span class="arr"> &gt; </span><span class="stop">fake game</span><span class="cnt">6</span><span class="pop">6 edits today. The tutorial needs 2 new commands.</span></span>
+<span class="tip chain" tabindex="0"><span class="cn">New state field</span><span class="stop">State</span><span class="arr"> &gt; </span><span class="stop">Fill</span><span class="arr"> &gt; </span><span class="stop">field</span><span class="arr"> &gt; </span><span class="stop">constructor</span><span class="arr"> &gt; </span><span class="stop">CopyFrom</span><span class="arr"> &gt; </span><span class="stop">Refresh</span><span class="arr"> &gt; </span><span class="stop">UI model</span><span class="cnt">7</span><span class="pop">7 edits today. CopyFrom can go at once, because it runs only at the start.</span></span>
+<span class="tip chain" tabindex="0"><span class="cn">New answer field</span><span class="stop">Result</span><span class="arr"> &gt; </span><span class="stop">Last field</span><span class="arr"> &gt; </span><span class="stop">CheckFull</span><span class="arr"> &gt; </span><span class="stop">ApplyExtra</span><span class="arr"> &gt; </span><span class="stop">StepOnce</span><span class="arr"> &gt; </span><span class="stop">Send</span><span class="arr"> &gt; </span><span class="stop">UiResult</span><span class="cnt">7</span><span class="pop">7 edits today, 3 after finding 8.</span></span>
+<span class="tip chain" tabindex="0"><span class="cn">New building</span><span class="stop">content</span><span class="arr"> &gt; </span><span class="stop">bar row</span><span class="arr"> &gt; </span><span class="stop">key</span><span class="arr"> &gt; </span><span class="stop">model</span><span class="arr"> &gt; </span><span class="stop">tower motion</span><span class="cnt">5</span><span class="pop">5 edits today, and only the first should be needed. The rest could read content.</span></span>
+<h3>What will hurt in the next three weeks</h3>
+<section class="band" style="border-color:#2f6fb5"><div class="head" style="background:#2f6fb5">Tutorial</div><div class="mid"><span class="tip" tabindex="0">The sim has it. The screen has no path to it.<span class="pop">RealSim never turns the tutorial on, and the two commands and the step text have no route to the UI. Do findings 7, 8 and 9 first, or each piece is a long trip.</span></span><div class="chips"><b class="chip">no way to start it</b><b class="chip">2 commands missing</b><b class="chip">no state on screen</b></div></div></section>
+<section class="band" style="border-color:#8a5a2b"><div class="head" style="background:#8a5a2b">Levels</div><div class="mid"><span class="tip" tabindex="0">Level numbers reach the bar through the broken reader.<span class="pop">Finding 1 first. Then levels and rings arrive right by themselves.</span></span><div class="chips"><b class="chip">bar facts</b><b class="chip">wrong units</b></div></div></section>
+<section class="band" style="border-color:#7c5cc4"><div class="head" style="background:#7c5cc4">Stamp</div><div class="mid"><span class="tip" tabindex="0">200 pieces ask the game every frame.<span class="pop">On the web that is 200 sim checks per frame. Ask only when the stamp moves one tile, or ask once for all pieces.</span></span><div class="chips"><b class="chip">200 checks a frame</b><b class="chip">stone lost</b></div></div></section>
+<section class="band" style="border-color:#2c8a57"><div class="head" style="background:#2c8a57">Bot rebalancing</div><div class="mid"><span class="tip" tabindex="0">Names and numbers are typed by hand.<span class="pop">A rename breaks the bot. A price change fails tests with no rule broken. Put the names in one table, and read prices from content in tests.</span></span><div class="chips"><b class="chip">55 names</b><b class="chip">191 pinned numbers</b></div></div></section>
+<h3>Two questions</h3><div class="cards">
+<span class="tip q" tabindex="0"><span class="qn">1</span><b class="qt">Should a stamp copy stone?</b><span class="pills"><span class="pill on">Yes</span><span class="pill">No</span></span><span class="ql">Today it charges stone and lays wood.</span><span class="pop">You copy a stone tower. Yes: the copy is stone too, and costs the stone. The sim gains a small new option. No: the stamp copies wood only and stops charging stone, which is one line. My pick is yes, because a stamp should copy what you see.</span></span>
+<span class="tip q right" tabindex="0"><span class="qn">2</span><b class="qt">Must every map have an even size?</b><span class="pills"><span class="pill on">Yes</span><span class="pill">No</span></span><span class="ql">All maps are even today.</span><span class="pop">A map 101 tiles wide would put stamps half a tile off. Yes: the content check refuses odd sizes, one line. No: the UI must ask the sim for every snap, a bigger change. My pick is yes.</span></span>
+</div>
+<details><summary>What this stands on</summary><ul>
+<li>Read: commit 4bd28d9 plus the tutorial work not yet committed, so line numbers will move.</li>
+<li>Observed by reading code and by one search script. No build, no test run, no play.</li>
+<li>Bugs are what the code says. Nobody has seen them on screen yet.</li>
+<li>Not repeated: the Codex A, B, C findings and the sim rules review.</li>
+<li>Full list for the workers: code-review-2026-11-05.md, same folder.</li>
+</ul></details>
+</main></body></html>

@@ -39,6 +39,7 @@ namespace Hollowtide.UI
 
         Canvas canvas;
         BuildBar bar;
+        StampPanel stamps;
         TopStrip top;
         WorldOverlay overlay;
         SelectionPanel selection;
@@ -791,6 +792,7 @@ namespace Hollowtide.UI
             marks = new Ghost("SelectionMarks");
             Placement = new PlacementTool(Catalog);
             Placement.OnApplied = Applied;
+            Placement.OnStampDone = Say;
             overlay = new WorldOverlay(canvas, Catalog);
             IsTouch = ForceTouch || WantsTouch();
             // Phone: a smaller reference makes every panel bigger, so even the small buttons
@@ -803,7 +805,7 @@ namespace Hollowtide.UI
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
-                () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
+                () => Send(new HeroUnload { targetId = Game.State.hearthfire.id }, Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
@@ -811,6 +813,7 @@ namespace Hollowtide.UI
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             admin.game = Game;
+            stamps = new StampPanel(safeRoot, Placement);
             banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
@@ -948,7 +951,8 @@ namespace Hollowtide.UI
             if (!ended && input.speedKey > 0 && !BuildMode) Send(new SetSpeed { speed = input.speedKey });
             if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
-            if (!ended && ScriptedInput == null && (touch == null || touch.DrawerOpen))
+            if (!ended && input.undo) UndoLast();
+            if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
                 var keyed = bar.KeyPressed(BuildMode);
                 if (keyed != null) PickRow(keyed);
@@ -969,12 +973,6 @@ namespace Hollowtide.UI
             else if (!ended) WorldClicks(input, ground, s, ref cursorText);
             if (ended && Placement.Active) Placement.Cancel();
             bar.Active = Placement.Row;
-            // Build reinforced: the bar's Stone toggle, or Shift held with a mouse.
-            bool shift = !IsTouch && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
-            Placement.Reinforce = bar.StoneOn || shift;
-            Placement.MakeLook = MakeBuildingLook;
-            Placement.FinishLook();
-            bar.StoneLit = shift;
 
             hero.AllowWalkClick = !IsTouch && !BuildMode && Input.touchCount == 0 && !(CameraPanning != null && CameraPanning());
             // Escape leaves build mode: drops the tool, or closes the drawer.
@@ -985,6 +983,7 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             bar.Refresh(s);
+            stamps?.Refresh();
             touch?.Refresh(s, Placement, bar);
             if (touch == null)
             {
@@ -1027,10 +1026,28 @@ namespace Hollowtide.UI
                 string file = System.IO.Path.Combine(dir, "hollowtide-" + System.DateTime.Now.ToString("yyyy-MM-dd-HH-mm-ss") + ".png");
                 ScreenCapture.CaptureScreenshot(file);
                 Debug.Log("[ui] screenshot " + file);
+                ToastFrame();
+                toast.text = "Saved";
                 toastShowAt = Time.unscaledTime + 0.15f;   // after the capture, so the toast is not in the picture
                 toastUntil = toastShowAt + 1.5f;
             }
             catch (System.Exception e) { Debug.LogWarning("[ui] screenshot failed: " + e.Message); }
+        }
+
+        // A short word in the middle of the screen, the same place F12 says Saved.
+        void Say(string words)
+        {
+            ToastFrame();
+            toast.text = words;
+            toastShowAt = Time.unscaledTime;
+            toastUntil = toastShowAt + 2f;
+        }
+
+        // Takes the last placement back (Cmd Z, the Undo button on a phone).
+        public void UndoLast()
+        {
+            int n = Placement.Undo(Game);
+            Say(n == 0 ? "Nothing to undo" : n == 1 ? "Took 1 piece back" : "Took " + n + " pieces back");
         }
 
         void ToastFrame()
@@ -1228,6 +1245,8 @@ namespace Hollowtide.UI
 
         // When what the hero carries of an item goes down and the pile of that item goes up in the
         // same frame, he just unloaded into the pile: float "+N wood" under that pile counter.
+        readonly System.Collections.Generic.Dictionary<string, int> lastBill = new System.Collections.Generic.Dictionary<string, int>();
+
         void WatchUnload(UiState s)
         {
             var h = s.hero;
@@ -1238,6 +1257,12 @@ namespace Hollowtide.UI
                 int pileBefore = lastPile.TryGetValue(kv.Key, out var p) ? p : 0;
                 int gain = Mathf.Min(kv.Value - now, s.Pile(kv.Key) - pileBefore);
                 if (gain > 0) top.FloatGain(kv.Key, gain);
+            }
+            // Wood the core kept for its bill never reaches the pile: say where it went.
+            foreach (var l in s.hearthfire.bill)
+            {
+                if (lastBill.TryGetValue(l.item, out var before) && l.delivered > before) Say(Catalog.ItemName(l.item) + " went to the core's bill: " + l.delivered + " of " + l.count);
+                lastBill[l.item] = l.delivered;
             }
             lastCarry.Clear(); lastPile.Clear();
             for (int c = 0; c < 2; c++)

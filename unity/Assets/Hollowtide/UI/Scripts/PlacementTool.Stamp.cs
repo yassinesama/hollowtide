@@ -1,0 +1,327 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hollowtide.UI
+{
+    // Copy and stamp, and undo. Drag a box over what is built: it becomes a stamp, cropped to what is
+    // inside. The stamp hangs on the mouse (on a phone it stays where the finger left it and Place lays
+    // it), R turns it, every piece shows green or red on its own, and a click lays the green ones and
+    // skips the rest. A piece already standing there counts as placed. Everything goes through the
+    // existing commands, so the game still decides.
+    public partial class PlacementTool
+    {
+        static readonly Color SameGhost = new Color(0.6f, 0.75f, 1f, 0.3f);
+        static readonly Color LockedGhost = new Color(0.55f, 0.55f, 0.58f, 0.45f);
+        static readonly Color BoxGhost = new Color(1f, 1f, 1f, 0.8f);
+
+        public Blueprint Stamp { get; private set; }
+        public bool Copying => Row != null && Row.mode == PlaceMode.Stamp && Stamp == null;
+        Vector2 boxFrom, boxTo;
+        bool boxing;
+        readonly HashSet<int> skip = new HashSet<int>();
+        readonly List<string> reasons = new List<string>();
+
+        public void Hold(Blueprint stamp) { Stamp = stamp; boxing = false; }
+        public void TurnStamp() { if (Stamp != null) Stamp = Stamp.Turned(); }
+
+        static int TileIndex(float v) => Mathf.FloorToInt(v / Tile);
+        static Vector2 TileCentre(int x, int y) => new Vector2((x + 0.5f) * Tile, (y + 0.5f) * Tile);
+
+        void StampFrame(UiInput input, Vector2 g, IUiGame game)
+        {
+            if (Stamp == null) { BoxFrame(input, g, game); return; }
+            var state = game.State;
+            var (ox, oy) = Stamp.Corner(TileIndex(g.x), TileIndex(g.y));
+            skip.Clear(); reasons.Clear();
+            var bill = new StampBill();
+            int green = 0, same = 0, locked = 0, red = 0;
+            for (int i = 0; i < Stamp.pieces.Count; i++)
+            {
+                var p = Stamp.pieces[i];
+                var (a, b) = PieceAtMap(p, ox, oy);
+                if (Stands(p, a, b, state)) { skip.Add(i); same++; DrawPiece(p, a, b, SameGhost); continue; }
+                var check = Ask(game, Probe(p, a, b), out bool sure);
+                bool yes = !sure || check.ok;
+                string why = yes ? null : check.reason;
+                if (yes && !bill.Pay(PriceOf(p), k => state.Pile(k), out string missing)) { yes = false; why = "not_enough_" + missing; }
+                if (yes) green++;
+                else
+                {
+                    skip.Add(i);
+                    if (why != null && why.StartsWith("locked")) locked++; else { red++; if (!reasons.Contains(why)) reasons.Add(why); }
+                }
+                DrawPiece(p, a, b, yes ? (sure ? GreenGhost : PlainGhost) : why != null && why.StartsWith("locked") ? LockedGhost : RedGhost);
+            }
+            var words = new System.Text.StringBuilder();
+            words.Append(green).Append(green == 1 ? " piece" : " pieces");
+            foreach (var kv in bill.Items) words.Append(", ").Append(StampBill.Shown(kv.Value)).Append(' ').Append(catalog.ItemName(kv.Key));
+            if (same > 0) words.Append(", ").Append(same).Append(" already there");
+            if (locked > 0) words.Append(", ").Append(locked).Append(" locked");
+            if (red > 0) words.Append(", ").Append(red).Append(" skipped: ").Append(catalog.ReasonText(reasons[0]).ToLower());
+            words.Append(ConfirmMode ? ". Tap Place" : ". R turns it, click lays it");
+            CursorText = words.ToString();
+            CursorColor = green > 0 ? UiKit.Text : UiKit.Bad;
+
+            bool lay = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
+            confirmRequested = false;
+            if (lay && green > 0) LayStamp(game, ox, oy);
+        }
+
+        // Where a piece lands: a tile's centre (a), or a wall's two tile corners (a, b).
+        (Vector2, Vector2) PieceAtMap(BpPiece p, int ox, int oy)
+        {
+            if (p.kind == BpKind.Wall) return (new Vector2((ox + p.x) * Tile, (oy + p.y) * Tile), new Vector2((ox + p.x2) * Tile, (oy + p.y2) * Tile));
+            var c = TileCentre(ox + p.x, oy + p.y);
+            return (c, c);
+        }
+
+        // Is this exact piece already standing there?
+        bool Stands(BpPiece p, Vector2 a, Vector2 b, UiState s)
+        {
+            switch (p.kind)
+            {
+                case BpKind.Belt:
+                    var belt = BeltOnTile(s, a);
+                    return belt != null && SideOf(BeltRun(belt)) == p.outSide;
+                case BpKind.Wall:
+                    var mid = (a + b) / 2f;
+                    foreach (var w in s.walls) if (w.kind == p.name && ((w.from + w.to) / 2f - mid).sqrMagnitude < 0.01f) return true;
+                    return false;
+                default:
+                    foreach (var o in s.buildings)
+                        if ((o.pos - a).sqrMagnitude < 0.01f && o.kind == p.name && !o.wrecked) return p.kind != BpKind.Building || o.rotation == p.rotation;
+                    return false;
+            }
+        }
+
+        // The command that asks the game about one piece on its own.
+        UiCommand Probe(BpPiece p, Vector2 a, Vector2 b)
+        {
+            switch (p.kind)
+            {
+                case BpKind.Belt: return new PlaceBeltPiece { pos = a, toSide = p.outSide };
+                case BpKind.Fork: return new PlaceSplitter { pos = a, rotation = p.rotation };
+                case BpKind.Wall: return WallStep(p, a, b);
+                default: return new PlaceBuilding { kind = p.name, pos = a, rotation = p.rotation, material = p.material };
+            }
+        }
+
+        static UiCommand WallStep(BpPiece p, Vector2 a, Vector2 b)
+        {
+            var wall = new PlaceWall { kind = p.name, from = a, to = b };
+            wall.points.Add(a); wall.points.Add(b);
+            return wall;
+        }
+
+        IEnumerable<KeyValuePair<string, float>> PriceOf(BpPiece p)
+        {
+            var row = catalog.Row(p.name);
+            if (row == null) yield break;
+            foreach (var kv in row.cost) yield return new KeyValuePair<string, float>(kv.Key, row.Rate(kv.Key));
+            if (p.material == 1) foreach (var kv in row.upgradeCost) yield return new KeyValuePair<string, float>(kv.Key, kv.Value);
+        }
+
+        void DrawPiece(BpPiece p, Vector2 a, Vector2 b, Color col)
+        {
+            float t = Tile;
+            switch (p.kind)
+            {
+                case BpKind.Wall: ghost.Bar(a, b, 0.5f, 1.2f, col); break;
+                case BpKind.Belt: DrawTile(ghost, new UiTile { pos = a, fromSide = (p.outSide + 2) % 4, toSide = p.outSide }, 0.6f * t, 0.25f, col); break;
+                default:
+                    ghost.Box(Ghost.Ground(a, 0.3f), new Vector3(t * 0.9f, p.kind == BpKind.Building ? 0.9f : 0.55f, t * 0.9f), p.rotation, col);
+                    break;
+            }
+        }
+
+        // Lays what is green, buildings first. Anything the game still refuses is told once at the end.
+        void LayStamp(IUiGame game, int ox, int oy)
+        {
+            var entry = new UndoEntry();
+            undo.Add(entry);
+            Vector2 at = TileCentre(ox + Stamp.width / 2, oy + Stamp.height / 2);
+            var steps = Stamp.Steps(skip);
+            int waiting = steps.Count, refused = 0; string firstWhy = null;
+            foreach (var step in steps)
+            {
+                var (cmd, shape) = StepCommand(step, ox, oy);
+                SendTracked(game, cmd, at, shape, entry, r =>
+                {
+                    if (!r.ok) { refused++; firstWhy ??= r.reason; }
+                    if (--waiting == 0 && refused > 0) OnStampDone?.Invoke(refused + " not laid: " + catalog.ReasonText(firstWhy).ToLower());
+                });
+            }
+        }
+
+        public System.Action<string> OnStampDone;
+
+        (UiCommand, Pending) StepCommand(BpStep step, int ox, int oy)
+        {
+            var p = step.piece;
+            if (step.points != null)
+            {
+                var belt = new PlaceBelt();
+                foreach (var (x, y) in step.points) belt.points.Add(TileCentre(ox + x, oy + y));
+                var line = new Pending { line = true, size = Row.size, height = 0.25f };
+                line.pts.AddRange(belt.points);
+                return (belt, line);
+            }
+            var (a, b) = PieceAtMap(p, ox, oy);
+            var box = new Pending { a = a, size = Tile * 0.9f, height = 0.5f };
+            if (p.kind == BpKind.Wall)
+            {
+                var edge = new Pending { line = true, size = 0.5f, height = 1.2f };
+                edge.pts.Add(a); edge.pts.Add(b);
+                return (WallStep(p, a, b), edge);
+            }
+            return (Probe(p, a, b), box);
+        }
+
+        // ----- the box -----
+        void BoxFrame(UiInput input, Vector2 g, IUiGame game)
+        {
+            if (input.leftDown && !input.overUi) { boxing = true; boxFrom = g; }
+            Dragging = boxing;
+            if (!boxing)
+            {
+                CursorText = ConfirmMode ? "Drag a box over what you built to copy it" : "Drag a box over what you built to copy it, or pick a saved stamp";
+                CursorColor = UiKit.Text;
+                return;
+            }
+            boxTo = g;
+            int x0 = Mathf.Min(TileIndex(boxFrom.x), TileIndex(boxTo.x)), x1 = Mathf.Max(TileIndex(boxFrom.x), TileIndex(boxTo.x));
+            int y0 = Mathf.Min(TileIndex(boxFrom.y), TileIndex(boxTo.y)), y1 = Mathf.Max(TileIndex(boxFrom.y), TileIndex(boxTo.y));
+            var found = Boxed(game.State, x0, y0, x1, y1);
+            DrawBox(x0, y0, x1, y1);
+            foreach (var p in found) { var (a, b) = PieceAtMap(p, 0, 0); DrawPiece(p, a, b, GreenGhost); }
+            CursorText = found.Count == 0 ? "Nothing built in the box" : found.Count > Blueprint.MaxPieces ? "Too much for one stamp: " + found.Count + " of " + Blueprint.MaxPieces + " pieces" : found.Count + " pieces. Let go to copy";
+            CursorColor = found.Count == 0 || found.Count > Blueprint.MaxPieces ? UiKit.Bad : UiKit.Text;
+            if (!input.leftUp && input.leftHeld) return;
+            boxing = false; Dragging = false;
+            if (found.Count > 0 && found.Count <= Blueprint.MaxPieces) Stamp = Blueprint.From(null, found);
+        }
+
+        void DrawBox(int x0, int y0, int x1, int y1)
+        {
+            Vector2 a = new Vector2(x0, y0) * Tile, b = new Vector2(x1 + 1, y1 + 1) * Tile;
+            var c = new Vector2(a.x, b.y); var d = new Vector2(b.x, a.y);
+            ghost.Over.Bar(a, c, 0.15f, 0.1f, BoxGhost); ghost.Over.Bar(c, b, 0.15f, 0.1f, BoxGhost);
+            ghost.Over.Bar(b, d, 0.15f, 0.1f, BoxGhost); ghost.Over.Bar(d, a, 0.15f, 0.1f, BoxGhost);
+        }
+
+        // What stands in the box, in map tiles. The Hearthfire and ruins are not copied.
+        List<BpPiece> Boxed(UiState s, int x0, int y0, int x1, int y1)
+        {
+            var found = new List<BpPiece>();
+            bool Inside(int x, int y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+            foreach (var b in s.buildings)
+            {
+                int x = TileIndex(b.pos.x), y = TileIndex(b.pos.y);
+                if (b.wrecked || !Inside(x, y)) continue;
+                var kind = b.kind == "splitter" ? BpKind.Fork : b.kind == "belt_merge" ? BpKind.Merge : BpKind.Building;
+                found.Add(new BpPiece { kind = kind, name = b.kind, x = x, y = y, rotation = b.rotation, material = b.stone ? 1 : 0 });
+            }
+            foreach (var b in s.belts)
+            {
+                var c = (b.from + b.to) / 2f;
+                int x = TileIndex(c.x), y = TileIndex(c.y);
+                if (Inside(x, y)) found.Add(new BpPiece { kind = BpKind.Belt, name = "belt", x = x, y = y, outSide = SideOf(BeltRun(b)) });
+            }
+            foreach (var w in s.walls)
+            {
+                int ax = Mathf.RoundToInt(w.from.x / Tile), ay = Mathf.RoundToInt(w.from.y / Tile), bx = Mathf.RoundToInt(w.to.x / Tile), by = Mathf.RoundToInt(w.to.y / Tile);
+                if (Mathf.Min(ax, bx) >= x0 && Mathf.Max(ax, bx) <= x1 + 1 && Mathf.Min(ay, by) >= y0 && Mathf.Max(ay, by) <= y1 + 1)
+                    found.Add(new BpPiece { kind = BpKind.Wall, name = w.kind, x = ax, y = ay, x2 = bx, y2 = by });
+            }
+            return found;
+        }
+
+        // ----- undo -----
+        // What one placement laid, found again by where it stands when the undo comes: a belt has one
+        // id per tile and the game answers only the first.
+        class UndoEntry
+        {
+            public readonly List<Vector2> tiles = new List<Vector2>();
+            public readonly List<Vector2> edges = new List<Vector2>();   // wall pieces, by their middles
+            public bool Holds => tiles.Count > 0 || edges.Count > 0;
+        }
+
+        readonly UndoPlan<UndoEntry> undo = new UndoPlan<UndoEntry>();
+        UndoEntry rowEntry;   // while a row is laid: every spot of it lands in one entry
+        public bool CanUndo => undo.Count > 0;
+
+        // Sends and notes what landed in the entry, the row's or the stamp's own or a new one.
+        void SendTracked(IUiGame game, UiCommand cmd, Vector2 at, Pending shape, UndoEntry entry, System.Action<UiResult> done = null)
+        {
+            bool places = !(cmd is Remove || cmd is RemoveBeltRun || cmd is MoveBuilding);
+            if (entry == null && places) { entry = new UndoEntry(); undo.Add(entry); }
+            var fresh = new List<Vector2>();
+            NewTilesOf(cmd, game.State, fresh);
+            pending.Add(shape);
+            game.Send(cmd, r =>
+            {
+                pending.Remove(shape);
+                if (r.ok && !(cmd is Remove)) placedSome = true;
+                if (r.ok && entry != null) Note(cmd, r, entry, fresh, game.State);
+                OnApplied?.Invoke(cmd, r, at);
+                done?.Invoke(r);
+            });
+        }
+
+        // The tiles of a belt that hold no belt yet: laying over an end never adds it to the undo.
+        void NewTilesOf(UiCommand cmd, UiState s, List<Vector2> into)
+        {
+            if (cmd is PlaceBeltPiece piece) { if (BeltOnTile(s, piece.pos) == null) into.Add(piece.pos); return; }
+            if (!(cmd is PlaceBelt belt)) return;
+            for (int i = 1; i < belt.points.Count; i++)
+            {
+                var a = belt.points[i - 1]; var b = belt.points[i];
+                int n = Mathf.RoundToInt((b - a).magnitude / Tile);
+                for (int k = i == 1 ? 0 : 1; k <= n; k++)
+                {
+                    var q = Vector2.Lerp(a, b, n == 0 ? 0f : k / (float)n);
+                    if (BeltOnTile(s, q) == null && !Holds(s, q)) into.Add(q);
+                }
+            }
+        }
+
+        bool Holds(UiState s, Vector2 q)
+        {
+            var hit = Picked.At(s, q, catalog, false);
+            return hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire;
+        }
+
+        static void Note(UiCommand cmd, UiResult r, UndoEntry entry, List<Vector2> fresh, UiState s)
+        {
+            if (cmd is PlaceBuilding b) entry.tiles.Add(SnapBuilding(b.pos, Tile));
+            else if (cmd is PlaceSplitter f) entry.tiles.Add(SnapPoint(f.pos));
+            else if (cmd is PlaceWall && r.plan != null)
+            {
+                foreach (var w in r.plan) if (w.status == "ok") entry.edges.Add((w.from + w.to) / 2f);
+            }
+            else entry.tiles.AddRange(fresh);
+        }
+
+        // Takes the last placement back through the existing Remove, with the game's refund. Returns how
+        // many pieces it asked to remove.
+        public int Undo(IUiGame game)
+        {
+            var entry = undo.Take(e => e.Holds);
+            if (entry == null) return 0;
+            var s = game.State;
+            int n = 0;
+            foreach (var mid in entry.edges)
+                foreach (var w in s.walls)
+                    if (((w.from + w.to) / 2f - mid).sqrMagnitude < 0.01f) { game.Send(new Remove { id = w.id }, _ => { }); n++; break; }
+            for (int i = entry.tiles.Count - 1; i >= 0; i--)
+            {
+                var q = entry.tiles[i];
+                var belt = BeltOnTile(s, q);
+                if (belt != null) { game.Send(new Remove { id = belt.id }, _ => { }); n++; continue; }
+                foreach (var b in s.buildings)
+                    if ((b.pos - q).sqrMagnitude < 0.01f) { game.Send(new Remove { id = b.id }, _ => { }); n++; break; }
+            }
+            return n;
+        }
+    }
+}

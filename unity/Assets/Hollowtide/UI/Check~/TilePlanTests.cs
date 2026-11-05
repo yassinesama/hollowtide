@@ -172,6 +172,7 @@ namespace Hollowtide.UI.Check
                         Assert.Equal(0f, (dx + dy) % Tile);
                     }
                 }
+                OnTileCentre(TilePlan.Elbow(a.x, b.x, Tile), TilePlan.Elbow(a.y, b.y, Tile));
                 foreach (var (x, y) in RowPlan.Dragged(a.x, a.y, ax, ay, bx, by, Tile)) OnTileCentre(x, y);
                 if (i >= 40) continue;   // the game's own road costs a search: forty are enough
                 var road = sim.RouteBeltPoints(a, b);

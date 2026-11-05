@@ -91,12 +91,15 @@ namespace Hollowtide.UI
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
     // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
+    public struct UiBillLine { public string item; public int count, delivered; }
+
     public class UiHearthfire
     {
         public int id; public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1;
         public int unitCap;              // units it can hold now
         public float lightRadius;        // metres of light around it now
-        public int growWood;             // wood to reach the next level, 0 when it is at the top
+        public List<UiBillLine> bill = new List<UiBillLine>();   // what the next level still asks, empty at the top
+        public int growWood;             // old: unread, goes when the bridge stops filling it
         public int nextUnitCap;          // unit cap after growing
         public float nextLightRadius;    // light after growing
     }

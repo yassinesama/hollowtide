@@ -68,7 +68,7 @@ namespace Hollowtide.UI
     // game says yes and red with the game's reason when it says no. Click places, right click or
     // Escape cancels, R rotates. Belts and walls are drawn by dragging, snapped to straight lines
     // and 90 degree corners. This class never decides what is allowed: it asks game.Check.
-    public class PlacementTool
+    public partial class PlacementTool
     {
         // One tile in world units. 1 until the bridge moves to the tile sim (then 2): the old sim's
         // 1 m belt tiles fit the same code. Everything OneTile guards goes when the old sim goes.
@@ -114,56 +114,6 @@ namespace Hollowtide.UI
             Row = row; Dragging = false; pressing = false; rowPending = false;
         }
 
-        // ----- the real model as the ghost (reinforced builds) -----
-        // Set by the entry component to the world's MakeLook (kind, stone, parent): the building's
-        // real look under a parent, or null for a kind without one.
-        public System.Func<string, bool, Transform, GameObject> MakeLook;
-        Transform lookRoot;
-        GameObject look;
-        string lookKey;
-        bool lookUsed;
-
-        bool ShowLook(string kind, bool stone, Vector2 p)
-        {
-            if (MakeLook == null) return false;
-            string key = kind + (stone ? "|stone" : "|wood");
-            if (key != lookKey)
-            {
-                if (look != null) Object.Destroy(look);
-                if (lookRoot == null) lookRoot = new GameObject("PlacementLook").transform;
-                look = MakeLook(kind, stone, lookRoot);
-                lookKey = key;
-            }
-            if (look == null) return false;
-            lookRoot.gameObject.SetActive(true);
-            lookRoot.position = Ghost.Ground(p, 0f);
-            lookRoot.rotation = Quaternion.Euler(0, Rot, 0);
-            lookUsed = true;
-            return true;
-        }
-
-        // Called once a frame after Update: the model hides when nothing showed it this frame.
-        public void FinishLook()
-        {
-            if (!lookUsed && lookRoot != null && lookRoot.gameObject.activeSelf) lookRoot.gameObject.SetActive(false);
-            lookUsed = false;
-        }
-
-        // Build it reinforced straight away (the bar's Stone toggle, or Shift held with a mouse): only
-        // for a building that can be reinforced, never while moving one.
-        public bool Reinforce;
-        public bool Reinforced => Reinforce && Row != null && Row.upgradeCost.Count > 0 && MovingId == 0;
-
-        // "10 wood + 12 stone": the build cost and the reinforce cost together.
-        string ReinforcedCost()
-        {
-            var sum = new Dictionary<string, int>(Row.cost);
-            foreach (var kv in Row.upgradeCost) sum[kv.Key] = (sum.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
-            var sb = new System.Text.StringBuilder();
-            foreach (var kv in sum) { if (sb.Length > 0) sb.Append(" + "); sb.Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key)); }
-            return sb.ToString();
-        }
-
         // Edit mode: the building with this id is in hand as a ghost; a click drops it there.
         public int MovingId { get; private set; }
         public void PickUp(UiBuilding b)
@@ -174,12 +124,13 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { pendingPiece = null; rowPending = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Stamp = null; boxing = false; pendingPiece = null; rowPending = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
         {
             if (Row == null) return;
+            if (Row.mode == PlaceMode.Stamp) { TurnStamp(); return; }
             if (Row.mode == PlaceMode.Belt && !linePending) Rotation = (Rotation + 90) % 360;
             else if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
             {
@@ -218,13 +169,7 @@ namespace Hollowtide.UI
         // Sends one command without waiting. The shape stays drawn until the answer arrives.
         void SendNow(IUiGame game, UiCommand cmd, Vector2 at, Pending shape)
         {
-            pending.Add(shape);
-            game.Send(cmd, r =>
-            {
-                pending.Remove(shape);
-                if (r.ok && !(cmd is Remove)) placedSome = true;
-                OnApplied?.Invoke(cmd, r, at);
-            });
+            SendTracked(game, cmd, at, shape, rowEntry);
         }
 
         // The bridge sets these to Sim.SnapPoint and Sim.SnapBuilding so the ghost lands exactly
@@ -287,6 +232,7 @@ namespace Hollowtide.UI
             var state = game.State;
 
             if (Row.mode == PlaceMode.Dismantle) { DismantleFrame(input, ground.Value, game); ghost.End(); return; }
+            if (Row.mode == PlaceMode.Stamp) { StampFrame(input, ground.Value, game); ghost.End(); return; }
 
             bool isLine = Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall;
             if (isLine)
@@ -425,9 +371,7 @@ namespace Hollowtide.UI
 
         Color SpotColor(bool sure, bool yes)
         {
-            var gcol = !sure ? PlainGhost : yes ? GreenGhost : RedGhost;
-            // Built reinforced: the ghost takes the grey of stone.
-            return Reinforced ? Color.Lerp(gcol, new Color(0.72f, 0.72f, 0.75f, gcol.a), 0.55f) : gcol;
+            return !sure ? PlainGhost : yes ? GreenGhost : RedGhost;
         }
 
         // One spot on its own: the ghost, the words under the cursor, the circles.
@@ -446,7 +390,6 @@ namespace Hollowtide.UI
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
-            if (Reinforced && check.ok) CursorText += ". Reinforced: " + ReinforcedCost();
             // A fork or merge says what it will link, in words; once the game answered, "Links nothing yet" too.
             if (linking && sure && MovingId == 0) CursorText += ". " + GhostArrows.Words(linksKnown ? planLinks : null, planKinds, LinkName);
             // At a building's entrance: say when no out side faces it yet, so R is the fix.
@@ -508,7 +451,6 @@ namespace Hollowtide.UI
                 return;
             }
             var cost = new Dictionary<string, int>(Row.cost);
-            if (Reinforced) foreach (var kv in Row.upgradeCost) cost[kv.Key] = (cost.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
             var pile = game.State;
             string skipWhy = null; int skipped = 0;
             Vector2 before = first, lastLaid = first; bool any = false, seen = false, lastFed = false;
@@ -557,7 +499,10 @@ namespace Hollowtide.UI
 
         void LayRow(IUiGame game)
         {
+            rowEntry = new UndoEntry();   // the whole row comes back with one undo
+            undo.Add(rowEntry);
             foreach (var (cmd, q) in rowLay) SendNow(game, cmd, q, new Pending { a = q, size = Row.size, height = Row.height * 0.6f });
+            rowEntry = null;
             rowLay.Clear();
         }
 
@@ -1181,6 +1126,8 @@ namespace Hollowtide.UI
 
         static bool Across(int side) => side == 0 || side == 180;   // east or west: the piece runs left to right
 
+        static float Elbow(float a, float b) => OneTile ? TilePlan.Elbow(a, b, Tile) : Mathf.Round((a + b) / 2f);
+
         // Start, corners, end. A glued end makes its piece run straight into the socket's side;
         // two ends on facing kinds of side need two corners. Without sockets, LinePoints.
         public static List<Vector2> BeltPoints(Vector2 a, int sa, Vector2 b, int sb, bool flip, List<Vector2> into)
@@ -1193,8 +1140,8 @@ namespace Hollowtide.UI
             {
                 if (sa >= 0 && sb >= 0 && Across(sa) == Across(sb))
                 {
-                    if (Across(sa)) { float m = Mathf.Round((a.x + b.x) / 2f); into.Add(new Vector2(m, a.y)); into.Add(new Vector2(m, b.y)); }
-                    else { float m = Mathf.Round((a.y + b.y) / 2f); into.Add(new Vector2(a.x, m)); into.Add(new Vector2(b.x, m)); }
+                    if (Across(sa)) { float m = Elbow(a.x, b.x); into.Add(new Vector2(m, a.y)); into.Add(new Vector2(m, b.y)); }
+                    else { float m = Elbow(a.y, b.y); into.Add(new Vector2(a.x, m)); into.Add(new Vector2(b.x, m)); }
                 }
                 else
                 {
@@ -1441,7 +1388,7 @@ namespace Hollowtide.UI
                 case PlaceMode.Gate:
                     var dir = Dir(Rotation + 90) * (Row.size / 2f);
                     return new PlaceWall { from = p - dir, to = p + dir, kind = Row.kind };
-                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rot, material = Reinforced ? 1 : 0 };
+                default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rot };
             }
         }
 
@@ -1557,13 +1504,9 @@ namespace Hollowtide.UI
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
             ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
-            // Built reinforced, with the world's look maker: the real model in its stone look stands
-            // in for the box (the coloured floor square still says yes or no).
-            bool modelShown = Reinforced && !inRow && ShowLook(Row.kind, true, p);   // one model: a row keeps the boxes
             // Towers are drawn at 70 percent in the world, so their ghost body matches; the belt merge
             // is a full tile so it always covers the belt under it.
             float k = Row.isTower ? 0.7f : Row.kind == "belt_merge" ? 1.34f : 1f;
-            if (!modelShown)
             ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);
             // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
             // arrow going out where they leave, turned with the building. Without sides, a white

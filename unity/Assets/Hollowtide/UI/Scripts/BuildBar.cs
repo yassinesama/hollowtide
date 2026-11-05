@@ -31,12 +31,6 @@ namespace Hollowtide.UI
         Slot hovered, forcedTip;
         public RectTransform Root { get; private set; }
         public BarRow Active { get; set; }
-        // The Stone toggle: build reinforced. Lit while on (or while Shift is held, shown by the caller).
-        public bool StoneOn;
-        public bool StoneLit;
-        const float StoneW = 62f;
-        Image stoneFrame;
-        Text stoneText;
 
         // Removes the bar and its tooltip, so a new one can be built (the ring changed).
         public void Destroy()
@@ -58,7 +52,7 @@ namespace Hollowtide.UI
             float width = 20f;
             foreach (var g in groups) width += catalog.rows.FindAll(r => r.group == g && shown(r)).Count * (ButtonW + Gap) - Gap + GroupGap;
             width -= GroupGap;
-            width += 20f + StoneW + Gap;
+            width += 20f;
 
             var bar = UiKit.Framed("BuildBar", canvas, UiKit.Panel);
             bar.raycastTarget = true; // clicks on the bar never reach the world
@@ -69,22 +63,7 @@ namespace Hollowtide.UI
             foreach (var g in groups) allShown.AddRange(catalog.rows.FindAll(r => r.group == g && shown(r)));
             BarKeys.Assign(allShown);
 
-            // At the left: the Stone toggle, to build what can be reinforced straight in stone.
-            stoneFrame = UiKit.Framed("stone toggle", bar.transform, UiKit.PanelLight);
-            stoneFrame.raycastTarget = true;
-            stoneFrame.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -LabelH - 7), new Vector2(StoneW, ButtonH));
-            var sb2 = stoneFrame.gameObject.AddComponent<Button>();
-            sb2.targetGraphic = stoneFrame;
-            sb2.onClick.AddListener(() => StoneOn = !StoneOn);
-            var sIcon = UiKit.Image("icon", stoneFrame.transform, catalog.ItemColor("stone"));
-            sIcon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(28, 28));
-            UiIcons.Apply(sIcon, UiIcons.Group.Items, "stone", catalog.ItemColor("stone"));
-            stoneText = UiKit.Label("name", stoneFrame.transform, "Stone", 13, UiKit.Text, TextAnchor.MiddleCenter, true);
-            stoneText.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(-4, 16));
-            var sHint = UiKit.Label("hint", stoneFrame.transform, "or Shift", 10, UiKit.TextDim, TextAnchor.MiddleCenter);
-            sHint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(0, 13), new Vector2(0, 14));
-
-            float x = 10f + StoneW + Gap;
+            float x = 10f;
             foreach (var g in groups)
             {
                 var rows = catalog.rows.FindAll(r => r.group == g && shown(r));
@@ -227,18 +206,12 @@ namespace Hollowtide.UI
 
         public void Refresh(UiState state)
         {
-            if (stoneFrame != null)
-            {
-                bool lit = StoneOn || StoneLit;
-                stoneFrame.color = lit ? Color.white : UiKit.Gold;
-                stoneFrame.transform.GetChild(0).GetComponent<Image>().color = lit ? new Color(0.45f, 0.45f, 0.48f) : UiKit.PanelLight;
-                stoneText.text = lit ? "Stone: on" : "Stone";
-            }
             foreach (var s in slots)
             {
                 string miss = Missing(s.row, state, catalog, out _);
-                s.shade.enabled = miss != null;
-                s.need.text = miss != null ? "need " + catalog.ItemName(miss) : "";
+                bool locked = s.row.level > state.hearthfire.level;
+                s.shade.enabled = miss != null || locked;
+                s.need.text = locked ? "needs level " + s.row.level : miss != null ? "need " + catalog.ItemName(miss) : "";
                 for (int i = 0; i < s.costItems.Length; i++)
                     s.costNumbers[i].color = state.Pile(s.costItems[i]) >= Need(s.row, s.costItems[i]) ? UiKit.Text : UiKit.Bad;
                 var fill = s.frame.transform.GetChild(0).GetComponent<Image>();
@@ -253,7 +226,8 @@ namespace Hollowtide.UI
             var words = new StringBuilder(tip.row.hint);
             foreach (var (ring, line) in tip.row.ringHints) if (ring <= catalog.maxRing) words.Append(' ').Append(line);
             string m = Missing(tip.row, state, catalog, out int shortBy);
-            card.Show(tip.row, tip.row.label, words.ToString(), true, m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : null, UiKit.Bad);
+            string warn = tip.row.level > state.hearthfire.level ? "Needs level " + tip.row.level : m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tip.row, m) : null;
+            card.Show(tip.row, tip.row.label, words.ToString(), true, warn, UiKit.Bad);
             // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
             float k = Root.localScale.x;
             float barLeft = -Root.sizeDelta.x / 2f;

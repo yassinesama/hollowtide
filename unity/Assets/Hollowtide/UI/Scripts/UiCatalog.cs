@@ -12,6 +12,7 @@ namespace Hollowtide.UI
         Splitter,   // click once: a splitter
         Gate,       // click once: a short wall piece of the gate kind
         Dismantle,  // click a thing to take it down, the pile gets the full cost back
+        Stamp,      // drag a box to copy what is built, then stamp it elsewhere
     }
 
     // One row of the build bar. A new building is a new row, never a new button by hand.
@@ -58,6 +59,7 @@ namespace Hollowtide.UI
         public bool hasTargetRule;   // towers: the target rule toggle when selected
         public bool hasRally;        // barracks: right click sets the rally flag when selected
         public float height = 2f;    // where the world counters sit above it
+        public int level = 1;        // the core level that unlocks it (content "level", the bridge sets it)
         public int ring;             // the build ring it belongs to; rows above the catalog's maxRing are not shown at all
         public bool unbreakable;     // a wall that cannot fall: a small lock on its button
         // Sides where items go in and come out, at rotation 0: "north", "east", "south", "west".
@@ -153,6 +155,7 @@ namespace Hollowtide.UI
         {
             if (string.IsNullOrEmpty(reason)) return "";
             if (reasons.TryGetValue(reason, out var t)) return t;
+            if (reason.StartsWith("locked")) return reason.Length > 7 ? "Needs level " + reason.Substring(7) : "Not unlocked yet";   // locked_2
             if (reason.StartsWith("not_enough_")) return "Not enough " + ItemName(reason.Substring("not_enough_".Length));
             var s = reason.Replace('_', ' ');
             return char.ToUpper(s[0]) + s.Substring(1);
@@ -210,7 +213,7 @@ namespace Hollowtide.UI
 
             c.reasons["blocked"] = "Something is in the way";
             c.reasons["out_of_fog"] = "You cannot see there yet";
-            c.reasons["not_a_node"] = "A drill must sit on a node";
+            c.reasons["not_a_node"] = "It must sit on trees or rocks";
             c.reasons["night_no_build"] = "No building at night";
             c.reasons["stack_full"] = "The hero's back is full";
             c.reasons["wrong_item"] = "It does not take that";
@@ -291,6 +294,8 @@ namespace Hollowtide.UI
 
             var dis = R("Tools", "dismantle", "Take down", "Removes a building. You get everything it cost back.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
+            var copy = R("Tools", "stamp", "Copy", "Drag a box over what you built, then stamp it somewhere else. Saved stamps stay for your next game.", "wood");
+            copy.mode = PlaceMode.Stamp; copy.icon = Hex("#2f5fd0");
 
             // Placeholder sides, the sim's defaults (the bridge sets the real ones from content):
             // refiners take north and south and give east and west, drills give south, towers,
@@ -356,7 +361,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle" };
+            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle", "stamp" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

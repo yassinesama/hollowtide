@@ -21,7 +21,7 @@ namespace Hollowtide.UI
         readonly UiCatalog catalog;
         readonly HollowtideUI ui;
         readonly RectTransform root, stickBase, knob;
-        readonly Button act, weapon, build, place, cancel, rotate, findHero;
+        readonly Button act, weapon, build, place, cancel, rotate, findHero, undo;
         public bool GhostDragging => dragging;
         public System.Action OnEmptyTap;
         // A finger is down on the world (not on a button), right now.
@@ -68,6 +68,7 @@ namespace Hollowtide.UI
             rotate = Pill("rotate", new Vector2(-200, 16), new Vector2(180, 64), "Rotate", () => ui.Placement.Rotate());
             place = Pill("place", new Vector2(0, 16), new Vector2(180, 64), "Place", () => ui.Placement.Confirm());
             cancel = Pill("cancel", new Vector2(200, 16), new Vector2(180, 64), "Cancel", () => ui.Placement.Cancel());
+            undo = Pill("undo", new Vector2(370, 16), new Vector2(130, 64), "Undo", () => ui.UndoLast());
             // Find hero: a small round button above the stick; the camera glides back to him.
             findHero = Round("find hero", Vector2.zero, 72, "Find hero", 12, () => ui.FindHero());
             findHero.GetComponent<RectTransform>().Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(60, 270), new Vector2(72, 72));
@@ -108,7 +109,7 @@ namespace Hollowtide.UI
         {
             var o = raw;
             o.rightDown = false;   // the Act button does the right click
-            if (placement.Active && !placement.DrawsRow && (placement.Row.mode == PlaceMode.Point || placement.Row.mode == PlaceMode.Splitter || placement.Row.mode == PlaceMode.Gate))
+            if (placement.Active && !placement.DrawsRow && (placement.Row.mode == PlaceMode.Point || placement.Row.mode == PlaceMode.Splitter || placement.Row.mode == PlaceMode.Gate || placement.Stamp != null))
             {
                 // The ghost starts at the screen centre and one finger drags it.
                 if (ghostScreen.x < 0) ghostScreen = new Vector2(Screen.width / 2f, Screen.height / 2f);
@@ -209,6 +210,7 @@ namespace Hollowtide.UI
             build.gameObject.SetActive(!tool);
             place.gameObject.SetActive(tool);
             cancel.gameObject.SetActive(tool);
+            undo.gameObject.SetActive((tool || DrawerOpen) && placement.CanUndo);
             // Take down on a belt: the Rotate slot becomes Whole run.
             bool dismantle = tool && placement.Row.mode == PlaceMode.Dismantle;
             rotate.gameObject.SetActive(tool && (!dismantle || placement.TargetIsBelt));

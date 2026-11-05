@@ -21,6 +21,9 @@ namespace Hollowtide.UI
         public static float Centre(float v, float tile) => (float)System.Math.Floor(v / tile) * tile + tile / 2f;
         public static float Corner(float v, float tile) => (float)System.Math.Round(v / tile) * tile;
 
+        // The middle tile between two tile centres on one axis, for a line with two corners.
+        public static float Elbow(float a, float b, float tile) => Centre((a + b) / 2f, tile);
+
         // Start, optional corner, end, from two snapped ends. The longer side goes first unless flip.
         public static System.Collections.Generic.List<(float x, float y)> Line(float ax, float ay, float bx, float by, bool flip, float step)
         {

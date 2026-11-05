@@ -17,7 +17,11 @@ namespace Hollowtide.UI
         public bool pause;           // Space: pause, or back to the speed before
         public int speedKey;         // 1, 2 or 3 pressed this frame, 0 when none
         public bool admin;           // the backquote key: open or close the admin panel
+        public bool undo;            // Cmd Z on the Mac, Ctrl Z elsewhere
         public bool overUi;          // the mouse is on a button or panel, the world must ignore clicks
+
+        // Cmd or Ctrl held: the letters belong to the shortcut then, not to the bar.
+        public static bool CommandHeld => Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 
         public static UiInput FromMouse()
         {
@@ -38,6 +42,7 @@ namespace Hollowtide.UI
                 load = Input.GetKeyDown(HeroControls.LoadKey),
                 pause = Input.GetKeyDown(KeyCode.Space),
                 admin = Input.GetKeyDown(AdminPanel.ToggleKey),
+                undo = CommandHeld && Input.GetKeyDown(KeyCode.Z),
                 speedKey = Input.GetKeyDown(KeyCode.Alpha1) ? 1 : Input.GetKeyDown(KeyCode.Alpha2) ? 2 : Input.GetKeyDown(KeyCode.Alpha3) ? 3 : 0,
                 overUi = es != null && es.IsPointerOverGameObject(),
             };

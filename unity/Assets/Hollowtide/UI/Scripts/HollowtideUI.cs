@@ -1028,7 +1028,8 @@ namespace Hollowtide.UI
         public float LoupeLift(Vector2 finger)
         {
             float k = UiScale, half = Loupe.Points / 2f;
-            return PickLift.Lift(finger.y, (half + Loupe.FingerGap) * k, Screen.height, (stripHeight + 8f + half) * k, (half + 8f) * k);
+            const float captionRoom = 34f;
+            return PickLift.Lift(finger.y, (half + Loupe.FingerGap) * k, Screen.height, (stripHeight + 8f + half + captionRoom) * k, (half + 8f + captionRoom) * k);
         }
 
         Vector2? GroundUnder(Vector2 mouse)
@@ -1136,6 +1137,7 @@ namespace Hollowtide.UI
             banners.Refresh(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
+            if (touch != null && touch.Aiming) { touch.Caption(cursorText, cursorColor); cursorText = null; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
             HoverCard(s, input);

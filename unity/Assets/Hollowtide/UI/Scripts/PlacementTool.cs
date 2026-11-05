@@ -1212,6 +1212,8 @@ namespace Hollowtide.UI
                 CursorColor = UiKit.Bad;
                 return true;
             }
+            // The game prices a line it fully accepts; for the rest, the laid edges at the row's price.
+            if (total.Count == 0) foreach (var kv in Row.cost) total[kv.Key] = Row.LineCost(kv.Key, laid);
             // The row rule: what can stand is laid, the red edges are skipped, the price is the laid edges.
             var sb = new System.Text.StringBuilder();
             sb.Append(TileWords(laid));
@@ -1358,7 +1360,7 @@ namespace Hollowtide.UI
         }
 
         // The line drawn now, in words. A belt counts the tiles it will lay, without an end that already
-        // holds something; walls are priced in world units until they move to tile edges.
+        // holds something; a wall counts its edges, until the game's own plan arrives (ShowWallPlan).
         string DrawnCost(IUiGame game)
         {
             float len = Length(pts);

@@ -86,8 +86,13 @@ namespace Hollowtide.UI
         {
             var ground = on ? ui.GroundAt(finger) : null;
             if (ground == null) { loupe.Hide(); return; }
-            loupe.Show(ground.Value, finger + Vector2.up * ui.LoupeLift(finger), ui.WorldCamera, ui.UiScale);
+            float lift = ui.LoupeLift(finger);
+            loupe.Show(ground.Value, finger + Vector2.up * lift, ui.WorldCamera, ui.UiScale, lift < 0f);
         }
+
+        // A finger is aiming: the tool's words go by the zoomed window, not under the finger.
+        public bool Aiming => gate.Aiming || dragAiming;
+        public void Caption(string words, Color color) => loupe.Caption(words, color);
 
         Button Round(string name, Vector2 fromBottomRight, float size, string label, int font, System.Action onClick)
         {

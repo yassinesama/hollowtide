@@ -15,6 +15,9 @@ namespace Hollowtide.UI
 
         readonly RectTransform parent, window;
         readonly RawImage view;
+        readonly RectTransform captionBack;
+        readonly Text captionText;
+        float captionY;
         Camera cam;
         RenderTexture picture;
 
@@ -40,7 +43,23 @@ namespace Hollowtide.UI
                 bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0.5f);
                 bar.sizeDelta = size;
             }
+            // What the tool says (a line's price, why it cannot go), on the side away from the finger.
+            captionBack = UiKit.Image("caption", window, new Color(0.08f, 0.06f, 0.05f, 0.88f)).rectTransform;
+            captionBack.anchorMin = captionBack.anchorMax = new Vector2(0.5f, 0.5f);
+            captionText = UiKit.Label("text", captionBack, "", 15, UiKit.Text, TextAnchor.MiddleCenter, true);
+            captionText.rectTransform.Fill();
+            captionBack.gameObject.SetActive(false);
             window.gameObject.SetActive(false);
+        }
+
+        public void Caption(string words, Color color)
+        {
+            bool on = !string.IsNullOrEmpty(words);
+            captionBack.gameObject.SetActive(on);
+            if (!on) return;
+            captionText.text = words; captionText.color = color;
+            captionBack.sizeDelta = new Vector2(captionText.preferredWidth + 18f, 26f);
+            captionBack.anchoredPosition = new Vector2(0f, captionY);
         }
 
         public void Hide()
@@ -49,10 +68,12 @@ namespace Hollowtide.UI
             if (cam != null && cam.gameObject.activeSelf) cam.gameObject.SetActive(false);
         }
 
-        // spot: the ground under the finger. screen: where the window's centre goes.
-        public void Show(Vector2 spot, Vector2 screen, Camera main, float uiScale)
+        // spot: the ground under the finger. screen: where the window's centre goes. below: the window
+        // sits under the finger.
+        public void Show(Vector2 spot, Vector2 screen, Camera main, float uiScale, bool below)
         {
             if (main == null) { Hide(); return; }
+            captionY = (below ? -1f : 1f) * (Points / 2f + 18f);
             if (cam == null) Make(main);
             if (!cam.gameObject.activeSelf) cam.gameObject.SetActive(true);
             if (!window.gameObject.activeSelf) window.gameObject.SetActive(true);

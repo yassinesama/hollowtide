@@ -880,20 +880,20 @@ namespace Hollowtide.World
                     // Footprint = the cell (a little over, so neighbours touch with no gap of grass).
                     var b = mesh.bounds;
                     float fit = c * 1.05f / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
-                    // Low at the valley's edge, climbing toward the spine.
-                    var scale = new Vector3(fit, fit * (inner ? 1f + deep * 0.4f + (float)rng.NextDouble() * 0.4f : 1f), fit);
+                    // The small rocks keep their own shape, a little uneven: stretched, they read as columns.
+                    var scale = new Vector3(fit, fit * (1f + (float)rng.NextDouble() * 0.2f), fit);
                     var at = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
                     var seat = turn * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
                     rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, turn, scale), X = at.x, Z = at.z });
-                    // Along the spine, every third cell, one big peak over the small rocks. Its footprint
-                    // stays inside the ridge: it needs two cells of rock on every side.
-                    if (deep < 3 || x % 3 != 0 || y % 3 != 0) continue;
+                    // From just behind the valley's edge, one peak on a staggered grid of three cells,
+                    // climbing toward the spine. Its footprint stays inside the ridge: 1.5 cells each way.
+                    if (deep < 2 || (x + y / 3) % 3 != 0 || y % 3 != 0) continue;
                     var peak = rockBatches[rng.NextDouble() < 0.5 ? 0 : 1];
                     if (peak.Mesh == null) continue;
                     var pb = peak.Mesh.bounds;
-                    float wide = c * 4.2f / Mathf.Max(0.001f, Mathf.Max(pb.size.x, pb.size.z));
-                    var peakScale = new Vector3(wide, wide * (1.5f + deep * 0.22f + (float)rng.NextDouble() * 0.5f), wide);
-                    var peakTurn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
+                    float wide = c * 3f / Mathf.Max(0.001f, Mathf.Max(pb.size.x, pb.size.z));
+                    var peakScale = new Vector3(wide, wide * (0.9f + deep * 0.15f + (float)rng.NextDouble() * 0.3f), wide);
+                    var peakTurn = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                     var peakSeat = peakTurn * Vector3.Scale(peakScale, new Vector3(-pb.center.x, -pb.min.y, -pb.center.z));
                     rocks.Add(new Rock { Look = rockBatches.IndexOf(peak), Place = Matrix4x4.TRS(at + peakSeat, peakTurn, peakScale), X = at.x, Z = at.z });
                 }

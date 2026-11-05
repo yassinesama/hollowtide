@@ -102,7 +102,7 @@
 
   "combiner": {
     "inputs": ["north", "south", "west"], "outputs": ["east"], "displayName": "Combiner", "what": "Three belts in, one out. What arrives decides what it makes: wood and iron make iron arrows, stone and lapis ice pots, and so on.", 
-    "kind": "refiner", "revealRadius": 8, "level": 5, "ring": 1, "cost": {"stone": 15}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "size": 2.0, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 8, "level": 3, "ring": 1, "cost": {"stone": 15}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "size": 2.0, "hopperMax": 10,
     "recipes": [
       {"in": {"iron_ore": 1},          "out": {"iron": 1},          "seconds": 2.0},
       {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2},    "seconds": 2.0},
@@ -132,10 +132,10 @@
     "kind": "hearthfire", "level": 1, "ring": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 2, "size": 3.0,
     "reinforceLevel": 2,
     "levels": [
-      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "revealRadius": 20, "healPerSecondByDay": 2.75, "sightTiles": 8, "toNext": {"item": "wood", "count": 30}},
-      {"level": 2, "woodToReach": 30,  "unitCap": 10, "revealRadius": 26, "healPerSecondByDay": 3.44, "sightTiles": 10, "toNext": {"item": "stone", "count": 30}},
-      {"level": 3, "woodToReach": 60,  "unitCap": 15, "revealRadius": 32, "healPerSecondByDay": 4.13, "sightTiles": 12, "toNext": {"item": "iron", "count": 30}},
-      {"level": 4, "woodToReach": 120, "unitCap": 20, "revealRadius": 38, "healPerSecondByDay": 4.81, "sightTiles": 14, "toNext": {"item": "frost_crystal", "count": 30}},
+      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "revealRadius": 20, "healPerSecondByDay": 2.75, "sightTiles": 8, "toNext": [{"item": "wood", "count": 30}]},
+      {"level": 2, "woodToReach": 30,  "unitCap": 10, "revealRadius": 26, "healPerSecondByDay": 3.44, "sightTiles": 10, "toNext": [{"item": "wood", "count": 100}, {"item": "stone", "count": 30}]},
+      {"level": 3, "woodToReach": 60,  "unitCap": 15, "revealRadius": 32, "healPerSecondByDay": 4.13, "sightTiles": 12, "toNext": [{"item": "wood", "count": 300}, {"item": "stone", "count": 100}, {"item": "iron", "count": 30}]},
+      {"level": 4, "woodToReach": 120, "unitCap": 20, "revealRadius": 38, "healPerSecondByDay": 4.81, "sightTiles": 14, "toNext": [{"item": "wood", "count": 1000}, {"item": "stone", "count": 300}, {"item": "iron", "count": 100}, {"item": "frost_crystal", "count": 30}]},
       {"level": 5, "woodToReach": 240, "unitCap": 25, "revealRadius": 44, "healPerSecondByDay": 5.5, "sightTiles": 16}
     ]
   },

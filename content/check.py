@@ -193,8 +193,9 @@ def main():
 
 def check_levels(folder, items, buildings, errors):
     """The core level ladder (decided 5 Nov 13:40). Every item, building and wall says its level, and nothing may need
-    what its level has not unlocked: its price, the things its recipes eat or make. A tower or an extractor needs one
-    thing it can use at its own level; better ammo and further ores join as the core grows."""
+    what its level has not unlocked: its price is at its level, and a recipe eats nothing above the level of what it
+    makes. A tower, an extractor or a refiner needs one thing it can use at its own level; the sim hides feeds, nodes
+    and recipes above the core's level, and they join as the core grows."""
     table = buildings["hearthfire"].get("levels", [])
     top = len(table)
 
@@ -214,14 +215,18 @@ def check_levels(folder, items, buildings, errors):
     if not all(a < b for a, b in zip(sights, sights[1:])):
         errors.append(f"hearthfire levels: sightTiles must grow at every level, got {sights}")
     for i, row in enumerate(table):
-        grow = row.get("toNext")
+        bill = row.get("toNext")
         if i == top - 1:
-            if grow:
+            if bill:
                 errors.append("hearthfire levels: the last level has nothing to grow to, so no toNext")
-        elif not grow or grow.get("item") not in items or not grow.get("count", 0) > 0:
-            errors.append(f"hearthfire level {row['level']}: toNext needs a known item and a count")
-        elif items[grow["item"]].get("level", top + 1) > row["level"]:
-            errors.append(f"hearthfire level {row['level']}: grows with {grow['item']}, which is not unlocked yet")
+        elif not (isinstance(bill, list) and bill):
+            errors.append(f"hearthfire level {row['level']}: toNext must be a list of item and count")
+        else:
+            for line in bill:
+                if line.get("item") not in items or not line.get("count", 0) > 0:
+                    errors.append(f"hearthfire level {row['level']}: toNext needs a known item and a count, got {line}")
+                elif items[line["item"]].get("level", top + 1) > row["level"]:
+                    errors.append(f"hearthfire level {row['level']}: grows with {line['item']}, which is not unlocked yet")
     reinforce = buildings["hearthfire"].get("reinforceLevel")
     if not (isinstance(reinforce, int) and 1 <= reinforce <= top):
         errors.append("hearthfire: reinforceLevel must be a level")
@@ -234,10 +239,16 @@ def check_levels(folder, items, buildings, errors):
         cost = {**b.get("cost", {}), **b.get("costPerTile", {}), **b.get("costPerMetre", {})}
         if too_high(cost, n):
             errors.append(f"{bname}: level {n} but its price needs {too_high(cost, n)}")
-        for r in b.get("recipes", []):
-            used = list(r["in"]) + list(r.get("out", {}))
-            if too_high(used, n):
-                errors.append(f"{bname}: level {n} but a recipe uses {too_high(used, n)}")
+        recipes = b.get("recipes", [])
+        usable = 0
+        for r in recipes:
+            # A recipe that makes an item stands at that item's level; one that makes a unit at its building's level.
+            makes = max([items[k].get("level", top + 1) for k in r.get("out", {}) if k in items], default=n)
+            if too_high(r["in"], makes):
+                errors.append(f"{bname}: a recipe making level {makes} things eats {too_high(r['in'], makes)}")
+            usable += makes <= n
+        if recipes and not usable:
+            errors.append(f"{bname}: level {n} but none of its recipes is unlocked by then")
         feeds = b.get("feeds", {})
         if feeds and len(too_high(feeds, n)) == len(feeds):
             errors.append(f"{bname}: level {n} but nothing it fires is unlocked by then")

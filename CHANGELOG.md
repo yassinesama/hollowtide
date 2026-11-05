@@ -3,6 +3,7 @@
 ## 2026-11-05
 
 ### Shipped
+- Maps: a map may carry its own "waves" key, which replaces the ring's waves for that map (Mountain hold now plays its batches of 10), and startRevealRadius now marks a circle around the core as seen at the start, so Mountain hold shows 13 tiles against sight 8. No key means no extra reveal (the old default of 20 is gone). The tutorial skips it. 287 of 287 tests.
 - Tutorial touch words: the sim reads the optional touchText on steps and helpers, and State.Tutorial exposes TouchText and TouchHelperText, empty when the content has none so the screen falls back to the plain words. 280 of 280 tests.
 
 - World: the phone build shrank from 29 MB to 17.7 MB a version (data 9.8 MB, code 7.7 MB): Brotli, high code stripping with Bridge/link.xml keeping the JSON and reflection code, only the animation clips listed in KeptClips (World/Editor/SmallerImports.cs) reach the game (36.5 MB to 3.6 MB raw), web-only sound quality (music 0.3, the rest 0.5), Unity logo screen off. A new clip name in code must be added to KeptClips and GetVersion raised, or it is left out with no error. Live at https://hollowtide-4n8.pages.dev on sim 7178266; a content-only build re-downloads only the data file.
@@ -34,6 +35,9 @@
 
 ### Shipped
 
+- Content: new map Mountain hold (content/maps/mountain-hold.json, 6e4e995): 50 by 36, a walled valley with one rift to the north and the core 8 tiles from the south edge, ridges west and east the full height, three groves, stone, coal, iron toward the rift. Waves come as batches of 10 runners, 2 on night 1 and one more each night. Bot only, not played by a person. Picture docs/map/mountain-hold.png.
+- World: Play and a plain launch start on Mountain hold (b7627e2); First Night stays on First light. The camera starts on the core (off the map centre for the first time), never looks past the south edge, and a zoom cap for the other edges plus merged ridge rocks are coming.
+- Design: two new sessions. shift-feel makes the world show its work (a woodcutter or an axe rig swinging on each log the camp makes, trees cut and thinning, camps that look like camps, then mines and the combiner), brief docs/briefs/BRIEF-feel.md. shift-sound owns the clips and content/sounds.json; first a page of footstep choices at the hero's pace, brief docs/briefs/BRIEF-sound.md. shift-content drafts the economy chains page (planks, blocks, ingots by core level), design only.
 - Content: First Night phone words now say press on the fork and press on the glowing line, because the loupe keeps the spot under the finger (5234010). Not tried on a phone. 8 tutorial tests pass (the earlier count of 9 was unconfirmed).
 - Design: the first map becomes a mountain hold, about a quarter of First light, ridges west and east, the south edge the end of the world, one rift north; batches of 10 enemies, a wave is several batches. Content is building it; Play will start on it.
 - UI: on phones the tool's spot stays exactly under the finger from press to lift, replacing the one-tile offset Yassine refused on the phone ("it doesn't start from where I start with my finger"). While a finger aims, a round zoomed window about 3 tiles wide shows the tiles, ghost and arrows the finger hides, above the finger or below it near the top strip; numbers and health bars are not in it. Quick tap and Place unchanged. A belt route can start by tapping a fork (was refused by the UI's own check). Not yet compiled by Unity or seen on a phone; the UI assembly now references the URP render assemblies.

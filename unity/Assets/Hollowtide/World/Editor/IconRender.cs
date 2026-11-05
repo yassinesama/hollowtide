@@ -217,7 +217,7 @@ namespace Hollowtide.World.Editor
             foreach (var side in new[] { -1f, 1f })
                 WorldKit.Box(r, r.position + new Vector3(side * (w / 2 - 0.04f), h + 0.02f, 0), Quaternion.identity, new Vector3(0.08f, 0.1f, len), rail);
             WorldKit.Box(r, r.position + Vector3.up * (h + 0.005f), Quaternion.identity, new Vector3(w - 0.16f, 0.01f, len), top);
-            var wood = WorldGame.ItemLook("wood", new Color(0.6f, 0.42f, 0.25f));
+            var wood = WorldGame.ItemLook("wood", new Color(0.6f, 0.42f, 0.25f), ArtTable.Texture("hexagons_medieval"));
             for (int i = -1; i <= 1; i++)
             {
                 var go = new GameObject("log");

@@ -8,6 +8,7 @@
   "silver":        {"color": "#e5e7eb", "raw": true,  "level": 5, "ring": 3, "icon": "Items/silver",        "name": "silver",        "plural": "silver"},
   "iron":          {"color": "#4b5563", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron",          "name": "iron",          "plural": "iron"},
   "arrow":         {"color": "#d6a76b", "raw": false, "level": 1, "ring": 0, "icon": "Items/arrow",         "name": "arrow",         "plural": "arrows"},
+  "stone_arrows":  {"color": "#a3a8ad", "raw": false, "level": 2, "ring": 1, "icon": "Items/arrow",         "name": "stone arrow",   "plural": "stone arrows"},
   "iron_arrow":    {"color": "#64748b", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron_arrow",    "name": "iron arrow",    "plural": "iron arrows"},
   "fire_arrow":    {"color": "#ea580c", "raw": false, "level": 3, "ring": 1, "icon": "Items/fire_arrow",    "name": "fire arrow",    "plural": "fire arrows"},
   "frost_crystal": {"color": "#7dd3fc", "raw": false, "level": 4, "ring": 2, "icon": "Items/frost_crystal", "name": "frost crystal", "plural": "frost crystals"},

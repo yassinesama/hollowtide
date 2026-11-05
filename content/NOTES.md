@@ -580,3 +580,11 @@ content/tutorial.json is the script: 10 steps, each with one line, a trigger the
 Coordinates are tiles. The camp stands on woods_ne at (4.5, 6.5), a belt runs south to the fork at (4.5, 2.5) and on into the core, so wood keeps arriving and the player can always afford the next step. The tower spot is (7.5, 2.5), the wall spot 3 edges from (9, -1) to (9, 2), and runners start at (12.5, 0.5) on the east road. Laid on a copy of first.json, these all load in check-maps. check.py checks the file: names, trigger fields, one short line, the planned time, free tiles.
 
 Nothing reads this file yet. The sim needs a step runner, spawns at a point, a core that cannot die, and a scripted wall hit, since a runner would walk round a short wall.
+
+## Stone arrows are made (5 Nov, decision 15:00)
+
+The stone tips store is gone. The combiner moved to level 2 and its first recipe is 1 wood plus 1 stone into 1 stone_arrows item, 2 seconds. The arrow tower takes it as a feed: 10 shots an item, damage 16, double the wood arrow's 8. One belt, one ammo.
+
+- Numbers: a combiner makes up to 30 a minute, so 300 shots a minute, but one mine gives 10 stone a minute, so 10 items and 100 shots a minute, which feeds a tower firing all the time and most of a second.
+- Rings stay the dev scope: the combiner and stone_arrows are ring 1, so a ring 0 build has neither, and stone there builds but feeds no tower.
+- The icon is Items/arrow for now, until a stone arrow icon exists.

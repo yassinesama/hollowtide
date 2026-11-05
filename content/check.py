@@ -412,15 +412,9 @@ def check_view(folder, label, walk_maps):
             need_item(k, f"{bname} cost")
         for k in b.get("stoneUpgradeCost", {}):
             need_item(k, f"{bname} stoneUpgradeCost")
-        # Tips (stone on the arrow tower, 2026-11-04): an item that upgrades the shots of the feeds it names.
-        for item, tip in b.get("tips", {}).items():
-            need_item(item, f"{bname} tip")
-            for f in tip.get("appliesTo", []):
-                if f not in b.get("feeds", {}):
-                    errors.append(f"{bname} tip {item}: appliesTo names {f}, which is not one of its feeds")
-            for field in ("tipsPerItem", "tipsMax", "damageScale", "projectile"):
-                if field not in tip:
-                    errors.append(f"{bname} tip {item}: no {field}")
+        # Stone arrows are made in the combiner (5 Nov 15:00), so raw stone at an arrow tower does nothing.
+        if "tips" in b:
+            errors.append(f"{bname}: tips are gone, an upgrade is an item made elsewhere")
         for k in {**b.get("costPerMetre", {}), **b.get("costPerTile", {})}:
             need_item(k, f"{bname} costPerTile or costPerMetre")
         for item, feed in b.get("feeds", {}).items():

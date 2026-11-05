@@ -1,11 +1,11 @@
 {
   "arrow_tower": {
-    "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Arrow tower", "what": "Eats wood (1 = 10 arrows) and stone (1 = 10 stone tips, double damage). Iron arrows for husks, fire arrows for ghosts.", 
+    "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Arrow tower", "what": "Eats wood (1 = 10 arrows) and stone arrows (1 = 10 shots, double damage). Iron arrows for husks, fire arrows for ghosts.", 
     "kind": "tower", "revealRadius": 13.5, "level": 1, "ring": 0, "cost": {"wood": 10}, "stoneUpgradeCost": {"stone": 10}, "hp": 200, "tiles": 1,
-    "hopperMax": 10, "range": 9, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "arrow", "wood"],
-    "tips": {"stone": {"tipsPerItem": 10, "tipsMax": 100, "damageScale": 2.0, "projectile": "stoneArrow", "appliesTo": ["wood"]}},
+    "hopperMax": 10, "range": 9, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrows", "arrow", "wood"],
     "feeds": {
       "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 10, "storeMax": 100},
+      "stone_arrows": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 10, "storeMax": 100},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},
       "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0}
@@ -101,9 +101,10 @@
   },
 
   "combiner": {
-    "inputs": ["north", "south", "west"], "outputs": ["east"], "displayName": "Combiner", "what": "Three belts in, one out. What arrives decides what it makes: wood and iron make iron arrows, stone and lapis ice pots, and so on.", 
-    "kind": "refiner", "revealRadius": 4, "level": 3, "ring": 1, "cost": {"stone": 15}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "inputs": ["north", "south", "west"], "outputs": ["east"], "displayName": "Combiner", "what": "Three belts in, one out. What arrives decides what it makes: wood and stone make stone arrows, wood and iron make iron arrows, and so on.", 
+    "kind": "refiner", "revealRadius": 4, "level": 2, "ring": 1, "cost": {"stone": 15}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
     "recipes": [
+      {"in": {"wood": 1, "stone": 1},  "out": {"stone_arrows": 1},  "seconds": 2.0},
       {"in": {"iron_ore": 1},          "out": {"iron": 1},          "seconds": 2.0},
       {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2},    "seconds": 2.0},
       {"in": {"wood": 1, "coal": 1},   "out": {"fire_arrow": 1},    "seconds": 1.0},

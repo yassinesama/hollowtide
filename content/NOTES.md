@@ -559,3 +559,16 @@ The core (still the Hearthfire row) has 5 levels. Each item, building and wall h
 - check.py: a price must be at the building's level or below, and a recipe eats nothing above the level of what it makes. A tower, extractor or refiner needs only one thing usable at its level, because the sim hides feeds, nodes and recipes above the core's level and they join later (the arrow tower starts on wood, the mine at level 2 digs stone only, the combiner at 3 makes pots only once the core reaches 5).
 - Not named in the decision, confirmed by shift-game-design: fletcher 3 (it makes iron arrows), combiner 3, fire arrows 3, lapis 4 (the kiln eats it), fire and ice pots 5, and the 30 crystal is refined frost_crystal. Stone tips are no item, they come with stone at level 2.
 - Catapult price 10 wood, 10 stone, 5 iron became 10 wood, 15 stone: it sits at level 2 and iron only arrives at 3.
+
+## One tile (5 Nov, decision 13:20, shift-sim step 5)
+
+Every length in content is now a tile count; a tile is 2 of the sim's world units, and nobody says metres any more. limits.json and every map say `"lengthsIn": "tiles"`. Older sections of this file keep their old metre numbers as history: halve them to read them today.
+
+- Numbers: every old length divided by 2, so nothing plays faster or further than before (arrow tower range 18 is now 9 tiles, runner speed 4 is 2 tiles a second, belt speed 1.5 is 0.75). Buildings lost `size`, the Hearthfire table lost `revealRadius`, the gate lost `width`. `woodToReach` stays until shift-sim says.
+- Walls: `costPerTile` is the price of one edge. Palisade 4 wood, stone wall 6 stone: the same price per length as before. `hp` stays 100 and 400, now per edge. On purpose: a breach opens one edge, so monsters break through in the same time as before, while the player repairs one edge and not a whole line.
+- Maps: 100 by 70 tiles, equilibrium 80 by 50. Polygons are halved and need not sit on tile corners; the sim fills a tile when the polygon holds its centre, and terrain.py now walks that same grid. Nodes, rifts, ruins and prebuilt pieces stand on tile centres (a number and a half), one node a tile; the fire on a tile corner. check.py refuses anything else.
+- Trees: about 2100 a map, down from 3100. Each tree fills its tile, so a dense cluster is touching tiles, and the old honeycomb put about 1.6 trees on a tile. The share of ground under trees is unchanged (a third).
+- gen-1 to gen-5 were made again from the same seeds. The first tries of a seed can differ, so they are new maps, not the old ones redrawn.
+- first and equilibrium: content/hand_maps.py keeps them. first is the hand-made map, every node moved to the nearest free tile, its filler woods grown again. equilibrium's whole layout is tile numbers in that file: belts run from a building's tile to a building's tile, west and east are mirrors, the road gap between the walls is 4 tiles (it was 3).
+- rings.json: the two ring 0 ruins of map first moved to tiles, since a ring patch uses its map's unit.
+- Not run: bot sweeps. Maps are proved by check.py and check-maps only.

@@ -1,0 +1,211 @@
+"""The two hand-made maps, in tiles: content/maps/first.json and equilibrium.json, with their pictures in docs/map.
+
+Usage: python3 -I -B hand_maps.py first equilibrium
+
+first: its lake, rocks, plateaus, rifts, ruins and resource nodes stay as drawn by hand. A map still in the old world
+units is halved first, and every node moves to the nearest free tile. The woods that fill the map (clusters.py) are
+grown again each run.
+
+equilibrium: the whole prebuilt layout is written below in tile numbers: (i, j) is the tile whose south west corner is
+(i, j), so its centre is (i + 0.5, j + 0.5). A belt runs from a building's tile or a fork to a building's tile or a
+fork. West and east are mirrors: tile i on one side is tile -1 - i on the other.
+"""
+import importlib.util
+import json
+import math
+import os
+import random
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+
+
+def load_module(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+terrain = load_module("terrain")
+groves = load_module("groves")
+clusters = load_module("clusters")
+mapgen = load_module("mapgen")
+FILLER = re.compile(r"_wood_|_loose_")
+
+
+def half_poly(poly):
+    return [[round(x / 2, 2), round(y / 2, 2)] for x, y in poly]
+
+
+def group_of(n):
+    return re.sub(r"_\d+$", "", n["id"])
+
+
+def nodes_to_tiles(nodes):
+    """World units to tiles, hand-placed nodes only. A group keeps its middle on the tile under it and its ring off the
+    tiles beside it; each node takes the nearest tile no other node holds."""
+    taken, out = set(), []
+    groups = {}
+    for n in nodes:
+        groups.setdefault(group_of(n) if n["kind"] in ("woods", "quarry") else n["id"], []).append(n)
+    for members in groups.values():
+        pts = [(n["pos"][0] / 2, n["pos"][1] / 2) for n in members]
+        centre = groves.snap(*pts[0])
+        snapped = groves.to_free_tiles([centre] + pts[1:], centre, groves.MIN_RING if len(pts) >= 4 else 0)
+        for n, p in zip(members, snapped):
+            while p in taken:
+                p = (p[0] + 1, p[1])
+            taken.add(p)
+            radius = groves.TREE_R if n["kind"] in ("woods", "quarry") else n["radius"] / 2
+            out.append({**n, "pos": list(p), "radius": radius})
+    return out
+
+
+def first():
+    path = os.path.join(HERE, "maps", "first.json")
+    with open(path) as f:
+        m = json.load(f)
+    if m.get("lengthsIn") != "tiles":
+        kept = [n for n in m["nodes"] if not FILLER.search(n["id"])]
+        new = {"lengthsIn": "tiles", **m}
+        new["width"], new["height"] = m["width"] // 2, m["height"] // 2
+        new["startRevealRadius"] = m["startRevealRadius"] / 2
+        new["hearthfire"] = {"pos": [m["hearthfire"]["pos"][0] / 2, m["hearthfire"]["pos"][1] / 2]}
+        new["nodes"] = nodes_to_tiles(kept)
+        for key in ("water", "mountains", "forest", "plateaus"):
+            for row in new.get(key, []):
+                row["polygon"] = half_poly(row["polygon"])
+                if "ramps" in row:
+                    row["ramps"] = [half_poly(r) for r in row["ramps"]]
+        for key in ("rifts", "ruins"):
+            new[key] = [{**r, "pos": list(terrain.on_tile(r["pos"][0] / 2, r["pos"][1] / 2))} for r in m[key]]
+        m = new
+    m["nodes"] = [n for n in m["nodes"] if not FILLER.search(n["id"])]
+    with open(os.path.join(HERE, "rings.json")) as f:
+        ring_ruins = [tuple(r["pos"]) for r in json.load(f)["0"]["maps/first"]["ruins"]]
+    say = clusters.add(m, random.Random("first:tiles"), terrain, groves, extra_targets=ring_ruins)
+    return "first", m, say
+
+
+# ---- equilibrium, in tile numbers ----
+
+WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
+        ("mine", -7, 12), ("forge", -7, 8), ("fletcher", -10, 6)]
+EAST = [(k, -1 - i, j) for k, i, j in WEST]
+MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
+          ("storehouse", -15, 3), ("kiln", -8, -7), ("pot_maker", 2, -9)]
+SOUTH_MINES = [-11, -8, -4, 0, 2, 5, 7]  # all on row -13, turned to give north
+FORK = (5, -7)
+
+# node id, kind, tile. Ores keep the old map's ids and stand under their mines.
+ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iron", 6, 12),
+        ("coal_kiln", "coal", -11, -13), ("lapis_w", "lapis", -8, -13), ("coal_w", "coal", -4, -13),
+        ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13)]
+ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13)]
+CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12)]
+ENDLESS = 1000000
+
+
+def mirror(path):
+    return [(-1 - i, j) for i, j in path]
+
+
+def belts():
+    """Every belt as its corner tiles, flow first."""
+    west = [
+        [(-13, 12), (-13, 8), (-10, 8), (-10, 6)],                 # wood to the arrow maker's north side
+        [(-7, 12), (-7, 8)],                                       # iron ore to the forge
+        [(-7, 8), (-8, 8), (-8, 4), (-10, 4), (-10, 6)],           # iron to the arrow maker's south side
+        [(-10, 6), (-12, 6), (-12, 2), (-6, 2)],                   # arrows to the tower
+    ]
+    return west + [mirror(p) for p in west] + [
+        [(-19, 7), (-19, 3), (-15, 3)],                            # stone to the storehouse
+        [(0, 13), (0, 3)],                                         # copper to the lightning tower
+        [(-8, -13), (-8, -7)],                                     # lapis to the kiln's south side
+        [(-11, -13), (-11, -5), (-8, -5), (-8, -7)],               # coal to the kiln's north side
+        [(-8, -7), (-6, -7), (-6, -3), (-8, -3), (-8, -2)],        # frost crystal to the frost tower
+        [(-4, -13), (-4, -2)],                                     # coal to the west flame tower
+        [(0, -13), (0, -3)],                                       # silver to the light tower
+        [(2, -13), (2, -9)],                                       # stone to the pot maker's south side
+        [(2, -9), (1, -9), (1, -6), (2, -6)],                      # pots to the catapult
+        [(5, -13), FORK],                                          # coal to the fork
+        [FORK, (5, -2), (3, -2)],                                  # coal to the east flame tower
+        [FORK, (2, -7), (2, -9)],                                  # coal to the pot maker's north side
+        [(7, -13), (7, -2)],                                       # lapis to the east frost tower
+    ]
+
+
+def centre(c):
+    return [c[0] + 0.5, c[1] + 0.5]
+
+
+def equilibrium():
+    path = os.path.join(HERE, "maps", "equilibrium.json")
+    with open(path) as f:
+        old = json.load(f)
+    hw_buildings = [{"kind": k, "pos": centre((i, j)), "rotation": 0} for k, i, j in WEST + EAST + MIDDLE]
+    hw_buildings += [{"kind": "mine", "pos": centre((i, -13)), "rotation": 180} for i in SOUTH_MINES]
+    lines = [[centre(c) for c in b] for b in belts()]
+    nodes = [{"id": nid, "kind": kind, "pos": centre((i, j)), "radius": 1.25, "amount": ENDLESS, "purity": 1.0} for nid, kind, i, j in ORES]
+    nodes += [{"id": nid, "kind": "quarry", "pos": centre((i, j)), "radius": groves.ROCK_R, "amount": ENDLESS, "purity": 1.0} for nid, i, j in ROCKS]
+    for gid, i, j in CAMPS:
+        trees = groves.nodes(gid, i + 0.5, j + 0.5, groves.CAMP_TREES, ENDLESS, 1.0, skip=(240, 300))
+        trees[0]["id"] = gid  # the middle tree, under the camp
+        for k, t in enumerate(trees[1:], 2):
+            t["id"] = f"{gid}_{k}"
+        nodes += trees
+    walls = []
+    for x in (-22, 22):
+        for sgn in (1, -1):
+            walls.append({"from": [x, 2 * sgn], "to": [x, 5 * sgn], "kind": "stone", "unbreakable": True})
+    m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
+         "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startPile": old["startPile"], "riftsAlwaysVisible": True,
+         "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],
+         "prebuilt": {"buildings": hw_buildings, "splitters": [{"pos": centre(FORK), "rotation": 0}], "belts": lines, "walls": walls},
+         "endless": old["endless"]}
+    avoid = [(b["pos"][0], b["pos"][1], 1.5) for b in hw_buildings]
+    for line in lines:
+        for a, b in zip(line, line[1:]):
+            steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
+            avoid += [(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps, 1.5) for s in range(steps + 1)]
+    say = clusters.add(m, random.Random("equilibrium:tiles"), terrain, groves, avoid=avoid)
+    return "equilibrium", m, say
+
+
+def write(stem, m, say):
+    path = os.path.join(HERE, "maps", f"{stem}.json")
+    with open(path, "w") as f:
+        f.write(mapgen.dump(m) if "prebuilt" not in m else dump_prebuilt(m))
+    t = terrain.Terrain(m)
+    roads = {}
+    for season in ("summer", "winter"):
+        seen = t.flood((0, 0), season)
+        for r in m["rifts"]:
+            roads[(r["id"], season)] = terrain.simplify(t.path(seen, r["pos"])[::-1])
+    png = mapgen.draw(m, roads, stem)
+    print(f"{stem}: {say}; wrote {path} and {png}")
+
+
+def dump_prebuilt(m):
+    """Like mapgen.dump, with the prebuilt block one piece a line."""
+    pre = m["prebuilt"]
+    text = mapgen.dump({k: v for k, v in m.items() if k != "prebuilt"})
+    rows = []
+    for key in ("buildings", "splitters", "belts", "walls"):
+        rows.append(f'    "{key}": [\n' + ",\n".join("      " + json.dumps(x) for x in pre[key]) + "\n    ]")
+    block = '  "prebuilt": {\n' + ",\n".join(rows) + "\n  },\n"
+    return text.replace('  "endless":', block + '  "endless":')
+
+
+def main():
+    makers = {"first": first, "equilibrium": equilibrium}
+    for name in sys.argv[1:] or sorted(makers):
+        write(*makers[name]())
+
+
+if __name__ == "__main__":
+    main()

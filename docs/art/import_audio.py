@@ -21,7 +21,7 @@ ZAPS = ("Electric zap set, OpenGameArt node 150369", "https://opengameart.org/no
 BUZZ = ("Electric Buzz, OpenGameArt node 108273", "https://opengameart.org/node/108273")
 FIRE = ("AntumDeluge, Fire Crackling", "https://opengameart.org/content/fire-crackling")
 HORN = ("StumpyStrust, Their Coming (generic horn sound)", "https://opengameart.org/content/their-coming-generic-horn-sound")
-WIND = ("Winter Wind, OpenGameArt node 114089", "https://opengameart.org/node/114089")
+WIND = ("Sketchman3, wind whoosh loop", "https://opengameart.org/content/wind-whoosh-loop")
 INN = ("RandomMind, Medieval: The Old Tower Inn", "https://opengameart.org/content/medieval-the-old-tower-inn")
 CRICKETS = ("Wolfgang_, Crickets Ambient Noise (loopable)", "https://opengameart.org/content/crickets-ambient-noise-loopable")
 SWISH = ("artisticdude, Swishes Sound Pack", "https://opengameart.org/content/swishes-sound-pack")
@@ -53,7 +53,7 @@ PICKS = [
     ("die_big.wav", "150369/deathboom.wav", ZAPS, "golem or rift mother dies"),
     ("boss_roar.ogg", "80-cc0-creture-sfx-2/roar_04.ogg", CREATURE, "the rift mother arrives"),
     ("dusk_horn.ogg", "their-coming-generic-horn-sound/theircoming_0.ogg", HORN, "dusk: they are coming"),
-    ("winter_wind.mp3", "114089/winter-wind-short.mp3", WIND, "winter ambience"),
+    ("winter_wind_loop.ogg", "wind-whoosh-loop/wind woosh loop_0.ogg", WIND, "winter ambience, a steady wind"),
     ("hearthfire_crackle.ogg", "fire-crackling/fire-1_0.ogg", FIRE, "the Hearthfire, looped"),
     # Second batch, for the sound plan: music by day, no music at night, an event sound for everything.
     ("music_day_loop.wav", "medieval-the-old-tower-inn/Loop_The_Old_Tower_Inn.wav", INN, "day music, a calm 50 s lute loop"),

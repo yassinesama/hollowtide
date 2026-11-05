@@ -93,6 +93,16 @@ namespace Hollowtide.UI
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
     public struct UiBillLine { public string item; public int count, delivered; }
 
+    // First Night, from the sim's State.Tutorial. active is false outside it.
+    public class UiTutorial
+    {
+        public bool active, done, stalled, finished, wantsRealGame, hasSpot, isLine;
+        public int step, steps;
+        public string text, say, helperText, barKind;
+        public List<string> bar = new List<string>();   // the kinds the bar shows on this step
+        public Vector2 spot, from, to;
+    }
+
     public class UiHearthfire
     {
         public int id; public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1;
@@ -183,6 +193,7 @@ namespace Hollowtide.UI
         public bool allRiftsClosed;   // set with result Won when the win came from closing every rift
         public string mapName;        // shown small next to the day, e.g. "First light"
         public string mapId;          // the id the catalog's maps list uses, e.g. "first" or "gen-1234"
+        public UiTutorial tutorial = new UiTutorial();
         // On an endless map there is no wave list: monsters keep coming at about this many a minute.
         // 0 on a map with waves.
         public float endlessPerMinute;
@@ -216,6 +227,8 @@ namespace Hollowtide.UI
     public sealed class HeroCallUnits : UiCommand { public float radius; }
     public sealed class HeroReleaseUnits : UiCommand { }
     public sealed class GrowHearthfire : UiCommand { }
+    public sealed class SkipTutorial : UiCommand { }
+    public sealed class StartRealGame : UiCommand { }
     public sealed class Rebuild : UiCommand { public int id; }   // a ruin back to a working building, normal cost   // spend wood from the pile, the fire goes up one level
 
     // Admin commands (CONTRACT.md section 4): real sim commands, sent from the admin panel.

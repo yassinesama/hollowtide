@@ -301,21 +301,10 @@ namespace Hollowtide.UI
             if (forkBelt != null)
             {
                 forkOn = forkBelt.id;
-                if (Row.kind == "belt_merge") fitRot = TurnFor(Angle(BeltRun(forkBelt)));
-                return q;
+                return q;   // the player's rotation goes as it is: R wins whenever it fits
             }
             SideBeside(game, q);
-            if (Row.kind == "belt_merge" && forkSocketSide >= 0 && forkSocketFeeds) fitRot = TurnFor((forkSocketSide + 180) % 360);
             return q;
-        }
-
-        // The turn that puts a giving side at this angle: the player's own if it does, like the sim.
-        int TurnFor(int want)
-        {
-            foreach (var side in Row.outputs) if (BarRow.Turned(side, Rotation) == want) return Rotation;
-            for (int r = 0; r < 360; r += 90)
-                foreach (var side in Row.outputs) if (BarRow.Turned(side, r) == want) return r;
-            return -1;
         }
 
         static int Angle(Vector2 d) => Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x >= 0 ? 0 : 180) : (d.y >= 0 ? 90 : 270);

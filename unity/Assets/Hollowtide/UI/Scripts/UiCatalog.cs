@@ -108,7 +108,8 @@ namespace Hollowtide.UI
         public readonly HashSet<string> loaded = new HashSet<string>();
         public int loadedVersion;
         public int coreLevel = 1;   // the core's level now: higher rows wait off the bar
-        public bool Shows(BarRow r) => r.ring <= maxRing && BarKeyMap.Shown(r.level, coreLevel) && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
+        public List<string> stepBar;   // First Night: what this step shows, null outside it
+        public bool Shows(BarRow r) => r.ring <= maxRing && BarKeyMap.Shown(r.level, coreLevel) && BarKeyMap.OnStep(r.kind, stepBar) && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
         public List<string> groups = new List<string>();
         public List<string> pileOrder = new List<string>();
         public Dictionary<string, Color> itemColors = new Dictionary<string, Color>();

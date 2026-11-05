@@ -55,6 +55,7 @@ namespace Hollowtide.UI
 
         public void Refresh(UiState s)
         {
+            if (s.tutorial.active) { back.gameObject.SetActive(false); return; }   // the step card speaks during First Night
             if (firstFrame < 0) firstFrame = Time.unscaledTime;
             var h = s.hero;
             if (h.Carrying) carried = true;

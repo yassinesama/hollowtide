@@ -1,0 +1,81 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // First Night's step card: one line of instruction at the top of the screen, a tick for the moment a
+    // step is passed, the helper's words and an arrow to the bar button or the map spot once the player
+    // stalls (the sim says when). Skip tutorial stays on the card; on the last step it reads Start the
+    // real game. The steps are content: nothing here knows what they are.
+    public class TutorialCard
+    {
+        const float Height = 44f, HelperHeight = 22f;
+
+        readonly RectTransform root, arrow;
+        readonly Text line, tick, helper, say;
+        readonly Button button;
+        readonly Text buttonText;
+        bool lastStep;
+
+        public System.Action OnSkip, OnRealGame;
+        // The bar button of a kind in screen pixels, null when the bar does not show it.
+        public System.Func<string, Vector2?> BarButton;
+        public System.Func<Vector2, Vector2> WorldToScreen;
+
+        public TutorialCard(Transform parent, float top)
+        {
+            root = UiKit.Framed("Tutorial", parent, UiKit.Panel).rectTransform;
+            root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top), new Vector2(620, Height));
+            tick = UiKit.Label("tick", root, "", 22, UiKit.Good, TextAnchor.MiddleCenter, true);
+            tick.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -7), new Vector2(26, 30));
+            line = UiKit.Label("line", root, "", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
+            line.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(38, -7), new Vector2(-210, 30));
+            button = UiKit.Button("tutorial button", root, "Skip tutorial", 13, () => { if (lastStep) OnRealGame?.Invoke(); else OnSkip?.Invoke(); });
+            button.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -7), new Vector2(160, 30));
+            buttonText = button.GetComponentInChildren<Text>();
+            helper = UiKit.Label("helper", root, "", 14, UiKit.TextDim, TextAnchor.MiddleLeft);
+            helper.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(38, -Height + 4f), new Vector2(-50, HelperHeight));
+            say = UiKit.Label("say", parent, "", 20, UiKit.Gold, TextAnchor.MiddleCenter, true);
+            say.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top - Height - HelperHeight - 12f), new Vector2(760, 30));
+            say.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
+            arrow = UiKit.Image("pointer", parent, UiKit.Gold).rectTransform;
+            arrow.sizeDelta = new Vector2(16, 16);
+            arrow.localRotation = Quaternion.Euler(0, 0, 45);
+            arrow.gameObject.SetActive(false);
+            Hide();
+        }
+
+        void Hide()
+        {
+            root.gameObject.SetActive(false);
+            say.gameObject.SetActive(false);
+            arrow.gameObject.SetActive(false);
+        }
+
+        public void Refresh(UiTutorial t)
+        {
+            if (!t.active) { Hide(); return; }
+            root.gameObject.SetActive(true);
+            lastStep = t.finished || t.step >= t.steps - 1;
+            line.text = t.text;
+            tick.text = t.done ? "✓" : "";
+            buttonText.text = lastStep ? "Start the real game" : "Skip tutorial";
+
+            bool help = t.stalled && !t.done && !string.IsNullOrEmpty(t.helperText);
+            helper.text = help ? t.helperText : "";
+            root.sizeDelta = new Vector2(620, help ? Height + HelperHeight : Height);
+            say.text = t.say ?? "";
+            say.gameObject.SetActive(!string.IsNullOrEmpty(t.say));
+
+            Vector2? target = null;
+            if (t.stalled && !t.done)
+            {
+                if (t.barKind != null) target = BarButton?.Invoke(t.barKind);
+                if (target == null && t.isLine) target = WorldToScreen?.Invoke((t.from + t.to) / 2f);
+                else if (target == null && t.hasSpot) target = WorldToScreen?.Invoke(t.spot);
+            }
+            arrow.gameObject.SetActive(target != null);
+            if (target != null) arrow.position = target.Value + Vector2.up * (46f + 8f * Mathf.Sin(Time.unscaledTime * 4f));
+        }
+    }
+}

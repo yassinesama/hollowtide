@@ -131,6 +131,25 @@ namespace Hollowtide.UI.Check
             foreach (var kind in new[] { "belt", "lumber_camp", "arrow_tower", "dismantle" }) Assert.Equal(kind, bar.Press(BarKeyMap.KeyOf(kind), true));
         }
 
+        // Each step of First Night, from content: what it names is a real row with a key, and a key off
+        // the step's bar does nothing.
+        public static IEnumerable<object[]> TutorialSteps()
+        {
+            var t = JObject.Parse(File.ReadAllText(Path.Combine(Repo, "content", "tutorial.json")));
+            foreach (var step in (JArray)t["steps"]) yield return new object[] { (string)step["id"], ((JArray)step["bar"]).Select(x => (string)x).ToList(), (string)step["helper"]?["building"] };
+        }
+
+        [Theory]
+        [MemberData(nameof(TutorialSteps))]
+        public void A_tutorial_step_shows_only_its_rows(string id, List<string> stepBar, string pointedAt)
+        {
+            var bar = new BarMap<string>();
+            foreach (var (kind, _) in Rows()) if (BarKeyMap.OnStep(kind, stepBar)) bar.Add(BarKeyMap.KeyOf(kind), kind);
+            foreach (var kind in stepBar) Assert.Equal(kind, bar.Press(BarKeyMap.KeyOf(kind), true));
+            foreach (var (kind, _) in Rows()) if (!stepBar.Contains(kind)) Assert.Null(bar.Press(BarKeyMap.KeyOf(kind), true));
+            if (pointedAt != null) Assert.Contains(pointedAt, stepBar);
+        }
+
         [Fact]
         public void The_same_key_twice_puts_the_tool_down()
         {

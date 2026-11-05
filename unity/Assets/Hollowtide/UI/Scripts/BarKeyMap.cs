@@ -26,6 +26,9 @@ namespace Hollowtide.UI
         // What the core has not unlocked is not on the bar at all, so its key picks nothing.
         public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;
 
+        // During First Night a step names the kinds it wants on the bar; stepBar is null outside it.
+        public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || stepBar.Contains(kind);
+
         public static string KeyOf(string kind) => Keys.TryGetValue(kind, out var k) ? k : null;
         public static bool IsDigit(string key) => key != null && key.Length == 1 && char.IsDigit(key[0]);
         public static bool Picks(string key, bool buildMode) => !string.IsNullOrEmpty(key) && (buildMode || !IsDigit(key));

@@ -40,6 +40,8 @@ namespace Hollowtide.UI
         Canvas canvas;
         BuildBar bar;
         StampPanel stamps;
+        TutorialCard tutorial;
+        string builtStepBar = "";
         TopStrip top;
         WorldOverlay overlay;
         SelectionPanel selection;
@@ -890,6 +892,11 @@ namespace Hollowtide.UI
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             admin.game = Game;
             stamps = new StampPanel(safeRoot, Placement);
+            tutorial = new TutorialCard(safeRoot, stripHeight + 22f);
+            tutorial.OnSkip = () => Send(new SkipTutorial());
+            tutorial.OnRealGame = () => Send(new StartRealGame());
+            tutorial.BarButton = kind => bar.ButtonOnScreen(kind);
+            tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
             banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
             cursor = new CursorLabel(canvas);
@@ -1015,6 +1022,15 @@ namespace Hollowtide.UI
             PortraitSign();
             if (Catalog.maxRing != builtRing || Catalog.loadedVersion != builtLoaded) { builtLoaded = Catalog.loadedVersion; RebuildForRing(); }
             // The bar lists what the core has unlocked: a level up adds rows and keeps the tool in hand.
+            // First Night: each step says what the bar shows, and the sim asks for the real game at the end.
+            var tut = Game.State.tutorial;
+            string stepBar = tut.active ? "step:" + string.Join(",", tut.bar) : "";
+            if (stepBar != builtStepBar)
+            {
+                builtStepBar = stepBar;
+                Catalog.stepBar = tut.active ? tut.bar : null;
+                RebuildForRing(true);
+            }
             int coreLevel = Game.State.hearthfire.level;
             if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
             var input = ScriptedInput ?? UiInput.FromMouse();
@@ -1064,7 +1080,9 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             bar.Refresh(s);
+            bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
+            tutorial?.Refresh(s.tutorial);
             touch?.Refresh(s, Placement, bar);
             if (touch == null)
             {
@@ -1368,6 +1386,10 @@ namespace Hollowtide.UI
                     }
                 }
             }
+            // First Night's glowing line, once the player stalls on it.
+            var tl = s.tutorial;
+            if (tl.active && tl.stalled && !tl.done && tl.isLine) marks.Bar(tl.from, tl.to, 0.5f, 0.1f, new Color(1f, 0.85f, 0.3f, 0.8f));
+
             // A belt that ends in the open: a small yellow post at its end, items will stop there.
             foreach (var b in s.belts)
             {

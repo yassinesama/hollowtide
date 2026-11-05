@@ -169,6 +169,16 @@ namespace Hollowtide.UI
             return s;
         }
 
+        public bool Empty => slots.Count == 0;
+
+        // Where a kind's button is on the screen, for the tutorial's arrow; null when it is not on the bar.
+        public Vector2? ButtonOnScreen(string kind)
+        {
+            var s = slots.Find(x => x.row.kind == kind);
+            if (s == null || !Root.gameObject.activeInHierarchy) return null;
+            return (Vector2)s.rect.position;
+        }
+
         // The row whose key was pressed this frame, or null (BarKeyMap says what picks when).
         public BarRow KeyPressed(bool buildMode)
         {

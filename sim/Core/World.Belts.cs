@@ -164,8 +164,7 @@ namespace Hollowtide.Core
                 b.Ammo = BestAmmo(b, bk);
                 return true;
             }
-            if (role == BuildingRole.Storehouse && GoalNeeds != null && b.Id == GoalId && GoalNeeds[item] > 0) GoalNeeds[item]--; // what it asks fills first, the rest joins the pile
-            else if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
+            if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
             else
             {
                 b.Stock[item]++;
@@ -193,17 +192,18 @@ namespace Hollowtide.Core
                     var way = b.OutWays[b.OutRoundRobin % b.OutWayCount];
                     b.OutRoundRobin++;
                     int item = FirstStocked(b.Out);
-                    if (item < 0 || !GiveOut(way, item, spacing, events)) continue;
+                    if (item < 0 || !GiveOut(way, item, spacing, b.Pos, events)) continue;
                     b.Out[item]--;
                     b.OutTotal--;
                 }
             }
 
-            // 2. Splitters pass their held item to the next free output, taking turns.
+            // 2. Forks slide their items across the tile and pass them to the next free way, taking turns.
+            float crossStep = Tables.Belt.Speed * BeltSpeedScale * dt;
             for (int s = 0; s < Splitters.High; s++)
             {
                 if (!Splitters.IsAlive(s)) continue;
-                StepFork(s, spacing, events);
+                StepFork(s, crossStep, spacing, events);
             }
 
             // 2b. Merges take, in turn, from whatever feeds them and give to whatever they feed (World.ForkChain.cs).
@@ -232,20 +232,10 @@ namespace Hollowtide.Core
                 int it = piece.Head;
                 bool front = true;
                 piece.Stopped = false;
-                // A side belt waiting (asked this tick or the last): taking turns, the trunk's items wait one spacing short of the join.
-                bool merging = piece.MergeWant >= 0 && piece.MergeWantTick >= Tick - 1;
-                if (!merging) { piece.MergeWant = -1; piece.SideTurn = true; }
-                float holdAt = piece.MergeWant - spacing;
                 while (it != -1)
                 {
                     int behind = bi.next[it];
                     float d = bi.dist[it] + step;
-                    if (merging)
-                    {
-                        float was = bi.dist[it];
-                        if (piece.SideTurn && was <= holdAt + 1e-4f && d > holdAt) d = holdAt;
-                        else if (!piece.SideTurn && was < piece.MergeWant && d >= piece.MergeWant) piece.SideTurn = true; // the trunk had its turn
-                    }
                     if (front && d >= piece.Length)
                     {
                         if (HandOver(ref piece, it, d - piece.Length, events))
@@ -268,23 +258,15 @@ namespace Hollowtide.Core
         }
 
         /// <summary>One item from a building down one of its ways. False when that way cannot take it now.</summary>
-        bool GiveOut(OutWay way, int item, float spacing, EventBuffer events)
+        bool GiveOut(OutWay way, int item, float spacing, Vec2 giver, EventBuffer events)
         {
             switch (way.Kind)
             {
                 case OutWayKind.BeltStart:
                     return CanAppend(way.Slot, spacing) && AppendItem(way.Slot, item, 0f);
-                case OutWayKind.BeltSide:
-                    {
-                        float mid = BeltPieces.items[way.Slot].Length * 0.5f;
-                        if (!CanInsertAt(way.Slot, mid) || !BeltItems.slots.TryAlloc(out int s, out _)) return false;
-                        BeltItems.item[s] = item;
-                        InsertAt(way.Slot, s, mid);
-                        return true;
-                    }
                 case OutWayKind.Fork:
-                    if (Splitters.items[way.Slot].Held >= 0) return false;
-                    Splitters.items[way.Slot].Held = item;
+                    if (!ForkRoom(way.Slot, spacing)) return false;
+                    EnterFork(way.Slot, item, SideNearest(Splitters.items[way.Slot].Pos, Grid.CellSize * 0.5f, giver));
                     return true;
                 default:
                     // Straight into the building it touches (a merge pulls for itself instead).
@@ -358,9 +340,8 @@ namespace Hollowtide.Core
                 case BeltNext.Splitter:
                     {
                         if (!Splitters.IsAlive(piece.NextSlot)) return false;
-                        ref Splitter sp = ref Splitters.items[piece.NextSlot];
-                        if (sp.Held >= 0) return false;
-                        sp.Held = item;
+                        if (!ForkRoom(piece.NextSlot, Tables.Belt.Spacing)) return false;
+                        EnterFork(piece.NextSlot, item, piece.To);
                         PopHead(ref piece);
                         BeltItems.slots.Free(it);
                         return true;
@@ -381,50 +362,9 @@ namespace Hollowtide.Core
                         next.ItemCount++;
                         return true;
                     }
-                case BeltNext.Merge:
-                    {
-                        int q = piece.NextSlot;
-                        if (!BeltPieces.IsAlive(q)) return false;
-                        ref BeltPiece trunk = ref BeltPieces.items[q];
-                        if (!CanInsertAt(q, piece.MergeDist))
-                        {
-                            // Ask the trunk for a turn: it will hold its items short of the join until this one is in.
-                            trunk.MergeWant = piece.MergeDist;
-                            trunk.MergeWantTick = Tick;
-                            return false;
-                        }
-                        PopHead(ref piece);
-                        InsertAt(q, it, piece.MergeDist);
-                        trunk.SideTurn = false; // the trunk's turn next
-                        trunk.MergeWant = -1;
-                        return true;
-                    }
                 default:
                     return false;
             }
-        }
-
-        /// <summary>Is there room on a piece at this distance (spacing to the items ahead and behind)?</summary>
-        bool CanInsertAt(int pieceSlot, float d)
-        {
-            float spacing = Tables.Belt.Spacing;
-            for (int it = BeltPieces.items[pieceSlot].Head; it != -1; it = BeltItems.next[it])
-                if (Math.Abs(BeltItems.dist[it] - d) < spacing) return false;
-            return true;
-        }
-
-        /// <summary>Puts an item into a piece's queue at a distance, keeping the queue ordered front first.</summary>
-        void InsertAt(int pieceSlot, int item, float d)
-        {
-            ref BeltPiece p = ref BeltPieces.items[pieceSlot];
-            BeltItems.piece[item] = pieceSlot;
-            BeltItems.dist[item] = d;
-            int prev = -1, cur = p.Head;
-            while (cur != -1 && BeltItems.dist[cur] > d) { prev = cur; cur = BeltItems.next[cur]; }
-            BeltItems.next[item] = cur;
-            if (prev == -1) p.Head = item; else BeltItems.next[prev] = item;
-            if (cur == -1) p.Tail = item;
-            p.ItemCount++;
         }
 
         /// <summary>Where a belt item is on the map right now: along the curve from the side it came in by, past the centre, to the side it leaves by.</summary>

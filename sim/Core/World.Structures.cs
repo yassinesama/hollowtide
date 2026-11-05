@@ -94,6 +94,7 @@ namespace Hollowtide.Core
                 Protected = !k.Removable,
             };
             Buildings.items[slot].NodeKind = -1;
+            if (k.Role == BuildingRole.Merge) Buildings.items[slot].Crossing = NewCrossing();
             if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0 && nodeSlot >= 0)
             {
                 // A camp put down in a grove: the trees under it are cleared away; it works the others in its circle.
@@ -287,7 +288,7 @@ namespace Hollowtide.Core
                         if (refund)
                         {
                             Refund(Tables.Belt.SplitterCost, 1f, id, Splitters.items[s].Pos);
-                            if (Splitters.items[s].Held >= 0) AddToPile(Splitters.items[s].Held, 1, id, Splitters.items[s].Pos);
+                            for (int i = 0; i < Splitters.items[s].CrossCount; i++) AddToPile(Splitters.items[s].Crossing[i].Item, 1, id, Splitters.items[s].Pos);
                         }
                         FreeForkTile(s);
                         return null;

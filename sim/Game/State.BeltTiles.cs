@@ -6,8 +6,8 @@ namespace Hollowtide.Game
 {
     /// <summary>
     /// One belt tile, for drawing. A tile stores only where items leave it (ToSide); its look comes from who feeds it: a feeder behind gives
-    /// a straight tile, one feeder from the left or right a curve (FromSide is that side), a feeder behind plus others on the flanks a
-    /// straight tile with a side join. Sides: 0 north, 1 east, 2 south, 3 west.
+    /// a straight tile, one feeder from the left or right a curve (FromSide is that side). A belt ending against a running belt's flank does
+    /// not feed it. Sides: 0 north, 1 east, 2 south, 3 west.
     /// </summary>
     public struct BeltTile
     {
@@ -17,8 +17,6 @@ namespace Hollowtide.Game
         public int PieceId;
         /// <summary>A quarter turn: draw a curve from FromSide to ToSide.</summary>
         public bool IsCorner => (FromSide + 2) % 4 != ToSide;
-        /// <summary>Another belt joins it from a flank.</summary>
-        public bool SideJoin;
         /// <summary>Nothing takes what leaves it: its items stop here.</summary>
         public bool OpenEnd;
         /// <summary>In a Check(PlaceBeltPiece) answer: a tile the new piece adds (the others listed are existing tiles whose look changes).</summary>
@@ -33,8 +31,8 @@ namespace Hollowtide.Game
 
         public static BeltTile Look(World w, int cell, int outSide, int id, bool isNew)
         {
-            w.TileLook(cell, outSide, out int from, out bool join, out bool open);
-            return new BeltTile { Pos = w.Grid.CellCentre(cell), FromSide = (byte)from, ToSide = (byte)outSide, PieceId = id, SideJoin = join, OpenEnd = open, IsNew = isNew };
+            w.TileLook(cell, outSide, out int from, out bool open);
+            return new BeltTile { Pos = w.Grid.CellCentre(cell), FromSide = (byte)from, ToSide = (byte)outSide, PieceId = id, OpenEnd = open, IsNew = isNew };
         }
     }
 

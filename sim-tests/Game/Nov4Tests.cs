@@ -291,7 +291,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         static string TileSet(Hollowtide.Game.Sim sim) =>
-            string.Join(" ", sim.State.BeltTiles.Select(t => $"{t.Pos}:{t.FromSide}>{t.ToSide}{(t.OpenEnd ? "e" : "")}{(t.SideJoin ? "j" : "")}").OrderBy(x => x));
+            string.Join(" ", sim.State.BeltTiles.Select(t => $"{t.Pos}:{t.FromSide}>{t.ToSide}{(t.OpenEnd ? "e" : "")}").OrderBy(x => x));
 
         static readonly (Vec2 at, int side)[] LPieces =
             { (new Vec2(-6, -6), 1), (new Vec2(-5, -6), 1), (new Vec2(-4, -6), 1), (new Vec2(-3, -6), 0), (new Vec2(-3, -5), 0), (new Vec2(-3, -4), 0) };
@@ -376,11 +376,11 @@ namespace Hollowtide.Sim.Tests.Game
             int gem = t.Items.Add("gem");
             t.Buildings[TinyGame.Mine].SecondsPerItem = 1f;
             int merge = t.Buildings.Count;
-            t.Buildings.Add(new BuildingKind { Name = "merge", Role = BuildingRole.Merge, Hp = 60, Size = 1, InSides = Sides.North | Sides.East | Sides.West, OutSides = Sides.South });
+            t.Buildings.Add(new BuildingKind { Name = "merge", Role = BuildingRole.Merge, Hp = 60, Size = 2, InSides = Sides.North | Sides.East | Sides.West, OutSides = Sides.South });
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(56, 56), 0, -1));
-            int m = w.AddBuilding(merge, new Vec2(20.5f, 20.5f), 0, -1);
+            int m = w.AddBuilding(merge, new Vec2(21, 21), 0, -1);
             int store = w.AddBuilding(TinyGame.Store, new Vec2(20, 8), 0, -1);
             var outPath = w.RouteBelt(m, store, out string why);
             Assert.True(outPath != null, why);
@@ -425,7 +425,7 @@ namespace Hollowtide.Sim.Tests.Game
             int mined = 0;
             for (int s = 0; s < w.Nodes.High; s++) if (w.Nodes.IsAlive(s) && w.Nodes.Items[s].Kind >= 0) mined += (int)Math.Round(w.Nodes.Items[s].Initial - w.Nodes.Items[s].Remaining);
             int inMines = 0;
-            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s)) inMines += w.Buildings.Items[s].OutTotal + w.Buildings.Items[s].StockTotal;
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s)) inMines += w.Buildings.Items[s].OutTotal + w.Buildings.Items[s].StockTotal + w.Buildings.Items[s].CrossCount;
             int pile = items.Sum(i => w.Pile[i]);
             Assert.Equal(mined, pile + w.BeltItems.Count + inMines);
 

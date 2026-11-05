@@ -27,14 +27,14 @@ namespace Hollowtide.Game
         public bool Lit;
         /// <summary>Hit points of the ring around it. At 0 it goes out and the run is lost.</summary>
         public float Hp, MaxHp;
-        /// <summary>What the next level still asks, one line per item (empty at the top level). Reused: copy to keep.</summary>
+        /// <summary>What the next level costs, one line per item (empty at the top level), paid from the pile by GrowHearthfire. Reused: copy to keep.</summary>
         public readonly List<CoreBillLine> Bill = new List<CoreBillLine>();
         /// <summary>Wood in the pile toward the next level (capped at what it asks), and how much GrowHearthfire spends for it (0 at the top).</summary>
         public int WoodFed, WoodToNext;
         public float RevealRadius;
     }
 
-    /// <summary>One item on the core's bill: how many it asks in all and how many came.</summary>
+    /// <summary>One item on the core's bill: how many it asks and how many of those the pile holds now.</summary>
     public struct CoreBillLine
     {
         public int Item, Count, Delivered;
@@ -96,6 +96,10 @@ namespace Hollowtide.Game
         /// <summary>Every item on every belt. Position on the map: State.BeltItemPosition(slot).</summary>
         public BeltItemStore BeltItems => sim.World.BeltItems;
         public StructStore<Splitter> Splitters => sim.World.Splitters;
+        /// <summary>Where item i crossing a fork is now (0 to CrossCount; Crossing[i].Item is what it is).</summary>
+        public Vec2 ForkItemPos(in Splitter f, int i) => Hollowtide.Core.World.CrossPoint(f.Crossing[i], f.Pos);
+        /// <summary>Where item i crossing a merge is now.</summary>
+        public Vec2 MergeItemPos(in Building m, int i) => Hollowtide.Core.World.CrossPoint(m.Crossing[i], m.Pos);
         public StructStore<Wall> Walls => sim.World.Walls;
         /// <summary>Resource nodes. Slots with Kind -1 are other map markers: skip them.</summary>
         public StructStore<Node> Nodes => sim.World.Nodes;
@@ -241,9 +245,8 @@ namespace Hollowtide.Game
             h.WoodToNext = sim.WoodToNextLevel;
             h.RevealRadius = sim.HearthfireRevealRadius;
             h.Bill.Clear();
-            if (sim.World.GoalNeeds != null)
-                foreach (var (item, count) in levels[Math.Min(h.Level, levels.Count) - 1].ToNext)
-                    if (item >= 0) h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = count - sim.World.GoalNeeds[item] });
+            foreach (var (item, count) in sim.CoreBill)
+                if (item >= 0) h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, sim.World.PileOf(item)) });
 
             var he = Hero;
             var cfg = sim.Content.Hero;

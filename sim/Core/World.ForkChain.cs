@@ -18,6 +18,12 @@ namespace Hollowtide.Core
                 if (!Splitters.IsAlive(s)) continue;
                 ref Splitter sp = ref Splitters.items[s];
                 sp.NextCount = 0; sp.Up = -1; sp.Weight = 1;
+                // The ways changed: what crosses chooses again from the centre.
+                for (int i = 0; i < sp.CrossCount; i++)
+                {
+                    ref ForkItem f = ref sp.Crossing[i];
+                    f.Way = -1; f.To = sp.Pos; f.Leg2 = 0; f.Dist = Math.Min(f.Dist, f.Leg1);
+                }
             }
             // Which forks are fed from outside the chain: a belt, a building's exit or a merge.
             if (chainQueue.Length < n) chainQueue = new int[Math.Max(16, n)];
@@ -59,19 +65,75 @@ namespace Hollowtide.Core
             }
         }
 
-        /// <summary>
-        /// A fork's held item to its next way, sharing by weight (smooth weighted turns among the ways that can take it now): its belts
-        /// and its building count one each, a fork after it counts its own weight.
-        /// </summary>
-        void StepFork(int s, float spacing, EventBuffer events)
+        /// <summary>Room for the items of one tile at the belt's spacing, and one more on the way out.</summary>
+        ForkItem[] NewCrossing() => new ForkItem[(int)(Grid.CellSize / Math.Max(0.1f, Tables.Belt.Spacing)) + 2];
+
+        /// <summary>Where an item crossing a tile with this centre is now.</summary>
+        public static Vec2 CrossPoint(in ForkItem f, Vec2 centre)
+        {
+            if (f.Dist < f.Leg1) return f.From + (centre - f.From) * (f.Dist / f.Leg1);
+            return f.Leg2 > 0 ? centre + (f.To - centre) * Math.Min(1f, (f.Dist - f.Leg1) / f.Leg2) : centre;
+        }
+
+        /// <summary>The middle of the side of a square that faces a point beside it.</summary>
+        static Vec2 SideNearest(Vec2 pos, float half, Vec2 other)
+        {
+            float dx = other.x - pos.x, dy = other.y - pos.y;
+            if (Math.Abs(dx) > Math.Abs(dy)) return SidePoint(pos, half, dx > 0 ? 1 : 3);
+            return SidePoint(pos, half, dy > 0 ? 0 : 2);
+        }
+
+        /// <summary>The next item can come in: the last one has gone a spacing, as on a belt.</summary>
+        bool ForkRoom(int s, float spacing)
+        {
+            if (!Splitters.IsAlive(s)) return false;
+            ref readonly Splitter sp = ref Splitters.items[s];
+            return sp.CrossCount == 0 || (sp.CrossCount < sp.Crossing.Length && sp.Crossing[sp.CrossCount - 1].Dist >= spacing);
+        }
+
+        void EnterFork(int s, int item, Vec2 from)
         {
             ref Splitter sp = ref Splitters.items[s];
+            sp.Crossing[sp.CrossCount++] = new ForkItem { Item = item, From = from, To = sp.Pos, Way = -1, Leg1 = Vec2.Dist(from, sp.Pos) };
+        }
+
+        static void DropLead(ForkItem[] items, ref int count)
+        {
+            count--;
+            Array.Copy(items, 1, items, 0, count);
+        }
+
+        /// <summary>
+        /// A fork's items slide at belt speed. Each one chooses its way at the centre, sharing by weight (smooth weighted turns among the ways
+        /// that can take it now): its belts and its building count one each, a fork after it counts its own weight. It waits at the centre
+        /// while no way can. At the far side the lead item leaves; if its way has filled since, it chooses again.
+        /// </summary>
+        void StepFork(int s, float step, float spacing, EventBuffer events)
+        {
+            ref Splitter sp = ref Splitters.items[s];
+            if (sp.CrossCount == 0) return;
+            for (int i = 0; i < sp.CrossCount; i++)
+            {
+                ref ForkItem f = ref sp.Crossing[i];
+                float stop = f.Way < 0 ? f.Leg1 : f.Leg1 + f.Leg2;
+                if (i > 0) stop = Math.Min(stop, sp.Crossing[i - 1].Dist - spacing);
+                if (f.Dist + step <= stop) f.Dist += step;
+                else if (stop > f.Dist) f.Dist = stop;
+                if (f.Way < 0 && f.Dist >= f.Leg1) ChooseWay(ref sp, ref f, spacing);
+            }
+            ref ForkItem lead = ref sp.Crossing[0];
+            if (lead.Way < 0 || lead.Dist < lead.Leg1 + lead.Leg2) return;
+            if (LeaveFork(ref sp, ref lead, spacing, events)) DropLead(sp.Crossing, ref sp.CrossCount);
+            else if (lead.Way < sp.OutCount + sp.IntoCount || WayFull(ref sp, lead.Way)) lead.Way = -1;
+        }
+
+        void ChooseWay(ref Splitter sp, ref ForkItem f, float spacing)
+        {
             int ways = sp.OutCount + sp.IntoCount + sp.NextCount; // belts, buildings, next forks
-            if (sp.Held < 0) return;
             int total = 0, best = -1;
             for (int w = 0; w < ways; w++)
             {
-                int weight = WayWeight(ref sp, w, spacing);
+                int weight = WayWeight(ref sp, w, f.Item, spacing);
                 if (weight <= 0) continue;
                 total += weight;
                 sp.Credit[w] += weight;
@@ -79,54 +141,94 @@ namespace Hollowtide.Core
             }
             if (best < 0) return;
             sp.Credit[best] -= total;
-            int item = sp.Held;
-            if (best < sp.OutCount) { if (AppendItem(sp.Outs[best], item, 0f)) sp.Held = -1; }
-            else if (best < sp.OutCount + sp.IntoCount) { if (Insert(ref Buildings.items[sp.Into[best - sp.OutCount]], item, events)) sp.Held = -1; }
-            else { Splitters.items[sp.Next[best - sp.OutCount - sp.IntoCount]].Held = item; sp.Held = -1; }
+            float half = Grid.CellSize * 0.5f;
+            f.Way = best;
+            if (best < sp.OutCount) f.To = BeltPieces.items[sp.Outs[best]].From;
+            else if (best < sp.OutCount + sp.IntoCount) f.To = SideNearest(sp.Pos, half, Buildings.items[sp.Into[best - sp.OutCount]].Pos);
+            else f.To = SideNearest(sp.Pos, half, Splitters.items[sp.Next[best - sp.OutCount - sp.IntoCount]].Pos);
+            f.Leg2 = Vec2.Dist(sp.Pos, f.To);
+        }
+
+        bool LeaveFork(ref Splitter sp, ref ForkItem f, float spacing, EventBuffer events)
+        {
+            int w = f.Way;
+            if (w < sp.OutCount) return CanAppend(sp.Outs[w], spacing) && AppendItem(sp.Outs[w], f.Item, 0f);
+            if (w < sp.OutCount + sp.IntoCount) return Insert(ref Buildings.items[sp.Into[w - sp.OutCount]], f.Item, events);
+            int next = sp.Next[w - sp.OutCount - sp.IntoCount];
+            if (!ForkRoom(next, spacing)) return false;
+            EnterFork(next, f.Item, f.To);
+            return true;
         }
 
         /// <summary>
-        /// Each merge, when there is room on its way out (a free slot on its belt, a fork with nothing held, a building that takes the
-        /// item, one item per belt spacing), takes the waiting item of its next feeder in turn: a belt's front item, a pressed building's
-        /// output, a fork's held item, or what a merge pressed into it would give. A merge whose way out is another merge waits to be pulled.
+        /// A merge's items slide at belt speed from where they came in, through the centre, to its giving side. The lead item leaves when
+        /// that way has room; a merge whose way out is another merge waits to be pulled. A merge takes the waiting item of its next feeder in
+        /// turn, one spacing after the last: a belt's front item, a pressed building's output, a fork's waiting item, what a merge pressed
+        /// into it gives.
         /// </summary>
         void StepMerges(float spacing, float dt, EventBuffer events)
         {
+            float step = Tables.Belt.Speed * BeltSpeedScale * dt;
             for (int s = 0; s < Buildings.High; s++)
             {
                 if (!Working(s)) continue;
                 ref Building m = ref Buildings.items[s];
                 if (Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
+                for (int i = 0; i < m.CrossCount; i++)
+                {
+                    ref ForkItem f = ref m.Crossing[i];
+                    float stop = f.Leg1 + f.Leg2;
+                    if (i > 0) stop = Math.Min(stop, stop - CrossLeft(m.Crossing[i - 1]) - spacing); // ways in differ: spacing is what is left to go
+                    if (f.Dist + step <= stop) f.Dist += step;
+                    else if (stop > f.Dist) f.Dist = stop;
+                }
                 if (m.OutWayCount == 0) continue;
                 var way = m.OutWays[0]; // one giving side, one way
-                if (way.Kind == OutWayKind.Building && Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role == BuildingRole.Merge) continue;
+                if (MergeLeadWaiting(ref m))
+                {
+                    int leaving = m.Crossing[0].Item;
+                    if (GiveOut(way, leaving, spacing, m.Pos, events))
+                    {
+                        DropLead(m.Crossing, ref m.CrossCount);
+                        if (way.Kind == OutWayKind.Building) m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale);
+                    }
+                }
                 if (m.Cooldown > 0) { m.Cooldown -= dt; continue; }
-                int outP = way.Kind == OutWayKind.BeltStart ? way.Slot : -1;
-                int outFork = way.Kind == OutWayKind.Fork && Splitters.IsAlive(way.Slot) ? way.Slot : -1;
-                int outB = way.Kind == OutWayKind.Building && Working(way.Slot) ? way.Slot : -1;
-                if (way.Kind == OutWayKind.BeltSide) { outP = way.Slot; if (!CanInsertAt(outP, BeltPieces.items[outP].Length * 0.5f)) continue; }
-                else
-                if (outP >= 0) { if (!CanAppend(outP, spacing)) continue; }
-                else if (outFork >= 0) { if (Splitters.items[outFork].Held >= 0) continue; }
-                else if (outB < 0) continue;
-                int item = MergePeek(s, 0, out int feeder);
+                if (m.CrossCount == m.Crossing.Length) continue;
+                int item = MergePeek(s, out int feeder);
                 if (item < 0) continue;
-                if (outP < 0 && outFork < 0 && !Accepts(Buildings.items[outB], item)) continue;
-                MergeTake(s, feeder, 0);
-                if (way.Kind == OutWayKind.BeltSide) GiveOut(way, item, spacing, events);
-                else if (outP >= 0) AppendItem(outP, item, 0f);
-                else if (outFork >= 0) Splitters.items[outFork].Held = item;
-                else { Insert(ref Buildings.items[outB], item, events); m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale); }
+                // A building at the end chooses what it takes: nothing it refuses enters the merge.
+                if (way.Kind == OutWayKind.Building && Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role != BuildingRole.Merge && !Accepts(Buildings.items[way.Slot], item)) continue;
+                var from = MergeFeederPoint(ref m, feeder);
+                int outs = Sides.Rotate(OutSidesOf(m.Kind), m.Rotation), side = 0;
+                while (side < 3 && (outs & (1 << side)) == 0) side++;
+                var to = SidePoint(m.Pos, m.Half, side);
+                var next = new ForkItem { Item = item, From = from, To = to, Way = 0, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to) };
+                if (m.CrossCount > 0 && CrossLeft(m.Crossing[m.CrossCount - 1]) + spacing > next.Leg1 + next.Leg2) continue;
+                MergeTake(s, feeder);
+                m.Crossing[m.CrossCount++] = next;
             }
         }
 
+        static float CrossLeft(in ForkItem f) => f.Leg1 + f.Leg2 - f.Dist;
+
+        static bool MergeLeadWaiting(ref Building m) => m.CrossCount > 0 && m.Crossing[0].Dist >= m.Crossing[0].Leg1 + m.Crossing[0].Leg2;
+
+        /// <summary>Where the item of a merge's feeder comes in from.</summary>
+        Vec2 MergeFeederPoint(ref Building m, int way)
+        {
+            if (way < m.InPieceCount) return BeltPieces.items[m.InPieces[way]].To;
+            if (way < m.InPieceCount + m.InFromCount) return SideNearest(m.Pos, m.Half, Buildings.items[m.InFrom[way - m.InPieceCount]].Pos);
+            return Splitters.items[m.InForks[way - m.InPieceCount - m.InFromCount]].Pos; // from the centre of the fork, where it waited
+        }
+
         /// <summary>The item a merge would take next and from which of its feeders (its turn order), without taking it; -1 when none waits.</summary>
-        int MergePeek(int s, int depth, out int way)
+        int MergePeek(int s, out int way)
         {
             way = -1;
             ref Building m = ref Buildings.items[s];
             int ways = m.InPieceCount + m.InFromCount + m.InForkCount;
-            if (ways == 0 || depth > 8) return -1;
+            if (ways == 0) return -1;
             for (int tries = 0; tries < ways; tries++)
             {
                 int idx = (m.InRoundRobin + tries) % ways;
@@ -142,13 +244,18 @@ namespace Hollowtide.Core
                 {
                     int fs = m.InFrom[idx - m.InPieceCount];
                     if (!Working(fs)) continue;
-                    if (Tables.Buildings[Buildings.items[fs].Kind].Role == BuildingRole.Merge) item = MergePeek(fs, depth + 1, out _);
-                    else item = FirstStocked(Buildings.items[fs].Out);
+                    ref Building f = ref Buildings.items[fs];
+                    if (Tables.Buildings[f.Kind].Role == BuildingRole.Merge) item = MergeLeadWaiting(ref f) ? f.Crossing[0].Item : -1;
+                    else item = FirstStocked(f.Out);
                 }
                 else
                 {
-                    int f = m.InForks[idx - m.InPieceCount - m.InFromCount];
-                    if (Splitters.IsAlive(f)) item = Splitters.items[f].Held;
+                    int fk = m.InForks[idx - m.InPieceCount - m.InFromCount];
+                    if (Splitters.IsAlive(fk) && Splitters.items[fk].CrossCount > 0)
+                    {
+                        ref ForkItem lead = ref Splitters.items[fk].Crossing[0];
+                        if (lead.Way < 0 && lead.Dist >= lead.Leg1) item = lead.Item; // at its centre, with no way of its own
+                    }
                 }
                 if (item >= 0) { way = idx; return item; }
             }
@@ -156,10 +263,9 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Takes the item MergePeek found from that feeder and moves the merge's turn on.</summary>
-        void MergeTake(int s, int way, int depth)
+        void MergeTake(int s, int way)
         {
             ref Building m = ref Buildings.items[s];
-            int ways = m.InPieceCount + m.InFromCount + m.InForkCount;
             if (way < m.InPieceCount)
             {
                 ref BeltPiece inp = ref BeltPieces.items[m.InPieces[way]];
@@ -169,22 +275,31 @@ namespace Hollowtide.Core
             }
             else if (way < m.InPieceCount + m.InFromCount)
             {
-                int fs = m.InFrom[way - m.InPieceCount];
-                ref Building f = ref Buildings.items[fs];
-                if (Tables.Buildings[f.Kind].Role == BuildingRole.Merge) { MergePeek(fs, depth + 1, out int inner); if (inner >= 0) MergeTake(fs, inner, depth + 1); }
+                ref Building f = ref Buildings.items[m.InFrom[way - m.InPieceCount]];
+                if (Tables.Buildings[f.Kind].Role == BuildingRole.Merge) DropLead(f.Crossing, ref f.CrossCount);
                 else { int it = FirstStocked(f.Out); if (it >= 0) { f.Out[it]--; f.OutTotal--; } }
             }
-            else Splitters.items[m.InForks[way - m.InPieceCount - m.InFromCount]].Held = -1;
+            else
+            {
+                ref Splitter fork = ref Splitters.items[m.InForks[way - m.InPieceCount - m.InFromCount]];
+                DropLead(fork.Crossing, ref fork.CrossCount);
+            }
             m.InRoundRobin = way + 1;
         }
 
+        /// <summary>The next fork on this way cannot be waited for. Otherwise it is only a moment until the one before it has moved a spacing.</summary>
+        bool WayFull(ref Splitter sp, int w)
+        {
+            ref readonly Splitter next = ref Splitters.items[sp.Next[w - sp.OutCount - sp.IntoCount]];
+            return next.CrossCount >= next.Crossing.Length - 1;
+        }
+
         /// <summary>The weight of one of a fork's ways when it can take the held item now, else 0.</summary>
-        int WayWeight(ref Splitter sp, int w, float spacing)
+        int WayWeight(ref Splitter sp, int w, int item, float spacing)
         {
             if (w < sp.OutCount) return CanAppend(sp.Outs[w], spacing) ? 1 : 0;
-            if (w < sp.OutCount + sp.IntoCount) return Buildings.IsAlive(sp.Into[w - sp.OutCount]) && Accepts(Buildings.items[sp.Into[w - sp.OutCount]], sp.Held) ? 1 : 0;
-            ref Splitter next = ref Splitters.items[sp.Next[w - sp.OutCount - sp.IntoCount]];
-            return next.Held < 0 ? next.Weight : 0;
+            if (w < sp.OutCount + sp.IntoCount) return Buildings.IsAlive(sp.Into[w - sp.OutCount]) && Accepts(Buildings.items[sp.Into[w - sp.OutCount]], item) ? 1 : 0;
+            return WayFull(ref sp, w) ? 0 : Splitters.items[sp.Next[w - sp.OutCount - sp.IntoCount]].Weight;
         }
     }
 }

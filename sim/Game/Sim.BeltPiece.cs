@@ -67,7 +67,7 @@ namespace Hollowtide.Game
             foreach (var (n, before) in changed)
             {
                 var now = BeltShapes.Look(World, n, World.TileOut(n), before.PieceId, false);
-                if (now.FromSide != before.FromSide || now.ToSide != before.ToSide || now.OpenEnd != before.OpenEnd || now.SideJoin != before.SideJoin) previewAnswer.Add(now);
+                if (now.FromSide != before.FromSide || now.ToSide != before.ToSide || now.OpenEnd != before.OpenEnd) previewAnswer.Add(now);
             }
             World.ClearTilePreview();
             return previewAnswer;

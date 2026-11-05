@@ -337,6 +337,8 @@ namespace Hollowtide.Core
         public int FindBuilding(string name) { for (int i = 0; i < Buildings.Count; i++) if (Buildings[i].Name == name) return i; return -1; }
         /// <summary>Per item, the unlock level it needs. Empty: every item is open.</summary>
         public int[] ItemLevel = new int[0];
+        /// <summary>Per item: dug or cut, not made.</summary>
+        public bool[] ItemRaw = new bool[0];
 
         public int FindWall(string name) { for (int i = 0; i < Walls.Count; i++) if (Walls[i].Name == name) return i; return -1; }
 

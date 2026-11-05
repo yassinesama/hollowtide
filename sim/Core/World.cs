@@ -102,8 +102,6 @@ namespace Hollowtide.Core
         /// <summary>Items above this level stay shut: towers do not take them as feed, extractors leave their nodes, recipes making them do not start.</summary>
         public int UnlockLevel = int.MaxValue;
 
-        /// <summary>Per item, how many more the goal takes; null while the goal takes everything into the pile like a storehouse.</summary>
-        public int[] GoalNeeds;
 
         public bool ItemOpen(int item) => item >= Tables.ItemLevel.Length || Tables.ItemLevel[item] <= UnlockLevel;
 
@@ -368,6 +366,7 @@ namespace Hollowtide.Core
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
                 h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress); h.Add(b.Wrecked);
+                for (int i = 0; i < b.CrossCount; i++) { h.Add(b.Crossing[i].Item); h.Add(b.Crossing[i].Dist); }
             }
             for (int s = 0; s < BeltItems.High; s++)
             {
@@ -378,6 +377,12 @@ namespace Hollowtide.Core
             {
                 if (!Walls.IsAlive(s)) continue;
                 h.Add(Walls.items[s].Id); h.Add(Walls.items[s].Hp);
+            }
+            for (int s = 0; s < Splitters.High; s++)
+            {
+                if (!Splitters.IsAlive(s)) continue;
+                ref readonly Splitter f = ref Splitters.items[s];
+                for (int i = 0; i < f.CrossCount; i++) { h.Add(f.Crossing[i].Item); h.Add(f.Crossing[i].Dist); }
             }
             for (int s = 0; s < BeltPieces.High; s++)
                 if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); }

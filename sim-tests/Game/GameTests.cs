@@ -151,6 +151,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Placing_takes_the_cost_and_says_why_when_it_cannot()
         {
             var sim = G.New();
+            sim.Apply(new DebugGive("stone", 20));                         // the start pile has wood only
             var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(r.Ok, r.ToString());
             Assert.Equal(30, sim.State.Pile["wood"]);                      // the arrow tower costs 10 wood (content 160e236)
@@ -208,9 +209,12 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.Equal(0, sim.State.Hero.StackCount);
             }
             G.Run(sim, 1);
-            Assert.Equal(2, sim.State.Hearthfire.Level);                   // 30 wood carried to the core: its bill is paid
+            Assert.Equal(70, sim.State.Pile["wood"]);                      // all of it joins the pile
+            Assert.True(sim.Apply(new GrowHearthfire()).Ok);
+            G.Run(sim, 1);
+            Assert.Equal(2, sim.State.Hearthfire.Level);
             Assert.Equal(10, sim.State.Hearthfire.UnitCap);
-            Assert.Equal(40, sim.State.Pile["wood"]);                      // what the core takes never joins the pile
+            Assert.Equal(40, sim.State.Pile["wood"]);                      // the bill left the pile
         }
 
         [Fact]

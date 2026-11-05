@@ -236,7 +236,7 @@ namespace Hollowtide.Game
                         var uk = Content.Tables.Buildings[ub.Kind];
                         if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
                         if (ub.Wrecked) return Result.Fail("wrecked");
-                        if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.Locked);
+                        if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.LockedAt(Content.ReinforceLevel));
                         if (ub.Material >= 1) return Result.Fail("already_stone");
                         string lack = World.MissingReason(uk.UpgradeCost);
                         if (lack != null) return Result.Fail(lack == "not_enough_stone" ? "no_stone" : lack);
@@ -278,7 +278,7 @@ namespace Hollowtide.Game
                     }
                 case GrowHearthfire _:
                     {
-                        if (World.GoalNeeds != null) return Result.Fail(hearthfireLevel >= Content.HearthfireLevels.Count ? Reasons.MaxLevel : "deliver_to_core"); // it grows by what is delivered to it
+                        if (CoreHasBills) return GrowByBill(apply);
                         int need = WoodToNextLevel;
                         if (need <= 0) return Result.Fail(Reasons.MaxLevel);
                         if (Content.Wood < 0 || World.PileOf(Content.Wood) < need) return Result.Fail("not_enough_wood");
@@ -312,7 +312,7 @@ namespace Hollowtide.Game
             int kind = t.FindBuilding(c.Kind);
             if (kind < 0 || kind == Content.HearthfireKind) return Result.Fail(Reasons.UnknownKind);
             var k = t.Buildings[kind];
-            if (!LevelReached(k.Level)) return Result.Fail(Reasons.Locked);
+            if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
             // A merge dropped on a belt point cuts the belt and joins it, like a fork.
             if (k.Role == BuildingRole.Merge)
             {
@@ -351,10 +351,11 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             why = World.MissingForTiles(tiles);
             if (why != null) return Result.Fail(why);
-            if (!apply) return new Result(true, null) { Points = c.Points, Reversed = c.Reversed };
+            bool beside = World.BeltEndsBesideBelt(c.Points);
+            if (!apply) return new Result(true, null) { Points = c.Points, Reversed = c.Reversed, EndsBesideBelt = beside };
             var ids = World.AddBelt(c.Points);
             World.PayTiles(tiles, ids[0], c.Points[0]);
-            return new Result(true, null, null, ids[0]) { Points = c.Points, Reversed = c.Reversed };
+            return new Result(true, null, null, ids[0]) { Points = c.Points, Reversed = c.Reversed, EndsBesideBelt = beside };
         }
 
         Result DoPlaceSplitter(PlaceSplitter c, bool apply)
@@ -377,7 +378,7 @@ namespace Hollowtide.Game
         {
             int kind = Content.Tables.FindWall(c.Kind);
             if (kind < 0) return Result.Fail(Reasons.UnknownKind);
-            if (!LevelReached(Content.Tables.Walls[kind].Level)) return Result.Fail(Reasons.Locked);
+            if (!LevelReached(Content.Tables.Walls[kind].Level)) return Result.Fail(Reasons.LockedAt(Content.Tables.Walls[kind].Level));
             // The line skips buildings (they close it) and lays a gate over each belt it crosses.
             int gateKind = -1;
             for (int i = 0; i < Content.Tables.Walls.Count; i++) if (Content.Tables.Walls[i].BeltsCross) { gateKind = i; break; }
@@ -389,18 +390,20 @@ namespace Hollowtide.Game
             var pieces = wallPlan;
             pieces.Clear();
             string why = null;
+            bool badShape = false;
             for (int leg = 0; leg + 1 < pts.Count; leg++)
             {
                 string w = World.PlanWall(kind, pts[leg], pts[leg + 1], gateKind, legPlan);
                 why = why ?? w;
+                badShape |= w == Reasons.BadShape;
                 foreach (var piece in legPlan) { var q = piece; q.Leg = leg; pieces.Add(q); }
             }
             var totals = new int[Content.Tables.Items.Count];
             World.PlanCost(pieces, totals);
             var cost = new Dictionary<string, int>();
             for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
-            if (why != null) return new Result(false, why) { Plan = pieces, Cost = cost };
-            // Short of something: the pieces the pile still covers, in order, stay Ok; from the first it does not, each is marked.
+            if (badShape) return new Result(false, Reasons.BadShape) { Plan = pieces, Cost = cost };
+            // Short of something: the pieces the pile still covers, in order, stay Ok; from the first it does not, each is marked and skipped.
             string shortOf = null;
             var running = new int[totals.Length];
             for (int k = 0; k < pieces.Count; k++)
@@ -418,7 +421,13 @@ namespace Hollowtide.Game
                         break;
                     }
             }
-            if (shortOf != null) return new Result(false, shortOf) { Plan = pieces, Cost = cost };
+            int toLay = 0;
+            foreach (var p in pieces) if (p.Status == WallPieceStatus.Ok) toLay++;
+            if (toLay == 0) return new Result(false, shortOf ?? why ?? Reasons.Blocked) { Plan = pieces, Cost = cost };
+            // The line lays what it can: the price is the pieces laid.
+            World.PlanCost(pieces, totals);
+            cost = new Dictionary<string, int>();
+            for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
             if (!apply) return new Result(true, null) { Plan = pieces, Cost = cost };
             int first = 0;
             foreach (var p in pieces)
@@ -531,7 +540,7 @@ namespace Hollowtide.Game
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
             if (!World.Nodes.TryResolve(c.NodeId, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NotANode);
             ref readonly Node n = ref World.Nodes.Get(ns);
-            if (!World.ItemOpen(n.Item)) return Result.Fail(Reasons.Locked);
+            if (!World.ItemOpen(n.Item)) return Result.Fail(Reasons.LockedAt(Content.Tables.ItemLevel[n.Item]));
             if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) return Result.Fail(Reasons.Occupied);
             int gs = SlotFor(n.Item);
             if (gs < 0 || slotCount[gs] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
@@ -551,6 +560,7 @@ namespace Hollowtide.Game
                 return Result.Fail(Reasons.NotAStorehouse);
             int item = Content.Tables.Items.Find(c.Item);
             if (item < 0) return Result.Fail(Reasons.UnknownKind);
+            if (!World.ItemOpen(item)) return Result.Fail(Reasons.LockedAt(Content.Tables.ItemLevel[item]));
             int ls = SlotFor(item);
             if (ls < 0 || slotCount[ls] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
             if (World.PileOf(item) <= 0) return Result.Fail("not_enough_" + c.Item);
@@ -588,12 +598,13 @@ namespace Hollowtide.Game
             if (Carried <= 0) return Result.Fail(Reasons.StackEmpty);
             ref readonly Building b = ref World.Buildings.Get(bs);
             var role = Content.Tables.Buildings[b.Kind].Role;
-            bool takesKind = false;
+            bool takesKind = false, room = false;
+            int needsLevel = 0;
             for (int si = 0; si < 2; si++)
             {
                 if (slotCount[si] <= 0) continue;
                 int it = slotItem[si];
-                takesKind |= role switch
+                bool kindTakes = role switch
                 {
                     BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[it] != null || it == Content.Tables.Buildings[b.Kind].TipItem, // stone tips count
                     BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, it),
@@ -601,8 +612,14 @@ namespace Hollowtide.Game
                     BuildingRole.Sink => World.Accepts(b, it),
                     _ => false,
                 };
+                if (!kindTakes) continue;
+                int level = LevelToTake(b, it);
+                if (level > 0) { needsLevel = needsLevel == 0 ? level : Math.Min(needsLevel, level); continue; }
+                takesKind = true;
+                room |= World.Accepts(b, it);
             }
-            if (!takesKind) return Result.Fail(Reasons.WrongItem);
+            if (!takesKind) return Result.Fail(needsLevel > 0 ? Reasons.LockedAt(needsLevel) : Reasons.WrongItem);
+            if (!room) return Result.Fail(Reasons.TargetFull);
             if (!apply) return Result.Success;
             task = HeroTask.Unload;
             taskTarget = b.Id;
@@ -610,6 +627,50 @@ namespace Hollowtide.Game
             taskPos = Approach(b.Pos, b.Half);
             Order(taskPos);
             return Result.Success;
+        }
+
+        /// <summary>Levelling is a choice: the whole bill leaves the pile at once, or nothing does and Missing says what lacks.</summary>
+        Result GrowByBill(bool apply)
+        {
+            if (hearthfireLevel >= Content.HearthfireLevels.Count) return Result.Fail(Reasons.MaxLevel);
+            Dictionary<string, int> missing = null;
+            string first = null;
+            foreach (var (item, count) in CoreBill)
+            {
+                int lacks = item < 0 ? 0 : count - World.PileOf(item);
+                if (lacks <= 0) continue;
+                missing = missing ?? new Dictionary<string, int>();
+                missing[Content.Tables.Items[item]] = lacks;
+                first = first ?? "not_enough_" + Content.Tables.Items[item];
+            }
+            if (missing != null) return new Result(false, first) { Missing = missing };
+            if (!apply) return Result.Success;
+            foreach (var (item, count) in CoreBill)
+                if (item >= 0) World.AddToPile(item, -count, hearthfireId, Map.Hearthfire);
+            hearthfireLevel++;
+            ApplyHearthfireLevel(silent: false);
+            State.Refresh();
+            return Result.Success;
+        }
+
+        /// <summary>The core level this building needs to take this item, 0 when it can now.</summary>
+        int LevelToTake(in Building b, int item)
+        {
+            var k = Content.Tables.Buildings[b.Kind];
+            if (k.Role == BuildingRole.Storehouse) return 0;
+            int level = Content.Tables.ItemLevel[item];
+            if (k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Barracks)
+            {
+                level = int.MaxValue;
+                foreach (var r in k.Recipes)
+                {
+                    if (!r.Uses(item)) continue;
+                    int needs = 0;
+                    foreach (int made in r.Out) needs = Math.Max(needs, Content.Tables.ItemLevel[made]);
+                    level = Math.Min(level, needs);
+                }
+            }
+            return LevelReached(level) ? 0 : level;
         }
 
         bool RecipesUse(int kind, int item)

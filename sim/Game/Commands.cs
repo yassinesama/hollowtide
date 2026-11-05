@@ -104,11 +104,12 @@ namespace Hollowtide.Game
         public int Id { get; }
         /// <summary>
         /// PlaceWall (Check and Apply, also when refused): the line in order from its start, one entry per stretch: a wall piece, a gate over
-        /// a belt (Gate), or a building it skips (Status SkippedBuilding, BuildingId). A Blocked entry carries its Reason and refuses the line.
+        /// a belt (Gate), or a building it skips (Status SkippedBuilding, BuildingId). A Blocked entry carries its Reason and is skipped: the
+        /// others are laid. The line is refused only when none can be, or when its shape is wrong.
         /// The list is reused by the next PlaceWall: copy it to keep it. Null for other commands.
         /// </summary>
         public IReadOnlyList<WallPiece> Plan { get; internal set; }
-        /// <summary>PlaceWall: what exactly the pieces to lay cost, item name to count (also when refused for want of it). Null otherwise.</summary>
+        /// <summary>PlaceWall: what the pieces to lay cost, item name to count; when none can be laid, what the line would have cost. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Cost { get; internal set; }
         /// <summary>PlaceSplitter and PlaceBuilding of a merge (Check and Apply): the links the piece makes where it goes, for the ghost to light. Reused: copy to keep.</summary>
         public IReadOnlyList<PieceLink> Links { get; internal set; }
@@ -120,6 +121,10 @@ namespace Hollowtide.Game
         public IReadOnlyList<Vec2> Points { get; internal set; }
         /// <summary>PlaceBelt and PlaceBeltPiece: the ends made it flow against the way it was drawn, so Points runs from the drag's end to its start.</summary>
         public bool Reversed { get; internal set; }
+        /// <summary>GrowHearthfire refused: what the pile lacks of the bill, item name to count. Null otherwise.</summary>
+        public IReadOnlyDictionary<string, int> Missing { get; internal set; }
+        /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>
+        public bool EndsBesideBelt { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)
         {
@@ -145,6 +150,10 @@ namespace Hollowtide.Game
         public const string UnknownKind = "unknown_kind";
         /// <summary>The core's level is too low for this building, wall, item or upgrade.</summary>
         public const string Locked = "locked";
+        /// <summary>The reason a locked thing gives: locked_2 when it opens at core level 2.</summary>
+        public static string LockedAt(int level) => Locked + "_" + level;
+        /// <summary>It takes this item, but has no room for it now.</summary>
+        public const string TargetFull = "target_full";
         public const string NotRemovable = "not_removable";
         public const string HeroDead = "hero_dead";
         public const string StackEmpty = "stack_empty";
@@ -186,6 +195,7 @@ namespace Hollowtide.Game
 
         HeroLoaded = 101,          // Kind item
         HeroUnloaded = 102,        // Kind item, Other target id
+        HeroUnloadRefused = 120,   // Id hero unit, Kind item still on his back, Other target id, Amount the core level it needs (0: the target is full): he stops with it
         PhaseChanged = 103,        // Kind phase (Phase enum)
         SeasonChanged = 104,       // Kind season index
         WavePreview = 105,         // Id rift

@@ -10,6 +10,17 @@ namespace Hollowtide.Game
     {
         enum HeroTask : byte { None, Move, Gather, Load, Unload }
 
+        /// <summary>A reward above the core's level comes as the highest raw item open now (stone at level 1 comes as wood).</summary>
+        int OpenInstead(int item)
+        {
+            if (World.ItemOpen(item)) return item;
+            var t = Content.Tables;
+            int best = -1;
+            for (int i = 0; i < t.ItemRaw.Length; i++)
+                if (t.ItemRaw[i] && World.ItemOpen(i) && (best < 0 || t.ItemLevel[i] > t.ItemLevel[best])) best = i;
+            return best < 0 ? item : best;
+        }
+
         internal int heroUnitId;
         /// <summary>Two columns on his back, each one kind of item, up to stackMax each.</summary>
         internal readonly int[] slotItem = { -1, -1 };
@@ -209,7 +220,13 @@ namespace Hollowtide.Game
                         int us = -1;
                         for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && slotItem[i] != tip && World.Accepts(b, slotItem[i])) us = i;
                         for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && World.Accepts(b, slotItem[i])) us = i;
-                        if (us < 0) { task = HeroTask.None; break; }
+                        if (us < 0)
+                        {
+                            task = HeroTask.None;
+                            int left = slotCount[0] > 0 ? 0 : slotCount[1] > 0 ? 1 : -1;
+                            if (left >= 0) events.Add((int)EventType.HeroUnloadRefused, heroUnitId, slotItem[left], b.Id, LevelToTake(b, slotItem[left]), heroPos);
+                            break;
+                        }
                         taskTimer += dt;
                         if (taskTimer >= h.LoadSecondsPerItem)
                         {
@@ -304,7 +321,7 @@ namespace Hollowtide.Game
                 foreach (var kv in r.Reward)
                 {
                     int item = Content.Tables.Items.Find(kv.Key);
-                    if (item >= 0) World.AddToPile(item, kv.Value, r.Id, r.Pos);
+                    if (item >= 0) World.AddToPile(OpenInstead(item), kv.Value, r.Id, r.Pos);
                 }
                 events.Add((int)EventType.RuinLooted, r.Id, 0, 0, 0, r.Pos);
             }

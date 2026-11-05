@@ -134,6 +134,8 @@ namespace Hollowtide.Game
         public readonly List<MapMarker> Ruins = new List<MapMarker>();
         /// <summary>Items in the pile at the start. Default wood 40, stone 20 when the file has none.</summary>
         public Dictionary<string, int> StartPile = new Dictionary<string, int> { { "wood", 40 }, { "stone", 20 } };
+        /// <summary>The core's level at the start, before the prebuilt list is placed. SimOptions.StartLevel overrides it.</summary>
+        public int StartLevel = 1;
         /// <summary>Lower left corner: the map is centred on (0, 0).</summary>
         public Vec2 Origin => new Vec2(-Width / 2, -Height / 2);
         /// <summary>The name rings.json uses for this map's patch, like maps/first.</summary>
@@ -225,6 +227,7 @@ namespace Hollowtide.Game
             if (j["ruins"] is JArray ruins)
                 foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
             if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
+            m.StartLevel = J.I(j, "startLevel", 1);
             if (j["prebuilt"] is JObject pb)
             {
                 var p = new Prebuilt();
@@ -395,7 +398,12 @@ namespace Hollowtide.Game
             foreach (var p in c.Items.Properties()) itemAllowed[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "ring", 1) <= maxRing;
             g.ItemAllowed = itemAllowed;
             t.ItemLevel = new int[t.Items.Count];
-            foreach (var p in c.Items.Properties()) t.ItemLevel[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "level", 1);
+            t.ItemRaw = new bool[t.Items.Count];
+            foreach (var p in c.Items.Properties())
+            {
+                t.ItemLevel[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "level", 1);
+                t.ItemRaw[t.Items.Find(p.Name)] = J.B((JObject)p.Value, "raw", false);
+            }
             g.Wood = t.Items.Find("wood");
             foreach (var kv in NodeKindToItem)
             {

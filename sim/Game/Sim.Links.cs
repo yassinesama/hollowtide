@@ -59,6 +59,7 @@ namespace Hollowtide.Game
             if (World.CheckMergeOnBelt(kind, c, rotation, out int onBeltRot) == null) rotation = onBeltRot; // dropped on a belt it turns to fit
             int cell = World.Grid.CellOf(c);
             int ins = Sides.Rotate(World.InSidesOf(kind), rotation), outs = Sides.Rotate(World.OutSidesOf(kind), rotation);
+            int replaced = World.TileOut(cell); // a belt tile it would take the place of leaves its road to the merge
             for (int side = 0; side < 4; side++)
             {
                 bool isIn = (ins & (1 << side)) != 0, isOut = (outs & (1 << side)) != 0;
@@ -71,7 +72,7 @@ namespace Hollowtide.Game
                 {
                     int id = World.BeltPieces.IdOf(World.BeltOn(n));
                     if (isIn && o == World.Opposite(side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
-                    else if (isOut && o != World.Opposite(side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
+                    else if (isOut && (side == replaced || World.BeltTakesFrom(n, World.Opposite(side)))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     continue;
                 }
                 BuildingLink(n, side, isOut, isIn);

@@ -179,30 +179,5 @@ namespace Hollowtide.Sim.Tests.Core
             Assert.True(arrived, "it gave up on the guard and went on through the gap");
         }
 
-        [Fact]
-        public void A_side_belt_joins_a_running_trunk_taking_turns()
-        {
-            // The game's own belt: 1.5 m a second, 0.75 m between items, a mine making one a second on each belt.
-            var t = TinyGame.MakeTables();
-            t.Belt = new BeltSpec { Speed = 1.5f, Spacing = 0.75f, CostPerTile = Cost.Free };
-            t.Buildings[TinyGame.Mine].SecondsPerItem = 1f;
-            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
-            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(50, 50), 0, -1));
-            w.AddNode(0, TinyGame.Ore, new Vec2(10, 20), 2f, 5000, 1f);
-            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 20), out int n1);
-            w.AddBuilding(TinyGame.Mine, new Vec2(10, 20), 0, n1);
-            w.AddBuilding(TinyGame.Store, new Vec2(40, 20), 0, -1);
-            w.AddBelt(new System.Collections.Generic.List<Vec2> { new Vec2(11, 20), new Vec2(39, 20) });           // the trunk
-            w.AddNode(0, TinyGame.Ore, new Vec2(20, 30), 2f, 5000, 1f);
-            w.CheckBuilding(TinyGame.Mine, new Vec2(20, 30), out int n2);
-            w.AddBuilding(TinyGame.Mine, new Vec2(20, 30), 0, n2);
-            w.AddBelt(new System.Collections.Generic.List<Vec2> { new Vec2(21, 30), new Vec2(25, 30), new Vec2(25, 20) }); // ends into its side
-            TinyGame.Run(w, 20 * 30);                                    // both belts full and running
-            int before = w.Pile[TinyGame.Ore];
-            TinyGame.Run(w, 20 * 60);
-            int perMinute = w.Pile[TinyGame.Ore] - before;
-            Assert.True(perMinute >= 110, $"both mines get through: {perMinute} a minute, one mine alone is 60");
-        }
     }
 }

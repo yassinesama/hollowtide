@@ -796,8 +796,10 @@ namespace Hollowtide.Sim.Tests.Game
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(0.5f, 8.5f), 0));                      // east socket (2, 8.5)
             Assert.True(store.Ok, store.ToString());
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(9, 12), new Vec2(9, 8), new Vec2(2, 8) })).Ok);   // the trunk
-            var side = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 5), new Vec2(5, 5), new Vec2(5, 8) })); // into its side
+            var side = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 5), new Vec2(7, 5), new Vec2(7, 8) })); // up to its side
             Assert.True(side.Ok, side.ToString());
+            var merge = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(7, 8), 0));                          // the only join
+            Assert.True(merge.Ok, merge.ToString());
             G.Run(sim, 20 * 40);
             int before = sim.State.Pile["wood"];
             G.Run(sim, 20 * 60);

@@ -91,25 +91,49 @@ namespace Hollowtide.Core
             return back;
         }
 
-        /// <summary>Something takes what leaves this belt tile by outSide: a fork, a belt not coming straight at it, a building taking on that side.</summary>
+        /// <summary>
+        /// A belt tile takes from this side: the side behind it, or a flank when nothing feeds it otherwise and it turns toward that flank. A
+        /// belt already running past is no taker: only a merge dropped on it joins two belts.
+        /// </summary>
+        public bool BeltTakesFrom(int cell, int side)
+        {
+            int o = TileOut(cell);
+            if (o < 0 || o == side) return false;
+            int back = Opposite(o);
+            if (side == back) return true;
+            int behind = Neighbour(cell, back);
+            if (FedFrom(cell, back) || (behind >= 0 && forkAt[behind] > 0)) return false;
+            for (int s = 0; s < 4; s++)
+                if (s != o && s != back && s != side && FedFrom(cell, s)) return false;
+            return true;
+        }
+
+        /// <summary>A belt laid along these points would end against the flank of a running belt: it stops there until a merge goes on that tile.</summary>
+        public bool BeltEndsBesideBelt(IReadOnlyList<Vec2> points)
+        {
+            if (!WalkTiles(points, walkCells, walkOuts)) return false;
+            int count = walkCells.Count, last = walkCells[count - 1];
+            int arriving = walkOuts[count - 1], n = Neighbour(last, arriving);
+            if (TileOut(last) >= 0 && count > 1) { arriving = walkOuts[count - 2]; n = last; }
+            else if (!TileEmpty(last)) return false;
+            return n >= 0 && TileOut(n) >= 0 && TileOut(n) != Opposite(arriving) && !BeltTakesFrom(n, Opposite(arriving));
+        }
+
+        /// <summary>Something takes what leaves this belt tile by outSide: a fork, a belt that takes from this side, a building taking on that side.</summary>
         public bool TileHasNext(int cell, int outSide)
         {
             int n = Neighbour(cell, outSide);
             if (n < 0 || WallBars(cell, n)) return false;
             if (forkAt[n] > 0) return true;
-            int t = TileOut(n);
-            if (t >= 0) return t != Opposite(outSide);
+            if (TileOut(n) >= 0) return BeltTakesFrom(n, Opposite(outSide));
             return buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(outSide));
         }
 
         /// <summary>How a belt tile looks now, worked out fresh from its neighbours (also over a preview).</summary>
-        public void TileLook(int cell, int outSide, out int inSide, out bool sideJoin, out bool openEnd)
+        public void TileLook(int cell, int outSide, out int inSide, out bool openEnd)
         {
             inSide = InSide(cell, outSide);
             openEnd = !TileHasNext(cell, outSide);
-            sideJoin = false;
-            for (int s = 0; s < 4; s++)
-                if (s != outSide && s != inSide && FedFrom(cell, s)) sideJoin = true;
         }
 
         /// <summary>Shows one belt tile as if laid, for the look functions, until ClearTilePreview.</summary>
@@ -328,7 +352,7 @@ namespace Hollowtide.Core
             {
                 Id = id, Cell = cell, Pos = pos, Out = (byte)outSide, In = (byte)Opposite(outSide), Length = Grid.CellSize,
                 Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
-                Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp, MergeWant = -1, SideTurn = true,
+                Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp,
             };
             SetBeltEnds(ref BeltPieces.items[slot]);
             beltAt[cell] = slot + 1;
@@ -437,7 +461,7 @@ namespace Hollowtide.Core
             int cell = Grid.CellOf(pos);
             if (beltAt[cell] > 0) ReplaceBeltTile(cell);
             if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
-            Splitters.items[slot] = new Splitter { Id = id, Cell = cell, Pos = Grid.CellCentre(cell), Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp,
+            Splitters.items[slot] = new Splitter { Id = id, Cell = cell, Pos = Grid.CellCentre(cell), Rotation = rotation, Crossing = NewCrossing(), Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp,
                 Into = new int[4], Next = new int[4], Up = -1, Credit = new int[12], Weight = 1 };
             forkAt[cell] = slot + 1;
             LinksChanged();
@@ -524,8 +548,7 @@ namespace Hollowtide.Core
                 {
                     ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
                     if (t.Out == back) continue; // head on: both stop
-                    if (t.In == back) { q.NextType = BeltNext.Piece; q.NextSlot = beltAt[n] - 1; }
-                    else { q.NextType = BeltNext.Merge; q.NextSlot = beltAt[n] - 1; q.MergeDist = t.Length * 0.5f; } // into its side, at its middle
+                    if (t.In == back) { q.NextType = BeltNext.Piece; q.NextSlot = beltAt[n] - 1; } // against a running belt's flank it just stops
                     continue;
                 }
                 if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
@@ -579,8 +602,8 @@ namespace Hollowtide.Core
                             else if (beltAt[n] > 0)
                             {
                                 ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
-                                if (t.Out == back) continue; // it runs into this side
-                                b.OutWays[b.OutWayCount++] = new OutWay { Kind = t.In == back ? OutWayKind.BeltStart : OutWayKind.BeltSide, Slot = beltAt[n] - 1 };
+                                if (t.Out == back || t.In != back) continue; // it runs into this side, or passes by
+                                b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.BeltStart, Slot = beltAt[n] - 1 };
                             }
                             else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
                             {

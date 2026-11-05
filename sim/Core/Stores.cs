@@ -280,6 +280,9 @@ namespace Hollowtide.Core
         public int[] InForks;
         public int InForkCount;
         public int OutRoundRobin;
+        /// <summary>A merge's items crossing its tile, the first in the lead, one spacing apart like on a belt.</summary>
+        public ForkItem[] Crossing;
+        public int CrossCount;
         public int NodeSlot;             // an extractor's node, or -1
         public float ExtractCarry;
         /// <summary>Cannot be destroyed by damage (the goal: its hit points stop at 0 and the game layer decides).</summary>
@@ -315,9 +318,9 @@ namespace Hollowtide.Core
         public int Out;
     }
 
-    public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3, Merge = 4 }
+    public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3 }
 
-    public enum OutWayKind : byte { BeltStart = 0, BeltSide = 1, Fork = 2, Building = 3 }
+    public enum OutWayKind : byte { BeltStart = 0, Fork = 2, Building = 3 }
 
     /// <summary>One way out of a building's giving side. Slot is the belt tile, fork or building.</summary>
     public struct OutWay
@@ -343,20 +346,23 @@ namespace Hollowtide.Core
         public int Head, Tail, ItemCount;
         public BeltNext NextType;
         public int NextSlot;
-        /// <summary>Into another tile's side: how far along that tile it joins.</summary>
-        public float MergeDist;
         /// <summary>True when the front item is waiting because nothing takes it.</summary>
         public bool Stopped;
         /// <summary>Seconds left on fire. A burning piece stops moving its items until the fire is out.</summary>
         public float BurnLeft;
-        /// <summary>
-        /// A side belt waiting to join this piece: where (metres from its start, -1 none) and on which tick it last asked. When it is the side's
-        /// turn (SideTurn), this piece holds its next item one spacing short of the join so the side item fits; then the trunk goes again.
-        /// </summary>
-        public float MergeWant;
-        public int MergeWantTick;
-        public bool SideTurn;
         public float Hp, MaxHp;
+    }
+
+    /// <summary>
+    /// One item sliding through a fork or a merge: from where it came in to the tile's centre, then on to the side it leaves by. Way is
+    /// -1 until the centre chooses. Dist runs along those two legs, at belt speed.
+    /// </summary>
+    public struct ForkItem
+    {
+        public int Item;
+        public float Dist, Leg1, Leg2;
+        public Vec2 From, To;
+        public int Way;
     }
 
     public struct Splitter
@@ -366,8 +372,11 @@ namespace Hollowtide.Core
         public int Cell;
         public Vec2 Pos;
         public int Rotation;
-        /// <summary>The item inside, or -1.</summary>
-        public int Held;
+        /// <summary>The items crossing the tile, the first in the lead, one spacing apart like on a belt.</summary>
+        public ForkItem[] Crossing;
+        public int CrossCount;
+        /// <summary>The leading item inside, or -1.</summary>
+        public readonly int Held => CrossCount > 0 ? Crossing[0].Item : -1;
         public int[] Outs;
         public int OutCount;
         public int RoundRobin;

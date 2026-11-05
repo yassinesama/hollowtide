@@ -602,3 +602,7 @@ content/balance_page.py writes docs/balance.html from the content files, so run 
 ## Mountain hold
 
 maps/mountain-hold.json (Yassine, 5 Nov), made by hand_maps.py: 50 by 40 tiles, ridges on the west, east and south joined up, so the only open way is north. Core at (0, -10), 8 tiles from the foot of the south ridge, one rift at the north end. The map grew from 36 to 40 tall so the south ridge could fit without moving the base. The neck at y -6 is the natural wall line, 24 tiles. "fireClearTiles": 7 lets rock stand closer to this fire than check.py's usual 15. Trees cover about 13 percent, thinner than the lowland maps. Its own "waves" key: batches of 10 runners, 20 s apart, 2 batches on night 1, one more each night to 7 (nights 4 to 6 are my pick). The sim reads that key, and it uses startRevealRadius as live sight for the whole game: 13 here, 10 on first and the gen maps, 30 on equilibrium. Not played by a person.
+
+## Mountain hold sweep (5 Nov)
+
+The waves stay at batches of 10 runners, 20 s apart: with 2 fed towers and a wooden wall across the neck, the fire ends night 3 at 320 to 355 of 500 and night 4 at 230 to 240, on 3 seeds. One tower loses night 3, three towers stay above 450. Batch size is the lever, the gap barely matters. The runs are headless with nobody at the controls: broken wall edges come back each dawn, no leveling, no stone arrows, the hero idle. A real player should do better. balance_page.py holds these results as fixed numbers in SWEEP, so they do not follow the content: sweep again when the waves or towers change.

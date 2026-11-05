@@ -5,6 +5,7 @@ Run it again after any content change (make balance). The page is one static fil
 """
 import base64
 import hashlib
+import html
 import json
 import os
 import subprocess
@@ -76,6 +77,79 @@ def content_numbers():
     return {"inputs": inputs, "mult": mult, "names": names, "kinds": kinds}
 
 
+# The map Play starts (the bridge names it), and the headless sweep run on it (5 Nov, sim 372328f): fire health out of 500
+# at each dawn, seeds 1, 2, 3 or seed 1 alone, 0 is a lost run. Nobody plays: a wooden wall across the neck, camps feeding
+# the towers by belt, broken edges rebuilt each dawn. Sweep results do not follow the content, so run a new sweep when
+# the waves or the towers change.
+PLAY_MAP = "mountain-hold"
+SWEEP_WAVES = "batches of 10 runners, 20 seconds apart"
+SWEEP = [
+    ("1 tower", [[250, 60, 0], [265, 65, 0], [210, 100, 0]]),
+    ("2 towers", [[450, 400, 355, 240, 243, 185], [445, 400, 350, 240, 203, 110], [450, 405, 320, 230, 228, 155]]),
+    ("3 towers", [[500, 495, 480, 480, 465, 455], [500, 480, 480, 475, 475, 460], [500, 475, 475, 470, 460, 465]]),
+]
+SWEEP_SIZES = [
+    ("Batch of 6", [[500, 490, 495, 490, 485, 480]]),
+    ("Batch of 8", [[490, 455, 455, 415, 405, 365]]),
+    ("Batch of 12", [[370, 285, 180, 28, 0]]),
+    ("Batch of 14", [[265, 110, 0]]),
+]
+SAFE, HURT = 400, 150  # fire health at dawn: from SAFE up is green, under HURT is red
+
+
+def tip(inner, words, right=False):
+    return f'<span class="tip{" right" if right else ""}" tabindex="0">{inner}<span class="pop">{html.escape(words)}</span></span>'
+
+
+def fire_cell(runs, night):
+    """One night of one row: the worst seed shows, the tooltip names them all. A run that ended earlier leaves the cell dark."""
+    alive = [r for r in runs if len(r) >= night]
+    if not alive:
+        return '<td class="none"></td>'
+    vals = [r[night - 1] for r in alive]
+    worst = min(vals)
+    right = night >= 4
+    if worst == 0:
+        return f'<td class="dead">{tip("<b>lost</b>", f"Night {night}: the fire went out.", right)}</td>'
+    cls = "best" if worst >= SAFE else "dead" if worst < HURT else "warn"
+    seeds = ", ".join(str(v) for v in vals)
+    return f'<td class="{cls}">{tip(f"<b>{worst}</b>", f"Night {night}: fire health at dawn, out of 500, on each seed: {seeds}. The lowest shows.", right)}</td>'
+
+
+def sweep_rows(rows):
+    return "".join(f'<tr><th>{html.escape(name)}</th>{"".join(fire_cell(runs, n) for n in range(1, 7))}</tr>' for name, runs in rows)
+
+
+def play_waves():
+    """The Play map's nights, from its file, one column a night."""
+    m = load(os.path.join("maps", PLAY_MAP + ".json"))
+    heads, batches, sizes, gaps, totals = [], [], [], [], []
+    for night in sorted(m["waves"]["nights"], key=lambda n: n["night"]):
+        row = night["perRift"][0]
+        groups = row.get("groups", 1)
+        heads.append(f'<th>Night {night["night"]}</th>')
+        batches.append(f"<td><b>{groups}</b></td>")
+        sizes.append(f'<td><b>{row["count"] // groups}</b></td>')
+        gaps.append(f'<td><b>{row.get("secondsApart", 0):g}</b></td>')
+        totals.append(f'<td><b>{sum(r["count"] for r in night["perRift"])}</b></td>')
+    rows = [("Batches", batches), ("Runners a batch", sizes), ("Seconds between", gaps), ("Runners in all", totals)]
+    body = "".join(f'<tr><th>{t}</th>{"".join(c)}</tr>' for t, c in rows)
+    return m["name"], f'<table class="plain"><tr><th></th>{"".join(heads)}</tr>{body}</table>'
+
+
+def sweep_block():
+    name, waves = play_waves()
+    heads = "".join(f"<th>Night {n}</th>" for n in range(1, 7))
+    lines = [f'<h3>Waves on the Play map: {html.escape(name)}</h3>', waves,
+             '<h3>Bot sweep: fire health at each dawn</h3>',
+             f'<p class="sub">Out of 500, lowest of the runs. {html.escape(SWEEP_WAVES.capitalize())}. A wooden wall across the neck, nobody at the controls. Measured once, it does not recompute.</p>',
+             f'<table><tr><th></th>{heads}</tr>{sweep_rows(SWEEP)}</table>',
+             '<h3>Two towers, other batch sizes</h3>',
+             '<p class="sub">Seed 1 only. Batch size moves the result far more than the seconds between batches.</p>',
+             f'<table><tr><th></th>{heads}</tr>{sweep_rows([(n, r) for n, r in SWEEP_SIZES])}</table>']
+    return "\n".join(lines)
+
+
 def icons():
     out = {}
     with tempfile.TemporaryDirectory() as tmp:
@@ -119,6 +193,7 @@ table { width:100%; border-collapse:separate; border-spacing:2px; table-layout:f
 th { text-align:left; padding:4px 6px; font-weight:600; } td { background:#2d343d; border-radius:4px; text-align:center; padding:0; }
 td .tip { display:flex; flex-direction:column; width:100%; padding:4px 2px; } td b { font-size:17px; } td small { color:#cfd3d8; font-size:11px; }
 td.best { background:#1f9d4d; color:#fff; } td.best small { color:#eafff0; } td.none { background:#0b0d11; color:#6b7480; }
+td.warn { background:#d08e12; color:#14171c; } td.dead { background:#8f2f2f; color:#fff; } table.plain td { padding:4px 2px; }
 .inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; }
 .grp { background:#1c2128; border-radius:10px; padding:9px 12px; } .grp h4 { margin:0 0 6px; font-size:14px; color:#aab2bc; }
 .field { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; margin:4px 0; } .field .tip { flex:1; }
@@ -140,6 +215,7 @@ td.best { background:#1f9d4d; color:#fff; } td.best small { color:#eafff0; } td.
 <h3>Kills a minute, one tower firing nonstop</h3>
 <p class="sub">Small print is the cost of one kill. Green is the best ammo for that monster.</p>
 <table id="kills"></table>
+__SWEEP__
 <h3>The numbers</h3>
 <p class="sub">Yellow means changed from the game. Counts of camps, mines and so on are in the boxes above.</p>
 <div class="inputs" id="inputs"></div>
@@ -340,7 +416,7 @@ start();
 def main():
     data = content_numbers()
     text = json.dumps(data, sort_keys=True)
-    page = PAGE.replace("__DATA__", text).replace("__ICONS__", json.dumps(icons())).replace("__HASH__", hashlib.md5(text.encode()).hexdigest()[:8])
+    page = PAGE.replace("__DATA__", text).replace("__ICONS__", json.dumps(icons())).replace("__HASH__", hashlib.md5(text.encode()).hexdigest()[:8]).replace("__SWEEP__", sweep_block())
     with open(OUT, "w") as f:
         f.write(page)
     print(f"wrote {OUT}, {len(page) // 1024} KB")

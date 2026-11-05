@@ -167,7 +167,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Hero_hands_over_wood_first_then_stone()
+        public void Hero_hands_the_tower_his_wood_and_keeps_the_stone()
         {
             var w = new Scene();
             var tower = w.Do(new PlaceBuilding("arrow_tower", V(5, -5), 0));
@@ -178,10 +178,11 @@ namespace Hollowtide.Sim.Tests.Game
             w.Seconds(12);
             w.Do(new HeroUnload(tower.Id));
             var given = w.Seconds(15).Where(e => e.Type == (int)EventType.HeroUnloaded).Select(e => w.Sim.State.ItemName(e.Kind)).ToList();
-            int firstStone = given.IndexOf("stone"), lastWood = given.LastIndexOf("wood");
-            Assert.True(lastWood >= 0 && firstStone > lastWood, string.Join(" ", given));
+            Assert.NotEmpty(given);
+            Assert.All(given, item => Assert.Equal("wood", item));
+            Assert.True(w.Sim.State.Hero.StackCount > 0, "the stone stays on his back");
             w.Say("he loads stone first, then wood");
-            w.Say($"at the arrow tower he hands over all the wood first ({lastWood + 1} logs), then the stone tips ({given.Count - firstStone})");
+            w.Say($"at the arrow tower he hands over the {given.Count} logs and keeps the stone: stone alone is no ammo");
             w.Finish();
         }
 

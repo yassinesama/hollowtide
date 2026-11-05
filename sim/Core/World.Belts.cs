@@ -130,7 +130,6 @@ namespace Hollowtide.Core
             {
                 case BuildingRole.Tower:
                     if (!ItemOpen(item)) return false;
-                    if (item == k.TipItem) return b.Tips + k.TipPerItem <= k.TipMax;
                     if (k.FeedByItem[item] == null) return false;
                     // A store feed: room for one item's shots. Otherwise one hopper per ammo kind, each up to hopperMax.
                     if (k.FeedByItem[item].StoreMax > 0) return b.Shots[item] + k.FeedByItem[item].ShotsPerItem <= k.FeedByItem[item].StoreMax;
@@ -156,11 +155,10 @@ namespace Hollowtide.Core
             if (!Accepts(b, item)) return false;
             var bk = Tables.Buildings[b.Kind];
             var role = bk.Role;
-            if (role == BuildingRole.Tower && (item == bk.TipItem || bk.FeedByItem[item].StoreMax > 0))
+            if (role == BuildingRole.Tower && bk.FeedByItem[item].StoreMax > 0)
             {
-                // Into a store: the item turns into its shots (or its tips) at once.
-                if (item == bk.TipItem) b.Tips += bk.TipPerItem;
-                else { b.Shots[item] += bk.FeedByItem[item].ShotsPerItem; b.ArrivedThisTick += bk.FeedByItem[item].ShotsPerItem; } // counted in shots
+                // Into a store: the item turns into its shots at once.
+                b.Shots[item] += bk.FeedByItem[item].ShotsPerItem; b.ArrivedThisTick += bk.FeedByItem[item].ShotsPerItem; // counted in shots
                 b.Ammo = BestAmmo(b, bk);
                 return true;
             }

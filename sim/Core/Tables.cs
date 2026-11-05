@@ -206,12 +206,6 @@ namespace Hollowtide.Core
         public ShotKind[] FeedByItem;
         /// <summary>Items in the order the tower prefers to shoot them: it always fires the first one it holds. Empty means item order.</summary>
         public int[] FeedPriority = new int[0];
-        /// <summary>
-        /// A second store that improves another feed's shots (stone tips on wood arrows): TipItem adds TipPerItem tips up to TipMax;
-        /// a shot of TipFeed with a tip in store spends one and is fired as TippedShot. -1: none.
-        /// </summary>
-        public int TipItem = -1, TipFeed = -1, TipPerItem = 10, TipMax = 100;
-        public ShotKind TippedShot;
         /// <summary>The cost of the stone upgrade (Level 2: twice the hit points), or null when this kind has none.</summary>
         public Cost UpgradeCost;
         // Refiner and barracks

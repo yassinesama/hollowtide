@@ -214,11 +214,8 @@ namespace Hollowtide.Game
                         ref Building b = ref World.Buildings.items[bs];
                         if (!InReach(b)) { Order(taskPos); break; }
                         StopWalking(); working = true;
-                        // The building's main item first (wood for an arrow tower), then its improvement (stone tips); a column it
-                        // cannot take is skipped and stays on his back, it never blocks the other.
-                        int tip = Content.Tables.Buildings[b.Kind].TipItem;
+                        // A column it cannot take is skipped and stays on his back, it never blocks the other.
                         int us = -1;
-                        for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && slotItem[i] != tip && World.Accepts(b, slotItem[i])) us = i;
                         for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && World.Accepts(b, slotItem[i])) us = i;
                         if (us < 0)
                         {

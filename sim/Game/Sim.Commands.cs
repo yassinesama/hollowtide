@@ -617,7 +617,7 @@ namespace Hollowtide.Game
                 int it = slotItem[si];
                 bool kindTakes = role switch
                 {
-                    BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[it] != null || it == Content.Tables.Buildings[b.Kind].TipItem, // stone tips count
+                    BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[it] != null,
                     BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, it),
                     BuildingRole.Storehouse => true,
                     BuildingRole.Sink => World.Accepts(b, it),

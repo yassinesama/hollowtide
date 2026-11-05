@@ -392,7 +392,7 @@ namespace Hollowtide.Game
         /// <summary>Default flight speeds per projectile, metres per second. 0 lands at once.</summary>
         static readonly Dictionary<string, float> ProjectileSpeeds = new Dictionary<string, float>
         {
-            { "arrow", 24 }, { "ironArrow", 24 }, { "fireArrow", 24 }, { "frost", 16 }, { "rock", 12 },
+            { "arrow", 24 }, { "stoneArrow", 24 }, { "ironArrow", 24 }, { "fireArrow", 24 }, { "frost", 16 }, { "rock", 12 },
             { "firePot", 12 }, { "icePot", 12 }, { "flame", 0 }, { "arc", 0 }, { "holyPulse", 0 },
         };
 
@@ -602,23 +602,6 @@ namespace Hollowtide.Game
                         }
                         priority.RemoveAll(it => bk.FeedByItem[it] == null);
                         bk.FeedPriority = priority.ToArray();
-                        // Tips: a second store that turns one feed's shots into a stronger shot (stone tips on wood arrows).
-                        if (b["tips"] is JObject tipsObj)
-                            foreach (var tp in tipsObj.Properties())
-                            {
-                                int tipItem = t.Items.Find(tp.Name);
-                                var to = (JObject)tp.Value;
-                                int onFeed = to["appliesTo"] is JArray ap && ap.Count > 0 ? t.Items.Find((string)ap[0]) : -1;
-                                if (tipItem < 0 || !itemAllowed[tipItem] || onFeed < 0 || bk.FeedByItem[onFeed] == null) continue;
-                                bk.TipItem = tipItem; bk.TipFeed = onFeed;
-                                bk.TipPerItem = J.I(to, "tipsPerItem", 10); bk.TipMax = J.I(to, "tipsMax", 100);
-                                var tipped = bk.FeedByItem[onFeed].Copy();
-                                tipped.Damage *= J.F(to, "damageScale", 2f);
-                                string tproj = J.S(to, "projectile");
-                                if (tproj != null) tipped.Projectile = t.Projectiles.Add(tproj);
-                                bk.TippedShot = tipped;
-                                break;
-                            }
                         break;
                     case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
                     case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;

@@ -734,10 +734,12 @@ namespace Hollowtide.Sim.Tests.Game
             int tower = Tower(sim, T(6, 6));
             sim.State.Buildings.TryResolve(tower, out int ts);
             int stone = sim.State.ItemIndex("stone"), wood = sim.State.ItemIndex("wood");
-            Assert.False(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], stone));          // stone tips wait for level 2
+            int ammo = sim.State.ItemIndex("stone_arrow");
+            Assert.False(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], ammo));           // stone arrows wait for level 2
             Assert.True(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], wood));
             sim.World.UnlockLevel = 2;
-            Assert.True(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], stone));
+            Assert.True(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], ammo));
+            Assert.False(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], stone));          // stone alone never
             sim.World.UnlockLevel = 1;
             int node = sim.World.AddNode(sim.Content.Tables.NodeKinds.Find("quarry"), stone, T(9, 9), 2f, 100, 1f);
             Assert.Equal("locked_2", sim.Check(new HeroGather(node)).Reason);
@@ -899,6 +901,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Check(new HeroLoad(sim.State.Hearthfire.Id, "wood")).Ok);
             sim.slotItem[0] = sim.State.ItemIndex("stone"); sim.slotCount[0] = 5;
             sim.slotItem[1] = -1; sim.slotCount[1] = 0;
+            Assert.Equal(Reasons.WrongItem, sim.Check(new HeroUnload(tower)).Reason);           // stone is no ammo
+            sim.slotItem[0] = sim.State.ItemIndex("stone_arrow");
             Assert.Equal("locked_2", sim.Check(new HeroUnload(tower)).Reason);
             sim.slotItem[0] = sim.State.ItemIndex("wood"); sim.slotCount[0] = 500;
             G.Run(sim, 1);
@@ -1109,6 +1113,26 @@ namespace Hollowtide.Sim.Tests.Game
             Tower(sim, T(8, 7));
             G.Run(sim, 1);
             Assert.Equal(1, Tile(sim, T(8, 8)).Out);
+        }
+
+        [Fact]
+        public void The_combiner_makes_stone_arrows_and_they_reach_the_tower_beside_it()
+        {
+            var sim = Rich(2);
+            var combiner = sim.Apply(new PlaceBuilding("combiner", T(6, 6), 0));
+            Assert.True(combiner.Ok, combiner.ToString());
+            int tower = Tower(sim, T(7, 6));                                                    // it gives east
+            G.Run(sim, 1);
+            sim.State.Buildings.TryResolve(combiner.Id, out int cs);
+            var ev = new EventBuffer(64);
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("wood"), ev));
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("stone"), ev));
+            G.Run(sim, 20 * 4);
+            Assert.Equal(10, Arrows(sim, tower));
+            sim.State.Buildings.TryResolve(tower, out int ts);
+            var lines = new List<TowerAmmoLine>();
+            sim.State.TowerAmmo(sim.State.Buildings.Items[ts], lines);
+            Assert.Equal(sim.State.ItemIndex("stone_arrow"), Assert.Single(lines).Item);
         }
 
         [Fact]

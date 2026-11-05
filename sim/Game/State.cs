@@ -34,6 +34,12 @@ namespace Hollowtide.Game
         public float RevealRadius;
     }
 
+    /// <summary>One ammo a tower holds: its item, and how many shots of it, with the most it can hold, both in shots.</summary>
+    public struct TowerAmmoLine
+    {
+        public int Item, Shots, MaxShots;
+    }
+
     /// <summary>One item on the core's bill: how many it asks and how many of those the pile holds now.</summary>
     public struct CoreBillLine
     {
@@ -204,8 +210,23 @@ namespace Hollowtide.Game
             if (k.FeedByItem != null) for (int i = 0; i < b.Shots.Length; i++) if (k.FeedByItem[i] != null && k.FeedByItem[i].StoreMax > 0) n += b.Shots[i];
             return n;
         }
-        /// <summary>Tips in store (stone), for the tips bar, and their most.</summary>
-        public int Tips(in Building b) => b.Tips;
+        /// <summary>The ammo a tower holds, one line per item in the order it prefers them; only what it holds, in shots.</summary>
+        public void TowerAmmo(in Building b, List<TowerAmmoLine> into)
+        {
+            into.Clear();
+            var k = t.Buildings[b.Kind];
+            if (k.FeedByItem == null) return;
+            foreach (int item in k.FeedPriority) AddAmmoLine(b, k, item, into);
+            for (int item = 0; item < k.FeedByItem.Length; item++)
+                if (k.FeedByItem[item] != null && Array.IndexOf(k.FeedPriority, item) < 0) AddAmmoLine(b, k, item, into);
+        }
+
+        static void AddAmmoLine(in Building b, BuildingKind k, int item, List<TowerAmmoLine> into)
+        {
+            var f = k.FeedByItem[item];
+            int shots = b.Shots[item] + b.Stock[item] * f.ShotsPerItem;
+            if (shots > 0) into.Add(new TowerAmmoLine { Item = item, Shots = shots, MaxShots = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem });
+        }
         /// <summary>The node an extractor is working now (to show the axe on that tree), or 0.</summary>
         public int WorkingNodeId(in Building b) => b.NodeSlot >= 0 && sim.World.Nodes.IsAlive(b.NodeSlot) ? sim.World.Nodes.IdOf(b.NodeSlot) : 0;
         public BuildingKind BuildingKindOf(in Building b) => t.Buildings[b.Kind];

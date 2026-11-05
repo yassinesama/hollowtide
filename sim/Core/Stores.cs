@@ -246,8 +246,6 @@ namespace Hollowtide.Core
         public int StockTotal;
         /// <summary>A tower's shots left from an item already opened (wood gives ten arrows a log), indexed by item. Not counted in Stock.</summary>
         public int[] Shots;
-        /// <summary>Tips in store (stone tips for its wood arrows), when its kind has a TipItem.</summary>
-        public int Tips;
         /// <summary>0 wood (as built), 1 stone (after UpgradeBuilding: more hit points). The world swaps the look on it.</summary>
         public byte Material;
         /// <summary>Items made and waiting to leave on a belt, indexed by item.</summary>

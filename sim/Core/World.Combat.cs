@@ -80,9 +80,7 @@ namespace Hollowtide.Core
                 ammo = AmmoFor(b, k, Enemies.kind[target]);
                 b.Ammo = ammo;
                 b.LastShotItem = ammo;
-                var shot = ShotFor(b, k, ammo);
-                // A tipped shot spends its tip as well as its arrow.
-                if (ammo == k.TipFeed && b.Tips > 0 && k.TippedShot != null && !InfiniteAmmo) b.Tips--;
+                var shot = k.FeedByItem[ammo];
                 if (!InfiniteAmmo)
                 {
                     // One item gives ShotsPerItem shots: open a new one only when the last one is spent.
@@ -136,7 +134,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < b.Stock.Length; i++)
             {
                 if (!Holds(b, i) || k.FeedByItem[i] == null) continue;
-                float d = ExpectedDamage(ShotFor(b, k, i), e);
+                float d = ExpectedDamage(k.FeedByItem[i], e);
                 int rank = System.Array.IndexOf(k.FeedPriority, i);
                 if (rank < 0) rank = 1000 + i;
                 if (d > bestDamage + 1e-4f || (Math.Abs(d - bestDamage) <= 1e-4f && rank < bestRank)) { best = i; bestDamage = d; bestRank = rank; }
@@ -150,13 +148,9 @@ namespace Hollowtide.Core
             var k = Tables.Buildings[b.Kind];
             var e = Tables.Enemies[enemyKind];
             for (int i = 0; i < b.Stock.Length; i++)
-                if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(ShotFor(b, k, i), e) > 0) return true;
+                if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e) > 0) return true;
             return false;
         }
-
-        /// <summary>The shot a tower fires for this ammo now: the tipped shot when it is the tipped feed and a tip is in store.</summary>
-        static ShotKind ShotFor(in Building b, BuildingKind k, int item)
-            => item == k.TipFeed && b.Tips > 0 && k.TippedShot != null ? k.TippedShot : k.FeedByItem[item];
 
         /// <summary>What one shot of this kind does to an enemy of this kind, burn included.</summary>
         static float ExpectedDamage(ShotKind s, EnemyKind e)

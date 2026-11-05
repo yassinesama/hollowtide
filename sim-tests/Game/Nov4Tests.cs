@@ -513,32 +513,31 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Stone_tips_double_a_wood_arrow_and_stone_alone_shoots_nothing()
+        public void Stone_arrows_shoot_harder_and_stone_alone_is_not_ammo()
         {
             var sim = RichSim();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0));
             Assert.True(tower.Ok, tower.ToString());
             sim.World.Buildings.TryResolve(tower.Id, out int ts);
             var ev = new EventBuffer(64);
-            int wood = sim.State.ItemIndex("wood"), stone = sim.State.ItemIndex("stone");
-            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[ts], stone, ev));
-            Assert.Equal(10, sim.State.Tips(sim.State.Buildings.Items[ts]));
-            Assert.Equal(-1, World.BestAmmo(sim.World.Buildings.Items[ts], sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind])); // tips alone: no shot
-            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[ts], wood, ev));
-            Assert.Equal(10, sim.State.Arrows(sim.State.Buildings.Items[ts]));
+            int stone = sim.State.ItemIndex("stone"), ammo = sim.State.ItemIndex("stone_arrow");
+            Assert.False(sim.World.Insert(ref sim.World.Buildings.items[ts], stone, ev));
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[ts], ammo, ev));
+            var lines = new List<TowerAmmoLine>();
+            sim.State.TowerAmmo(sim.State.Buildings.Items[ts], lines);
+            Assert.Equal(ammo, Assert.Single(lines).Item);
+            Assert.Equal(10, lines[0].Shots);
+            Assert.Equal(100, lines[0].MaxShots);
             var k = sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind];
-            Assert.Equal(k.FeedByItem[wood].Damage * 2, k.TippedShot.Damage);
-            // A runner in range: each shot spends an arrow and a tip, and flies as the stone arrow.
-            int runner = sim.Content.Tables.FindEnemy("runner");
-            int id = sim.World.SpawnEnemy(runner, new Vec2(-27, 3), -1);
+            Assert.Equal(16, k.FeedByItem[ammo].Damage);
+            int id = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), new Vec2(-27, 3), -1);
             sim.World.Enemies.TryResolve(id, out int es);
             sim.World.Enemies.hp[es] = 10000;
             var shots = new List<SimEvent>();
             for (int i = 0; i < 20 * 3; i++) foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.ShotFired && e.Id == tower.Id) shots.Add(e);
             Assert.NotEmpty(shots);
-            Assert.All(shots, e => Assert.Equal(k.TippedShot.Projectile, e.Kind));
+            Assert.All(shots, e => Assert.Equal(k.FeedByItem[ammo].Projectile, e.Kind));
             Assert.Equal(10 - shots.Count, sim.State.Arrows(sim.State.Buildings.Items[ts]));
-            Assert.Equal(10 - shots.Count, sim.State.Tips(sim.State.Buildings.Items[ts]));
         }
 
         [Fact]
@@ -735,31 +734,33 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Coal_on_his_back_never_blocks_the_stone_a_tower_can_take()
+        public void Coal_on_his_back_never_blocks_the_stone_arrows_a_tower_can_take()
         {
             var sim = RichSim();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             Assert.True(tower.Ok, tower.ToString());
-            Carry(sim, "coal", 5, "stone", 4);
+            Carry(sim, "coal", 5, "stone_arrow", 4);
             var give = sim.Apply(new HeroUnload(tower.Id));
             Assert.True(give.Ok, give.ToString());
             G.Run(sim, 20 * 6);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.Equal(40, sim.State.Tips(sim.State.Buildings.Items[ts]));                 // all the stone, as tips
+            Assert.Equal(40, sim.State.Arrows(sim.State.Buildings.Items[ts]));               // all of them, ten shots each
             Assert.Equal(5, sim.slotCount[0]);                                                // the coal stays on his back
             Assert.Equal(sim.State.ItemIndex("coal"), sim.slotItem[0]);
             Assert.Equal(0, sim.slotCount[1]);
         }
 
         [Fact]
-        public void At_an_arrow_tower_he_hands_over_wood_first_then_stone()
+        public void At_an_arrow_tower_he_hands_over_the_wood_and_keeps_the_stone()
         {
             var sim = RichSim();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             Carry(sim, "stone", 3, "wood", 3);                                                // stone in the first column: order must not follow the columns
             Assert.True(sim.Apply(new HeroUnload(tower.Id)).Ok);
             var given = G.Run(sim, 20 * 6).Where(e => e.Type == (int)EventType.HeroUnloaded).Select(e => sim.State.ItemName(e.Kind)).ToList();
-            Assert.Equal(new[] { "wood", "wood", "wood", "stone", "stone", "stone" }, given);
+            Assert.Equal(new[] { "wood", "wood", "wood" }, given);
+            Assert.Equal(3, sim.slotCount[0]);                                                // stone is no ammo
+            Assert.Equal(sim.State.ItemIndex("stone"), sim.slotItem[0]);
         }
 
         [Fact]

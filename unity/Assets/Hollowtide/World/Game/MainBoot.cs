@@ -128,6 +128,14 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
                 if (k == "fill" && v == "1") fillHoppers = true;
+                // belt=-3_7_-3_1_-1_1: a belt through those points, laid after the place= buildings.
+                if (k == "belt")
+                {
+                    var bp = v.Split('_');
+                    var line = new PlaceBelt();
+                    for (int i = 0; i + 1 < bp.Length; i += 2) if (float.TryParse(bp[i], out var bx) && float.TryParse(bp[i + 1], out var by)) line.points.Add(new Vector2(bx, by));
+                    toBelt = line;
+                }
                 // camera=x_y_distance: a look check's camera, close in on a spot.
                 if (k == "camera") { var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
@@ -187,6 +195,7 @@ namespace Hollowtide.World
         readonly System.Collections.Generic.List<(string kind, string item)> toFeed = new System.Collections.Generic.List<(string, string)>();
         float feedAt = -1f;
         readonly System.Collections.Generic.List<(string kind, Vector2 pos)> toPlace = new System.Collections.Generic.List<(string, Vector2)>();
+        PlaceBelt toBelt;
 
         void LookChecks()
         {
@@ -195,6 +204,7 @@ namespace Hollowtide.World
             var st = ui.State;
             if (toPlace.Count > 0) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
+            if (toBelt != null) ui.Send(toBelt, r => Debug.Log("place belt: " + (r.ok ? "ok" : r.reason)));
             if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));
             if (toFeed.Count > 0 || fillHoppers) feedAt = Time.time + 1f;
             if (unitKind != null) ui.Send(new DebugSpawnUnit { kind = unitKind, pos = st.hearthfire.pos + new Vector2(3f, -3f), count = unitCount }, r => Debug.Log($"unit {unitKind}: " + (r.ok ? "ok" : r.reason)));

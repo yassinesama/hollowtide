@@ -309,7 +309,10 @@ namespace Hollowtide.UI
             else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground.Value, Row.size);
             UiCommand cmd = PointCommand(p);
             var check = Ask(game, cmd, out bool sure);
-            linksKnown = sure && check.links != null && (Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge");
+            bool linking = Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge";
+            linksKnown = sure && check.links != null && linking;
+            planLinks.Clear(); planKinds.Clear();
+            if (linksKnown) foreach (var l in check.links) { planLinks.Add(new PlanLink(l.side, l.outFlow)); planKinds.Add(l.otherKind); }
             var gcol = !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost;
             // Built reinforced: the ghost takes the grey of stone.
             if (Reinforced) gcol = Color.Lerp(gcol, new Color(0.72f, 0.72f, 0.75f, gcol.a), 0.55f);
@@ -320,7 +323,8 @@ namespace Hollowtide.UI
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
             if (Reinforced && check.ok) CursorText += ". Reinforced: " + ReinforcedCost();
-            if (linksKnown) ShowLinks(p, check.links);
+            // A fork or merge says what it will link, in words; once the game answered, "Links nothing yet" too.
+            if (linking && sure && MovingId == 0) CursorText += ". " + GhostArrows.Words(linksKnown ? planLinks : null, planKinds, LinkName);
             // At a building's entrance: say when no out side faces it yet, so R is the fix.
             if (entryWrongSide && entrySide < 0) CursorText += ". R until a blue arrow points into the building to feed it directly";
             if (fitRot >= 0 && fitRot != Rotation) CursorText += ". Turned to follow the belt";
@@ -785,34 +789,21 @@ namespace Hollowtide.UI
         bool linksKnown;
         static readonly Color LinkColor = new Color(0.35f, 1f, 0.4f, 0.95f);
 
-        // Each link the game says it will make: a green arrow on that side (out of the piece when it
-        // feeds the other, into it when fed), and the words "feeds the arrow tower and the fork above".
-        void ShowLinks(Vector2 p, List<UiPieceLink> links)
-        {
-            if (links.Count == 0) { CursorText += ". Links nothing yet"; return; }
-            var feeds = new List<string>(); var fedBy = new List<string>();
-            foreach (var l in links)
-            {
-                int angle = l.side == 0 ? 90 : l.side == 1 ? 0 : l.side == 2 ? 270 : 180;
-                DrawSocketOn(ghost, p, Row.mode == PlaceMode.Splitter ? 1f : Row.size, angle, !l.outFlow, LinkColor);
-                (l.outFlow ? feeds : fedBy).Add(LinkName(l));
-            }
-            var sb = new System.Text.StringBuilder();
-            if (feeds.Count > 0) sb.Append("feeds ").Append(JoinAnd(feeds));
-            if (fedBy.Count > 0) sb.Append(sb.Length > 0 ? ", fed by " : "fed by ").Append(JoinAnd(fedBy));
-            CursorText += ". " + char.ToUpper(sb[0]) + sb.ToString().Substring(1);
-        }
+        readonly List<PlanLink> planLinks = new List<PlanLink>();
+        readonly List<string> planKinds = new List<string>();
 
-        string LinkName(UiPieceLink l)
-        {
-            string where = l.side == 0 ? " above" : l.side == 2 ? " below" : l.side == 1 ? " to the right" : " to the left";
-            if (l.otherKind == "belt") return "the belt";
-            if (l.otherKind == "fork") return "the fork" + where;
-            var row = catalog.Row(l.otherKind);
-            return "the " + (row != null ? row.label.ToLower() : l.otherKind.Replace('_', ' ')) + (l.otherKind == "belt_merge" ? where : "");
-        }
+        // One planned arrow (GhostArrows, tested by make ui-check): red in, blue out, green for a link.
+        void DrawArrow(Vector2 p, float size, GhostArrow a) =>
+            DrawSocketOn(ghost, p, size, a.angle, a.inward, a.color == ArrowColor.Link ? LinkColor : a.inward ? InColor : OutColor);
 
-        static string JoinAnd(List<string> parts) => parts.Count == 1 ? parts[0] : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " and " + parts[parts.Count - 1];
+        string LinkName(string kind, int side)
+        {
+            string where = side == 0 ? " above" : side == 2 ? " below" : side == 1 ? " to the right" : " to the left";
+            if (kind == "belt") return "the belt";
+            if (kind == "fork") return "the fork" + where;
+            var row = catalog.Row(kind);
+            return "the " + (row != null ? row.label.ToLower() : kind.Replace('_', ' ')) + (kind == "belt_merge" ? where : "");
+        }
 
         int forkSocketSide = -1;      // the side of the socket the fork sits on, -1 when none
         bool forkSocketFeeds;         // true when that socket is an entrance (the fork feeds it)
@@ -1190,14 +1181,9 @@ namespace Hollowtide.UI
                 ghost.Box(Ghost.Ground(p, 0.5f), new Vector3(1f, 1f, 1f), 0, col);
                 // A fork has no sides of its own: it links to whatever meets it. On a building's
                 // socket point, one arrow: blue into an entrance, red out of an exit.
-                if (forkSocketSide >= 0 && !linksKnown) DrawSocketOn(ghost, p, 1f, (forkSocketSide + 180) % 360, !forkSocketFeeds, forkSocketFeeds ? OutColor : InColor);
-                if (forkOn >= 0)
-                {
-                    var bl = forkBelt;
-                    var d = (bl.to - bl.from).normalized;
-                    ghost.Bar(p - d * 1.5f, p - d * 0.5f, 0.6f, 0.3f, InColor);
-                    ghost.Bar(p + d * 0.5f, p + d * 1.5f, 0.6f, 0.3f, OutColor);
-                }
+                int beltDown = -1;
+                if (forkOn >= 0) { var dd = forkBelt.to - forkBelt.from; beltDown = Mathf.Abs(dd.x) >= Mathf.Abs(dd.y) ? (dd.x >= 0 ? 0 : 180) : (dd.y >= 0 ? 90 : 270); }
+                foreach (var a in GhostArrows.ForFork(linksKnown ? planLinks : null, beltDown, forkSocketSide, forkSocketFeeds)) DrawArrow(p, 1f, a);
                 return;
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
@@ -1213,8 +1199,7 @@ namespace Hollowtide.UI
             // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
             // arrow going out where they leave, turned with the building. Without sides, a white
             // arrow shows which way it faces.
-            foreach (var side in Row.inputs) DrawSocket(p, s, RowSide(side), true);
-            foreach (var side in Row.outputs) DrawSocket(p, s, RowSide(side), false);
+            foreach (var a in GhostArrows.ForBuilding(Row.inputs, Row.outputs, Rot, linksKnown ? planLinks : null)) DrawArrow(p, s, a);
             if (Row.inputs.Count == 0 && Row.outputs.Count == 0)
             {
                 var f = Dir(Rot);

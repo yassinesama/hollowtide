@@ -1237,6 +1237,102 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
+        /// <summary>Puts items straight on the hero's back, one column each.</summary>
+        static void Carry(Hollowtide.Game.Sim sim, string first, int a, string second, int b)
+        {
+            sim.slotItem[0] = sim.State.ItemIndex(first); sim.slotCount[0] = a;
+            sim.slotItem[1] = second == null ? -1 : sim.State.ItemIndex(second); sim.slotCount[1] = b;
+            G.Run(sim, 1);
+        }
+
+        [Fact]
+        public void Coal_on_his_back_never_blocks_the_stone_a_tower_can_take()
+        {
+            var sim = RichSim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            Carry(sim, "coal", 5, "stone", 4);
+            var give = sim.Apply(new HeroUnload(tower.Id));
+            Assert.True(give.Ok, give.ToString());
+            G.Run(sim, 20 * 6);
+            sim.State.Buildings.TryResolve(tower.Id, out int ts);
+            Assert.Equal(40, sim.State.Tips(sim.State.Buildings.Items[ts]));                 // all the stone, as tips
+            Assert.Equal(5, sim.slotCount[0]);                                                // the coal stays on his back
+            Assert.Equal(sim.State.ItemIndex("coal"), sim.slotItem[0]);
+            Assert.Equal(0, sim.slotCount[1]);
+        }
+
+        [Fact]
+        public void At_an_arrow_tower_he_hands_over_wood_first_then_stone()
+        {
+            var sim = RichSim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
+            Carry(sim, "stone", 3, "wood", 3);                                                // stone in the first column: order must not follow the columns
+            Assert.True(sim.Apply(new HeroUnload(tower.Id)).Ok);
+            var given = G.Run(sim, 20 * 6).Where(e => e.Type == (int)EventType.HeroUnloaded).Select(e => sim.State.ItemName(e.Kind)).ToList();
+            Assert.Equal(new[] { "wood", "wood", "wood", "stone", "stone", "stone" }, given);
+        }
+
+        [Fact]
+        public void Only_coal_at_an_arrow_tower_is_refused()
+        {
+            var sim = RichSim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
+            Carry(sim, "coal", 5, null, 0);
+            Assert.Equal(Reasons.WrongItem, sim.Check(new HeroUnload(tower.Id)).Reason);
+        }
+
+        [Fact]
+        public void The_fire_and_a_storehouse_take_both_columns_and_a_wall_only_its_own_material()
+        {
+            var sim = RichSim();
+            Carry(sim, "coal", 2, "stone", 2);
+            Assert.True(sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Ok);
+            G.Run(sim, 20 * 6);
+            Assert.Equal(0, sim.slotCount[0] + sim.slotCount[1]);
+            var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-14.5f, -1.5f), 0));
+            Assert.True(store.Ok, store.ToString());
+            Carry(sim, "coal", 2, "stone", 2);
+            Assert.True(sim.Apply(new HeroUnload(store.Id)).Ok);
+            G.Run(sim, 20 * 6);
+            Assert.Equal(0, sim.slotCount[0] + sim.slotCount[1]);
+            var wall = sim.Apply(new PlaceWall(new Vec2(6, -6), new Vec2(12, -6), "palisade"));
+            Assert.True(wall.Ok, wall.ToString());
+            sim.World.Walls.TryResolve(wall.Id, out int ws);
+            sim.World.Walls.items[ws].Hp = sim.World.Walls.Items[ws].MaxHp / 2;
+            Carry(sim, "coal", 3, "wood", 10);
+            Assert.True(sim.Apply(new HeroUnload(wall.Id)).Ok);
+            G.Run(sim, 20 * 8);
+            Assert.Equal(sim.World.Walls.Items[ws].MaxHp, sim.World.Walls.Items[ws].Hp);     // mended
+            Assert.Equal(3, sim.slotCount[0]);                                                // the coal stayed
+            Carry(sim, "coal", 3, null, 0);
+            sim.World.Walls.items[ws].Hp = sim.World.Walls.Items[ws].MaxHp / 2;
+            Assert.Equal(Reasons.WrongItem, sim.Check(new HeroUnload(wall.Id)).Reason);
+        }
+
+        [Fact]
+        public void He_holds_his_fire_while_gathering_and_shoots_again_when_it_ends()
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => c.Tables.Enemies[c.Tables.FindEnemy("runner")].Speed = 0.01f);
+            sim.Apply(new DebugHeroGodMode(true));
+            Assert.True(sim.Apply(new HeroGather(G.NodeId(sim, "woods_n"))).Ok);
+            for (int i = 0; i < 20 * 10 && sim.State.Hero.State != HeroState.Gathering; i++) sim.Tick();
+            Assert.Equal(HeroState.Gathering, sim.State.Hero.State);
+            int id = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), sim.State.Hero.Pos + new Vec2(4, 0), -1);
+            sim.World.Enemies.TryResolve(id, out int es);
+            sim.World.Enemies.hp[es] = 100000;
+            int hero = sim.State.Hero.Id, during = 0, ticks = 0;
+            while (sim.State.Hero.State == HeroState.Gathering && ticks++ < 20 * 20)
+            {
+                foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.ShotFired && e.Id == hero) during++;
+                if (sim.State.Hero.State == HeroState.Gathering) Assert.False(sim.State.Hero.Shooting);
+            }
+            Assert.Equal(0, during);                                                         // not one shot with his hands busy
+            Assert.NotEqual(HeroState.Gathering, sim.State.Hero.State);                      // his back is full: the gather ended
+            int after = G.Run(sim, 20 * 3).Count(e => e.Type == CoreEvents.ShotFired && e.Id == hero);
+            Assert.True(after > 0, "the bow resumes");
+        }
+
         [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {

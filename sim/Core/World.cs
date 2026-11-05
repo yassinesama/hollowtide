@@ -486,6 +486,7 @@ namespace Hollowtide.Core
             u.orderX[s] = order.x; u.orderY[s] = order.y;
             u.cooldown[s] = 0;
             u.lastShotTick[s] = -100000;
+            u.holdFire[s] = false;
             u.speed[s] = k.Speed;
             u.range[s] = k.Range;
             u.shot[s] = RegisterShot(k.Shot);

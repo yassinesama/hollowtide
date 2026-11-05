@@ -250,7 +250,8 @@ namespace Hollowtide.Game
             he.RevealRadius = cfg.RevealRadius;
             int heroTick = sim.World.Units.TryResolve(sim.heroUnitId, out int hsl) ? sim.World.Units.lastShotTick[hsl] : -100000;
             he.SinceLastShot = (sim.World.Tick - heroTick) * SimTime.Dt;
-            he.Shooting = he.SinceLastShot <= 0.5f;
+            // Never during an action (gathering, handing over, mending): the look follows the hands.
+            he.Shooting = he.SinceLastShot <= 0.5f && !(sim.World.Units.TryResolve(sim.heroUnitId, out int hbusy) && sim.World.Units.holdFire[hbusy]);
             he.HasMoveTarget = sim.HeroMoving;
             he.MoveTarget = sim.HeroMoveTarget;
         }

@@ -390,7 +390,7 @@ namespace Hollowtide.Core
                     u.targetId[s] = 0;
                     // On the march behind a leader: a running fight, shooting at half the rate. A special unit (the one the player steers)
                     // keeps shooting at the full rate while it walks.
-                    if ((u.following[s] || u.special[s]) && u.cooldown[s] <= 0)
+                    if ((u.following[s] || u.special[s]) && u.cooldown[s] <= 0 && !u.holdFire[s])
                     {
                         int mt = FindTarget(new Vec2(u.x[s], u.y[s]), u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
                         if (mt >= 0)
@@ -404,6 +404,7 @@ namespace Hollowtide.Core
                     }
                     continue;
                 }
+                if (u.holdFire[s]) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; } // busy hands: no shooting
                 var shot = shots[u.shot[s]];
                 int target = FindTarget(pos, u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
                 if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; }

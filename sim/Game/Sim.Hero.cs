@@ -119,6 +119,7 @@ namespace Hollowtide.Game
             // The stick: aim a little ahead of him every tick; walls stop him (the unit step refuses solid cells).
             if (steer.LengthSq > 0) Order(heroPos + steer * 1.5f);
 
+            bool working = false; // hands busy this tick: he holds his fire
             switch (task)
             {
                 case HeroTask.Move:
@@ -134,7 +135,7 @@ namespace Hollowtide.Game
                         // A tree blocks its 2 m path cell, so he may have to work it from the next cell.
                         float reach = n.Radius + ReachMargin + (World.Grid.tree[World.Grid.CellOf(n.Pos)] ? World.Grid.CellSize * 0.75f : 0f);
                         if (Vec2.Dist(heroPos, n.Pos) > reach) { Order(taskPos); break; }
-                        StopWalking();
+                        StopWalking(); working = true;
                         int gs = SlotFor(n.Item);
                         if (gs < 0 || slotCount[gs] >= h.StackMax || n.Remaining < 1f) { task = HeroTask.None; break; }
                         taskTimer += dt;
@@ -158,7 +159,7 @@ namespace Hollowtide.Game
                         if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; break; }
                         ref readonly Building b = ref World.Buildings.Get(bs);
                         if (!InReach(b)) { Order(taskPos); break; }
-                        StopWalking();
+                        StopWalking(); working = true;
                         int ls = SlotFor(taskItem);
                         if (ls < 0 || slotCount[ls] >= h.StackMax || World.PileOf(taskItem) <= 0) { task = HeroTask.None; break; }
                         taskTimer += dt;
@@ -179,7 +180,7 @@ namespace Hollowtide.Game
                         {
                             ref readonly Wall w = ref World.Walls.Get(wsl);
                             if (World.DistPointSegment(heroPos, w.From, w.To) > 2.6f) { Order(taskPos); break; } // he stops at the edge of the wall's 2 m cell
-                            StopWalking();
+                            StopWalking(); working = true;
                             int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
                             if (rs < 0) { task = HeroTask.None; break; }
                             taskTimer += dt;
@@ -196,9 +197,12 @@ namespace Hollowtide.Game
                         if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; break; }
                         ref Building b = ref World.Buildings.items[bs];
                         if (!InReach(b)) { Order(taskPos); break; }
-                        StopWalking();
-                        // Whichever column the target takes now; then the other, if it takes that too.
+                        StopWalking(); working = true;
+                        // The building's main item first (wood for an arrow tower), then its improvement (stone tips); a column it
+                        // cannot take is skipped and stays on his back, it never blocks the other.
+                        int tip = Content.Tables.Buildings[b.Kind].TipItem;
                         int us = -1;
+                        for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && slotItem[i] != tip && World.Accepts(b, slotItem[i])) us = i;
                         for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && World.Accepts(b, slotItem[i])) us = i;
                         if (us < 0) { task = HeroTask.None; break; }
                         taskTimer += dt;
@@ -215,6 +219,7 @@ namespace Hollowtide.Game
                         break;
                     }
             }
+            if (HeroSlot(out int hf)) u.holdFire[hf] = working;
 
             // Followers walk with him, in a loose ring behind. When he stands still near an enemy, they close in to half their range.
             bool heroStill = heroState != HeroState.Walking;

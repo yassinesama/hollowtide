@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollowtide level design</title>
+<style>
+  body { margin: 0; background: #14171c; color: #e6e8eb; font: 16px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 40px 0 10px; border-bottom: 1px solid #39414c; padding-bottom: 6px; }
+  p { margin: 10px 0; }
+  a { color: #8cc4ff; }
+  .sub { color: #aab2bc; margin: 0 0 18px; }
+  .scroll { overflow-x: auto; border: 1px solid #39414c; border-radius: 8px; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #2d343d; font-size: 14px; }
+  th { background: #20262e; color: #fff; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  table.levels { min-width: 1500px; }
+  table.levels td:first-child, table.levels th:first-child { position: sticky; left: 0; background: #20262e; min-width: 92px; z-index: 1; }
+  table.levels td { min-width: 150px; }
+  .num { font-size: 26px; font-weight: 700; display: block; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .now { background: #1f5130; color: #d2f5dc; }
+  .work { background: #6a4b12; color: #ffe7b0; }
+  .soon { background: #3a3f73; color: #dfe1ff; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .card { background: #1c2128; border: 1px solid #39414c; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .card b { color: #fff; }
+  .note { background: #1c2128; border-left: 4px solid #d9a441; padding: 10px 14px; border-radius: 4px; }
+  svg { max-width: 100%; height: auto; display: block; }
+  ul { margin: 8px 0; padding-left: 22px; }
+  li { margin: 5px 0; }
+  .src li { margin: 9px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Hollowtide level design</h1>
+<p class="sub">A first plan for Yassine to review. Hollowtide is still a placeholder name. Every size is in tiles. Written 5 Nov 2026.</p>
+
+<div class="note"><b>What to decide.</b> Six questions are waiting at the end of this page, under "What we do not know yet". The first two change the table the most: is a level a stage of one long run, and do monsters follow the night count or the core level?</div>
+
+<h2>The words on this page</h2>
+<div class="cards">
+  <div class="card"><b>Tile.</b> One square of the map, the size of a tower. Example: an arrow tower shoots 9 tiles, so a monster 10 tiles away is safe.</div>
+  <div class="card"><b>Core.</b> The thing you defend. If monsters put it out, the run ends. It is still called Hearthfire until it has a real name and look. Example: 500 health, a monster hitting for 5 needs 100 hits.</div>
+  <div class="card"><b>Core level.</b> How far the core has grown. Each level shows more of the map and opens a new material. Example: pay 30 wood at level 1, you reach level 2, and stone opens.</div>
+  <div class="card"><b>Level.</b> On this page, one stage of the game, tied to one core level. Example: level 2 is the stage where stone arrives.</div>
+  <div class="card"><b>Night.</b> The fight half of a day. Day is for building. Example: 2 minutes of day, 30 seconds of dusk, 2 minutes of night is one round of 4.5 minutes.</div>
+  <div class="card"><b>Rift.</b> A hole where monsters come from. Maps have two. Example: "6 per rift" means 12 monsters that night, 6 from each side.</div>
+  <div class="card"><b>Belt.</b> A moving strip that carries things from what gives to what takes. Example: lumber camp, 5 belt tiles, arrow tower: the tower feeds itself.</div>
+  <div class="card"><b>Fork and merge.</b> A fork splits one belt into several. A merge joins several belts into one. Example: a fork sends wood to two towers.</div>
+  <div class="card"><b>Lumber camp, mine.</b> Buildings that gather what is inside their circle of 3 tiles. Example: a camp makes 30 wood a minute, a mine 10 stone a minute.</div>
+  <div class="card"><b>Hand-over.</b> The hero carries up to 10 things and gives them to a building. Example: 10 wood into an arrow tower is 100 arrows.</div>
+  <div class="card"><b>Reinforce.</b> Pay stone to turn a wooden building to stone. Example: a lumber camp pays 15 stone and its 400 health becomes 800.</div>
+  <div class="card"><b>Ammo.</b> What a tower shoots, decided by what reaches it. Example: wood arrows bounce off a husk, iron arrows go through.</div>
+  <div class="card"><b>Refiner.</b> A building that turns things into better things. Example: the iron forge takes 1 iron ore and gives 1 iron.</div>
+  <div class="card"><b>Combiner.</b> A refiner with three sides in. What arrives decides what it makes. Example: wood and iron give iron arrows.</div>
+  <div class="card"><b>Fog.</b> The dark you have not seen. Only your hero, buildings and units light it. Example: at level 1 the core sees 8 tiles round itself.</div>
+  <div class="card"><b>Season.</b> Summer or winter. Example: in winter the lake freezes, so monsters can walk across it, and trees stop growing back.</div>
+  <div class="card"><b>Outpost.</b> A small camp far out that shows what a nearby rift will send tonight. Example: it shows 3 husks at dusk, so you switch ammo in time.</div>
+  <div class="card"><b>Expedition.</b> The hero leads units to a rift to kill its guard and close it. Example: close one rift and only one side still attacks.</div>
+</div>
+
+<h2>What good level design says</h2>
+<p>These are the rules from the search, each with a short name. The table below uses these names.</p>
+<div class="scroll"><table>
+  <tr><th>Rule</th><th>In plain words</th><th>Tiny example from our game</th></tr>
+  <tr><td><b>One new thing</b></td><td>Teach one thing at a time.</td><td>1. Chop a tree. 2. Then hand wood to a tower. Never both new at once.</td></tr>
+  <tr><td><b>Show, test, mix</b></td><td>Show it safely, test it alone, then mix it with something known.</td><td>1. A belt with no monsters. 2. A belt that must feed a tower by night. 3. A fork on that belt for two towers.</td></tr>
+  <tr><td><b>Safe first</b></td><td>Give room to try before anything can punish you.</td><td>1. The first day has no monsters. 2. The first night is 4 runners per rift, slow to arrive.</td></tr>
+  <tr><td><b>One clear goal</b></td><td>The player can say what they are doing in one line.</td><td>"Keep the core alive for three nights."</td></tr>
+  <tr><td><b>Rise, rest, rise</b></td><td>Hard should climb in steps with a breath between, not a straight wall.</td><td>1. Night 3 is 8 monsters per rift. 2. Night 4 is 9. 3. Night 5 is 15.</td></tr>
+  <tr><td><b>Learn by doing</b></td><td>Doing beats reading, and new tools come when they are needed.</td><td>1. A husk shrugs off arrows. 2. The catapult is already open. 3. The player tries it.</td></tr>
+  <tr><td><b>Fair answer</b></td><td>Before a threat arrives, the answer must be open. Losing should feel earned.</td><td>1. Husks come at level 2. 2. The catapult opens at level 2.</td></tr>
+  <tr><td><b>Old tool, new use</b></td><td>Hard comes more from mixing what you know than from adding new things.</td><td>1. The fork fed two towers. 2. Now it splits wood between a tower and an arrow maker.</td></tr>
+  <tr><td><b>Open room, not a corridor</b></td><td>Give a goal and leave the how to the player. Over-scripted lessons teach the script, not the idea.</td><td>1. The bill says 30 wood. 2. By hand or by belt is up to the player.</td></tr>
+</table></div>
+
+<h2>What the game has</h2>
+<p><span class="tag now">today</span> is in the game now. <span class="tag work">being built</span> is being worked on this week. <span class="tag soon">soon</span> has rules and numbers, but has not been played as part of a level plan.</p>
+<div class="scroll"><table>
+  <tr><th>Feature</th><th>State</th><th>In one line</th></tr>
+  <tr><td>Day and night, fog</td><td><span class="tag now">today</span></td><td>Build by day, fight by night, see only what you own lights.</td></tr>
+  <tr><td>Hero gathering and hand-over</td><td><span class="tag now">today</span></td><td>Chop, mine, carry 10, hand over to a building.</td></tr>
+  <tr><td>Belts, forks, merges</td><td><span class="tag work">being built</span></td><td>Working, and being moved onto the one tile grid: 0.5 wood a belt tile, 1 wood a fork or merge.</td></tr>
+  <tr><td>Arrow tower with wood and stone tips</td><td><span class="tag now">today</span></td><td>1 wood is 10 arrows, 1 stone is 10 tips that double the damage.</td></tr>
+  <tr><td>Flame, frost, lightning, light towers, catapult</td><td><span class="tag now">today</span></td><td>Each fed by its own material. Works in the game files, level plan untested.</td></tr>
+  <tr><td>Walls and gates</td><td><span class="tag work">being built</span></td><td>Moved onto tile edges this week: palisade 4 wood an edge, stone wall 6 stone an edge.</td></tr>
+  <tr><td>Reinforce</td><td><span class="tag now">today</span></td><td>Wood to stone, double health.</td></tr>
+  <tr><td>Combiner and refiners</td><td><span class="tag now">today</span></td><td>Forge, arrow maker, crystal kiln, pot maker, combiner.</td></tr>
+  <tr><td>Rifts and waves</td><td><span class="tag now">today</span></td><td>Monsters by night number, two rifts on each map.</td></tr>
+  <tr><td>Seasons</td><td><span class="tag now">today</span></td><td>3 nights of summer, 3 of winter. The lake freezes and opens a new way in.</td></tr>
+  <tr><td>Core levels</td><td><span class="tag work">being built</span></td><td>Sight, unlocks, and the growing bill. In the game files, being added to the sim now.</td></tr>
+  <tr><td>Barracks and units</td><td><span class="tag soon">soon</span></td><td>Archers, knights, fire mages from what arrives on a belt.</td></tr>
+  <tr><td>Outposts and expeditions</td><td><span class="tag soon">soon</span></td><td>See a rift's wave, then walk there and close it.</td></tr>
+</table></div>
+
+<h2>How the five levels form a curve</h2>
+<p>Each level adds one material and one idea. After level 1 the player knows that wood is both money and arrows, and that a belt saves the hero's legs. After level 2 they know the wrong ammo does nothing, and that a line can be made strong. After level 3 they know a chain of two steps can make something better, and that winter changes the map. After level 4 they know to slow monsters and hit them in groups, and to reach far for materials. After level 5 they read what is coming, choose the right mix before dusk, and can end the war by closing a rift. Pressure climbs in steps with a rest at the start of each level, so a new tool always gets a quieter night to be tried in.</p>
+
+<svg viewBox="0 0 900 290" role="img" aria-label="Bars for nights 1 to 13, monsters per rift: 4, 6, 8, 9, 15, 10, 14, 19, 14, 24, 18, 28, 38. Each level starts lower than the level before ended.">
+  <rect x="0" y="0" width="900" height="290" fill="#1c2128" rx="8"/>
+  <text x="20" y="28" fill="#fff" font-size="15" font-weight="600">Monsters per rift, night by night (a proposal, not measured)</text>
+  <line x1="40" y1="245" x2="880" y2="245" stroke="#6b7480"/>
+  <g font-size="12" text-anchor="middle">
+    <rect x="50"  y="235" width="44" height="10"  fill="#4caf6a"/><text x="72"  y="229" fill="#e6e8eb">4</text><text x="72"  y="261" fill="#aab2bc">1</text>
+    <rect x="112" y="230" width="44" height="15"  fill="#4caf6a"/><text x="134" y="224" fill="#e6e8eb">6</text><text x="134" y="261" fill="#aab2bc">2</text>
+    <rect x="174" y="225" width="44" height="20"  fill="#4caf6a"/><text x="196" y="219" fill="#e6e8eb">8</text><text x="196" y="261" fill="#aab2bc">3</text>
+    <rect x="236" y="222" width="44" height="23"  fill="#9aa3ad"/><text x="258" y="216" fill="#e6e8eb">9</text><text x="258" y="261" fill="#aab2bc">4</text>
+    <rect x="298" y="207" width="44" height="38"  fill="#9aa3ad"/><text x="320" y="201" fill="#e6e8eb">15</text><text x="320" y="261" fill="#aab2bc">5</text>
+    <rect x="360" y="220" width="44" height="25"  fill="#e0813a"/><text x="382" y="214" fill="#e6e8eb">10</text><text x="382" y="261" fill="#aab2bc">6</text>
+    <rect x="422" y="210" width="44" height="35"  fill="#e0813a"/><text x="444" y="204" fill="#e6e8eb">14</text><text x="444" y="261" fill="#aab2bc">7</text>
+    <rect x="484" y="197" width="44" height="48"  fill="#e0813a"/><text x="506" y="191" fill="#e6e8eb">19</text><text x="506" y="261" fill="#aab2bc">8</text>
+    <rect x="546" y="210" width="44" height="35"  fill="#5a9de6"/><text x="568" y="204" fill="#e6e8eb">14</text><text x="568" y="261" fill="#aab2bc">9</text>
+    <rect x="608" y="185" width="44" height="60"  fill="#5a9de6"/><text x="630" y="179" fill="#e6e8eb">24</text><text x="630" y="261" fill="#aab2bc">10</text>
+    <rect x="670" y="200" width="44" height="45"  fill="#d6c26a"/><text x="692" y="194" fill="#e6e8eb">18</text><text x="692" y="261" fill="#aab2bc">11</text>
+    <rect x="732" y="175" width="44" height="70"  fill="#d6c26a"/><text x="754" y="169" fill="#e6e8eb">28</text><text x="754" y="261" fill="#aab2bc">12</text>
+    <rect x="794" y="150" width="44" height="95"  fill="#d6c26a"/><text x="816" y="144" fill="#e6e8eb">38</text><text x="816" y="261" fill="#aab2bc">13</text>
+  </g>
+  <g font-size="13" font-weight="600" text-anchor="middle">
+    <text x="134" y="282" fill="#4caf6a">Level 1</text>
+    <text x="289" y="282" fill="#9aa3ad">Level 2</text>
+    <text x="444" y="282" fill="#e0813a">Level 3</text>
+    <text x="599" y="282" fill="#5a9de6">Level 4</text>
+    <text x="754" y="282" fill="#d6c26a">Level 5</text>
+  </g>
+</svg>
+
+<h2>The five levels</h2>
+<p>Slide the table sideways on a small screen. Levels 1 and 2 are decided with Yassine. Levels 3 to 5, every monster count and every night count are proposals.</p>
+<div class="scroll"><table class="levels">
+  <tr>
+    <th>Level</th><th>The goal, in one line</th><th>What unlocks</th><th>Taught for the first time</th><th>Combined from before</th><th>Pressure</th><th>Success looks like</th><th>Rules it applies</th>
+  </tr>
+  <tr>
+    <td><span class="num" style="color:#4caf6a">1</span>Wood<br>Sight 8 tiles</td>
+    <td>Keep the core alive for three nights with wood arrows.</td>
+    <td>Wood. Lumber camp, belt, fork, merge, arrow tower, wooden wall, gate, storehouse.</td>
+    <td>Order: chop by hand, hand wood to a tower, place a tower, camp on trees, belt into a tower, fork to a second tower. Also day and night, fog.</td>
+    <td>Nothing yet. This level is the base for all the others.</td>
+    <td>Nights 1 to 3. Runners only: 4, 6, 8 per rift. The first night arrives over a full minute.</td>
+    <td>Two towers feed themselves by belt, nobody hit the core on night 3, and 30 wood reached the core.</td>
+    <td>Safe first. One new thing. Learn by doing. One clear goal.</td>
+  </tr>
+  <tr>
+    <td><span class="num" style="color:#9aa3ad">2</span>Stone<br>Sight 10 tiles<br>Cost: 30 wood</td>
+    <td>Dig stone and stop the armoured husk that arrows cannot hurt.</td>
+    <td>Stone. Mine, stone tips, stone wall, Reinforce, catapult.</td>
+    <td>Mine and its circle of rocks. "The wrong ammo does nothing." Reinforce. Monsters that break walls.</td>
+    <td>Second belt beside the wood belt into the same tower, for tips. Fork now shares stone between towers and catapult. Walls shape the road to the towers.</td>
+    <td>Nights 4 and 5. Night 4: 8 runners and 1 bat per rift, a rest. Night 5: 12 runners, 2 bats, 1 husk. Bats go for your camps.</td>
+    <td>A catapult kills the husk. The camp a bat attacked is still standing or was rebuilt. 100 wood and 30 stone reached the core.</td>
+    <td>Fair answer. Rise, rest, rise. Show, test, mix. Old tool, new use.</td>
+  </tr>
+  <tr>
+    <td><span class="num" style="color:#e0813a">3</span>Coal and iron<br>Sight 12 tiles<br>Cost: 100 wood, 30 stone</td>
+    <td>Make iron arrows and burn what freezes your towers.</td>
+    <td>Iron ore, iron, coal, iron arrows, fire arrows. Iron forge, arrow maker, combiner, flame tower, barracks.</td>
+    <td>A chain with two steps: ore to iron, iron to arrows. Units from the barracks. Winter, when the frozen lake opens a new way in. Changing a tower's ammo at dusk.</td>
+    <td>Fork splits wood between towers and the arrow maker. Merge brings iron and wood together. Walls and towers guard the new road. Hand-over rescues a frozen tower.</td>
+    <td>Nights 6 to 8, first winter. Night 6: 8 runners, 2 ice elementals. Night 7: 10 runners, 2 ice, 2 husks. Night 8: 12 runners, 3 ice, 3 husks, and the first rift mother (a boss).</td>
+    <td>Iron arrows reach a tower by belt. The ice road is guarded before it opens. The boss falls before dawn or burns away at dawn with the core alive.</td>
+    <td>Old tool, new use. Show, test, mix. Rise, rest, rise. Fair answer.</td>
+  </tr>
+  <tr>
+    <td><span class="num" style="color:#5a9de6">4</span>Crystal and copper<br>Sight 14 tiles<br>Cost: 300 wood, 100 stone, 30 iron</td>
+    <td>Reach far for lapis and copper, then slow and shock the crowd.</td>
+    <td>Lapis, copper, frost crystal. Crystal kiln, frost tower, lightning tower.</td>
+    <td>Slowing monsters. Lightning that jumps between monsters. Long belts out through the fog, and guarding them.</td>
+    <td>Kiln needs lapis (new) and coal (level 3). Slowing helps the catapult land its slow shots. Reinforce protects wooden lines from fire elementals.</td>
+    <td>Nights 9 and 10. Night 9: 10 runners, 2 fire elementals, 2 bats. Night 10: 15 runners, 3 fire, 3 husks, 2 bats, 1 golem.</td>
+    <td>A long belt survives the night. A golem falls to catapult and lightning together. 1000 wood is on its way.</td>
+    <td>Old tool, new use. Fair answer. Open room, not a corridor.</td>
+  </tr>
+  <tr>
+    <td><span class="num" style="color:#d6c26a">5</span>Silver<br>Sight 16 tiles<br>Cost: 1000 wood, 300 stone, 100 iron, 30 frost crystal</td>
+    <td>See what is coming, hold every lane, then close a rift.</td>
+    <td>Silver. Light tower (the holy tower), pot maker, outposts and expeditions.</td>
+    <td>Reading tonight's wave from an outpost. Ghosts, which walk through walls. Pots. Marching units to a rift.</td>
+    <td>Everything. Ghosts undo walls, so towers must cover them. Pots feed the catapult. Units from level 3 march with the hero. The player picks the mix for each rift.</td>
+    <td>Nights 11 to 13. Night 11: 12 runners, 2 ghosts, 2 ice, 2 fire. Night 12: 16 runners, 4 ghosts, 3 ice, 3 husks, 2 golems. Night 13: 20 runners, 6 ice, 5 husks, 2 ghosts, 2 golems, 3 bats, and a boss.</td>
+    <td>The player names tonight's threat at dusk and changes a belt in time. One rift is closed, or the core stands after night 13.</td>
+    <td>Show, test, mix. Open room, not a corridor. One clear goal.</td>
+  </tr>
+</table></div>
+
+<h2>What each level looks like on the map</h2>
+<p>Small sketches, one tile a square. Green is a tree, brown a camp or mine, grey a belt, blue a tower, red the core.</p>
+<div class="cards">
+  <div class="card"><b>Level 1: wood feeds a tower</b>
+    <svg viewBox="0 0 220 90"><rect width="220" height="90" fill="#14171c"/>
+      <g fill="#3c8a4f"><rect x="10" y="10" width="18" height="18"/><rect x="50" y="10" width="18" height="18"/><rect x="10" y="50" width="18" height="18"/></g>
+      <rect x="30" y="30" width="18" height="18" fill="#8a5a2b"/>
+      <rect x="50" y="30" width="110" height="18" fill="#6b7480"/><rect x="162" y="30" width="18" height="18" fill="#3f7fd0"/>
+      <rect x="186" y="24" width="28" height="30" fill="#d04a3a"/></svg>
+  </div>
+  <div class="card"><b>Level 2: two belts, one tower</b>
+    <svg viewBox="0 0 220 90"><rect width="220" height="90" fill="#14171c"/>
+      <rect x="10" y="10" width="18" height="18" fill="#8a5a2b"/><rect x="30" y="10" width="110" height="18" fill="#6b7480"/><rect x="122" y="28" width="18" height="16" fill="#6b7480"/>
+      <rect x="122" y="46" width="18" height="18" fill="#3f7fd0"/>
+      <rect x="10" y="66" width="18" height="18" fill="#6e6e6e"/><rect x="30" y="66" width="110" height="18" fill="#6b7480"/>
+      <rect x="164" y="10" width="6" height="74" fill="#c9ccd1"/></svg>
+  </div>
+  <div class="card"><b>Level 3: ore, iron, arrows</b>
+    <svg viewBox="0 0 220 90"><rect width="220" height="90" fill="#14171c"/>
+      <rect x="6" y="36" width="18" height="18" fill="#8a5a2b"/><rect x="26" y="36" width="34" height="18" fill="#6b7480"/>
+      <rect x="62" y="36" width="18" height="18" fill="#e0813a"/><rect x="82" y="36" width="34" height="18" fill="#6b7480"/>
+      <rect x="118" y="36" width="18" height="18" fill="#d6c26a"/><rect x="138" y="36" width="52" height="18" fill="#6b7480"/>
+      <rect x="192" y="36" width="18" height="18" fill="#3f7fd0"/>
+      <rect x="118" y="6" width="18" height="28" fill="#6b7480"/></svg>
+  </div>
+  <div class="card"><b>Level 4: the long belt</b>
+    <svg viewBox="0 0 220 90"><rect width="220" height="90" fill="#14171c"/>
+      <rect x="170" y="0" width="50" height="90" fill="#000"/>
+      <rect x="188" y="36" width="18" height="18" fill="#8a5a2b"/><rect x="26" y="36" width="160" height="18" fill="#6b7480"/>
+      <rect x="6" y="36" width="18" height="18" fill="#3f7fd0"/></svg>
+  </div>
+  <div class="card"><b>Level 5: read the rift, then go</b>
+    <svg viewBox="0 0 220 90"><rect width="220" height="90" fill="#14171c"/>
+      <circle cx="190" cy="45" r="20" fill="#6b2a86"/><rect x="130" y="36" width="18" height="18" fill="#d6c26a"/>
+      <circle cx="139" cy="45" r="38" fill="none" stroke="#d6c26a" stroke-dasharray="4 4"/>
+      <rect x="8" y="30" width="28" height="30" fill="#d04a3a"/>
+      <circle cx="60" cy="45" r="5" fill="#fff"/><circle cx="74" cy="38" r="4" fill="#9fd0ff"/><circle cx="74" cy="53" r="4" fill="#9fd0ff"/></svg>
+  </div>
+</div>
+
+<h2>What we do not know yet</h2>
+<p>None of this has been played. No bot run or playtest has touched these levels, and the maps moved to the tile grid today. The numbers below are worked out on paper. What must be decided or tested:</p>
+<ul>
+  <li><b>Is a level a stage of one long run, or its own map?</b> This page assumes one long run of 13 nights, so about 58 minutes (13 times 4.5 minutes). Today's run is 6 nights. If that is too long for a jam game, levels could be shorter or start from a saved base.</li>
+  <li><b>Do monsters follow the night or the core level?</b> Today they follow the night. A player who grows late would meet level 3 monsters at level 2. My suggestion: a new monster kind waits until the core reaches the level with its answer, and only the count follows the night.</li>
+  <li><b>The monster list needs moving.</b> Today's waves bring fire elementals on night 2, but frost, their weakness, opens at level 4. Arrows still hurt them, so it is not impossible, only unfair by the "Fair answer" rule. This plan moves them to night 9. Ghosts today arrive on night 6, which fits, since flame opens at level 3, but I hold them to level 5 to keep one new thing per level.</li>
+  <li><b>When does winter come?</b> The rule of 3 nights of each season puts winter on night 4, inside level 2. This plan moves the first winter to night 6, so it starts with level 3. That breaks the 3 and 3 rhythm and needs Yassine's yes.</li>
+  <li><b>Are the bills the right size?</b> One camp makes 30 wood a minute, so 1000 wood is 33 camp minutes: 3 camps need 11 minutes, about 2.5 rounds, with nothing spent on arrows. One mine at 10 stone a minute needs 30 minutes for 300 stone. Playtest whether the player feels the choice between arrows and growing, or just waits. Levels 4 and 5 bills are still to confirm.</li>
+  <li><b>How does a run end?</b> The design says closing every rift wins. This page lets the player also win by holding through night 13. Which one is the real ending?</li>
+  <li><b>Also to watch in a playtest:</b> does the player find the hand-over without a hint, do they understand a husk's "no damage" at once, and does the combiner at level 3 make the arrow maker pointless?</li>
+</ul>
+
+<h2>Sources, and what each taught us</h2>
+<p>Most of these are blogs, wikis and player guides, not studies. I searched for a Nintendo source for the four-step lesson and found none, so this page does not claim one.</p>
+<ul class="src">
+  <li><a href="https://www.cs.cornell.edu/courses/cs3152/2013sp/lectures/24-LevelDesign.pdf">Cornell game design lecture on level design</a>: a level does not need a new mechanic every time, and a deep one can carry many levels. Gave us "Old tool, new use".</li>
+  <li>Articles on teaching through play, <a href="https://bugnet.io/blog/how-to-design-levels-that-teach-without-telling">Bugnet on levels that teach without telling</a>, <a href="https://bugnet.io/blog/how-to-design-a-tutorial-level">Bugnet on tutorial levels</a> and <a href="https://www.wayline.io/blog/tutorials-as-onboarding-level-design">Wayline on tutorials as level design</a>: one thing at a time, practice it, then combine it with what is known. Gave us "One new thing" and "Show, test, mix".</li>
+  <li>Articles on difficulty, <a href="https://stepico.com/blog/video-game-level-design-and-difficulty-how-to-challenge-players-without-losing-them/">Stepico on challenge</a>, <a href="https://www.gamedeveloper.com/game-platforms/reflections-on-difficulty-pacing-in-i-puzzledorf-i-">a Game Developer piece on pacing in Puzzledorf</a> and <a href="https://www.wayline.io/blog/designing-effective-game-tutorials-and-onboarding">Wayline on onboarding</a>: challenge just above skill, low penalty early, tools taught when needed, failure that feels fair, and a climb with rests. Gave us "Safe first", "Rise, rest, rise", "Fair answer" and "Learn by doing".</li>
+  <li><a href="https://gamedeveloper.com/design/kingdom-rush---the-wonderful-campaign-level-design">Kingdom Rush level by level, Game Developer</a>: a tower defense can bring in a single new enemy type on a level and let it show the design. Gave us one new monster idea per level.</li>
+  <li><a href="https://factorio.com/blog/post/fff-241">Factorio Friday Facts 241, new player experience</a>: when a tutorial limits the player too much, they learn how to solve the tutorial and not the idea. Gave us "Open room, not a corridor".</li>
+  <li><a href="https://satisfactory.wiki.gg/wiki/Tier_0">Satisfactory Tier 0</a> and <a href="https://satisfactory.wiki.gg/wiki/Milestones">Milestones</a>: the opening is a fixed order, then the player gets freedom inside each tier, and later tiers open by delivering goods. Gave us the core's bill, paid by delivery.</li>
+  <li><a href="https://steamcommunity.com/app/1127400/discussions/0/3044978436775509141">Mindustry player discussion</a> and <a href="https://planet.freegamedev.net/2025/07/23/build-150-beta/">the Build 150 notes</a>: capturing Ground Zero opens Frozen Forest, later sectors open new materials, and the developers rebuilt the order over time. Gave us one new material per step, and a warning that the order takes tuning.</li>
+  <li><a href="https://dotesports.com/indies/news/how-to-get-stone-in-kingdom-two-crowns">Dot Esports on stone in Kingdom Two Crowns</a> and <a href="https://kingdomthegame.fandom.com/wiki/Islands_in_Two_Crowns">the islands wiki</a>: stone comes on the second island and iron later, and each material opens stronger defenses. The same ladder as ours, only tied to a place and not a level.</li>
+  <li><a href="https://devtrackers.gg/stormgate/p/fc6e43fd-our-thoughts-on-onboarding">Stormgate developers on onboarding</a>: strategy games feel heavy to new players because of all the interface, and few campaigns pace new information well. Gave us the reason to open buildings level by level, with locked ones greyed on the bar and a clear "needs level N".</li>
+</ul>
+
+</main>
+</body>
+</html>

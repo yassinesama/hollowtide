@@ -69,6 +69,9 @@ namespace Hollowtide.World
 
         static bool IsTower(string k) => k == "arrow_tower" || k == "flame_tower" || k == "frost_tower" || k == "tesla_tower" || k == "holy_tower" || k == "catapult";
 
+        // The roof of a tower that has been shown, 0 for anything else.
+        public float RoofOf(int id) => parts.TryGetValue(id, out var p) ? p.Roof : 0f;
+
         Part Make(Transform root, string kind)
         {
             // The roof: the top of the model's drawn bounds.

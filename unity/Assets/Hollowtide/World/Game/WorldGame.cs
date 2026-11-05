@@ -534,8 +534,14 @@ namespace Hollowtide.World
             FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) && i < runner.Cur.NodeCount ? runner.Cur.NodeLeft[i] : 0f;
             FeelHooks.nodeKind = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Kind : null;
             FeelHooks.worksiteKinds = new HashSet<string>();
+            FeelHooks.storeKinds = new HashSet<string>();
             foreach (var name in sim.BuildingNames)
-                if ((string)b[name]?["kind"] is "extractor" or "refiner") FeelHooks.worksiteKinds.Add(name);
+            {
+                var role = (string)b[name]?["kind"];
+                if (role is "extractor" or "refiner") FeelHooks.worksiteKinds.Add(name);
+                if (role is "tower" or "storehouse") FeelHooks.storeKinds.Add(name);
+            }
+            FeelHooks.towerRoof = id => towers != null ? towers.RoofOf(id) : 0f;
             FeelHooks.itemNames = runner.Sim.ItemNames;
             FeelHooks.itemLooks = belts.Looks;
             FeelHooks.RaiseRunStarted();

@@ -52,6 +52,12 @@ A character animation reaches a build only if it is listed in `World/Core/Clips.
 
 FeelHooks.Worksites is one line per extractor and refiner, rebuilt every frame just before the events, so read it from Update. Each line has BuildingId, Kind (lumber_camp, forge...), Node (the sim id of the node it works now, 0 for none), Progress (0 to 1 toward its next item), Stall ("" means working, else node_empty, waiting_for_input, output_full, frozen) and Wrecked.
 
+## Stores
+
+FeelHooks.Stores is one line per tower and storehouse, rebuilt every frame just before the events, so read it from Update and do not keep the lines. Each line has BuildingId, Kind, Wrecked and Ammo: for a tower one AmmoLine per ammo it holds (Item, Shots, MaxShots), for a storehouse none.
+
+FeelHooks.TowerRoof(buildingId) is a tower's roof height in metres above its root, 0 for anything else. FeelHooks.PileTotal is everything in the Hearthfire pile, added up.
+
 ## Taking over a look
 
 FeelHooks.NodesDrawnByFeel is a set of node ids: add one and the world stops drawing that tree or boulder, so you can draw a cut tree in its place. It empties when a new run starts.

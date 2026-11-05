@@ -36,6 +36,23 @@ namespace Hollowtide.UI
 
     // The buttons of the bar in order. A key press and a click both come through here, so they cannot
     // pick different rows.
+    // How the bar's groups fall into lines. With a mouse, all on one line. On a phone two lines:
+    // what makes things, then what defends and the tools, so the buttons can be big.
+    public static class BarLayout
+    {
+        static readonly HashSet<string> Second = new HashSet<string> { "Towers", "Walls", "Tools" };
+
+        public static List<List<string>> Lines(IEnumerable<string> groups, bool touch)
+        {
+            var first = new List<string>(); var second = new List<string>();
+            foreach (var g in groups) (touch && Second.Contains(g) ? second : first).Add(g);
+            var lines = new List<List<string>>();
+            if (first.Count > 0) lines.Add(first);
+            if (second.Count > 0) lines.Add(second);
+            return lines;
+        }
+    }
+
     public class BarMap<T> where T : class
     {
         readonly List<(string key, T row)> slots = new List<(string, T)>();

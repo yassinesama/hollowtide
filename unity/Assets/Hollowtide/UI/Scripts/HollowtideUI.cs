@@ -179,7 +179,7 @@ namespace Hollowtide.UI
         {
             builtRing = Catalog.maxRing;
             if (bar != null) { if (!keepTool) Placement.Cancel(); bar.Destroy(); }
-            bar = new BuildBar(safeRoot, Catalog, PickRow);
+            bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
             if (admin != null)
             {
                 bool wasOpen = admin.Open;
@@ -880,7 +880,7 @@ namespace Hollowtide.UI
             if (IsTouch) scaler.referenceResolution = new Vector2(1100, 620);
             safeRoot = UiKit.Rect("Safe", transform).Fill();
             top = new TopStrip(safeRoot, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
-            bar = new BuildBar(safeRoot, Catalog, PickRow);
+            bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
             builtRing = Catalog.maxRing;
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),

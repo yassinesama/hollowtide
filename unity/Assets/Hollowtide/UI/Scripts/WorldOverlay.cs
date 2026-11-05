@@ -191,11 +191,11 @@ namespace Hollowtide.UI
             icon.rectTransform.localScale = lit ? new Vector3(1.35f, 1.35f, 1) : Vector3.one;
         }
 
-        void AmmoBar(Vector2 at, int n, int max, Color col)
+        void AmmoBar(Vector2 at, int n, int max, Color col, float height = 6f)
         {
             var b = bars.Take();
             b.rect.anchoredPosition = at;
-            b.rect.sizeDelta = new Vector2(44, 6);
+            b.rect.sizeDelta = new Vector2(44, height);
             float f = max > 0 ? Mathf.Clamp01(n / (float)max) : 0f;
             b.fill.rectTransform.sizeDelta = new Vector2(42 * f, -2);
             b.fill.color = col;
@@ -257,11 +257,11 @@ namespace Hollowtide.UI
                 }
                 if (b.showsAmmo)
                 {
-                    // One bar: every shot it holds, whatever the ammo.
+                    // Two layers: the best ammo it holds on top, full width when that store is full, and
+                    // the next one as a thinner bar under it, each in its item's colour.
                     if (!ToCanvas(top, out var ap2)) continue;
-                    int shots = 0, room = 0;
-                    foreach (var a in b.ammo) { shots += a.shots; room += a.maxShots; }
-                    AmmoBar(ap2 + new Vector2(0, 10), shots, Mathf.Max(1, room), new Color(0.62f, 0.4f, 0.2f));
+                    if (b.ammo.Count > 0) AmmoBar(ap2 + new Vector2(0, 12), b.ammo[0].shots, b.ammo[0].maxShots, catalog.ItemColor(b.ammo[0].item));
+                    if (b.ammo.Count > 1) AmmoBar(ap2 + new Vector2(0, 7), b.ammo[1].shots, b.ammo[1].maxShots, catalog.ItemColor(b.ammo[1].item), 4f);
                     continue;
                 }
                 if ((row.showsHopper && b.hasHopper) || row.showsPile)

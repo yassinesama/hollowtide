@@ -149,7 +149,7 @@ namespace Hollowtide.UI
             return "Repair: bring " + item + ", 1 " + item + " mends " + Mathf.RoundToInt(w.hpPerItem);
         }
 
-        public static string FedText(UiBuilding b) => b.fedPercent < 0 ? "" : "fed " + Mathf.RoundToInt(b.fedPercent) + " percent";
+        public static string FedText(UiBuilding b) => b.fedPercent < 0 || b.ammo.Count > 0 ? "" : "fed " + Mathf.RoundToInt(b.fedPercent) + " percent";
 
         public void Refresh(UiState s)
         {

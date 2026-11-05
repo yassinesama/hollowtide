@@ -32,6 +32,7 @@ namespace Hollowtide.UI
         class Rate { public string kind; public Slider slider; public Text label; public float pending = -1f; public float lastSent, lastTouched; }
         readonly List<Rate> rates = new List<Rate>();
         Slider waveSlider; Text waveLabel; float wavePending = -1f, waveSent, waveTouched;
+        Slider batchSlider; Text batchLabel; float batchPending = -1f, batchSent, batchTouched;
         RectTransform mapBox;
         System.Action<string> restartOn;
         readonly List<(string id, Image frame, Text text, string label)> mapButtons = new List<(string, Image, Text, string)>();
@@ -135,6 +136,15 @@ namespace Hollowtide.UI
                 r.slider = UiKit.Slider(row, 0f, 120f, v => { r.pending = Mathf.Round(v); r.lastTouched = Time.unscaledTime; });
                 r.slider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
                 rates.Add(r);
+            }
+            // Keep spawning comes out in batches, this many seconds apart.
+            {
+                var row = UiKit.Rect("spawn batch", content);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
+                batchLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
+                batchLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
+                batchSlider = UiKit.Slider(row, 5f, 30f, v => { batchPending = Mathf.Round(v); batchTouched = Time.unscaledTime; });
+                batchSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
             }
             // Wave size: every night's waves times this, on any map.
             {
@@ -310,6 +320,15 @@ namespace Hollowtide.UI
                 if (!touchingWave) waveSlider.SetValueWithoutNotify(s.waveMultiplier);
                 float wv = touchingWave ? Mathf.Round(waveSlider.value * 4f) / 4f : s.waveMultiplier;
                 waveLabel.text = "Wave size: " + wv.ToString("0.##") + " times" + (wv == 1f ? " (normal)" : "");
+
+                if (batchPending >= 0 && Time.unscaledTime - batchSent > 0.25f)
+                {
+                    send(new DebugSetSpawnBatch { seconds = Mathf.RoundToInt(batchPending) });
+                    batchSent = Time.unscaledTime; batchPending = -1f;
+                }
+                bool touchingBatch = Time.unscaledTime - batchTouched < 1f;
+                if (!touchingBatch) batchSlider.SetValueWithoutNotify(s.spawnBatchSeconds);
+                batchLabel.text = "Batch every " + (touchingBatch ? Mathf.RoundToInt(batchSlider.value) : s.spawnBatchSeconds) + " s";
             }
             foreach (var r in rates)
             {

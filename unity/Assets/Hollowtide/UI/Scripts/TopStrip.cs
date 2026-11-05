@@ -71,6 +71,11 @@ namespace Hollowtide.UI
                     var r = stripRect.Find(name) as RectTransform;
                     if (r != null) r.anchoredPosition += new Vector2(-24, 0);
                 }
+                foreach (var name in new[] { "gem", "fire" })
+                {
+                    var r = stripRect.Find(name) as RectTransform;
+                    if (r != null) r.anchoredPosition += new Vector2(-40, 0);
+                }
                 for (int i = 0; i < 4; i++)
                 {
                     var sp = stripRect.Find("speed " + i) as RectTransform;

@@ -204,6 +204,7 @@ namespace Hollowtide.UI
         // Admin: how many of each monster kind keep spawning a minute right now (0 = none).
         public Dictionary<string, float> spawnRates = new Dictionary<string, float>();
         public float waveMultiplier = 1f;   // every night's wave size times this (admin slider, DebugWaveMultiplier)
+        public int spawnBatchSeconds = 10;  // keep-spawning monsters come out as a batch this often (DebugSetSpawnBatch)
 
         public int Pile(string item) => item != null && pile.TryGetValue(item, out var n) ? n : 0;
     }
@@ -249,6 +250,7 @@ namespace Hollowtide.UI
     public sealed class DebugSetCoreLevel : UiCommand { public int level; }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
+    public sealed class DebugSetSpawnBatch : UiCommand { public int seconds; }   // 1 to 60
     // One belt tile: 1 m from pos toward toSide (0 north, 1 east, 2 south, 3 west); joins an open
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.

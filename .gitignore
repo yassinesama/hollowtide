@@ -44,8 +44,12 @@ unity/Assets/Hollowtide/Bridge/Resources/Content.meta
 # Screenshots of the UI test scene (the fake game), a worker tool, never shown to Yassine
 unity/build/ui-shots/
 
-# The one-build-at-a-time lock taken by unity/tools/with-lock.sh
+# The one-build-at-a-time lock taken by unity/tools/with-lock.sh, and the grant shift-game-design writes for one run
 unity/.build-lock/
+unity/.build-grant
+
+# shift-world's staging of bridge changes against an unsynced sim; Unity does not read it
+unity/.tile-rework/
 
 # Playtest screenshots stay on disk (tens of MB per run); only the logs are committed
 docs/playtest/*/*.png

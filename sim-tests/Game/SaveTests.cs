@@ -75,7 +75,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = MapData.FromFile(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
             var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 0 });
-            Assert.False(sim.Map.RiftsAlwaysVisible);
+            Assert.Empty(sim.Map.Ruins);                                                        // the patch brings two ruins of the first map
         }
 
         [Fact]

@@ -27,7 +27,7 @@ Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.or
 | die_big.wav | golem or rift mother dies | Electric zap set, OpenGameArt node 150369 | https://opengameart.org/node/150369 |
 | boss_roar.ogg | the rift mother arrives | rubberduck, 80 CC0 creature SFX #2 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
 | dusk_horn.ogg | dusk: they are coming | StumpyStrust, Their Coming (generic horn sound) | https://opengameart.org/content/their-coming-generic-horn-sound |
-| winter_wind.mp3 | winter ambience | Winter Wind, OpenGameArt node 114089 | https://opengameart.org/node/114089 |
+| winter_wind_loop.ogg | winter ambience, a steady wind | Sketchman3, wind whoosh loop | https://opengameart.org/content/wind-whoosh-loop |
 | hearthfire_crackle.ogg | the Hearthfire, looped | AntumDeluge, Fire Crackling | https://opengameart.org/content/fire-crackling |
 | music_day_loop.wav | day music, a calm 50 s lute loop | RandomMind, Medieval: The Old Tower Inn | https://opengameart.org/content/medieval-the-old-tower-inn |
 | night_crickets_loop.mp3 | night ambience bed, 11 s loop | Wolfgang_, Crickets Ambient Noise (loopable) | https://opengameart.org/content/crickets-ambient-noise-loopable |

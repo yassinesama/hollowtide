@@ -140,6 +140,7 @@ namespace Hollowtide.UI
         public string StallText(string stall) => stall == null ? null : stalls.TryGetValue(stall, out var t) ? t : stall.Replace('_', ' ');
         public int Ring(string kind) => kind != null && rings.TryGetValue(kind, out var r) ? r : 0;
         public bool Open(string kind) => Ring(kind) <= maxRing;
+        public bool UnitOpen(string kind) => RunRing.HasUnit(Ring(kind), maxRing, rows.FindAll(r => loaded.Contains(r.kind)).ConvertAll(r => r.ring));
 
         public BarRow Row(string kind)
         {
@@ -239,7 +240,7 @@ namespace Hollowtide.UI
             c.ammoPer[("arrow_tower", "stone")] = ("stone tips", 10);
             c.reasons["no_stone"] = "Not enough stone";
             c.reasons["no_fit"] = "Nothing fits here: turn it (R) or move it";
-            c.reasons["belt_crossing"] = "Belts cannot cross. Join it with a belt merge.";
+            c.reasons["belt_crossing"] = "Crosses your belt, use a merge";
             c.reasons["already_stone"] = "Already stone";
             c.reasons["no_node"] = "Nothing to work within reach";
             c.reasons["cliff"] = "A cliff edge, build on a ramp or beside it";

@@ -1230,6 +1230,21 @@ namespace Hollowtide.UI
             : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
             : catalog.ReasonText(reason).ToLower();
 
+        static readonly Color CrossingGhost = new Color(1f, 0.1f, 0.05f, 0.9f);
+
+        // The game names no tile when a belt crosses another, so find it on the line and light it up
+        // over everything, the belt under it included.
+        void MarkCrossing(IUiGame game)
+        {
+            var line = new List<(float x, float y)>(pts.Count);
+            foreach (var q in pts) line.Add((q.x, q.y));
+            var tiles = TilePlan.Walk(line, Tile);
+            var belts = game.State.belts;
+            int at = TilePlan.Crossing(tiles.Count, i => { var q = new Vector2(tiles[i].x, tiles[i].y); return belts.Exists(b => OnTile(b, q)); });
+            if (at < 0) return;
+            ghost.Over.Box(Ghost.Ground(new Vector2(tiles[at].x, tiles[at].y), 0.3f), new Vector3(Tile, 0.25f, Tile), 0f, CrossingGhost);
+        }
+
         void ShowLine(IUiGame game, string tail)
         {
             if (Row.mode == PlaceMode.Wall && ShowWallPlan(game, tail)) return;
@@ -1240,6 +1255,7 @@ namespace Hollowtide.UI
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
             CursorText = res.ok ? DrawnCost(game) + tail : catalog.ReasonText(res.reason);
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
+            if (!res.ok && res.reason == "belt_crossing") MarkCrossing(game);
             if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && pts.Count >= 2)
             {
                 // The way items will flow: the game's answer once it has one, the road's until then.

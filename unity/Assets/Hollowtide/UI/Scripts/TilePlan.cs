@@ -24,6 +24,31 @@ namespace Hollowtide.UI
         // The middle tile between two tile centres on one axis, for a line with two corners.
         public static float Elbow(float a, float b, float tile) => Centre((a + b) / 2f, tile);
 
+        // Every tile centre along a line of straight runs, each tile once.
+        public static System.Collections.Generic.List<(float x, float y)> Walk(System.Collections.Generic.IList<(float x, float y)> points, float tile)
+        {
+            var tiles = new System.Collections.Generic.List<(float x, float y)>();
+            for (int s = 1; s < points.Count; s++)
+            {
+                var (ax, ay) = points[s - 1];
+                float dx = points[s].x - ax, dy = points[s].y - ay;
+                int n = (int)System.Math.Round((System.Math.Abs(dx) + System.Math.Abs(dy)) / tile);
+                if (s == 1) tiles.Add((ax, ay));
+                for (int i = 1; i <= n; i++) tiles.Add((ax + dx * i / n, ay + dy * i / n));
+            }
+            return tiles;
+        }
+
+        // Which tile a refused belt crosses at, -1 when none shows. A belt in the middle of the line is
+        // always the crossing; at the two ends a belt may be fine (joining an open end), so those count
+        // only when the middle is clear.
+        public static int Crossing(int tiles, System.Func<int, bool> beltAt)
+        {
+            for (int i = 1; i < tiles - 1; i++) if (beltAt(i)) return i;
+            if (tiles > 1 && beltAt(tiles - 1)) return tiles - 1;
+            return tiles > 0 && beltAt(0) ? 0 : -1;
+        }
+
         // Start, optional corner, end, from two snapped ends. The longer side goes first unless flip.
         public static System.Collections.Generic.List<(float x, float y)> Line(float ax, float ay, float bx, float by, bool flip, float step)
         {

@@ -162,13 +162,13 @@ namespace Hollowtide.UI
 
             // Units.
             bool anyUnit = false;
-            foreach (var kind in catalog.unitKinds) if (catalog.Open(kind)) anyUnit = true;
+            foreach (var kind in catalog.unitKinds) if (catalog.UnitOpen(kind)) anyUnit = true;
             if (anyUnit)
             {
                 Header("Units: spawn at the hero");
                 foreach (var kind in catalog.unitKinds)
                 {
-                    if (!catalog.Open(kind)) continue;
+                    if (!catalog.UnitOpen(kind)) continue;
                     string k = kind;
                     Wide("Spawn 1 " + kind + " at the hero", () => send(new DebugSpawnUnit { kind = k, pos = state().hero.pos, count = 1 }));
                 }

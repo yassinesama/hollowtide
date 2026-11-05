@@ -36,6 +36,20 @@ namespace Hollowtide.UI
 
     // The buttons of the bar in order. A key press and a click both come through here, so they cannot
     // pick different rows.
+    // Does this run have a unit? The map's ring can be higher than the run's (First Night runs ring 0
+    // on a bigger map), and the run's building kinds tell its real ring: a unit needs one of its ring.
+    public static class RunRing
+    {
+        public static bool HasUnit(int unitRing, int mapRing, IEnumerable<int> loadedRings)
+        {
+            if (unitRing > mapRing) return false;
+            bool any = false;
+            int top = 0;
+            foreach (var r in loadedRings) { any = true; if (r > top) top = r; }
+            return !any || unitRing <= top;
+        }
+    }
+
     // How the bar's groups fall into lines. With a mouse, all on one line. On a phone two lines:
     // what makes things, then what defends and the tools, so the buttons can be big.
     public static class BarLayout

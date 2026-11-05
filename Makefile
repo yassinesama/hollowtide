@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -110,6 +110,10 @@ playtest-admin:
 # Open the game on screen.
 play:
 	open -n $(UPROJ)/build/mac/Hollowtide.app
+
+# The last version Yassine accepted (copied by shift-game-design when he says keep this one).
+play-accepted:
+	open -n $(UPROJ)/build/mac-accepted/Hollowtide.app
 
 # The game on a phone: web build, then the door page and upload to Cloudflare Pages (project hollowtide).
 # The passphrase lives in ~/.config/hollowtide/door. Check before upload: game/tools/phone_shot.py.

@@ -165,7 +165,7 @@ MonoBehaviour:
   - tesla_crackle_loop.wav
   - ui_click.ogg
   - unit_made.ogg
-  - winter_wind.mp3
+  - winter_wind_loop.ogg
   - won.ogg
   Clips:
   - {fileID: 8300000, guid: 0d401d81dc7ef446e93ca43ee7219cad, type: 3}
@@ -206,5 +206,5 @@ MonoBehaviour:
   - {fileID: 8300000, guid: a170bceadb5d74f0dab39b23b634c1a0, type: 3}
   - {fileID: 8300000, guid: 0534a72d22b484ee8aed183011349e1e, type: 3}
   - {fileID: 8300000, guid: 001681a6729554d08b9c75c6b9a501b6, type: 3}
-  - {fileID: 8300000, guid: d4dd6002198e5446594ca70d9ebc578d, type: 3}
+  - {fileID: 8300000, guid: 7e73736f205094057b24b7e5733dcae8, type: 3}
   - {fileID: 8300000, guid: 8ddec1f4080ce4a6b88da747a49e5514, type: 3}

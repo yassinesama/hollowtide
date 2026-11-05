@@ -150,6 +150,8 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
                 if (k == "fill" && v == "1") fillHoppers = true;
+                // press=menu+Leave: from four seconds in, press these UI buttons by name, one a second, for a look.
+                if (k == "press") StartCoroutine(Press(v.Split('+')));
                 // belt=-3_7_-3_1_-1_1: a belt through those points, laid after the place= buildings.
                 if (k == "belt")
                 {
@@ -218,6 +220,19 @@ namespace Hollowtide.World
         float feedAt = -1f;
         readonly System.Collections.Generic.List<(string kind, Vector2 pos)> toPlace = new System.Collections.Generic.List<(string, Vector2)>();
         PlaceBelt toBelt;
+
+        System.Collections.IEnumerator Press(string[] names)
+        {
+            yield return new WaitForSeconds(4f);
+            foreach (var name in names)
+            {
+                bool pressed = false;
+                foreach (var b in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None))
+                    if (b.gameObject.name == name) { b.onClick.Invoke(); pressed = true; break; }
+                Debug.Log($"press {name}: {(pressed ? "ok" : "no such button")}");
+                yield return new WaitForSeconds(1f);
+            }
+        }
 
         void LookChecks()
         {

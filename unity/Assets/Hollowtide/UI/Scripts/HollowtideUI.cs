@@ -1020,24 +1020,15 @@ namespace Hollowtide.UI
 
         Camera Cam => worldCamera != null ? worldCamera : Camera.main;
 
-        // Phones: how many pixels above the finger (below it near the top) the tool's spot sits.
-        public float PickLiftAt(Vector2 finger)
-        {
-            float k = canvas.scaleFactor;
-            return PickLift.Lift(finger.y, TilePixelsAt(finger), PickLift.ExtraPoints * k, Screen.height, (stripHeight + 16f) * k, 90f * k);
-        }
+        public Camera WorldCamera => Cam;
+        public float UiScale => canvas.scaleFactor;
+        public Vector2? GroundAt(Vector2 screen) => GroundUnder(screen);
 
-        // One tile's length on screen, measured from this spot up the screen: it changes with the zoom.
-        float TilePixelsAt(Vector2 screen)
+        // Phones: how many pixels above the finger (below it near the top) the zoomed window sits.
+        public float LoupeLift(Vector2 finger)
         {
-            var cam = Cam;
-            var g = GroundUnder(screen);
-            if (cam == null || g == null) return 0f;
-            var away = cam.transform.forward; away.y = 0f;
-            if (away.sqrMagnitude < 0.01f) { away = cam.transform.up; away.y = 0f; }
-            var from = new Vector3(g.Value.x, 0f, g.Value.y);
-            var to = from + away.normalized * PlacementTool.WorldPerTile;
-            return Mathf.Abs(cam.WorldToScreenPoint(to).y - cam.WorldToScreenPoint(from).y);
+            float k = UiScale, half = Loupe.Points / 2f;
+            return PickLift.Lift(finger.y, (half + Loupe.FingerGap) * k, Screen.height, (stripHeight + 8f + half) * k, (half + 8f) * k);
         }
 
         Vector2? GroundUnder(Vector2 mouse)

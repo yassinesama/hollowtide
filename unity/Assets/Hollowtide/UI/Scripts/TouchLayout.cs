@@ -12,8 +12,8 @@ namespace Hollowtide.UI
     //   bottom centre Build opens the bar as a drawer; with a tool in hand it turns into Place and Cancel
     //   world         one finger drags a building ghost (it starts at the screen centre) or draws a
     //                 belt or wall; a long press opens a building's panel; two fingers are the camera's.
-    //                 With a tool in hand the spot sits above the finger (see PickLift), a thin line
-    //                 joins the two, and a quick tap lands right under the finger.
+    //                 With a tool in hand the spot stays exactly under the finger, and while it aims a
+    //                 zoomed window (see Loupe) shows what the finger hides.
     // Everything sits inside the screen's safe area, buttons are at least 56 points.
     public class TouchLayout
     {
@@ -35,10 +35,10 @@ namespace Hollowtide.UI
 
         Vector2 ghostScreen = new Vector2(-1, -1);
         Vector2 dragFrom;
-        float dragAt, dragLift;
+        float dragAt;
         bool dragging, dragAiming, pressMoved;
         readonly PickGate gate = new PickGate();
-        readonly RectTransform link, linkDot;
+        readonly Loupe loupe;
         float pressAt = -1f;
         Vector2 pressPos;
         System.Action actNow;
@@ -79,28 +79,14 @@ namespace Hollowtide.UI
             findHero.GetComponent<RectTransform>().Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(60, 270), new Vector2(72, 72));
             place.GetComponent<Image>().color = UiKit.Good;
 
-            // The thin line from the finger to the spot it drives, and a dot on that spot.
-            link = UiKit.Image("finger link", root, new Color(1f, 1f, 1f, 0.75f)).rectTransform;
-            link.anchorMin = link.anchorMax = new Vector2(0.5f, 0.5f);
-            link.pivot = new Vector2(0.5f, 0f);
-            linkDot = UiKit.Image("finger dot", root, new Color(1f, 1f, 1f, 0.9f), UiKit.Circle).rectTransform;
-            linkDot.anchorMin = linkDot.anchorMax = new Vector2(0.5f, 0.5f);
-            linkDot.sizeDelta = new Vector2(14, 14);
-            ShowLink(false, Vector2.zero, Vector2.zero);
+            loupe = new Loupe(root);
         }
 
-        void ShowLink(bool on, Vector2 finger, Vector2 pick)
+        void ShowLoupe(bool on, Vector2 finger)
         {
-            link.gameObject.SetActive(on);
-            linkDot.gameObject.SetActive(on);
-            if (!on) return;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(root, finger, null, out var a);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(root, pick, null, out var b);
-            var d = b - a;
-            link.localPosition = a;
-            link.sizeDelta = new Vector2(3f, d.magnitude);
-            link.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-d.x, d.y) * Mathf.Rad2Deg);
-            linkDot.localPosition = b;
+            var ground = on ? ui.GroundAt(finger) : null;
+            if (ground == null) { loupe.Hide(); return; }
+            loupe.Show(ground.Value, finger + Vector2.up * ui.LoupeLift(finger), ui.WorldCamera, ui.UiScale);
         }
 
         Button Round(string name, Vector2 fromBottomRight, float size, string label, int font, System.Action onClick)
@@ -142,19 +128,14 @@ namespace Hollowtide.UI
                 // The ghost starts at the screen centre and one finger drags it.
                 if (ghostScreen.x < 0) ghostScreen = new Vector2(Screen.width / 2f, Screen.height / 2f);
                 gate.Reset();
-                // A finger that starts near the ghost, or near the spot below it that would drive it,
-                // moves it; anywhere else it pans the map. A slide carries the ghost above the finger;
-                // a quick tap drops it under the finger.
-                if (raw.leftDown && !raw.overUi)
-                {
-                    float lift = ui.PickLiftAt(raw.mouse), zone = Screen.height * 0.18f;
-                    if ((raw.mouse - ghostScreen).magnitude < zone || (raw.mouse - (ghostScreen - Vector2.up * lift)).magnitude < zone)
-                    { dragging = true; dragAiming = false; dragLift = lift; dragFrom = raw.mouse; dragAt = Time.unscaledTime; }
-                }
+                // A finger that starts near the ghost brings it under the finger, and it stays there;
+                // anywhere else the finger pans the map.
+                if (raw.leftDown && !raw.overUi && (raw.mouse - ghostScreen).magnitude < Screen.height * 0.18f)
+                { dragging = true; dragAiming = false; dragFrom = raw.mouse; dragAt = Time.unscaledTime; ghostScreen = raw.mouse; }
                 if (dragging && raw.leftHeld)
                 {
                     if (PickLift.Aiming((raw.mouse - dragFrom).magnitude, Time.unscaledTime - dragAt)) dragAiming = true;
-                    if (dragAiming) ghostScreen = raw.mouse + Vector2.up * dragLift;
+                    ghostScreen = raw.mouse;
                 }
                 if (raw.leftUp || !raw.leftHeld)
                 {
@@ -162,7 +143,7 @@ namespace Hollowtide.UI
                     dragging = dragAiming = false;
                 }
                 ghostScreen.x = Mathf.Clamp(ghostScreen.x, 0, Screen.width); ghostScreen.y = Mathf.Clamp(ghostScreen.y, 0, Screen.height);
-                ShowLink(dragAiming, raw.mouse, ghostScreen);
+                ShowLoupe(dragAiming, raw.mouse);
                 o.mouse = ghostScreen;
                 o.leftDown = o.leftUp = false; o.leftHeld = false;
                 return o;
@@ -170,15 +151,14 @@ namespace Hollowtide.UI
             ghostScreen = new Vector2(-1, -1);
             if (placement.Active)
             {
-                // Belts, walls, rows, the copy box and take down: the tools read the lifted spot.
-                var f = gate.Step(raw.mouse.x, raw.mouse.y, raw.leftDown, raw.leftHeld, raw.leftUp, raw.overUi, Input.touchCount >= 2, Time.unscaledTime,
-                    raw.leftDown && !raw.overUi ? ui.PickLiftAt(raw.mouse) : 0f);
+                // Belts, walls, rows, the copy box and take down.
+                var f = gate.Step(raw.mouse.x, raw.mouse.y, raw.leftDown, raw.leftHeld, raw.leftUp, raw.overUi, Input.touchCount >= 2, Time.unscaledTime);
                 o.mouse = new Vector2(f.x, f.y);
                 o.leftDown = f.down; o.leftHeld = f.held; o.leftUp = f.up;
                 if (f.world) o.overUi = false;
-                ShowLink(gate.Aiming, raw.mouse, o.mouse);
+                ShowLoupe(gate.Aiming, raw.mouse);
             }
-            else { gate.Reset(); ShowLink(false, Vector2.zero, Vector2.zero); }
+            else { gate.Reset(); ShowLoupe(false, raw.mouse); }
             // Drawing a belt: a second finger tapping the screen drops a waypoint where the drawing
             // finger is now (the phone's right click), for a deliberate detour.
             if (placement.Active && placement.Dragging && placement.Row.mode == PlaceMode.Belt && Input.touchCount >= 2 && Input.GetTouch(1).phase == TouchPhase.Began)

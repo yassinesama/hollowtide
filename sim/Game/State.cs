@@ -34,6 +34,28 @@ namespace Hollowtide.Game
         public float RevealRadius;
     }
 
+    /// <summary>Where the swarm will walk from one rift. Known false: the rift was never seen, so a screen that hides it hides this too.</summary>
+    public sealed class EnemyRoadView
+    {
+        public int RiftId;
+        public bool Open, Known;
+        /// <summary>Tile centres from the rift to the core, in walking order. It runs through a wall when breaking it is quicker. Empty when no way leads there.</summary>
+        public readonly List<Vec2> Points = new List<Vec2>(512);
+    }
+
+    /// <summary>One kind of enemy the coming night sends.</summary>
+    public sealed class NightGroup
+    {
+        public int Enemy;
+        public string Kind;
+        /// <summary>How many come in all, over every open rift.</summary>
+        public int Count;
+        /// <summary>The batches each rift splits them into, and the seconds between two batches.</summary>
+        public int Groups;
+        public float SecondsApart;
+        public bool Boss;
+    }
+
     /// <summary>One ammo a tower holds: its item, and how many shots of it, with the most it can hold, both in shots.</summary>
     public struct TowerAmmoLine
     {
@@ -111,6 +133,14 @@ namespace Hollowtide.Game
         /// <summary>Resource nodes. Slots with Kind -1 are other map markers: skip them.</summary>
         public StructStore<Node> Nodes => sim.World.Nodes;
         public IReadOnlyList<Rift> Rifts => sim.rifts;
+        /// <summary>One road per rift, for the kind that leads the coming night. Reused: copy to keep.</summary>
+        public IReadOnlyList<EnemyRoadView> EnemyRoad => enemyRoad;
+        /// <summary>Counts up when any road was worked out again: redraw only then.</summary>
+        public int EnemyRoadVersion { get; private set; }
+        /// <summary>The coming night's groups, listed whether or not an outpost sees the rifts. Empty when none is coming. Reused: copy to keep.</summary>
+        public IReadOnlyList<NightGroup> NextNight => nextNight;
+        /// <summary>That night's number, 0 when none is coming. Tonight until it starts, tomorrow's while one runs.</summary>
+        public int NextNightNumber { get; private set; }
         /// <summary>
         /// Ids of the buildings the Hollow destroyed, still standing as ruins in Buildings (Wrecked is true there, kind, place and rotation kept).
         /// Offer Rebuild(id) for the normal cost or Remove(id) for the full refund. Not to be confused with Ruins, the loot spots of the map.
@@ -240,9 +270,61 @@ namespace Hollowtide.Game
         /// <summary>The kind of thing an id points at (Ids.KindEnemy, Ids.KindBuilding...).</summary>
         public int KindOfId(int id) => Ids.Kind(id);
 
+        readonly List<EnemyRoadView> enemyRoad = new List<EnemyRoadView>();
+        // Made up front: a night with more kinds than the last must not allocate.
+        readonly List<NightGroup> nextNight = new List<NightGroup>(NightLines);
+        readonly NightGroup[] nightLines = NewNightLines();
+        const int NightLines = 16;
+
+        static NightGroup[] NewNightLines()
+        {
+            var a = new NightGroup[NightLines];
+            for (int i = 0; i < a.Length; i++) a[i] = new NightGroup();
+            return a;
+        }
+
+        int nextNightOpen = -1, roadVersion = -1, roadKind = -1;
+        float nextNightScale = -1;
+
+        void RefreshNextNight()
+        {
+            int night = sim.ComingNight(), open = 0;
+            foreach (var r in sim.rifts) if (r.Open) open++;
+            if (night == NextNightNumber && open == nextNightOpen && sim.waveMultiplier == nextNightScale) return;
+            NextNightNumber = night; nextNightOpen = open; nextNightScale = sim.waveMultiplier;
+            nextNight.Clear();
+            if (night == 0) return;
+            var rows = sim.ComingWave(night, out int boss);
+            foreach (var e in rows) Line(e.Enemy, e.Count, e.Groups, e.SecondsApart, false);
+            if (boss >= 0) Line(boss, 1, 1, 0, true);
+        }
+
+        void Line(int enemy, int count, int groups, float secondsApart, bool boss)
+        {
+            var l = nextNight.Count < NightLines ? nightLines[nextNight.Count] : new NightGroup();
+            nextNight.Add(l);
+            l.Enemy = enemy; l.Kind = t.Enemies[enemy].Name; l.Count = count; l.Groups = groups; l.SecondsApart = secondsApart; l.Boss = boss;
+        }
+
+        void RefreshEnemyRoad()
+        {
+            var rifts = sim.rifts;
+            while (enemyRoad.Count < rifts.Count) enemyRoad.Add(new EnemyRoadView());
+            for (int i = 0; i < rifts.Count; i++) { var v = enemyRoad[i]; v.RiftId = rifts[i].Id; v.Open = rifts[i].Open; v.Known = rifts[i].Known; }
+            int kind = nextNight.Count > 0 ? nextNight[0].Enemy : -1;
+            var world = sim.World;
+            if (world.FlowVersion == roadVersion && kind == roadKind) return;
+            roadVersion = world.FlowVersion; roadKind = kind;
+            var field = kind >= 0 ? world.FieldFor(kind) : world.Flow;
+            for (int i = 0; i < rifts.Count; i++) field.Trace(rifts[i].Pos, enemyRoad[i].Points);
+            EnemyRoadVersion++;
+        }
+
         internal void Refresh()
         {
             RefreshCounts();
+            RefreshNextNight();
+            RefreshEnemyRoad();
             sim.FillTutorialView(Tutorial);
             var c = Clock;
             c.Tick = sim.World.Tick;

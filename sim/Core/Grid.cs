@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
@@ -321,6 +322,24 @@ namespace Hollowtide.Core
             dir = new byte[n];
             heapCost = new int[n * 8 + 16];
             heapCell = new int[n * 8 + 16];
+        }
+
+        /// <summary>The cells a walker steps through from one point to the goal, as cell centres, in order. Empty when no way leads there or before the first Build.</summary>
+        public void Trace(Vec2 from, List<Vec2> into)
+        {
+            into.Clear();
+            if (Refreshes == 0) return;
+            int w = grid.Width, c = grid.CellOf(from.x, from.y);
+            for (int i = 0; i < dist.Length; i++)
+            {
+                if (dist[c] == Unreachable) break;
+                into.Add(grid.CellCentre(c));
+                if (dist[c] == 0) return;
+                byte d = dir[c];
+                if (d == NoDirection) break;
+                c = (c / w + DY[d]) * w + c % w + DX[d];
+            }
+            into.Clear();
         }
 
         public ReadOnlySpan<int> Distance => dist;

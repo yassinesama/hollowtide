@@ -261,10 +261,14 @@ namespace Hollowtide.Core
             Tick++;
         }
 
+        /// <summary>Counts up each time the fields are rebuilt, so a road drawn from them is redone only then.</summary>
+        public int FlowVersion { get; private set; }
+
         void RefreshFlow()
         {
             flowDirty = false;
             if (goalSlot < 0) return;
+            FlowVersion++;
             ref readonly Building g = ref Buildings.items[goalSlot];
             for (int i = 0; i < classFields.Count; i++)
             {

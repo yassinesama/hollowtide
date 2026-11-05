@@ -418,6 +418,26 @@ namespace Hollowtide.Game
         readonly List<WaveEntry> waveScratch = new List<WaveEntry>(WaveRows);
         const int WaveRows = 16;
         readonly WaveEntry[] waveRows = NewWaveRows();
+        readonly WaveEntry[] comingRows = NewWaveRows();
+        readonly List<WaveEntry> comingScratch = new List<WaveEntry>();
+
+        /// <summary>The night the top strip talks about: tonight until it starts, tomorrow's while one runs. 0 when none is coming: the last night has started, or this game has no nights of its own (tutorial, endless map).</summary>
+        internal int ComingNight()
+        {
+            if (tutorial != null || Map.Endless != null) return 0;
+            int night = phase == Phase.Night ? day + 1 : day;
+            return night > Content.Calendar.TotalNights ? 0 : night;
+        }
+
+        /// <summary>What ComingNight will send in all: the same sums as StartNight, for the rifts open now. Reused rows, valid until the next call.</summary>
+        internal List<WaveEntry> ComingWave(int night, out int boss)
+        {
+            WaveFor(night, comingScratch, out boss, out _);
+            int open = 0, closed = 0;
+            foreach (var r in rifts) { if (r.Open) open++; else closed++; }
+            foreach (var e in comingScratch) e.Count = (int)Math.Round(e.Count * (1 + 0.5 * closed)) * open;
+            return comingScratch;
+        }
 
         static WaveEntry[] NewWaveRows()
         {
@@ -429,7 +449,8 @@ namespace Hollowtide.Game
         /// <summary>One row of tonight's wave. The night's own list reuses its rows, so the tick that starts a night allocates nothing.</summary>
         void AddRow(List<WaveEntry> into, WaveEntry from, int count)
         {
-            var row = into == waveScratch && into.Count < WaveRows ? waveRows[into.Count] : new WaveEntry();
+            var pool = into == waveScratch ? waveRows : into == comingScratch ? comingRows : null;
+            var row = pool != null && into.Count < WaveRows ? pool[into.Count] : new WaveEntry();
             row.Enemy = from.Enemy; row.Count = count; row.Groups = from.Groups; row.SecondsApart = from.SecondsApart;
             into.Add(row);
         }

@@ -162,7 +162,7 @@ namespace Hollowtide.Bridge
             if (!content.TryGetValue(map, out var mapText)) throw new Exception("map not found in content: " + map);
             var mapData = MapData.FromJson(mapText);
             bool web = caps.TicksPerFrame <= 2;
-            sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop" });
+            sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun });
             // The command log for replays (Mac app only): a new file for this run, the old one closed.
             runMap = map;
             current?.log?.Dispose();
@@ -456,6 +456,10 @@ namespace Hollowtide.Bridge
             s.HearthUnitCap = h.UnitCap; s.HearthWoodToNext = h.WoodToNext; s.HearthReveal = h.RevealRadius;
             s.HearthId = h.Id; s.HearthX = h.Pos.x; s.HearthY = h.Pos.y; s.HearthLevel = h.Level; s.HearthLit = h.Lit;
             s.HearthHp = h.Hp; s.HearthMaxHp = h.MaxHp > 0 ? h.MaxHp : 1f;
+            var tut = st.Tutorial;
+            s.TutActive = tut.Active; s.TutDone = tut.Done; s.TutStalled = tut.Stalled; s.TutFinished = tut.Finished; s.TutWantsRealGame = tut.WantsRealGame; s.TutHasSpot = tut.HasSpot; s.TutIsLine = tut.IsLine;
+            s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutBarKind = tut.BarKind; s.TutBar = tut.Bar;
+            s.TutSpotX = tut.Spot.x; s.TutSpotY = tut.Spot.y; s.TutFromX = tut.From.x; s.TutFromY = tut.From.y; s.TutToX = tut.To.x; s.TutToY = tut.To.y;
             s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
             for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; }
             // Rifts: open, seen, and tonight's wave (filled by the sim only while seen).

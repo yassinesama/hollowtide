@@ -65,6 +65,11 @@ namespace Hollowtide.World
                 if (!map.StartsWith("maps/")) map = "maps/" + map;
                 runner.MapName = map;
             }
+            // The tutorial: a plain launch plays it until its saved flag is set. A chosen map, a replay and
+            // every test run go straight in. -tutorial and -notutorial say so for scripts.
+            bool tutorial = map == null && replay == null && playtest == null && !TestRun.Muted && !UiGameBridge.TutorialDone;
+            foreach (var a in cmd) { if (a == "-tutorial") tutorial = true; if (a == "-notutorial") tutorial = false; }
+            UiGameBridge.TutorialRun = tutorial;
             var allContent = ContentSource.LoadAll();
             MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
             runner.MaxRing = MaxRing;

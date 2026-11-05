@@ -10,11 +10,20 @@ namespace Hollowtide.World
     {
         public ReplayFile File;
         GUIStyle style;
+        Texture2D dark;
 
         void OnGUI()
         {
             if (File == null) return;
-            style ??= new GUIStyle(GUI.skin.box) { fontSize = 20, wordWrap = true, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(16, 16, 10, 10) };
+            if (style == null)
+            {
+                dark = new Texture2D(1, 1);
+                dark.SetPixel(0, 0, new Color(0.05f, 0.05f, 0.08f, 0.92f));
+                dark.Apply();
+                style = new GUIStyle(GUI.skin.box) { fontSize = 20, wordWrap = true, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(16, 16, 10, 10) };
+                style.normal.background = dark;
+                style.normal.textColor = Color.white;
+            }
             var text = new StringBuilder();
             if (File.Over)
             {

@@ -276,6 +276,31 @@ namespace Hollowtide.Bridge
             Restart(done);
         }
 
+        // The tutorial: the first launch plays it, on the first map, until a saved flag says it is done.
+        // Read by RealSim when it makes a sim, so a restart follows it.
+        public static bool TutorialRun;
+        const string TutorialFlag = "tutorialDone";
+        public static bool TutorialDone => PlayerPrefs.GetInt(TutorialFlag, 0) == 1;
+        bool leavingTutorial;
+
+        // Start the real game or Skip: remember it, and a fresh run on the first map at level 1.
+        void LeaveTutorial()
+        {
+            if (leavingTutorial) return;
+            leavingTutorial = true;
+            PlayerPrefs.SetInt(TutorialFlag, 1); PlayerPrefs.Save();
+            TutorialRun = false;
+            RestartOnMap("first", () => leavingTutorial = false);
+        }
+
+        // The admin panel's "Play the tutorial again".
+        public void PlayTutorialAgain(Action done)
+        {
+            PlayerPrefs.DeleteKey(TutorialFlag); PlayerPrefs.Save();
+            TutorialRun = true;
+            RestartOnMap("first", done);
+        }
+
         // Set when a map failed to load and the first map was started instead: one line for the UI.
         public static string LastMapError;
 
@@ -334,6 +359,7 @@ namespace Hollowtide.Bridge
         public void Refresh()
         {
             var s = runner.Cur;
+            if (s != null && TutorialRun && s.TutWantsRealGame) LeaveTutorial();
             var sim = runner.Sim;
             var st = State;
             // What came in by belt lately, per building (storehouses show it; items, each once).

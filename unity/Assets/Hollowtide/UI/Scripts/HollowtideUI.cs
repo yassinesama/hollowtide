@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -1111,6 +1112,7 @@ namespace Hollowtide.UI
             WatchHoppers(s);
             hints.Refresh(s);
             DrawMarks(s);
+            DrawEnemyRoad(s);
             top.Refresh(s, phaseLength);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
             if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
@@ -1203,6 +1205,35 @@ namespace Hollowtide.UI
         BuildingCard hoverCard;
         UiBuilding hoverBuilding;
         string hoverQuiet;
+        // Build mode: a faint dotted line on the ground from the rift to the core, to show where to wall.
+        static readonly Color RoadDot = new Color(1f, 0.4f, 0.3f, 0.35f);
+        Ghost roadGhost;
+        readonly List<Vector2> roadDrawn = new List<Vector2>();
+        readonly List<(float x, float y)> roadPoints = new List<(float x, float y)>();
+        List<(float x, float y)> roadDots = new List<(float x, float y)>();
+
+        void DrawEnemyRoad(UiState s)
+        {
+            bool show = BuildMode && s.enemyRoad.Count >= 2;
+            if (!show && roadGhost == null) return;
+            roadGhost ??= new Ghost("EnemyRoad");
+            roadGhost.Begin();
+            if (show)
+            {
+                bool same = roadDrawn.Count == s.enemyRoad.Count;
+                for (int i = 0; same && i < roadDrawn.Count; i++) same = roadDrawn[i] == s.enemyRoad[i];
+                if (!same)
+                {
+                    roadDrawn.Clear(); roadDrawn.AddRange(s.enemyRoad);
+                    roadPoints.Clear();
+                    foreach (var p in s.enemyRoad) roadPoints.Add((p.x, p.y));
+                    roadDots = RoadDots.Along(roadPoints, PlacementTool.WorldPerTile);
+                }
+                foreach (var (x, y) in roadDots) roadGhost.Box(Ghost.Ground(new Vector2(x, y), 0.04f), new Vector3(0.3f, 0.08f, 0.3f), 0f, RoadDot);
+            }
+            roadGhost.End();
+        }
+
         Ghost socketGhost;   // made on first use: a Ghost loads its shader, which a constructor may not
         readonly System.Collections.Generic.List<UiSocket> arrowSockets = new System.Collections.Generic.List<UiSocket>();
 

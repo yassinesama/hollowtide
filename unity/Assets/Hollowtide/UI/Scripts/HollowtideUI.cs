@@ -946,6 +946,7 @@ namespace Hollowtide.UI
             if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
             // 1 to 3 are the speeds, except in build mode, where the numbers pick the towers.
             if (!ended && input.speedKey > 0 && !BuildMode) Send(new SetSpeed { speed = input.speedKey });
+            if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
             if (!ended && ScriptedInput == null && (touch == null || touch.DrawerOpen))
             {

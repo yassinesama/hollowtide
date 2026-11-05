@@ -11,7 +11,7 @@ namespace Hollowtide.UI
     // C calls the units near him, X lets them go. Every action is a command; the sim decides.
     public class HeroControls
     {
-        public const KeyCode WeaponKey = KeyCode.Tab, CallKey = KeyCode.C, ReleaseKey = KeyCode.X, LoadKey = KeyCode.L;
+        public const KeyCode WeaponKey = KeyCode.Tab, CallKey = KeyCode.C, ReleaseKey = KeyCode.X, LoadKey = KeyCode.Return;
         public const float CallRadius = 8f;
 
         readonly UiCatalog catalog;

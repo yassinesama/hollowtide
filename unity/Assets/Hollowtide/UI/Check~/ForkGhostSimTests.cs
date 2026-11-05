@@ -30,6 +30,7 @@ namespace Hollowtide.UI.Check
             var gc = GameContent.Build(ContentSet.FromDirectory(dir), 3, "desktop");
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "first.json")), gc, 1, new SimOptions { IgnoreFog = true });
             foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
+            sim.Apply(new DebugSetCoreLevel(5));   // these tests are about placing, not about what is unlocked
             return sim;
         }
 
@@ -71,6 +72,26 @@ namespace Hollowtide.UI.Check
             Assert.Equal(BeltsAt(sim, p).OrderBy(x => x), ghost);
             // Before the game answers, the plan from the belt's direction shows the same two.
             Assert.Equal(ghost, Marks(GhostArrows.ForFork(null, toX < fromX ? 180 : 0)));
+        }
+
+        [Fact]
+        public void Fork_on_a_straight_belt_shows_in_out_and_two_dim_sides()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);   // runs east
+            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceSplitter(new Vec2(-27, 1), 0)))));
+            Assert.Equal(new[] { "in 180", "out 0", "out 270", "out 90" }, Marks(arrows));
+            Assert.Equal(new[] { 90, 270 }, arrows.Where(a => a.color == ArrowColor.Dim).Select(a => a.angle).OrderBy(x => x));
+        }
+
+        [Fact]
+        public void A_dim_side_gives_way_to_what_takes_there()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-31, 1), 0)).Ok);
+            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceSplitter(new Vec2(-29, 1), 0)))));
+            Assert.Equal(ArrowColor.Link, arrows.Single(a => a.angle == 180).color);
+            Assert.Equal(3, arrows.Count(a => a.color == ArrowColor.Dim));
         }
 
         [Fact]

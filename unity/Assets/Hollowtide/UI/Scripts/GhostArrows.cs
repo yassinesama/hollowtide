@@ -6,7 +6,7 @@ namespace Hollowtide.UI
     // every building (make ui-check). Angles count counter clockwise from east, in degrees: 0 east,
     // 90 north, 180 west, 270 south. A building's rotation turns clockwise seen from above, so 90
     // takes its north side to the east. The sim numbers sides 0 north, 1 east, 2 south, 3 west.
-    public enum ArrowColor { In, Out, Link }   // red pointing in, blue pointing out, green for a link the game will make
+    public enum ArrowColor { In, Out, Link, Dim }   // red pointing in, blue pointing out, a link the game will make, dim grey for a side it could use
 
     public struct GhostArrow
     {
@@ -69,6 +69,17 @@ namespace Hollowtide.UI
             }
             if (socketSide >= 0)
                 list.Add(new GhostArrow { angle = (socketSide + 180) % 360, inward = !socketIsEntrance, color = socketIsEntrance ? ArrowColor.Out : ArrowColor.In });
+            return list;
+        }
+
+        // A fork can split to any side: a dim arrow pointing out on each side nothing links yet, so a
+        // fork on a belt reads "in from the left, out to the right, could go up or down". When something
+        // takes or gives on that side the game's link replaces the dim arrow.
+        public static List<GhostArrow> WithFreeSides(List<GhostArrow> live)
+        {
+            var list = new List<GhostArrow>(live);
+            foreach (var angle in new[] { 0, 90, 180, 270 })
+                if (!live.Exists(a => a.angle == angle)) list.Add(new GhostArrow { angle = angle, inward = false, color = ArrowColor.Dim });
             return list;
         }
 

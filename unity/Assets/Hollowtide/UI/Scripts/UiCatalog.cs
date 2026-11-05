@@ -43,11 +43,11 @@ namespace Hollowtide.UI
         public int LineCost(string item, float length) => Mathf.CeilToInt(Rate(item) * length - 0.0001f);
         public float Rate(string item) => perMetre.TryGetValue(item, out var r) ? r : (cost.TryGetValue(item, out var c) ? c : 0f);
         // The side of its footprint in world units, for the ghost. With tiles every built thing is one
-        // tile, whatever content's old "size" says, and a belt's width grows with the tile.
+        // tile; a belt or wall has its own width, whatever the bridge sets for the row.
         float sizeSet = 2f;
         public float size
         {
-            get => !PlacementTool.OneTile ? sizeSet : mode == PlaceMode.Point || mode == PlaceMode.Splitter || mode == PlaceMode.Gate ? PlacementTool.Tile : mode == PlaceMode.Belt ? sizeSet * PlacementTool.Tile : sizeSet;
+            get => !PlacementTool.OneTile ? sizeSet : mode == PlaceMode.Belt ? 0.6f * PlacementTool.Tile : mode == PlaceMode.Wall ? 0.5f : PlacementTool.Tile;
             set => sizeSet = value;
         }
         public PlaceMode mode = PlaceMode.Point;

@@ -9,32 +9,18 @@ namespace Hollowtide.UI
     // The towers go by number, 1 to 6.
     public static class BarKeys
     {
-        static readonly Dictionary<string, char> Letters = new Dictionary<string, char>
-        {
-            { "belt", 'B' }, { "splitter", 'F' }, { "belt_merge", 'M' },
-            { "lumber_camp", 'L' }, { "mine", 'I' },
-            { "combiner", 'O' }, { "forge", 'N' }, { "fletcher", 'K' }, { "kiln", 'P' }, { "pot_maker", 'J' },
-            { "storehouse", 'T' }, { "barracks", 'U' }, { "outpost", 'Z' },
-            { "palisade", 'V' }, { "stone", 'Y' }, { "gate", 'G' },
-        };
-
-        static readonly Dictionary<string, int> Digits = new Dictionary<string, int>
-        {
-            { "arrow_tower", 1 }, { "flame_tower", 2 }, { "frost_tower", 3 }, { "tesla_tower", 4 }, { "holy_tower", 5 }, { "catapult", 6 },
-        };
-
         // Fills key, keyCode, keyLetter and towerDigit on every row shown.
         public static void Assign(List<BarRow> shown)
         {
             foreach (var r in shown)
             {
                 r.key = null; r.keyLetter = -1; r.towerDigit = 0; r.keyCode = KeyCode.None;
-                if (r.mode == PlaceMode.Dismantle) { r.key = "Bksp"; r.keyCode = KeyCode.Backspace; continue; }
-                if (Digits.TryGetValue(r.kind, out int d)) { r.towerDigit = d; continue; }
-                char ch;
-                if (r.kind == "drill") ch = r.label.StartsWith("Lumber") ? 'L' : 'I';   // the old one-kind drill
-                else if (!Letters.TryGetValue(r.kind, out ch)) continue;
-                r.key = ch.ToString();
+                if (r.mode == PlaceMode.Dismantle) { r.key = BarKeyMap.TakeDownKey; r.keyCode = KeyCode.Backspace; continue; }
+                string key = r.kind == "drill" ? (r.label.StartsWith("Lumber") ? "L" : "I") : BarKeyMap.KeyOf(r.kind);   // drill: the old one-kind drill
+                if (key == null) continue;
+                if (BarKeyMap.IsDigit(key)) { r.towerDigit = key[0] - '0'; continue; }
+                char ch = key[0];
+                r.key = key;
                 r.keyCode = KeyCode.A + (ch - 'A');
                 r.keyLetter = r.label.ToUpperInvariant().IndexOf(ch);
             }

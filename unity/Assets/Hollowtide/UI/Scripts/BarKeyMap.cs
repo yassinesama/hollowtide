@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+
+namespace Hollowtide.UI
+{
+    // Which key and which click picks which bar button, with no Unity in it so a plain dotnet test can
+    // check it against the table in docs/CONTRACT.md section 7a (make ui-check). Every bar letter picks
+    // its tool from any mode. The tower numbers pick only in build mode: 1 2 3 are the speeds outside it.
+    public static class BarKeyMap
+    {
+        public const string TakeDownKey = "Bksp";
+
+        static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
+        {
+            { "belt", "B" }, { "splitter", "F" }, { "belt_merge", "M" },
+            { "lumber_camp", "L" }, { "mine", "I" },
+            { "combiner", "O" }, { "forge", "N" }, { "fletcher", "K" }, { "kiln", "P" }, { "pot_maker", "J" },
+            { "storehouse", "T" }, { "barracks", "U" }, { "outpost", "Z" },
+            { "palisade", "V" }, { "stone", "Y" }, { "gate", "G" },
+            { "arrow_tower", "1" }, { "flame_tower", "2" }, { "frost_tower", "3" }, { "tesla_tower", "4" }, { "holy_tower", "5" }, { "catapult", "6" },
+            { "dismantle", TakeDownKey },
+        };
+
+        // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and X (units).
+        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "X" };
+
+        public static string KeyOf(string kind) => Keys.TryGetValue(kind, out var k) ? k : null;
+        public static bool IsDigit(string key) => key != null && key.Length == 1 && char.IsDigit(key[0]);
+        public static bool Picks(string key, bool buildMode) => !string.IsNullOrEmpty(key) && (buildMode || !IsDigit(key));
+    }
+
+    // The buttons of the bar in order. A key press and a click both come through here, so they cannot
+    // pick different rows.
+    public class BarMap<T> where T : class
+    {
+        readonly List<(string key, T row)> slots = new List<(string, T)>();
+
+        public int Count => slots.Count;
+        public void Add(string key, T row) => slots.Add((key, row));
+        public T Click(int index) => slots[index].row;
+
+        public T Press(string key, bool buildMode)
+        {
+            if (!BarKeyMap.Picks(key, buildMode)) return null;
+            foreach (var s in slots) if (s.key == key) return s.row;
+            return null;
+        }
+
+        // The tool in hand after picking a row: that row, or none when it was already in hand.
+        public static T ToolAfter(T current, T picked) => ReferenceEquals(current, picked) ? null : picked;
+    }
+}

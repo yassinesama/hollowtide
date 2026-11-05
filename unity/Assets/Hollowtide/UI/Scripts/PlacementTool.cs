@@ -110,7 +110,7 @@ namespace Hollowtide.UI
 
         public void Pick(BarRow row)
         {
-            if (Row == row) { Cancel(); return; }
+            if (BarMap<BarRow>.ToolAfter(Row, row) == null) { Cancel(); return; }
             Row = row; Dragging = false; pressing = false; rowPending = false;
         }
 
@@ -244,11 +244,14 @@ namespace Hollowtide.UI
             return Rotation % 180 == 0 ? new Vector2(corner.x, centre.y) : new Vector2(centre.x, corner.y);
         }
 
-        public static Vector2 SnapPoint(Vector2 p) => SnapPointRule != null ? SnapPointRule(p) : new Vector2(Mathf.Round(p.x / Snap) * Snap, Mathf.Round(p.y / Snap) * Snap);
+        public static Vector2 SnapPoint(Vector2 p) => SnapPointRule != null ? SnapPointRule(p)
+            : OneTile ? new Vector2(TilePlan.Centre(p.x, Tile), TilePlan.Centre(p.y, Tile))
+            : new Vector2(Mathf.Round(p.x / Snap) * Snap, Mathf.Round(p.y / Snap) * Snap);
 
         public static Vector2 SnapBuilding(Vector2 p, float size)
         {
             if (SnapBuildingRule != null) return SnapBuildingRule(p, size);
+            if (OneTile) return Mathf.RoundToInt(size / Tile) % 2 == 1 ? SnapPoint(p) : new Vector2(TilePlan.Corner(p.x, Tile), TilePlan.Corner(p.y, Tile));
             var corner = new Vector2(Mathf.Round(p.x - size / 2f), Mathf.Round(p.y - size / 2f));
             return corner + new Vector2(size / 2f, size / 2f);
         }
@@ -257,15 +260,7 @@ namespace Hollowtide.UI
         public static List<Vector2> LinePoints(Vector2 a, Vector2 b, bool flip, List<Vector2> into)
         {
             into.Clear();
-            into.Add(a);
-            var d = b - a;
-            bool straightX = Mathf.Abs(d.y) < Snap * 0.5f, straightY = Mathf.Abs(d.x) < Snap * 0.5f;
-            if (straightX) { into.Add(new Vector2(b.x, a.y)); return into; }
-            if (straightY) { into.Add(new Vector2(a.x, b.y)); return into; }
-            bool xFirst = Mathf.Abs(d.x) >= Mathf.Abs(d.y);
-            if (flip) xFirst = !xFirst;
-            into.Add(xFirst ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
-            into.Add(b);
+            foreach (var (x, y) in TilePlan.Line(a.x, a.y, b.x, b.y, flip, Snap)) into.Add(new Vector2(x, y));
             return into;
         }
 
@@ -953,6 +948,21 @@ namespace Hollowtide.UI
 
         void SendPiece(IUiGame game, PlaceBeltPiece piece)
         {
+            // Beside an open end that points elsewhere: a two tile belt from that end, which turns it
+            // to carry on into this tile.
+            if (OneTile)
+            {
+                TilePlan.PieceSide(Around(piece.pos, game), piece.toSide, out int endSide);
+                if (endSide >= 0)
+                {
+                    var turn = new PlaceBelt();
+                    turn.points.Add(piece.pos + SideVec(endSide) * Tile); turn.points.Add(piece.pos);
+                    var line = new Pending { line = true, size = Row.size, height = 0.25f };
+                    line.pts.AddRange(turn.points);
+                    SendNow(game, turn, piece.pos, line);
+                    return;
+                }
+            }
             var shape = new Pending { line = true, size = Row.size, height = 0.25f };
             shape.pts.Add(piece.pos - SideVec(piece.toSide) * (Snap / 2f)); shape.pts.Add(piece.pos + SideVec(piece.toSide) * (Snap / 2f));
             SendNow(game, piece, piece.pos, shape);
@@ -1073,6 +1083,7 @@ namespace Hollowtide.UI
         // ----- the links a fork or merge will make (the game's Check answer) -----
         bool linksKnown;
         static readonly Color ArrowEdge = new Color(0.05f, 0.05f, 0.08f, 1f);
+        static readonly Color DimArrow = new Color(0.78f, 0.78f, 0.8f, 0.55f);
 
         readonly List<PlanLink> planLinks = new List<PlanLink>();
         readonly List<string> planKinds = new List<string>();
@@ -1085,6 +1096,7 @@ namespace Hollowtide.UI
         // seen (Mac shot, 5 Nov). A fork's arrows and any side that links get a dark edge.
         void DrawArrow(Vector2 p, float size, GhostArrow a)
         {
+            if (a.color == ArrowColor.Dim) { DrawSocketOn(ghost.Over, p, size, a.angle, false, DimArrow); return; }
             var col = a.inward ? InColor : OutColor;
             if (a.color == ArrowColor.Link || Row.mode == PlaceMode.Splitter) DrawSocketOn(ghost.Over, p, size, a.angle, a.inward, ArrowEdge, 1f, 0.2f);
             DrawSocketOn(ghost.Over, p, size, a.angle, a.inward, new Color(col.r, col.g, col.b, 1f));
@@ -1409,7 +1421,7 @@ namespace Hollowtide.UI
         string DrawnCost(IUiGame game)
         {
             float len = Length(pts);
-            if (!OneTile || Row.mode != PlaceMode.Belt || pts.Count < 2) return LineCostText(len / Tile, len);
+            if (!OneTile || Row.mode != PlaceMode.Belt || pts.Count < 2) return LineCostText(len / Tile, len / Tile);
             int n = TilePlan.NewTiles(len / Tile, Taken(pts[0], game), Taken(pts[pts.Count - 1], game));
             return LineCostText(n, n);
         }
@@ -1538,7 +1550,9 @@ namespace Hollowtide.UI
                 int beltDown = -1;
                 if (forkOn >= 0) beltDown = Angle(BeltRun(forkBelt));
                 // With no answer, or an empty one, the planner's own knowledge of the spot stands in.
-                foreach (var a in GhostArrows.ForFork(linksKnown && planLinks.Count > 0 ? planLinks : null, beltDown, forkSocketSide, forkSocketFeeds)) DrawArrow(p, s, a);
+                var forkArrows = GhostArrows.ForFork(linksKnown && planLinks.Count > 0 ? planLinks : null, beltDown, forkSocketSide, forkSocketFeeds);
+                // One fork on its own shows the sides it could use; along a row they would pile up.
+                foreach (var a in inRow ? forkArrows : GhostArrows.WithFreeSides(forkArrows)) DrawArrow(p, s, a);
                 return;
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.

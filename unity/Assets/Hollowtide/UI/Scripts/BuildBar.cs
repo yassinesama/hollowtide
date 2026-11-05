@@ -25,6 +25,7 @@ namespace Hollowtide.UI
 
         readonly UiCatalog catalog;
         readonly List<Slot> slots = new List<Slot>();
+        readonly BarMap<BarRow> map = new BarMap<BarRow>();
         readonly System.Action<BarRow> onPick;
         BuildingCard card;
         Slot hovered, forcedTip;
@@ -111,7 +112,9 @@ namespace Hollowtide.UI
             s.rect = frame.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), topLeft, new Vector2(ButtonW, ButtonH));
             var button = frame.gameObject.AddComponent<Button>();
             button.targetGraphic = frame;
-            button.onClick.AddListener(() => onPick(row));
+            int index = map.Count;
+            map.Add(BarKeys.Corner(row), row);
+            button.onClick.AddListener(() => onPick(map.Click(index)));
 
             var icon = UiKit.Image("icon", frame.transform, row.icon);
             icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -5), new Vector2(32, 32));
@@ -187,17 +190,16 @@ namespace Hollowtide.UI
             return s;
         }
 
-        // The row whose key was pressed this frame, or null. Letters that are also hero keys (L loads)
-        // and the tower numbers (1 to 3 are also the speeds) only pick a button in build mode.
+        // The row whose key was pressed this frame, or null (BarKeyMap says what picks when).
         public BarRow KeyPressed(bool buildMode)
         {
             foreach (var s in slots)
             {
                 var r = s.row;
-                // No bar letter is a camera key (W A S D Q E); L, also the hero's load menu, waits for build mode.
-                bool shared = r.keyCode == HeroControls.LoadKey;
-                if (r.keyCode != KeyCode.None && Input.GetKeyDown(r.keyCode) && (buildMode || !shared)) return r;
-                if (r.towerDigit > 0 && buildMode && Input.GetKeyDown(KeyCode.Alpha0 + r.towerDigit)) return r;
+                var code = r.towerDigit > 0 ? KeyCode.Alpha0 + r.towerDigit : r.keyCode;
+                if (code == KeyCode.None || !Input.GetKeyDown(code)) continue;
+                var hit = map.Press(BarKeys.Corner(r), buildMode);
+                if (hit != null) return hit;
             }
             return null;
         }

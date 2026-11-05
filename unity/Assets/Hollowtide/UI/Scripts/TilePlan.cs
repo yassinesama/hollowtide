@@ -16,17 +16,40 @@ namespace Hollowtide.UI
     {
         public static int Opposite(int side) => (side + 2) % 4;
 
+        // The middle of the tile holding v, and the tile corner nearest v, on one axis. Only the ghost's
+        // stand-in for when the bridge has not set the sim's own rule yet.
+        public static float Centre(float v, float tile) => (float)System.Math.Floor(v / tile) * tile + tile / 2f;
+        public static float Corner(float v, float tile) => (float)System.Math.Round(v / tile) * tile;
+
+        // Start, optional corner, end, from two snapped ends. The longer side goes first unless flip.
+        public static System.Collections.Generic.List<(float x, float y)> Line(float ax, float ay, float bx, float by, bool flip, float step)
+        {
+            var line = new System.Collections.Generic.List<(float x, float y)> { (ax, ay) };
+            float dx = bx - ax, dy = by - ay;
+            if (System.Math.Abs(dy) < step * 0.5f) { line.Add((bx, ay)); return line; }
+            if (System.Math.Abs(dx) < step * 0.5f) { line.Add((ax, by)); return line; }
+            bool xFirst = System.Math.Abs(dx) >= System.Math.Abs(dy);
+            if (flip) xFirst = !xFirst;
+            line.Add(xFirst ? (bx, ay) : (ax, by));
+            line.Add((bx, by));
+            return line;
+        }
+
         // The side the items of a new belt tile leave by. around holds what stands on each of the four
         // touching tiles. In order: carry on from an open end aimed at this tile, leave a building that
         // gives here, feed a belt's first tile, feed a building that takes here, carry on away from an
         // open end beside it. With none of those it runs the way R turned it (facing).
-        public static int PieceSide(TileAround[] around, int facing)
+        public static int PieceSide(TileAround[] around, int facing) => PieceSide(around, facing, out _);
+
+        // endToTurn: the side of an open end beside the tile that must turn to reach it, -1 when none.
+        public static int PieceSide(TileAround[] around, int facing, out int endToTurn)
         {
+            endToTurn = -1;
             for (int s = 0; s < 4; s++) if (around[s].openEndOut == Opposite(s)) return Opposite(s);
             for (int s = 0; s < 4; s++) if (around[s].gives) return Opposite(s);
             for (int s = 0; s < 4; s++) if (around[s].openStart) return s;
             for (int s = 0; s < 4; s++) if (around[s].takes) return s;
-            for (int s = 0; s < 4; s++) if (around[s].openEndOut >= 0) return Opposite(s);
+            for (int s = 0; s < 4; s++) if (around[s].openEndOut >= 0) { endToTurn = s; return Opposite(s); }
             return facing;
         }
 

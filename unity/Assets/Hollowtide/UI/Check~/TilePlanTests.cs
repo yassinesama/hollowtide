@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hollowtide.Core;
 using Hollowtide.Game;
@@ -62,6 +63,21 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void Round_a_corner_the_open_end_turns_and_feeds_the_new_tile()
+        {
+            var sim = ForkGhostSimTests.Rich();
+            var end = new Vec2(-27, 1); var q = new Vec2(-27, 3);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), end })).Ok);
+            Assert.Equal(North, TilePlan.PieceSide(Around(sim, q), West, out int endSide));
+            Assert.Equal(South, endSide);
+            var r = sim.Apply(new PlaceBelt(new List<Vec2> { end, q }));
+            Assert.True(r.Ok, r.ToString());
+            sim.Tick();
+            Assert.Equal(North, sim.World.TileOut(sim.World.Grid.CellOf(end)));
+            Assert.True(sim.World.TileHasNext(sim.World.Grid.CellOf(end), North));
+        }
+
+        [Fact]
         public void Behind_a_first_tile_it_feeds_the_belt()
         {
             var sim = ForkGhostSimTests.Rich();
@@ -111,6 +127,56 @@ namespace Hollowtide.UI.Check
             var r = sim.Check(new PlaceWall(new Vec2(x0, y0), new Vec2(x1, y1), "gate"));
             Assert.True(r.Ok, r.ToString());
             Assert.Single(r.Plan);
+        }
+
+        static void OnTileCentre(float x, float y)
+        {
+            Assert.Equal(1f, Math.Abs(x % 2f));
+            Assert.Equal(1f, Math.Abs(y % 2f));
+        }
+
+        // Any cursor at all: everything planned from it lies on tile centres, legs run north, south,
+        // east or west and step by whole tiles (Yassine: a belt half a tile over another).
+        [Fact]
+        public void Every_cursor_lands_on_tile_centres()
+        {
+            var sim = ForkGhostSimTests.Rich();
+            const float Tile = GameContent.TileSize;
+            var random = new Random(12345);
+            float Spot() => random.Next(0, 3) == 0 ? random.Next(-60, 60) : (float)(random.NextDouble() * 120 - 60);   // whole numbers too: tile edges
+            for (int i = 0; i < 600; i++)
+            {
+                float ax = Spot(), ay = Spot(), bx = Spot(), by = Spot();
+                var a = sim.SnapTile(new Vec2(ax, ay)); var b = sim.SnapTile(new Vec2(bx, by));
+                OnTileCentre(a.x, a.y);
+                Assert.Equal(a.x, TilePlan.Centre(ax, Tile));    // the stand-in rule is the sim's rule
+                Assert.Equal(a.y, TilePlan.Centre(ay, Tile));
+                var building = sim.SnapBuilding(new Vec2(ax, ay), Tile);
+                OnTileCentre(building.x, building.y);
+                var corner = sim.SnapBuilding(new Vec2(ax, ay), Tile * 2f);
+                var simCorner = sim.World.Grid.SnapCorner(new Vec2(ax, ay));   // where a wall end really lands
+                Assert.Equal(simCorner.x, corner.x);
+                Assert.Equal(simCorner.y, corner.y);
+                Assert.Equal(0f, corner.x % Tile);
+                Assert.Equal(0f, corner.y % Tile);
+                Assert.True(Math.Abs(TilePlan.Corner(ax, Tile) - corner.x) <= Tile && Math.Abs(TilePlan.Corner(ay, Tile) - corner.y) <= Tile);   // a cursor dead on a tile centre is a tie
+                foreach (var flip in new[] { false, true })
+                {
+                    var line = TilePlan.Line(a.x, a.y, b.x, b.y, flip, Tile);
+                    for (int k = 0; k < line.Count; k++)
+                    {
+                        OnTileCentre(line[k].x, line[k].y);
+                        if (k == 0) continue;
+                        float dx = Math.Abs(line[k].x - line[k - 1].x), dy = Math.Abs(line[k].y - line[k - 1].y);
+                        Assert.True(dx == 0f || dy == 0f);
+                        Assert.Equal(0f, (dx + dy) % Tile);
+                    }
+                }
+                foreach (var (x, y) in RowPlan.Dragged(a.x, a.y, ax, ay, bx, by, Tile)) OnTileCentre(x, y);
+                if (i >= 40) continue;   // the game's own road costs a search: forty are enough
+                var road = sim.RouteBeltPoints(a, b);
+                if (road.Ok) foreach (var q in road.Points) OnTileCentre(q.x, q.y);
+            }
         }
 
         static int BeltTiles(Hollowtide.Game.Sim sim)

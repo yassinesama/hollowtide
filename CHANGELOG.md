@@ -3,6 +3,7 @@
 ## 2026-11-05
 
 ### Shipped
+- Resume bug: every map the game loaded was read under the key maps/first, so a Mountain hold save named first.json and came back on the first map with ResumeDiffers true, and ring patches for the first map landed on every map. MapData.FromJson now needs the real key; the bridge must pass it. 303 of 303 tests.
 - Sieve: stops a replay when the run ended sooner than its log, so run_over noise is gone, and prints the top 20. On 60 games the real refusals are few and none is a sim bug: no stuck belt ends. Top items went to shift-game-design by owner.
 - Save and resume: Sim.SaveText() returns the run as one string (header, commands, a last line with the tick and hash), Sim.Resume(map, content, text, options) plays it back to that tick and sets ResumeDiffers when the hash no longer matches. A 2 night bot run resumes to the same hash and goes on the same. A plain run log resumes to its last command, a cut last line is dropped, a bad save throws. 300 of 300 tests.
 - Enemy road and coming night: State.EnemyRoad gives one road per rift (tile centres from the rift to the core, by the field the leading kind walks, EnemyRoadVersion counts redraws), and State.NextNight lists the coming night (kind, total Count over open rifts, Groups, SecondsApart, Boss), with NextNightNumber 0 when none is coming. No allocation. 293 of 293 tests.
@@ -39,6 +40,8 @@
 
 ### Shipped
 
+- Sim: resume bug found and fixed (b7cf306, 303 tests): every map the game loaded was read under the key maps/first, so a Mountain hold save named first.json and came back on the first map with ResumeDiffers true, and the first map's ring patch (riftsAlwaysVisible, two ruins) landed on every map. MapData.FromJson now needs the real key; the bridge passes it in the next build, old saves are dropped, and Mountain hold's own file gets riftsAlwaysVisible true (content).
+- UI: a belt refused for crossing another lights the crossing tile red and says "Crosses your belt, use a merge"; the admin panel offers only the units this run really has (f43de9a, 266 tests).
 - Review build out: Mac app 19:11 (`make play`; the accepted 18:18 stays under `make play-accepted`) and phone https://hollowtide-4n8.pages.dev at 17.5 MB (data 9.61, wasm 7.70). Everything in today's batch is in it. Known: every web resume shows the "Continue (old version)" question because ResumeDiffers is true even with the same build and content (sim bug, being fixed).
 - UI: a save from an older version stops at start and offers Continue (old version) or New game, with a line of words; the Tonight line sits under the income line and hides in the tutorial (e7867a0).
 - Feel: the arrow tubs' tips are narrower and longer, so they read as arrows, not mallets (a791fd2).

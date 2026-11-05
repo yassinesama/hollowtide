@@ -40,6 +40,9 @@
 
 ### Shipped
 
+- World: saved games name the right map; saves from earlier builds are dropped (c68a28e, new slot name). In the 19:11 Mac app and the live phone build a relaunch resumes on the First Night map, not Mountain hold.
+- Content: Mountain hold's rift is always known, set in its own file (4593c4b); gen maps keep their own files (rift not always visible, two ruins each).
+- Sim: test-only d973696, the ring patch test now checks the first map's ruins stay off Mountain hold.
 - Sim: resume bug found and fixed (b7cf306, 303 tests): every map the game loaded was read under the key maps/first, so a Mountain hold save named first.json and came back on the first map with ResumeDiffers true, and the first map's ring patch (riftsAlwaysVisible, two ruins) landed on every map. MapData.FromJson now needs the real key; the bridge passes it in the next build, old saves are dropped, and Mountain hold's own file gets riftsAlwaysVisible true (content).
 - UI: a belt refused for crossing another lights the crossing tile red and says "Crosses your belt, use a merge"; the admin panel offers only the units this run really has (f43de9a, 266 tests).
 - Review build out: Mac app 19:11 (`make play`; the accepted 18:18 stays under `make play-accepted`) and phone https://hollowtide-4n8.pages.dev at 17.5 MB (data 9.61, wasm 7.70). Everything in today's batch is in it. Known: every web resume shows the "Continue (old version)" question because ResumeDiffers is true even with the same build and content (sim bug, being fixed).

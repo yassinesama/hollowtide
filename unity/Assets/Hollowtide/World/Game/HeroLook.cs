@@ -42,7 +42,8 @@ namespace Hollowtide.World
             var go = WorldKit.Model(root, "Characters/Barbarian", tex, Color.white, 2.4f * scale, true);
             model = go.transform;
             anim = go.GetComponentInChildren<Animation>();
-            foreach (var n in new[] { "Idle", "Walking_A", "Running_A", "Interact" })
+            if (anim != null) foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
+            foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA, Clips.Interact })
                 if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
@@ -55,14 +56,14 @@ namespace Hollowtide.World
             }
             // Shooting while walking: a copy of the bow clip on a second layer, limited to the upper
             // body (the spine and everything under it), so the legs keep walking while the arms shoot.
-            if (anim != null && anim["2H_Ranged_Shoot"] != null)
+            if (anim != null && anim[Clips.Shoot2H] != null)
             {
                 Transform spine = null;
                 foreach (var t in go.GetComponentsInChildren<Transform>(true))
                     if (spine == null && t.name.ToLowerInvariant().Contains("spine")) spine = t;
                 if (spine != null)
                 {
-                    anim.AddClip(anim["2H_Ranged_Shoot"].clip, "upper_shoot");
+                    anim.AddClip(anim[Clips.Shoot2H].clip, "upper_shoot");
                     upper = anim["upper_shoot"];
                     upper.layer = 1;
                     upper.wrapMode = WrapMode.Loop;
@@ -70,7 +71,7 @@ namespace Hollowtide.World
                 }
             }
             // Every action loops while it lasts, except the cheer.
-            foreach (var n in new[] { "2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop", "2H_Ranged_Shoot", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Slice_Diagonal" })
+            foreach (var n in new[] { Clips.Chop2H, Clips.Chop1H, Clips.Shoot2H, Clips.SliceAcross, Clips.SliceDown })
                 if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
             // No pick in the rig: a stick with a bent head, made here, in the right hand.
             if (hand != null)
@@ -137,25 +138,25 @@ namespace Hollowtide.World
             string clip; float speed = 1f;
             bool chop = false, mine = false, shoot = false;
             int st = cur.HeroState;
-            if (Time.time < cheerUntil && !walking) clip = "Cheer";
-            else if (walking) { clip = loaded ? "Walking_A" : "Running_A"; speed = loaded ? 1.3f : 1f; }
+            if (Time.time < cheerUntil && !walking) clip = Clips.Cheer;
+            else if (walking) { clip = loaded ? Clips.WalkA : Clips.RunA; speed = loaded ? 1.3f : 1f; }
             else if (st == 2)
             {
                 var node = NodeNear?.Invoke(cur.HeroX, cur.HeroY);
                 chop = node == null || node.Value.kind == "woods";
                 mine = !chop;
-                clip = chop ? "2H_Melee_Attack_Chop" : "1H_Melee_Attack_Chop";
+                clip = chop ? Clips.Chop2H : Clips.Chop1H;
                 if (node != null) Face(node.Value.pos.x - cur.HeroX, node.Value.pos.y - cur.HeroY);
             }
-            else if (st == 3 || st == 4) clip = "Interact";
+            else if (st == 3 || st == 4) clip = Clips.Interact;
             else if (st == 5)
             {
                 shoot = true;
                 root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(cur.HeroFacing), 0.3f);
-                if (cur.HeroWeapon == 1) { clip = (swing / 60) % 2 == 0 ? "1H_Melee_Attack_Slice_Horizontal" : "1H_Melee_Attack_Slice_Diagonal"; speed = 1.2f; swing++; }
-                else clip = "2H_Ranged_Shoot";
+                if (cur.HeroWeapon == 1) { clip = (swing / 60) % 2 == 0 ? Clips.SliceAcross : Clips.SliceDown; speed = 1.2f; swing++; }
+                else clip = Clips.Shoot2H;
             }
-            else clip = "Idle";
+            else clip = Clips.Idle;
             Play(clip, speed);
             // Walking and shooting at once: the arms shoot over the walk, the bow out.
             bool walkShoot = walking && cur.HeroShooting && cur.HeroWeapon != 1 && upper != null;

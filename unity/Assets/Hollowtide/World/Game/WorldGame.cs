@@ -538,6 +538,7 @@ namespace Hollowtide.World
                 if ((string)b[name]?["kind"] is "extractor" or "refiner") FeelHooks.worksiteKinds.Add(name);
             FeelHooks.itemNames = runner.Sim.ItemNames;
             FeelHooks.itemLooks = belts.Looks;
+            FeelHooks.RaiseRunStarted();
 
             Debug.Log($"WorldGame: {sim.ItemNames.Count} item looks, {crowd.Looks.Count} enemy looks, {shots.Looks.Count} projectile looks");
         }
@@ -1372,28 +1373,28 @@ namespace Hollowtide.World
             float s = CrowdScale;
             return name switch
             {
-                "archer" => CrowdRenderer.Bake("Characters/RogueHooded", Resources.Load<Texture2D>("Characters/rogue_texture"), Color.white, Color.black, "Walking_A", "2H_Ranged_Shoot", "Death_A", s),
-                "knight" => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, "Walking_A", "1H_Melee_Attack_Chop", "Death_A", s),
-                "pyromancer" => CrowdRenderer.Bake("Characters/Mage", Resources.Load<Texture2D>("Characters/mage_texture"), Color.white, new Color(0.4f, 0.12f, 0.02f), "Walking_A", "Spellcast_Shoot", "Death_A", s),
-                _ => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, "Walking_A", "1H_Melee_Attack_Chop", "Death_A", s),
+                "archer" => CrowdRenderer.Bake("Characters/RogueHooded", Resources.Load<Texture2D>("Characters/rogue_texture"), Color.white, Color.black, Clips.WalkA, Clips.Shoot2H, Clips.DeathA, s),
+                "knight" => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, Clips.WalkA, Clips.Chop1H, Clips.DeathA, s),
+                "pyromancer" => CrowdRenderer.Bake("Characters/Mage", Resources.Load<Texture2D>("Characters/mage_texture"), Color.white, new Color(0.4f, 0.12f, 0.02f), Clips.WalkA, Clips.Spellcast, Clips.DeathA, s),
+                _ => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, Clips.WalkA, Clips.Chop1H, Clips.DeathA, s),
             };
         }
 
         CrowdRenderer.KindLook EnemyLook(string name, Texture skel)
         {
-            const string atk = "1H_Melee_Attack_Chop", die = "Death_A";
+            const string atk = Clips.Chop1H, die = Clips.DeathA;
             float s = CrowdScale;
             return name switch
             {
-                "runner" => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, "Running_C", atk, die, s),
-                "husk" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, Color.white, Color.black, "Walking_D_Skeletons", atk, die, s * 1.1f),
-                "fire_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(1f, 0.45f, 0.3f), new Color(0.6f, 0.15f, 0.02f), "Walking_A", "Spellcast_Shoot", die, s),
-                "ice_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(0.5f, 0.75f, 1f), new Color(0.08f, 0.2f, 0.45f), "Walking_A", "Spellcast_Shoot", die, s),
-                "ghost" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.8f, 0.95f, 1f), new Color(0.2f, 0.25f, 0.3f), "Idle_B", atk, die, s, 0.3f),
-                "bat" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, "Running_C", atk, die, s * 0.6f, 2.2f),
-                "golem" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, "Walking_D_Skeletons", atk, die, s * 1.8f),
-                "rift_mother" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.75f, 0.35f, 0.75f), new Color(0.2f, 0.02f, 0.2f), "Walking_D_Skeletons", atk, die, s * 2.3f),
-                _ => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, "Walking_A", atk, die, s),
+                "runner" => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, Clips.RunC, atk, die, s),
+                "husk" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, Color.white, Color.black, Clips.WalkSkeleton, atk, die, s * 1.1f),
+                "fire_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(1f, 0.45f, 0.3f), new Color(0.6f, 0.15f, 0.02f), Clips.WalkA, Clips.Spellcast, die, s),
+                "ice_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(0.5f, 0.75f, 1f), new Color(0.08f, 0.2f, 0.45f), Clips.WalkA, Clips.Spellcast, die, s),
+                "ghost" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.8f, 0.95f, 1f), new Color(0.2f, 0.25f, 0.3f), Clips.IdleB, atk, die, s, 0.3f),
+                "bat" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, atk, die, s * 0.6f, 2.2f),
+                "golem" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, Clips.WalkSkeleton, atk, die, s * 1.8f),
+                "rift_mother" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.75f, 0.35f, 0.75f), new Color(0.2f, 0.02f, 0.2f), Clips.WalkSkeleton, atk, die, s * 2.3f),
+                _ => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, Clips.WalkA, atk, die, s),
             };
         }
 

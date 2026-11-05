@@ -5,9 +5,8 @@ using UnityEngine;
 
 namespace Hollowtide.World.Editor
 {
-    // RULE: a character animation is in the game only if its name is in KeptClips below. Using a new
-    // clip name in code means adding it there too and raising GetVersion, or the clip is missing from
-    // every build: the hero then ignores it and a crowd model falls back to its walk, with no error.
+    // RULE: a character animation is in the game only if it is listed in World/Core/Clips.cs, which is
+    // also how code names one. A new clip goes there, and GetVersion below goes up.
     //
     // Keeps the phone download small. A file under Resources goes into the build whole, loaded or not,
     // so each character model carried 76 to 95 animations of which the game plays a handful: animations
@@ -18,13 +17,7 @@ namespace Hollowtide.World.Editor
         // Raising this number makes Unity import the models and sounds again.
         public override uint GetVersion() => 2;
 
-        // Every clip named in World/Game/HeroLook.cs and in the Bake calls of World/Game/WorldGame.cs.
-        static readonly HashSet<string> KeptClips = new HashSet<string>
-        {
-            "Idle", "Idle_B", "Interact", "Cheer", "Sit_Floor_Idle", "Walking_A", "Running_A", "Running_C", "Walking_D_Skeletons",
-            "1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Slice_Diagonal",
-            "2H_Ranged_Shoot", "Spellcast_Shoot", "Death_A",
-        };
+        static readonly HashSet<string> KeptClips = new HashSet<string>(Clips.All);
 
         void OnPreprocessModel()
         {

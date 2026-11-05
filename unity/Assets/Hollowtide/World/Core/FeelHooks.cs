@@ -13,6 +13,11 @@ namespace Hollowtide.World
     // The full list with examples: World/Core/FeelHooks.md.
     public static class FeelHooks
     {
+        // A new world is ready: the first run and every later one (Play again, a map switch), after the
+        // old world is gone and the lookups below answer for the new one. Node and building ids may repeat.
+        public static event Action RunStarted;
+        internal static void RaiseRunStarted() => RunStarted?.Invoke();
+
         // A building went down. (id, kind, where)
         public static event Action<int, string, Vector3> BuildingPlaced;
         // An item came in by belt to a building. (building id, item, building position)

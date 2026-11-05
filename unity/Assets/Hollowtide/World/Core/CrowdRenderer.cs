@@ -186,6 +186,7 @@ namespace Hollowtide.World
             var skinned = go.GetComponentsInChildren<SkinnedMeshRenderer>();
             var statics = go.GetComponentsInChildren<MeshFilter>();
             string[] clips = { walk, attack, die };
+            if (anim != null) foreach (var c in clips) if (anim[c] == null) Debug.LogError($"{modelPath} has no clip {c}");
             for (int st = 0; st < States; st++)
             {
                 string clip = anim != null && anim[clips[st]] != null ? clips[st] : walk;

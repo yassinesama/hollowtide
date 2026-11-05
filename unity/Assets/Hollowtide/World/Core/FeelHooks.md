@@ -10,6 +10,7 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 
 | Event | Arguments | When |
 |---|---|---|
+| RunStarted | none | a new world is ready: the first run and every later one (Play again, a map switch). Drop anything keyed by an old id here; ids can repeat. Subscribe before the scene loads to catch the first one |
 | BuildingPlaced | id, kind, where | a building went down |
 | BeltItemArrived | building id, item, building position | an item came in by belt to a building (a tower's hopper, a refiner, a storehouse) |
 | BuildingProduced | building id, item, building position | a building made an item: a lumber camp or mine output, a refiner's product |
@@ -42,6 +43,10 @@ FeelHooks.HeroUnloaded += (item, targetId, from, to) => MyFlyer.Launch(item, fro
 | FeelHooks.NodeLeft(simNodeId) | how much of the node is left, 0 to 1; 0 if it is not on the map |
 | FeelHooks.NodeKind(simNodeId) | the node's kind: woods, stone, an ore; null if it is not on the map |
 | FeelHooks.Item(name) | the item's look: Mesh, Material, Scale, Lift (its height above a belt), Turn (its resting rotation) |
+
+## Clips
+
+A character animation reaches a build only if it is listed in `World/Core/Clips.cs`. Name a clip as `Clips.WalkA`, not as text, so a clip that is not kept is a compile error. Not every model has every clip: `Clips.IdleB` and `Clips.RunC` exist only on the skeletons, for example.
 
 ## Worksites
 

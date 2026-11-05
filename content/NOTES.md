@@ -583,9 +583,9 @@ Nothing reads this file yet. The sim needs a step runner, spawns at a point, a c
 
 ## Stone arrows are made (5 Nov, decision 15:00)
 
-The stone tips store is gone. The combiner moved to level 2 and its first recipe is 3 wood plus 1 stone into 1 stone_arrow item, 2 seconds (Yassine, 15:50). The arrow tower takes it as a feed: 100 shots an item, damage 16; a wood arrow does 4, so 4 hits on a 16 health runner at ring 0, against 1 stone arrow. storeMax is 200 for stone_arrow and 100 for wood. One belt, one ammo. Iron and fire arrows follow the same pattern later: the item fills the store, the damage climbs.
+The stone tips store is gone. The combiner moved to level 2 and its first recipe is 3 wood plus 1 stone into 1 stone_arrow item, 2 seconds (Yassine, 15:50). The arrow tower takes it as a feed: 30 shots an item, damage 16; a wood arrow does 4, so 4 hits on a 16 health runner at ring 0, against 1 stone arrow. The sum makes sense on purpose (Yassine): wood is the shafts, stone the tips, 1 wood is 10 arrows, so 3 wood and 1 stone are 30 stone arrows. storeMax is 100 for both; at 30 an item a tower tops out at 90 stored. Iron and fire arrows follow later: the damage climbs. One belt, one ammo.
 
-- Numbers: one mine gives 10 stone a minute, so 10 items and 1000 shots a minute, while a tower firing all the time uses 60 shots a minute at 1 a second. Stone is no longer the limit on ammo; the 30 wood a minute a combiner eats at that rate is one whole lumber camp.
+- Numbers: one mine gives 10 stone a minute, so 10 items and 300 shots a minute, while a tower firing all the time uses 60 shots a minute at 1 a second, so one mine feeds 5 towers. Those 10 items eat 30 wood a minute, one whole lumber camp.
 - Ring 0 (shift-game-design): the combiner and stone_arrow are ring 0, because the first map Yassine plays is the ring 0 slice and level 2 must have its ammo there. rings.json gives stone_arrow the same 2 shots a second as wood at ring 0; without that it would fire at half speed and the double damage would gain nothing.
 - The icon is Items/arrow for now, until a stone arrow icon exists.
 

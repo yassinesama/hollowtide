@@ -1333,6 +1333,63 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(after > 0, "the bow resumes");
         }
 
+        /// <summary>Yassine's five towers and forks of 5 Nov (run 125507, first map), towers first, then the forks in his order.</summary>
+        static (Hollowtide.Game.Sim sim, List<int> towers, List<int> forks) ForkColumnOfThatRun()
+        {
+            var sim = RichSim();
+            var towers = new List<int>();
+            foreach (var y in new[] { 6, 4, 2, 0, -2 })
+            {
+                var t = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(9, y), 0));
+                Assert.True(t.Ok, t.ToString());
+                towers.Add(t.Id);
+            }
+            var forks = new List<int>();
+            foreach (var y in new[] { 6, 4, -2, 0, 2 })
+            {
+                var f = sim.Apply(new PlaceSplitter(new Vec2(8, y), 90));
+                Assert.True(f.Ok, f.ToString());
+                forks.Add(f.Id);
+            }
+            return (sim, towers, forks);
+        }
+
+        static List<int> FeedAndCount(Hollowtide.Game.Sim sim, int feeder, List<int> towers, int logs)
+        {
+            G.Run(sim, 1);
+            sim.World.BeltPieces.TryResolve(feeder, out int bp);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < logs; i++) { sim.World.AppendItem(bp, wood, 0f); G.Run(sim, 10); }
+            G.Run(sim, 20 * 15);
+            return towers.Select(id => { sim.State.Buildings.TryResolve(id, out int ts); return sim.State.Arrows(sim.State.Buildings.Items[ts]); }).ToList();
+        }
+
+        [Fact]
+        public void That_run_s_fork_column_passes_wood_down_with_no_belt_between()
+        {
+            var (sim, towers, _) = ForkColumnOfThatRun();
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(8, 9), new Vec2(8, 6) }));
+            Assert.True(belt.Ok, belt.ToString());
+            var arrows = FeedAndCount(sim, belt.Id, towers, 25);
+            Assert.True(arrows.All(a => a > 0), string.Join(",", arrows));
+            Assert.Equal(250, arrows.Sum());
+        }
+
+        [Fact]
+        public void That_run_s_belt_laid_over_the_forks_is_cut_at_each_one()
+        {
+            var (sim, towers, _) = ForkColumnOfThatRun();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(8, 6), new Vec2(8, -2) })).Ok);
+            G.Run(sim, 1);
+            var pieces = new List<BeltPiece>();
+            for (int p = 0; p < sim.World.BeltPieces.High; p++) if (sim.World.BeltPieces.IsAlive(p)) pieces.Add(sim.World.BeltPieces.Items[p]);
+            Assert.Equal(4, pieces.Count);                                                    // 6 to 4, 4 to 2, 2 to 0, 0 to -2
+            Assert.All(pieces, q => Assert.Equal(BeltNext.Splitter, q.NextType));
+            var feed = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(8, 9), new Vec2(8, 6) }));
+            var arrows = FeedAndCount(sim, feed.Id, towers, 25);
+            Assert.True(arrows.All(a => a > 0), string.Join(",", arrows));
+        }
+
         [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {

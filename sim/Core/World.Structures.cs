@@ -354,6 +354,8 @@ namespace Hollowtide.Core
                     if (DistPointSegment(beltGaps[g].From, points[i], points[i + 1]) < 0.05f && DistPointSegment(beltGaps[g].To, points[i], points[i + 1]) < 0.05f)
                         beltGaps.RemoveAt(g);
             }
+            // Laid over forks already standing: the same cut as a fork dropped on a belt, or the items would ride straight past them.
+            for (int s = 0; s < Splitters.High; s++) if (Splitters.IsAlive(s)) CutBeltAt(Splitters.items[s].Pos);
             LinksChanged();
             return ids;
         }
@@ -379,7 +381,14 @@ namespace Hollowtide.Core
             if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
             Splitters.items[slot] = new Splitter { Id = id, Pos = pos, Rotation = rotation, Held = -1, Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp, IntoBuilding = -1,
                 Next = new int[4], Up = -1, Credit = new int[12], Weight = 1 };
-            // Dropped on the middle of a belt piece: cut the piece there, so the belt runs into the splitter and on out of it.
+            CutBeltAt(pos);
+            LinksChanged();
+            return id;
+        }
+
+        /// <summary>A fork on the middle of a belt piece: cuts the piece there, so the belt runs into the fork and on out of it.</summary>
+        void CutBeltAt(Vec2 pos)
+        {
             for (int q = 0; q < BeltPieces.High; q++)
             {
                 if (!BeltPieces.IsAlive(q)) continue;
@@ -388,8 +397,6 @@ namespace Hollowtide.Core
                 SplitPiece(q, pos);
                 break;
             }
-            LinksChanged();
-            return id;
         }
 
         /// <summary>Cuts a piece in two at a point on it. Items keep their place: those past the point ride on the second piece.</summary>

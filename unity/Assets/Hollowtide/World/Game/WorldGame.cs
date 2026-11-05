@@ -101,6 +101,8 @@ namespace Hollowtide.World
         HeroLook hero;
         HearthLook hearth;
         TileGrid tileGrid;
+        EnemyRoad enemyRoad;
+        List<Vector2> roadTiles;
         // Set by MainBoot: the ground under the pointer while a tool is in hand, null otherwise.
         public static System.Func<Vector2?> GridAt;
         // A look check's camera spot (the camera= switch): set once, the camera goes there.
@@ -165,6 +167,7 @@ namespace Hollowtide.World
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur);
             tileGrid.Show(GridAt?.Invoke());
+            enemyRoad.Show(RoadTiles(), CameraRig.InBuildMode != null && CameraRig.InBuildMode());
             if (LookAt.HasValue && rig != null)
             {
                 rig.Yaw = LookYaw;
@@ -389,6 +392,8 @@ namespace Hollowtide.World
             // Belts and their items
             belts = Add<BeltRenderer>("belts");
             tileGrid = Add<TileGrid>("tile grid");
+            enemyRoad = Add<EnemyRoad>("enemy road");
+            roadTiles = null;
             var b = content.TryGetValue("buildings", out var bt) ? JObject.Parse(bt) : new JObject();
             if (b["belt"]?["speed"] != null) belts.Speed = (float)b["belt"]["speed"];
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
@@ -1087,6 +1092,24 @@ namespace Hollowtide.World
             var c = s.Season == 1 ? Snowy : RockGrey;   // winter: snow over the ridges
             foreach (var m in mountainMats) if (m != null && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (rockDim != null) rockDim.SetColor("_BaseColor", c * RockDimming);
+        }
+
+        // Stand-in until the sim's State.EnemyRoad lands: a straight line of tile centres from the first
+        // rift to the fire. Only this function changes then.
+        List<Vector2> RoadTiles()
+        {
+            if (roadTiles != null) return roadTiles;
+            roadTiles = new List<Vector2>();
+            var s = runner.Cur;
+            foreach (var (id, x, y) in runner.Sim.Map.Rifts)
+            {
+                var from = new Vector2(x, y);
+                var to = new Vector2(s.HearthX, s.HearthY);
+                int steps = Mathf.CeilToInt(Vector2.Distance(from, to) / RenderSnapshot.TileSize);
+                for (int i = 0; i <= steps; i++) roadTiles.Add(RealSim.SnapTile(Vector2.Lerp(from, to, i / (float)Mathf.Max(1, steps))));
+                break;
+            }
+            return roadTiles;
         }
 
         // Rifts: a stone arch over a glowing purple disc where enemies come from, grey once closed;

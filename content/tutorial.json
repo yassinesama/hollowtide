@@ -64,7 +64,7 @@
       "id": "belt", "icon": "Buildings/belt", "seconds": 25, "bar": ["arrow_tower", "belt"],
       "text": "Drag a belt from the fork to your tower.",
       "pass": {"trigger": "towerFed", "kind": "arrow_tower", "count": 1},
-      "then": {"do": "night", "enemy": "runner", "count": 6, "groups": 2, "secondsApart": 8, "from": "spawn", "text": "Night! Your tower and your hero shoot on their own."},
+      "then": {"do": "night", "enemy": "runner", "count": 6, "groups": 2, "secondsApart": 12, "from": "spawn", "text": "Night! Your tower and your hero shoot on their own."},
       "helper": {"kind": "greenRoad", "from": "fork", "to": "towerSpot", "text": "Pick the belt, press on the fork, let go on the tower."}
     },
     {
@@ -78,7 +78,7 @@
       "id": "wall", "icon": "Buildings/palisade", "seconds": 25, "bar": ["arrow_tower", "belt", "palisade"],
       "text": "Build a wall across the road.",
       "pass": {"trigger": "wallEdges", "kind": "palisade", "count": 3, "place": "wallSpot"},
-      "then": {"do": "night", "enemy": "runner", "count": 9, "groups": 3, "secondsApart": 8, "from": "spawn", "wallBreaks": {"percent": 50}, "text": "More tonight. They will hit your wall."},
+      "then": {"do": "night", "enemy": "runner", "count": 9, "groups": 3, "secondsApart": 12, "from": "spawn", "wallBreaks": {"percent": 50}, "text": "More tonight. They will hit your wall."},
       "helper": {"kind": "arrowToBar", "building": "palisade", "ghostLine": "wallSpot", "text": "Pick the wooden wall and drag along the glowing line."}
     },
     {

@@ -75,6 +75,13 @@ namespace Hollowtide.Bridge
         // Things that change rarely. Each list has a version that goes up when it changes, so a
         // renderer rebuilds only then.
         public int BeltVersion;
+        // Forks pressed in a row pass items with no belt between them (the sim's Splitter.Next): each
+        // link from one fork's point to the next, a running count of items passed over it, the last
+        // item passed. ForkLinkSig changes when the links do.
+        public const int MaxForkLinks = 1024;
+        public int ForkLinkCount, ForkLinkSig;
+        public readonly float[] ForkLinkFromX = new float[MaxForkLinks], ForkLinkFromY = new float[MaxForkLinks], ForkLinkToX = new float[MaxForkLinks], ForkLinkToY = new float[MaxForkLinks];
+        public readonly int[] ForkLinkPassed = new int[MaxForkLinks], ForkLinkItem = new int[MaxForkLinks];
         // The belt's quarter turns (the sim's BeltTiles that are corners): the 1 m tile's middle and the
         // side items come in through and leave through (0 north, 1 east, 2 south, 3 west). Drawn as a
         // curve; items in the tile follow it. Changes with BeltVersion.
@@ -203,6 +210,10 @@ namespace Hollowtide.Bridge
                 Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
             }
             Array.Copy(o.BeltStopped, BeltStopped, o.BeltCount);
+            ForkLinkCount = o.ForkLinkCount; ForkLinkSig = o.ForkLinkSig;
+            Array.Copy(o.ForkLinkFromX, ForkLinkFromX, o.ForkLinkCount); Array.Copy(o.ForkLinkFromY, ForkLinkFromY, o.ForkLinkCount);
+            Array.Copy(o.ForkLinkToX, ForkLinkToX, o.ForkLinkCount); Array.Copy(o.ForkLinkToY, ForkLinkToY, o.ForkLinkCount);
+            Array.Copy(o.ForkLinkPassed, ForkLinkPassed, o.ForkLinkCount); Array.Copy(o.ForkLinkItem, ForkLinkItem, o.ForkLinkCount);
             Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
             NodeCount = o.NodeCount; Array.Copy(o.NodeLeft, NodeLeft, o.NodeCount);
             SplitterCount = o.SplitterCount; SplitterVersion = o.SplitterVersion;

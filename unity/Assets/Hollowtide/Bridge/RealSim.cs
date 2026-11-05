@@ -98,6 +98,39 @@ namespace Hollowtide.Bridge
             return path;
         }
 
+        // The fork to fork links (Splitter.Next), and how many items passed over each: an item went
+        // from A to B this tick when the next fork was empty, now holds what A held last tick.
+        int[] forkHeldBefore = new int[0];
+        readonly Dictionary<long, int> forkPassed = new Dictionary<long, int>();
+        void FillForkLinks(RenderSnapshot s, Hollowtide.Core.StructStore<Hollowtide.Core.Splitter> sp)
+        {
+            if (forkHeldBefore.Length < sp.High) { var bigger = new int[sp.High + 16]; for (int i = 0; i < bigger.Length; i++) bigger[i] = -1; forkHeldBefore = bigger; }
+            int n = 0, sig = 17;
+            for (int i = 0; i < sp.High; i++)
+            {
+                if (!sp.IsAlive(i)) continue;
+                ref readonly var a = ref sp.Get(i);
+                if (a.Next == null) continue;
+                for (int k = 0; k < a.NextCount && n < RenderSnapshot.MaxForkLinks; k++)
+                {
+                    int to = a.Next[k];
+                    if (!sp.IsAlive(to)) continue;
+                    ref readonly var b = ref sp.Get(to);
+                    long key = ((long)a.Id << 32) | (uint)b.Id;
+                    forkPassed.TryGetValue(key, out int passed);
+                    int was = forkHeldBefore[i];
+                    if (was >= 0 && forkHeldBefore[to] != b.Held && b.Held == was) { passed++; forkPassed[key] = passed; s.ForkLinkItem[n] = was; }
+                    else if (n >= s.ForkLinkCount) s.ForkLinkItem[n] = was >= 0 ? was : b.Held;
+                    s.ForkLinkFromX[n] = a.Pos.x; s.ForkLinkFromY[n] = a.Pos.y; s.ForkLinkToX[n] = b.Pos.x; s.ForkLinkToY[n] = b.Pos.y;
+                    s.ForkLinkPassed[n] = passed;
+                    sig = sig * 31 + a.Id * 7 + b.Id;
+                    n++;
+                }
+            }
+            for (int i = 0; i < sp.High; i++) forkHeldBefore[i] = sp.IsAlive(i) ? sp.Get(i).Held : -1;
+            s.ForkLinkCount = n; s.ForkLinkSig = sig;
+        }
+
         public string EventName(int type) => ((G.EventType)type).ToString();
         int wallSig = int.MinValue, wallVersion;
         public MapView Map { get; } = new MapView();
@@ -528,6 +561,7 @@ namespace Hollowtide.Bridge
                 s.SplitterId[sc] = x.Id; s.SplitterX[sc] = x.Pos.x; s.SplitterY[sc] = x.Pos.y; s.SplitterRotation[sc] = x.Rotation; sc++;
             }
             s.SplitterCount = sc; s.SplitterVersion = ssig;
+            FillForkLinks(s, sp);
             var ns = st.Nodes;
             int nc = 0;
             for (int slot = 0; slot < ns.High && nc < s.NodeLeft.Length; slot++)

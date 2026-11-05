@@ -27,7 +27,7 @@ namespace Hollowtide.World
 
         public void Show(RenderSnapshot cur, float alpha, Rect view)
         {
-            if (cur.BeltVersion != version) Rebuild(cur);
+            if (cur.BeltVersion != version || cur.ForkLinkSig != linkSig) Rebuild(cur);
             // The stripes move at the sim's belt speed for the season (slower in winter); the phase
             // adds up so a speed change does not make them jump.
             stripePhase = Mathf.Repeat(stripePhase - Time.deltaTime * Speed * cur.BeltSpeedScale * StripesPerMetre, 1f);
@@ -61,7 +61,91 @@ namespace Hollowtide.World
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, Top + look.Lift), rot, look.Scale));
             }
+            ForkLinks(cur, view);
             foreach (var b in batches) b.Draw();
+        }
+
+        // Forks pressed in a row: the bar between two linked forks scrolls just after an item passed
+        // and stands still otherwise, and each pass glides an item along it at belt speed (the sim
+        // hands it over at once; the glide is only what the eye sees).
+        struct Glide { public Vector3 A, B; public float Born, Seconds; public int Item; }
+        readonly List<Glide> glides = new List<Glide>();
+        readonly List<MeshRenderer> linkTops = new List<MeshRenderer>();
+        int[] linkSeen = new int[0];
+        float[] linkFlow = new float[0], linkSpawn = new float[0];
+        int linkSig = int.MinValue;
+        const float ItemGap = 0.5f;   // at most one glide per link in this many seconds
+
+        void ForkLinks(RenderSnapshot cur, Rect view)
+        {
+            float t = Time.time;
+            int n = cur.ForkLinkCount;
+            float speed = Mathf.Max(0.2f, Speed * cur.BeltSpeedScale);
+            for (int i = 0; i < n && i < linkSeen.Length; i++)
+            {
+                if (cur.ForkLinkPassed[i] != linkSeen[i])
+                {
+                    linkSeen[i] = cur.ForkLinkPassed[i];
+                    linkFlow[i] = t + 0.6f;
+                    if (t - linkSpawn[i] >= ItemGap && cur.ForkLinkItem[i] >= 0)
+                    {
+                        linkSpawn[i] = t;
+                        var a = WorldKit.ToWorld(cur.ForkLinkFromX[i], cur.ForkLinkFromY[i]);
+                        var b = WorldKit.ToWorld(cur.ForkLinkToX[i], cur.ForkLinkToY[i]);
+                        glides.Add(new Glide { A = a, B = b, Born = t, Seconds = Vector3.Distance(a, b) / speed, Item = cur.ForkLinkItem[i] });
+                    }
+                }
+                if (i < linkTops.Count && linkTops[i] != null)
+                {
+                    var want = t < linkFlow[i] ? stripeMat : stillMat;
+                    if (linkTops[i].sharedMaterial != want) { if (want == stillMat) stillMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase)); linkTops[i].sharedMaterial = want; }
+                }
+            }
+            for (int i = glides.Count - 1; i >= 0; i--)
+            {
+                var g = glides[i];
+                float u = (t - g.Born) / Mathf.Max(0.01f, g.Seconds);
+                if (u >= 1f) { glides.RemoveAt(i); continue; }
+                if (g.Item < 0 || g.Item >= batches.Count) continue;
+                var p = Vector3.Lerp(g.A, g.B, u);
+                if (!view.Contains(new Vector2(p.x, p.z)) || !FogRenderer.Revealed(cur, p.x, p.z)) continue;
+                var look = Looks[g.Item];
+                batches[g.Item].Add(Matrix4x4.TRS(p + Vector3.up * (Top + look.Lift), Quaternion.LookRotation(g.B - g.A) * look.Turn, look.Scale));
+            }
+        }
+
+        // A bar between two linked forks: the belt's frame, rails and striped top, box edge to box edge.
+        void LinkBars(RenderSnapshot s)
+        {
+            linkSig = s.ForkLinkSig;
+            linkTops.Clear();
+            int n = s.ForkLinkCount;
+            if (linkSeen.Length < n) { linkSeen = new int[n + 16]; linkFlow = new float[n + 16]; linkSpawn = new float[n + 16]; }
+            for (int i = 0; i < n; i++)
+            {
+                linkSeen[i] = s.ForkLinkPassed[i];
+                var a = WorldKit.ToWorld(s.ForkLinkFromX[i], s.ForkLinkFromY[i]);
+                var b = WorldKit.ToWorld(s.ForkLinkToX[i], s.ForkLinkToY[i]);
+                var dir = (b - a).normalized;
+                a += dir * 0.5f; b -= dir * 0.5f;
+                float len = Vector3.Dot(b - a, dir);
+                MeshRenderer topR = null;
+                if (len > 0.01f && dir != Vector3.zero)
+                {
+                    var mid = (a + b) / 2f;
+                    var rot = Quaternion.LookRotation(dir);
+                    WorldKit.Box(pieces, mid + Vector3.up * (Top / 2f - 0.01f), rot, new Vector3(Width, Top - 0.02f, len), frameMat);
+                    foreach (var side in new[] { -1f, 1f })
+                        WorldKit.Box(pieces, mid + rot * new Vector3(side * (Width / 2f - 0.04f), Top + 0.02f, 0), rot, new Vector3(0.08f, 0.1f, len), railMat);
+                    var top = new GameObject("fork link top");
+                    top.transform.SetParent(pieces, false);
+                    top.transform.SetPositionAndRotation(mid + Vector3.up * (Top + 0.005f), rot);
+                    top.AddComponent<MeshFilter>().sharedMesh = StripeQuad(Width - 0.16f, len);
+                    topR = top.AddComponent<MeshRenderer>();
+                    topR.sharedMaterial = stillMat;
+                }
+                linkTops.Add(topR);
+            }
         }
 
         void Rebuild(RenderSnapshot s)
@@ -81,6 +165,7 @@ namespace Hollowtide.World
             // Corner tiles from the sim: each 1 m tile gets a curved piece, and the straight pieces stop
             // at its edge (half a metre short of the point). A straight joint (two pieces in a line) has
             // no tile of its own: the pieces simply meet.
+            LinkBars(s);
             corners.Clear();
             for (int c = 0; c < s.CornerCount; c++)
             {

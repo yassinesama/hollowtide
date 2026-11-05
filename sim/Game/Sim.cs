@@ -14,6 +14,8 @@ namespace Hollowtide.Game
         public bool IgnoreFog = false;
         /// <summary>Tools only: the Hearthfire cannot go out, so a run always plays every night (to test the late nights).</summary>
         public bool FireCannotGoOut = false;
+        /// <summary>Tools and tests: the core's level at the start, 0 for the first.</summary>
+        public int StartLevel = 0;
     }
 
     /// <summary>A spawn point of the Hollow.</summary>
@@ -132,7 +134,9 @@ namespace Hollowtide.Game
 
             hearthfireId = World.AddBuilding(content.HearthfireKind, map.Hearthfire, 0, -1);
             World.SetGoal(hearthfireId);
+            if (options.StartLevel > 0) hearthfireLevel = Math.Min(options.StartLevel, content.HearthfireLevels.Count);
             ApplyHearthfireLevel(silent: true);
+            OpenBill();
             if (options.IgnoreFog) World.Fog.RevealAll();
 
             ApplySeason(silent: true);
@@ -166,6 +170,7 @@ namespace Hollowtide.Game
             HeroAfterStep();
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();
+            GrowWhenBillIsPaid();
             RateStep();
             if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
@@ -185,6 +190,7 @@ namespace Hollowtide.Game
             World.AddToHash(ref h);
             h.Add(day); h.Add((int)phase); h.Add(phaseTicksLeft); h.Add(seasonIndex); h.Add((int)outcome);
             h.Add(hearthfireLevel); h.Add(lit);
+            if (World.GoalNeeds != null) foreach (int n in World.GoalNeeds) h.Add(n);
             h.Add(heroUnitId); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon);
             foreach (var r in rifts) h.Add(r.Open);
             foreach (var r in ruins) h.Add(r.Looted);
@@ -218,6 +224,43 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>
+        /// The core takes everything, by hand or belt. An item on the current level's bill fills that line first, each item counted on its own;
+        /// anything else, or anything past the line, joins the pile. Content with no bills keeps the old way: all of it joins the pile, Grow spends wood.
+        /// </summary>
+        void OpenBill()
+        {
+            var levels = Content.HearthfireLevels;
+            bool bills = false;
+            foreach (var l in levels) bills |= l.ToNext.Count > 0;
+            if (!bills) { World.GoalNeeds = null; return; }
+            World.GoalNeeds = new int[Content.Tables.Items.Count];
+            foreach (var (item, count) in levels[Math.Min(hearthfireLevel, levels.Count) - 1].ToNext)
+                if (item >= 0) World.GoalNeeds[item] = count;
+        }
+
+        /// <summary>Every count on the bill met: the level rises and the next bill opens.</summary>
+        void GrowWhenBillIsPaid()
+        {
+            var needs = World.GoalNeeds;
+            if (needs == null || hearthfireLevel >= Content.HearthfireLevels.Count) return;
+            for (int i = 0; i < needs.Length; i++) if (needs[i] > 0) return;
+            hearthfireLevel++;
+            ApplyHearthfireLevel(silent: false);
+            OpenBill();
+        }
+
+        /// <summary>Sets the core's level from outside the bills (the admin panel, tests).</summary>
+        internal void SetCoreLevel(int level)
+        {
+            hearthfireLevel = Math.Max(1, Math.Min(level, Content.HearthfireLevels.Count));
+            ApplyHearthfireLevel(silent: false);
+            OpenBill();
+        }
+
+        /// <summary>This core level or above is reached.</summary>
+        internal bool LevelReached(int level) => hearthfireLevel >= level;
+
         /// <summary>Wood the next level asks for from the pile, or 0 at the top level.</summary>
         internal int WoodToNextLevel => hearthfireLevel < Content.HearthfireLevels.Count ? Content.HearthfireLevels[hearthfireLevel].WoodToReach : 0;
 
@@ -225,6 +268,7 @@ namespace Hollowtide.Game
         {
             var l = Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1];
             World.UnitCap = l.UnitCap;
+            World.UnlockLevel = hearthfireLevel;
             if (!silent) UpdateSight();
             if (!silent) events.Add((int)EventType.HearthfireLevel, hearthfireId, 0, hearthfireLevel, 0, Map.Hearthfire);
         }

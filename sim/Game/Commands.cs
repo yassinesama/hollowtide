@@ -9,8 +9,6 @@ namespace Hollowtide.Game
     /// <summary>rotation is 0, 90, 180 or 270 degrees.</summary>
     public record PlaceBuilding(string Kind, Vec2 Pos, int Rotation) : Command
     {
-        /// <summary>0 wood (as usual); 1 stone: built reinforced at once, for its cost plus its stoneUpgradeCost (refused no_stone when short).</summary>
-        public byte Material { get; init; }
     }
     /// <summary>A polyline of straight, axis aligned segments. The sim splits it into pieces.</summary>
     public record PlaceBelt(List<Vec2> Points) : Command
@@ -68,6 +66,8 @@ namespace Hollowtide.Game
     public record DebugSpawnUnit(string Kind, Vec2 Pos, int Count) : Command;
     /// <summary>Into the pile.</summary>
     public record DebugGive(string Item, int Count) : Command;
+    /// <summary>Sets the core's level at once, its bill opened fresh.</summary>
+    public record DebugSetCoreLevel(int Level) : Command;
     /// <summary>Day, Dusk or Night: jump there now.</summary>
     public record DebugSetPhase(string Phase) : Command;
     /// <summary>A season name from seasons.json (Summer, Winter), any case.</summary>
@@ -143,6 +143,8 @@ namespace Hollowtide.Game
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";
+        /// <summary>The core's level is too low for this building, wall, item or upgrade.</summary>
+        public const string Locked = "locked";
         public const string NotRemovable = "not_removable";
         public const string HeroDead = "hero_dead";
         public const string StackEmpty = "stack_empty";

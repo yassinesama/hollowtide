@@ -204,7 +204,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Ring_zero_refuses_what_is_above_it()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), RingZero(), 1, new SimOptions { MaxRing = 0 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), RingZero(), 1, new SimOptions { MaxRing = 0, StartLevel = 5 });
             Assert.Equal("unknown_kind", sim.Check(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("forge", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceWall(new Vec2(5, -8), new Vec2(9, -8), "stone")).Reason);

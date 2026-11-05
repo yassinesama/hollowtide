@@ -98,6 +98,20 @@ namespace Hollowtide.Core
         public float LightKillSeconds = 5f;
                 /// <summary>Multiplies every belt's speed (cold weather).</summary>
         public float BeltSpeedScale = 1f;
+
+        /// <summary>Items above this level stay shut: towers do not take them as feed, extractors leave their nodes, recipes making them do not start.</summary>
+        public int UnlockLevel = int.MaxValue;
+
+        /// <summary>Per item, how many more the goal takes; null while the goal takes everything into the pile like a storehouse.</summary>
+        public int[] GoalNeeds;
+
+        public bool ItemOpen(int item) => item >= Tables.ItemLevel.Length || Tables.ItemLevel[item] <= UnlockLevel;
+
+        bool RecipeOpen(Recipe r)
+        {
+            for (int i = 0; i < r.Out.Length; i++) if (!ItemOpen(r.Out[i])) return false;
+            return true;
+        }
         /// <summary>Multiplies every unit's walking speed (cold weather).</summary>
         public float UnitSpeedScale = 1f;
         /// <summary>A barracks stops making units at this many (special units do not count).</summary>

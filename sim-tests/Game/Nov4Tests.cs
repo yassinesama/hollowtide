@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Fog_has_three_states_and_a_place_the_hero_left_goes_back_to_fog()
         {
-            var sim = G.New();
+            var sim = G.New(o: new SimOptions { StartLevel = 1 });
             var far = new Vec2(0, 40);
             Assert.Equal(Fog.InSightNow, sim.State.FogAt(sim.State.Hearthfire.Pos));   // the fire sees round itself from tick 0
             Assert.Equal(Fog.NeverSeen, sim.State.FogAt(far));
@@ -37,7 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_building_sees_round_itself_while_it_stands_and_not_after()
         {
-            var sim = G.New(tweak: gc => gc.Tables.Buildings[gc.Tables.FindBuilding("storehouse")].RevealRadius = 8);
+            var sim = G.New(o: new SimOptions { StartLevel = 1 }, tweak: gc => gc.Tables.Buildings[gc.Tables.FindBuilding("storehouse")].RevealRadius = 8);
             sim.Apply(new DebugGive("wood", 200));
             sim.Apply(new DebugGive("stone", 200));
             var spot = new Vec2(1, 13);
@@ -72,7 +72,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_reachable_click_is_the_target_itself()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            var open = new Vec2(-22, -22);                                                // open ground, no tree
+            var open = new Vec2(-23, -15);                                                // open ground, no tree
             Assert.True(sim.Apply(new HeroMove(open)).Ok);
             Assert.Equal(open, sim.State.Hero.MoveTarget);
         }
@@ -595,27 +595,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_tower_placed_reinforced_equals_one_placed_then_upgraded()
-        {
-            (float hp, float max, byte material, int wood, int stone) Build(bool reinforced)
-            {
-                var sim = G.New(o: new SimOptions { IgnoreFog = true });
-                sim.Apply(new DebugGive("wood", 100)); sim.Apply(new DebugGive("stone", 100));
-                var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0) { Material = (byte)(reinforced ? 1 : 0) });
-                Assert.True(r.Ok, r.ToString());
-                if (!reinforced) Assert.True(sim.Apply(new UpgradeBuilding(r.Id)).Ok);
-                sim.State.Buildings.TryResolve(r.Id, out int s2);
-                var b = sim.State.Buildings.Items[s2];
-                return (b.Hp, b.MaxHp, b.Material, sim.State.Pile["wood"], sim.State.Pile["stone"]);
-            }
-            Assert.Equal(Build(false), Build(true));
-            var poor = G.New(o: new SimOptions { IgnoreFog = true });
-            int st = poor.State.Pile["stone"];
-            poor.Apply(new DebugGive("stone", -st));
-            Assert.Equal("no_stone", poor.Check(new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0) { Material = 1 }).Reason);
-        }
-
-        [Fact]
         public void A_camp_without_a_belt_holds_one_item_and_its_belt_later_carries_one_every_three_metres()
         {
             var sim = RichSim();
@@ -685,7 +664,7 @@ namespace Hollowtide.Sim.Tests.Game
                 (0, new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)),
                 (20, new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4) })),
                 (40, new PlaceSplitter(new Vec2(-8, 6), 0)),
-                (60, new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0) { Material = 1 }),
+                (60, new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0)),
                 (80, new HeroMove(new Vec2(4, 4))),
                 (100, new PlaceBeltPiece(new Vec2(-8, 4), 1)),
             };
@@ -697,7 +676,6 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, log.Ring);
             Assert.Equal(cmds.Count, log.Commands.Count);
             for (int i = 0; i < cmds.Count; i++) Assert.Equal(cmds[i].Item2.ToString(), log.Commands[i].cmd.ToString());
-            Assert.Equal(1, ((PlaceBuilding)log.Commands[3].cmd).Material);
             Assert.Contains("unknown command", CommandLog.Read(new[] { "{\"tick\": 1, \"cmd\": \"Teleport\", \"args\": {}}" }).Problems[0]);
         }
 

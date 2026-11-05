@@ -591,7 +591,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // shift-content's repro: a rock plug in the west pass, the coal node there removed.
             var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
-            ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-56,-15],[-45,-15],[-45,3],[-56,3]]}"));
+            ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-28,-7.5],[-22.5,-7.5],[-22.5,1.5],[-28,1.5]]}"));
             var nodes = (Newtonsoft.Json.Linq.JArray)j["nodes"];
             for (int i = nodes.Count - 1; i >= 0; i--) if ((string)nodes[i]["id"] == "coal_far") nodes.RemoveAt(i);
             var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString()), G.Content(), 1, new SimOptions { MaxRing = 0 });
@@ -649,7 +649,7 @@ namespace Hollowtide.Sim.Tests.Game
             var t = GameContent.Build(G.Content(), 3).Tables;
             var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "enemies.json")));
             float want = (float)j["ice_elemental"]["freezeAuraRadius"];
-            Assert.Equal(want, t.Enemies[t.FindEnemy("ice_elemental")].FreezeAuraRadius);
+            Assert.Equal(want * GameContent.TileSize, t.Enemies[t.FindEnemy("ice_elemental")].FreezeAuraRadius); // content counts tiles
         }
 
         [Fact]

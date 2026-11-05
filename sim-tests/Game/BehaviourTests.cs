@@ -119,11 +119,10 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Each_fire_level_heals_at_its_own_rate()
         {
-            var sim = G.New();
+            var sim = G.New(o: new SimOptions { StartLevel = 1 });
             var levels = sim.Content.HearthfireLevels;
             Assert.Equal(levels[0].HealPerSecondByDay, sim.HealPerSecondByDay);
-            sim.Apply(new DebugGive("wood", 1000));
-            Assert.True(sim.Apply(new GrowHearthfire()).Ok);
+            Assert.True(sim.Apply(new DebugSetCoreLevel(2)).Ok);
             Assert.Equal(levels[1].HealPerSecondByDay, sim.HealPerSecondByDay);
             Assert.NotEqual(levels[0].HealPerSecondByDay, levels[1].HealPerSecondByDay); // content gives each level its own
         }
@@ -146,17 +145,6 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugSkipNight());
             G.Run(sim, 20 * 60);
             Assert.Equal(sim.State.Hearthfire.MaxHp, sim.State.Hearthfire.Hp);
-        }
-
-        [Fact]
-        public void Deliveries_never_level_the_fire_only_the_command_does()
-        {
-            var sim = G.New();
-            sim.Apply(new DebugGive("wood", 500));
-            G.Run(sim, 20 * 10);
-            Assert.Equal(1, sim.State.Hearthfire.Level);
-            Assert.True(sim.Apply(new GrowHearthfire()).Ok);
-            Assert.Equal(2, sim.State.Hearthfire.Level);
         }
     }
 

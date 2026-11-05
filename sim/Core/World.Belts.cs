@@ -79,7 +79,7 @@ namespace Hollowtide.Core
                 for (int r = k.Recipes.Length - 1; r >= 0; r--)
                 {
                     var rec = k.Recipes[r];
-                    bool ok = true;
+                    bool ok = RecipeOpen(rec);
                     for (int i = 0; i < rec.In.Length; i++) if (b.Stock[rec.In[i]] < rec.InCount[i]) { ok = false; break; }
                     if (!ok) continue;
                     if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) continue;
@@ -129,6 +129,7 @@ namespace Hollowtide.Core
             switch (k.Role)
             {
                 case BuildingRole.Tower:
+                    if (!ItemOpen(item)) return false;
                     if (item == k.TipItem) return b.Tips + k.TipPerItem <= k.TipMax;
                     if (k.FeedByItem[item] == null) return false;
                     // A store feed: room for one item's shots. Otherwise one hopper per ammo kind, each up to hopperMax.
@@ -137,7 +138,7 @@ namespace Hollowtide.Core
                 case BuildingRole.Refiner:
                 case BuildingRole.Barracks:
                     for (int r = 0; r < k.Recipes.Length; r++)
-                        if (k.Recipes[r].Uses(item)) return b.Stock[item] < k.InputCap;
+                        if (k.Recipes[r].Uses(item) && RecipeOpen(k.Recipes[r])) return b.Stock[item] < k.InputCap;
                     return false;
                 case BuildingRole.Storehouse:
                     return true;
@@ -163,7 +164,8 @@ namespace Hollowtide.Core
                 b.Ammo = BestAmmo(b, bk);
                 return true;
             }
-            if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
+            if (role == BuildingRole.Storehouse && GoalNeeds != null && b.Id == GoalId && GoalNeeds[item] > 0) GoalNeeds[item]--; // what it asks fills first, the rest joins the pile
+            else if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
             else
             {
                 b.Stock[item]++;

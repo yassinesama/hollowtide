@@ -36,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Make(MapJson());
             int towers = Enumerable.Range(0, sim.State.Buildings.High).Count(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
             Assert.Equal(1, towers);
-            Assert.Equal(4, sim.State.Belts.Count); // pieces: one, then three (wood straight from the drill: the tower eats wood since content 160e236)
+            Assert.Equal(17, sim.State.Belts.Count); // one piece per tile
             Assert.Equal(40, sim.State.Pile["wood"]); // nothing was charged
             G.Run(sim, 20 * 30);
             var tower = Enumerable.Range(0, sim.State.Buildings.High).First(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));

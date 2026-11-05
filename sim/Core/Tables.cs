@@ -191,6 +191,8 @@ namespace Hollowtide.Core
         public BuildingRole Role;
         public Cost Cost = Cost.Free;
         public float Hp = 100, Size = 2;
+        /// <summary>The unlock level this kind needs (see World.UnlockLevel).</summary>
+        public int Level = 1;
         /// <summary>How far it sees: the circle round it that is in sight while it stands (a wreck sees nothing).</summary>
         public float RevealRadius = 6;
         // Tower
@@ -212,8 +214,6 @@ namespace Hollowtide.Core
         public ShotKind TippedShot;
         /// <summary>The cost of the stone upgrade (Level 2: twice the hit points), or null when this kind has none.</summary>
         public Cost UpgradeCost;
-        /// <summary>Built reinforced straight away: Cost plus UpgradeCost (null without an upgrade).</summary>
-        public Cost ReinforcedCost;
         // Refiner and barracks
         public Recipe[] Recipes = new Recipe[0];
         public int InputCap = 10;
@@ -270,6 +270,8 @@ namespace Hollowtide.Core
     public sealed class WallKind
     {
         public string Name;
+        /// <summary>The unlock level this kind needs (see World.UnlockLevel).</summary>
+        public int Level = 1;
         public Cost CostPerTile = Cost.Free;
         public Cost FixedCost = Cost.Free;
         public float Hp = 100;
@@ -333,6 +335,9 @@ namespace Hollowtide.Core
         public int FindEnemy(string name) { for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Name == name) return i; return -1; }
         public int FindUnit(string name) { for (int i = 0; i < Units.Count; i++) if (Units[i].Name == name) return i; return -1; }
         public int FindBuilding(string name) { for (int i = 0; i < Buildings.Count; i++) if (Buildings[i].Name == name) return i; return -1; }
+        /// <summary>Per item, the unlock level it needs. Empty: every item is open.</summary>
+        public int[] ItemLevel = new int[0];
+
         public int FindWall(string name) { for (int i = 0; i < Walls.Count; i++) if (Walls[i].Name == name) return i; return -1; }
 
         /// <summary>Makes every tower's feed table as long as the item list. Call once after all items are added.</summary>

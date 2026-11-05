@@ -13,12 +13,12 @@ namespace Hollowtide.Sim.Tests.Game
         static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
-        static Hollowtide.Game.Sim Rich()
+        static Hollowtide.Game.Sim Rich(int level = 5)
         {
             // Open ground east of the fire: only the trees north west stay, for the camps.
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true, StartLevel = level });
             foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
             return sim;
         }
@@ -518,17 +518,17 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             sim.Apply(new DebugGive("wood", -10000));
-            sim.Apply(new DebugGive("wood", 6));                                               // enough for one leg of three edges at 2 wood each
+            sim.Apply(new DebugGive("wood", 12));                                              // enough for one leg of three edges at 4 wood each
             var l = new PlaceWall(L(new Vec2(10, 8), new Vec2(16, 8), new Vec2(16, 14)), "palisade");
             var r = sim.Check(l);
             Assert.Equal("not_enough_wood", r.Reason);
             Assert.Equal(new[] { 0, 0, 0, 1, 1, 1 }, r.Plan.Select(p => p.Leg));
             Assert.Equal(WallPieceStatus.Ok, r.Plan[2].Status);
             Assert.Equal(WallPieceStatus.Blocked, r.Plan[3].Status);
-            Assert.Equal(12, r.Cost["wood"]);
+            Assert.Equal(24, r.Cost["wood"]);
             Assert.False(sim.Apply(l).Ok);
             Assert.Equal(0, sim.State.Walls.Count);                                            // no half wall
-            sim.Apply(new DebugGive("wood", 6));
+            sim.Apply(new DebugGive("wood", 12));
             var laid = sim.Apply(l);
             Assert.True(laid.Ok, laid.ToString());
             Assert.Equal(6, sim.State.Walls.Count);
@@ -588,7 +588,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(5, check.Plan.Count);
             Assert.Equal(1, check.Plan.Count(p => p.Gate));
             Assert.True(check.Plan[2].Gate);
-            Assert.Equal(4 * 2 + 10, check.Cost["wood"]);
+            Assert.Equal(4 * 4 + 10, check.Cost["wood"]);
             Assert.True(sim.Apply(line).Ok);
             Assert.True(sim.Apply(new PlaceWall(new Vec2(8, 8), new Vec2(12, 8), "palisade")).Ok); // along its side
             Feed(sim, belt.Id, 2);
@@ -637,6 +637,125 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Null(sim.World.CheckBelt(round.Points, out _));
         }
 
+        static int Pile(Hollowtide.Game.Sim sim, string item) => sim.State.Pile[item];
+
+        /// <summary>Puts items on the hero's back and has him hand them to the core.</summary>
+        static Result HandToCore(Hollowtide.Game.Sim sim, string item, int count, int secondsToWait = 20)
+        {
+            sim.slotItem[0] = sim.State.ItemIndex(item); sim.slotCount[0] = count;
+            sim.slotItem[1] = -1; sim.slotCount[1] = 0;
+            G.Run(sim, 1);
+            var r = sim.Apply(new HeroUnload(sim.State.Hearthfire.Id));
+            if (r.Ok) G.Run(sim, 20 * secondsToWait);
+            return r;
+        }
+
+        [Fact]
+        public void A_locked_building_wall_and_upgrade_say_locked()
+        {
+            var sim = Rich(1);
+            Assert.Equal(Reasons.Locked, sim.Check(new PlaceBuilding("mine", T(6, 6), 0)).Reason);
+            Assert.Equal(Reasons.Locked, sim.Check(new PlaceWall(new Vec2(10, 8), new Vec2(14, 8), "stone")).Reason);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(6, 6), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            Assert.Equal(Reasons.Locked, sim.Check(new UpgradeBuilding(tower.Id)).Reason);
+            sim.Apply(new DebugSetCoreLevel(2));
+            Assert.True(sim.Check(new UpgradeBuilding(tower.Id)).Ok);
+            Assert.NotEqual(Reasons.Locked, sim.Check(new PlaceBuilding("mine", T(6, 8), 0)).Reason);
+        }
+
+        [Fact]
+        public void A_locked_item_is_not_gathered_not_taken_by_a_tower_and_not_mined()
+        {
+            var sim = Rich(1);
+            var map = sim.Map;
+            int tower = Tower(sim, T(6, 6));
+            sim.State.Buildings.TryResolve(tower, out int ts);
+            int stone = sim.State.ItemIndex("stone"), wood = sim.State.ItemIndex("wood");
+            Assert.False(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], stone));          // stone tips wait for level 2
+            Assert.True(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], wood));
+            sim.World.UnlockLevel = 2;
+            Assert.True(sim.State.AcceptsItem(sim.State.Buildings.Items[ts], stone));
+            sim.World.UnlockLevel = 1;
+            int node = sim.World.AddNode(sim.Content.Tables.NodeKinds.Find("quarry"), stone, T(9, 9), 2f, 100, 1f);
+            Assert.Equal(Reasons.Locked, sim.Check(new HeroGather(node)).Reason);
+        }
+
+        [Fact]
+        public void The_core_takes_each_item_of_its_bill_apart_and_grows_when_every_count_is_met()
+        {
+            var sim = Rich(2);                                                                  // level 3 asks 100 wood and 30 stone
+            int wood = Pile(sim, "wood");
+            var bill = sim.State.Hearthfire.Bill;
+            Assert.Equal(2, bill.Count);
+            Assert.Equal(100, bill.Single(l => l.Item == sim.State.ItemIndex("wood")).Count);
+            Assert.True(HandToCore(sim, "stone", 10).Ok);
+            Assert.Equal(10, sim.State.Hearthfire.Bill.Single(l => l.Item == sim.State.ItemIndex("stone")).Delivered);
+            Assert.Equal(2, sim.State.Hearthfire.Level);
+            Assert.Equal(wood, Pile(sim, "wood"));                                              // delivered, not spent from the pile
+            int coal = Pile(sim, "coal"), stone = Pile(sim, "stone");
+            Assert.True(HandToCore(sim, "coal", 5).Ok);
+            Assert.Equal(coal + 5, Pile(sim, "coal"));                                          // not on the bill: the pile
+            Assert.True(HandToCore(sim, "stone", 10).Ok);
+            Assert.True(HandToCore(sim, "stone", 15).Ok);                                       // 10 finish the line, 5 are past it
+            Assert.Equal(stone + 5, Pile(sim, "stone"));
+            Assert.Equal(30, sim.State.Hearthfire.Bill.Single(l => l.Item == sim.State.ItemIndex("stone")).Delivered);
+            for (int i = 0; i < 9; i++) { Assert.True(HandToCore(sim, "wood", 10).Ok); Assert.Equal(2, sim.State.Hearthfire.Level); }
+            float sight = sim.State.Hearthfire.RevealRadius;
+            Assert.True(HandToCore(sim, "wood", 10).Ok);
+            Assert.Equal(3, sim.State.Hearthfire.Level);
+            Assert.True(sim.State.Hearthfire.RevealRadius > sight);
+            Assert.All(sim.State.Hearthfire.Bill, l => Assert.Equal(0, l.Delivered));           // the next bill, fresh
+            Assert.Equal(3, sim.State.Hearthfire.Bill.Count);
+        }
+
+        [Fact]
+        public void A_belt_into_the_core_counts_on_the_bill_and_stops_when_its_line_is_full()
+        {
+            var sim = Rich(1);                                                                  // level 2 asks 30 wood
+            var belt = sim.Apply(new PlaceBelt(L(T(6, 0), T(0, 0))));                           // into the fire's east side
+            Assert.True(belt.Ok, belt.ToString());
+            Feed(sim, belt.Id, 29);
+            Assert.Equal(1, sim.State.Hearthfire.Level);
+            Assert.Equal(29, sim.State.Hearthfire.Bill[0].Delivered);
+            Feed(sim, belt.Id, 1);
+            Assert.Equal(2, sim.State.Hearthfire.Level);
+        }
+
+        [Fact]
+        public void At_the_top_level_all_of_it_joins_the_pile_and_a_grow_command_says_how_it_grows()
+        {
+            var sim = Rich(5);
+            Assert.Empty(sim.State.Hearthfire.Bill);
+            int wood = Pile(sim, "wood");
+            Assert.True(HandToCore(sim, "wood", 5).Ok);
+            Assert.Equal(wood + 5, Pile(sim, "wood"));
+            Assert.Equal(Reasons.MaxLevel, sim.Check(new GrowHearthfire()).Reason);
+            Assert.Equal("deliver_to_core", Rich(1).Check(new GrowHearthfire()).Reason);
+        }
+
+        [Fact]
+        public void Every_placement_lands_on_a_tile_centre_so_one_unit_up_is_the_same_tile()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(new Vec2(8, 8), new Vec2(14, 8)))).Ok);       // tile row [8, 10): centre 9
+            var shifted = new PlaceBelt(L(new Vec2(8, 9), new Vec2(14, 9)));                     // one unit up: the same tiles
+            Assert.Equal("belt_crossing", sim.Check(shifted).Reason);
+            Assert.Equal("belt_crossing", sim.Apply(shifted).Reason);
+            Assert.True(sim.Apply(new PlaceSplitter(new Vec2(10, 8), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(6, 2), 1)).Ok);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(8, 12), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            Assert.False(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(9, 13), 0)).Ok);    // one unit off: the same tile
+            bool Centre(Vec2 p) => System.Math.Abs(p.x % 2) == 1 && System.Math.Abs(p.y % 2) == 1;
+            var belts = sim.State.Belts;
+            for (int s = 0; s < belts.High; s++) if (belts.IsAlive(s)) Assert.True(Centre(belts.Items[s].Pos), belts.Items[s].Pos.ToString());
+            var forks = sim.State.Splitters;
+            for (int s = 0; s < forks.High; s++) if (forks.IsAlive(s)) Assert.True(Centre(forks.Items[s].Pos), forks.Items[s].Pos.ToString());
+            sim.State.Buildings.TryResolve(tower.Id, out int ts);
+            Assert.True(Centre(sim.State.Buildings.Items[ts].Pos));
+        }
+
         [Fact]
         public void The_grid_cell_is_the_tile()
         {
@@ -648,20 +767,18 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Content_marked_in_tiles_reads_the_same_as_world_units()
         {
-            var plain = GameContent.Build(G.Content(), 3);
+            var tiles = GameContent.Build(G.Content(), 3);                                      // the live content counts tiles
             var cs = G.Content();
-            cs.Limits["lengthsIn"] = "tiles";
-            float towerRange = (float)cs.Buildings["arrow_tower"]["range"];
-            cs.Buildings["arrow_tower"]["range"] = towerRange / 2;
-            float heroSpeed = (float)cs.Hero["speed"];
-            cs.Hero["speed"] = heroSpeed / 2;
-            cs.Buildings["belt"]["speed"] = (float)cs.Buildings["belt"]["speed"] / 2;
-            var tiles = GameContent.Build(cs, 3);
-            int k = plain.Tables.FindBuilding("arrow_tower");
-            Assert.Equal(plain.Tables.Buildings[k].Range, tiles.Tables.Buildings[k].Range);
-            Assert.Equal(plain.Hero.Speed, tiles.Hero.Speed);
-            Assert.Equal(plain.Tables.Belt.Speed, tiles.Tables.Belt.Speed);
-            GameContent.Build(G.Content(), 3);                                                  // the next plain set reads plain again
+            cs.Limits.Remove("lengthsIn");
+            cs.Buildings["arrow_tower"]["range"] = (float)cs.Buildings["arrow_tower"]["range"] * GameContent.TileSize;
+            cs.Hero["speed"] = (float)cs.Hero["speed"] * GameContent.TileSize;
+            cs.Buildings["belt"]["speed"] = (float)cs.Buildings["belt"]["speed"] * GameContent.TileSize;
+            var world = GameContent.Build(cs, 3);
+            int k = world.Tables.FindBuilding("arrow_tower");
+            Assert.Equal(world.Tables.Buildings[k].Range, tiles.Tables.Buildings[k].Range);
+            Assert.Equal(world.Hero.Speed, tiles.Hero.Speed);
+            Assert.Equal(world.Tables.Belt.Speed, tiles.Tables.Belt.Speed);
+            Assert.Equal(tiles.Tables.Buildings[k].Range, GameContent.Build(G.Content(), 3).Tables.Buildings[k].Range); // the next set reads tiles again
         }
 
         [Fact]

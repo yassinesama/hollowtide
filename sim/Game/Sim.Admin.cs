@@ -45,6 +45,9 @@ namespace Hollowtide.Game
                         }
                         return made > 0 ? Result.Success : Result.Fail("full");
                     }
+                case DebugSetCoreLevel c:
+                    if (apply) { SetCoreLevel(c.Level); State.Refresh(); }
+                    return Result.Success;
                 case DebugGive c:
                     {
                         int item = t.Items.Find(c.Item);

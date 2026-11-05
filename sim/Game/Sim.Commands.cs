@@ -236,6 +236,7 @@ namespace Hollowtide.Game
                         var uk = Content.Tables.Buildings[ub.Kind];
                         if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
                         if (ub.Wrecked) return Result.Fail("wrecked");
+                        if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.Locked);
                         if (ub.Material >= 1) return Result.Fail("already_stone");
                         string lack = World.MissingReason(uk.UpgradeCost);
                         if (lack != null) return Result.Fail(lack == "not_enough_stone" ? "no_stone" : lack);
@@ -277,6 +278,7 @@ namespace Hollowtide.Game
                     }
                 case GrowHearthfire _:
                     {
+                        if (World.GoalNeeds != null) return Result.Fail(hearthfireLevel >= Content.HearthfireLevels.Count ? Reasons.MaxLevel : "deliver_to_core"); // it grows by what is delivered to it
                         int need = WoodToNextLevel;
                         if (need <= 0) return Result.Fail(Reasons.MaxLevel);
                         if (Content.Wood < 0 || World.PileOf(Content.Wood) < need) return Result.Fail("not_enough_wood");
@@ -310,6 +312,7 @@ namespace Hollowtide.Game
             int kind = t.FindBuilding(c.Kind);
             if (kind < 0 || kind == Content.HearthfireKind) return Result.Fail(Reasons.UnknownKind);
             var k = t.Buildings[kind];
+            if (!LevelReached(k.Level)) return Result.Fail(Reasons.Locked);
             // A merge dropped on a belt point cuts the belt and joins it, like a fork.
             if (k.Role == BuildingRole.Merge)
             {
@@ -331,23 +334,11 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             // A drill on a node whose item belongs to a later ring is refused, as if the drill did not know that rock.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail(Reasons.UnknownKind);
-            // Reinforced straight from the bar: the building's price plus its stone upgrade, and it starts as the upgrade leaves it.
-            bool stone = c.Material >= 1;
-            if (stone && k.ReinforcedCost == null) return Result.Fail(Reasons.UnknownKind);
-            var price = stone ? k.ReinforcedCost : k.Cost;
-            why = World.MissingReason(price);
-            if (why != null) return Result.Fail(stone && why == "not_enough_stone" ? "no_stone" : why);
+            why = World.MissingReason(k.Cost);
+            if (why != null) return Result.Fail(why);
             if (!apply) return Result.Success;
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
-            World.Pay(price, 1f, id, c.Pos);
-            if (stone)
-            {
-                World.Buildings.TryResolve(id, out int ns);
-                ref Building nb = ref World.Buildings.items[ns];
-                nb.Material = 1;
-                nb.MaxHp *= Content.StoneHpScale;
-                nb.Hp = nb.MaxHp;
-            }
+            World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             UpdateSight();
             return Result.Made(id);
@@ -386,6 +377,7 @@ namespace Hollowtide.Game
         {
             int kind = Content.Tables.FindWall(c.Kind);
             if (kind < 0) return Result.Fail(Reasons.UnknownKind);
+            if (!LevelReached(Content.Tables.Walls[kind].Level)) return Result.Fail(Reasons.Locked);
             // The line skips buildings (they close it) and lays a gate over each belt it crosses.
             int gateKind = -1;
             for (int i = 0; i < Content.Tables.Walls.Count; i++) if (Content.Tables.Walls[i].BeltsCross) { gateKind = i; break; }
@@ -539,6 +531,7 @@ namespace Hollowtide.Game
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
             if (!World.Nodes.TryResolve(c.NodeId, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NotANode);
             ref readonly Node n = ref World.Nodes.Get(ns);
+            if (!World.ItemOpen(n.Item)) return Result.Fail(Reasons.Locked);
             if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) return Result.Fail(Reasons.Occupied);
             int gs = SlotFor(n.Item);
             if (gs < 0 || slotCount[gs] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);

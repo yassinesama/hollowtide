@@ -15,6 +15,8 @@ namespace Hollowtide.Sim.Tests.Game
 
         public static Hollowtide.Game.Sim New(ulong seed = 1, SimOptions o = null, Action<GameContent> tweak = null)
         {
+            o = o ?? new SimOptions();
+            if (o.StartLevel == 0) o.StartLevel = 5; // tests see every building and item open, unless they ask for a level
             var gc = GameContent.Build(Content(), o?.MaxRing ?? 3, o?.Profile ?? "desktop");
             tweak?.Invoke(gc);
             return Hollowtide.Game.Sim.Create(Map(), gc, seed, o);
@@ -115,7 +117,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_new_run_starts_on_day_one_with_the_start_pile_and_a_lit_fire()
         {
-            var sim = G.New();
+            var sim = G.New(o: new SimOptions { StartLevel = 1 });
             var st = sim.State;
             Assert.Equal(1, st.Clock.Day);
             Assert.Equal(Phase.Day, st.Clock.Phase);
@@ -193,7 +195,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Hero_gathers_wood_by_hand_and_feeds_the_fire_to_level_two()
         {
-            var sim = G.New();
+            var sim = G.New(o: new SimOptions { StartLevel = 1 });
             int woods = G.NodeId(sim, "woods_n");
             for (int trip = 0; trip < 3; trip++)
             {
@@ -205,29 +207,10 @@ namespace Hollowtide.Sim.Tests.Game
                 G.Run(sim, 20 * 6);
                 Assert.Equal(0, sim.State.Hero.StackCount);
             }
-            Assert.Equal(1, sim.State.Hearthfire.Level);                  // the fire is the base: wood joins the pile
-            Assert.Equal(70, sim.State.Pile["wood"]);                      // 40 to start plus 30 carried
-            Assert.True(sim.Apply(new GrowHearthfire()).Ok);
-            Assert.Equal(2, sim.State.Hearthfire.Level);
+            G.Run(sim, 1);
+            Assert.Equal(2, sim.State.Hearthfire.Level);                   // 30 wood carried to the core: its bill is paid
             Assert.Equal(10, sim.State.Hearthfire.UnitCap);
-            Assert.Equal(40, sim.State.Pile["wood"]);
-            Assert.Equal("not_enough_wood", sim.Apply(new GrowHearthfire()).Reason);  // level 3 asks 60
-        }
-
-        [Fact]
-        public void The_fire_stops_growing_at_its_top_level_and_takes_any_item_into_the_pile()
-        {
-            var sim = G.New();
-            sim.Apply(new DebugGive("wood", 1000));
-            while (sim.Apply(new GrowHearthfire()).Ok) { }
-            Assert.Equal(sim.State.Hearthfire.MaxLevel, sim.State.Hearthfire.Level);
-            Assert.Equal("max_level", sim.Apply(new GrowHearthfire()).Reason);
-            sim.Apply(new HeroGather(G.NodeId(sim, "quarry_e")));
-            G.Run(sim, 20 * 16);
-            int stone = sim.State.Pile["stone"];
-            Assert.True(sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Ok);
-            G.Run(sim, 20 * 6);
-            Assert.Equal(stone + 10, sim.State.Pile["stone"]);
+            Assert.Equal(40, sim.State.Pile["wood"]);                      // what the core takes never joins the pile
         }
 
         [Fact]

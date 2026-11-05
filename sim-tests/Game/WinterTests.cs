@@ -47,7 +47,7 @@ namespace Hollowtide.Sim.Tests.Game
             int ice = sim.Content.Tables.FindEnemy("ice_elemental");
             float seconds = sim.Content.Tables.Enemies[ice].FreezesTowerSeconds;
             Assert.True(seconds > 0);
-            sim.World.SpawnEnemy(ice, new Vec2(-30, -3), -1); // spared by daylight, walks east past the tower to the fire
+            sim.World.SpawnEnemy(ice, new Vec2(-14, -3), -1); // spared by daylight, walks east past the tower to the fire
             int frozenTick = -1, shotsWhileFrozen = 0;
             sim.State.Buildings.TryResolve(t.Id, out int ts);
             for (int i = 0; i < 20 * 20; i++)

@@ -127,7 +127,7 @@ namespace Hollowtide.Core
                 {
                     if (!Nodes.IsAlive(s) || Nodes.items[s].Kind < 0) continue;
                     if (works != null && !works.Works(Nodes.items[s].Kind)) continue; // a lumber camp only fixes on trees, a mine on rock
-                    if (Nodes.items[s].Remaining < 1f) continue;
+                    if (Nodes.items[s].Remaining < 1f || !ItemOpen(Nodes.items[s].Item)) continue;
                     float d = Vec2.DistSq(Nodes.items[s].Pos, pos);
                     float reach = radius + Nodes.items[s].Radius;
                     if (d <= reach * reach && d < bd) { bd = d; nodeKind = Nodes.items[s].Kind; }
@@ -140,7 +140,7 @@ namespace Hollowtide.Core
             {
                 if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
-                if (n.Kind != nodeKind || n.Remaining < 1f) continue;
+                if (n.Kind != nodeKind || n.Remaining < 1f || !ItemOpen(n.Item)) continue;
                 // A tree under the footprint is cleared when the camp goes down; a rock seam under a drill is what it works.
                 if (Blocks(n.Kind) && Math.Abs(n.Pos.x - pos.x) <= half && Math.Abs(n.Pos.y - pos.y) <= half) continue;
                 // In reach when the circle touches the node's own edge, as drawn: a big rock counts once any of it is inside the ring.

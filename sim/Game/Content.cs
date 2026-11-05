@@ -300,7 +300,7 @@ namespace Hollowtide.Game
         public float GatherSecondsPerItem = 1, LoadSecondsPerItem = 0.2f, RevealRadius = 10, RespawnSeconds = 20;
     }
 
-    public sealed class HearthfireLevel { public int Level; public int WoodToReach; public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }
+    public sealed class HearthfireLevel { public int Level; public int WoodToReach; public List<(int item, int count)> ToNext = new List<(int, int)>(); public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }
 
     /// <summary>Everything Sim.Create needs, built from a ContentSet: Core tables plus this game's settings.</summary>
     public sealed class GameContent
@@ -311,6 +311,8 @@ namespace Hollowtide.Game
         public HeroConfig Hero = new HeroConfig();
         public readonly List<HearthfireLevel> HearthfireLevels = new List<HearthfireLevel>();
         public int HearthfireKind = -1, OutpostKind = -1;
+        /// <summary>The core level the stone upgrade needs.</summary>
+        public int ReinforceLevel = 1;
         public float OutpostReveal = 14, OutpostSeesRiftWithin = 14;
         public int HeroUnitKind = -1;
         public ShotKind BowShot, SwordShot;
@@ -392,6 +394,8 @@ namespace Hollowtide.Game
             var itemAllowed = new bool[t.Items.Count];
             foreach (var p in c.Items.Properties()) itemAllowed[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "ring", 1) <= maxRing;
             g.ItemAllowed = itemAllowed;
+            t.ItemLevel = new int[t.Items.Count];
+            foreach (var p in c.Items.Properties()) t.ItemLevel[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "level", 1);
             g.Wood = t.Items.Find("wood");
             foreach (var kv in NodeKindToItem)
             {
@@ -520,7 +524,7 @@ namespace Hollowtide.Game
                         bool gate = w.Name == "gate";
                         t.Walls.Add(new WallKind
                         {
-                            Name = w.Name, Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
+                            Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
                             RepairPerItem = J.F(wo, "repairPerItem", 10),
                         });
@@ -540,7 +544,8 @@ namespace Hollowtide.Game
                     SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
                 };
                 bk.InputCap = bk.HopperMax;
-                if (b["stoneUpgradeCost"] != null) { bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]); bk.ReinforcedCost = Cost.Sum(bk.Cost, bk.UpgradeCost); }
+                bk.Level = J.I(b, "level", 1);
+                if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
                 if (b["nodeKinds"] is JArray nkArr)
                 {
                     var kinds = new List<int>();
@@ -613,9 +618,15 @@ namespace Hollowtide.Game
                         bk.Role = BuildingRole.Storehouse;
                         bk.Removable = false;
                         g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
+                        g.ReinforceLevel = J.I(b, "reinforceLevel", 1);
                         if (b["levels"] is JArray levels)
                             foreach (JObject l in levels)
-                                g.HearthfireLevels.Add(new HearthfireLevel { Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = l["sightTiles"] != null ? J.F(l, "sightTiles", 10) * TileSize : Len(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
+                            {
+                                var bill = new List<(int, int)>();
+                                if (l["toNext"] is JArray toNext)
+                                    foreach (JObject line in toNext) bill.Add((t.Items.Find(J.S(line, "item")), J.I(line, "count", 0)));
+                                g.HearthfireLevels.Add(new HearthfireLevel { ToNext = bill, Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = l["sightTiles"] != null ? J.F(l, "sightTiles", 10) * TileSize : Len(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
+                            }
                         break;
                     default: bk.Role = BuildingRole.Plain; break;
                 }

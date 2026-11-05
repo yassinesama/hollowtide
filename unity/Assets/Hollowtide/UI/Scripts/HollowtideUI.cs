@@ -956,6 +956,7 @@ namespace Hollowtide.UI
                 seenPhase = (UiPhase)(-1);
                 speedBeforePause = 1;
                 banners.ResetRun();
+                top.ResetRun();
                 admin.ResetRun();
                 OnPlayAgain?.Invoke();
             };

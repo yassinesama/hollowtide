@@ -20,6 +20,7 @@ namespace Hollowtide.UI
         readonly Dictionary<string, PileRate> rates = new Dictionary<string, PileRate>();
         readonly Text rateLine;
         float rateClock;
+        string rateMap;
 
         // The name of the pile item under the mouse, so the cursor label can say "coal".
         public string HoveredItem { get; private set; }
@@ -173,9 +174,18 @@ namespace Hollowtide.UI
             fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-474, 0), new Vector2(130, 24));
         }
 
+        // A new run: its start pile is not income.
+        public void ResetRun()
+        {
+            foreach (var item in new List<string>(rates.Keys)) rates[item] = new PileRate();
+            rateClock = 0f;
+            rateLine.text = "";
+        }
+
         // Game seconds, so a pause stops the count and 3x speed is still per game minute.
         void RatesFrame(UiState s)
         {
+            if (s.mapId != rateMap) { rateMap = s.mapId; ResetRun(); }
             rateClock += Time.unscaledDeltaTime * s.clock.speed;
             if (rateClock < 1f) return;
             rateClock = Mathf.Min(rateClock - 1f, 1f);

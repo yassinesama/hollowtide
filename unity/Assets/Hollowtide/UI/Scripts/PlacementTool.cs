@@ -1261,7 +1261,8 @@ namespace Hollowtide.UI
                 // Against another belt's side it stops: items wait there until a merge joins them.
                 if (answered && flow.endsBesideBelt && res.ok)
                 {
-                    ghost.Box(Ghost.Ground(last, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, new Color(1f, 0.8f, 0.2f, 0.9f));
+                    var post = last + (last - before).normalized * (Tile / 2f - 0.15f);   // at the tile's far edge, clear of the arrow head
+                    ghost.Over.Box(Ghost.Ground(post, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, new Color(1f, 0.8f, 0.2f, 1f));
                     CursorText += ". Ends here. Drop a belt merge on the other belt to join";
                 }
             }

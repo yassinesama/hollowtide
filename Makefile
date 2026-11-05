@@ -109,7 +109,7 @@ playtest-admin:
 
 # Open the game on screen.
 play:
-	$(LOCK_ONLY) open $(UPROJ)/build/mac/Hollowtide.app
+	open $(UPROJ)/build/mac/Hollowtide.app
 
 # The game on a phone: web build, then the door page and upload to Cloudflare Pages (project hollowtide).
 # The passphrase lives in ~/.config/hollowtide/door. Check before upload: game/tools/phone_shot.py.
@@ -118,7 +118,7 @@ web-deploy: main-web-build
 
 # The equilibrium world: prebuilt, endless, for watching the machine run.
 play-equilibrium:
-	$(LOCK_ONLY) open $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
+	open $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
 
 # Build the web version into unity/build/web.
 unity-web-build:

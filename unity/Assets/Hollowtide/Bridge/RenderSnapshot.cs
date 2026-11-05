@@ -131,6 +131,7 @@ namespace Hollowtide.Bridge
         public readonly bool[] BuildingStone;
         // A tower's ammo: up to MaxAmmo lines per building, at index building * MaxAmmo + line.
         public const int MaxAmmo = 4;
+        public readonly bool[] BuildingShowsAmmo;   // a tower: it shoots what it is fed
         public readonly byte[] BuildingAmmoCount;
         public readonly int[] BuildingAmmoItem, BuildingAmmoShots, BuildingAmmoMaxShots;
         // upgraded to stone (level 2); false: the level 1 wooden look   // a lumber camp or mine: the node id it is working now (0 none)
@@ -167,7 +168,7 @@ namespace Hollowtide.Bridge
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
             BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
-            BuildingAmmoCount = new byte[caps.Buildings];
+            BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];
             BuildingAmmoItem = new int[caps.Buildings * MaxAmmo]; BuildingAmmoShots = new int[caps.Buildings * MaxAmmo]; BuildingAmmoMaxShots = new int[caps.Buildings * MaxAmmo];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
@@ -243,7 +244,7 @@ namespace Hollowtide.Bridge
             Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
             Array.Copy(o.BuildingHopperItem, BuildingHopperItem, n); Array.Copy(o.BuildingFed, BuildingFed, n);
             Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n); Array.Copy(o.BuildingLastShot, BuildingLastShot, n); Array.Copy(o.BuildingWorkNode, BuildingWorkNode, n); Array.Copy(o.BuildingStone, BuildingStone, n);
-            Array.Copy(o.BuildingAmmoCount, BuildingAmmoCount, n);
+            Array.Copy(o.BuildingAmmoCount, BuildingAmmoCount, n); Array.Copy(o.BuildingShowsAmmo, BuildingShowsAmmo, n);
             Array.Copy(o.BuildingAmmoItem, BuildingAmmoItem, n * MaxAmmo); Array.Copy(o.BuildingAmmoShots, BuildingAmmoShots, n * MaxAmmo); Array.Copy(o.BuildingAmmoMaxShots, BuildingAmmoMaxShots, n * MaxAmmo);
             Array.Copy(o.BuildingMaxHp, BuildingMaxHp, n); Array.Copy(o.BuildingRallyX, BuildingRallyX, n); Array.Copy(o.BuildingRallyY, BuildingRallyY, n); Array.Copy(o.BuildingRule, BuildingRule, n);
             Array.Copy(o.HopperN, HopperN, n); Array.Copy(o.HopperItem, HopperItem, n * MaxHoppers); Array.Copy(o.HopperCount, HopperCount, n * MaxHoppers);

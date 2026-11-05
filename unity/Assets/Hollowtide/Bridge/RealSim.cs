@@ -671,6 +671,7 @@ namespace Hollowtide.Bridge
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material == 1;
                 // What a tower can shoot, an entry per kind of ammo, in feed order.
+                s.BuildingShowsAmmo[bc] = st.BuildingKindOf(b).FeedByItem != null;
                 st.TowerAmmo(b, ammoLines);
                 int ammo = Math.Min(ammoLines.Count, RenderSnapshot.MaxAmmo);
                 s.BuildingAmmoCount[bc] = (byte)ammo;

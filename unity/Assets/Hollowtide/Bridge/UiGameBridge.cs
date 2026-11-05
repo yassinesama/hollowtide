@@ -293,21 +293,18 @@ namespace Hollowtide.Bridge
         public static bool TutorialRun;
         bool startingGame;
 
+        // done always comes, even after a failure: the UI's menu closes on it.
         public void StartGame(string mode, Action done = null)
         {
-            if (startingGame) return;
+            if (startingGame) { done?.Invoke(); return; }
             startingGame = true;
-            InMenu = false;
             TutorialRun = mode == "tutorial";
-            RestartOnMap(mode == "sandbox" ? "equilibrium" : "first", () => { startingGame = false; runner.SetSpeed(1); done?.Invoke(); });
+            try { RestartOnMap(mode == "sandbox" ? "equilibrium" : "first", null); }
+            catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
+            startingGame = false;
+            runner.SetSpeed(1);
+            done?.Invoke();
         }
-
-        // The Menu button: the run stops where it is and shift-ui's menu shows; StartGame leaves it.
-        public bool InMenu { get; private set; }
-        public void LeaveToMenu() { runner.SetSpeed(0); InMenu = true; }
-
-        // The admin panel's "Play the tutorial again".
-        public void PlayTutorialAgain(Action done) => StartGame("tutorial", done);
 
         // The top strip's two toggles, kept across launches. The world's sound player reads them.
         public static bool MusicOn => PlayerPrefs.GetInt("musicOn", 1) == 1;
@@ -483,6 +480,13 @@ namespace Hollowtide.Bridge
                     foreach (var (item, at) in came) if (Time.time - at < ArrivingSeconds && !b.arriving.Contains(item)) b.arriving.Add(item);
                 b.hopper.max = s.BuildingHopperMax[i];
                 b.stone = s.BuildingStone[i];
+                b.showsAmmo = s.BuildingShowsAmmo[i];
+                b.ammo.Clear();
+                for (int k = 0; k < s.BuildingAmmoCount[i]; k++)
+                {
+                    int at = i * RenderSnapshot.MaxAmmo + k;
+                    b.ammo.Add(new UiAmmoLine { item = Name(sim.ItemNames, s.BuildingAmmoItem[at]), shots = s.BuildingAmmoShots[at], maxShots = s.BuildingAmmoMaxShots[at] });
+                }
                 // What the upgrade to stone would cost now: the kind's price, nothing once stone.
                 b.upgradeCost.Clear();
                 if (!b.stone && b.kind != null && UpgradeCosts().TryGetValue(b.kind, out var up)) foreach (var kv in up) b.upgradeCost[kv.Key] = kv.Value;

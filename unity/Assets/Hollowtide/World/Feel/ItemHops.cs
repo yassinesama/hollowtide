@@ -19,6 +19,8 @@ namespace Hollowtide.World
             hops.Add(new Hop { Look = look.Value, From = from, To = to, Born = Time.time, Seconds = seconds, ScaleFrom = scaleFrom, ScaleTo = scaleTo });
         }
 
+        public void Clear() => hops.Clear();
+
         public void Show()
         {
             for (int i = hops.Count - 1; i >= 0; i--)

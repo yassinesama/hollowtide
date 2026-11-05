@@ -43,6 +43,9 @@ namespace Hollowtide.World
             FeelHooks.NodesDrawnByFeel.Add(node);
         }
 
+        // A new run: every id is stale. The world already emptied NodesDrawnByFeel.
+        public void Clear() => cuts.Clear();
+
         public void Worked(int node) { if (cuts.TryGetValue(node, out var c)) c.WorkedAt = Time.time; }
 
         public void Dried(int node) { if (cuts.TryGetValue(node, out var c)) { c.Dry = true; c.Low = 0f; } }
@@ -66,8 +69,7 @@ namespace Hollowtide.World
             foreach (var pair in cuts)
             {
                 var c = pair.Value;
-                // A new run emptied the set: this tree no longer exists.
-                if (!FeelHooks.NodesDrawnByFeel.Contains(pair.Key) || FeelHooks.Node(pair.Key) == null) { done.Add(pair.Key); continue; }
+                if (FeelHooks.Node(pair.Key) == null) { done.Add(pair.Key); continue; }
                 float left = FeelHooks.NodeLeft(pair.Key);
                 bool worked = Time.time - c.WorkedAt < LeftAlone;
                 if (worked) c.Low = Mathf.Min(c.Low, left);

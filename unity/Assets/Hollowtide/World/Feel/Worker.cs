@@ -9,7 +9,7 @@ namespace Hollowtide.World
     // wears duller clothes and has a pick.
     public sealed class Worker
     {
-        const string Chop = "1H_Melee_Attack_Chop", Walk = "Walking_A", Rest = "Idle", Wait = "Idle_B", Sit = "Sit_Floor_Idle";
+        const string Chop = Clips.Chop1H, Walk = Clips.WalkA, Rest = Clips.Idle, Sit = Clips.SitFloor;
         const float StampHeight = 0.07f, StampSpeed = 9f;
         const float BodyHeight = 1.9f, WalkSpeed = 2.6f, TreeStandOff = 0.72f, RockGap = 0.35f;
         // Further than this from his spot, he walks (a rock shrinks, so a miner steps in now and then).
@@ -23,7 +23,6 @@ namespace Hollowtide.World
         readonly Transform root;
         readonly Animation anim;
         readonly bool miner;
-        Transform home;
         string playing = "";
         Vector3 pos;
         bool placed;
@@ -45,7 +44,7 @@ namespace Hollowtide.World
             }
             if (hand != null) { if (miner) GivePick(hand); else GiveAxe(hand); }
             if (anim == null) return;
-            foreach (var n in new[] { Walk, Rest, Wait, Sit }) if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
+            foreach (var n in new[] { Walk, Rest, Sit }) if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
             if (anim[Chop] != null)
             {
                 anim[Chop].wrapMode = WrapMode.ClampForever;
@@ -113,9 +112,7 @@ namespace Hollowtide.World
         {
             var building = FeelHooks.Building(site.BuildingId);
             if (building == null) { Hide(); return; }
-            // A new run can reuse an id far away: start at the new camp, do not cross the map.
-            if (!placed || (building != home && (building.position - pos).sqrMagnitude > 144f)) { pos = building.position; placed = true; }
-            home = building;
+            if (!placed) { pos = building.position; placed = true; }
             var tree = site.Node != 0 ? FeelHooks.Node(site.Node) : null;
 
             Vector3 target = pos, look = Vector3.zero;
@@ -135,6 +132,8 @@ namespace Hollowtide.World
                 var next = Vector3.MoveTowards(pos, new Vector3(target.x, pos.y, target.z), WalkSpeed * Time.deltaTime);
                 pos = WorldKit.ToWorld(next.x, next.z);
             }
+
+            else if (site.Stall == "output_full") look = -look;   // he turns to the camp and waits for it
 
             float shown = ReadProgress(site.Progress);
 
@@ -156,12 +155,10 @@ namespace Hollowtide.World
         }
 
         // He stops and shows why: nothing left to cut, he sits on the ground; the output is full, he
-        // stands easy and waits; frozen, he stamps his feet in the cold.
+        // stands facing his camp (Tick turns him); frozen, he stamps his feet in the cold.
         void Stalled(string why)
         {
-            if (why == "node_empty") Loop(anim[Sit] != null ? Sit : Rest);
-            else if (why == "output_full") Loop(anim[Wait] != null ? Wait : Rest);
-            else Loop(Rest);
+            Loop(why == "node_empty" && anim[Sit] != null ? Sit : Rest);
             if (why == "frozen") root.position = pos + Vector3.up * StampHeight * Mathf.Abs(Mathf.Sin(Time.time * StampSpeed));
         }
 

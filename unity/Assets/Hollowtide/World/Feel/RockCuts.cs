@@ -20,6 +20,8 @@ namespace Hollowtide.World
         // How wide the world draws a boulder with this share left (ShowNodes in WorldGame).
         public static float RadiusAt(float left) => BoulderRadius * (0.35f + 0.65f * Mathf.Clamp01(left));
 
+        public void Clear() => rocks.Clear();
+
         public void Hit(int node, Vector3 from)
         {
             if (rocks.ContainsKey(node)) return;

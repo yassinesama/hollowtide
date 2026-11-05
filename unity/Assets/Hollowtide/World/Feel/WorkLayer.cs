@@ -33,7 +33,22 @@ namespace Hollowtide.World
             FeelHooks.NodeDry += Dry;
             FeelHooks.BeltItemArrived -= Arrived;
             FeelHooks.BeltItemArrived += Arrived;
+            FeelHooks.RunStarted -= NewRun;
+            FeelHooks.RunStarted += NewRun;
             FeelShots.StartIfAsked();
+        }
+
+        // A new world: ids can repeat, so nothing keyed by an old id stays.
+        static void NewRun()
+        {
+            if (me == null) return;
+            foreach (var w in me.workers.Values) w.Remove();
+            foreach (var s in me.shops.Values) s.Remove();
+            me.workers.Clear();
+            me.shops.Clear();
+            me.trees.Clear();
+            me.rocks.Clear();
+            me.hops.Clear();
         }
 
         // An item reached a refiner by belt: it hops in.

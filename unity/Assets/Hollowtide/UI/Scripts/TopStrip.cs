@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Hollowtide.UI
 {
     // The strip across the top: the clock (day, phase, time left, season), the pile as a row of
-    // mineral squares with counts, the Hearthfire level with a flame, and the speed buttons.
+    // mineral squares with counts, the core's level with a gem, and the speed buttons.
     public class TopStrip
     {
         const float H = 44f;
@@ -163,12 +163,13 @@ namespace Hollowtide.UI
             full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(96, 30));
             fullText = full.GetComponentInChildren<Text>();
 
-            // Hearthfire, right of the pile.
-            flame = UiKit.Image("flame", t, UiKit.Flame, UiKit.Circle);
-            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-504, 0), new Vector2(26, 30));
-            var core = UiKit.Image("core", flame.transform, new Color(1f, 0.92f, 0.5f), UiKit.Circle);
-            core.rectTransform.Place(new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.3f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12, 14));
-            fireText = UiKit.Label("fire", t, "Hearthfire 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
+            // The core's level, right of the pile: a small cyan gem, a square stood on its corner.
+            flame = UiKit.Image("gem", t, UiKit.Gem);
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-504, 0), new Vector2(18, 18));
+            flame.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+            var shine = UiKit.Image("shine", flame.transform, new Color(0.8f, 0.98f, 1f));
+            shine.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
+            fireText = UiKit.Label("fire", t, "Level 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
             fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-474, 0), new Vector2(130, 24));
         }
 
@@ -230,10 +231,10 @@ namespace Hollowtide.UI
             }
 
             var hf = s.hearthfire;
-            fireText.text = hf.lit ? "Hearthfire " + hf.level : "Hearthfire out";
+            fireText.text = hf.lit ? "Level " + hf.level : "Core out";
             float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 6f);
             flame.rectTransform.localScale = hf.lit ? new Vector3(pulse, pulse, 1) : Vector3.one * 0.6f;
-            flame.color = hf.lit ? UiKit.Flame : new Color(0.3f, 0.3f, 0.3f);
+            flame.color = hf.lit ? UiKit.Gem : new Color(0.3f, 0.3f, 0.3f);
 
             fullText.text = Screen.fullScreen ? "Window" : "Full screen";
 

@@ -15,6 +15,7 @@ namespace Hollowtide.UI
         public static readonly Color Bad = new Color(0.95f, 0.3f, 0.25f, 1f);
         public static readonly Color Good = new Color(0.45f, 0.85f, 0.35f, 1f);
         public static readonly Color Flame = new Color(1f, 0.55f, 0.15f, 1f);
+        public static readonly Color Gem = new Color(0.25f, 0.85f, 0.95f, 1f);
 
         static Font font;
         public static Font Font => font != null ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));

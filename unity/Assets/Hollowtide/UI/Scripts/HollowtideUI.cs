@@ -929,7 +929,7 @@ namespace Hollowtide.UI
         void Applied(UiCommand cmd, UiResult r, Vector2 at)
         {
             if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); Sound("refused", at); return; }
-            if (cmd is GrowHearthfire) { overlay.Float("The fire grows", at, UiKit.Flame); return; }
+            if (cmd is GrowHearthfire) { overlay.Float("Level up", at, UiKit.Gem); return; }
             if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
             if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall || cmd is PlaceSplitter) Sound("place", at);
             if (cmd is Remove || cmd is RemoveBeltRun)

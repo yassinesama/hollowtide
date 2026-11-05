@@ -190,7 +190,7 @@ namespace Hollowtide.UI
 
             // Cheats, shown as on or off.
             Header("Cheats");
-            Toggle("Fire cannot go out", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
+            Toggle("Core cannot fall", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
             Toggle("Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
             Toggle("Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
 
@@ -221,7 +221,7 @@ namespace Hollowtide.UI
         {
             { "DebugSpawnEnemy", "Spawn enemy" }, { "DebugSpawnUnit", "Spawn unit" }, { "DebugGive", "Give" },
             { "DebugSetPhase", "Jump the clock" }, { "DebugSetSeason", "Change the season" }, { "DebugSkipNight", "Skip the night" },
-            { "DebugFireImmortal", "Fire cannot go out" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
+            { "DebugFireImmortal", "Core cannot fall" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
             { "DebugHeroGodMode", "Hero cannot die" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugSetSpawnRate", "Spawn rate" },
         };
 

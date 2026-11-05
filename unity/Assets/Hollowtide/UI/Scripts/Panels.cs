@@ -157,7 +157,7 @@ namespace Hollowtide.UI
             if (isFire)
             {
                 var hf = s.hearthfire;
-                title.text = "Hearthfire, level " + hf.level;
+                title.text = "Core, level " + hf.level;
                 info.text = "Room for " + hf.unitCap + " units, light reaches " + Mathf.RoundToInt(hf.lightRadius / PlacementTool.WorldPerTile) + " tiles";
                 hint.text = "";
                 dismantle.SetActive(false);
@@ -165,8 +165,8 @@ namespace Hollowtide.UI
                 int lines = 1;
                 if (hf.bill.Count == 0)
                 {
-                    growLine.text = "The fire is as big as it gets.";
-                    growText.text = "Fully grown";
+                    growLine.text = "The core is at its top level.";
+                    growText.text = "Top level";
                     grow.interactable = false;
                 }
                 else
@@ -459,7 +459,7 @@ namespace Hollowtide.UI
                 {
                     big.text = "Night " + c.day;
                     big.color = new Color(0.6f, 0.72f, 1f);
-                    small.text = "Hold the Hearthfire.";
+                    small.text = "Hold the core.";
                 }
                 else
                 {
@@ -516,15 +516,15 @@ namespace Hollowtide.UI
             int Stat(string k) => s.stats.TryGetValue(k, out var v) ? v : 0;
             if (s.result == UiRunResult.Lost)
             {
-                endTitle.text = "The Hearthfire is out";
+                endTitle.text = "The core is out";
                 endTitle.color = UiKit.Bad;
-                endLine.text = "The Hollow reached the fire on night " + c.day + ".";
+                endLine.text = "The Hollow reached the core on night " + c.day + ".";
             }
             else
             {
                 endTitle.text = "You held the light";
                 endTitle.color = UiKit.Gold;
-                endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The fire still burns.";
+                endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The core still stands.";
             }
             int nights = s.stats.ContainsKey("nightsSurvived") ? Stat("nightsSurvived") : (s.result == UiRunResult.Won ? c.day : c.day - 1);
             endStats.text = "Nights survived:  " + nights
@@ -533,7 +533,7 @@ namespace Hollowtide.UI
                 + "\nItems produced:  " + Stat("itemsProduced")
                 + "\nBuildings lost:  " + (s.stats.ContainsKey("buildingsLost") ? Stat("buildingsLost") : Stat("towersLost"))
                 + "\nRuins rebuilt:  " + Stat("wreckedRebuilt")
-                + "\nHearthfire level:  " + s.hearthfire.level;
+                + "\nCore level:  " + s.hearthfire.level;
         }
 
         static string Singular(string plural)

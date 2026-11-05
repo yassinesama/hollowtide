@@ -99,7 +99,7 @@ namespace Hollowtide.World
                 // The sound key for this event and its detail, worked out once and reused (no strings
                 // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
                 // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").
-                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged ? e.Kind
+                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? (e.Id == s.HearthId ? -3 : e.Kind)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? -4 : -5)
@@ -251,6 +251,7 @@ namespace Hollowtide.World
             else if (type == EventTypes.Hit) { if (detail == -3) return "HearthfireHit"; extra = detail >= 0 && detail < DamageNames.Length ? DamageNames[detail] : null; }
             else if (type == EventTypes.PhaseChanged) extra = detail >= 0 && detail < 3 ? Phases[detail] : null;
             else if (type == EventTypes.WaveStarted) extra = detail == -4 ? "boss" : null;
+            else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);
             return extra != null && shots.ContainsKey(name + "." + extra) ? name + "." + extra : name;
         }
 

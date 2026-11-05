@@ -85,6 +85,7 @@ namespace Hollowtide.Bridge
             ic++;
         }
 
+        readonly List<G.TowerAmmoLine> ammoLines = new List<G.TowerAmmoLine>();
         RunLog log;
         string runMap;
         static RealSim current;
@@ -669,12 +670,16 @@ namespace Hollowtide.Bridge
                 bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977;   // a move changes it too
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material == 1;
-                // An arrow tower's stores: arrows (its store feeds) and stone tips; -1 for the rest.
-                var bk = st.BuildingKindOf(b);
-                int storeMax = 0;
-                if (bk.FeedByItem != null) foreach (var f in bk.FeedByItem) if (f != null && f.StoreMax > storeMax) storeMax = f.StoreMax;
-                s.BuildingArrows[bc] = storeMax > 0 ? st.Arrows(b) : -1; s.BuildingArrowsMax[bc] = storeMax;
-                s.BuildingTips[bc] = bk.TipItem >= 0 ? st.Tips(b) : -1; s.BuildingTipsMax[bc] = bk.TipMax;
+                // What a tower can shoot, an entry per kind of ammo, in feed order.
+                st.TowerAmmo(b, ammoLines);
+                int ammo = Math.Min(ammoLines.Count, RenderSnapshot.MaxAmmo);
+                s.BuildingAmmoCount[bc] = (byte)ammo;
+                for (int k = 0; k < ammo; k++)
+                {
+                    var line = ammoLines[k];
+                    int at = bc * RenderSnapshot.MaxAmmo + k;
+                    s.BuildingAmmoItem[at] = line.Item; s.BuildingAmmoShots[at] = line.Shots; s.BuildingAmmoMaxShots[at] = line.MaxShots;
+                }
                 s.BuildingStall[bc] = (byte)b.Stall;
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);

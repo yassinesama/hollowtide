@@ -264,6 +264,7 @@ namespace Hollowtide.World.Editor
                 case "arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
                 case "iron_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
                 case "fire_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
+                case "stone_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
             }
             if (item.EndsWith("_ore") || item == "coal" || item == "lapis" || item == "copper" || item == "silver")
                 return WorldKit.Model(r, "World/Hex/rock_single_E", tex, Color.Lerp(c, Color.white, 0.2f) * 1.3f, 1.0f);

@@ -482,9 +482,6 @@ namespace Hollowtide.Bridge
                 if (arrived.TryGetValue(b.id, out var came))
                     foreach (var (item, at) in came) if (Time.time - at < ArrivingSeconds && !b.arriving.Contains(item)) b.arriving.Add(item);
                 b.hopper.max = s.BuildingHopperMax[i];
-                b.arrows = s.BuildingArrows[i]; b.tips = s.BuildingTips[i];
-                if (s.BuildingArrowsMax[i] > 0) b.arrowsMax = s.BuildingArrowsMax[i];
-                if (s.BuildingTipsMax[i] > 0) b.tipsMax = s.BuildingTipsMax[i];
                 b.stone = s.BuildingStone[i];
                 // What the upgrade to stone would cost now: the kind's price, nothing once stone.
                 b.upgradeCost.Clear();
@@ -705,8 +702,6 @@ namespace Hollowtide.Bridge
                     {
                         var list = new List<string>();
                         foreach (var q in f.Properties()) list.Add(q.Name);
-                        // Tips (stone on the arrow tower) are taken too.
-                        if (o["tips"] is JObject tp) foreach (var q in tp.Properties()) if (!list.Contains(q.Name)) list.Add(q.Name);
                         feeds[p.Name] = list;
                     }
             return feeds;
@@ -759,14 +754,8 @@ namespace Hollowtide.Bridge
             row.takesAnything = row.kind == "storehouse" || row.kind == "hearthfire";
             row.upgradeCost.Clear();
             if (spec["stoneUpgradeCost"] is JObject uc) foreach (var q in uc.Properties()) row.upgradeCost[q.Name] = (int)q.Value;
-            // Words for a feed, if content has them ("note" on a feed or a tip).
+            // Words for a feed, if content has them ("note" on a feed).
             if (spec["feeds"] is JObject fn) foreach (var f in fn.Properties()) if (f.Value["note"] != null) row.feedNote[f.Name] = (string)f.Value["note"];
-            if (spec["tips"] is JObject tn)
-                foreach (var f in tn.Properties())
-                {
-                    if (!row.eats.Contains(f.Name)) row.eats.Add(f.Name);
-                    if (f.Value["note"] != null) row.feedNote[f.Name] = (string)f.Value["note"];
-                }
             // What an extractor row makes, from the nodes it stands on (lumber_camp, mine).
             if ((spec["nodeKinds"] ?? spec["nodes"]) is JArray nodeKinds && row.makes.Count == 0)
                 foreach (var x in nodeKinds) { var item = NodeItem((string)x); if (item != null && !row.makes.Contains(item)) row.makes.Add(item); }

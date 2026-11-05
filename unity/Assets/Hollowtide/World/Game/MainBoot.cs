@@ -151,6 +151,8 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
                 if (k == "fill" && v == "1") fillHoppers = true;
+                // core=2: the core at that level, before place= runs, so higher buildings can be placed.
+                if (k == "core" && int.TryParse(v, out var cl)) coreLevel = cl;
                 // press=menu+Leave: from four seconds in, press these UI buttons by name, one a second, for a look.
                 if (k == "press") StartCoroutine(Press(v.Split('+')));
                 // belt=-3_7_-3_1_-1_1: a belt through those points, laid after the place= buildings.
@@ -222,6 +224,7 @@ namespace Hollowtide.World
         float feedAt = -1f;
         readonly System.Collections.Generic.List<(string kind, Vector2 pos)> toPlace = new System.Collections.Generic.List<(string, Vector2)>();
         PlaceBelt toBelt;
+        int coreLevel;
 
         System.Collections.IEnumerator Press(string[] names)
         {
@@ -241,6 +244,7 @@ namespace Hollowtide.World
             if (looksDone || Time.time < 3f) return;
             looksDone = true;
             var st = ui.State;
+            if (coreLevel > 0) ui.Send(new DebugSetCoreLevel { level = coreLevel }, r => Debug.Log($"core level {coreLevel}: " + (r.ok ? "ok" : r.reason)));
             if (toPlace.Count > 0) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
             if (toBelt != null) ui.Send(toBelt, r => Debug.Log("place belt: " + (r.ok ? "ok" : r.reason)));

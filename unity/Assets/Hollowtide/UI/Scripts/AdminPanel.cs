@@ -166,6 +166,8 @@ namespace Hollowtide.UI
 
             // Items.
             Header("Give 100 to the pile");
+            Wide("Play the tutorial again", () => game?.PlayTutorialAgain(null));
+            Wide("Core: one level up", () => send(new DebugSetCoreLevel { level = state().hearthfire.level + 1 }));
             Wide("Rich: 1000 of everything", () => { foreach (var richItem in catalog.pileOrder) send(new DebugGive { item = richItem, count = 1000 }); });
             RectTransform itemRow = null; int inRow = 0;
             foreach (var item in catalog.pileOrder)

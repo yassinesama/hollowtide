@@ -243,6 +243,7 @@ namespace Hollowtide.UI
     public sealed class DebugKillAllEnemies : UiCommand { }
     public sealed class DebugHeroGodMode : UiCommand { public bool on; }
     public sealed class DebugFillHoppers : UiCommand { }
+    public sealed class DebugSetCoreLevel : UiCommand { public int level; }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
     // One belt tile: 1 m from pos toward toSide (0 north, 1 east, 2 south, 3 west); joins an open
@@ -315,6 +316,8 @@ namespace Hollowtide.UI
         // The default body only says it is missing, so a game that has not wired it yet still
         // compiles; the button then stays on "Restarting...".
         void Restart(System.Action done) => UnityEngine.Debug.LogWarning("Restart is not wired in this IUiGame yet");
+        // First Night again: clears the saved flag and restarts in the tutorial.
+        void PlayTutorialAgain(System.Action done) => UnityEngine.Debug.LogWarning("PlayTutorialAgain is not wired in this IUiGame yet");
         // Belt auto-connect: the shortest straight-line belt from a free output of one building to a
         // free input of the other (sim.RouteBelt). False with a reason: no_output, no_input, no_route,
         // or unchecked when the game cannot answer.

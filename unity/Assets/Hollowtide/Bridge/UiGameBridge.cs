@@ -313,6 +313,12 @@ namespace Hollowtide.Bridge
             RestartOnMap("first", done);
         }
 
+        // The top strip's two toggles, kept across launches. The world's sound player reads them.
+        public static bool MusicOn => PlayerPrefs.GetInt("musicOn", 1) == 1;
+        public static bool SoundsOn => PlayerPrefs.GetInt("soundsOn", 1) == 1;
+        public void SetMusicOn(bool on) { PlayerPrefs.SetInt("musicOn", on ? 1 : 0); PlayerPrefs.Save(); }
+        public void SetSoundsOn(bool on) { PlayerPrefs.SetInt("soundsOn", on ? 1 : 0); PlayerPrefs.Save(); }
+
         // Set when a map failed to load and the first map was started instead: one line for the UI.
         public static string LastMapError;
 

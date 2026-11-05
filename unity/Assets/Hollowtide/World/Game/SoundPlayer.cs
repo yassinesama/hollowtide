@@ -122,6 +122,7 @@ namespace Hollowtide.World
             // ambience beds (the others with no "near"), only the best match for now is wanted: a loop
             // for this season beats one for any season, the later one in the file wins a tie. The
             // others fade out and stop; the chosen one starts and fades in (a cross fade).
+            bool musicOn = UiGameBridge.MusicOn, soundsOn = UiGameBridge.SoundsOn;
             Loop music = null, bed = null;
             foreach (var l in loops)
             {
@@ -136,7 +137,16 @@ namespace Hollowtide.World
                 else if (l.Near == "belt") want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
                 else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
                 else want = l == music || l == bed ? l.Volume : 0f;
-                if (want > 0f && !l.Src.isPlaying) { l.Src.Play(); Debug.Log($"playtest: sound loop start: {l.Name} ({phase}, {season})"); }
+                // The top strip's toggles: music for the music loops, sounds for everything else.
+                bool isMusic = l.Name.StartsWith("music.");
+                if (!(isMusic ? musicOn : soundsOn)) want = 0f;
+                if (want > 0f && !l.Src.isPlaying)
+                {
+                    l.Src.Play();
+                    Debug.Log($"playtest: sound loop start: {l.Name} ({phase}, {season})");
+                    // The check on one music at a time: a second one starting while another still plays.
+                    if (isMusic) foreach (var o in loops) if (o != l && o.Name.StartsWith("music.") && o.Src.isPlaying) Debug.Log($"playtest: sound loop overlap: {l.Name} over {o.Name}, volume {o.Src.volume:0.00}");
+                }
                 l.Src.volume = Mathf.MoveTowards(l.Src.volume, want, Time.deltaTime * Mathf.Max(0.05f, l.Volume) / Mathf.Max(0.1f, l.Fade));
                 if (want <= 0f && l.Src.isPlaying && l.Src.volume <= 0.001f) { l.Src.Stop(); Debug.Log($"playtest: sound loop stop: {l.Name} ({phase}, {season})"); }
             }
@@ -145,7 +155,7 @@ namespace Hollowtide.World
                 if (now >= r.Next)
                 {
                     r.Next = now + Random.Range(r.Min, r.Max);
-                    if (r.In.Count == 0 || r.In.Contains(phase)) PlayClip(null, r.Clip, r.Volume, r.Pitch, 0f, 0f);
+                    if (soundsOn && (r.In.Count == 0 || r.In.Contains(phase))) PlayClip(null, r.Clip, r.Volume, r.Pitch, 0f, 0f);
                 }
         }
 
@@ -168,6 +178,7 @@ namespace Hollowtide.World
         void Play(string key, float distanceVolume)
         {
             if (key == "BuildingPlaced") lastPlaced = Time.time;
+            if (!UiGameBridge.SoundsOn) return;
             if (distanceVolume <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
             playingPerKey.TryGetValue(key, out var n);
             if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times

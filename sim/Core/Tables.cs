@@ -270,7 +270,7 @@ namespace Hollowtide.Core
     public sealed class WallKind
     {
         public string Name;
-        public Cost CostPerMetre = Cost.Free;
+        public Cost CostPerTile = Cost.Free;
         public Cost FixedCost = Cost.Free;
         public float Hp = 100;
         /// <summary>Belts may cross it (a gate).</summary>
@@ -279,7 +279,7 @@ namespace Hollowtide.Core
         /// <summary>The item that mends this wall by hand (its building material), or -1, and hit points per item.</summary>
         public int RepairItem = -1;
         public float RepairPerItem = 10f;
-        /// <summary>For a fixed size wall piece (a gate): its length in metres. 0 means it stretches from point to point.</summary>
+        /// <summary>Above 0 for a piece drawn on its own (a gate): one tile edge whatever the drag. 0 means a line of edges from point to point.</summary>
         public float FixedLength;
     }
 

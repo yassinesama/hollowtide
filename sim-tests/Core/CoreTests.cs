@@ -93,9 +93,9 @@ namespace Hollowtide.Sim.Tests.Core
         {
             var w = TinyGame.MakeWorld();
             // A U opening east, around the west side of the goal (32, 32), long enough that walking around is cheaper than breaking it.
-            w.AddWall(TinyGame.Fence, new Vec2(24, 22), new Vec2(24, 42));
-            w.AddWall(TinyGame.Fence, new Vec2(24, 42), new Vec2(30, 42));
-            w.AddWall(TinyGame.Fence, new Vec2(24, 22), new Vec2(30, 22));
+            w.Line(TinyGame.Fence, new Vec2(24, 22), new Vec2(24, 42));
+            w.Line(TinyGame.Fence, new Vec2(24, 42), new Vec2(30, 42));
+            w.Line(TinyGame.Fence, new Vec2(24, 22), new Vec2(30, 22));
             TinyGame.Run(w, 1);
             // From the west, the path cost is higher than straight (it goes around) but finite and not through the wall.
             int west = w.Grid.CellOf(new Vec2(10, 32));
@@ -105,9 +105,10 @@ namespace Hollowtide.Sim.Tests.Core
             int c = west;
             for (int i = 0; i < 200 && w.Flow.Distance[c] > 0; i++)
             {
-                Assert.True(w.Grid.BlockerAt(c) == 0 || w.Grid.BlockerAt(c) == w.GoalId, "walked into the wall");
-                c = w.Flow.NextCell(c);
-                Assert.True(c >= 0);
+                int next = w.Flow.NextCell(c);
+                Assert.True(next >= 0);
+                Assert.Equal(0, w.Grid.WallBetween(c, next));
+                c = next;
             }
             Assert.Equal(0, w.Flow.Distance[c]);
         }
@@ -117,15 +118,16 @@ namespace Hollowtide.Sim.Tests.Core
         {
             var w = TinyGame.MakeWorld();
             w.Tables.BlockerCostPerHp = 0.05f; // a 100 hp wall costs 5: much cheaper than any detour
-            w.AddWall(TinyGame.Fence, new Vec2(24, 2), new Vec2(24, 62));
+            w.Line(TinyGame.Fence, new Vec2(24, 2), new Vec2(24, 62));
             TinyGame.Run(w, 1);
             int west = w.Grid.CellOf(new Vec2(10, 32));
             bool crossesWall = false;
             int c = west;
             for (int i = 0; i < 200 && w.Flow.Distance[c] > 0; i++)
             {
-                if (Ids.Kind(w.Grid.BlockerAt(c)) == Ids.KindWall) crossesWall = true;
-                c = w.Flow.NextCell(c);
+                int next = w.Flow.NextCell(c);
+                if (w.Grid.WallBetween(c, next) != 0) crossesWall = true;
+                c = next;
             }
             Assert.True(crossesWall);
         }
@@ -403,14 +405,66 @@ namespace Hollowtide.Sim.Tests.Core
         }
 
         [Fact]
+        public void A_walker_breaks_the_weakest_side_of_a_box_and_only_that()
+        {
+            var t = TinyGame.MakeTables();
+            t.Walls.Add(new WallKind { Name = "stone", Hp = 400 });
+            var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
+            var weak = w.Line(TinyGame.Fence, new Vec2(26, 26), new Vec2(26, 38));              // the west side is a palisade
+            w.Line(1, new Vec2(26, 38), new Vec2(38, 38));
+            w.Line(1, new Vec2(38, 38), new Vec2(38, 26));
+            w.Line(1, new Vec2(38, 26), new Vec2(26, 26));
+            int pieces = w.Walls.Count;
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(32, 60));                                    // arrives from the north
+            TinyGame.Run(w, 20 * 120);
+            Assert.Contains(weak, id => !w.Walls.TryResolve(id, out _));
+            Assert.Equal(pieces - 1, w.Walls.Count);
+        }
+
+        [Fact]
+        public void A_wall_stands_on_the_edge_between_two_tiles_and_leaves_their_cells_free()
+        {
+            var w = TinyGame.MakeWorld();
+            w.Line(TinyGame.Fence, new Vec2(20, 4), new Vec2(20, 14));
+            TinyGame.Run(w, 1);
+            int a = w.Grid.CellOf(new Vec2(19, 9)), b = w.Grid.CellOf(new Vec2(21, 9));
+            Assert.Equal(0, w.Grid.BlockerAt(a));
+            Assert.Equal(0, w.Grid.BlockerAt(b));
+            Assert.NotEqual(0, w.Grid.WallBetween(a, b));
+            Assert.NotEqual(0, w.Grid.WallBetween(a, w.Grid.CellOf(new Vec2(21, 11))));         // across the corner too
+            Assert.True(w.Grid.WallStopsUnits(a, b));
+        }
+
+        [Fact]
+        public void Round_a_wall_the_route_leaves_a_giving_side_and_arrives_at_a_taking_one()
+        {
+            var w = TinyGame.MakeWorld();
+            w.AddNode(0, TinyGame.Ore, new Vec2(11, 15), 2f, 500, 1f);
+            w.CheckBuilding(TinyGame.Mine, new Vec2(11, 15), out int node);
+            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(11, 15), 0, node);
+            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(19, 15), 0, -1);
+            w.Line(TinyGame.Fence, new Vec2(16, 10), new Vec2(16, 20));
+            foreach (var path in new[] { w.RouteBeltPoints(new Vec2(11, 15), new Vec2(19, 15), out _), w.RouteBelt(mine, tower, out _) })
+            {
+                Assert.NotNull(path);
+                Assert.Equal(new Vec2(11, 15), path[0]);
+                Assert.Equal(new Vec2(19, 15), path[path.Count - 1]);
+                Assert.True(path.Count > 2, "it goes round the wall");
+                Assert.Null(w.CheckBelt(path, out _));
+            }
+        }
+
+        [Fact]
         public void Walkers_break_a_wall_that_seals_the_goal()
         {
             var w = TinyGame.MakeWorld();
             // A closed box around the goal: no way round, so the walker must break in.
-            w.AddWall(TinyGame.Fence, new Vec2(26, 26), new Vec2(38, 26));
-            w.AddWall(TinyGame.Fence, new Vec2(38, 26), new Vec2(38, 38));
-            w.AddWall(TinyGame.Fence, new Vec2(38, 38), new Vec2(26, 38));
-            w.AddWall(TinyGame.Fence, new Vec2(26, 38), new Vec2(26, 26));
+            w.Line(TinyGame.Fence, new Vec2(26, 26), new Vec2(38, 26));
+            w.Line(TinyGame.Fence, new Vec2(38, 26), new Vec2(38, 38));
+            w.Line(TinyGame.Fence, new Vec2(38, 38), new Vec2(26, 38));
+            w.Line(TinyGame.Fence, new Vec2(26, 38), new Vec2(26, 26));
             int walls = w.Walls.Count;
             w.SpawnEnemy(TinyGame.Walker, new Vec2(4, 32));
             TinyGame.Run(w, 20 * 60);

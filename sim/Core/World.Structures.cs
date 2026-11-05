@@ -67,12 +67,6 @@ namespace Hollowtide.Core
                     if (!Buildable(c)) return Unbuildable(c);
                     if (Grid.level[c] != footLevel) return "cliff"; // astride a cliff edge
                 }
-            // Walls: only one that runs through the inside blocks; a building may touch a wall or sit in the gap a wall left for it.
-            var innerA = new Vec2(min.x + 0.05f, min.y + 0.05f);
-            var innerB = new Vec2(max.x - 0.05f, max.y - 0.05f);
-            for (int s = 0; s < Walls.High; s++)
-                if (Walls.IsAlive(s) && ClipSegment(Walls.items[s].From, Walls.items[s].To, innerA, innerB, out _, out _)) return "blocked";
-
             // Belts and forks hold their tiles.
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
@@ -197,56 +191,39 @@ namespace Hollowtide.Core
 
         // ----- walls -----
 
-        /// <summary>The real end points of a wall: a fixed size piece (a gate) is cut to its length from the first point.</summary>
-        public void WallShape(int kind, Vec2 from, Vec2 to, out Vec2 a, out Vec2 b)
+        /// <summary>Null when one wall piece can stand on the edge from a to b (one tile long), otherwise the reason. A wall may run along rock or water on one side.</summary>
+        public string CheckWall(int kind, Vec2 a, Vec2 b)
         {
-            var k = Tables.Walls[kind];
-            a = from; b = to;
-            if (k.FixedLength > 0)
-            {
-                var d = (to - from).Normalized;
-                if (d.LengthSq < 0.5f) d = new Vec2(1, 0);
-                b = from + d * k.FixedLength;
-            }
-        }
-
-        public string CheckWall(int kind, Vec2 from, Vec2 to)
-        {
-            WallShape(kind, from, to, out var a, out var b);
-            float len = Vec2.Dist(a, b);
-            if (len < 0.5f) return "bad_shape";
-            bool gate = Tables.Walls[kind].BeltsCross;
-            // A wall may run up to a building's edge (the building closes the line) but not through its inside.
-            for (int s = 0; s < Buildings.High; s++)
-                if (Buildings.IsAlive(s) && WallCutsBuilding(a, b, Buildings.items[s])) return "blocked";
-            int steps = Math.Max(2, (int)Math.Ceiling(len / 0.25f));
-            for (int i = 0; i <= steps; i++)
-            {
-                float t = (float)i / steps;
-                var p = new Vec2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-                if (!Grid.InMap(p)) return "blocked";
-                if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-                if (!Buildable(Grid.CellOf(p))) return Unbuildable(Grid.CellOf(p));
-                if (!gate)
-                {
-                    for (int s = 0; s < BeltPieces.High; s++)
-                    {
-                        if (!BeltPieces.IsAlive(s)) continue;
-                        ref readonly BeltPiece q = ref BeltPieces.items[s];
-                        if (DistPointSegment(p, q.From, q.To) < 0.4f) return "blocked";
-                    }
-                }
-            }
+            if (!Grid.EdgeAt(a, b, out int cell, out bool north)) return Vec2.Dist(a, b) > Grid.CellSize * 1.01f || Vec2.Dist(a, b) < 0.5f ? "bad_shape" : "blocked";
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed((a + b) * 0.5f)) return "out_of_fog";
+            int other = Neighbour(cell, north ? 0 : 1);
+            if (!Buildable(cell) && !Buildable(other)) return Unbuildable(cell);
+            if (!Tables.Walls[kind].BeltsCross && BeltCrosses(cell, other)) return "blocked";
             return null;
         }
 
+        /// <summary>A belt goes from one of these touching tiles into the other, so a wall between them must be a gate.</summary>
+        bool BeltCrosses(int a, int b)
+        {
+            int s = SideToward(a, b);
+            bool Over(int from, int to, int side)
+            {
+                if (TileOut(from) == side) return true;
+                int o = TileOut(to);
+                return forkAt[from] > 0 && o >= 0 && InSide(to, o) == Opposite(side);
+            }
+            return Over(a, b, s) || Over(b, a, Opposite(s));
+        }
+
+        /// <summary>A wall that is no gate stands between these touching tiles: nothing on a belt passes.</summary>
+        bool WallBars(int a, int b) => Grid.EdgeWall(a, b) != 0 && !Grid.EdgeIsGate(a, b);
+
+        /// <summary>What one piece costs: a fixed price, or the kind's price per tile.</summary>
         public Cost WallCost(int kind, Vec2 from, Vec2 to, out float scale)
         {
-            WallShape(kind, from, to, out var a, out var b);
             var k = Tables.Walls[kind];
-            if (!k.FixedCost.IsFree) { scale = 1f; return k.FixedCost; }
-            scale = Vec2.Dist(a, b);
-            return k.CostPerMetre;
+            scale = 1f;
+            return k.FixedCost.IsFree ? k.CostPerTile : k.FixedCost;
         }
 
         /// <summary>Hand repair: one item onto a damaged wall. Returns the hit points mended, 0 when it does not take it (wrong item, already whole).</summary>
@@ -263,10 +240,10 @@ namespace Hollowtide.Core
 
         public int AddWall(int kind, Vec2 from, Vec2 to)
         {
-            WallShape(kind, from, to, out var a, out var b);
+            if (!Grid.EdgeAt(from, to, out int cell, out bool north)) throw new InvalidOperationException("a wall piece is one tile edge");
             if (!Walls.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many walls");
             float hp = Tables.Walls[kind].Hp;
-            Walls.items[slot] = new Wall { Id = id, Kind = kind, From = a, To = b, Hp = hp, MaxHp = hp };
+            Walls.items[slot] = new Wall { Id = id, Kind = kind, From = from, To = to, Cell = cell, North = north, Hp = hp, MaxHp = hp };
             StructureChanged();
             return id;
         }
@@ -413,20 +390,13 @@ namespace Hollowtide.Core
                 if (Tables.Buildings[b.Kind].Role == BuildingRole.Merge) continue; // like a belt or a fork: walked over
                 Grid.StampRect(b.Min, b.Max, b.Id, (int)(b.MaxHp * perHp));
             }
-            // Walls are a band WallThickness wide: every cell the band touches is blocked. Gates last, so a gate in a line stays open.
-            for (int pass = 0; pass < 2; pass++)
-                for (int s = 0; s < Walls.High; s++)
-                {
-                    if (!Walls.IsAlive(s)) continue;
-                    ref readonly Wall w = ref Walls.items[s];
-                    bool gate = Tables.Walls[w.Kind].BeltsCross;
-                    if (gate != (pass == 1)) continue;
-                    int cost = (int)(w.MaxHp * perHp);
-                    var n = WallSide(w.From, w.To) * (WallThickness * 0.5f - 0.01f);
-                    Grid.StampSegment(w.From, w.To, w.Id, cost, gate);
-                    Grid.StampSegment(w.From + n, w.To + n, w.Id, cost, gate);
-                    Grid.StampSegment(w.From - n, w.To - n, w.Id, cost, gate);
-                }
+            // Walls stand on the edges between tiles.
+            for (int s = 0; s < Walls.High; s++)
+            {
+                if (!Walls.IsAlive(s)) continue;
+                ref readonly Wall w = ref Walls.items[s];
+                Grid.StampEdge(w.Cell, w.North, w.Id, (int)(w.MaxHp * perHp), Tables.Walls[w.Kind].BeltsCross);
+            }
             // Blocking units standing still (a knight holding a gap) are obstacles too, worth their hit points.
             for (int i = 0; i < blockingCount; i++)
             {

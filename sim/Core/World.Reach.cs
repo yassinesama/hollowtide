@@ -51,6 +51,6 @@ namespace Hollowtide.Core
             return best == start ? from : Grid.CellCentre(best);
         }
 
-        bool WalkStep(int a, int b) => Grid.OpenForUnits(b, lakesFrozen, 0) && !Grid.CliffBetween(a, b);
+        bool WalkStep(int a, int b) => Grid.OpenForUnits(b, lakesFrozen, 0) && !Grid.CliffBetween(a, b) && !Grid.WallStopsUnits(a, b);
     }
 }

@@ -47,6 +47,13 @@ namespace Hollowtide.Core
         /// <summary>True where the blocker is a gate: your own units walk through, enemies must break it.</summary>
         internal readonly bool[] gate;
 
+        /// <summary>Walls stand on the edges between tiles: per cell, the wall on its north edge and on its east edge, 0 when none.</summary>
+        internal readonly int[] edgeNorth, edgeEast;
+        /// <summary>Hit points of those walls (a field turns them into the time to break them).</summary>
+        internal readonly int[] edgeNorthCost, edgeEastCost;
+        /// <summary>True where that wall is a gate: your own units and belts pass, enemies must break it.</summary>
+        internal readonly bool[] edgeNorthGate, edgeEastGate;
+
         public Grid(Vec2 origin, float worldWidth, float worldHeight, float cellSize)
         {
             Origin = origin;
@@ -62,6 +69,9 @@ namespace Hollowtide.Core
             blocker = new int[Width * Height];
             blockerCost = new int[Width * Height];
             gate = new bool[Width * Height];
+            edgeNorth = new int[Width * Height]; edgeEast = new int[Width * Height];
+            edgeNorthCost = new int[Width * Height]; edgeEastCost = new int[Width * Height];
+            edgeNorthGate = new bool[Width * Height]; edgeEastGate = new bool[Width * Height];
         }
 
         public int CellCount => Width * Height;
@@ -158,6 +168,80 @@ namespace Hollowtide.Core
             Array.Clear(blocker, 0, blocker.Length);
             Array.Clear(blockerCost, 0, blockerCost.Length);
             Array.Clear(gate, 0, gate.Length);
+            Array.Clear(edgeNorth, 0, edgeNorth.Length); Array.Clear(edgeEast, 0, edgeEast.Length);
+            Array.Clear(edgeNorthCost, 0, edgeNorthCost.Length); Array.Clear(edgeEastCost, 0, edgeEastCost.Length);
+            Array.Clear(edgeNorthGate, 0, edgeNorthGate.Length); Array.Clear(edgeEastGate, 0, edgeEastGate.Length);
+        }
+
+        /// <summary>The nearest point where tile corners meet: where a wall starts and ends.</summary>
+        public Vec2 SnapCorner(Vec2 p) => new Vec2(Origin.x + (float)Math.Round((p.x - Origin.x) / CellSize) * CellSize, Origin.y + (float)Math.Round((p.y - Origin.y) / CellSize) * CellSize);
+
+        /// <summary>
+        /// The tile edge from a to b, one tile long on the corner lattice: the cell south or west of it, and whether that is the cell's north
+        /// edge (otherwise its east edge). False for anything else, and for the map's border, which has a tile on one side only.
+        /// </summary>
+        public bool EdgeAt(Vec2 a, Vec2 b, out int cell, out bool north)
+        {
+            cell = -1; north = false;
+            float h = CellSize * 0.5f, mx = (a.x + b.x) * 0.5f, my = (a.y + b.y) * 0.5f;
+            bool flat = Math.Abs(a.y - b.y) < 0.01f;
+            if (flat == (Math.Abs(a.x - b.x) < 0.01f)) return false;
+            var one = flat ? new Vec2(mx, my - h) : new Vec2(mx - h, my);
+            var two = flat ? new Vec2(mx, my + h) : new Vec2(mx + h, my);
+            if (!InMap(one) || !InMap(two)) return false;
+            cell = CellOf(one); north = flat;
+            return true;
+        }
+
+        internal void StampEdge(int cell, bool north, int id, int cost, bool isGate)
+        {
+            if (north) { edgeNorth[cell] = id; edgeNorthCost[cell] = cost; edgeNorthGate[cell] = isGate; }
+            else { edgeEast[cell] = id; edgeEastCost[cell] = cost; edgeEastGate[cell] = isGate; }
+        }
+
+        /// <summary>The two touching cells' edge as (cell, north), false when they do not touch by an edge.</summary>
+        bool EdgeBetween(int a, int b, out int cell, out bool north)
+        {
+            north = Math.Abs(a - b) == Width;
+            cell = Math.Min(a, b);
+            return north || (Math.Abs(a - b) == 1 && a / Width == b / Width);
+        }
+
+        /// <summary>The wall on the edge between two touching cells, 0 when none (or when they do not touch by an edge).</summary>
+        public int EdgeWall(int a, int b) => EdgeBetween(a, b, out int c, out bool n) ? (n ? edgeNorth[c] : edgeEast[c]) : 0;
+
+        public bool EdgeIsGate(int a, int b) => EdgeBetween(a, b, out int c, out bool n) && (n ? edgeNorthGate[c] : edgeEastGate[c]);
+
+        int EdgeCost(int a, int b) => EdgeBetween(a, b, out int c, out bool n) ? (n ? edgeNorthCost[c] : edgeEastCost[c]) : 0;
+
+        /// <summary>A wall in the way of a step between two touching cells, by an edge or across a corner, gates included: the id, or 0.</summary>
+        public int WallBetween(int a, int b)
+        {
+            if (a == b) return 0;
+            int ax = a % Width, ay = a / Width, bx = b % Width, by = b / Width;
+            if (ax == bx || ay == by) return EdgeWall(a, b);
+            int s1 = ay * Width + bx, s2 = by * Width + ax;
+            int w = EdgeWall(a, s1);
+            if (w == 0) w = EdgeWall(s1, b);
+            if (w == 0) w = EdgeWall(a, s2);
+            if (w == 0) w = EdgeWall(s2, b);
+            return w;
+        }
+
+        /// <summary>A wall stops one of your own between these touching cells: a gate lets them through an edge, never across a corner.</summary>
+        public bool WallStopsUnits(int a, int b)
+        {
+            int w = WallBetween(a, b);
+            return w != 0 && !(EdgeWall(a, b) == w && EdgeIsGate(a, b));
+        }
+
+        /// <summary>The cost of the wall on this step, for a field: its hit points, or -1 when the step cannot be taken at all.</summary>
+        internal int StepWallCost(int a, int b, bool solid)
+        {
+            int w = WallBetween(a, b);
+            if (w == 0) return 0;
+            if (solid) return WallStopsUnits(a, b) ? -1 : 0;
+            return EdgeWall(a, b) == w ? EdgeCost(a, b) : -1; // walkers break a wall square on, never a corner
         }
 
         /// <summary>Puts a blocker on every cell a rectangle touches.</summary>
@@ -304,6 +388,8 @@ namespace Hollowtide.Core
                     int nc = ny * w + nx;
                     if (!Walkable(nc, lakesFrozen)) continue;
                     if (Cliff(cell, nc)) continue;
+                    int wallHp = grid.StepWallCost(nc, cell, solidMode);
+                    if (wallHp < 0) continue;
                     bool diagonal = (d & 1) == 1;
                     if (diagonal)
                     {
@@ -316,6 +402,7 @@ namespace Hollowtide.Core
                     int step = diagonal ? DiagonalCost : StraightCost;
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
                     if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * CostPerHp);
+                    step += (int)(wallHp * CostPerHp);
                     int nd = cost + step;
                     if (nd < dist[nc])
                     {
@@ -338,7 +425,11 @@ namespace Hollowtide.Core
                         int nx = cx + DX[d], ny = cy + DY[d];
                         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                         int nc = ny * w + nx;
-                        if (dist[nc] >= best) continue;
+                        if (dist[nc] == Unreachable) continue;
+                        int wallHp = grid.StepWallCost(c, nc, solidMode);
+                        if (wallHp < 0) continue;
+                        int via = dist[nc] + (int)(wallHp * CostPerHp); // a wall on the way counts as the time to break it
+                        if (via >= best) continue;
                         if (Cliff(c, nc)) continue;
                         if ((d & 1) == 1)
                         {
@@ -347,7 +438,7 @@ namespace Hollowtide.Core
                             if (Cliff(c, s1) || Cliff(c, s2) || Cliff(s1, nc) || Cliff(s2, nc)) continue;
                             if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                         }
-                        best = dist[nc];
+                        best = via;
                         bestDir = (byte)d;
                     }
                     dir[c] = bestDir;

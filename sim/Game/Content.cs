@@ -509,13 +509,13 @@ namespace Hollowtide.Game
                         bool gate = w.Name == "gate";
                         t.Walls.Add(new WallKind
                         {
-                            Name = w.Name, Hp = J.F(wo, "hp", 100), CostPerMetre = CostOf(t, wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
+                            Name = w.Name, Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
                             RepairPerItem = J.F(wo, "repairPerItem", 10),
                         });
                         // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                         var wk = t.Walls[t.Walls.Count - 1];
-                        wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerMetre.Items.Length > 0 ? wk.CostPerMetre.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
+                        wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerTile.Items.Length > 0 ? wk.CostPerTile.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
                     }
                     continue;
                 }

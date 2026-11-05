@@ -541,11 +541,16 @@ namespace Hollowtide.Game
                     var (from, to, kind, unbreakable) = p.Walls[i];
                     int k = t.FindWall(kind);
                     if (k < 0) throw new ContentException($"prebuilt walls[{i}] {kind}: unknown kind at this ring");
-                    string why = World.CheckWall(k, from, to);
+                    var plan = new List<WallPiece>();
+                    string why = World.PlanWall(k, World.Grid.SnapCorner(from), World.Grid.SnapCorner(to), -1, plan);
                     if (why != null) throw new ContentException($"prebuilt walls[{i}] {kind} from {from} to {to}: {why}");
-                    int id = World.AddWall(k, from, to);
-                    World.Walls.TryResolve(id, out int ws);
-                    World.Walls.items[ws].Unbreakable = unbreakable;
+                    foreach (var piece in plan)
+                    {
+                        if (piece.Status != WallPieceStatus.Ok) continue;
+                        int id = World.AddWall(k, piece.From, piece.To);
+                        World.Walls.TryResolve(id, out int ws);
+                        World.Walls.items[ws].Unbreakable = unbreakable;
+                    }
                 }
             }
             finally { World.Options.PlaceOnlyInRevealed = fogRule; }

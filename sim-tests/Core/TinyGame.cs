@@ -8,6 +8,16 @@ namespace Hollowtide.Sim.Tests.Core
     /// </summary>
     public static class TinyGame
     {
+        /// <summary>A straight wall from corner to corner, one piece per tile edge. Returns their ids.</summary>
+        public static int[] Line(this World w, int kind, Vec2 a, Vec2 b)
+        {
+            int edges = (int)System.Math.Round(Vec2.Dist(a, b) / w.Grid.CellSize);
+            var step = (b - a) * (1f / edges);
+            var ids = new int[edges];
+            for (int i = 0; i < edges; i++) ids[i] = w.AddWall(kind, a + step * i, a + step * (i + 1));
+            return ids;
+        }
+
         public const int Ore = 0, Bolt = 1;
         public const int Walker = 0, Flier = 1;
         public const int Tower = 0, Mine = 1, Press = 2, Store = 3, Goal = 4;
@@ -40,7 +50,7 @@ namespace Hollowtide.Sim.Tests.Core
             t.Buildings.Add(new BuildingKind { Name = "store", Role = BuildingRole.Storehouse, Hp = 100, Size = 2 });
             t.Buildings.Add(new BuildingKind { Name = "goal", Role = BuildingRole.Sink, Hp = 300, Size = 2, Removable = false, Accepts = new[] { Ore } });
 
-            t.Walls.Add(new WallKind { Name = "fence", Hp = 100, CostPerMetre = new Cost(new[] { Ore }, new[] { 1 }) });
+            t.Walls.Add(new WallKind { Name = "fence", Hp = 100, CostPerTile = new Cost(new[] { Ore }, new[] { 1 }) });
             t.Units.Add(new UnitKind { Name = "guard", Hp = 50, Speed = 3, Range = 6, Shot = new ShotKind { Projectile = 0, Damage = 5, ShotsPerSecond = 1 } });
 
             t.Belt = new BeltSpec { Speed = 2f, Spacing = 0.5f, CostPerTile = Cost.Free };

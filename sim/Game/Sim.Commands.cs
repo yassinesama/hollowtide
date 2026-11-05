@@ -390,14 +390,10 @@ namespace Hollowtide.Game
             int gateKind = -1;
             for (int i = 0; i < Content.Tables.Walls.Count; i++) if (Content.Tables.Walls[i].BeltsCross) { gateKind = i; break; }
             // One leg for the two point form; a polyline is planned leg by leg into one plan, and paid and laid as one.
-            var pts = c.Points ?? new[] { c.From, c.To };
-            if (pts.Count < 2) return Result.Fail(Reasons.BadShape);
-            if (c.Points != null)
-                for (int i = 0; i + 1 < pts.Count; i++)
-                {
-                    float dx = Math.Abs(pts[i + 1].x - pts[i].x), dy = Math.Abs(pts[i + 1].y - pts[i].y);
-                    if (dx > 0.01f && dy > 0.01f) return Result.Fail(Reasons.BadShape); // a polyline's legs run north, south, east or west
-                }
+            var drawn = c.Points ?? new[] { c.From, c.To };
+            if (drawn.Count < 2) return Result.Fail(Reasons.BadShape);
+            var pts = new List<Vec2>(drawn.Count);
+            foreach (var p in drawn) pts.Add(World.Grid.SnapCorner(p)); // the ends sit where tile corners meet
             var pieces = wallPlan;
             pieces.Clear();
             string why = null;

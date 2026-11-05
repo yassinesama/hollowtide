@@ -384,11 +384,15 @@ namespace Hollowtide.Core
         public int[] Credit;
     }
 
+    /// <summary>One wall piece: one tile edge, From and To its two corners.</summary>
     public struct Wall
     {
         public int Id;
         public int Kind;
         public Vec2 From, To;
+        /// <summary>The cell south or west of its edge, and whether it is that cell's north edge (otherwise its east edge).</summary>
+        public int Cell;
+        public bool North;
         public float Hp, MaxHp;
         public float BurnLeft;
         public float BurnDps;

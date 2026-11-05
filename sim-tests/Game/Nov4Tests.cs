@@ -276,32 +276,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Round_a_wall_the_route_still_leaves_and_enters_its_sockets_square()
-        {
-            // shift-ui's case: an output facing east, a tower 9 m east, a palisade between them.
-            var w = TinyGame.MakeWorld();
-            w.AddNode(0, TinyGame.Ore, new Vec2(10, 15), 2f, 500, 1f);
-            w.CheckBuilding(TinyGame.Mine, new Vec2(10, 15), out int node);
-            int mine = w.AddBuilding(TinyGame.Mine, new Vec2(10, 15), 0, node);            // east output (11, 15)
-            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(19, 15), 0, -1);            // west input (18, 15)
-            w.AddWall(TinyGame.Fence, new Vec2(15, 12), new Vec2(15, 18));
-            var drag = w.RouteBeltPoints(new Vec2(11, 15), new Vec2(18, 15), out _);
-            Assert.Equal(new Vec2(18, 15), drag[drag.Count - 1]);                           // the drag ends on the socket it was dropped on
-            foreach (var path in new[] { drag, w.RouteBelt(mine, tower, out _) })
-            {
-                Assert.NotNull(path);
-                Assert.Equal(new Vec2(11, 15), path[0]);
-                Assert.True(path[1].y == 15 && path[1].x > 11, "leaves the east socket going east: " + string.Join(" ", path));
-                // Into whichever side it picked (the drag asked for the west one), square to that side.
-                var last = path[path.Count - 1];
-                var prev = path[path.Count - 2];
-                bool eastOrWest = System.Math.Abs(System.Math.Abs(last.x - 19) - 1) < 0.01f;
-                Assert.True(eastOrWest ? prev.y == last.y : prev.x == last.x, "enters square: " + string.Join(" ", path));
-                Assert.Null(w.CheckBelt(path, out _));
-            }
-        }
-
-        [Fact]
         public void The_admin_wave_size_scales_every_night_and_the_live_rates()
         {
             var sim = G.New();
@@ -927,18 +901,6 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.False(Grid.SolidTerrain(w.Grid.terrain[c], false), "stood in rock");
                 last = c;
             }
-        }
-
-        [Fact]
-        public void A_wall_on_a_cell_edge_blocks_the_cells_on_both_sides_of_its_half_metre()
-        {
-            var w = TinyGame.MakeWorld();
-            w.AddWall(TinyGame.Fence, new Vec2(20, 4), new Vec2(20, 14));                 // x = 20 is the edge between two 2 m cells
-            TinyGame.Run(w, 1);
-            Assert.NotEqual(0, w.Grid.BlockerAt(w.Grid.CellOf(new Vec2(19.9f, 9))));
-            Assert.NotEqual(0, w.Grid.BlockerAt(w.Grid.CellOf(new Vec2(20.1f, 9))));
-            Assert.Equal(0, w.Grid.BlockerAt(w.Grid.CellOf(new Vec2(17, 9))));
-            Assert.Equal(0.5f, World.WallThickness);
         }
     }
 }

@@ -117,7 +117,12 @@ namespace Hollowtide.Game
             heroPos = new Vec2(u.x[s], u.y[s]);
             float dt = SimTime.Dt;
             // The stick: aim a little ahead of him every tick; walls stop him (the unit step refuses solid cells).
-            if (steer.LengthSq > 0) Order(heroPos + steer * 1.5f);
+            if (steer.LengthSq > 0)
+            {
+                // Pushed against a wall he stands there: a walk order past it would take him round.
+                var ahead = heroPos + steer * 1.5f;
+                Order(World.Grid.WallStopsUnits(World.Grid.CellOf(heroPos), World.Grid.CellOf(ahead)) ? heroPos : ahead);
+            }
 
             bool working = false; // hands busy this tick: he holds his fire
             switch (task)

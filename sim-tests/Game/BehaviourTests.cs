@@ -24,8 +24,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_walker_breaks_a_long_wall_when_that_is_quicker_than_the_detour()
         {
             var w = Make(breaker: false, cheapWalls: false);           // time based: a 100 hp fence takes a walker 20 s to break
-            w.AddWall(TinyGame.Fence, new Vec2(20, 0.5f), new Vec2(20, 63.5f)); // no way round at all
-            w.AddWall(TinyGame.Fence, new Vec2(44, 0.5f), new Vec2(44, 63.5f));
+            w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64)); // no way round at all
+            w.Line(TinyGame.Fence, new Vec2(44, 0), new Vec2(44, 64));
             int walls = w.Walls.Count;
             w.SpawnEnemy(TinyGame.Walker, new Vec2(8, 32));
             TinyGame.Run(w, 20 * 60);
@@ -84,24 +84,6 @@ namespace Hollowtide.Sim.Tests.Game
             TinyGame.Run(w, 20 * 15);
             w.Buildings.TryResolve(tower, out int ts);
             Assert.Equal(200f, w.Buildings.Items[ts].Hp);
-        }
-
-        [Fact]
-        public void A_walled_in_goal_makes_a_walker_break_the_weakest_wall()
-        {
-            var t = TinyGame.MakeTables();
-            t.Walls.Add(new WallKind { Name = "stone", Hp = 400 });
-            var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
-            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
-            int weak = w.AddWall(TinyGame.Fence, new Vec2(26, 26), new Vec2(26, 38));   // the west side is a palisade
-            w.AddWall(1, new Vec2(26, 38), new Vec2(38, 38));
-            w.AddWall(1, new Vec2(38, 38), new Vec2(38, 26));
-            w.AddWall(1, new Vec2(38, 26), new Vec2(26, 26));
-            w.SpawnEnemy(TinyGame.Walker, new Vec2(32, 60));                              // arrives from the north
-            TinyGame.Run(w, 20 * 120);
-            Assert.False(w.Walls.TryResolve(weak, out _), "the cheapest wall to break is the palisade, even round the corner");
-            Assert.Equal(3, w.Walls.Count);
         }
 
         [Fact]

@@ -373,13 +373,13 @@ namespace Hollowtide.Core
                     var dir = UnitDirection(pos, order, d);
                     // Walls (not gates) and open water stop our own people: never step into one from outside it.
                     int here = Grid.CellOf(pos), there = Grid.CellOf(pos.x + dir.x * step, pos.y + dir.y * step);
-                    if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there))) { u.state[s] = (byte)UnitState.Idle; continue; }
+                    if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there) || Grid.WallStopsUnits(here, there))) { u.state[s] = (byte)UnitState.Idle; continue; }
                     if (DiagonalCorner(here, there, out int side1, out int side2) && !StopsUnits(here)
                         && (StopsUnits(side1) || StopsUnits(side2) || Grid.CliffBetween(here, side1) || Grid.CliffBetween(here, side2)))
                     {
                         // Squeezing past a corner: slide along whichever side is open instead.
-                        if (!StopsUnits(side1) && !Grid.CliffBetween(here, side1)) { u.x[s] += dir.x * step; }
-                        else if (!StopsUnits(side2) && !Grid.CliffBetween(here, side2)) { u.y[s] += dir.y * step; }
+                        if (!StopsUnits(side1) && !Grid.CliffBetween(here, side1) && !Grid.WallStopsUnits(here, side1)) { u.x[s] += dir.x * step; }
+                        else if (!StopsUnits(side2) && !Grid.CliffBetween(here, side2) && !Grid.WallStopsUnits(here, side2)) { u.y[s] += dir.y * step; }
                         else { u.state[s] = (byte)UnitState.Idle; continue; }
                         u.state[s] = (byte)UnitState.Walking;
                         continue;
@@ -478,7 +478,7 @@ namespace Hollowtide.Core
                 int c = Grid.CellOf(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 if (c == last) continue;
                 if (last >= 0 && DiagonalCorner(last, c, out int s1, out int s2) && (!Grid.OpenForUnits(s1, lakesFrozen, 0) || !Grid.OpenForUnits(s2, lakesFrozen, 0))) return false;
-                if (last >= 0 && Grid.CliffBetween(last, c)) return false;
+                if (last >= 0 && (Grid.CliffBetween(last, c) || Grid.WallStopsUnits(last, c))) return false;
                 last = c;
                 if (!Grid.OpenForUnits(c, lakesFrozen, 0)) return false;
             }
@@ -509,12 +509,14 @@ namespace Hollowtide.Core
             return unitFields[oldest];
         }
 
-        /// <summary>A cell our people cannot step into: open water, or a wall that is not a gate.</summary>
-        bool StopsUnits(int cell)
+        /// <summary>A cell our people cannot step into: open water, rock, woods, a tree. Walls stand on edges: Grid.WallStopsUnits.</summary>
+        bool StopsUnits(int cell) => Grid.Solid(cell, lakesFrozen);
+
+        /// <summary>What a walker going from cell to ahead must break first: a wall on the edge between them, else what stands on that cell.</summary>
+        int ThingAhead(int cell, int ahead)
         {
-            if (Grid.Solid(cell, lakesFrozen)) return true;
-            int b = Grid.blocker[cell];
-            return b != 0 && Ids.Kind(b) == Ids.KindWall && !Grid.gate[cell];
+            int w = Grid.WallBetween(cell, ahead);
+            return w != 0 ? w : Grid.blocker[ahead];
         }
 
         // ----- enemies -----
@@ -652,7 +654,7 @@ namespace Hollowtide.Core
                         }
                         var sdir = (at - pos).Normalized;
                         int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius));
-                        int abl = Grid.blocker[ahead];
+                        int abl = ThingAhead(Grid.CellOf(pos), ahead);
                         if (abl != 0 && abl != GoalId && abl != sid) { AttackBlocker(s, k, abl, events); continue; }
                         MoveEnemy(s, k, pos, sdir, step, events);
                         continue;
@@ -704,7 +706,7 @@ namespace Hollowtide.Core
                     {
                         // A walker off the main road still cannot pass through walls: break what is right ahead.
                         int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius));
-                        int bl = Grid.blocker[ahead];
+                        int bl = ThingAhead(Grid.CellOf(pos), ahead);
                         if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
                     }
                 }
@@ -722,7 +724,7 @@ namespace Hollowtide.Core
                     }
                     else
                     {
-                        int bl = Grid.blocker[next];
+                        int bl = ThingAhead(c, next);
                         if (bl != 0 && bl != GoalId && !k.Ethereal && bl != e.ignoreUnit[s])
                         {
                             // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
@@ -753,6 +755,7 @@ namespace Hollowtide.Core
             // Never into a blocked cell. One that ends up inside one (pushed into a tree) may only step out onto open ground, never
             // on through more rock or woods (that let a runner cross a sealed pass).
             if (Grid.Solid(cb, lakesFrozen)) return false;
+            if (!k.Ethereal && Grid.WallBetween(ca, cb) != 0) return false;
             if (!k.Climbs && Grid.CliffBetween(ca, cb)) return false;
             // Across a corner: both side cells must be open too, or a walker slips between two rocks touching at a corner.
             if (DiagonalCorner(ca, cb, out int s1, out int s2) && !Grid.Solid(ca, lakesFrozen))
@@ -938,6 +941,7 @@ namespace Hollowtide.Core
                     byte t = Grid.terrain[c];
                     if (Grid.SolidTerrain(t, lakesFrozen)) continue;
                     if (!k.Climbs && Grid.CliffBetween(Grid.CellOf(pos), c)) continue;
+                    if (!k.Ethereal && Grid.WallBetween(Grid.CellOf(pos), c) != 0) continue;
                     int bl = Grid.blocker[c];
                     if (bl != 0 && bl != GoalId && !k.Ethereal && bl != Grid.blocker[Grid.CellOf(pos)]) continue; // never pushed into a wall
                 }

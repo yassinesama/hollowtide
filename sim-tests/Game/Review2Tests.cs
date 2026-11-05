@@ -105,12 +105,13 @@ namespace Hollowtide.Sim.Tests.Game
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             // A closed box round the goal whose only opening is a gate.
-            w.AddWall(TinyGame.Fence, new Vec2(26, 26), new Vec2(38, 26));
-            w.AddWall(TinyGame.Fence, new Vec2(38, 26), new Vec2(38, 38));
-            w.AddWall(TinyGame.Fence, new Vec2(38, 38), new Vec2(26, 38));
-            w.AddWall(TinyGame.Fence, new Vec2(26, 38), new Vec2(26, 34));
-            w.AddWall(TinyGame.Fence, new Vec2(26, 30), new Vec2(26, 26));
-            int gate = w.AddWall(1, new Vec2(26, 30), new Vec2(26, 34));
+            w.Line(TinyGame.Fence, new Vec2(26, 26), new Vec2(38, 26));
+            w.Line(TinyGame.Fence, new Vec2(38, 26), new Vec2(38, 38));
+            w.Line(TinyGame.Fence, new Vec2(38, 38), new Vec2(26, 38));
+            w.Line(TinyGame.Fence, new Vec2(26, 38), new Vec2(26, 32));
+            w.Line(TinyGame.Fence, new Vec2(26, 30), new Vec2(26, 26));
+            int gate = w.AddWall(1, new Vec2(26, 30), new Vec2(26, 32));
+            int pieces = w.Walls.Count;
             int u = w.SpawnUnit(TinyGame.Guard, new Vec2(10, 32), new Vec2(30, 32));
             TinyGame.Run(w, 20 * 10);
             w.Units.TryResolve(u, out int us);
@@ -119,7 +120,7 @@ namespace Hollowtide.Sim.Tests.Game
             TinyGame.Run(w, 1);
             w.SpawnEnemy(TinyGame.Walker, new Vec2(10, 32));
             TinyGame.Run(w, 20 * 20);
-            Assert.True(w.Walls.Count < 6 || w.Walls.Items.ToArray().Any(x => x.Id != 0 && x.Hp < x.MaxHp), "the enemy has to break something: the gate is a wall to it");
+            Assert.True(w.Walls.Count < pieces || w.Walls.Items.ToArray().Any(x => x.Id != 0 && x.Hp < x.MaxHp), "the enemy has to break something: the gate is a wall to it");
         }
 
         [Fact]
@@ -295,10 +296,11 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(Vec2.Dist(stopped, sim.State.Hero.Pos) < 0.2f, "released: he stands");
             // A wall in his way stops him.
             var here = sim.State.Hero.Pos;
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(here.x + 4, here.y - 6), new Vec2(here.x + 4, here.y + 6), "stone")).Ok);
+            float wallX = sim.World.Grid.SnapCorner(new Vec2(here.x + 4, 0)).x;
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(wallX, here.y - 6), new Vec2(wallX, here.y + 6), "stone")).Ok);
             sim.Apply(new HeroSteer(new Vec2(1, 0)));
             G.Run(sim, 20 * 3);
-            Assert.True(sim.State.Hero.Pos.x < here.x + 4, "the wall stops him");
+            Assert.True(sim.State.Hero.Pos.x < wallX, "the wall stops him");
             // Another hero command takes over.
             sim.Apply(new HeroMove(new Vec2(0, -3)));
             G.Run(sim, 20 * 5);
@@ -576,140 +578,6 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { IgnoreFog = true, MaxRing = ring });
             foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
             return sim;
-        }
-
-        [Fact]
-        public void A_wall_across_a_tower_stops_at_both_edges_and_costs_only_those_pieces()
-        {
-            var sim = Rich();
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 2), 0));
-            Assert.True(tower.Ok, tower.ToString());
-            var check = sim.Check(new PlaceWall(new Vec2(-30, 2), new Vec2(-20, 2), "palisade"));
-            Assert.True(check.Ok, check.ToString());
-            Assert.Equal(3, check.Plan.Count);
-            Assert.Equal(new Vec2(-27, 2), check.Plan[0].To);              // up to the tower's west edge
-            Assert.Equal(WallPieceStatus.SkippedBuilding, check.Plan[1].Status);
-            Assert.Equal(tower.Id, check.Plan[1].BuildingId);
-            Assert.Equal(new Vec2(-25, 2), check.Plan[2].From);            // on again from its east edge
-            Assert.All(new[] { check.Plan[0], check.Plan[2] }, p => Assert.Equal(WallPieceStatus.Ok, p.Status));
-            Assert.DoesNotContain(check.Plan, p => p.Gate);
-            Assert.Equal(16, check.Cost["wood"]);                            // 3 m + 5 m at 2 wood a metre, not 10 m
-            int wood = sim.State.Pile["wood"];
-            var laid = sim.Apply(new PlaceWall(new Vec2(-30, 2), new Vec2(-20, 2), "palisade"));
-            Assert.True(laid.Ok, laid.ToString());
-            Assert.Equal(2, sim.State.Walls.Count);
-            Assert.Equal(wood - 16, sim.State.Pile["wood"]);
-        }
-
-        [Fact]
-        public void An_L_shaped_wall_is_one_command_and_short_of_wood_lays_nothing()
-        {
-            var sim = Rich();
-            sim.Apply(new DebugGive("wood", -10000));
-            sim.Apply(new DebugGive("wood", 12));                                  // enough for one 6 m leg of palisade, not two
-            var l = new PlaceWall(new List<Vec2> { new Vec2(-30, 8), new Vec2(-24, 8), new Vec2(-24, 14) }, "palisade");
-            var r = sim.Check(l);
-            Assert.False(r.Ok);
-            Assert.Equal("not_enough_wood", r.Reason);
-            Assert.Equal(new[] { 0, 1 }, r.Plan.Select(p => p.Leg));
-            Assert.Equal(WallPieceStatus.Ok, r.Plan[0].Status);
-            Assert.Equal(WallPieceStatus.Blocked, r.Plan[1].Status);
-            Assert.Equal("not_enough_wood", r.Plan[1].Reason);
-            Assert.Equal(24, r.Cost["wood"]);                                       // the whole line's price
-            Assert.False(sim.Apply(l).Ok);
-            Assert.Equal(0, sim.State.Walls.Count);                                 // no half wall
-            Assert.Equal(12, sim.State.Pile["wood"]);
-            sim.Apply(new DebugGive("wood", 12));
-            var laid = sim.Apply(l);
-            Assert.True(laid.Ok, laid.ToString());
-            Assert.Equal(2, sim.State.Walls.Count);
-            Assert.Equal(laid.Plan[0].To, laid.Plan[1].From);                       // the legs meet at the corner
-            Assert.Equal(0, sim.State.Pile["wood"]);
-            Assert.Equal("bad_shape", sim.Check(new PlaceWall(new List<Vec2> { new Vec2(-30, 0), new Vec2(-26, 4) }, "palisade")).Reason); // polyline legs are straight
-        }
-
-        [Fact]
-        public void One_bad_piece_is_marked_with_its_reason_and_refuses_the_line()
-        {
-            var sim = G.New(); // fog on: only round the fire is lit
-            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, 2), 0));
-            Assert.True(tower.Ok, tower.ToString());
-            var r = sim.Check(new PlaceWall(new Vec2(-5, 2), new Vec2(-45, 2), "palisade"));
-            Assert.False(r.Ok);
-            Assert.Equal(3, r.Plan.Count);
-            Assert.Equal(WallPieceStatus.Ok, r.Plan[0].Status);
-            Assert.Equal(WallPieceStatus.SkippedBuilding, r.Plan[1].Status);
-            Assert.Equal(WallPieceStatus.Blocked, r.Plan[2].Status);         // runs out into the dark
-            Assert.Equal(r.Reason, r.Plan[2].Reason);
-            Assert.False(sim.Apply(new PlaceWall(new Vec2(-5, 2), new Vec2(-45, 2), "palisade")).Ok);
-            Assert.Equal(0, sim.State.Walls.Count);
-        }
-
-        [Fact]
-        public void A_wall_across_a_belt_lays_a_gate_over_it_and_the_belt_keeps_running()
-        {
-            var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(0, 4), new Vec2(0, 2) })).Ok); // wood into the fire
-            var check = sim.Check(new PlaceWall(new Vec2(-4, 0), new Vec2(-4, 10), "palisade"));
-            Assert.True(check.Ok, check.ToString());
-            Assert.Equal(3, check.Plan.Count);
-            Assert.All(check.Plan, p => Assert.Equal(WallPieceStatus.Ok, p.Status));
-            var gate = check.Plan[1];
-            Assert.True(gate.Gate);
-            Assert.Equal(new Vec2(-4, 2.5f), gate.From);                     // 3 m centred on the belt at y 4
-            Assert.Equal(new Vec2(-4, 5.5f), gate.To);
-            Assert.Equal(5 + 10 + 9, check.Cost["wood"]);                   // 2.5 m and 4.5 m of palisade, one gate
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(-4, 0), new Vec2(-4, 10), "palisade")).Ok);
-            Assert.Equal(3, sim.State.Walls.Count);
-            var ev = G.Run(sim, 20 * 30);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == sim.hearthfireId); // wood still arrives
-
-            // Ring 0 has the gate too (content 40d6dd3): the first wall a player draws across a belt gets one.
-            var early = Rich(0);
-            Assert.True(early.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-20, -10), new Vec2(-8, -10) })).Ok);
-            var r0 = early.Check(new PlaceWall(new Vec2(-14, -14), new Vec2(-14, -6), "palisade"));
-            Assert.True(r0.Ok, r0.ToString());
-            Assert.Contains(r0.Plan, p => p.Gate);
-        }
-
-        [Fact]
-        public void A_refused_line_still_answers_its_plan_with_the_reason_on_the_bad_stretch()
-        {
-            // Content with no gate kind at all (a build without one): the stretch over the belt is the blocked one, needs_gate.
-            var gc = GameContent.Build(G.Content(), 3);
-            foreach (var wk in gc.Tables.Walls) wk.BeltsCross = false;
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { IgnoreFog = true });
-            sim.Apply(new DebugGive("wood", 500));
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-20, -10), new Vec2(-8, -10) })).Ok);
-            var r = sim.Check(new PlaceWall(new Vec2(-14, -14), new Vec2(-14, -6), "palisade"));
-            Assert.False(r.Ok);
-            Assert.Equal("needs_gate", r.Reason);
-            Assert.Equal(new[] { WallPieceStatus.Ok, WallPieceStatus.Blocked, WallPieceStatus.Ok }, r.Plan.Select(p => p.Status));
-            Assert.Equal("needs_gate", r.Plan[1].Reason);
-            // A belt lying along the line: one blocked stretch, the whole line.
-            var along = sim.Check(new PlaceWall(new Vec2(-19, -10), new Vec2(-10, -10), "palisade"));
-            Assert.Equal("blocked", along.Reason);
-            Assert.Single(along.Plan);
-            Assert.Equal(WallPieceStatus.Blocked, along.Plan[0].Status);
-        }
-
-        [Fact]
-        public void A_tower_may_touch_a_wall_or_fill_the_gap_a_wall_left_but_not_stand_on_one()
-        {
-            var sim = Rich();
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(-30, 8), new Vec2(-20, 8), "palisade")).Ok);
-            var touching = sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-26, 9), 0));
-            Assert.True(touching.Ok, touching.ToString());   // its south edge on the wall line
-            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-26, 8), 0)).Reason); // astride it
-
-            // A wall drawn across a tower, then the tower comes down: a new one goes back into the gap.
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 2), 0));
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(-30, 2), new Vec2(-20, 2), "palisade")).Ok);
-            Assert.True(sim.Apply(new Remove(tower.Id)).Ok);
-            var again = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-26, 2), 0));
-            Assert.True(again.Ok, again.ToString());
         }
     }
 }

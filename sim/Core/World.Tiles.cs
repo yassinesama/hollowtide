@@ -95,7 +95,7 @@ namespace Hollowtide.Core
         public bool TileHasNext(int cell, int outSide)
         {
             int n = Neighbour(cell, outSide);
-            if (n < 0) return false;
+            if (n < 0 || WallBars(cell, n)) return false;
             if (forkAt[n] > 0) return true;
             int t = TileOut(n);
             if (t >= 0) return t != Opposite(outSide);
@@ -278,7 +278,7 @@ namespace Hollowtide.Core
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
                 if (!Buildable(c)) return Unbuildable(c);
                 if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return "cliff"; // a belt crosses a cliff only at a ramp
-                if (WallBlocksBelt(c, p)) return "blocked";
+                if (i > 0 && WallBars(walkCells[i - 1], c)) return "blocked";
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
                 if (buildingAt[c] > 0)
                 {
@@ -386,7 +386,6 @@ namespace Hollowtide.Core
             var p = Grid.CellCentre(cell);
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
             if (!Buildable(cell)) return Unbuildable(cell);
-            if (WallBlocksBelt(cell, p)) return "blocked";
             if (buildingAt[cell] > 0 || forkAt[cell] > 0) return "blocked";
             return null;
         }
@@ -396,14 +395,6 @@ namespace Hollowtide.Core
         {
             BeltPieces.items[beltAt[cell] - 1].Out = (byte)outSide;
             LinksChanged();
-        }
-
-        bool WallBlocksBelt(int cell, Vec2 p)
-        {
-            int bl = Grid.blocker[cell];
-            if (bl == 0 || Ids.Kind(bl) != Ids.KindWall || !Walls.TryResolve(bl, out int ws) || Tables.Walls[Walls.items[ws].Kind].BeltsCross) return false;
-            ref readonly Wall w = ref Walls.items[ws];
-            return DistPointSegment(p, w.From, w.To) < 0.5f; // the cell is coarse: only when the belt really comes close to the wall line
         }
 
         void SetBeltEnds(ref BeltPiece q)
@@ -527,7 +518,7 @@ namespace Hollowtide.Core
                 q.NextType = BeltNext.None; q.NextSlot = -1;
                 int back = Opposite(q.Out);
                 int n = Neighbour(q.Cell, q.Out);
-                if (n < 0) continue;
+                if (n < 0 || WallBars(q.Cell, n)) continue;
                 if (forkAt[n] > 0) { q.NextType = BeltNext.Splitter; q.NextSlot = forkAt[n] - 1; continue; }
                 if (beltAt[n] > 0)
                 {
@@ -760,6 +751,6 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Can a belt step from this tile to the touching one? No cliff, no wall that belts cannot cross.</summary>
-        bool StepFree(int a, int b) => !Grid.CliffBetween(a, b) && !WallBlocksBelt(b, Grid.CellCentre(b));
+        bool StepFree(int a, int b) => !Grid.CliffBetween(a, b) && !WallBars(a, b);
     }
 }

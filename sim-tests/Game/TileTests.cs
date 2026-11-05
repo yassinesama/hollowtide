@@ -514,6 +514,130 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_wall_line_is_one_piece_per_tile_edge_and_two_legs_meet_at_a_corner()
+        {
+            var sim = Rich();
+            sim.Apply(new DebugGive("wood", -10000));
+            sim.Apply(new DebugGive("wood", 6));                                               // enough for one leg of three edges at 2 wood each
+            var l = new PlaceWall(L(new Vec2(10, 8), new Vec2(16, 8), new Vec2(16, 14)), "palisade");
+            var r = sim.Check(l);
+            Assert.Equal("not_enough_wood", r.Reason);
+            Assert.Equal(new[] { 0, 0, 0, 1, 1, 1 }, r.Plan.Select(p => p.Leg));
+            Assert.Equal(WallPieceStatus.Ok, r.Plan[2].Status);
+            Assert.Equal(WallPieceStatus.Blocked, r.Plan[3].Status);
+            Assert.Equal(12, r.Cost["wood"]);
+            Assert.False(sim.Apply(l).Ok);
+            Assert.Equal(0, sim.State.Walls.Count);                                            // no half wall
+            sim.Apply(new DebugGive("wood", 6));
+            var laid = sim.Apply(l);
+            Assert.True(laid.Ok, laid.ToString());
+            Assert.Equal(6, sim.State.Walls.Count);
+            Assert.Equal(laid.Plan[2].To, laid.Plan[3].From);
+            Assert.Equal(0, sim.State.Pile["wood"]);
+            Assert.Equal("bad_shape", sim.Check(new PlaceWall(L(new Vec2(10, 0), new Vec2(14, 4)), "palisade")).Reason);
+        }
+
+        [Fact]
+        public void Wall_ends_snap_to_tile_corners_and_an_edge_takes_one_wall()
+        {
+            var sim = Rich();
+            var r = sim.Apply(new PlaceWall(new Vec2(9.6f, 8.3f), new Vec2(14.2f, 7.8f), "palisade"));
+            Assert.True(r.Ok, r.ToString());
+            Assert.Equal(new Vec2(10, 8), r.Plan[0].From);
+            Assert.Equal(new Vec2(14, 8), r.Plan[1].To);
+            Assert.Equal(2, sim.State.Walls.Count);
+            var again = sim.Apply(new PlaceWall(new Vec2(10, 8), new Vec2(16, 8), "palisade"));  // the third edge only
+            Assert.True(again.Ok, again.ToString());
+            Assert.Equal(3, sim.State.Walls.Count);
+        }
+
+        [Fact]
+        public void A_wall_stands_between_tiles_so_a_tower_touches_it_on_both_sides()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(10, 8), new Vec2(16, 8), "palisade")).Ok);
+            Tower(sim, new Vec2(11, 9));
+            Tower(sim, new Vec2(11, 7));
+            var g = sim.World.Grid;
+            Assert.NotEqual(0, g.WallBetween(g.CellOf(new Vec2(13, 7)), g.CellOf(new Vec2(13, 9))));
+            Assert.Equal(0, g.WallBetween(g.CellOf(new Vec2(17, 7)), g.CellOf(new Vec2(17, 9))));
+        }
+
+        [Fact]
+        public void A_wall_line_skips_the_inside_of_a_2_by_2_building()
+        {
+            var sim = Rich();
+            var line = new PlaceWall(new Vec2(0, -6), new Vec2(0, 6), "palisade");
+            var check = sim.Check(line);
+            Assert.True(check.Ok, check.ToString());
+            Assert.Equal(6, check.Plan.Count);
+            Assert.Equal(2, check.Plan.Count(p => p.Status == WallPieceStatus.SkippedBuilding && p.BuildingId == sim.State.Hearthfire.Id));
+            Assert.True(sim.Apply(line).Ok);
+            Assert.Equal(4 - 0, sim.State.Walls.Count + 0);
+        }
+
+        [Fact]
+        public void A_wall_over_a_belt_lays_a_gate_along_a_belt_is_fine_and_the_belt_keeps_running()
+        {
+            var sim = Rich();
+            var belt = sim.Apply(new PlaceBelt(L(T(3, 4), T(9, 4))));
+            int tower = Tower(sim, T(10, 4));
+            var line = new PlaceWall(new Vec2(14, 4), new Vec2(14, 14), "palisade");            // across the belt at tile row 4
+            var check = sim.Check(line);
+            Assert.True(check.Ok, check.ToString());
+            Assert.Equal(5, check.Plan.Count);
+            Assert.Equal(1, check.Plan.Count(p => p.Gate));
+            Assert.True(check.Plan[2].Gate);
+            Assert.Equal(4 * 2 + 10, check.Cost["wood"]);
+            Assert.True(sim.Apply(line).Ok);
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(8, 8), new Vec2(12, 8), "palisade")).Ok); // along its side
+            Feed(sim, belt.Id, 2);
+            Assert.Equal(20, Arrows(sim, tower));
+        }
+
+        [Fact]
+        public void With_no_gate_at_this_ring_the_stretch_over_a_belt_says_needs_gate()
+        {
+            var gc = GameContent.Build(G.Content(), 3);
+            foreach (var wk in gc.Tables.Walls) wk.BeltsCross = false;
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var sim = Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions { IgnoreFog = true });
+            sim.Apply(new DebugGive("wood", 500));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(3, 4), T(9, 4)))).Ok);
+            var r = sim.Check(new PlaceWall(new Vec2(14, 4), new Vec2(14, 14), "palisade"));
+            Assert.Equal("needs_gate", r.Reason);
+            Assert.Equal(WallPieceStatus.Blocked, r.Plan[2].Status);
+            Assert.Equal(WallPieceStatus.Ok, r.Plan[1].Status);
+        }
+
+        [Fact]
+        public void A_line_running_into_the_dark_marks_the_bad_pieces_and_lays_nothing()
+        {
+            var sim = G.New();
+            sim.Apply(new DebugGive("wood", 500));
+            var line = new PlaceWall(new Vec2(-6, 2), new Vec2(-46, 2), "palisade");
+            var r = sim.Check(line);
+            Assert.False(r.Ok);
+            Assert.Equal(WallPieceStatus.Ok, r.Plan[0].Status);
+            Assert.Contains(r.Plan, p => p.Status == WallPieceStatus.Blocked && p.Reason == "out_of_fog");
+            Assert.False(sim.Apply(line).Ok);
+            Assert.Equal(0, sim.State.Walls.Count);
+        }
+
+        [Fact]
+        public void A_belt_cannot_be_laid_through_a_wall_but_passes_a_gate_and_the_router_goes_round()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(14, 0), new Vec2(14, 16), "palisade")).Ok);
+            Assert.Equal("blocked", sim.Check(new PlaceBelt(L(T(4, 4), T(10, 4)))).Reason);
+            var round = sim.RouteBeltPoints(T(4, 4), T(10, 4));
+            Assert.True(round.Ok, round.Reason);
+            Assert.True(round.Points.Count > 2);
+            Assert.Null(sim.World.CheckBelt(round.Points, out _));
+        }
+
+        [Fact]
         public void A_building_moved_away_leaves_its_belt_an_open_end()
         {
             var sim = Rich();

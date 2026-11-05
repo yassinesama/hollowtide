@@ -1,0 +1,23 @@
+#!/bin/bash
+# One owner per commit (CONTRACT.md section 1). The staged files must all sit in one owner's area:
+# sim (sim/, sim-tests/, tools/), ui (unity/Assets/Hollowtide/UI/), world (the rest of unity/),
+# content (content/), design (docs/, CHANGELOG.md, Makefile, root files). A commit that mixes areas is refused.
+# Override for a deliberate joint commit: HOLLOWTIDE_OWNER_OVERRIDE=1 git commit ...
+[ -n "$HOLLOWTIDE_OWNER_OVERRIDE" ] && exit 0
+areas=$(git diff --cached --name-only | awk '
+{
+  f=$0; a="design";
+  if (f ~ /^sim\// || f ~ /^sim-tests\// || f ~ /^tools\//) a="sim";
+  else if (f ~ /^unity\/Assets\/Hollowtide\/UI\//) a="ui";
+  else if (f ~ /^unity\//) a="world";
+  else if (f ~ /^content\//) a="content";
+  else if (f ~ /^docs\/playtest\//) a="playtest";
+  print a
+}' | sort -u)
+count=$(echo "$areas" | grep -c .)
+if [ "$count" -gt 1 ]; then
+  echo "Refused: this commit touches more than one owner's area: $(echo $areas)." >&2
+  echo "Commit each owner's files separately (git commit -- <paths>). CONTRACT.md section 1." >&2
+  exit 1
+fi
+exit 0

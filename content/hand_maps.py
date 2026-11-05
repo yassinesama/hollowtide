@@ -206,7 +206,7 @@ def mountain_hold():
     south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -20], [-25, -20]]}
     m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre",
          "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40},
-         "riftsAlwaysVisible": False, "nodes": nodes, "water": [],
+         "riftsAlwaysVisible": True, "nodes": nodes, "water": [],
          "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25), south],
          "rifts": [{"id": "rift_north", "pos": [0.5, 17.5]}], "ruins": [],
          "waves": {"nights": [{"night": n, "perRift": [{"enemy": "runner", "count": BATCH * b, "groups": b, "secondsApart": BATCH_SECONDS}]} for n, b in HOLD_NIGHTS]}}

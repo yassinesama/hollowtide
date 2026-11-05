@@ -75,24 +75,16 @@ namespace Hollowtide.Bridge
         // Things that change rarely. Each list has a version that goes up when it changes, so a
         // renderer rebuilds only then.
         public int BeltVersion;
-        // Forks pressed in a row pass items with no belt between them (the sim's Splitter.Next): each
-        // link from one fork's point to the next, a running count of items passed over it, the last
-        // item passed. ForkLinkSig changes when the links do.
-        public const int MaxForkLinks = 1024;
-        public int ForkLinkCount, ForkLinkSig;
-        public readonly float[] ForkLinkFromX = new float[MaxForkLinks], ForkLinkFromY = new float[MaxForkLinks], ForkLinkToX = new float[MaxForkLinks], ForkLinkToY = new float[MaxForkLinks];
-        public readonly int[] ForkLinkPassed = new int[MaxForkLinks], ForkLinkItem = new int[MaxForkLinks];
-        // The belt's quarter turns (the sim's BeltTiles that are corners): the 1 m tile's middle and the
-        // side items come in through and leave through (0 north, 1 east, 2 south, 3 west). Drawn as a
-        // curve; items in the tile follow it. Changes with BeltVersion.
-        public int CornerCount;
-        public readonly float[] CornerX = new float[4096], CornerY = new float[4096];
-        public readonly byte[] CornerFrom = new byte[4096], CornerTo = new byte[4096];
+        // One tile in world units, for the world and the UI, which do not reference the sim.
+        public const float TileSize = Hollowtide.Game.GameContent.TileSize;
         public int BeltCount;
-        public readonly float[] BeltFromX, BeltFromY, BeltToX, BeltToY;
-        // DeadEnd: the "to" end touches nothing. Merge: the end joins the side of another piece (a T).
-        public readonly bool[] BeltDeadEnd, BeltMerge;
-        public readonly bool[] BeltStopped;   // per piece, every tick: backed up or burning, nothing moves on it
+        // One entry per tile: its centre, the sides items come in and leave by (0 north, 1 east, 2 south,
+        // 3 west), and the middles of those two sides (on a tile that turns, not a straight line).
+        public readonly float[] BeltPosX, BeltPosY, BeltFromX, BeltFromY, BeltToX, BeltToY;
+        public readonly byte[] BeltIn, BeltOut;
+        // DeadEnd: nothing takes what leaves this tile.
+        public readonly bool[] BeltDeadEnd;
+        public readonly bool[] BeltStopped;   // per tile, every tick: backed up or burning, nothing moves on it
         public readonly int[] BeltId;   // the sim's belt piece id (what Remove takes), not the list position
         // The season's belt speed (1 normal, 0.8 in winter).
         public float BeltSpeedScale = 1f;
@@ -154,7 +146,8 @@ namespace Hollowtide.Bridge
             ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems]; ItemSpeed = new float[caps.BeltItems];
             ItemKind = new int[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltMerge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces];
+            BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
@@ -201,19 +194,14 @@ namespace Hollowtide.Bridge
             if (BeltVersion != o.BeltVersion)
             {
                 BeltVersion = o.BeltVersion; BeltCount = o.BeltCount;
-                CornerCount = o.CornerCount;
-                Array.Copy(o.CornerX, CornerX, o.CornerCount); Array.Copy(o.CornerY, CornerY, o.CornerCount);
-                Array.Copy(o.CornerFrom, CornerFrom, o.CornerCount); Array.Copy(o.CornerTo, CornerTo, o.CornerCount);
+                Array.Copy(o.BeltPosX, BeltPosX, o.BeltCount); Array.Copy(o.BeltPosY, BeltPosY, o.BeltCount);
+                Array.Copy(o.BeltIn, BeltIn, o.BeltCount); Array.Copy(o.BeltOut, BeltOut, o.BeltCount);
                 Array.Copy(o.BeltFromX, BeltFromX, o.BeltCount); Array.Copy(o.BeltFromY, BeltFromY, o.BeltCount);
-                Array.Copy(o.BeltDeadEnd, BeltDeadEnd, o.BeltCount); Array.Copy(o.BeltMerge, BeltMerge, o.BeltCount);
+                Array.Copy(o.BeltDeadEnd, BeltDeadEnd, o.BeltCount);
                 Array.Copy(o.BeltId, BeltId, o.BeltCount);
                 Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
             }
             Array.Copy(o.BeltStopped, BeltStopped, o.BeltCount);
-            ForkLinkCount = o.ForkLinkCount; ForkLinkSig = o.ForkLinkSig;
-            Array.Copy(o.ForkLinkFromX, ForkLinkFromX, o.ForkLinkCount); Array.Copy(o.ForkLinkFromY, ForkLinkFromY, o.ForkLinkCount);
-            Array.Copy(o.ForkLinkToX, ForkLinkToX, o.ForkLinkCount); Array.Copy(o.ForkLinkToY, ForkLinkToY, o.ForkLinkCount);
-            Array.Copy(o.ForkLinkPassed, ForkLinkPassed, o.ForkLinkCount); Array.Copy(o.ForkLinkItem, ForkLinkItem, o.ForkLinkCount);
             Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
             NodeCount = o.NodeCount; Array.Copy(o.NodeLeft, NodeLeft, o.NodeCount);
             SplitterCount = o.SplitterCount; SplitterVersion = o.SplitterVersion;

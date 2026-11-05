@@ -779,7 +779,7 @@ namespace Hollowtide.Bridge
                     foreach (var p in co.Properties()) row.cost[p.Name] = (int)p.Value;
                     row.costIsPerMetre = spec["costPerTile"] != null || (spec["costPerMetre"] != null && spec["cost"] == null);
                 }
-                if (spec["size"] != null) row.size = (float)spec["size"];
+                { var tiles = spec["tiles"] != null ? (float)spec["tiles"] : row.kind == "hearthfire" ? 2f : 1f; row.size = tiles * Hollowtide.Game.GameContent.TileSize; }
                 // Price per metre with its decimals (belt wood 0.5); the UI rounds up like the sim.
                 if (perLength is JObject pm) { row.perMetre.Clear(); foreach (var p in pm.Properties()) row.perMetre[p.Name] = (float)p.Value; }
                 // The ring the row belongs to; walls carry it per kind, the rest at the top level.
@@ -801,7 +801,7 @@ namespace Hollowtide.Bridge
                 if (c.rows.Exists(r => r.kind == p.Name)) continue;
                 var row = new BarRow { kind = p.Name, label = (string)spec["displayName"] ?? p.Name, hint = (string)spec["what"] ?? "", group = p.Name == "outpost" ? "Store" : "Tools" };
                 if (spec["cost"] is JObject co) foreach (var q in co.Properties()) row.cost[q.Name] = (int)q.Value;
-                if (spec["size"] != null) row.size = (float)spec["size"];
+                { var tiles = spec["tiles"] != null ? (float)spec["tiles"] : row.kind == "hearthfire" ? 2f : 1f; row.size = tiles * Hollowtide.Game.GameContent.TileSize; }
                 if (spec["ring"] != null) row.ring = (int)spec["ring"];
                 if (spec["inputs"] is JArray ins) foreach (var x in ins) row.inputs.Add((string)x);
                 if (spec["outputs"] is JArray outs) foreach (var x in outs) row.outputs.Add((string)x);

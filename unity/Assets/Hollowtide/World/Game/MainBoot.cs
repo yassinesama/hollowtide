@@ -75,7 +75,8 @@ namespace Hollowtide.World
                 // One test for "is this spot seen", shared by the world renderers and every UI sign.
                 hud.IsSeen = p => UiGameBridge.Visible(runner.Cur, p.x, p.y);
                 CameraRig.EditKeyTaken = () => hud != null && hud.EditKeyTaken;
-                hud.SnapPoint = RealSim.SnapPoint;
+                hud.TileSize = RenderSnapshot.TileSize;
+                hud.SnapPoint = RealSim.SnapTile;
                 hud.SnapBuilding = RealSim.SnapBuilding;
                 HeroLook.RingOn = () => hud.HeroRingOn;
                 this.hud = hud;
@@ -131,9 +132,6 @@ namespace Hollowtide.World
                 string a = args[i], n1 = i + 1 < args.Length ? args[i + 1] : null, n2 = i + 2 < args.Length ? args[i + 2] : null;
                 if (a == "-opening") opening = new Opening(runner);
                 if (a == "-speed" && int.TryParse(n1, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);
-                // -forkgap: on a running belt, two forks 2 m apart with the belt between them taken out,
-                // the camera on them, to see the fork to fork bar with items passing.
-                if (a == "-forkgap") forkGap = true;
                 if (a == "-night") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
                 if (a == "-spawn" && int.TryParse(n2, out var count)) { spawnKind = n1; spawnCount = count; }
                 if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }
@@ -166,29 +164,6 @@ namespace Hollowtide.World
         int spawnCount;
         float shotAt;
         bool spawned, shot;
-
-        bool forkGap;
-        System.Collections.IEnumerator ForkGap()
-        {
-            yield return new WaitForSeconds(4f);
-            ui.Send(new DebugGive { item = "wood", count = 200 }, null);
-            UiBelt pick = null;
-            foreach (var b in ui.State.belts) if ((b.to - b.from).magnitude >= 7f && (pick == null || (b.to - b.from).magnitude > (pick.to - pick.from).magnitude)) pick = b;
-            if (pick == null) { Debug.Log("forkgap: no long belt"); yield break; }
-            var dir = (pick.to - pick.from).normalized;
-            var mid = (pick.from + pick.to) / 2f;
-            var a = new Vector2(Mathf.Round(mid.x), Mathf.Round(mid.y)); var c = a + dir * 2f;
-            Debug.Log($"forkgap: belt {pick.id} from {pick.from} to {pick.to}, forks at {a} and {c}");
-            ui.Send(new PlaceSplitter { pos = a }, r => Debug.Log($"forkgap: fork at {a} -> {r.ok} {r.reason}"));
-            yield return new WaitForSeconds(0.5f);
-            ui.Send(new PlaceSplitter { pos = c }, r => Debug.Log($"forkgap: fork at {c} -> {r.ok} {r.reason}"));
-            yield return new WaitForSeconds(1f);
-            // The piece between the two forks goes, so they pass items straight across the gap.
-            foreach (var b in ui.State.belts)
-                if (((b.from - a).magnitude < 0.6f && (b.to - c).magnitude < 0.6f) || ((b.from - c).magnitude < 0.6f && (b.to - a).magnitude < 0.6f))
-                    ui.Send(new Remove { id = b.id }, r => Debug.Log($"forkgap: belt between removed -> {r.ok} {r.reason}"));
-            WorldGame.LookAt = new Vector2((a.x + c.x) / 2f, (a.y + c.y) / 2f);
-        }
 
         string gatherKind, unitKind;
         int unitCount;
@@ -224,7 +199,6 @@ namespace Hollowtide.World
         {
             Steer();
             LookChecks();
-            if (forkGap) { forkGap = false; StartCoroutine(ForkGap()); }
             // F10: write the current layout next to the run log, for a bug report.
             if (Input.GetKeyDown(KeyCode.F10)) runner.Ask(() => runner.Sim is RealSim real ? real.DumpLayout() : "no sim", r => Debug.Log("layout written: " + r));
             if (fxLog && Time.time > fxLogAt)

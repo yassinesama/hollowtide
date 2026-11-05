@@ -30,8 +30,8 @@ namespace Hollowtide.Bridge
         readonly List<string> walls = new List<string>();
         public IReadOnlyList<string> WallNames => walls;
         // The sim's snapping, for the UI's ghost, so a preview lands exactly where the build will.
-        public static UnityEngine.Vector2 SnapPoint(UnityEngine.Vector2 p) { var v = G.Sim.SnapPoint(new Vec2(p.x, p.y)); return new UnityEngine.Vector2(v.x, v.y); }
-        public static UnityEngine.Vector2 SnapBuilding(UnityEngine.Vector2 p, float size) { var v = G.Sim.SnapBuilding(new Vec2(p.x, p.y), size); return new UnityEngine.Vector2(v.x, v.y); }
+        public static UnityEngine.Vector2 SnapTile(UnityEngine.Vector2 p) { if (current == null) return p; var v = current.sim.SnapTile(new Vec2(p.x, p.y)); return new UnityEngine.Vector2(v.x, v.y); }
+        public static UnityEngine.Vector2 SnapBuilding(UnityEngine.Vector2 p, float size) { if (current == null) return p; var v = current.sim.SnapBuilding(new Vec2(p.x, p.y), size); return new UnityEngine.Vector2(v.x, v.y); }
         // A building's sockets, copied out of the sim's reused list: (pos, side 0 north 1 east 2 south
         // 3 west, input, free). Call on the sim thread (SimRunner.Ask).
         public List<(UnityEngine.Vector2 pos, int side, bool input, bool free)> SocketsOf(int buildingId)
@@ -96,39 +96,6 @@ namespace Hollowtide.Bridge
             string path = log.Path.Replace(".jsonl", $"-layout-{sim.World.Tick}.json");
             System.IO.File.WriteAllText(path, layout.ToString());
             return path;
-        }
-
-        // The fork to fork links (Splitter.Next), and how many items passed over each: an item went
-        // from A to B this tick when the next fork was empty, now holds what A held last tick.
-        int[] forkHeldBefore = new int[0];
-        readonly Dictionary<long, int> forkPassed = new Dictionary<long, int>();
-        void FillForkLinks(RenderSnapshot s, Hollowtide.Core.StructStore<Hollowtide.Core.Splitter> sp)
-        {
-            if (forkHeldBefore.Length < sp.High) { var bigger = new int[sp.High + 16]; for (int i = 0; i < bigger.Length; i++) bigger[i] = -1; forkHeldBefore = bigger; }
-            int n = 0, sig = 17;
-            for (int i = 0; i < sp.High; i++)
-            {
-                if (!sp.IsAlive(i)) continue;
-                ref readonly var a = ref sp.Get(i);
-                if (a.Next == null) continue;
-                for (int k = 0; k < a.NextCount && n < RenderSnapshot.MaxForkLinks; k++)
-                {
-                    int to = a.Next[k];
-                    if (!sp.IsAlive(to)) continue;
-                    ref readonly var b = ref sp.Get(to);
-                    long key = ((long)a.Id << 32) | (uint)b.Id;
-                    forkPassed.TryGetValue(key, out int passed);
-                    int was = forkHeldBefore[i];
-                    if (was >= 0 && forkHeldBefore[to] != b.Held && b.Held == was) { passed++; forkPassed[key] = passed; s.ForkLinkItem[n] = was; }
-                    else if (n >= s.ForkLinkCount) s.ForkLinkItem[n] = was >= 0 ? was : b.Held;
-                    s.ForkLinkFromX[n] = a.Pos.x; s.ForkLinkFromY[n] = a.Pos.y; s.ForkLinkToX[n] = b.Pos.x; s.ForkLinkToY[n] = b.Pos.y;
-                    s.ForkLinkPassed[n] = passed;
-                    sig = sig * 31 + a.Id * 7 + b.Id;
-                    n++;
-                }
-            }
-            for (int i = 0; i < sp.High; i++) forkHeldBefore[i] = sp.IsAlive(i) ? sp.Get(i).Held : -1;
-            s.ForkLinkCount = n; s.ForkLinkSig = sig;
         }
 
         public string EventName(int type) => ((G.EventType)type).ToString();
@@ -510,7 +477,7 @@ namespace Hollowtide.Bridge
             // Belt pieces and the items on them
             var belts = st.Belts;
             int sig = belts.Count * 7919;
-            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) { ref readonly var bp = ref belts.Get(i); sig = sig * 31 + bp.Id * 5 + (int)bp.NextType; }
+            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) { ref readonly var bp = ref belts.Get(i); sig = sig * 31 + bp.Id * 5 + (int)bp.NextType + bp.In * 64 + bp.Out * 256; }
             if (sig != beltSig) { beltSig = sig; beltVersion++; }
             if (s.BeltVersion != beltVersion)
             {
@@ -519,20 +486,12 @@ namespace Hollowtide.Bridge
                 {
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
+                    s.BeltPosX[b] = p.Pos.x; s.BeltPosY[b] = p.Pos.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out;
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
                     s.BeltId[b] = p.Id;
-                    s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; s.BeltMerge[b] = p.NextType == Hollowtide.Core.BeltNext.Merge; b++;
+                    s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; b++;
                 }
                 s.BeltCount = b; s.BeltVersion = beltVersion;
-                int cc = 0;
-                foreach (var t in st.BeltTiles)
-                {
-                    // Only a belt that really turns gets a curve; a side join is the through belt's
-                    // straight tile with the joining end meeting its side (never two curves on one point).
-                    if (!t.IsCorner || t.SideJoin || cc >= s.CornerX.Length) continue;
-                    s.CornerX[cc] = t.Pos.x; s.CornerY[cc] = t.Pos.y; s.CornerFrom[cc] = t.FromSide; s.CornerTo[cc] = t.ToSide; cc++;
-                }
-                s.CornerCount = cc;
             }
             // Which pieces stand still this tick (backed up or on fire), every tick: the stripes stop with them.
             {
@@ -552,7 +511,16 @@ namespace Hollowtide.Bridge
                 if (!bi.IsAlive(i)) continue;
                 var pos = st.BeltItemPosition(i);
                 ref readonly var p = ref belts.Get(piece[i]);
-                float dx = p.To.x - p.From.x, dy = p.To.y - p.From.y, len = (float)Math.Sqrt(dx * dx + dy * dy);
+                float dx = p.To.x - p.From.x, dy = p.To.y - p.From.y;
+                if (p.In != (p.Out + 2) % 4)
+                {
+                    // On a turn the sim moves it along a curve from From past Pos to To: how far it has
+                    // come out towards To is the square of how far along the curve it is.
+                    float ox = p.To.x - p.Pos.x, oy = p.To.y - p.Pos.y;
+                    float t = (float)Math.Sqrt(Math.Max(0f, Math.Min(1f, ((pos.x - p.Pos.x) * ox + (pos.y - p.Pos.y) * oy) / (ox * ox + oy * oy))));
+                    dx = (1f - t) * (p.Pos.x - p.From.x) + t * ox; dy = (1f - t) * (p.Pos.y - p.From.y) + t * oy;
+                }
+                float len = (float)Math.Sqrt(dx * dx + dy * dy);
                 s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i];
                 s.ItemSpeed[ic] = p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * sim.World.BeltSpeedScale;
                 ic++;
@@ -574,7 +542,6 @@ namespace Hollowtide.Bridge
                 s.SplitterId[sc] = x.Id; s.SplitterX[sc] = x.Pos.x; s.SplitterY[sc] = x.Pos.y; s.SplitterRotation[sc] = x.Rotation; sc++;
             }
             s.SplitterCount = sc; s.SplitterVersion = ssig;
-            FillForkLinks(s, sp);
             var ns = st.Nodes;
             int nc = 0;
             for (int slot = 0; slot < ns.High && nc < s.NodeLeft.Length; slot++)

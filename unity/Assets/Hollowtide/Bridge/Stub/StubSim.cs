@@ -449,7 +449,13 @@ namespace Hollowtide.Bridge.Stub
                 int b = 0;
                 foreach (var l in lanes)
                     for (int i = 1; i < l.Pts.Count; i++)
-                    { s.BeltFromX[b] = l.Pts[i - 1].x; s.BeltFromY[b] = l.Pts[i - 1].y; s.BeltToX[b] = l.Pts[i].x; s.BeltToY[b] = l.Pts[i].y; b++; }
+                    {
+                        float dx = l.Pts[i].x - l.Pts[i - 1].x, dy = l.Pts[i].y - l.Pts[i - 1].y;
+                        byte side = (byte)(System.Math.Abs(dx) > System.Math.Abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2));
+                        s.BeltFromX[b] = l.Pts[i - 1].x; s.BeltFromY[b] = l.Pts[i - 1].y; s.BeltToX[b] = l.Pts[i].x; s.BeltToY[b] = l.Pts[i].y;
+                        s.BeltPosX[b] = (l.Pts[i - 1].x + l.Pts[i].x) / 2f; s.BeltPosY[b] = (l.Pts[i - 1].y + l.Pts[i].y) / 2f;
+                        s.BeltOut[b] = side; s.BeltIn[b] = (byte)((side + 2) % 4); b++;
+                    }
                 s.BeltCount = b; s.BeltVersion = beltVersion;
             }
 

@@ -13,7 +13,7 @@ namespace Hollowtide.World
     public sealed class WorldGame : MonoBehaviour
     {
         // Characters are drawn smaller than real so the buildings read as buildings from the high camera.
-        public float CrowdScale = 0.55f, HeroScale = 0.62f, BuildingScale = 1.35f;
+        public float CrowdScale = 0.55f, HeroScale = 0.62f;
 
         SimRunner runner;
         TerrainRenderer terrain;
@@ -28,8 +28,6 @@ namespace Hollowtide.World
         ProjectileRenderer shots;
         BarLayer bars;
         public static SoundPlayer Sounds;
-        // A look check's camera spot (MainBoot's -forkgap): set once, the camera goes there, close in.
-        public static Vector2? LookAt;
         HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
         GroundMarks marks;
 
@@ -159,12 +157,6 @@ namespace Hollowtide.World
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur, woodIndex);
-            if (LookAt.HasValue && rig != null)
-            {
-                rig.Jump(new Vector3(LookAt.Value.x, 0, LookAt.Value.y), 14f);
-                rig.Locked = false;
-                LookAt = null;
-            }
             Lightning(cur);
             WardenSpin(prev, cur);
             foreach (var e in runner.Events)
@@ -389,17 +381,16 @@ namespace Hollowtide.World
             buildings = Add<BuildingRenderer>("buildings");
             buildings.KindNames = sim.BuildingNames;
             float SizeOr(string kind, string old) => b[kind] != null ? Size(kind) : Size(old);
-            float Size(string kind) => (b[kind]?["size"] != null ? (float)b[kind]["size"] : 2f) * BuildingScale;
+            // Every building fills its tiles exactly (Yassine, 2026-11-04 second batch: ten towers in a
+            // row read as a wall, touching, no gap): the model's widest part is the tiles plus 5 percent.
+            float Size(string kind) => (b[kind]?["tiles"] != null ? (float)b[kind]["tiles"] : kind == "hearthfire" ? 2f : 1f) * RenderSnapshot.TileSize * 1.05f;
             foreach (var (kind, file, tint) in BuildingModels)
             {
                 string k = kind, f = file; var t = tint;
-                // Towers fill their tile exactly (Yassine, 2026-11-04 second batch: ten in a row read as
-                // a wall, touching, no gap): the model's widest part is the tile plus 5 percent.
-                float scale = k.EndsWith("_tower") || k == "catapult" ? 1.05f / BuildingScale : 1f;
                 // Level 1 is wooden (Yassine, 4 Nov afternoon): the stone models get a warm wood tint
                 // until the building is upgraded to stone, then their own colours.
                 bool stoneModel = StoneModel(k);
-                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, stoneModel && !buildings.MakingStone ? WoodTint : t, Size(k) * scale);
+                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, stoneModel && !buildings.MakingStone ? WoodTint : t, Size(k));
             }
             // The outpost: the tent with a fence round it and a red flag (PICKS.md).
             buildings.Makers["outpost"] = root =>
@@ -618,7 +609,7 @@ namespace Hollowtide.World
         // Splitters: the small crate (P4) on the belt with a belt stub at each opening, like the bar icon.
         Transform splitterRoot;
         int splitterVersion = int.MinValue;
-        // The belt merge (the fork mirrored): a full 1 m square at belt height, the crate on top,
+        // The belt merge (the fork mirrored): a full tile at belt height, the crate on top,
         // arrows pointing in on north, east and west and out on south (at rotation 0; the root is
         // turned with the building). One builder for the world and the bar icon.
         public static GameObject MergeLook(Transform root, Texture hexTex, float scale = 1f)
@@ -637,27 +628,27 @@ namespace Hollowtide.World
                 var b = WorldKit.Box(t, Vector3.zero, Quaternion.identity, size, m).transform;
                 b.localPosition = local; b.localRotation = rot; b.localScale = size;
             }
-            Box(Vector3.up * (top / 2f + 0.01f), Quaternion.identity, new Vector3(1.02f, top + 0.02f, 1.02f), frame);
-            Box(Vector3.up * (top + 0.03f), Quaternion.identity, new Vector3(0.92f, 0.02f, 0.92f), plate);
+            Box(Vector3.up * (top / 2f + 0.01f), Quaternion.identity, new Vector3(2.02f, top + 0.02f, 2.02f), frame);
+            Box(Vector3.up * (top + 0.03f), Quaternion.identity, new Vector3(1.84f, 0.02f, 1.84f), plate);
             var crate = new GameObject("crate").transform;
             crate.SetParent(t, false);
             crate.localPosition = Vector3.up * (top + 0.04f);
-            WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.38f * scale);
+            WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.76f * scale);
             // Chevrons: on a taking side pointing in (red, like a building's input), on the giving side out (blue).
             foreach (var (dir, inward) in new[] { (Vector3.forward, true), (Vector3.right, true), (Vector3.left, true), (Vector3.back, false) })
             {
                 var point = inward ? -dir : dir;
                 var rot = Quaternion.LookRotation(point);
-                var tip = dir * 0.4f + point * 0.06f + Vector3.up * (top + 0.05f);
+                var tip = dir * 0.8f + point * 0.12f + Vector3.up * (top + 0.05f);
                 foreach (float sgn in new[] { -1f, 1f })
-                    Box(tip - point * 0.08f + rot * Vector3.right * (sgn * 0.08f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.06f, 0.02f, 0.24f), inward ? inArrow : outArrow);
+                    Box(tip - point * 0.16f + rot * Vector3.right * (sgn * 0.16f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.12f, 0.02f, 0.48f), inward ? inArrow : outArrow);
             }
             return go;
         }
 
-        // Forks: a full 1 m square centred on the belt line at its point, a box on the strip (the belt
-        // pieces stop at its edge, items pass under it), the crate on top, and big arrows: red on the
-        // side a belt comes in by, blue on the three giving sides, dim where no belt leaves yet.
+        // Forks: a box filling its tile (belts stop at its edge, items pass under it), the crate on top,
+        // and big arrows: red on the side a belt comes in by, blue on the sides a belt leaves by, dim
+        // where none leaves yet.
         int splitterBelts = int.MinValue;
         Material forkFrame, forkPlate, forkIn, forkOut, forkDim;
         void ShowSplitters(RenderSnapshot s)
@@ -672,41 +663,32 @@ namespace Hollowtide.World
             forkIn ??= WorldKit.Flat(new Color(0.95f, 0.25f, 0.2f, 1f));
             forkOut ??= WorldKit.Flat(new Color(0.3f, 0.65f, 1f, 1f));
             forkDim ??= WorldKit.Flat(new Color(0.3f, 0.65f, 1f, 0.35f));
+            // The belt tile on each tile centre, to find the tiles touching a fork.
+            var tileAt = new Dictionary<Vector2Int, int>(s.BeltCount);
+            for (int b = 0; b < s.BeltCount; b++) tileAt[new Vector2Int(Mathf.RoundToInt(s.BeltPosX[b]), Mathf.RoundToInt(s.BeltPosY[b]))] = b;
+            float tile = RenderSnapshot.TileSize;
+            var sides = new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };   // 0 north, 1 east, 2 south, 3 west
             for (int i = 0; i < s.SplitterCount; i++)
             {
                 float sx = s.SplitterX[i], sy = s.SplitterY[i];
-                // Which sides have a belt going in and out (belts that end or start on this point).
-                var ins = new List<Vector3>(); var outs = new List<Vector3>();
-                Vector2 onLine = new Vector2(sx, sy);
-                for (int b = 0; b < s.BeltCount; b++)
-                {
-                    bool from = Mathf.Abs(s.BeltFromX[b] - sx) < 0.6f && Mathf.Abs(s.BeltFromY[b] - sy) < 0.6f;
-                    bool to = Mathf.Abs(s.BeltToX[b] - sx) < 0.6f && Mathf.Abs(s.BeltToY[b] - sy) < 0.6f;
-                    if (!from && !to) continue;
-                    var d = new Vector3(s.BeltToX[b] - s.BeltFromX[b], 0, s.BeltToY[b] - s.BeltFromY[b]);
-                    if (d.sqrMagnitude < 0.0001f) continue;
-                    d = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? new Vector3(Mathf.Sign(d.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(d.z));
-                    if (from) { outs.Add(d); onLine = new Vector2(s.BeltFromX[b], s.BeltFromY[b]); }
-                    else { ins.Add(-d); onLine = new Vector2(s.BeltToX[b], s.BeltToY[b]); }
-                }
-                // Centred on the belt's own point (a belt can run on a half metre line), so the box
-                // sits on the strip, never beside it.
-                var at = WorldKit.ToWorld(onLine.x, onLine.y);
+                var at = WorldKit.ToWorld(sx, sy);
                 float h = 0.55f;   // tall enough to hide the items passing under it
-                WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(1f, h, 1f), forkFrame);
-                WorldKit.Box(splitterRoot, at + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(0.9f, 0.02f, 0.9f), forkPlate);
+                WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(2f, h, 2f), forkFrame);
+                WorldKit.Box(splitterRoot, at + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(1.8f, 0.02f, 1.8f), forkPlate);
                 var crate = new GameObject("splitter").transform;
                 crate.SetParent(splitterRoot, false);
                 crate.position = at + Vector3.up * (h + 0.02f);
-                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.4f);
+                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.8f);
                 // Arrows on all four sides: in (red, pointing in), out (blue, pointing out), and the
-                // free giving sides dim blue.
-                var inSide = ins.Count > 0 ? ins[0] : (Vector3?)null;
-                foreach (var side in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
+                // free giving sides dim blue. The belt tile beside a side says which: it gives by the
+                // side facing the fork, or it takes by that side.
+                for (int k = 0; k < 4; k++)
                 {
-                    bool isIn = inSide.HasValue && Vector3.Dot(side, inSide.Value) > 0.9f;
-                    bool isOut = outs.Exists(o => Vector3.Dot(o, side) > 0.9f);
-                    Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), side, isIn, isIn ? forkIn : isOut ? forkOut : forkDim);
+                    int facing = (k + 2) % 4;
+                    var beside = new Vector2Int(Mathf.RoundToInt(sx + sides[k].x * tile), Mathf.RoundToInt(sy + sides[k].z * tile));
+                    bool has = tileAt.TryGetValue(beside, out int n);
+                    bool isIn = has && s.BeltOut[n] == facing, isOut = has && !isIn && s.BeltIn[n] == facing;
+                    Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), sides[k], isIn, isIn ? forkIn : isOut ? forkOut : forkDim);
                 }
             }
         }
@@ -716,9 +698,9 @@ namespace Hollowtide.World
         {
             var point = inward ? -side : side;
             var rot = Quaternion.LookRotation(point);
-            var tip = centre + side * 0.36f + point * 0.08f;
+            var tip = centre + side * 0.72f + point * 0.16f;
             foreach (float sgn in new[] { -1f, 1f })
-                WorldKit.Box(parent, tip - point * 0.12f + rot * Vector3.right * (sgn * 0.12f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.1f, 0.03f, 0.36f), m);
+                WorldKit.Box(parent, tip - point * 0.24f + rot * Vector3.right * (sgn * 0.24f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.2f, 0.03f, 0.72f), m);
         }
 
         // Socket notches on the building the UI is looking at (selected or hovered in build mode):

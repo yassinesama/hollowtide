@@ -13,7 +13,7 @@ import math
 import re
 import sys
 
-SCALE = 7  # pixels per metre
+SCALE = 14  # pixels per tile
 LEGEND_W = 300
 
 NODE_COLOURS = {
@@ -37,8 +37,6 @@ NODE_WORDS = {
 }
 
 
-BUILDING_SIZE = {"storehouse": 3.0, "catapult": 2.5}
-
 # colour and the short label written on each prebuilt building
 BUILDING_LOOK = {
     "arrow_tower": ("#2f6b2f", "ARR"),
@@ -58,7 +56,7 @@ BUILDING_LOOK = {
 
 
 def to_px(m, pos):
-    """Map metres (origin at the centre, y north) to SVG pixels (origin top left, y down)."""
+    """Map tiles (origin at the centre, y north) to SVG pixels (origin top left, y down)."""
     x, y = pos
     return ((x + m["width"] / 2) * SCALE, (m["height"] / 2 - y) * SCALE)
 
@@ -87,15 +85,15 @@ def draw(m, roads=None):
     add(f'<rect x="0" y="0" width="{w}" height="{h}" fill="#7da35a"/>')
     add(f'<rect x="{w}" y="0" width="{LEGEND_W}" height="{h}" fill="#f4f1ea"/>')
 
-    # Grid every 10 m, light, so distances can be read.
-    for gx in range(0, m["width"] + 1, 10):
+    # Grid every 5 tiles, light, so distances can be read.
+    for gx in range(0, m["width"] + 1, 5):
         add(f'<line x1="{gx * SCALE}" y1="0" x2="{gx * SCALE}" y2="{h}" stroke="#6b9150" stroke-width="1"/>')
-    for gy in range(0, m["height"] + 1, 10):
+    for gy in range(0, m["height"] + 1, 5):
         add(f'<line x1="0" y1="{gy * SCALE}" x2="{w}" y2="{gy * SCALE}" stroke="#6b9150" stroke-width="1"/>')
 
-    # Rings of distance from the keep: the start light, then 40 m and 70 m.
+    # Rings of distance from the keep: the start light, then 20 and 35 tiles.
     cx, cy = to_px(m, m["hearthfire"]["pos"])
-    for r, label in ((40, "40 m"), (70, "70 m")):
+    for r, label in ((20, "20 tiles"), (35, "35 tiles")):
         add(f'<circle cx="{cx}" cy="{cy}" r="{r * SCALE}" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>')
         add(f'<text x="{cx + 4}" y="{cy - r * SCALE + 16}" font-size="14" fill="#2d4520">{label}</text>')
 
@@ -138,18 +136,18 @@ def draw(m, roads=None):
         rx, ry = rift["pos"]
         path = [rift["pos"]]
         if rx < 0 and rocky:  # first map: the west pass
-            path += [[-51, -6]]
+            path += [[-25.5, -3]]
         if rx > 0 and rocky:  # first map: the east pass, then north round the lake
-            path += [[63, 9], [56, 22], [46, 29], [26, 22]]
+            path += [[31.5, 4.5], [28, 11], [23, 14.5], [13, 11]]
         elif rx > 0 and m.get("water"):  # the east rift has the lake in front of it (first map)
-            path += [[56, 30], [26, 22]]
+            path += [[28, 15], [13, 11]]
         path.append(m["hearthfire"]["pos"])
         pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in path))
         add(f'<polyline points="{pts}" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>')
     # Winter road for the east rift, straight over the ice.
     east = [r for r in m["rifts"] if r["pos"][0] > 0]
     if east and m.get("water") and roads is None:
-        path = [east[0]["pos"]] + ([[63, 9]] if rocky else []) + [m["hearthfire"]["pos"]]
+        path = [east[0]["pos"]] + ([[31.5, 4.5]] if rocky else []) + [m["hearthfire"]["pos"]]
         pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in path))
         add(f'<polyline points="{pts}" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 8" opacity="0.9"/>')
 
@@ -173,7 +171,7 @@ def draw(m, roads=None):
         endless = node["amount"] >= 100000
         if node["kind"] == "woods":
             continue  # one tree of a grove: the grove gets one label below
-        if node["kind"] == "quarry" and node["radius"] <= 1.5 and not endless:
+        if node["kind"] == "quarry" and node["radius"] <= 0.75 and not endless:
             # A boulder: a rock group is labelled once on its middle rock; ring rocks and loose rocks get no label.
             ring = [n for n in m["nodes"] if n["kind"] == "quarry" and re.sub(r"_\d+$", "", n["id"]) == node["id"] and n is not node]
             if ring:
@@ -209,11 +207,11 @@ def draw(m, roads=None):
         add(f'<line x1="{ax}" y1="{ay}" x2="{bx}" y2="{by}" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>')
     for b in pre.get("buildings", []):
         kind = b["kind"]
-        size = BUILDING_SIZE.get(kind, 2.0) * SCALE
+        size = SCALE
         bx, by = to_px(m, b["pos"])
         fill, short = BUILDING_LOOK.get(kind, ("#999999", kind[:3]))
         add(f'<rect x="{bx - size / 2}" y="{by - size / 2}" width="{size}" height="{size}" fill="{fill}" stroke="#111" stroke-width="2"/>')
-        add(f'<text x="{bx}" y="{by + 4}" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">{esc(short)}</text>')
+        add(f'<text x="{bx}" y="{by + 4}" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">{esc(short)}</text>')
     for s in pre.get("splitters", []):
         sx, sy = to_px(m, s["pos"])
         add(f'<rect x="{sx - 6}" y="{sy - 6}" width="12" height="12" fill="#e8d27a" stroke="#111" stroke-width="2" transform="rotate(45 {sx} {sy})"/>')
@@ -241,7 +239,7 @@ def draw(m, roads=None):
     y = 36
     add(f'<text x="{lx}" y="{y}" font-size="20" font-weight="bold" fill="#111">{esc(m.get("name", "map"))}</text>')
     y += 22
-    add(f'<text x="{lx}" y="{y}" font-size="13" fill="#333">{m["width"]} m by {m["height"]} m, grid 10 m</text>')
+    add(f'<text x="{lx}" y="{y}" font-size="13" fill="#333">{m["width"]} by {m["height"]} tiles, grid 5 tiles</text>')
     y += 34
     for kind, colour in NODE_COLOURS.items():
         add(f'<circle cx="{lx + 10}" cy="{y - 5}" r="9" fill="{colour}" stroke="#111" stroke-width="2"/>')
@@ -300,7 +298,7 @@ def draw(m, roads=None):
         if y > h - 8:  # second column when the first is full
             y, col = top, col + 1
         d = math.dist(pos, m["hearthfire"]["pos"])
-        add(f'<text x="{lx + col * 135}" y="{y}" font-size="12" fill="#333">{d:5.0f} m  {esc(kind)} {purity:g}x</text>')
+        add(f'<text x="{lx + col * 135}" y="{y}" font-size="12" fill="#333">{d:5.0f} tiles  {esc(kind)} {purity:g}x</text>')
         y += 15
     add("</svg>")
     return "\n".join(out)
@@ -309,7 +307,7 @@ def draw(m, roads=None):
 def main():
     global SCALE
     if len(sys.argv) not in (3, 4):
-        sys.exit("usage: draw_map.py <map.json> <out.svg> [pixels per metre, default 7]")
+        sys.exit("usage: draw_map.py <map.json> <out.svg> [pixels per tile, default 14]")
     if len(sys.argv) == 4:
         SCALE = float(sys.argv[3])
     with open(sys.argv[1]) as f:

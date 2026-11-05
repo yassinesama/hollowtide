@@ -128,6 +128,9 @@ namespace Hollowtide.Game
         public IReadOnlyList<Vec2> Points { get; internal set; }
         /// <summary>PlaceBelt and PlaceBeltPiece: the ends made it flow against the way it was drawn, so Points runs from the drag's end to its start.</summary>
         public bool Reversed { get; internal set; }
+        /// <summary>PlaceBuilding of a merge on a belt: the rotation it takes, -1 off a belt. Turned: not the one asked, which could not fit.</summary>
+        public int Rotation { get; internal set; } = -1;
+        public bool Turned { get; internal set; }
         /// <summary>GrowHearthfire refused: what the pile lacks of the bill, item name to count. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Missing { get; internal set; }
         /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>

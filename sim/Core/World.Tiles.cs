@@ -490,10 +490,11 @@ namespace Hollowtide.Core
             int cell = Grid.CellOf(p);
             if (beltAt[cell] == 0) return "not_on_belt";
             int outSide = BeltPieces.items[beltAt[cell] - 1].Out;
+            bool leaves = TileHasNext(cell, outSide); // an open end has no road to keep: the player chooses where it gives
             int Fits(int rot)
             {
                 int ins = Sides.Rotate(InSidesOf(kind), rot), outs = Sides.Rotate(OutSidesOf(kind), rot);
-                if ((outs & (1 << outSide)) == 0) return -1;
+                if (leaves && (outs & (1 << outSide)) == 0) return -1;
                 for (int s = 0; s < 4; s++)
                 {
                     int n = Neighbour(cell, s);

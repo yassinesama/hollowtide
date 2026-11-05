@@ -33,7 +33,7 @@ namespace Hollowtide.Headless
 
         public static int Run(string content, string folder)
         {
-            folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "Library", "Logs", "hollowtide", "runs");
+            folder = folder ?? Path.Combine(Environment.GetEnvironmentVariable("HOME") ?? "", "Library", "Logs", "hollowtide", "runs");
             var set = ContentSet.FromDirectory(content);
             int played = 0;
             var skipped = new List<string>();

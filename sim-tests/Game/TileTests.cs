@@ -437,7 +437,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_merge_on_a_corner_it_cannot_take_says_no_fit()
+        public void A_merge_fits_where_three_belts_arrive_at_a_tile()
         {
             var sim = Rich();
             // Two belts arriving opposite each other, the tile between giving on: a merge gives south at rotation 0 and takes the three others.
@@ -449,11 +449,13 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_merge_where_a_belt_comes_head_on_at_its_way_out_says_no_fit()
+        public void A_merge_with_belts_arriving_on_all_four_sides_says_no_fit()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 4)))).Ok);                     // flows south, its last tile at (8, 4)
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 1), T(8, 3)))).Ok);                     // flows north into it, head on
+            Assert.True(sim.Apply(new PlaceBelt(L(T(5, 4), T(7, 4)))).Ok);                     // and one from each flank: no side is left to give by
+            Assert.True(sim.Apply(new PlaceBelt(L(T(11, 4), T(9, 4)))).Ok);
             G.Run(sim, 1);
             int tiles = sim.State.Belts.Count;
             Assert.Equal("no_fit", sim.Check(new PlaceBuilding("belt_merge", T(8, 4), 0)).Reason);
@@ -1030,6 +1032,29 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.InRange(DetMath.Sin(a), (float)System.Math.Sin(a) - 2e-5f, (float)System.Math.Sin(a) + 2e-5f);
                 Assert.InRange(DetMath.Cos(a), (float)System.Math.Cos(a) - 2e-5f, (float)System.Math.Cos(a) + 2e-5f);
             }
+        }
+
+        [Fact]
+        public void On_a_belt_a_merge_keeps_the_rotation_asked_whenever_it_fits()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 3)))).Ok);                     // flows south
+            G.Run(sim, 1);
+            foreach (int rot in new[] { 0, 90, 180, 270 })
+            {
+                var mid = sim.Check(new PlaceBuilding("belt_merge", T(8, 5), rot));             // the belt goes on: only south gives
+                Assert.True(mid.Ok, mid.ToString());
+                Assert.Equal(0, mid.Rotation);
+                Assert.Equal(rot != 0, mid.Turned);
+                var end = sim.Check(new PlaceBuilding("belt_merge", T(8, 3), rot));             // its open end: anywhere but back at the belt
+                Assert.True(end.Ok, end.ToString());
+                Assert.Equal(rot != 180, end.Rotation == rot);
+                Assert.Equal(rot == 180, end.Turned);
+            }
+            var placed = sim.Apply(new PlaceBuilding("belt_merge", T(8, 3), 270));
+            Assert.True(placed.Ok, placed.ToString());
+            sim.State.Buildings.TryResolve(placed.Id, out int s);
+            Assert.Equal(270, sim.State.Buildings.Items[s].Rotation);
         }
 
         [Fact]

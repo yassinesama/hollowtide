@@ -1062,6 +1062,9 @@ namespace Hollowtide.UI
             }
             int coreLevel = Game.State.hearthfire.level;
             if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
+            // A save from an older version came back: ask once, before anything else.
+            if (!Game.State.resumedOld) resumeAsked = false;
+            else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); }
             if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
             var input = ScriptedInput ?? UiInput.FromMouse();
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
@@ -1113,7 +1116,8 @@ namespace Hollowtide.UI
             DrawMarks(s);
             top.Refresh(s, phaseLength);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
-            if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
+            // The tutorial card sits where this line goes, and it says what comes itself.
+            if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night || s.tutorial.active ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
@@ -1203,6 +1207,7 @@ namespace Hollowtide.UI
         BuildingCard hoverCard;
         UiBuilding hoverBuilding;
         string hoverQuiet;
+        bool resumeAsked;
         Ghost socketGhost;   // made on first use: a Ghost loads its shader, which a constructor may not
         readonly System.Collections.Generic.List<UiSocket> arrowSockets = new System.Collections.Generic.List<UiSocket>();
 

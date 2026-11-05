@@ -5,12 +5,13 @@ namespace Hollowtide.UI
 {
     // The start menu: a full screen panel over the paused world with three big buttons, Play, First
     // Night and Sandbox. The top strip's Menu button, or Escape with nothing in hand, asks "Leave this
-    // game?" first. 1, 2, 3 pick with a keyboard, Y and N answer the question.
+    // game?" first. 1, 2, 3 pick with a keyboard, Y and N answer the question. A save from an older
+    // version offers Continue (old version) or New game, 1 and 2 on a keyboard.
     public class StartMenu
     {
         public const string Play = "play", FirstNight = "tutorial", Sandbox = "sandbox";
 
-        readonly RectTransform root, choices, question;
+        readonly RectTransform root, choices, question, resume;
         readonly System.Action<string> onStart;
         readonly System.Action<bool> onPause;   // true: stop the world, false: carry on
 
@@ -38,7 +39,31 @@ namespace Hollowtide.UI
             Answer("Yes", -110, Leave);
             Answer("No", 110, Stay);
 
+            resume = UiKit.Rect("resume", root).Fill();
+            var old = UiKit.Label("words", resume, "This save comes from an older version of the game.\nIt may play differently now.", 24, UiKit.Text, TextAnchor.MiddleCenter, true);
+            old.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 110), new Vector2(760, 80));
+            ResumeChoice(0, K("1") + "Continue (old version)", Stay);
+            ResumeChoice(1, K("2") + "New game", () => onStart(Play));
+            resume.gameObject.SetActive(false);
+
             root.gameObject.SetActive(false);
+        }
+
+        void ResumeChoice(int i, string name, System.Action act)
+        {
+            var b = UiKit.Button(name, resume, name, 24, () => act());
+            b.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10 - i * 84), new Vector2(460, 64));
+        }
+
+        // A save from an older version came back: stop the world and offer both ways on.
+        public void AskResume()
+        {
+            onPause(true);
+            root.SetAsLastSibling();
+            root.gameObject.SetActive(true);
+            question.gameObject.SetActive(false);
+            choices.gameObject.SetActive(false);
+            resume.gameObject.SetActive(true);
         }
 
         void Choice(int i, string name, string line, string mode)
@@ -61,6 +86,7 @@ namespace Hollowtide.UI
             onPause(true);
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
+            resume.gameObject.SetActive(false);
             question.gameObject.SetActive(true);
             choices.gameObject.SetActive(false);
         }
@@ -77,11 +103,21 @@ namespace Hollowtide.UI
             onPause(false);
         }
 
-        public void Close() => root.gameObject.SetActive(false);
+        public void Close()
+        {
+            resume.gameObject.SetActive(false);
+            root.gameObject.SetActive(false);
+        }
 
         // While open the keyboard belongs to the menu.
         public void Keys()
         {
+            if (resume.gameObject.activeSelf)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1)) Stay();
+                else if (Input.GetKeyDown(KeyCode.Alpha2)) onStart(Play);
+                return;
+            }
             if (question.gameObject.activeSelf)
             {
                 if (Input.GetKeyDown(KeyCode.Y)) Leave();

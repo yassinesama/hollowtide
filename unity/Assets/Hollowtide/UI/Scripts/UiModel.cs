@@ -196,6 +196,7 @@ namespace Hollowtide.UI
         public Dictionary<string, int> stats = new Dictionary<string, int>();
         public UiRunResult result;
         public bool allRiftsClosed;   // set with result Won when the win came from closing every rift
+        public bool resumedOld;       // this run came back from a save an older version wrote (SaveSlot.ResumeDiffers)
         public string mapName;        // shown small next to the day, e.g. "First light"
         public string mapId;          // the id the catalog's maps list uses, e.g. "first" or "gen-1234"
         public UiTutorial tutorial = new UiTutorial();

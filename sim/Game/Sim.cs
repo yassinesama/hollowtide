@@ -101,6 +101,7 @@ namespace Hollowtide.Game
             }
             Map = map;
             Content = content;
+            startSeed = seed;
             Waves = map.Raw?["waves"] is JObject mapWaves ? content.ReadMapWaves(mapWaves, map.Name) : content.Waves;
             this.options = options;
             fireImmortal = options.FireCannotGoOut || (tutorial != null && !tutorial.CoreCanDie);

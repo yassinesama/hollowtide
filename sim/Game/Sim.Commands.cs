@@ -12,6 +12,7 @@ namespace Hollowtide.Game
         public Result Apply(Command command)
         {
             Recorder?.Invoke(TickCount, command);
+            played.Add((TickCount, command));
             return Run(command, apply: true);
         }
 

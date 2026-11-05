@@ -250,12 +250,13 @@ def pages(p):
     ])])
     arrow = dict(title="Arrow tower shot", sub="Pick one by number. Nothing here is in the game yet, and nobody has listened: the words on each card come from the pack names. Hover or tap a name for the source.", seconds=0.7, fade=0.15,
                  run={"count": 8, "gap": 0.5, "loose": 0.1, "jitter": 0.08, "label": "2 towers 4 s"},
-                 then=[("Today is two clips", "The table lists two clips for an arrow, a release and a swish, and the player picks ONE of them at random each shot, it does not play both. shot_arrow.ogg is also about 25 dB quieter at its peak than the release clip, so about half the shots are nearly silent. Card 0 plays it as the game does.")],
+                 then=[("Quiet shots already fixed", "The table used to list two clips, and the player picked one at random each shot. One was about 25 dB quieter at its peak, so about half the shots were nearly silent. As a plain fix the game now plays only the louder clip, card 0. Any other pick still replaces it.")],
                  groups=[("c", "", [
-        dict(name="Today", line="A swish, sometimes almost nothing", files=[AUDIO / "shot_arrow_release.wav", AUDIO / "shot_arrow.ogg"], source="artisticdude, Swishes Sound Pack, and Kenney, RPG Audio", licence=CC0, note="This card is levelled per clip, so the quiet one is louder here than in the game."),
+        dict(name="Today", line="A short swish, every shot", files=[AUDIO / "shot_arrow_release.wav"], source="artisticdude, Swishes Sound Pack", licence=CC0),
         dict(name="Longbow", line="A real longbow release", files=[med / "English Longbow Shoot.wav"], source="Ben Jaszczak and Brian Nelson, Medieval sound effects: weapon textures", licence=CC0),
         dict(name="Crossbow", line="A heavier mechanical snap", files=[med / "Crossbow Shoot.wav"], source="Ben Jaszczak and Brian Nelson, Medieval sound effects: weapon textures", licence=CC0),
         dict(name="Short bow", line="Quick and small", files=[p / "battle/battle_sound_effects/Bow.wav"], source="Ogrebane, Battle sound effects (offered under several licences, we take CC0)", licence=CC0),
+        dict(name="Before the fix", line="The two clips the game used to mix", files=[AUDIO / "shot_arrow_release.wav", AUDIO / "shot_arrow.ogg"], source="artisticdude, Swishes Sound Pack, and Kenney, RPG Audio", licence=CC0, note="This card is levelled per clip, so the quiet one is louder here than it was in the game."),
     ])])
     death = dict(title="Enemy death", sub="Pick one by number. Nothing here is in the game yet, and nobody has listened: the words on each card come from the pack names. Hover or tap a name for the source.", seconds=0.9, fade=0.15,
                  run={"count": 10, "gap": 0.0, "loose": 1.5, "jitter": 0.1, "label": "10 die"},
@@ -269,10 +270,10 @@ def pages(p):
     ])])
     horn = p / "horn"
     cues = dict(title="Dawn and dusk", sub="Pick one number for dusk (D) and one for dawn (M, for morning). Nothing here is in the game yet, and nobody has listened: the words on each card come from the pack names. Hover or tap a name for the source.", seconds=6.0, fade=0.6,
-                then=[("Today's horn lasts 14 s", "The dusk horn runs 14 of the 20 seconds of dusk, over the fading music. It is the same call four times. Card D1 keeps only the first call, about 3 s."), ("Season change uses dawn too", "The same dawn clip, played lower, marks the change of season. Whatever you pick here changes that too, unless you want it kept apart.")],
+                then=[("Horn already cut", "The old horn ran 14 of the 20 seconds of dusk, the same call four times. As a plain fix the game now plays D1, the first call, about 3 s. Card D0 is the old one, to compare. Any other pick still replaces it."), ("Season change uses dawn too", "The same dawn clip, played lower, marks the change of season. Whatever you pick here changes that too, unless you want it kept apart.")],
                 groups=[("D", "Dusk: they are coming", [
-        dict(name="Today", line="Long horn, four calls, 14 s", files=[AUDIO / "dusk_horn.ogg"], seconds=15, source="StumpyStrust, Their Coming", licence=CC0),
-        dict(name="Short horn", line="The same horn, first call only", files=[horn / "theircoming.ogg"], seconds=3.3, source="StumpyStrust, Their Coming", licence=CC0),
+        dict(name="Old horn", line="Four calls, 14 s, gone since 5 Nov", files=[horn / "theircoming.ogg"], seconds=15, source="StumpyStrust, Their Coming", licence=CC0),
+        dict(name="Today", line="The same horn, first call only", files=[AUDIO / "dusk_horn.ogg"], seconds=3.4, source="StumpyStrust, Their Coming", licence=CC0),
         dict(name="Second horn", line="Other take from the same pack", files=[horn / "theircoming3.ogg"], source="StumpyStrust, Their Coming", licence=CC0),
         dict(name="Gong", line="One deep strike", files=sorted(sfx.glob("gong*.ogg"))[:1], source="rubberduck, 100 CC0 SFX", licence=CC0),
         dict(name="Bell", line="A warning bell", files=sorted(sfx.glob("bell_*.ogg"))[:1], source="rubberduck, 100 CC0 SFX", licence=CC0),

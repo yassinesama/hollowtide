@@ -146,7 +146,7 @@
   },
 
   "belt":     {"displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "costPerTile": {"wood": 0.5}, "speed": 0.75, "spacing": 0.375, "hp": 40},
-  "splitter": {"displayName": "Belt fork", "what": "One belt in, two out.", "level": 1, "ring": 0, "cost": {"wood": 1}, "hp": 60},
+  "splitter": {"displayName": "Belt fork", "what": "Splits a belt. A row of touching forks is the pipe that feeds a row of towers.", "level": 1, "ring": 0, "cost": {"wood": 1}, "hp": 60},
   "belt_merge": {"inputs": ["north", "east", "west"], "outputs": ["south"], "displayName": "Belt merge", "what": "Three belts in, one out, fair share.", "level": 1, "ring": 0, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
   "walls": {
     "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "costPerTile": {"wood": 4},  "hp": 100, "burns": true,  "repairItem": "wood",  "repairPerItem": 10},

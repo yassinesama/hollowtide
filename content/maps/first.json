@@ -6,7 +6,7 @@
   "origin": "centre",
   "hearthfire": {"pos": [0.0, 0.0]},
   "startRevealRadius": 10.0,
-  "startPile": {"wood": 40, "stone": 20},
+  "startPile": {"wood": 40},
   "riftsAlwaysVisible": false,
   "nodes": [
     {"id": "iron_near", "kind": "iron", "pos": [-1.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0},

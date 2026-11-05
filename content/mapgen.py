@@ -371,7 +371,7 @@ def make(seed, attempt, knobs=None):
         "width": W, "height": H, "origin": "centre",
         "hearthfire": {"pos": [0, 0]},
         "startRevealRadius": 10,
-        "startPile": {"wood": 40, "stone": 20},
+        "startPile": {"wood": 40},
         "riftsAlwaysVisible": False,
         "nodes": nodes,
         "water": water,

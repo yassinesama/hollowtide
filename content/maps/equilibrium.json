@@ -7,7 +7,7 @@
   "maxRing": 3,
   "hearthfire": {"pos": [0, 0]},
   "startRevealRadius": 30,
-  "startPile": {"wood": 100, "stone": 100},
+  "startPile": {"wood": 40},
   "riftsAlwaysVisible": true,
   "nodes": [
     {"id": "iron_w", "kind": "iron", "pos": [-6.5, 12.5], "radius": 1.25, "amount": 1000000, "purity": 1.0},

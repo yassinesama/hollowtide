@@ -598,3 +598,7 @@ First Night: night 1 is 2 groups of 3, night 2 is 3 groups of 3, 8 seconds apart
 ## Balance page (5 Nov)
 
 content/balance_page.py writes docs/balance.html from the content files, so run it after any number changes. Trees in reach (8) and rocks in reach (3) are not content numbers: they come from DESIGN.md and sit at the top of the script. The page is sums on paper: it counts firing only, with no walking, no wasted shots and no burning, and a line's limit is its slowest stage.
+
+## Mountain hold
+
+maps/mountain-hold.json (Yassine, 5 Nov), made by hand_maps.py: 50 by 36 tiles, ridges full height west and east, core at (0, -10), 8 tiles from the south edge, one rift at the north end. The neck at y -6 is the natural wall line, 24 tiles. "fireClearTiles": 11 lets rock stand closer to this fire than check.py's usual 15. Trees cover about 13 percent, thinner than the lowland maps. Its own "waves" key: batches of 10 runners, 20 s apart, 2 batches on night 1, one more each night to 7 (nights 4 to 6 are my pick). The sim does not read that key yet, and it does not use startRevealRadius yet. Not played by a person.

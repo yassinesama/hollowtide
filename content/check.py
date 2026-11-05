@@ -122,9 +122,10 @@ def check_terrain(m, mname, errors, buildings=None):
             if min(TERRAIN.seg_dist(a[0], a[1], q, r) for q, r in zip(p["polygon"], p["polygon"][1:] + p["polygon"][:1])) > 0.1:
                 errors.append(f"{mname} plateau {p['id']}: a ramp does not lie on the edge")
     fx, fy = m["hearthfire"]["pos"]
+    clear = m.get("fireClearTiles", 15)  # a map may hold its fire closer to rock: Mountain hold sits in a neck on purpose
     for c in t.rock:
-        if (c[0] - fx) ** 2 + (c[1] - fy) ** 2 < 15 ** 2:
-            errors.append(f"{mname}: rock or forest at {c}, closer than 15 tiles to the fire")
+        if (c[0] - fx) ** 2 + (c[1] - fy) ** 2 < clear ** 2:
+            errors.append(f"{mname}: rock or forest at {c}, closer than {clear} tiles to the fire")
             break
     solid = t.rock | t.water
     things = [(f"node {n['id']}", n["pos"]) for n in m["nodes"]] + [(f"rift {r['id']}", r["pos"]) for r in m["rifts"]]

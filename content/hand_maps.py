@@ -1,6 +1,6 @@
-"""The two hand-made maps, in tiles: content/maps/first.json and equilibrium.json, with their pictures in docs/map.
+"""The hand-made maps, in tiles: content/maps/first.json, equilibrium.json and mountain-hold.json, with their pictures in docs/map.
 
-Usage: python3 -I -B hand_maps.py first equilibrium
+Usage: python3 -I -B hand_maps.py first equilibrium mountain-hold
 
 first: its lake, rocks, plateaus, rifts, ruins and resource nodes stay as drawn by hand. A map still in the old world
 units is halved first, and every node moves to the nearest free tile. The woods that fill the map (clusters.py) are
@@ -176,6 +176,41 @@ def equilibrium():
     return "equilibrium", m, say
 
 
+# ---- mountain-hold: a base in the mountains (Yassine, 5 Nov) ----
+
+# Inner edge of each ridge, south to north, as (x, y). The neck at y -6 is the natural wall line, 24 tiles across.
+RIDGE_WEST = [(-15, -18), (-15, -9), (-12, -7), (-12, -5), (-14, -2), (-15, 2), (-13.5, 6), (-14.5, 10), (-13, 14), (-14, 18)]
+RIDGE_EAST = [(15, -18), (15, -9), (12, -7), (12, -5), (14.5, -2), (14, 2), (15, 6), (13.5, 10), (14.5, 14), (13, 18)]
+HOLD_NIGHTS = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7)]  # night, batches
+BATCH = 10
+BATCH_SECONDS = 20
+HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
+
+
+def ridge(rid, edge, outer):
+    """A full height ridge: its inner edge, closed along the map's side."""
+    return {"id": rid, "passable": False, "polygon": [[x, y] for x, y in edge] + [[outer, 18], [outer, -18]]}
+
+
+def mountain_hold():
+    fire = [0, -10]
+    nodes = groves.nodes("woods_west", -10, -14, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
+    nodes += groves.nodes("woods_east", 10, -14, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
+    nodes += groves.nodes("woods_north", 8, 0, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
+    nodes += groves.rock_nodes("quarry_south", 5, -15, groves.ROCK_STONE, 1.0)
+    nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0})
+    nodes.append({"id": "iron_north", "kind": "iron", "pos": [-6.5, 7.5], "radius": 1.25, "amount": 500, "purity": 1.0})
+    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 36, "origin": "centre",
+         "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 11, "startPile": {"wood": 40},
+         "riftsAlwaysVisible": False, "nodes": nodes, "water": [],
+         "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25)],
+         "rifts": [{"id": "rift_north", "pos": [0.5, 15.5]}], "ruins": [],
+         "waves": {"nights": [{"night": n, "perRift": [{"enemy": "runner", "count": BATCH * b, "groups": b, "secondsApart": BATCH_SECONDS}]} for n, b in HOLD_NIGHTS]}}
+    say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
+    m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
+    return "mountain-hold", m, say
+
+
 def write(stem, m, say):
     path = os.path.join(HERE, "maps", f"{stem}.json")
     with open(path, "w") as f:
@@ -183,7 +218,7 @@ def write(stem, m, say):
     t = terrain.Terrain(m)
     roads = {}
     for season in ("summer", "winter"):
-        seen = t.flood((0, 0), season)
+        seen = t.flood(m["hearthfire"]["pos"], season)
         for r in m["rifts"]:
             roads[(r["id"], season)] = terrain.simplify(t.path(seen, r["pos"])[::-1])
     png = mapgen.draw(m, roads, stem)
@@ -202,7 +237,7 @@ def dump_prebuilt(m):
 
 
 def main():
-    makers = {"first": first, "equilibrium": equilibrium}
+    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold}
     for name in sys.argv[1:] or sorted(makers):
         write(*makers[name]())
 

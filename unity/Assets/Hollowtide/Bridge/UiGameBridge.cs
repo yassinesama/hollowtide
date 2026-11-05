@@ -427,6 +427,7 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
             st.endlessPerMinute = s.EndlessPerMinute;
             st.mapId = runner.MapName.StartsWith("maps/") ? runner.MapName.Substring(5) : runner.MapName;
+            st.resumedOld = SaveSlot.ResumeDiffers;
             while (st.nextNight.Count > s.NightCount) st.nextNight.RemoveAt(st.nextNight.Count - 1);
             while (st.nextNight.Count < s.NightCount) st.nextNight.Add(new UiNightGroup());
             for (int i = 0; i < s.NightCount; i++)

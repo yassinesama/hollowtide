@@ -16,9 +16,10 @@ namespace Hollowtide.UI
 
         public bool Open => root.gameObject.activeSelf;
 
-        public StartMenu(Transform parent, System.Action<string> onStart, System.Action<bool> onPause)
+        public StartMenu(Transform parent, bool touch, System.Action<string> onStart, System.Action<bool> onPause)
         {
             this.onStart = onStart; this.onPause = onPause;
+            string K(string key) => touch ? "" : key + "   ";   // a phone has no 1 2 3
             var shade = UiKit.Image("Menu", parent, new Color(0.02f, 0.02f, 0.05f, 0.78f));
             shade.raycastTarget = true;
             root = shade.rectTransform;
@@ -27,9 +28,9 @@ namespace Hollowtide.UI
             choices = UiKit.Rect("choices", root).Fill();
             var title = UiKit.Label("title", choices, "Hollowtide", 44, UiKit.Gold, TextAnchor.MiddleCenter, true);
             title.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 190), new Vector2(600, 70));
-            Choice(0, "1   Play", "The first map, from level 1. The real game.", Play);
-            Choice(1, "2   First Night", "A short tutorial: five minutes, two nights.", FirstNight);
-            Choice(2, "3   Sandbox", "Everything open, try anything.", Sandbox);
+            Choice(0, K("1") + "Play", "The first map, from level 1. The real game.", Play);
+            Choice(1, K("2") + "First Night", "A short tutorial: five minutes, two nights.", FirstNight);
+            Choice(2, K("3") + "Sandbox", "Everything open, try anything.", Sandbox);
 
             question = UiKit.Rect("question", root).Fill();
             var words = UiKit.Label("words", question, "Leave this game?", 30, UiKit.Text, TextAnchor.MiddleCenter, true);

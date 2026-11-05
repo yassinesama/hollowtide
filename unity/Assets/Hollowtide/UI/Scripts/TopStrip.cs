@@ -127,7 +127,7 @@ namespace Hollowtide.UI
 
             // Pile, centre. Built once from the catalog order, items with 0 are hidden.
             pileRow = UiKit.Rect("pile", t);
-            pileRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(10, H - 8));
+            pileRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-50, 0), new Vector2(10, H - 8));   // left of centre: the right side is full of buttons
             var layout = pileRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.spacing = 14; layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childForceExpandWidth = false; layout.childControlWidth = true; layout.childControlHeight = true;
@@ -193,12 +193,12 @@ namespace Hollowtide.UI
 
             // The core's level, right of the pile: a small cyan gem, a square stood on its corner.
             flame = UiKit.Image("gem", t, UiKit.Gem);
-            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-544, 0), new Vector2(18, 18));
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-566, 0), new Vector2(18, 18));
             flame.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
             var shine = UiKit.Image("shine", flame.transform, new Color(0.8f, 0.98f, 1f));
             shine.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
             fireText = UiKit.Label("fire", t, "Level 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
-            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-514, 0), new Vector2(70, 24));
+            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-536, 0), new Vector2(70, 24));
         }
 
         // A new run: its start pile is not income.

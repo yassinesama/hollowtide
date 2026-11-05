@@ -897,7 +897,7 @@ namespace Hollowtide.UI
             top.OnMusic = () => Game.SetMusicOn(!Game.IsMusicOn);
             top.OnSounds = () => Game.SetSoundsOn(!Game.IsSoundsOn);
             tutorial = new TutorialCard(safeRoot, stripHeight + 22f);
-            menu = new StartMenu(safeRoot, mode =>
+            menu = new StartMenu(safeRoot, IsTouch, mode =>
             {
                 banners.SetRestarting(true);
                 Game.StartGame(mode, () => { menu.Close(); NewRunReady(); });
@@ -1050,7 +1050,7 @@ namespace Hollowtide.UI
             }
             int coreLevel = Game.State.hearthfire.level;
             if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
-            if (menu != null && menu.Open) { menu.Keys(); return; }
+            if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
             var input = ScriptedInput ?? UiInput.FromMouse();
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
             bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);

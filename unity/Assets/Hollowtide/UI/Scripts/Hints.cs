@@ -53,9 +53,12 @@ namespace Hollowtide.UI
             if (i == 1) hint2At = startedAt;
         }
 
+        public void Hide() => back.gameObject.SetActive(false);
+
         public void Refresh(UiState s)
         {
-            if (s.tutorial.active) { back.gameObject.SetActive(false); return; }   // the step card speaks during First Night
+            // Nothing before the first state: only that says whether First Night is on, and the step card speaks then.
+            if (s.hearthfire.id == 0 || s.tutorial.active) { back.gameObject.SetActive(false); return; }
             if (firstFrame < 0) firstFrame = Time.unscaledTime;
             var h = s.hero;
             if (h.Carrying) carried = true;

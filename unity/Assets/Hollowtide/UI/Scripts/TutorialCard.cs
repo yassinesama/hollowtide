@@ -33,7 +33,8 @@ namespace Hollowtide.UI
             button = UiKit.Button("tutorial button", root, "Skip tutorial", 13, () => { if (lastStep) OnRealGame?.Invoke(); else OnSkip?.Invoke(); });
             button.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -7), new Vector2(160, 30));
             buttonText = button.GetComponentInChildren<Text>();
-            helper = UiKit.Label("helper", root, "", 14, UiKit.TextDim, TextAnchor.MiddleLeft);
+            helper = UiKit.Label("helper", root, "", 13, UiKit.TextDim, TextAnchor.MiddleLeft);
+            helper.fontStyle = FontStyle.Italic;   // a tip, never to be read as the step itself
             helper.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(38, -Height + 4f), new Vector2(-50, HelperHeight));
             say = UiKit.Label("say", parent, "", 20, UiKit.Gold, TextAnchor.MiddleCenter, true);
             say.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top - Height - HelperHeight - 12f), new Vector2(760, 30));
@@ -73,7 +74,7 @@ namespace Hollowtide.UI
             buttonText.text = lastStep ? "Start the real game" : "Skip tutorial";
 
             bool help = t.stalled && !t.done && !string.IsNullOrEmpty(t.helperText);
-            helper.text = help ? t.helperText : "";
+            helper.text = help ? "Tip: " + t.helperText : "";
             root.sizeDelta = new Vector2(620, help ? Height + HelperHeight : Height);
             say.text = t.say ?? "";
             say.gameObject.SetActive(!string.IsNullOrEmpty(t.say));

@@ -30,8 +30,22 @@ namespace Hollowtide.Bridge
         readonly List<string> walls = new List<string>();
         public IReadOnlyList<string> WallNames => walls;
         // The sim's snapping, for the UI's ghost, so a preview lands exactly where the build will.
-        public static UnityEngine.Vector2 SnapTile(UnityEngine.Vector2 p) { if (current == null) return p; var v = current.sim.SnapTile(new Vec2(p.x, p.y)); return new UnityEngine.Vector2(v.x, v.y); }
-        public static UnityEngine.Vector2 SnapBuilding(UnityEngine.Vector2 p, float size) { if (current == null) return p; var v = current.sim.SnapBuilding(new Vec2(p.x, p.y), size); return new UnityEngine.Vector2(v.x, v.y); }
+        // Before the first sim exists there is no grid to ask, so the same rule by hand: tile centres on
+        // odd numbers, never the raw point.
+        public static UnityEngine.Vector2 SnapTile(UnityEngine.Vector2 p)
+        {
+            if (current == null) return new UnityEngine.Vector2(OnTile(p.x), OnTile(p.y));
+            var v = current.sim.SnapTile(new Vec2(p.x, p.y));
+            return new UnityEngine.Vector2(v.x, v.y);
+        }
+        static float OnTile(float v) { float t = G.GameContent.TileSize; return (UnityEngine.Mathf.Floor(v / t) + 0.5f) * t; }
+        public static UnityEngine.Vector2 SnapBuilding(UnityEngine.Vector2 p, float size)
+        {
+            float t = G.GameContent.TileSize;
+            if (current == null) return UnityEngine.Mathf.RoundToInt(size / t) % 2 == 1 ? SnapTile(p) : new UnityEngine.Vector2(UnityEngine.Mathf.Round(p.x / t) * t, UnityEngine.Mathf.Round(p.y / t) * t);
+            var v = current.sim.SnapBuilding(new Vec2(p.x, p.y), size);
+            return new UnityEngine.Vector2(v.x, v.y);
+        }
         // A building's sockets, copied out of the sim's reused list: (pos, side 0 north 1 east 2 south
         // 3 west, input, free). Call on the sim thread (SimRunner.Ask).
         public List<(UnityEngine.Vector2 pos, int side, bool input, bool free)> SocketsOf(int buildingId)

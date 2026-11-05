@@ -158,6 +158,11 @@ headless:
 replay:
 	$(DOTNET) run -c Release --project tools/headless -- replay $(FILE)
 
+# Commits since SINCE that touched more than one owner's folders (CONTRACT.md section 1); run before a push.
+SINCE ?= 2026-11-03
+owner-check:
+	bash tools/owner-check.sh . $(SINCE)
+
 # The week one benchmark: 2000 runners, 3000 projectiles, 40 towers, prints ms per tick, p99, GC count, hash twice.
 bench:
 	$(DOTNET) run -c Release --project tools/headless -- bench

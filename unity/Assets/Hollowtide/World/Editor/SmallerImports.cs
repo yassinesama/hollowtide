@@ -5,10 +5,14 @@ using UnityEngine;
 
 namespace Hollowtide.World.Editor
 {
+    // RULE: a character animation is in the game only if its name is in KeptClips below. Using a new
+    // clip name in code means adding it there too and raising GetVersion, or the clip is missing from
+    // every build: the hero then ignores it and a crowd model falls back to its walk, with no error.
+    //
     // Keeps the phone download small. A file under Resources goes into the build whole, loaded or not,
-    // so each character model carried about 70 animations of which the game plays a handful: animations
+    // so each character model carried 76 to 95 animations of which the game plays a handful: animations
     // were 36.5 MB of the 79 MB of game data. Sounds get a lower quality for the web only; the Mac app
-    // keeps the full ones. A new clip name used in code must be added to KeptClips.
+    // keeps the full ones.
     public sealed class SmallerImports : AssetPostprocessor
     {
         // Raising this number makes Unity import the models and sounds again.

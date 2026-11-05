@@ -278,6 +278,7 @@ namespace Hollowtide.Bridge
                 case U.Rebuild r: return new G.Rebuild(r.id);
                 case U.RemoveBeltRun rb: return new G.RemoveBeltRun(rb.id);
                 case U.DebugSetCoreLevel l: return new G.DebugSetCoreLevel(l.level);
+                case U.DebugSetSpawnBatch sb: return new G.DebugSetSpawnBatch(sb.seconds);
                 case U.SkipTutorial _: return new G.SkipTutorial();
                 case U.StartRealGame _: return new G.StartRealGame();
                 case U.DebugSetSpawnRate sr: return new G.DebugSetSpawnRate(sr.kind, sr.perMinute);
@@ -475,6 +476,7 @@ namespace Hollowtide.Bridge
             s.HearthUnitCap = h.UnitCap; s.HearthWoodToNext = h.WoodToNext; s.HearthReveal = h.RevealRadius;
             s.HearthId = h.Id; s.HearthX = h.Pos.x; s.HearthY = h.Pos.y; s.HearthLevel = h.Level; s.HearthLit = h.Lit;
             s.HearthHp = h.Hp; s.HearthMaxHp = h.MaxHp > 0 ? h.MaxHp : 1f;
+            s.SpawnBatchSeconds = st.SpawnBatchSeconds;
             var tut = st.Tutorial;
             s.TutActive = tut.Active; s.TutDone = tut.Done; s.TutStalled = tut.Stalled; s.TutFinished = tut.Finished; s.TutWantsRealGame = tut.WantsRealGame; s.TutHasSpot = tut.HasSpot; s.TutIsLine = tut.IsLine;
             s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutBarKind = tut.BarKind; s.TutBar = tut.Bar;

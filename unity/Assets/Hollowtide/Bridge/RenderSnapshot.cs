@@ -28,6 +28,8 @@ namespace Hollowtide.Bridge
         public int HearthId;
         public float HearthX, HearthY;
         public int HearthLevel, HearthUnitCap, HearthWoodToNext;
+        // How often keep-spawning monsters come out as a batch (the admin panel's row).
+        public float SpawnBatchSeconds = 10f;
         // The tutorial, while one runs (State.Tutorial). The strings and the list are the sim's own, read only.
         public bool TutActive, TutDone, TutStalled, TutFinished, TutWantsRealGame, TutHasSpot, TutIsLine;
         public int TutStep, TutSteps;
@@ -187,6 +189,7 @@ namespace Hollowtide.Bridge
             RiftCount = o.RiftCount;
             for (int r = 0; r < o.RiftCount; r++) { RiftOpen[r] = o.RiftOpen[r]; RiftVisible[r] = o.RiftVisible[r]; RiftWave[r].Clear(); RiftWave[r].AddRange(o.RiftWave[r]); }
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
+            SpawnBatchSeconds = o.SpawnBatchSeconds;
             TutActive = o.TutActive; TutDone = o.TutDone; TutStalled = o.TutStalled; TutFinished = o.TutFinished; TutWantsRealGame = o.TutWantsRealGame; TutHasSpot = o.TutHasSpot; TutIsLine = o.TutIsLine;
             TutStep = o.TutStep; TutSteps = o.TutSteps; TutText = o.TutText; TutSay = o.TutSay; TutHelperText = o.TutHelperText; TutBarKind = o.TutBarKind; TutBar = o.TutBar;
             TutSpotX = o.TutSpotX; TutSpotY = o.TutSpotY; TutFromX = o.TutFromX; TutFromY = o.TutFromY; TutToX = o.TutToX; TutToY = o.TutToY;

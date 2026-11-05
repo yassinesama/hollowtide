@@ -397,6 +397,7 @@ namespace Hollowtide.Bridge
             st.hearthfire.id = s.HearthId;
             st.hearthfire.unitCap = s.HearthUnitCap;
             st.hearthfire.lightRadius = s.HearthReveal;
+            st.spawnBatchSeconds = Mathf.RoundToInt(s.SpawnBatchSeconds);
             var tut = st.tutorial;
             tut.active = s.TutActive; tut.done = s.TutDone; tut.stalled = s.TutStalled; tut.finished = s.TutFinished; tut.wantsRealGame = s.TutWantsRealGame; tut.hasSpot = s.TutHasSpot; tut.isLine = s.TutIsLine;
             tut.step = s.TutStep; tut.steps = s.TutSteps; tut.text = s.TutText; tut.say = s.TutSay; tut.helperText = s.TutHelperText; tut.barKind = s.TutBarKind;

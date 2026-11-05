@@ -157,7 +157,6 @@ namespace Hollowtide.Game
             InitSpawnRates();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
-            if (tutorial == null) World.Fog.Reveal(map.Hearthfire, map.StartRevealRadius);
             UpdateSight();
             World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
@@ -270,7 +269,7 @@ namespace Hollowtide.Game
         }
 
         internal int UnitCap => World.UnitCap;
-        internal float HearthfireRevealRadius => tutorial != null ? tutorial.SightRadius : Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1].RevealRadius;
+        internal float HearthfireRevealRadius => tutorial != null ? tutorial.SightRadius : Math.Max(Map.StartRevealRadius, Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1].RevealRadius);
 
         void End(Outcome o)
         {

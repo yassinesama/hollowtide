@@ -120,7 +120,7 @@ namespace Hollowtide.Game
         public string Name = "map";
         public float Width = 200, Height = 140;
         public Vec2 Hearthfire;
-        /// <summary>The circle around the core marked seen at the start, when it reaches past the level's sight. 0: only sight reveals.</summary>
+        /// <summary>How far the core sees on this map, live, when that is past its level's sight. 0: the level alone decides.</summary>
         public float StartRevealRadius;
         /// <summary>Every rift counts as seen for the dusk preview, no outpost needed (a gentle first map).</summary>
         public bool RiftsAlwaysVisible;

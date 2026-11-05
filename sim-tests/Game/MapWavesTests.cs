@@ -61,18 +61,24 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_start_reveal_of_13_beats_the_sight_of_8()
+        public void The_core_watches_out_to_13_past_its_sight_of_8()
         {
             var map = Hold();
             var sim = Start(map);
             var fog = sim.World.Fog;
             float tile = GameContent.TileSize;
-            Assert.Equal(8 * tile, sim.HearthfireRevealRadius);
-            Assert.True(fog.IsRevealed(map.Hearthfire + new Vec2(12.5f * tile, 0)));
-            Assert.False(fog.InSight(map.Hearthfire + new Vec2(12.5f * tile, 0)));                 // seen once, not watched
+            Assert.Equal(13 * tile, sim.HearthfireRevealRadius);
             Assert.False(fog.IsRevealed(map.Hearthfire + new Vec2(14 * tile, 0)));
-            G.Run(sim, 20);
-            Assert.True(fog.IsRevealed(map.Hearthfire + new Vec2(12.5f * tile, 0)));               // sight passes do not take it back
+            sim.Apply(new HeroMove(map.Hearthfire + new Vec2(-20 * tile, 0)));
+            G.Run(sim, 20 * 20);
+            Assert.True(fog.InSight(map.Hearthfire + new Vec2(12.5f * tile, 0)));                  // live: still watched with the hero gone
+        }
+
+        [Fact]
+        public void A_level_that_sees_further_than_the_map_still_wins()
+        {
+            var sim = Hollowtide.Game.Sim.Create(Hold(), G.Content(), 1, new SimOptions { StartLevel = 5 });
+            Assert.Equal(16 * GameContent.TileSize, sim.HearthfireRevealRadius);
         }
 
         [Fact]

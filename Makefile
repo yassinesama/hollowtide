@@ -40,6 +40,7 @@ UNITY_WEB_PORT ?= 8766
 
 # Every Unity run, build, playtest and launch holds the build lock (CONTRACT.md section 7b2).
 LOCKED := $(CURDIR)/unity/tools/with-lock.sh
+LOCK_ONLY := $(LOCKED) --no-grant
 
 # Open the Unity project in the Unity editor.
 unity-open:
@@ -63,9 +64,14 @@ unity-ui-mac:
 
 # shift-ui's private check: build the UI test scene (the UI on a fake game, never shown to players),
 # then take its screenshots into unity/build/ui-shots (named ui-*.png) and quit.
-ui-shots: unity-ui-mac
+ui-shots:
+	$(LOCKED) $(MAKE) --no-print-directory ui-shots-steps
+
+# One grant, one run: the build and the shots go under one lock.
+ui-shots-steps:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.UI.Editor.UiBuild.Mac -logFile $(ULOGS)/ui-build-mac.log
 	mkdir -p $(UPROJ)/build/ui-shots
-	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(LOCKED) $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/Hollowtide -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -uishots -logFile $(ULOGS)/ui-shots.log
+	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/Hollowtide -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -uishots -logFile $(ULOGS)/ui-shots.log
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
 unity-bridge-check:
@@ -86,8 +92,12 @@ icons:
 	grep "icons:" $(ULOGS)/icons.log
 
 mac:
-	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
-	$(LOCKED) python3 -I unity/tools/mac_smoke.py
+	$(LOCKED) $(MAKE) --no-print-directory mac-steps
+
+# One grant, one run: the build and its smoke test go under one lock.
+mac-steps:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log
+	python3 -I unity/tools/mac_smoke.py
 
 # Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
 # log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
@@ -99,16 +109,16 @@ playtest-admin:
 
 # Open the game on screen.
 play:
-	$(LOCKED) open $(UPROJ)/build/mac/Hollowtide.app
+	$(LOCK_ONLY) open $(UPROJ)/build/mac/Hollowtide.app
 
 # The game on a phone: web build, then the door page and upload to Cloudflare Pages (project hollowtide).
 # The passphrase lives in ~/.config/hollowtide/door. Check before upload: game/tools/phone_shot.py.
 web-deploy: main-web-build
-	$(LOCKED) python3 -I game/tools/web_deploy.py
+	$(LOCK_ONLY) python3 -I game/tools/web_deploy.py
 
 # The equilibrium world: prebuilt, endless, for watching the machine run.
 play-equilibrium:
-	$(LOCKED) open $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
+	$(LOCK_ONLY) open $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
 
 # Build the web version into unity/build/web.
 unity-web-build:

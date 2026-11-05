@@ -707,6 +707,7 @@ namespace Hollowtide.UI
         readonly List<Vector2> waypoints = new List<Vector2>();
         readonly List<Vector2> leg = new List<Vector2>();
         bool roadKnown;          // every leg came from the game
+        bool roadTurned;         // the game's road runs against the drag
         string roadRefusal;      // the game's reason when a leg has no road
 
         public void AddWaypoint(Vector2 ground) { var w = SnapPoint(ground); if (waypoints.Count == 0 || (waypoints[waypoints.Count - 1] - w).sqrMagnitude > 0.01f) waypoints.Add(w); }
@@ -714,15 +715,16 @@ namespace Hollowtide.UI
 
         void RoadPoints(IUiGame game, List<Vector2> into)
         {
-            into.Clear(); roadKnown = true; roadRefusal = null;
+            into.Clear(); roadKnown = true; roadRefusal = null; roadTurned = false;
             stops.Clear(); stops.Add(dragFrom.p); stops.AddRange(waypoints); stops.Add(dragTo.p);
             for (int i = 1; i < stops.Count; i++)
             {
-                if (game.TryRoutePoints(stops[i - 1], stops[i], leg, out string reason) && leg.Count >= 2)
+                if (game.TryRoutePoints(stops[i - 1], stops[i], leg, out string reason, out bool legTurned) && leg.Count >= 2)
                 {
                     // The game's road runs the way items will flow, which may be against the drag.
                     // The legs join in drag order here; PlaceBelt settles the flow of the whole line.
-                    if ((leg[leg.Count - 1] - stops[i - 1]).sqrMagnitude < (leg[0] - stops[i - 1]).sqrMagnitude) leg.Reverse();
+                    if (legTurned) roadTurned = true;
+                    if ((leg[leg.Count - 1] - stops[i - 1]).sqrMagnitude < (leg[0] - stops[i - 1]).sqrMagnitude) { leg.Reverse(); roadTurned = true; }
                     // After a waypoint the road must carry on, not run back over the last piece: when
                     // the game's road starts backwards, the other L (turning first) is used instead.
                     if (into.Count >= 2)
@@ -833,6 +835,10 @@ namespace Hollowtide.UI
                 foreach (var tile in r.tiles) DrawTile(ghost, tile, Row.size, 0.25f, tile.isNew ? col : (r.ok ? ChangedGhost : col));
             else
                 DrawTile(ghost, new UiTile { pos = piece.pos, fromSide = (piece.toSide + 2) % 4, toSide = piece.toSide, isNew = true }, Row.size, 0.25f, col);
+            // The arrow head on the last new tile, the way its items leave it.
+            var head = new UiTile { pos = piece.pos, toSide = piece.toSide };
+            if (known && r.tiles != null) foreach (var tile in r.tiles) if (tile.isNew) head = tile;
+            FlowHead(head.pos + SideVec(head.toSide) * 0.5f, head.pos);
             CursorText = r.ok ? LineCostText(1f) : catalog.ReasonText(r.reason);
             CursorColor = r.ok ? UiKit.Text : UiKit.Bad;
         }
@@ -1151,6 +1157,40 @@ namespace Hollowtide.UI
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
             CursorText = res.ok ? LineCostText(Length(pts)) + tail : catalog.ReasonText(res.reason);
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
+            if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && pts.Count >= 2)
+            {
+                // The way items will flow: the game's answer once it has one, the road's until then.
+                var flow = Ask(game, cmds[0], out bool answered);
+                bool back = answered && flow.points != null ? flow.reversed : roadTurned;
+                var line = answered && flow.points != null && flow.points.Count >= 2 ? flow.points : pts;
+                bool lineInFlowOrder = line != pts;
+                var last = line[lineInFlowOrder || !back ? line.Count - 1 : 0];
+                var before = line[lineInFlowOrder || !back ? line.Count - 2 : 1];
+                FlowHead(last, before);
+                if (back && res.ok) CursorText += ". " + RunsToward(dragFrom, game);
+            }
+        }
+
+        // One arrow head on the last tile, pointing the way items flow.
+        void FlowHead(Vector2 last, Vector2 before)
+        {
+            var dir = (last - before).normalized;
+            var tip = last - dir * 0.1f;
+            var back = -dir * 0.6f; var side = new Vector2(-dir.y, dir.x) * 0.45f;
+            foreach (var wing in new[] { side, -side }) ghost.Over.Bar(tip, tip + back + wing, 0.46f, 0.3f, ArrowEdge);
+            var bright = new Color(OutColor.r, OutColor.g, OutColor.b, 1f);
+            foreach (var wing in new[] { side, -side }) ghost.Over.Bar(tip, tip + back + wing, 0.26f, 0.3f, bright);
+        }
+
+        // Words for a belt the game turned round: it ends where the drag began.
+        string RunsToward(End taker, IUiGame game)
+        {
+            var s = game.State;
+            if (!taker.on || taker.id == 0) return "Runs back to where you started";
+            if (taker.id == s.hearthfire.id) return "Runs toward the Hearthfire";
+            var b = s.buildings.Find(x => x.id == taker.id);
+            var row = b != null ? catalog.Row(b.kind) : null;
+            return row != null ? "Runs toward the " + row.label.ToLower() : "Runs back to where you started";
         }
 
         // A tap with the belt: first a building that gives, then one that takes.

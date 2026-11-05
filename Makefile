@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: run shots import web web-build web-serve web-templates
+.PHONY: run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -117,6 +117,10 @@ web-deploy: main-web-build
 	$(LOCK_ONLY) python3 -I game/tools/web_deploy.py
 
 # The equilibrium world: prebuilt, endless, for watching the machine run.
+# Live balance page from content: docs/balance.html. Rerun after any content change.
+balance:
+	python3 -I -B content/balance_page.py
+
 # Watch a sim test on screen: the test's command log (written by make sim-check for watchable tests) replayed in the app.
 # make watch TEST=NoSideJoin   (file docs/playtest/replays/<TEST>.jsonl); REPLAY=<path> for any run log.
 TEST ?=

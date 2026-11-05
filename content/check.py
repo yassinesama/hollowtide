@@ -232,6 +232,28 @@ def check_on_tiles(m, mname, errors):
             errors.append(f"{mname}: prebuilt wall {a} to {b} must run corner to corner, north, south, east or west")
 
 
+def check_nights(nights, enemies, rifts, where, errors):
+    """A list of nights, from waves.json or a map: known enemies, whole counts of at least 1, each night once, a boss
+    that exists on a rift that exists."""
+    seen = set()
+    for night in nights:
+        n = night["night"]
+        if n in seen:
+            errors.append(f"{where}night {n}: listed twice")
+        seen.add(n)
+        for row in night["perRift"]:
+            if row["enemy"] not in enemies:
+                errors.append(f"{where}night {n}: unknown enemy {row['enemy']}")
+            if not (isinstance(row["count"], int) and row["count"] >= 1):
+                errors.append(f"{where}night {n} {row['enemy']}: count must be a whole number of at least 1")
+                continue
+            check_swarm(row, f"{where}night {n} {row['enemy']}", errors)
+        if "boss" in night and night["boss"] not in enemies:
+            errors.append(f"{where}night {n}: unknown boss")
+        if "bossRift" in night and not 0 <= night["bossRift"] < rifts:
+            errors.append(f"{where}night {n}: bossRift out of range")
+
+
 TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "handedToCore": ["item", "count"], "buildingPlaced": ["kind", "place"],
                      "towerFed": ["kind", "count"], "enemiesDead": [], "wallEdges": ["kind", "count", "place"], "wallMended": ["place"], "buttonPressed": ["button"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": []}
@@ -521,15 +543,15 @@ def check_view(folder, label, walk_maps):
         if "spawns" in e and e["spawns"]["enemy"] not in enemies:
             errors.append(f"{ename}: spawns unknown enemy")
 
-    for night in waves["nights"]:
-        for row in night["perRift"]:
-            if row["enemy"] not in enemies:
-                errors.append(f"night {night['night']}: unknown enemy {row['enemy']}")
-            check_swarm(row, f"night {night['night']} {row['enemy']}", errors)
-        if "boss" in night and night["boss"] not in enemies:
-            errors.append(f"night {night['night']}: unknown boss")
-        if "bossRift" in night and not 0 <= night["bossRift"] < len(first["rifts"]):
-            errors.append(f"night {night['night']}: bossRift out of range")
+    check_nights(waves["nights"], enemies, len(first["rifts"]), "", errors)
+    # A map's own "waves" key replaces the ring's on that map (Mountain hold), so it answers to the same rules.
+    for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
+        if mname.endswith(".json"):
+            m = load(folder, os.path.join("maps", mname))
+            if "waves" in m:
+                check_nights(m["waves"].get("nights", []), enemies, len(m["rifts"]), f"{mname} ", errors)
+                if not m["waves"].get("nights"):
+                    errors.append(f"{mname}: a waves key with no nights")
 
     node_items = {"woods": "wood", "quarry": "stone", "iron": "iron_ore", "coal": "coal",
                   "copper": "copper", "lapis": "lapis", "silver": "silver"}

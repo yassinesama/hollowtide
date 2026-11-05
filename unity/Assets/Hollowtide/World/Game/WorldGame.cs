@@ -644,12 +644,13 @@ namespace Hollowtide.World
                 var b = WorldKit.Box(t, Vector3.zero, Quaternion.identity, size, m).transform;
                 b.localPosition = local; b.localRotation = rot; b.localScale = size;
             }
-            Box(Vector3.up * (top / 2f + 0.01f), Quaternion.identity, new Vector3(2.02f, top + 0.02f, 2.02f), frame);
-            Box(Vector3.up * (top + 0.03f), Quaternion.identity, new Vector3(1.84f, 0.02f, 1.84f), plate);
+            // Low, so the items sliding across it stay in sight; the crate stands in a corner, out of their way.
+            Box(Vector3.up * (top / 2f - 0.02f), Quaternion.identity, new Vector3(2.02f, top - 0.04f, 2.02f), frame);
+            Box(Vector3.up * (top - 0.04f), Quaternion.identity, new Vector3(1.84f, 0.02f, 1.84f), plate);
             var crate = new GameObject("crate").transform;
             crate.SetParent(t, false);
-            crate.localPosition = Vector3.up * (top + 0.04f);
-            WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.76f * scale);
+            crate.localPosition = new Vector3(0.62f, top - 0.03f, 0.62f);
+            WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.46f * scale);
             // Chevrons: on a taking side pointing in (red, like a building's input), on the giving side out (blue).
             if (arrows) foreach (var (dir, inward) in new[] { (Vector3.forward, true), (Vector3.right, true), (Vector3.left, true), (Vector3.back, false) })
             {
@@ -662,7 +663,8 @@ namespace Hollowtide.World
             return go;
         }
 
-        // Forks: a box filling its tile (belts stop at its edge, items pass under it), the crate on top.
+        // Forks: a low plate filling its tile (belts stop at its edge, items slide across it), a small
+        // crate in one corner.
         // A small faint arrow on each free side of a fork, pointing out (it could split that way), and on
         // each free taking side of a merge, pointing in. A side with a belt, fork or building beside it
         // has no arrow: the belt itself shows the link (Yassine, 5 Nov).
@@ -700,13 +702,13 @@ namespace Hollowtide.World
             {
                 float sx = s.SplitterX[i], sy = s.SplitterY[i];
                 var at = WorldKit.ToWorld(sx, sy);
-                float h = 0.55f;   // tall enough to hide the items passing under it
+                float h = BeltRenderer.Top - 0.04f;   // low: items slide across it in plain sight
                 WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(2f, h, 2f), forkFrame);
                 WorldKit.Box(splitterRoot, at + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(1.8f, 0.02f, 1.8f), forkPlate);
                 var crate = new GameObject("splitter").transform;
                 crate.SetParent(splitterRoot, false);
-                crate.position = at + Vector3.up * (h + 0.02f);
-                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.8f);
+                crate.position = at + new Vector3(0.62f, h + 0.02f, 0.62f);   // in a corner, out of the items' way
+                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.46f);
                 for (int k = 0; k < 4; k++)
                     if (Free(sx, sy, k)) Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), sides[k], false, forkFree);
             }
@@ -721,7 +723,7 @@ namespace Hollowtide.World
                 foreach (int local in new[] { 0, 1, 3 })
                 {
                     int side = (local + turn + 4) % 4;
-                    if (Free(s.BuildingX[i], s.BuildingY[i], side)) Chevron(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.07f), sides[side], true, forkFree);
+                    if (Free(s.BuildingX[i], s.BuildingY[i], side)) Chevron(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.01f), sides[side], true, forkFree);
                 }
             }
         }

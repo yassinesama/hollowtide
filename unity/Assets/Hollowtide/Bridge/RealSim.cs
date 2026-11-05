@@ -73,6 +73,18 @@ namespace Hollowtide.Bridge
             return (r.Ok, r.Reason, pts, r.Reversed);
         }
 
+        // One item crossing a tile: in by its side to the centre, then out; waiting at the end, it stays put.
+        static void AddCrossing(RenderSnapshot s, ref int ic, in Hollowtide.Core.ForkItem f, Vec2 pos, Vec2 centre, float speed)
+        {
+            bool first = f.Dist < f.Leg1;
+            bool done = f.Dist >= f.Leg1 + f.Leg2 - 0.001f;
+            float dx = first ? centre.x - f.From.x : f.To.x - centre.x, dy = first ? centre.y - f.From.y : f.To.y - centre.y;
+            float len = (float)Math.Sqrt(dx * dx + dy * dy);
+            s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0;
+            s.ItemKind[ic] = f.Item; s.ItemSpeed[ic] = done ? 0f : speed;
+            ic++;
+        }
+
         RunLog log;
         string runMap;
         static RealSim current;
@@ -286,7 +298,7 @@ namespace Hollowtide.Bridge
             LastTiles = TilesOf(r);
             LastInReach = InReachOf(command, r);
             LastLinks = LinksOf(r);
-            LastPoints = PointsOf(r); LastReversed = r.Reversed;
+            LastPoints = PointsOf(r); LastReversed = r.Reversed; LastEndsBesideBelt = r.EndsBesideBelt;
             return r.Ok;
         }
         public Dictionary<string, int> LastRefund;
@@ -297,7 +309,7 @@ namespace Hollowtide.Bridge
         public int? LastInReach;
         public List<U.UiPieceLink> LastLinks;
         public List<UnityEngine.Vector2> LastPoints;
-        public bool LastReversed;
+        public bool LastReversed, LastEndsBesideBelt;
 
         // A belt's points in flow order, giver to taker (the sim turns a belt drawn the other way
         // round); null when it gave none (refused, or not a belt). Copied.
@@ -328,7 +340,7 @@ namespace Hollowtide.Bridge
             if (r.Tiles == null) return null;
             var list = new List<U.UiTile>(r.Tiles.Count);
             foreach (var t in r.Tiles)
-                list.Add(new U.UiTile { pos = new UnityEngine.Vector2(t.Pos.x, t.Pos.y), fromSide = t.FromSide, toSide = t.ToSide, sideJoin = t.SideJoin, openEnd = t.OpenEnd, isNew = t.IsNew });
+                list.Add(new U.UiTile { pos = new UnityEngine.Vector2(t.Pos.x, t.Pos.y), fromSide = t.FromSide, toSide = t.ToSide, openEnd = t.OpenEnd, isNew = t.IsNew });
             return list;
         }
 
@@ -339,7 +351,7 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed };
+            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt };
         }
 
         // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".
@@ -542,6 +554,22 @@ namespace Hollowtide.Bridge
                 s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i];
                 s.ItemSpeed[ic] = p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * sim.World.BeltSpeedScale;
                 ic++;
+            }
+            // Items sliding through forks and merges, drawn like the ones on belts. A tile can hold several.
+            float crossSpeed = sim.World.Tables.Belt.Speed * sim.World.BeltSpeedScale;
+            var forks = st.Splitters;
+            for (int i = 0; i < forks.High; i++)
+            {
+                if (!forks.IsAlive(i)) continue;
+                ref readonly var f = ref forks.Get(i);
+                for (int k = 0; k < f.CrossCount && ic < s.ItemX.Length; k++) AddCrossing(s, ref ic, f.Crossing[k], st.ForkItemPos(f, k), f.Pos, crossSpeed);
+            }
+            var hosts = st.Buildings;
+            for (int i = 0; i < hosts.High; i++)
+            {
+                if (!hosts.IsAlive(i)) continue;
+                ref readonly var m = ref hosts.Get(i);
+                for (int k = 0; k < m.CrossCount && ic < s.ItemX.Length; k++) AddCrossing(s, ref ic, m.Crossing[k], st.MergeItemPos(m, k), m.Pos, crossSpeed);
             }
             s.BeltItemCount = ic;
 

@@ -69,14 +69,21 @@ namespace Hollowtide.World
             UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
             if (UiGameBridge.TutorialRun && map == null) runner.MapName = "maps/first";   // First Night stays on its own map
             var allContent = ContentSource.LoadAll();
-            MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
+            // A plain launch carries on with the saved game, if there is one.
+            SaveSlot.Init(map == null && replay == null);
+            var saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
+            if (saved != null) { runner.MapName = saved.MapName; runner.Seed = saved.Seed; }
+            MaxRing = saved != null ? saved.Ring : replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
             runner.MaxRing = MaxRing;
             if (replay != null)
             {
                 gameObject.AddComponent<ReplayBanner>().File = replay;
                 if (replay.HasBox) { WorldGame.LookAt = replay.Centre; WorldGame.LookDistance = replay.Distance; }
             }
-            try { runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay }); }
+            // The factory runs again on every restart: only the first sim resumes.
+            string resume = saved?.Text;
+            RealSim Make() { var sim = new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay, ResumeText = resume }; resume = null; return sim; }
+            try { runner.Begin(Make); }
             catch (Exception e)
             {
                 // A map that fails to load never stops the game: say why, start the first map.

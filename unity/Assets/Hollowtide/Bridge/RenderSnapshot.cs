@@ -33,6 +33,15 @@ namespace Hollowtide.Bridge
         // The tutorial, while one runs (State.Tutorial). The strings and the list are the sim's own, read only.
         public bool TutActive, TutDone, TutStalled, TutFinished, TutWantsRealGame, TutHasSpot, TutIsLine;
         public int TutStep, TutSteps;
+        // The enemies' roads, one list of tile centres per seen rift. A new list each time they change,
+        // never changed after, so the same object can sit in every snapshot.
+        public IReadOnlyList<IReadOnlyList<UnityEngine.Vector2>> Roads;
+        // What the coming night sends: one row per kind of enemy. NightCount 0 means none coming.
+        public const int MaxNightGroups = 8;
+        public int NightCount;
+        public readonly string[] NightKind = new string[MaxNightGroups];
+        public readonly int[] NightTotal = new int[MaxNightGroups], NightGroups = new int[MaxNightGroups];
+        public readonly float[] NightSecondsApart = new float[MaxNightGroups];
         public string TutText, TutTouchText, TutSay, TutHelperText, TutTouchHelperText, TutBarKind;
         public string[] TutBar;
         public float TutSpotX, TutSpotY, TutFromX, TutFromY, TutToX, TutToY;
@@ -191,6 +200,8 @@ namespace Hollowtide.Bridge
             HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
             SpawnBatchSeconds = o.SpawnBatchSeconds;
             TutActive = o.TutActive; TutDone = o.TutDone; TutStalled = o.TutStalled; TutFinished = o.TutFinished; TutWantsRealGame = o.TutWantsRealGame; TutHasSpot = o.TutHasSpot; TutIsLine = o.TutIsLine;
+            Roads = o.Roads; NightCount = o.NightCount;
+            Array.Copy(o.NightKind, NightKind, MaxNightGroups); Array.Copy(o.NightTotal, NightTotal, MaxNightGroups); Array.Copy(o.NightGroups, NightGroups, MaxNightGroups); Array.Copy(o.NightSecondsApart, NightSecondsApart, MaxNightGroups);
             TutStep = o.TutStep; TutSteps = o.TutSteps; TutText = o.TutText; TutSay = o.TutSay; TutHelperText = o.TutHelperText; TutTouchText = o.TutTouchText; TutTouchHelperText = o.TutTouchHelperText; TutBarKind = o.TutBarKind; TutBar = o.TutBar;
             TutSpotX = o.TutSpotX; TutSpotY = o.TutSpotY; TutFromX = o.TutFromX; TutFromY = o.TutFromY; TutToX = o.TutToX; TutToY = o.TutToY;
             BillCount = o.BillCount;

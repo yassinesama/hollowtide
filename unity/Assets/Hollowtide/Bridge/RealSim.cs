@@ -166,6 +166,9 @@ namespace Hollowtide.Bridge
             return n + " fed";
         }
 
+        int roadVersion = -1;
+        IReadOnlyList<IReadOnlyList<UnityEngine.Vector2>> roads;
+
         public void Create(IReadOnlyDictionary<string, string> content, string map, ulong seed, Caps caps)
         {
             var files = new Dictionary<string, string>();
@@ -173,7 +176,24 @@ namespace Hollowtide.Bridge
             if (!content.TryGetValue(map, out var mapText)) throw new Exception("map not found in content: " + map);
             var mapData = MapData.FromJson(mapText);
             bool web = caps.TicksPerFrame <= 2;
-            sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun });
+            var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun };
+            bool resumed = false;
+            if (ResumeText != null)
+            {
+                try
+                {
+                    sim = G.Sim.Resume(mapData, ContentSet.FromJson(files), ResumeText, options);
+                    if (sim.Outcome == G.Outcome.Running) { resumed = true; SaveSlot.ResumeDiffers = sim.ResumeDiffers; sim.Apply(new G.SetSpeed(1)); }
+                    else SaveSlot.Clear();
+                    UnityEngine.Debug.Log($"save: resumed at tick {sim.TickCount}, differs {sim.ResumeDiffers}");
+                }
+                catch (ContentException e) { UnityEngine.Debug.Log("save: not resumed, starting new: " + e.Message); SaveSlot.Clear(); }
+                ResumeText = null;
+            }
+            if (!resumed) sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, options);
+            savesRun = SaveSlot.Enabled && !UiGameBridge.TutorialRun && map != "maps/equilibrium" && Replay == null;
+            saveClock.Restart();
+            saveDirty = false;
             // The command log for replays (Mac app only): a new file for this run, the old one closed.
             runMap = map;
             current?.log?.Dispose();
@@ -304,6 +324,7 @@ namespace Hollowtide.Bridge
             int tickNow = sim.TickCount;
             var r = sim.Apply(c);
             log?.Command(tickNow, c);
+            saveDirty = true;
             reason = RockOr(command, r.Reason);
             // What a Remove gave back and a wall's plan and cost, copied out (the sim reuses its lists),
             // read by SimRunner right after, on the same thread.
@@ -445,6 +466,24 @@ namespace Hollowtide.Bridge
             UnityEngine.Debug.Log($"replay over at tick {sim.TickCount}: {Replay.Applied} of {cmds.Count} applied, {Replay.Refused} refused, hash {Replay.Hash}");
         }
 
+        // The save (Bridge/SaveSlot.cs): the whole run as text, after a command and every 10 seconds.
+        // After a command at most once a second, so dragging out a long belt writes once, not a hundred
+        // times. Gone when the run ends.
+        public string ResumeText;
+        const double SaveEvery = 10.0, SaveAfterCommand = 1.0;
+        bool savesRun, saveDirty;
+        readonly System.Diagnostics.Stopwatch saveClock = new System.Diagnostics.Stopwatch();
+
+        void KeepSaved()
+        {
+            if (sim.Outcome != G.Outcome.Running) { savesRun = false; SaveSlot.Clear(); return; }
+            double since = saveClock.Elapsed.TotalSeconds;
+            if (since < SaveEvery && !(saveDirty && since >= SaveAfterCommand)) return;
+            saveClock.Restart();
+            saveDirty = false;
+            SaveSlot.Write(sim.SaveText());
+        }
+
         public void Tick(List<WorldEvent> events)
         {
             if (Replay != null) ReplayBefore();
@@ -455,6 +494,7 @@ namespace Hollowtide.Bridge
             }
             var span = sim.Tick();
             if (Replay != null) ReplayAfter();
+            if (savesRun) KeepSaved();
             for (int i = 0; i < span.Length; i++)
             {
                 var e = span[i];
@@ -484,6 +524,26 @@ namespace Hollowtide.Bridge
             s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
             for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; }
             // Rifts: open, seen, and tonight's wave (filled by the sim only while seen).
+            if (st.EnemyRoadVersion != roadVersion)
+            {
+                roadVersion = st.EnemyRoadVersion;
+                var seen = new List<IReadOnlyList<UnityEngine.Vector2>>();
+                foreach (var road in st.EnemyRoad)
+                {
+                    if (!road.Known || road.Points.Count < 2) continue;
+                    var tiles = new List<UnityEngine.Vector2>(road.Points.Count);
+                    foreach (var p in road.Points) tiles.Add(new UnityEngine.Vector2(p.x, p.y));
+                    seen.Add(tiles);
+                }
+                roads = seen;
+            }
+            s.Roads = roads;
+            s.NightCount = st.NextNightNumber == 0 ? 0 : Math.Min(st.NextNight.Count, RenderSnapshot.MaxNightGroups);
+            for (int i = 0; i < s.NightCount; i++)
+            {
+                var g = st.NextNight[i];
+                s.NightKind[i] = g.Kind; s.NightTotal[i] = g.Count; s.NightGroups[i] = g.Groups; s.NightSecondsApart[i] = g.SecondsApart;
+            }
             var rifts = st.Rifts;
             int rc = Math.Min(rifts.Count, s.RiftOpen.Length);
             for (int r = 0; r < rc; r++)

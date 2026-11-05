@@ -299,6 +299,7 @@ namespace Hollowtide.Bridge
             if (startingGame) { done?.Invoke(); return; }
             startingGame = true;
             TutorialRun = mode == "tutorial";
+            if (mode == "play") { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; }   // Play is a new game
             try { RestartOnMap(mode == "sandbox" ? "equilibrium" : mode == "tutorial" ? "first" : "mountain-hold", null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
             startingGame = false;
@@ -426,6 +427,14 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
             st.endlessPerMinute = s.EndlessPerMinute;
             st.mapId = runner.MapName.StartsWith("maps/") ? runner.MapName.Substring(5) : runner.MapName;
+            while (st.nextNight.Count > s.NightCount) st.nextNight.RemoveAt(st.nextNight.Count - 1);
+            while (st.nextNight.Count < s.NightCount) st.nextNight.Add(new UiNightGroup());
+            for (int i = 0; i < s.NightCount; i++)
+            {
+                var g = st.nextNight[i];
+                int swarms = Math.Max(1, s.NightGroups[i]);
+                g.enemy = s.NightKind[i]; g.swarms = swarms; g.count = s.NightTotal[i] / swarms; g.secondsApart = s.NightSecondsApart[i];
+            }
             FillMinimap(s, sim);
             st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
             h.dead = s.HeroState == 6;

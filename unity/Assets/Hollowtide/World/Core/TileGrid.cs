@@ -15,7 +15,7 @@ namespace Hollowtide.World
         public void Show(Vector2? at)
         {
             if (at == null) return;
-            lines ??= new InstancedBatch(WorldKit.Primitive(PrimitiveType.Cube), WorldKit.Flat(new Color(1f, 1f, 1f, 0.2f)), false);
+            lines ??= new InstancedBatch(WorldKit.Primitive(PrimitiveType.Cube), WorldKit.Flat(new Color(0.46f, 0.66f, 0.34f, 1f)), false);
             lines.Clear();
             var c = RealSim.SnapTile(at.Value);
             float tile = RenderSnapshot.TileSize, half = (Reach + 0.5f) * tile, length = half * 2f;

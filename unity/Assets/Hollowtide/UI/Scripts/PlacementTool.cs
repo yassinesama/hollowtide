@@ -417,7 +417,7 @@ namespace Hollowtide.UI
             rowLay.Clear(); rowSpent.Clear();
             var first = PointSpot(a, game);
             float step = Row.mode == PlaceMode.Splitter ? RowPlan.ForkStep : RowPlan.TowerStep;
-            var spots = RowPlan.Spots(first.x, first.y, b.x, b.y, step);
+            var spots = RowPlan.Dragged(first.x, first.y, a.x, a.y, b.x, b.y, step);
             if (spots.Count == 1)
             {
                 var one = PointCommand(first);
@@ -432,8 +432,10 @@ namespace Hollowtide.UI
             string skipWhy = null; int skipped = 0;
             Vector2 before = first, lastLaid = first; bool any = false, seen = false, lastFed = false;
             inRow = true;
+            int spotIndex = -1;
             foreach (var (x, y) in spots)
             {
+                spotIndex++;
                 var q = PointSpot(new Vector2(x, y), game);
                 if (seen && (q - before).sqrMagnitude < 0.01f) continue;   // two spots snapped to one point
                 before = q; seen = true;
@@ -454,7 +456,9 @@ namespace Hollowtide.UI
                         bool near = any && (q - lastLaid).magnitude <= 2.05f;
                         int side = near ? RowPlan.SideToward(q.x, q.y, lastLaid.x, lastLaid.y) : -1;
                         rowLinks.Clear(); rowLinks.AddRange(RowPlan.ForkInRow(planLinks, side, lastFed, out lastFed));
-                        planLinks.Clear(); planLinks.AddRange(rowLinks);
+                        // Arrows 1.6 m long on forks 1 m apart pile into one spine, so the link along
+                        // the row shows at its last fork only; links to the world show at every fork.
+                        if (spotIndex == spots.Count - 1) { planLinks.Clear(); planLinks.AddRange(rowLinks); }
                     }
                     rowLay.Add((cmd, q)); lastLaid = q; any = true;
                 }
@@ -716,6 +720,9 @@ namespace Hollowtide.UI
             {
                 if (game.TryRoutePoints(stops[i - 1], stops[i], leg, out string reason) && leg.Count >= 2)
                 {
+                    // The game's road runs the way items will flow, which may be against the drag.
+                    // The legs join in drag order here; PlaceBelt settles the flow of the whole line.
+                    if ((leg[leg.Count - 1] - stops[i - 1]).sqrMagnitude < (leg[0] - stops[i - 1]).sqrMagnitude) leg.Reverse();
                     // After a waypoint the road must carry on, not run back over the last piece: when
                     // the game's road starts backwards, the other L (turning first) is used instead.
                     if (into.Count >= 2)

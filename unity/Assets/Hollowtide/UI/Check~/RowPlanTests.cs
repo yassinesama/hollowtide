@@ -30,6 +30,14 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_click_off_a_socket_stays_one_spot_and_a_drag_moves_with_the_snap()
+        {
+            // The click at 7.1 snaps to the socket at 8 (the Mac shot read "2 belt forks").
+            Assert.Equal(new[] { (8f, 5f) }, RowPlan.Dragged(8, 5, 7.1f, 5, 7.1f, 5, RowPlan.ForkStep));
+            Assert.Equal(new[] { (8f, 5f), (8f, 6f), (8f, 7f) }, RowPlan.Dragged(8, 5, 7.1f, 5, 7.1f, 7, RowPlan.ForkStep));
+        }
+
+        [Fact]
         public void The_pile_runs_out_part_way_and_the_rest_is_skipped()
         {
             var cost = new Dictionary<string, int> { ["wood"] = 5, ["iron"] = 2 };

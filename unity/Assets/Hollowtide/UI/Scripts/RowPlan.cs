@@ -23,6 +23,11 @@ namespace Hollowtide.UI
             return list;
         }
 
+        // The spots of a drag from pressed to released whose first spot snapped somewhere else: the
+        // whole drag moves with the snap, so a click 0.9 m off a socket stays one spot.
+        public static List<(float x, float y)> Dragged(float snappedX, float snappedY, float pressedX, float pressedY, float releasedX, float releasedY, float step) =>
+            Spots(snappedX, snappedY, releasedX + snappedX - pressedX, releasedY + snappedY - pressedY, step);
+
         // Adds a spot's cost to what the row has spent so far, when the pile still covers it. Each
         // spot alone may pass the game's check while the row as a whole runs out; those are skipped.
         // missing names the item that ran out.

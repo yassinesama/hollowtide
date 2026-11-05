@@ -18,5 +18,6 @@ while read -r log args; do
   echo "$(date +%H:%M:%S) run: $args"
   # shellcheck disable=SC2086
   perl -e 'alarm 300; exec @ARGV' "$APP" -mute -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -logFile "$log" $args > /dev/null 2>&1 < /dev/null
-  echo "$(date +%H:%M:%S) exit $?, $(ls "$(dirname "$log")" | grep -c '\.png$') pictures in $(dirname "$log")"
+  code=$?
+  echo "$(date +%H:%M:%S) exit $code, $(ls "$(dirname "$log")" | grep -c '\.png$') pictures in $(dirname "$log")"
 done < "$1"

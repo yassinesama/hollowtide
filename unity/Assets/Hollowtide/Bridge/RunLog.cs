@@ -23,7 +23,7 @@ namespace Hollowtide.Bridge
         RunLog(string path) { Path = path; }
 
         // Null on the web, when switched off, or when the folder cannot be written (the game goes on).
-        public static RunLog Start(string map, ulong seed, int ring, string profile, bool web)
+        public static RunLog Start(string map, ulong seed, int ring, string profile, bool web, bool tutorial = false)
         {
             if (!Enabled || web) return null;
             try
@@ -34,7 +34,7 @@ namespace Hollowtide.Bridge
                 log.writer = new StreamWriter(log.Path, false) { AutoFlush = true };
                 // The sim's own format (Hollowtide.Game.CommandLog, CONTRACT.md section 5), so it never
                 // drifts from shift-sim's replay: {"seed": 1, "map": "first.json", "ring": 0}.
-                log.writer.WriteLine(Hollowtide.Game.CommandLog.Header(seed, name + ".json", ring));
+                log.writer.WriteLine(Hollowtide.Game.CommandLog.Header(seed, name + ".json", ring, tutorial));
                 UnityEngine.Debug.Log("run log: " + log.Path);
                 return log;
             }

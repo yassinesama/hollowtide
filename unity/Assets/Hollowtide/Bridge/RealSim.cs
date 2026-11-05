@@ -177,7 +177,7 @@ namespace Hollowtide.Bridge
             // The command log for replays (Mac app only): a new file for this run, the old one closed.
             runMap = map;
             current?.log?.Dispose();
-            log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer);
+            log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer, UiGameBridge.TutorialRun);
             current = this;
             var st = sim.State;
             var grid = st.Grid;

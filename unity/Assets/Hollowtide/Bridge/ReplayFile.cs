@@ -18,6 +18,7 @@ namespace Hollowtide.Bridge
         public string Map => Log.Map;
         public ulong Seed => Log.Seed;
         public int Ring => Log.Ring;
+        public bool Tutorial => Log.Tutorial;
         public int CommandCount => Log.Commands.Count;
         public IReadOnlyList<string> Problems => Log.Problems;
         // The assertions in words, and the tick the test ended on (0 when the file does not say).

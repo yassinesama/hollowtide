@@ -207,7 +207,7 @@ namespace Hollowtide.UI
     // ----- commands, one per thing the player can do from the UI (contract section 4) -----
 
     public abstract class UiCommand { }
-    // material: 0 wood, 1 stone (built reinforced straight away: the build cost plus the reinforce cost).
+    // material: old and unread by the sim; goes once the bridge stops copying it.
     public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; public int material; }
     public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); }
     public sealed class PlaceSplitter : UiCommand { public Vector2 pos; public int rotation; }
@@ -294,6 +294,8 @@ namespace Hollowtide.UI
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
         public Dictionary<string, int> missing;   // for GrowHearthfire: item to how many short, may be null
+        public int? rotation;                     // for a merge: the rotation it will take on a belt, null or -1 off a belt
+        public bool turned;                       // for a merge: the rotation asked for could not fit
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
     }

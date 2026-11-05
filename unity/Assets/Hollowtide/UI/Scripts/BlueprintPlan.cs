@@ -17,7 +17,6 @@ namespace Hollowtide.UI
         public int x2, y2;       // a wall: its second tile corner
         public int rotation;     // a building, 0, 90, 180 or 270
         public int outSide;      // a belt tile: the side its items leave by
-        public int material;     // a building: 1 when built in stone
     }
 
     // One command of a stamp, still in tiles from the block's corner. points holds a belt run, in order.

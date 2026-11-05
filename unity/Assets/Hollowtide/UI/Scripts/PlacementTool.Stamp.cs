@@ -102,7 +102,7 @@ namespace Hollowtide.UI
                 case BpKind.Belt: return new PlaceBeltPiece { pos = a, toSide = p.outSide };
                 case BpKind.Fork: return new PlaceSplitter { pos = a, rotation = p.rotation };
                 case BpKind.Wall: return WallStep(p, a, b);
-                default: return new PlaceBuilding { kind = p.name, pos = a, rotation = p.rotation, material = p.material };
+                default: return new PlaceBuilding { kind = p.name, pos = a, rotation = p.rotation };
             }
         }
 
@@ -118,7 +118,6 @@ namespace Hollowtide.UI
             var row = catalog.Row(p.name);
             if (row == null) yield break;
             foreach (var kv in row.cost) yield return new KeyValuePair<string, float>(kv.Key, row.Rate(kv.Key));
-            if (p.material == 1) foreach (var kv in row.upgradeCost) yield return new KeyValuePair<string, float>(kv.Key, kv.Value);
         }
 
         void DrawPiece(BpPiece p, Vector2 a, Vector2 b, Color col)
@@ -219,7 +218,7 @@ namespace Hollowtide.UI
                 int x = TileIndex(b.pos.x), y = TileIndex(b.pos.y);
                 if (b.wrecked || !Inside(x, y)) continue;
                 var kind = b.kind == "splitter" ? BpKind.Fork : b.kind == "belt_merge" ? BpKind.Merge : BpKind.Building;
-                found.Add(new BpPiece { kind = kind, name = b.kind, x = x, y = y, rotation = b.rotation, material = b.stone ? 1 : 0 });
+                found.Add(new BpPiece { kind = kind, name = b.kind, x = x, y = y, rotation = b.rotation });   // a reinforced building copies as plain
             }
             foreach (var b in s.belts)
             {

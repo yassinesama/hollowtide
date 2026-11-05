@@ -367,6 +367,8 @@ namespace Hollowtide.UI
         void ShowSpot(Vector2 p, UiCommand cmd, IUiGame game)
         {
             var check = AskSpot(cmd, game, out bool sure);
+            // The player's rotation was sent; the ghost shows the one the game will really use.
+            if (OneTile && check.rotation is int landed && landed >= 0) fitRot = landed;
             bool linking = Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge";
             // An answer on its way for this same spot: the last one stays until the new one lands.
             if (linksKnown) { heldAt = p; heldLinks.Clear(); heldLinks.AddRange(planLinks); heldKinds.Clear(); heldKinds.AddRange(planKinds); }
@@ -383,7 +385,7 @@ namespace Hollowtide.UI
             if (linking && sure && MovingId == 0) CursorText += ". " + GhostArrows.Words(linksKnown ? planLinks : null, planKinds, LinkName);
             // At a building's entrance: say when no out side faces it yet, so R is the fix.
             if (entryWrongSide && entrySide < 0) CursorText += ". R until a blue arrow points into the building to feed it directly";
-            if (fitRot >= 0 && fitRot != Rotation) CursorText += ". Turned to follow the belt";
+            if (check.turned) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));

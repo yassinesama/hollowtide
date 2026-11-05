@@ -1307,7 +1307,7 @@ namespace Hollowtide.UI
             {
                 var belt = Catalog.Row("belt");
                 float len = (hit.to - hit.from).magnitude;
-                int wood = belt != null ? belt.LineCost("wood", len) : 0;
+                int wood = belt != null ? belt.LineCost("wood", len / PlacementTool.Tile) : 0;   // the price is per tile
                 cursorText = "Broken belt. Right click to repair it (" + wood + " wood)";
                 if (input.rightDown)
                 {

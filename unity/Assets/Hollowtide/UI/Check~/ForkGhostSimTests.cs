@@ -94,6 +94,25 @@ namespace Hollowtide.UI.Check
             Assert.Equal(3, arrows.Count(a => a.color == ArrowColor.Dim));
         }
 
+        // The merge ghost reads these two: on a running belt R turns back with a word, off a belt nothing.
+        [Fact]
+        public void Merge_on_a_running_belt_says_when_it_turned_the_players_rotation()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);   // runs east
+            var fits = new List<int>();
+            foreach (var rot in new[] { 0, 90, 180, 270 })
+            {
+                var r = sim.Check(new PlaceBuilding("belt_merge", new Vec2(-27, 1), rot));
+                Assert.True(r.Ok, r.ToString());
+                Assert.True(r.Rotation >= 0);
+                if (!r.Turned) { Assert.Equal(rot, r.Rotation); fits.Add(rot); }
+                else Assert.NotEqual(rot, r.Rotation);
+            }
+            Assert.Single(fits);
+            Assert.Equal(-1, sim.Check(new PlaceBuilding("belt_merge", new Vec2(-27, 7), 0)).Rotation);
+        }
+
         [Fact]
         public void Fork_at_an_entrance_shows_one_arrow_into_the_building()
         {

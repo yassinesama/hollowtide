@@ -82,6 +82,10 @@ Decided by Yassine, 2026-11-04, second batch (the early game is too hard):
 - F12 saves a full-screen picture of the game to ~/Desktop/hollowtide-shots/ (the Mac's own Cmd Shift 3 works too).
 - No overkill (my call after the doubled range made two towers waste a quarter of their arrows on the same lead runner): a tower does not aim at an enemy whose remaining health is already covered by shots in flight; it takes the next enemy by its rule. Splash shots are not counted as covering anyone.
 
+Decided by Yassine, 2026-11-05 (phone play):
+- The hero hands over what the building can take, in this order: first the building's main item (wood for an arrow tower), then, when that column is empty or full on the building's side, the improvement item (stone tips). An item the building cannot take (coal at an arrow tower) is simply skipped and stays on his back; it never blocks the items it can take, and the game never says "cannot take" while something on his back fits. The refusal shows only when nothing he carries fits.
+- Every building the bar offers is tested when picked: the ghost's arrow count and directions equal the building's sockets at every rotation, checked against the sim's own socket table (the fork: no fixed arrows, one green arrow per link; the merge: three in, one out).
+
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 
 Researched: Game Off 2026 page; the SoundDrout Mindustry video; Kingdom Two Crowns; advancenine production method (research/advancenine/LEARNINGS.md); Tower Factory feel (research/real-civil-engineer/FEEL.md).

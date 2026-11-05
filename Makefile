@@ -117,6 +117,14 @@ web-deploy: main-web-build
 	$(LOCK_ONLY) python3 -I game/tools/web_deploy.py
 
 # The equilibrium world: prebuilt, endless, for watching the machine run.
+# Watch a sim test on screen: the test's command log (written by make sim-check for watchable tests) replayed in the app.
+# make watch TEST=NoSideJoin   (file docs/playtest/replays/<TEST>.jsonl); REPLAY=<path> for any run log.
+TEST ?=
+REPLAY ?= $(CURDIR)/docs/playtest/replays/$(TEST).jsonl
+watch:
+	test -f "$(REPLAY)" || { echo "no replay at $(REPLAY); run make sim-check first or pass REPLAY=<file>"; exit 1; }
+	open -n $(UPROJ)/build/mac/Hollowtide.app --args -replay "$(REPLAY)" -ApplePersistenceIgnoreState YES
+
 play-equilibrium:
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
 

@@ -278,6 +278,7 @@ namespace Hollowtide.UI
         public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)
         public List<Vector2> points;              // for PlaceBelt and PlaceBeltPiece: the belt as it will be laid, first to last the way items flow; null when refused
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
+        public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
     }

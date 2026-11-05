@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Hollowtide.UI;
@@ -178,6 +179,32 @@ namespace Hollowtide.UI.Check
                 var road = sim.RouteBeltPoints(a, b);
                 if (road.Ok) foreach (var q in road.Points) OnTileCentre(q.x, q.y);
             }
+        }
+
+        // The wall ghost's rule, read from the sim's answer: what the pile covers is Ok and priced, the
+        // rest is marked, and the line is still laid.
+        [Fact]
+        public void A_wall_line_short_of_wood_lays_what_it_can()
+        {
+            var sim = ForkGhostSimTests.Rich();
+            sim.Apply(new DebugGive("wood", 8 - sim.World.PileOf(sim.Content.Tables.Items.Find("wood"))));
+            var cmd = new PlaceWall(new Vec2(-28, 8), new Vec2(-8, 8), "palisade");
+            var r = sim.Check(cmd);
+            Assert.True(r.Ok, r.ToString());
+            int laid = r.Plan.Count(p => p.Status == WallPieceStatus.Ok);
+            Assert.Equal(2, laid);
+            Assert.Contains(r.Plan, p => p.Status == WallPieceStatus.Blocked && p.Reason == "not_enough_wood");
+            Assert.Equal(8, r.Cost["wood"]);
+        }
+
+        [Fact]
+        public void A_belt_ending_against_a_belt_side_says_so()
+        {
+            var sim = ForkGhostSimTests.Rich();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);
+            var r = sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-27, 7), new Vec2(-27, 3) }));
+            Assert.True(r.Ok, r.ToString());
+            Assert.True(r.EndsBesideBelt);
         }
 
         static int BeltTiles(Hollowtide.Game.Sim sim)

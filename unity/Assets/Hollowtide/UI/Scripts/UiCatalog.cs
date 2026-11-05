@@ -215,6 +215,8 @@ namespace Hollowtide.UI
             c.reasons["blocked"] = "Something is in the way";
             c.reasons["out_of_fog"] = "You cannot see there yet";
             c.reasons["not_a_node"] = "It must sit on trees or rocks";
+            c.reasons["target_full"] = "It is full";
+            c.reasons["needs_gate"] = "A wall cannot cross here without a gate";
             c.reasons["night_no_build"] = "No building at night";
             c.reasons["stack_full"] = "The hero's back is full";
             c.reasons["wrong_item"] = "It does not take that";

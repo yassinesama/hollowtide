@@ -1190,12 +1190,12 @@ namespace Hollowtide.UI
         static readonly Color GateGhost = new Color(0.3f, 0.75f, 1f, 0.6f);
         static readonly Color SkipGhost = new Color(1f, 1f, 1f, 0.35f);
 
-        // A wall line, piece by piece as the game plans it: green where wall goes, blue for a gate
-        // (where it crosses a belt), dotted white where it goes round a building, red only for the
-        // piece that stops the line. One red piece means nothing is laid; the hint says why.
+        // A wall line, edge by edge as the game plans it: green where wall goes, blue for a gate
+        // (where it crosses a belt), dotted white where a wall stands already, red where it cannot go.
+        // The red edges are skipped and the rest is laid, like a dragged row; the hint says why.
         bool ShowWallPlan(IUiGame game, string tail)
         {
-            bool any = false, blocked = false; string firstReason = null;
+            bool any = false; int laid = 0, skipped = 0; string firstReason = null;
             var total = new Dictionary<string, int>();
             foreach (var c in cmds)
             {
@@ -1208,37 +1208,30 @@ namespace Hollowtide.UI
                         var d = w.to - w.from; float len = d.magnitude; int n = Mathf.Max(1, Mathf.FloorToInt(len / 0.5f));
                         for (int i = 0; i < n; i += 2) ghost.Bar(w.from + d * (i / (float)n), w.from + d * (Mathf.Min(i + 1, n) / (float)n), 0.25f, 0.08f, SkipGhost);
                     }
-                    else if (w.status == "blocked") { blocked = true; firstReason ??= w.reason; ghost.Bar(w.from, w.to, Row.size, 1.3f, RedGhost); }
-                    else ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost);
+                    else if (w.status == "blocked") { skipped++; firstReason ??= w.reason; ghost.Bar(w.from, w.to, Row.size, 1.3f, RedGhost); }
+                    else { laid++; ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost); }
                 }
-                if (r.cost != null) foreach (var kv in r.cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+                if (r.ok && r.cost != null) foreach (var kv in r.cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
                 if (!r.ok && firstReason == null) firstReason = r.reason;
             }
             if (!any) return false;
-            // Both legs of an L must be paid together, or nothing is built (no half walls).
-            if (!blocked && firstReason == null)
-                foreach (var kv in total)
-                    if (game.State.Pile(kv.Key) < kv.Value)
-                    {
-                        CursorText = "Not enough " + catalog.ItemName(kv.Key) + " for the whole wall: you have " + game.State.Pile(kv.Key) + ", need " + kv.Value;
-                        CursorColor = UiKit.Bad;
-                        return true;
-                    }
-            if (blocked || firstReason != null)
+            if (laid == 0)
             {
-                CursorText = "Nothing is laid: " + BlockText(firstReason) + " (the red piece)";
+                CursorText = "Nothing is laid: " + BlockText(firstReason);
                 CursorColor = UiKit.Bad;
                 return true;
             }
+            // The row rule: what can stand is laid, the red edges are skipped, the price is the laid edges.
             var sb = new System.Text.StringBuilder();
-            sb.Append(TileWords(Length(pts) / Tile));
+            sb.Append(TileWords(laid));
             foreach (var kv in total) sb.Append(", ").Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
+            if (skipped > 0) sb.Append(", ").Append(skipped).Append(" skipped: ").Append(BlockText(firstReason));
             CursorText = sb + tail;
             CursorColor = UiKit.Text;
             return true;
         }
 
-        string BlockText(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + catalog.ItemName(reason.Substring(11)) + " for the whole wall"
+        string BlockText(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + catalog.ItemName(reason.Substring(11))
             : reason == "out_of_fog" ? "you cannot see that part yet"
             : reason == "bad_shape" ? "walls run straight: north, south, east or west"
             : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
@@ -1265,6 +1258,12 @@ namespace Hollowtide.UI
                 var before = line[lineInFlowOrder || !back ? line.Count - 2 : 1];
                 FlowHead(last, before);
                 if (back && res.ok) CursorText += ". " + RunsToward(dragFrom, game);
+                // Against another belt's side it stops: items wait there until a merge joins them.
+                if (answered && flow.endsBesideBelt && res.ok)
+                {
+                    ghost.Box(Ghost.Ground(last, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, new Color(1f, 0.8f, 0.2f, 0.9f));
+                    CursorText += ". Ends here. Drop a belt merge on the other belt to join";
+                }
             }
         }
 

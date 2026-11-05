@@ -7,9 +7,14 @@ namespace Hollowtide.Core
     public sealed partial class World
     {
         /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none.</summary>
-        public int InSidesOf(int kind)
+        public int InSidesOf(int kind) => InSidesFor(Tables.Buildings[kind]);
+
+        /// <summary>The output sides of a kind at rotation 0, with the role's default when content gives none.</summary>
+        public int OutSidesOf(int kind) => OutSidesFor(Tables.Buildings[kind]);
+
+        /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none. Pure: the row alone.</summary>
+        public static int InSidesFor(BuildingKind k)
         {
-            var k = Tables.Buildings[kind];
             if (k.InSides >= 0) return k.InSides;
             switch (k.Role)
             {
@@ -17,14 +22,15 @@ namespace Hollowtide.Core
                 // once one hopper is full; two outputs feed two towers without a splitter.
                 case BuildingRole.Refiner: return Sides.North | Sides.South;
                 case BuildingRole.Extractor: return 0;
-                default: return TakesInput(kind) ? Sides.All : 0; // towers, storehouses, barracks, sinks: any side
+                case BuildingRole.Tower: case BuildingRole.Storehouse: case BuildingRole.Barracks: case BuildingRole.Sink: case BuildingRole.Merge:
+                    return Sides.All; // any side
+                default: return 0;
             }
         }
 
-        /// <summary>The output sides of a kind at rotation 0, with the role's default when content gives none.</summary>
-        public int OutSidesOf(int kind)
+        /// <summary>The output sides of a kind at rotation 0, with the role's default when content gives none. Pure: the row alone.</summary>
+        public static int OutSidesFor(BuildingKind k)
         {
-            var k = Tables.Buildings[kind];
             if (k.OutSides >= 0) return k.OutSides;
             if (k.Role == BuildingRole.Refiner) return Sides.East | Sides.West;
             return k.Role == BuildingRole.Extractor ? Sides.South : 0;

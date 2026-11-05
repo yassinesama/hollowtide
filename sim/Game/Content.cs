@@ -318,6 +318,23 @@ namespace Hollowtide.Game
         public readonly Dictionary<string, (float perSecond, float max)> NodeRegrow = new Dictionary<string, (float, float)>();
         /// <summary>Per node kind name: seconds an extractor takes per item there (nodes.json secondsPerItem), overriding the extractor's own.</summary>
         public readonly Dictionary<string, float> NodeSeconds = new Dictionary<string, float>();
+        /// <summary>
+        /// The sockets of a building kind turned by a rotation, from the catalog alone (no world needed): each as its side (0 north,
+        /// 1 east, 2 south, 3 west) and whether belts go in there; inputs first, then outputs, sides in that order. The very sides
+        /// placement and Check link belts to. Empty for "splitter" (a fork is a point, no sides) and for an unknown kind.
+        /// </summary>
+        public IReadOnlyList<(int side, bool input)> Sockets(string kind, int rotation)
+        {
+            var list = new List<(int, bool)>();
+            int k = Tables.FindBuilding(kind);
+            if (k < 0) return list;
+            int rot = ((rotation % 360) + 360) % 360 / 90 * 90;
+            int ins = Sides.Rotate(World.InSidesFor(Tables.Buildings[k]), rot), outs = Sides.Rotate(World.OutSidesFor(Tables.Buildings[k]), rot);
+            for (int s = 0; s < 4; s++) if ((ins & (1 << s)) != 0) list.Add((s, true));
+            for (int s = 0; s < 4; s++) if ((outs & (1 << s)) != 0) list.Add((s, false));
+            return list;
+        }
+
         /// <summary>The stone upgrade's hit point scale (limits.json stoneHpScale, default 2).</summary>
         public float StoneHpScale = 2f;
         public int WoodsNodeKind = -1;

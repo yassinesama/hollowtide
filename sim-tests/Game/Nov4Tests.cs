@@ -1206,6 +1206,38 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_catalogs_sockets_match_the_placed_buildings_and_what_check_links()
+        {
+            var sim = RichSim();
+            var c = sim.Content;
+            Assert.Empty(c.Sockets("splitter", 0));
+            Assert.Equal(new[] { (0, true), (1, true), (3, true), (2, false) }, c.Sockets("belt_merge", 0));   // in north, east, west; out south
+            Assert.Equal(new[] { (0, true), (1, true), (2, true), (3, false) }, c.Sockets("belt_merge", 90));  // turned: out west
+            var at = new Vec2(-28, 3);
+            foreach (var kind in new[] { "arrow_tower", "belt_merge", "storehouse", "forge", "fletcher", "combiner" })
+            {
+                if (c.Tables.FindBuilding(kind) < 0) continue;
+                foreach (int rot in new[] { 0, 90, 180, 270 })
+                {
+                    var s2 = RichSim();
+                    var b = s2.Apply(new PlaceBuilding(kind, at, rot));
+                    if (!b.Ok) continue;                                                       // a kind that cannot stand there: nothing to compare
+                    var placed = s2.Sockets(b.Id).Select(x => (x.Side, x.In)).ToList();
+                    Assert.Equal(c.Sockets(kind, rot).ToList(), placed);
+                    // A belt ending on each input socket is linked. (One aimed at an output is refused, or moved onto an input within 1 m.)
+                    s2.State.Buildings.TryResolve(b.Id, out int bs);
+                    var centre = s2.State.Buildings.Items[bs].Pos;
+                    foreach (var so in s2.Sockets(b.Id))
+                    {
+                        var away = so.Pos + (so.Pos - centre).Normalized * 3f;
+                        var r = s2.Check(new PlaceBelt(new List<Vec2> { away, so.Pos }));
+                        if (so.In) Assert.True(r.Ok, $"{kind} rot {rot} side {so.Side}: {r}");
+                    }
+                }
+            }
+        }
+
+        [Fact]
         public void No_unit_slips_between_two_rocks_touching_at_a_corner()
         {
             var w = TinyGame.MakeWorld();

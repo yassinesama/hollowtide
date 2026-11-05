@@ -359,6 +359,8 @@ namespace Hollowtide.Bridge
             st.hearthfire.unitCap = s.HearthUnitCap;
             st.hearthfire.lightRadius = s.HearthReveal;
             st.hearthfire.growWood = s.HearthWoodToNext;
+            st.hearthfire.bill.Clear();
+            for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i] });
             var next = NextLevel(s.HearthLevel);
             st.hearthfire.nextUnitCap = next.cap;
             st.hearthfire.nextLightRadius = next.reveal;
@@ -784,6 +786,7 @@ namespace Hollowtide.Bridge
                 if (perLength is JObject pm) { row.perMetre.Clear(); foreach (var p in pm.Properties()) row.perMetre[p.Name] = (float)p.Value; }
                 // The ring the row belongs to; walls carry it per kind, the rest at the top level.
                 if (spec["ring"] != null) row.ring = (int)spec["ring"];
+                if (spec["level"] != null) row.level = (int)spec["level"];
                 else if (b["walls"]?["ring"] != null) row.ring = (int)b["walls"]["ring"];
                 // Plain words from content: the button's name and its one-line "what it does".
                 if (spec["displayName"] != null) row.label = (string)spec["displayName"];
@@ -803,6 +806,7 @@ namespace Hollowtide.Bridge
                 if (spec["cost"] is JObject co) foreach (var q in co.Properties()) row.cost[q.Name] = (int)q.Value;
                 { var tiles = spec["tiles"] != null ? (float)spec["tiles"] : row.kind == "hearthfire" ? 2f : 1f; row.size = tiles * Hollowtide.Game.GameContent.TileSize; }
                 if (spec["ring"] != null) row.ring = (int)spec["ring"];
+                if (spec["level"] != null) row.level = (int)spec["level"];
                 if (spec["inputs"] is JArray ins) foreach (var x in ins) row.inputs.Add((string)x);
                 if (spec["outputs"] is JArray outs) foreach (var x in outs) row.outputs.Add((string)x);
                 int before = c.rows.FindLastIndex(r => r.group == row.group);

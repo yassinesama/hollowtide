@@ -23,6 +23,8 @@ namespace Hollowtide.Bridge
         // The assertions in words, and the tick the test ended on (0 when the file does not say).
         public readonly List<string> Words = new List<string>();
         public int EndTick;
+        // The world hash the test ended on, when the file says, to compare with this run's.
+        public string ExpectedHash;
         // The box round every position in the commands, to frame the camera on.
         public bool HasBox;
         public Vector2 Min = new Vector2(float.MaxValue, float.MaxValue), Max = new Vector2(float.MinValue, float.MinValue);
@@ -54,6 +56,7 @@ namespace Hollowtide.Bridge
                 if (words is JArray list) foreach (var w in list) file.Words.Add((string)w);
                 else if (words != null) file.Words.Add((string)words);
                 if (o["tick"] != null) file.EndTick = (int)o["tick"];
+                if (o["hash"] != null) file.ExpectedHash = (string)o["hash"];
             }
             return file;
         }

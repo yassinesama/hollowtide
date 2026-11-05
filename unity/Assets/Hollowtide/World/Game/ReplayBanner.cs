@@ -20,6 +20,7 @@ namespace Hollowtide.World
             {
                 foreach (var w in File.Words) text.AppendLine(w);
                 text.Append("replay over, world hash ").Append(File.Hash);
+                if (File.ExpectedHash != null) text.Append(File.ExpectedHash == File.Hash ? " (matches the test)" : " (the test had " + File.ExpectedHash + ")");
                 if (File.Refused > 0) text.Append(", ").Append(File.Refused).Append(" refused");
             }
             else text.Append("replay: ").Append(File.Applied).Append(" of ").Append(File.CommandCount).Append(" commands");

@@ -176,6 +176,11 @@ headless:
 replay:
 	$(DOTNET) run -c Release --project tools/headless -- replay $(FILE)
 
+# Bug sieve: replays every run log in ~/Library/Logs/hollowtide/runs (or FOLDER=) on today's sim and prints the most common refusals and stuck belts.
+FOLDER ?=
+sieve:
+	$(DOTNET) run -c Release --project tools/headless -- sieve $(FOLDER)
+
 # Commits since SINCE that touched more than one owner's folders (CONTRACT.md section 1); run before a push.
 SINCE ?= 2026-11-03
 owner-check:

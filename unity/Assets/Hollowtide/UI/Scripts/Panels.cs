@@ -87,11 +87,11 @@ namespace Hollowtide.UI
             rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(180, 28));
             rebuildText = rebuild.GetComponentInChildren<Text>();
 
-            // The Hearthfire: what its next level still asks, delivered by hand or by belt.
+            // The Hearthfire: what its next level asks of the pile, paid with one button.
             growLine = UiKit.Label("grow line", t, "", 13, UiKit.Text, TextAnchor.UpperLeft);
             growLine.horizontalOverflow = HorizontalWrapMode.Wrap;
             growLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -56), new Vector2(-24, 36));
-            grow = UiKit.Button("grow", t, "Deliver to core", 14, () => onGrow());
+            grow = UiKit.Button("grow", t, "Level up", 14, () => onGrow());
             grow.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(-24, 32));
             growText = grow.GetComponentInChildren<Text>();
             root.gameObject.SetActive(false);
@@ -172,18 +172,19 @@ namespace Hollowtide.UI
                 else
                 {
                     var sb = new System.Text.StringBuilder();
-                    bool carries = false;
+                    bool ready = true;
                     foreach (var l in hf.bill)
                     {
-                        sb.Append(catalog.ItemName(l.item)).Append(' ').Append(l.delivered).Append(" of ").Append(l.count).Append('\n');
-                        if (l.delivered < l.count && s.hero.Count(l.item) > 0) carries = true;
+                        int have = Mathf.Min(s.Pile(l.item), l.count);   // read from the pile: nothing is set aside for the core
+                        sb.Append(catalog.ItemName(l.item)).Append(' ').Append(have).Append(" of ").Append(l.count).Append('\n');
+                        if (have < l.count) ready = false;
                     }
                     lines = hf.bill.Count + 1;
                     var opens = catalog.rows.FindAll(r => r.level == hf.level + 1);
                     sb.Append("Next level: ").Append(opens.Count == 0 ? "more sight" : string.Join(", ", opens.ConvertAll(r => r.label))).Append('.');
                     growLine.text = sb.ToString();
-                    growText.text = "Deliver to core";
-                    grow.interactable = carries;
+                    growText.text = "Level up";
+                    grow.interactable = ready;
                 }
                 growLine.rectTransform.sizeDelta = new Vector2(-24, lines * 18f);
                 root.sizeDelta = new Vector2(330, 116f + lines * 18f);

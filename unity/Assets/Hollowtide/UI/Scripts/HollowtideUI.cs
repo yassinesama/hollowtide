@@ -622,6 +622,31 @@ namespace Hollowtide.UI
                     Debug.Log("ui shot: belt line " + Placement.LineInfo + "; hint: " + Placement.CursorText);
                     keepHeld = true;
                 }
+                else if (key == "stampbox" && val != null)
+                {
+                    // stampbox=box: the Copy box held over a belt and a tower. stampbox=ghost: let go and
+                    // carry the stamp to fresh ground, held for the picture, every piece green or red.
+                    Send(new DebugGive { item = "wood", count = 300 });
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    var fire = Game.State.hearthfire.pos;
+                    Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
+                    var boxAt = PlacementTool.SnapPoint(fire + new Vector2(-10, -6));
+                    var line = new PlaceBelt(); line.points.Add(boxAt + new Vector2(-4, 0)); line.points.Add(boxAt + new Vector2(4, 0));
+                    Game.Send(line, r => Debug.Log("ui shot: belt -> ok " + r.ok + " " + r.reason));
+                    Game.Send(new PlaceBuilding { kind = "arrow_tower", pos = boxAt + new Vector2(0, 2), rotation = 0 }, r => Debug.Log("ui shot: tower -> ok " + r.ok + " " + r.reason));
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    PickTool("stamp");
+                    var boxTo = boxAt + new Vector2(6, 6);
+                    ScriptedInput = new UiInput { mouse = Scr(boxAt + new Vector2(-6, -2)), leftDown = true, leftHeld = true }; yield return null;
+                    ScriptedInput = new UiInput { mouse = Scr(boxTo), leftHeld = true }; yield return new WaitForSecondsRealtime(0.5f);
+                    if (val == "ghost")
+                    {
+                        ScriptedInput = new UiInput { mouse = Scr(boxTo), leftUp = true }; yield return null;
+                        ScriptedInput = new UiInput { mouse = Scr(boxAt + new Vector2(0, 12)) }; yield return new WaitForSecondsRealtime(1f);
+                    }
+                    Debug.Log("ui shot: stamp " + val + ", hint: " + Placement.CursorText);
+                    keepHeld = true;
+                }
                 else if (key == "gateghost")
                 {
                     // gateghost=plain or turned: the gate ghost held off centre: one tile edge, corner to corner.
@@ -805,7 +830,7 @@ namespace Hollowtide.UI
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
-                () => Send(new HeroUnload { targetId = Game.State.hearthfire.id }, Game.State.hearthfire.pos),
+                () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
@@ -1249,8 +1274,6 @@ namespace Hollowtide.UI
 
         // When what the hero carries of an item goes down and the pile of that item goes up in the
         // same frame, he just unloaded into the pile: float "+N wood" under that pile counter.
-        readonly System.Collections.Generic.Dictionary<string, int> lastBill = new System.Collections.Generic.Dictionary<string, int>();
-
         void WatchUnload(UiState s)
         {
             var h = s.hero;
@@ -1261,12 +1284,6 @@ namespace Hollowtide.UI
                 int pileBefore = lastPile.TryGetValue(kv.Key, out var p) ? p : 0;
                 int gain = Mathf.Min(kv.Value - now, s.Pile(kv.Key) - pileBefore);
                 if (gain > 0) top.FloatGain(kv.Key, gain);
-            }
-            // Wood the core kept for its bill never reaches the pile: say where it went.
-            foreach (var l in s.hearthfire.bill)
-            {
-                if (lastBill.TryGetValue(l.item, out var before) && l.delivered > before) Say(Catalog.ItemName(l.item) + " went to the core's bill: " + l.delivered + " of " + l.count);
-                lastBill[l.item] = l.delivered;
             }
             lastCarry.Clear(); lastPile.Clear();
             for (int c = 0; c < 2; c++)

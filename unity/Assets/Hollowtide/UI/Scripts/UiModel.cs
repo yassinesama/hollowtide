@@ -98,7 +98,7 @@ namespace Hollowtide.UI
         public int id; public Vector2 pos; public int level = 1; public bool lit = true; public float hp = 1, maxHp = 1;
         public int unitCap;              // units it can hold now
         public float lightRadius;        // metres of light around it now
-        public List<UiBillLine> bill = new List<UiBillLine>();   // what the next level still asks, empty at the top
+        public List<UiBillLine> bill = new List<UiBillLine>();   // what the next level costs from the pile, empty at the top
         public int growWood;             // old: unread, goes when the bridge stops filling it
         public int nextUnitCap;          // unit cap after growing
         public float nextLightRadius;    // light after growing

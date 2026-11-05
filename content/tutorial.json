@@ -66,7 +66,7 @@
       "text": "Drag a belt from the fork to your tower.",
       "pass": {"trigger": "towerFed", "kind": "arrow_tower", "count": 1},
       "then": {"do": "night", "enemy": "runner", "count": 6, "groups": 2, "secondsApart": 12, "from": "spawn", "text": "Night! Your tower and your hero shoot on their own."},
-      "helper": {"kind": "greenRoad", "from": "fork", "to": "towerSpot", "text": "Pick the belt, press on the fork, let go on the tower.", "touchText": "Pick the belt. Press just below the fork, slide to the tower so the green end follows, lift, then tap Place."}
+      "helper": {"kind": "greenRoad", "from": "fork", "to": "towerSpot", "text": "Pick the belt, press on the fork, let go on the tower.", "touchText": "Pick the belt. Press on the fork, slide to the tower, lift, then tap Place."}
     },
     {
       "id": "night1", "icon": "Enemies/runner", "seconds": 30, "bar": [],
@@ -80,7 +80,7 @@
       "text": "Build a wall across the road.",
       "pass": {"trigger": "wallEdges", "kind": "palisade", "count": 3, "place": "wallSpot"},
       "then": {"do": "night", "enemy": "runner", "count": 9, "groups": 3, "secondsApart": 12, "from": "spawn", "wallBreaks": {"percent": 50}, "text": "More tonight. They will hit your wall."},
-      "helper": {"kind": "arrowToBar", "building": "palisade", "ghostLine": "wallSpot", "text": "Pick the wooden wall and drag along the glowing line.", "touchText": "Pick the wooden wall. Press just below the glowing line, slide along it, lift, then tap Place."}
+      "helper": {"kind": "arrowToBar", "building": "palisade", "ghostLine": "wallSpot", "text": "Pick the wooden wall and drag along the glowing line.", "touchText": "Pick the wooden wall. Press on the glowing line, slide along it, lift, then tap Place."}
     },
     {
       "id": "night2", "icon": "Enemies/runner", "seconds": 40, "bar": [],

@@ -493,6 +493,20 @@ namespace Hollowtide.Bridge
 
         public void Fill(RenderSnapshot s)
         {
+            FillClock(s);
+            FillRifts(s);
+            FillHero(s);
+            FillMovers(s);
+            FillProjectiles(s);
+            FillBelts(s);
+            FillPieces(s);
+            FillWalls(s);
+            FillBuildings(s);
+            FillFog(s);
+        }
+
+        void FillClock(RenderSnapshot s)
+        {
             var st = sim.State;
             var clock = st.Clock;
             s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase;
@@ -512,6 +526,11 @@ namespace Hollowtide.Bridge
             s.TutSpotX = tut.Spot.x; s.TutSpotY = tut.Spot.y; s.TutFromX = tut.From.x; s.TutFromY = tut.From.y; s.TutToX = tut.To.x; s.TutToY = tut.To.y;
             s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
             for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; }
+        }
+
+        void FillRifts(RenderSnapshot s)
+        {
+            var st = sim.State;
             // Rifts: open, seen, and tonight's wave (filled by the sim only while seen).
             if (st.EnemyRoadVersion != roadVersion)
             {
@@ -545,7 +564,11 @@ namespace Hollowtide.Bridge
             }
             s.RiftCount = rc;
             s.OutpostSees = outpostSees;
+        }
 
+        void FillHero(RenderSnapshot s)
+        {
+            var st = sim.State;
             var hero = st.Hero;
             s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
             s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0;
@@ -557,7 +580,11 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < s.SpawnRates.Length; i++) { float r = i < rates.Length ? rates[i] : 0f; s.SpawnRates[i] = r; total += r; }
             s.EndlessPerMinute = total;
             s.WaveMultiplier = st.WaveMultiplier; s.HeroShooting = hero.Shooting; s.HeroState = (byte)hero.State; s.AuraRadius = hero.AuraRadius; s.HeroRespawnIn = hero.RespawnIn;
+        }
 
+        void FillMovers(RenderSnapshot s)
+        {
+            var st = sim.State;
             // Enemies by slot
             var en = st.Enemies;
             var me = s.Enemies;
@@ -591,7 +618,11 @@ namespace Hollowtide.Bridge
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;
+        }
 
+        void FillProjectiles(RenderSnapshot s)
+        {
+            var st = sim.State;
             // Projectiles
             var pr = st.Projectiles;
             var psx = pr.StartX; var psy = pr.StartY; var ptx = pr.TargetX; var pty = pr.TargetY;
@@ -606,7 +637,11 @@ namespace Hollowtide.Bridge
                 pc++;
             }
             s.ProjectileCount = pc;
+        }
 
+        void FillBelts(RenderSnapshot s)
+        {
+            var st = sim.State;
             // Belt pieces and the items on them
             var belts = st.Belts;
             int sig = belts.Count * 7919;
@@ -683,6 +718,11 @@ namespace Hollowtide.Bridge
             int gc = Math.Min(gaps.Count, s.GapFromX.Length);
             for (int i = 0; i < gc; i++) { var g = gaps[i]; s.GapFromX[i] = g.From.x; s.GapFromY[i] = g.From.y; s.GapToX[i] = g.To.x; s.GapToY[i] = g.To.y; }
             s.GapCount = gc;
+        }
+
+        void FillPieces(RenderSnapshot s)
+        {
+            var st = sim.State;
             var sp = st.Splitters;
             int sc = 0, ssig = sp.Count * 13;
             for (int i = 0; i < sp.High && sc < s.SplitterX.Length; i++)
@@ -705,7 +745,11 @@ namespace Hollowtide.Bridge
             s.NodeCount = nc;
             s.Stats.Clear(); foreach (var kv in st.Stats) s.Stats[kv.Key] = kv.Value;
             s.BeltSpeedScale = sim.World.BeltSpeedScale;
+        }
 
+        void FillWalls(RenderSnapshot s)
+        {
+            var st = sim.State;
             // Walls
             var ws = st.Walls;
             int wc = 0, wsig = ws.Count * 7;
@@ -721,7 +765,11 @@ namespace Hollowtide.Bridge
             }
             if (wsig != wallSig) { wallSig = wsig; wallVersion++; }
             s.WallCount = wc; s.WallVersion = wallVersion;
+        }
 
+        void FillBuildings(RenderSnapshot s)
+        {
+            var st = sim.State;
             // Buildings
             var bs = st.Buildings;
             int bc = 0, bsig = bs.Count * 104729;
@@ -766,7 +814,11 @@ namespace Hollowtide.Bridge
             }
             if (bsig != buildingSig) { buildingSig = bsig; buildingVersion++; }
             s.BuildingCount = bc; s.BuildingVersion = buildingVersion;
+        }
 
+        void FillFog(RenderSnapshot s)
+        {
+            var st = sim.State;
             // Fog
             var fog = st.Fog;
             if (s.FogVersion != fog.Version + 1 || s.Fog.Length != fog.Width * fog.Height)

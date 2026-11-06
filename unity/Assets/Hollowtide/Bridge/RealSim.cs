@@ -331,7 +331,7 @@ namespace Hollowtide.Bridge
             var r = sim.Apply(c);
             log?.Command(tickNow, c);
             saveDirty = true;
-            reason = RockOr(command, r.Reason);
+            reason = r.Reason;
             // What a Remove gave back and a wall's plan and cost, copied out (the sim reuses its lists),
             // read by SimRunner right after, on the same thread.
             LastRefund = null;
@@ -402,20 +402,9 @@ namespace Hollowtide.Bridge
             if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
             var r = sim.Check(c);
             var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = RockOr(command, r.Reason), plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
         }
 
-        // "blocked" on a mountain becomes "rock", so the UI can say "That is solid rock".
-        string RockOr(object command, string reason)
-        {
-            if (reason != "blocked") return reason;
-            UnityEngine.Vector2? at = command is U.PlaceBuilding pb ? pb.pos : command is U.PlaceSplitter ps ? ps.pos : (UnityEngine.Vector2?)null;
-            if (at == null) return reason;
-            byte tt = Map.TerrainAt(at.Value.x, at.Value.y);
-            if (tt == 3) return "rock";
-            if (tt == 4) return "forest";
-            return reason;
-        }
         static bool InsidePoly(List<(float x, float y)> poly, float px, float py)
         {
             bool inside = false;

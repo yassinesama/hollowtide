@@ -125,11 +125,11 @@ namespace Hollowtide.World
             bool ring = RingOn == null || RingOn();
             if (marker.gameObject.activeSelf != ring) marker.gameObject.SetActive(ring);
             float x = Mathf.Lerp(prev.HeroX, cur.HeroX, alpha), y = Mathf.Lerp(prev.HeroY, cur.HeroY, alpha);
-            bool dead = cur.HeroState == 6;
+            bool dead = cur.HeroState == RenderSnapshot.HeroDead;
             root.gameObject.SetActive(!dead);
             if (dead) return;
             root.position = WorldKit.ToWorld(x, y);
-            bool walking = cur.HeroState == 1 && (Mathf.Abs(cur.HeroX - prev.HeroX) + Mathf.Abs(cur.HeroY - prev.HeroY)) > 0.0001f;
+            bool walking = cur.HeroState == RenderSnapshot.HeroWalking && (Mathf.Abs(cur.HeroX - prev.HeroX) + Mathf.Abs(cur.HeroY - prev.HeroY)) > 0.0001f;
             if (walking) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha)), 0.3f);
             bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
             // Each state its clip and what is in his hand (VFX brief 4): the overhead axe chop at a

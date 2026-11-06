@@ -438,7 +438,7 @@ namespace Hollowtide.Bridge
             }
             FillMinimap(s, sim);
             st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
-            h.dead = s.HeroState == 6;
+            h.dead = s.HeroState == RenderSnapshot.HeroDead;
             h.respawnIn = s.HeroRespawnIn;
             h.leadingUnits = s.HeroLeading;
             st.hearthfire.level = s.HearthLevel;

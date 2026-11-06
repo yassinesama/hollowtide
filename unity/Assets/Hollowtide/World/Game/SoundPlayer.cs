@@ -171,7 +171,7 @@ namespace Hollowtide.World
             var at = new Vector2(s.HeroX, s.HeroY);
             float walked = (at - stepFrom).magnitude;
             stepFrom = at;
-            if (s.HeroState != 1 || walked > 5f) return;   // more than that in a frame is a respawn
+            if (s.HeroState != RenderSnapshot.HeroWalking || walked > 5f) return;   // more than that in a frame is a respawn
             stepLeft -= walked;
             if (stepLeft > 0f) return;
             stepLeft = Mathf.Max(stepLeft + stepEvery, 0.1f);

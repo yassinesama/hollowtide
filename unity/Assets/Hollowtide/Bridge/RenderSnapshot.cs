@@ -72,6 +72,7 @@ namespace Hollowtide.Bridge
         public float WaveMultiplier = 1f;   // the admin wave size (State.WaveMultiplier)
         public bool HeroShooting;   // he shoots this moment, also while walking (State.Hero.Shooting)
         public byte HeroState;      // 0 idle, 1 walking, 2 gathering, 3 loading, 4 unloading, 5 shooting, 6 dead
+        public const byte HeroDead = (byte)Hollowtide.Game.HeroState.Dead, HeroWalking = (byte)Hollowtide.Game.HeroState.Walking;
         public float AuraRadius = 6f;
         public float HeroRespawnIn;
         public bool HeroLeading;
@@ -322,19 +323,51 @@ namespace Hollowtide.Bridge
         public float Amount, X, Y;
     }
 
-    // Event numbers. Core ones match sim/Core CoreEvents; game ones are filled in when the real
-    // Hollowtide.Game EventType lands.
+    // Event numbers, the sim's own, for the World, which does not reference the sim.
     public static class EventTypes
     {
-        public const int BuildingPlaced = 1, BuildingDestroyed = 2, ShotFired = 3, Hit = 4, Died = 5,
-            ItemArrived = 6, ItemProduced = 7, UnitMade = 8, WallDestroyed = 9,
-            SunburnStarted = 11, BuildingDamaged = 12, BeltDestroyed = 13, TowerFrozen = 14,
-            PileAdded = 15, PileSpent = 16, NodeDry = 17, Bounced = 18, ProjectileLanded = 19, EnemySpawned = 20, WallRepaired = 21, NodeRegrown = 22, AttackWindup = 23;
-            public const int BuildingUpgraded = 119;
-        // The sim's own numbers (Hollowtide.Game.EventType), checked 2026-11-04.
-        public const int HeroLoaded = 101, HeroUnloaded = 102, PhaseChanged = 103, SeasonChanged = 104,
-            WavePreview = 105, WaveStarted = 106, HearthfireLevel = 107, HearthfireOut = 108, RiftClosed = 109,
-            HeroDied = 110, HeroRespawned = 111, RunWon = 112, RunLost = 113, RuinLooted = 114,
-            HeroGathered = 116, HeroStackFull = 117;
+        public const int BuildingPlaced = (int)Hollowtide.Game.EventType.BuildingPlaced;
+        public const int BuildingDestroyed = (int)Hollowtide.Game.EventType.BuildingDestroyed;
+        public const int ShotFired = (int)Hollowtide.Game.EventType.ShotFired;
+        public const int Hit = (int)Hollowtide.Game.EventType.Hit;
+        public const int Died = (int)Hollowtide.Game.EventType.Died;
+        public const int ItemArrived = (int)Hollowtide.Game.EventType.ItemArrived;
+        public const int ItemProduced = (int)Hollowtide.Game.EventType.ItemProduced;
+        public const int UnitMade = (int)Hollowtide.Game.EventType.UnitMade;
+        public const int WallDestroyed = (int)Hollowtide.Game.EventType.WallDestroyed;
+        public const int BeltIgnited = (int)Hollowtide.Game.EventType.BeltIgnited;
+        public const int SunburnStarted = (int)Hollowtide.Game.EventType.SunburnStarted;
+        public const int BuildingDamaged = (int)Hollowtide.Game.EventType.BuildingDamaged;
+        public const int BeltDestroyed = (int)Hollowtide.Game.EventType.BeltDestroyed;
+        public const int TowerFrozen = (int)Hollowtide.Game.EventType.TowerFrozen;
+        public const int PileAdded = (int)Hollowtide.Game.EventType.PileAdded;
+        public const int PileSpent = (int)Hollowtide.Game.EventType.PileSpent;
+        public const int NodeDry = (int)Hollowtide.Game.EventType.NodeDry;
+        public const int Bounced = (int)Hollowtide.Game.EventType.Bounced;
+        public const int ProjectileLanded = (int)Hollowtide.Game.EventType.ProjectileLanded;
+        public const int EnemySpawned = (int)Hollowtide.Game.EventType.EnemySpawned;
+        public const int WallRepaired = (int)Hollowtide.Game.EventType.WallRepaired;
+        public const int NodeRegrown = (int)Hollowtide.Game.EventType.NodeRegrown;
+        public const int AttackWindup = (int)Hollowtide.Game.EventType.AttackWindup;
+        public const int HeroLoaded = (int)Hollowtide.Game.EventType.HeroLoaded;
+        public const int HeroUnloaded = (int)Hollowtide.Game.EventType.HeroUnloaded;
+        public const int HeroUnloadRefused = (int)Hollowtide.Game.EventType.HeroUnloadRefused;
+        public const int TutorialFinished = (int)Hollowtide.Game.EventType.TutorialFinished;
+        public const int PhaseChanged = (int)Hollowtide.Game.EventType.PhaseChanged;
+        public const int SeasonChanged = (int)Hollowtide.Game.EventType.SeasonChanged;
+        public const int WavePreview = (int)Hollowtide.Game.EventType.WavePreview;
+        public const int WaveStarted = (int)Hollowtide.Game.EventType.WaveStarted;
+        public const int HearthfireLevel = (int)Hollowtide.Game.EventType.HearthfireLevel;
+        public const int HearthfireOut = (int)Hollowtide.Game.EventType.HearthfireOut;
+        public const int RiftClosed = (int)Hollowtide.Game.EventType.RiftClosed;
+        public const int HeroDied = (int)Hollowtide.Game.EventType.HeroDied;
+        public const int HeroRespawned = (int)Hollowtide.Game.EventType.HeroRespawned;
+        public const int RunWon = (int)Hollowtide.Game.EventType.RunWon;
+        public const int RunLost = (int)Hollowtide.Game.EventType.RunLost;
+        public const int RuinLooted = (int)Hollowtide.Game.EventType.RuinLooted;
+        public const int HeroGathered = (int)Hollowtide.Game.EventType.HeroGathered;
+        public const int HeroStackFull = (int)Hollowtide.Game.EventType.HeroStackFull;
+        public const int BuildingMoved = (int)Hollowtide.Game.EventType.BuildingMoved;
+        public const int BuildingUpgraded = (int)Hollowtide.Game.EventType.BuildingUpgraded;
     }
 }

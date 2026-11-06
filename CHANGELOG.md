@@ -69,6 +69,7 @@
 - Build 8 (Mac 19:49 app, world): waves x4, wood regrowth and groves, wall mend words, FeelHooks move. Unity 0 errors, smoke booted with 0 bad lines; opened for Yassine on his word, sound on. Not click tested yet.
 - Build 8 play notes (Yassine, 20:05): a belt could be laid across a tree while a fork or a building could not; and the evenly scattered single trees leave no room for belts and look unreal. Decisions in docs/DESIGN.md: nothing builds on a standing tree, belts included (sim: belt routing treats a tree with wood as blocked; a bare tree under a belt or building waits to regrow), and trees come in dense irregular clusters plus a few lone trees with clear ground around the fire and the lanes (content, hand maps and generator, pictures first).
 - Planks feed the arrow tower (Yassine, 20:20): 1 plank = 30 shots at wood damage, between the stone arrows and wood in the feed order; content only.
+- The Unloader (Yassine, 20:35): a one tile building touching a storehouse or the Hearthfire, pick one item from the pile on its panel, it belts that item out at one a second. The storehouse stays simple. Routed: content row and words, sim role and command, ui picker panel and card, world look.
 
 ### Next
 - Phone builds on request only (6 Nov 13:50, then a phone version asked for build 5 at 14:35).

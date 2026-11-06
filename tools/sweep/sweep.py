@@ -10,7 +10,6 @@ repo is never touched. --build-from builds against another checkout, for when th
 """
 import argparse
 import csv
-import io
 import json
 import os
 import shutil
@@ -21,6 +20,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DOTNET = os.environ.get("DOTNET", "/Users/yassineboujida/.dotnet/dotnet")
+LOG = os.path.expanduser("~/Library/Logs/hollowtide-sweep.log")  # not a temporary folder: those are wiped by a restart
 MAP = "mountain-hold"
 FORK_A, FORK_B = [1.5, -6.5], [4.5, -6.5]  # on the base's supply line, one row behind the towers
 THIRD, FOURTH = [4.5, -4.5], [0.5, -4.5]
@@ -85,12 +85,36 @@ def write_maps(out, a, cap):
                     json.dump(m, f)
 
 
-def run(project, content, seed, spacing):
+def say(line, log):
+    """One line on screen and on disk at once. The log is forced to disk line by line, so a machine crash leaves a trace."""
+    print(line, flush=True)
+    log.write(line + "\n")
+    log.flush()
+    os.fsync(log.fileno())
+
+
+def run(project, content, seed, spacing, log):
+    """One seed's games, each game reported the moment it ends. A game that started and never reported is the one a crash hit."""
     env = {**os.environ, "SEED": str(seed), "SPACING": spacing}
-    r = subprocess.run([DOTNET, "run", "-c", "Release", "--project", project, "--", content], capture_output=True, text=True, env=env)
-    if r.returncode != 0:
-        sys.exit(r.stdout[-2000:] + r.stderr[-2000:])
-    return r.stdout
+    p = subprocess.Popen([DOTNET, "run", "--no-build", "-c", "Release", "--project", project, "--", content], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    nights, name = {}, None
+
+    def finish():
+        if name:
+            say(f"seed {seed} {name[6:]}  " + " ".join(f"{n}:{nights[n]}" for n in sorted(nights)), log)
+
+    for row in csv.reader(p.stdout):
+        if row and row[0] == "start":
+            finish()
+            name, nights = row[1], {}
+            say(f"seed {seed} {name[6:]}  started", log)
+        elif row and row[0].startswith("sweep-"):
+            nights[int(row[1])] = "L" if row[8] == "Lost" else f"{row[2]}/{len(row[10].split()) - 1}"
+        elif row and row[0] != "map":
+            say("  " + ",".join(row), log)
+    finish()
+    if p.wait() != 0:
+        sys.exit(f"the sweep program stopped with code {p.returncode}")
 
 
 def main():
@@ -103,29 +127,24 @@ def main():
     p.add_argument("--caps", default="4", help="attackers an edge, 0 for no cap")
     p.add_argument("--spacings", default="1", help="crowd spacing scales")
     p.add_argument("--write-only", help="write the sweep's content to this folder and stop, to load it with check-maps")
+    p.add_argument("--log", default=LOG, help="every line is also kept here, forced to disk")
     p.add_argument("--build-from", default=REPO, help="the checkout whose sim is built")
     a = p.parse_args()
     project = os.path.join(a.build_from, "tools", "sweep", "Sweep.csproj")
     if a.write_only:
         write_maps(a.write_only, a, numbers(a.caps)[0])
         return
-    print(f"map {MAP}, each night is fire health at dawn out of 500 / edges broken that night, L is the night it was lost")
-    for cap in numbers(a.caps):
-        for spacing in a.spacings.split(","):
-            print(f"cap {cap or 'none'}, spacing {spacing}")
-            with tempfile.TemporaryDirectory() as tmp:
-                content = os.path.join(tmp, "content")
-                write_maps(content, a, cap)
-                for seed in numbers(a.seeds):
-                    runs = {}
-                    for row in csv.reader(io.StringIO(run(project, content, seed, spacing))):
-                        if row and row[0].startswith("sweep-"):
-                            broken = len(row[10].split()) - 1
-                            runs.setdefault(row[0], {})[int(row[1])] = "L" if row[8] == "Lost" else f"{row[2]}/{broken}"
-                        elif row and row[0] != "map":
-                            print("  " + ",".join(row))
-                    for name, nights in runs.items():
-                        print(f"seed {seed} {name[6:]}  " + " ".join(f"{n}:{nights[n]}" for n in sorted(nights)))
+    subprocess.run([DOTNET, "build", "-c", "Release", "--nologo", "-v", "q", project], check=True, capture_output=True)  # once, so no game pays for a build
+    with open(a.log, "a") as log:
+        say(f"map {MAP}, each night is fire health at dawn out of 500 / edges broken that night, L is the night it was lost", log)
+        for cap in numbers(a.caps):
+            for spacing in a.spacings.split(","):
+                say(f"cap {cap or 'none'}, spacing {spacing}", log)
+                with tempfile.TemporaryDirectory() as tmp:
+                    content = os.path.join(tmp, "content")
+                    write_maps(content, a, cap)
+                    for seed in numbers(a.seeds):
+                        run(project, content, seed, spacing, log)
 
 
 if __name__ == "__main__":

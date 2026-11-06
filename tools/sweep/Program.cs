@@ -19,6 +19,7 @@ static class Sweep
         var map = MapData.FromFile(path);
         var sim = Sim.Create(map, ContentSet.FromDirectory(content), ulong.Parse(Environment.GetEnvironmentVariable("SEED") ?? "1"), new SimOptions { MaxRing = 0, CrowdSpacingScale = float.Parse(Environment.GetEnvironmentVariable("SPACING") ?? "1", System.Globalization.CultureInfo.InvariantCulture) });
         string name = Path.GetFileNameWithoutExtension(path);
+        Console.WriteLine("start," + name);
         var last = sim.State.Clock.Phase;
         int night = 0, cap = 20 * 60 * 40;
         float low = 1e9f;

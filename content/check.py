@@ -238,6 +238,8 @@ def check_on_tiles(m, mname, errors):
         a, b = w["from"], w["to"]
         if off_corner(a) or off_corner(b) or (a[0] != b[0] and a[1] != b[1]):
             errors.append(f"{mname}: prebuilt wall {a} to {b} must run corner to corner, north, south, east or west")
+        if "unbreakable" in w:
+            errors.append(f"{mname}: prebuilt wall {a} to {b}: no wall is unbreakable, give it more hp")
 
 
 def check_nights(nights, enemies, rifts, where, errors):

@@ -110,6 +110,7 @@ ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iro
 ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13)]
 CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12)]
 ENDLESS = 1000000
+LANE_WALL_HP = 24000  # 20 stone walls: no wall is unbreakable, so monsters never hit one forever
 
 
 def mirror(path):
@@ -165,7 +166,7 @@ def equilibrium():
     walls = []
     for x in (-22, 22):
         for sgn in (1, -1):
-            walls.append({"from": [x, 2 * sgn], "to": [x, 5 * sgn], "kind": "stone", "unbreakable": True})
+            walls.append({"from": [x, 2 * sgn], "to": [x, 5 * sgn], "kind": "stone", "hp": LANE_WALL_HP})
     m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
          "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 5, "startPile": old["startPile"], "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],

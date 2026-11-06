@@ -1446,10 +1446,10 @@
       [[7.5, -12.5], [7.5, -1.5]]
     ],
     "walls": [
-      {"from": [-22, 2], "to": [-22, 5], "kind": "stone", "unbreakable": true},
-      {"from": [-22, -2], "to": [-22, -5], "kind": "stone", "unbreakable": true},
-      {"from": [22, 2], "to": [22, 5], "kind": "stone", "unbreakable": true},
-      {"from": [22, -2], "to": [22, -5], "kind": "stone", "unbreakable": true}
+      {"from": [-22, 2], "to": [-22, 5], "kind": "stone", "hp": 24000},
+      {"from": [-22, -2], "to": [-22, -5], "kind": "stone", "hp": 24000},
+      {"from": [22, 2], "to": [22, 5], "kind": "stone", "hp": 24000},
+      {"from": [22, -2], "to": [22, -5], "kind": "stone", "hp": 24000}
     ]
   },
   "endless": {"perMinute": 20, "mix": {"runner": 6, "bat": 1, "fire_elemental": 1, "ice_elemental": 1, "ghost": 1, "husk": 1}, "breakerShare": 0.05}

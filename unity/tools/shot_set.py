@@ -26,6 +26,8 @@ def main():
     summary.write_text("")
     failed = 0
     for i, (name, seconds, *steps) in enumerate(runs, 1):
+        if subprocess.run(["bash", str(ROOT / "tools/one-game.sh")]).returncode != 0:
+            raise SystemExit("shots stopped")
         png, log = out / f"{name}.png", out / f"{name}.log"
         png.unlink(missing_ok=True)
         print(f"{time.strftime('%H:%M:%S')} shot {i} of {len(runs)}: {name} {' '.join(steps)}", flush=True)

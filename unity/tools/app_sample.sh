@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/unity/build/mac/Hollowtide.app/Contents/MacOS/Hollowtide"
 out="$1"; name="$2"; wait="$3"; shift 3
 
-if pgrep -f "Hollowtide.ap[p]/Contents/MacOS" > /dev/null; then echo "the game is open, sample held"; exit 0; fi
+if ! bash "$ROOT/tools/one-game.sh"; then echo "sample held"; exit 0; fi
 mkdir -p "$out"
 caffeinate -u -t 5
 "$APP" -mute -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -logFile "$out/$name.log" "$@" > /dev/null 2>&1 < /dev/null &

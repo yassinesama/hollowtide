@@ -72,9 +72,6 @@ def speed_changed(path):
 
 
 def play_with_clicks():
-    if subprocess.run(["pgrep", "-f", "Hollowtide.ap[p]/Contents/MacOS"], stdout=subprocess.DEVNULL).returncode == 0:
-        say("the game is open, not starting")
-        return 2
     quiet = idle_seconds()
     if quiet < QUIET_SECONDS:
         say(f"someone is using the Mac (last input {quiet:.0f}s ago), not starting")
@@ -129,6 +126,8 @@ def play_with_clicks():
 if not os.path.exists(binary):
     say("no app at " + binary)
     sys.exit(1)
+if subprocess.run(["bash", os.path.join(os.path.dirname(here), "tools/one-game.sh")]).returncode != 0:
+    sys.exit(2)
 if clicks:
     sys.exit(play_with_clicks())
 say(f"launching {app} hidden for {seconds:.0f}s")

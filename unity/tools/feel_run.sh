@@ -19,7 +19,7 @@ fi
 
 while read -r log args; do
   [ -z "$log" ] && continue
-  if pgrep -f "Hollowtide.ap[p]/Contents/MacOS" > /dev/null; then echo "the game is open, runs held"; exit 0; fi
+  if ! bash "$ROOT/tools/one-game.sh"; then echo "runs held"; exit 0; fi
   mkdir -p "$(dirname "$log")"
   echo "$(date +%H:%M:%S) run: $args"
   # shellcheck disable=SC2086

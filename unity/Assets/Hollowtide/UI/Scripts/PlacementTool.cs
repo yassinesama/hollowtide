@@ -27,7 +27,7 @@ namespace Hollowtide.UI
             foreach (var b in s.buildings)
             {
                 var row = catalog.Row(b.kind);
-                float half = (row != null ? row.size : 2f) / 2f + (PlacementTool.OneTile ? 0f : 0.15f);
+                float half = (row != null ? row.size : 2f) / 2f;
                 if (Mathf.Abs(p.x - b.pos.x) <= half && Mathf.Abs(p.y - b.pos.y) <= half)
                     return new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = half * 2f, building = b };
             }
@@ -42,11 +42,11 @@ namespace Hollowtide.UI
                 float d = DistToSegment(p, w.from, w.to);
                 if (d < bestD) { bestD = d; best = new Picked { kind = Kind.Wall, id = w.id, from = w.from, to = w.to, pos = (w.from + w.to) / 2f }; }
             }
-            var tile = PlacementTool.OneTile ? PlacementTool.SnapPoint(p) : p;
+            var tile = PlacementTool.SnapPoint(p);
             foreach (var b in s.belts)
             {
                 // A belt tile is picked anywhere on its tile, corners too.
-                float d = PlacementTool.OneTile ? (PlacementTool.OnTile(b, tile) ? 0f : 1f) : DistToSegment(p, b.from, b.to);
+                float d = PlacementTool.OnTile(b, tile) ? 0f : 1f;
                 if (d < bestD) { bestD = d; best = new Picked { kind = Kind.Belt, id = b.id, from = b.from, to = b.to, pos = (b.from + b.to) / 2f }; }
             }
             if (best.kind != Kind.None) return best;
@@ -70,12 +70,9 @@ namespace Hollowtide.UI
     // and 90 degree corners. This class never decides what is allowed: it asks game.Check.
     public partial class PlacementTool
     {
-        // One tile in world units. 1 until the bridge moves to the tile sim (then 2): the old sim's
-        // 1 m belt tiles fit the same code. Everything OneTile guards goes when the old sim goes.
-        public static float Tile = 1f;
-        public static bool OneTile => Tile > 1f;
+        // One tile in world units, the sim's GameContent.TileSize.
+        public const float Tile = 2f;
         public const float WorldPerTile = 2f;   // for distances in words: one tile is two world units
-        static float Snap => Tile;
         static readonly Color GreenGhost = new Color(0.35f, 0.95f, 0.35f, 0.45f);
         static readonly Color RedGhost = new Color(1f, 0.2f, 0.15f, 0.5f);
         static readonly Color PlainGhost = new Color(0.95f, 0.95f, 0.85f, 0.4f);
@@ -173,13 +170,13 @@ namespace Hollowtide.UI
         }
 
         // The bridge sets these to Sim.SnapPoint and Sim.SnapBuilding so the ghost lands exactly
-        // where the sim will put it. The defaults follow the same rule: belt points on whole
-        // metres, a building's lower left corner on whole metres.
+        // where the sim will put it. The defaults follow the same rule: a point on its tile's
+        // centre, a building with an even number of tiles on a tile corner.
         public static System.Func<Vector2, Vector2> SnapPointRule;
         public static System.Func<Vector2, float, Vector2> SnapBuildingRule;
 
         // A wall end sits where tile corners meet, the same spot a 2 by 2 building centres on.
-        static Vector2 SnapWall(Vector2 p) => OneTile ? SnapBuilding(p, Tile * 2f) : SnapPoint(p);
+        static Vector2 SnapWall(Vector2 p) => SnapBuilding(p, Tile * 2f);
 
         // A gate is one tile edge: the middle of the edge nearest p, north to south at rotation 0 and
         // 180, east to west at 90 and 270, so both its ends land on tile corners.
@@ -206,22 +203,19 @@ namespace Hollowtide.UI
         int GateRot => gateRot >= 0 ? gateRot : Rotation;
 
         public static Vector2 SnapPoint(Vector2 p) => SnapPointRule != null ? SnapPointRule(p)
-            : OneTile ? new Vector2(TilePlan.Centre(p.x, Tile), TilePlan.Centre(p.y, Tile))
-            : new Vector2(Mathf.Round(p.x / Snap) * Snap, Mathf.Round(p.y / Snap) * Snap);
+            : new Vector2(TilePlan.Centre(p.x, Tile), TilePlan.Centre(p.y, Tile));
 
         public static Vector2 SnapBuilding(Vector2 p, float size)
         {
             if (SnapBuildingRule != null) return SnapBuildingRule(p, size);
-            if (OneTile) return Mathf.RoundToInt(size / Tile) % 2 == 1 ? SnapPoint(p) : new Vector2(TilePlan.Corner(p.x, Tile), TilePlan.Corner(p.y, Tile));
-            var corner = new Vector2(Mathf.Round(p.x - size / 2f), Mathf.Round(p.y - size / 2f));
-            return corner + new Vector2(size / 2f, size / 2f);
+            return Mathf.RoundToInt(size / Tile) % 2 == 1 ? SnapPoint(p) : new Vector2(TilePlan.Corner(p.x, Tile), TilePlan.Corner(p.y, Tile));
         }
 
         // Start, optional corner, end. The longer side goes first unless R flipped it.
         public static List<Vector2> LinePoints(Vector2 a, Vector2 b, bool flip, List<Vector2> into)
         {
             into.Clear();
-            foreach (var (x, y) in TilePlan.Line(a.x, a.y, b.x, b.y, flip, Snap)) into.Add(new Vector2(x, y));
+            foreach (var (x, y) in TilePlan.Line(a.x, a.y, b.x, b.y, flip, Tile)) into.Add(new Vector2(x, y));
             return into;
         }
 
@@ -276,40 +270,11 @@ namespace Hollowtide.UI
         }
 
         // Where a point tool lands for this spot on the ground (fills forkOn and the other snap facts
-        // the ghost draws from).
+        // the ghost draws from). Nothing is pulled anywhere: everything lands on the tile under the cursor. A fork or merge
+        // only notes what stands there, for its arrows until the game answers.
         Vector2 PointSpot(Vector2 ground, IUiGame game)
         {
-            var p = SnapPoint(ground);
-            forkOn = -1;
-            entrySide = -1; fitRot = -1; entryWrongSide = false; forkSocketSide = -1;
-            if (OneTile) return TileSpot(ground, game);
-            // The fork is a point: a belt point within 0.5 m, else any free socket point of a building
-            // within 0.5 m (it feeds an entrance or takes from an exit), else the whole metre.
-            if (Row.mode == PlaceMode.Splitter) p = ForkSnap(game.State, ground, out forkOn) ?? SocketPointSnap(game, ground) ?? SnapPoint(ground);
-            // The belt merge sits on the belt's own point like the fork (the sim centres a 1 m building
-            // on a whole metre, on the belt line); off a belt it takes the nearest whole metre.
-            else if (Row.kind == "belt_merge")
-            {
-                var onBelt = ForkSnap(game.State, ground, out forkOn);
-                if (onBelt != null)
-                {
-                    // Like the sim: on a belt it turns so its giving side points the way the belt runs.
-                    p = onBelt.Value;
-                    var down = forkBelt.to - forkBelt.from;
-                    int want = Mathf.Abs(down.x) >= Mathf.Abs(down.y) ? (down.x >= 0 ? 0 : 180) : (down.y >= 0 ? 90 : 270);
-                    for (int r = 0; r < 360 && fitRot < 0; r += 90)
-                        foreach (var side in Row.outputs) if (BarRow.Turned(side, r) == want) fitRot = r;
-                }
-                else p = EntrySnap(game, ground) ?? SnapPoint(ground);
-            }
-            else if (Row.mode == PlaceMode.Point) p = SnapBuilding(ground, Row.size);
-            return p;
-        }
-
-        // With tiles nothing is pulled anywhere: everything lands on the tile under the cursor. A fork or
-        // merge only notes what stands there, for its arrows until the game answers.
-        Vector2 TileSpot(Vector2 ground, IUiGame game)
-        {
+            forkOn = -1; fitRot = -1; forkSocketSide = -1;
             if (Row.mode == PlaceMode.Gate) return GateSpot(ground, game.State);
             var q = SnapBuilding(ground, Row.size);
             if (Row.mode != PlaceMode.Splitter && Row.kind != "belt_merge") return q;
@@ -326,7 +291,7 @@ namespace Hollowtide.UI
         static int Angle(Vector2 d) => Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x >= 0 ? 0 : 180) : (d.y >= 0 ? 90 : 270);
 
         // The way a belt tile's items leave it, a corner tile too.
-        static Vector2 BeltRun(UiBelt b) => OneTile ? b.to - SnapPoint((b.from + b.to) / 2f) : b.to - b.from;
+        static Vector2 BeltRun(UiBelt b) => b.to - SnapPoint((b.from + b.to) / 2f);
 
         // Is q (a tile's centre, or anywhere on it) on this belt tile? The middle of from and to lies
         // inside the tile even on a corner.
@@ -340,7 +305,6 @@ namespace Hollowtide.UI
         // the corner on the diagonal.
         public static void BeltBars(Ghost g, UiBelt b, float width, float height, Color col)
         {
-            if (!OneTile) { g.Bar(b.from, b.to, width, height, col); return; }
             var c = SnapPoint((b.from + b.to) / 2f);
             g.Bar(b.from, c, width, height, col);
             g.Bar(c, b.to, width, height, col);
@@ -384,7 +348,7 @@ namespace Hollowtide.UI
         {
             var check = AskSpot(cmd, game, out bool sure);
             // The player's rotation was sent; the ghost shows the one the game will really use.
-            if (OneTile && check.rotation is int landed && landed >= 0) fitRot = landed;
+            if (check.rotation is int landed && landed >= 0) fitRot = landed;
             bool linking = Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge";
             // An answer on its way for this same spot: the last one stays until the new one lands.
             if (linksKnown) { heldAt = p; heldLinks.Clear(); heldLinks.AddRange(planLinks); heldKinds.Clear(); heldKinds.AddRange(planKinds); }
@@ -401,8 +365,6 @@ namespace Hollowtide.UI
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
             // A fork or merge says what it will link, in words; once the game answered, "Links nothing yet" too.
             if (linking && sure && MovingId == 0) CursorText += ". " + GhostArrows.Words(linksKnown ? planLinks : null, planKinds, LinkName);
-            // At a building's entrance: say when no out side faces it yet, so R is the fix.
-            if (entryWrongSide && entrySide < 0) CursorText += ". R until a blue arrow points into the building to feed it directly";
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
@@ -492,7 +454,7 @@ namespace Hollowtide.UI
                     if (linksKnown && Row.mode == PlaceMode.Splitter)
                     {
                         // Within the sim's reach of the last fork of this row: the link the game cannot see yet.
-                        bool near = any && (q - lastLaid).magnitude <= (OneTile ? Tile : 2f) + 0.05f;
+                        bool near = any && (q - lastLaid).magnitude <= Tile + 0.05f;
                         int side = near ? RowPlan.SideToward(q.x, q.y, lastLaid.x, lastLaid.y) : -1;
                         rowLinks.Clear(); rowLinks.AddRange(RowPlan.ForkInRow(planLinks, side, lastFed, out lastFed));
                         // Arrows longer than the gap between forks pile into one spine, so the link along
@@ -544,7 +506,7 @@ namespace Hollowtide.UI
             // The finger or mouse has to move a little before it counts as drawing.
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
             {
-                drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game, true); linePending = false; routed = false; routeFrom = 0; routeNote = null;
+                drawn = true; Dragging = true; dragFrom = EndAt(pressRaw, pressGround, game); linePending = false; routed = false; routeFrom = 0; routeNote = null;
                 waypoints.Clear();
             }
             if (pressing && (input.leftUp || !input.leftHeld))
@@ -554,16 +516,16 @@ namespace Hollowtide.UI
                 else
                 {
                     Dragging = false;
-                    dragTo = EndAt(groundRaw, p, game, false);
+                    dragTo = EndAt(groundRaw, p, game);
                     if (SameTile) { Tap(groundRaw, game); return; }
                     FillLine(game);
-                    if (Length(pts) >= Snap) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
+                    if (Length(pts) >= Tile) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
                 }
             }
 
             if (Dragging)
             {
-                dragTo = EndAt(groundRaw, p, game, false);
+                dragTo = EndAt(groundRaw, p, game);
                 if (SameTile)
                 {
                     // Still on the first tile: what a click there would do.
@@ -656,52 +618,18 @@ namespace Hollowtide.UI
             }
         }
 
-        readonly List<UiSocket> near = new List<UiSocket>();
-
-        // Where a line end should land near buildings. A wall end within 1 m of a building hugs its
-        // edge. A belt start within 1.5 m of a free orange (output) socket starts just outside it, a
-        // belt end within 1.5 m of a free green (input) socket ends just outside it.
-        Vector2 SnapEnd(Vector2 p, IUiGame game, bool isStart)
-        {
-            var s = game.State;
-            if (Row.mode == PlaceMode.Wall && !OneTile)   // on tile edges a wall may run along a building
-            {
-                foreach (var b in s.buildings)
-                {
-                    if (b.kind == "splitter") continue;
-                    var row = catalog.Row(b.kind); float half = (row != null ? row.size : 2f) / 2f;
-                    var d = p - b.pos;
-                    if (Mathf.Abs(d.x) > half + 1f || Mathf.Abs(d.y) > half + 1f) continue;
-                    // Push out to the nearest side, one whole metre clear of the building.
-                    float hug = Mathf.Ceil(half + 0.5f);   // half a metre or more of room, on whole metres
-                    var q = p;
-                    if (Mathf.Abs(d.x) >= Mathf.Abs(d.y)) q.x = b.pos.x + (d.x < 0 ? -hug : hug);
-                    else q.y = b.pos.y + (d.y < 0 ? -hug : hug);
-                    return SnapWall(q);
-                }
-                return p;
-            }
-            return p;
-        }
-
         // One end of a hand drawn line. on: it glued to a socket (side is the side's angle, the
         // last piece runs straight into it) or to a fork (side -1); id is that building.
         struct End { public Vector2 p; public int id; public int side; public bool on; }
         End dragFrom, dragTo;
         Vector2 pressRaw;
-        readonly List<End> cands = new List<End>();
         readonly List<Vector2> roadBuf = new List<Vector2>();
         bool usingRoad;          // pts hold the road the game found round something in the way
         string roadReason;       // why the game found no road, when the hand line is refused
 
-        End EndAt(Vector2 raw, Vector2 snapped, IUiGame game, bool isStart)
-        {
-            if (OneTile && Row.mode == PlaceMode.Belt) return TileEnd(raw, game);
-            var plain = new End { p = SnapEnd(snapped, game, isStart), side = -1 };
-            return Row.mode == PlaceMode.Belt ? BeltEnd(raw, plain, game, isStart) : plain;
-        }
+        End EndAt(Vector2 raw, Vector2 snapped, IUiGame game) => Row.mode == PlaceMode.Belt ? TileEnd(raw, game) : new End { p = snapped, side = -1 };
 
-        // With tiles a belt end is the tile under the cursor, and nothing glues: the game works out
+        // A belt end is the tile under the cursor, and nothing glues: the game works out
         // what the tile holds. id is the building there, for the words.
         End TileEnd(Vector2 raw, IUiGame game)
         {
@@ -710,55 +638,7 @@ namespace Hollowtide.UI
             return new End { p = q, side = -1, id = hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire ? hit.id : 0 };
         }
 
-        bool SameTile => OneTile && Row.mode == PlaceMode.Belt && (dragFrom.p - dragTo.p).sqrMagnitude < 0.01f;
-
-        // A belt end glues to the free socket (or fork) nearest the cursor: the end is the socket
-        // itself, on the building's edge, so the belt always touches it. Each candidate reaches
-        // 1.5 m, and only half way to the nearest one on another building, so two forks side by
-        // side are both reachable.
-        End BeltEnd(Vector2 raw, End plain, IUiGame game, bool isStart)
-        {
-            var s = game.State;
-            cands.Clear();
-            foreach (var b in s.buildings)
-            {
-                if ((b.pos - raw).sqrMagnitude > 36f) continue;
-                if (b.kind == "splitter") { cands.Add(new End { p = b.pos, id = b.id, side = -1, on = true }); continue; }
-                SocketsInto(b.id, b.pos, catalog.Row(b.kind), b.rotation, game, isStart);
-            }
-            if (s.hearthfire != null && s.hearthfire.id != 0 && (s.hearthfire.pos - raw).sqrMagnitude <= 36f)
-                SocketsInto(s.hearthfire.id, s.hearthfire.pos, null, 0, game, isStart);
-            int best = -1; float bd = float.MaxValue;
-            for (int i = 0; i < cands.Count; i++) { float d = (cands[i].p - raw).magnitude; if (d < bd) { bd = d; best = i; } }
-            if (best < 0) return plain;
-            float reach = 1.5f;
-            for (int j = 0; j < cands.Count; j++)
-            {
-                // Only a neighbour on another building or fork narrows the reach; one building's own
-                // sides are told apart by the nearest one alone.
-                if (j == best || cands[j].id == cands[best].id) continue;
-                float gap = (cands[j].p - cands[best].p).magnitude;
-                if (gap > 0.01f) reach = Mathf.Min(reach, gap / 2f);
-            }
-            return bd <= reach ? cands[best] : plain;
-        }
-
-        void SocketsInto(int id, Vector2 pos, BarRow row, int rotation, IUiGame game, bool isStart)
-        {
-            if (game.TrySockets(id, near))
-            {
-                foreach (var so in near) if (so.input != isStart && so.free) cands.Add(new End { p = so.pos, id = id, side = so.side, on = true });
-                return;
-            }
-            if (row == null) return;
-            // Before the game answers: the catalog's sides.
-            float half = row.size / 2f;
-            foreach (var side in isStart ? row.outputs : row.inputs)
-            {
-                int a = BarRow.Turned(side, rotation);
-                cands.Add(new End { p = pos + Dir(a) * half, id = id, side = a, on = true });
-            }
-        }
+        bool SameTile => Row.mode == PlaceMode.Belt && (dragFrom.p - dragTo.p).sqrMagnitude < 0.01f;
 
         // ----- belts: a drag is a start and an end -----
         // The ghost is the game's road between them (RouteBeltPoints: fewest bends, the ends on a
@@ -828,38 +708,6 @@ namespace Hollowtide.UI
             }
         }
 
-        // One click, one piece, one metre long. Against an open belt end it carries on from that end
-        // towards the click (straight on or a quarter turn); against a belt's open start it feeds into
-        // it; next to a free output it starts there. Otherwise it points the way R turned it. A piece
-        // that ends next to a free input or a fork also reaches into it.
-        void PiecePoints(Vector2 q, IUiGame game, List<Vector2> into)
-        {
-            var s = game.State;
-            into.Clear();
-            Vector2 a = q, b = q + Facing2(Rotation);
-            bool found = false;
-            foreach (var bl in s.belts)
-            {
-                if (!bl.deadEnd || !OneStep(bl.to, q)) continue;
-                a = bl.to; b = q; found = true; break;
-            }
-            if (!found)
-                foreach (var bl in s.belts)
-                {
-                    if (!OneStep(bl.from, q) || s.belts.Exists(o => (o.to - bl.from).sqrMagnitude < 0.01f)) continue;
-                    a = q; b = bl.from; found = true; break;
-                }
-            if (!found)
-            {
-                var start = BeltEnd(q, new End { p = q, side = -1 }, game, true);
-                if (start.on && start.side >= 0 && (SnapPoint(start.p + Dir(start.side) * Snap) - q).sqrMagnitude < 0.01f) { into.Add(start.p); a = q; b = q + Dir(start.side); found = true; }
-            }
-            into.Add(a); into.Add(b);
-            var end = BeltEnd(b, new End { p = b, side = -1 }, game, false);
-            if (end.on && (end.side < 0 || (SnapPoint(end.p + Dir(end.side) * Snap) - b).sqrMagnitude < 0.01f)) into.Add(end.p);
-            Straighten(into);
-        }
-
         // ----- one belt tile at a time (PlaceBeltPiece) -----
         PlaceBeltPiece pendingPiece;   // on touch: the piece waiting for Place
 
@@ -871,12 +719,7 @@ namespace Hollowtide.UI
         // socket it stands at, or point the way R turned it.
         PlaceBeltPiece PieceAt(Vector2 q, IUiGame game)
         {
-            if (OneTile) return new PlaceBeltPiece { pos = q, toSide = TilePlan.PieceSide(Around(q, game), SideOf(Facing2(Rotation))) };
-            PiecePoints(q, game, pts);
-            // pts is [socket?] a b [socket?]; the tile starts at the first point that is not a socket end
-            // unless the piece leaves a socket, in which case it starts on the socket.
-            var a = pts[0]; var b = pts.Count > 1 ? pts[1] : pts[0] + Facing2(Rotation);
-            return new PlaceBeltPiece { pos = a, toSide = SideOf(b - a) };
+            return new PlaceBeltPiece { pos = q, toSide = TilePlan.PieceSide(Around(q, game), SideOf(Facing2(Rotation))) };
         }
 
         readonly TileAround[] around = new TileAround[4];
@@ -917,21 +760,18 @@ namespace Hollowtide.UI
             lastPieceAt = now; lastPieceX = piece.pos.x; lastPieceY = piece.pos.y; lastPieceSide = piece.toSide;
             // Beside an open end that points elsewhere: a two tile belt from that end, which turns it
             // to carry on into this tile.
-            if (OneTile)
+            TilePlan.PieceSide(Around(piece.pos, game), piece.toSide, out int endSide);
+            if (endSide >= 0)
             {
-                TilePlan.PieceSide(Around(piece.pos, game), piece.toSide, out int endSide);
-                if (endSide >= 0)
-                {
-                    var turn = new PlaceBelt();
-                    turn.points.Add(piece.pos + SideVec(endSide) * Tile); turn.points.Add(piece.pos);
-                    var line = new Pending { line = true, size = Row.size, height = 0.25f };
-                    line.pts.AddRange(turn.points);
-                    SendNow(game, turn, piece.pos, line);
-                    return;
-                }
+                var turn = new PlaceBelt();
+                turn.points.Add(piece.pos + SideVec(endSide) * Tile); turn.points.Add(piece.pos);
+                var line = new Pending { line = true, size = Row.size, height = 0.25f };
+                line.pts.AddRange(turn.points);
+                SendNow(game, turn, piece.pos, line);
+                return;
             }
             var shape = new Pending { line = true, size = Row.size, height = 0.25f };
-            shape.pts.Add(piece.pos - SideVec(piece.toSide) * (Snap / 2f)); shape.pts.Add(piece.pos + SideVec(piece.toSide) * (Snap / 2f));
+            shape.pts.Add(piece.pos - SideVec(piece.toSide) * (Tile / 2f)); shape.pts.Add(piece.pos + SideVec(piece.toSide) * (Tile / 2f));
             SendNow(game, piece, piece.pos, shape);
         }
 
@@ -963,13 +803,7 @@ namespace Hollowtide.UI
             var vin = SideVec(t.fromSide); var vout = SideVec(t.toSide);
             float half = Tile / 2f;
             var inP = t.pos + vin * half; var outP = t.pos + vout * half;
-            if (t.openEnd && !OneTile)
-            {
-                g.Bar(inP, t.pos, width, height, col);
-                g.Box(Ghost.Ground(t.pos, height * 0.75f), new Vector3(width + 0.1f, height * 1.5f, width + 0.1f), 0, col);
-                return;
-            }
-            // With tiles an open end is a whole tile with a small cap near its far edge.
+            // An open end is a whole tile with a small cap near its far edge.
             if (t.openEnd) g.Box(Ghost.Ground(t.pos + vout * (half * 0.8f), height * 0.75f), new Vector3(width + 0.1f, height * 1.5f, width + 0.1f), 0, col);
             if (!t.IsCorner) { g.Bar(inP, outP, width, height, col); return; }
             var centre = t.pos + (vin + vout) * half;
@@ -1018,35 +852,7 @@ namespace Hollowtide.UI
             return n;
         }
 
-        // A fork or merge dropped at a building's entrance: its centre half a metre outside a free
-        // input socket, on that socket's line, so its out side sits on the socket point (half metres
-        // included). Only within 0.75 m of that spot; entrySide is the socket's side, -1 when none.
-        int entrySide = -1;
-        bool entryWrongSide;   // near a building's entrance, but no giving side points into it
         readonly List<UiSocket> entrySockets = new List<UiSocket>();
-        Vector2? EntrySnap(IUiGame game, Vector2 g)
-        {
-            var s = game.State; float best = 0.75f; Vector2? at = null;
-            foreach (var b in s.buildings)
-            {
-                if ((b.pos - g).sqrMagnitude > 25f || b.kind == "splitter" || b.kind == "belt_merge") continue;
-                if (!game.TrySockets(b.id, entrySockets)) continue;
-                foreach (var so in entrySockets)
-                {
-                    if (!so.input || !so.free) continue;
-                    var c = so.pos + Dir(so.side) * 0.5f;
-                    float d = (c - g).magnitude;
-                    if (d >= best) continue;
-                    // Like the sim: only when a giving side, at the player's rotation, points into the socket.
-                    bool faces = false;
-                    foreach (var side in Row.outputs) if (((RowSide(side) - so.side) % 360 + 360) % 360 == 180) faces = true;
-                    if (!faces) { entryWrongSide = true; continue; }
-                    best = d; at = c; entrySide = so.side;
-                }
-            }
-            return at;
-        }
-
         // ----- the links a fork or merge will make (the game's Check answer) -----
         bool linksKnown;
         static readonly Color ArrowEdge = new Color(0.05f, 0.05f, 0.08f, 1f);
@@ -1080,56 +886,12 @@ namespace Hollowtide.UI
 
         int forkSocketSide = -1;      // the side of the socket the fork sits on, -1 when none
         bool forkSocketFeeds;         // true when that socket is an entrance (the fork feeds it)
-        Vector2? SocketPointSnap(IUiGame game, Vector2 g)
-        {
-            // Within 1 m of the socket point, like a belt end. Along a dragged row only half a metre,
-            // or a spot beside a tower would jump off the row's line.
-            float best = inRow ? 0.5f : 1f; Vector2? at = null;
-            foreach (var b in game.State.buildings)
-            {
-                if ((b.pos - g).sqrMagnitude > 25f || b.kind == "splitter") continue;
-                if (!game.TrySockets(b.id, entrySockets)) continue;
-                foreach (var so in entrySockets)
-                {
-                    if (!so.free) continue;
-                    float d = (so.pos - g).magnitude;
-                    if (d < best) { best = d; at = so.pos; forkSocketSide = so.side; forkSocketFeeds = so.input; }
-                }
-            }
-            return at;
-        }
-
         // ----- the belt fork -----
         int forkOn;          // the belt piece the fork sits on this frame, -1 when none
         UiBelt forkBelt;
 
-        // The nearest whole metre point of any belt within 1 m (its corners and the points next to
-        // sockets included), so a fork always lands on the belt and cuts it there.
-        Vector2? ForkSnap(UiState s, Vector2 g, out int pieceId)
-        {
-            // Only within half a metre of a belt point: anywhere else the fork or merge goes exactly
-            // on the grid point under the cursor (Yassine: no correction beyond the grid snap).
-            pieceId = -1; float best = 0.5f; Vector2? at = null;
-            foreach (var b in s.belts)
-            {
-                var d = b.to - b.from; float len = d.magnitude; if (len < 0.01f) continue;
-                // Like the sim: every whole metre along the piece from its start, and its end.
-                var dir = d / len;
-                int n = Mathf.FloorToInt(len / Snap + 0.001f);
-                for (int k = 0; k <= n + 1; k++)
-                {
-                    var q = k <= n ? b.from + dir * (k * Snap) : b.to;
-                    float dist = (q - g).magnitude;
-                    if (dist < best) { best = dist; at = q; pieceId = b.id; forkBelt = b; }
-                }
-            }
-            return at;
-        }
-
-        static bool OneStep(Vector2 a, Vector2 b) { var d = b - a; return Mathf.Abs(d.magnitude - Snap) < 0.05f && (Mathf.Abs(d.x) < 0.05f || Mathf.Abs(d.y) < 0.05f); }
-
         // Rotation 0 faces north and turns clockwise: 90 is east.
-        static Vector2 Facing2(int rotation) => new Vector2(Mathf.Round(Mathf.Sin(rotation * Mathf.Deg2Rad)), Mathf.Round(Mathf.Cos(rotation * Mathf.Deg2Rad))) * Snap;
+        static Vector2 Facing2(int rotation) => new Vector2(Mathf.Round(Mathf.Sin(rotation * Mathf.Deg2Rad)), Mathf.Round(Mathf.Cos(rotation * Mathf.Deg2Rad))) * Tile;
 
         // For the -uishot log: the line's points, which ends glued to what, and whether it is the game's road.
         public string LineInfo
@@ -1148,7 +910,7 @@ namespace Hollowtide.UI
 
         static bool Across(int side) => side == 0 || side == 180;   // east or west: the piece runs left to right
 
-        static float Elbow(float a, float b) => OneTile ? TilePlan.Elbow(a, b, Tile) : Mathf.Round((a + b) / 2f);
+        static float Elbow(float a, float b) => TilePlan.Elbow(a, b, Tile);
 
         // Start, corners, end. A glued end makes its piece run straight into the socket's side;
         // two ends on facing kinds of side need two corners. Without sockets, LinePoints.
@@ -1419,7 +1181,7 @@ namespace Hollowtide.UI
         string DrawnCost(IUiGame game)
         {
             float len = Length(pts);
-            if (!OneTile || Row.mode != PlaceMode.Belt || pts.Count < 2) return LineCostText(len / Tile, len / Tile);
+            if (Row.mode != PlaceMode.Belt || pts.Count < 2) return LineCostText(len / Tile, len / Tile);
             int n = TilePlan.NewTiles(len / Tile, Taken(pts[0], game), Taken(pts[pts.Count - 1], game));
             return LineCostText(n, n);
         }
@@ -1573,7 +1335,6 @@ namespace Hollowtide.UI
         // A red arrow points in on every side that takes, a blue arrow points out on every side that gives.
         public static readonly Color InColor = new Color(0.92f, 0.18f, 0.15f, 0.95f), OutColor = new Color(0.2f, 0.45f, 1f, 0.95f);
 
-        int RowSide(string side) => BarRow.Turned(side, Rot);
 
         // One socket at the middle of a side: a notch on the edge and an arrow (in or out).
         public void DrawSocket(Vector2 centre, float size, int angle, bool input) => DrawSocketOn(ghost, centre, size, angle, input);
@@ -1643,10 +1404,10 @@ namespace Hollowtide.UI
                 foreach (var b in run) if (b != piece) BeltBars(ghost, b, 0.7f, 0.4f, pale);
             }
             if (hit.kind == Picked.Kind.Building) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
-            else if (isBelt && OneTile) BeltBars(ghost, new UiBelt { from = hit.from, to = hit.to }, 0.8f, 0.6f, red);
+            else if (isBelt) BeltBars(ghost, new UiBelt { from = hit.from, to = hit.to }, 0.8f, 0.6f, red);
             else ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, red);
             var check = Ask(game, new Remove { id = hit.id }, out _);
-            string unit = OneTile ? "tile" : "straight";
+            string unit = "tile";
             string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : isBelt ? "belt " + unit : "wall";
             if (!check.ok) { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
             else if (TargetIsBelt)

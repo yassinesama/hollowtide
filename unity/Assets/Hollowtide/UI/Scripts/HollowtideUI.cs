@@ -33,9 +33,8 @@ namespace Hollowtide.UI
         // The sim's snapping, set by the bridge (Sim.SnapPoint and Sim.SnapBuilding). Null: the same rule built in.
         public System.Func<Vector2, Vector2> SnapPoint { set => PlacementTool.SnapPointRule = value; }
         public System.Func<Vector2, float, Vector2> SnapBuilding { set => PlacementTool.SnapBuildingRule = value; }
-        // One tile in world units, set by the bridge (GameContent.TileSize) when it moves to the tile
-        // sim, with SnapPoint set to Sim.SnapTile. Left unset, the UI keeps the old sim's rules.
-        public float TileSize { set => PlacementTool.Tile = value; }
+        // Does nothing: a tile is PlacementTool.Tile. Goes once MainBoot stops setting it.
+        public float TileSize { set { } }
 
         Canvas canvas;
         BuildBar bar;

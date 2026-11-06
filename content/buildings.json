@@ -1,10 +1,11 @@
 {
   "arrow_tower": {
-    "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Arrow tower", "what": "Eats wood (1 = 10 arrows) and stone arrows (1 = 30 shots, 4 times the damage). Iron arrows for husks, fire arrows for ghosts.", 
+    "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Arrow tower", "what": "Eats wood, 1 = 10 arrows, or planks, 1 = 30. Stone arrows hit 4 times as hard. Iron arrows for husks, fire arrows for ghosts.", 
     "kind": "tower", "revealRadius": 13.5, "level": 1, "ring": 0, "cost": {"wood": 10}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 1,
-    "hopperMax": 10, "range": 9, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrow", "arrow", "wood"],
+    "hopperMax": 10, "range": 9, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrow", "arrow", "plank", "wood"],
     "feeds": {
       "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 10, "storeMax": 100},
+      "plank":      {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
       "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce"},

@@ -20,7 +20,8 @@ TREES_IN_REACH = 8  # DESIGN.md: a camp needs about 8 trees to run forever
 ROCKS_IN_REACH = 3  # DESIGN.md: a mine needs about 3 rocks to run forever
 MONSTERS = ["runner", "bat", "husk", "fire_elemental", "ice_elemental", "ghost", "golem", "rift_mother"]
 ICON_NAMES = ["Buildings/lumber_camp", "Buildings/mine", "Buildings/combiner", "Buildings/forge",
-              "Buildings/arrow_tower", "Buildings/belt", "Items/wood", "Items/stone_arrow", "Items/iron_arrow", "Items/fire_arrow"]
+              "Buildings/arrow_tower", "Buildings/belt", "Items/wood", "Items/stone_arrow", "Items/iron_arrow", "Items/fire_arrow",
+              "Buildings/sawmill", "Items/plank"]
 
 
 def load(name):
@@ -51,6 +52,7 @@ def content_numbers():
     b0, enemies0 = merge(b, ring0.get("buildings", {})), merge(enemies, ring0.get("enemies", {}))
     feeds, feeds0 = b["arrow_tower"]["feeds"], b0["arrow_tower"]["feeds"]
     stone = recipe_for(b["combiner"], "stone_arrow")
+    plank = recipe_for(b["sawmill"], "plank")
     iron, fire, forge = recipe_for(b["combiner"], "iron_arrow"), recipe_for(b["combiner"], "fire_arrow"), recipe_for(b["forge"], "iron")
     belt = b["belt"]
     inputs = {
@@ -59,20 +61,21 @@ def content_numbers():
         "oreSeconds": nodes["iron"]["secondsPerItem"], "coalSeconds": nodes["coal"]["secondsPerItem"],
         "combinerSeconds": stone["seconds"], "recipeWood": stone["in"]["wood"], "recipeStone": stone["in"]["stone"],
         "forgeSeconds": forge["seconds"], "ironSeconds": iron["seconds"], "ironOut": iron["out"]["iron_arrow"], "fireSeconds": fire["seconds"],
-        "shotsWood": feeds["wood"]["shotsPerItem"], "shotsStone": feeds["stone_arrow"]["shotsPerItem"],
+        "sawSeconds": plank["seconds"], "recipePlank": plank["in"]["wood"],
+        "shotsWood": feeds["wood"]["shotsPerItem"], "shotsPlank": feeds["plank"]["shotsPerItem"], "shotsStone": feeds["stone_arrow"]["shotsPerItem"],
         "shotsIron": feeds["iron_arrow"].get("shotsPerItem", 1), "shotsFire": feeds["fire_arrow"].get("shotsPerItem", 1),
-        "storeWood": feeds["wood"]["storeMax"], "storeStone": feeds["stone_arrow"]["storeMax"],
-        "damageWood": feeds["wood"]["damage"], "damageStone": feeds["stone_arrow"]["damage"],
+        "storeWood": feeds["wood"]["storeMax"], "storePlank": feeds["plank"]["storeMax"], "storeStone": feeds["stone_arrow"]["storeMax"],
+        "damageWood": feeds["wood"]["damage"], "damagePlank": feeds["plank"]["damage"], "damageStone": feeds["stone_arrow"]["damage"],
         "damageIron": feeds["iron_arrow"]["damage"], "damageFire": feeds["fire_arrow"]["damage"],
         "spsRing0": feeds0["wood"]["shotsPerSecond"], "spsFull": feeds["wood"]["shotsPerSecond"],
         "beltSpeed": belt["speed"], "beltSpacing": belt["spacing"],
         "runnerHealthRing0": enemies0["runner"]["hp"],
-        "woodCamps": 1, "stoneCamps": 1, "stoneMines": 1, "stoneCombiners": 1,
+        "woodCamps": 1, "plankCamps": 1, "plankMills": 1, "stoneCamps": 1, "stoneMines": 1, "stoneCombiners": 1,
         "ironOreMines": 1, "ironCoalMines": 1, "ironForges": 1, "ironCamps": 1, "ironMakers": 1, "fireCoalMines": 1, "fireCamps": 1, "fireCombiners": 1,
     }
     for m in MONSTERS:
         inputs["health_" + m] = enemies[m]["hp"]
-    kinds = {k: feeds[f]["damageKind"] for k, f in (("wood", "wood"), ("stone", "stone_arrow"), ("iron", "iron_arrow"), ("fire", "fire_arrow"))}
+    kinds = {k: feeds[f]["damageKind"] for k, f in (("wood", "wood"), ("plank", "plank"), ("stone", "stone_arrow"), ("iron", "iron_arrow"), ("fire", "fire_arrow"))}
     names = {m: load("enemies.json")[m].get("displayName", m.replace("_", " ").capitalize()) for m in MONSTERS}
     mult = {ring: {m: {a: multiplier(e[m], k) for a, k in kinds.items()} for m in MONSTERS} for ring, e in (("0", enemies0), ("full", enemies))}
     return {"inputs": inputs, "mult": mult, "names": names, "kinds": kinds}
@@ -307,21 +310,23 @@ var LABELS = [
   ["stoneRegrow","Stone regrown a second, per rock","Rocks fill back. 3 rocks give back one stone every 6 seconds."],
   ["oreSeconds","Mine, seconds an iron ore","Ore does not grow back. It runs out, so this rate lasts only while the seam does."],
   ["coalSeconds","Mine, seconds a coal","Coal does not grow back either."]]],
- ["Making", [["combinerSeconds","Combiner, seconds a stone arrow","One stone arrow item every this many seconds."],
+ ["Making", [["sawSeconds","Sawmill, seconds a plank","One plank every this many seconds."],["recipePlank","Wood in one plank","Example: 2 means a sawmill eats 60 wood a minute at full speed."],
+  ["combinerSeconds","Combiner, seconds a stone arrow","One stone arrow item every this many seconds."],
   ["recipeWood","Wood in one stone arrow item","Wood is the shafts."],["recipeStone","Stone in one stone arrow item","Stone is the tips."],
   ["forgeSeconds","Forge, seconds an iron","One iron ore and one coal in, one iron out."],
   ["ironSeconds","Combiner, seconds an iron arrow batch","1 wood and 1 iron go in."],["ironOut","Iron arrows a batch","How many arrows that batch makes."],
   ["fireSeconds","Combiner, seconds a fire arrow","1 wood and 1 coal go in, 1 fire arrow out."]]],
- ["Ammo", [["shotsWood","Shots from 1 wood","Example: 10 means 1 wood is 10 arrows."],["shotsStone","Shots from 1 stone arrow item",""],
+ ["Ammo", [["shotsWood","Shots from 1 wood","Example: 10 means 1 wood is 10 arrows."],["shotsPlank","Shots from 1 plank","Example: 30 from a plank that costs 2 wood is 15 shots a wood, against 10 from raw wood."],["shotsStone","Shots from 1 stone arrow item",""],
   ["shotsIron","Shots from 1 iron arrow",""],["shotsFire","Shots from 1 fire arrow",""],
-  ["storeWood","Tower's store of wood shots","The most shots a tower holds. It takes an item only when the whole item fits."],["storeStone","Tower's store of stone shots","At 30 shots an item and a store of 100, a tower tops out at 90."],
-  ["damageWood","Damage, wood arrow",""],["damageStone","Damage, stone arrow",""],["damageIron","Damage, iron arrow",""],["damageFire","Damage, fire arrow","Burning afterwards is not counted here."]]],
+  ["storeWood","Tower's store of wood shots","The most shots a tower holds. It takes an item only when the whole item fits."],["storePlank","Tower's store of plank shots","At 30 shots an item and a store of 100, a tower tops out at 90."],["storeStone","Tower's store of stone shots","At 30 shots an item and a store of 100, a tower tops out at 90."],
+  ["damageWood","Damage, wood arrow",""],["damagePlank","Damage, plank arrow",""],["damageStone","Damage, stone arrow",""],["damageIron","Damage, iron arrow",""],["damageFire","Damage, fire arrow","Burning afterwards is not counted here."]]],
  ["Tower and belt", [["spsRing0","Tower shots a second, ring 0",""],["spsFull","Tower shots a second, full game",""],
   ["beltSpeed","Belt speed, tiles a second","How fast items ride."],["beltSpacing","Belt spacing, tiles between items","How close items can sit. Speed divided by spacing is items a second."]]],
  ["Monster health", [["runnerHealthRing0","Runner, ring 0","Ring 0 has its own, weaker runner."]]]
 ];
 var PIPES = [
  {id:"wood", name:"Wood arrows", col:"#8a5a2b"},
+ {id:"plank", name:"Plank arrows", col:"#a8793f"},
  {id:"stone", name:"Stone arrows", col:"#7c838c"},
  {id:"iron", name:"Iron arrows", col:"#8f2f2f", later:"Level 3"},
  {id:"fire", name:"Fire arrows", col:"#c2571a", later:"Level 3"}
@@ -340,6 +345,11 @@ function model() {
  out.wood = {ammo:"Items/wood", item:"wood", shots:I.shotsWood, store:I.storeWood, flow:[
   {k:"camp", name:"Lumber camps", icon:"Buildings/lumber_camp", count:"woodCamps", rate:I.woodCamps*camp(), unit:"wood a minute", cap:I.woodCamps*camp(), sum:CAMP_SUM+" Times the number of camps."},
   {k:"belt", name:"Belt", icon:"Buildings/belt", rate:B, unit:"wood a minute at most", cap:B, sum:BELT_SUM}]};
+ var wp = I.plankCamps*camp(), saw = I.plankMills*60/I.sawSeconds;
+ out.plank = {ammo:"Items/plank", item:"planks", shots:I.shotsPlank, store:I.storePlank, flow:[
+  {k:"camp", name:"Lumber camps", icon:"Buildings/lumber_camp", count:"plankCamps", rate:wp, unit:"wood a minute", cap:wp/I.recipePlank, sum:CAMP_SUM+" Divided by the wood in one plank, that is how many planks this wood can pay for."},
+  {k:"saw", name:"Sawmills", icon:"Buildings/sawmill", count:"plankMills", rate:saw, unit:"planks a minute at most", cap:saw, sum:"Sawmills times 60 divided by seconds a plank."},
+  {k:"belt", name:"Belt", icon:"Buildings/belt", rate:B, unit:"planks a minute at most", cap:B, sum:BELT_SUM}]};
  w = I.stoneCamps*camp(); s = I.stoneMines*mine(); c = I.stoneCombiners*60/I.combinerSeconds;
  out.stone = {ammo:"Items/stone_arrow", item:"stone arrows", shots:I.shotsStone, store:I.storeStone, flow:[
   {stack:[{k:"camp", name:"Lumber camps", icon:"Buildings/lumber_camp", count:"stoneCamps", rate:w, unit:"wood a minute", cap:w/I.recipeWood, sum:CAMP_SUM+" Divided by the wood in one item, that is how many items this wood can pay for."},
@@ -416,15 +426,16 @@ function update() {
  document.querySelectorAll("input[data-key]").forEach(function (x) { x.classList.toggle("edited", I[x.dataset.key] !== DATA.inputs[x.dataset.key]); });
  try { localStorage.setItem(STORE, JSON.stringify({i:I, ring:document.getElementById("ring").value})); } catch (err) {}
 }
-var AMMO = [["wood","Wood arrow"],["stone","Stone arrow"],["iron","Iron arrow"],["fire","Fire arrow"]];
+var AMMO = [["wood","Wood arrow"],["plank","Plank arrow"],["stone","Stone arrow"],["iron","Iron arrow"],["fire","Fire arrow"]];
 function health(mon, ring) { return mon === "runner" && ring === "0" ? I.runnerHealthRing0 : I["health_" + mon]; }
 function cost(a, hits) {
  if (a === "wood") return fmt(hits / I.shotsWood) + " wood";
+ if (a === "plank") return fmt(hits / I.shotsPlank) + " planks, " + fmt(hits / I.shotsPlank * I.recipePlank) + " wood";
  if (a === "stone") return fmt(hits / I.shotsStone * I.recipeWood) + " wood, " + fmt(hits / I.shotsStone * I.recipeStone) + " stone";
  if (a === "iron") return fmt(hits / I.shotsIron / I.ironOut) + " wood, " + fmt(hits / I.shotsIron / I.ironOut) + " iron";
  return fmt(hits / I.shotsFire) + " wood, " + fmt(hits / I.shotsFire) + " coal";
 }
-var DAMAGE = {wood:"damageWood", stone:"damageStone", iron:"damageIron", fire:"damageFire"};
+var DAMAGE = {wood:"damageWood", plank:"damagePlank", stone:"damageStone", iron:"damageIron", fire:"damageFire"};
 function drawKills() {
  var ring = document.getElementById("ring").value, html = "<tr><th style='width:26%'></th>";
  AMMO.forEach(function (a) { html += "<th>" + a[1] + "</th>"; });

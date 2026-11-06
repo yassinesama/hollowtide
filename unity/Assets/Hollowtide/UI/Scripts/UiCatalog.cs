@@ -151,6 +151,7 @@ namespace Hollowtide.UI
         {
             { "node_empty", "the node is empty" }, { "waiting_for_input", "waiting for input" },
             { "output_full", "its output is full" }, { "frozen", "frozen" },
+            { "no_recipe", "no recipe takes these items" }, { "nothing_picked", "nothing picked" }, { "pile_empty", "none left in the pile" },
         };
         public string StallText(string stall) => stall == null ? null : stalls.TryGetValue(stall, out var t) ? t : stall.Replace('_', ' ');
         public int Ring(string kind) => kind != null && rings.TryGetValue(kind, out var r) ? r : 0;

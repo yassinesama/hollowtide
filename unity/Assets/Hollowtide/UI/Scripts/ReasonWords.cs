@@ -36,7 +36,8 @@ namespace Hollowtide.UI
             ["belt_crossing"] = "Crosses your belt, use a merge",
             ["already_stone"] = "Already stone",
             ["no_node"] = "Nothing to work within reach",
-            ["cliff"] = "A cliff edge, build on a ramp or beside it"
+            ["cliff"] = "A cliff edge, build on a ramp or beside it",
+            ["no_store"] = "It must touch a storehouse"
         };
 
         readonly Func<string, string> itemName;

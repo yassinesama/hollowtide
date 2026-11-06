@@ -65,8 +65,11 @@ namespace Hollowtide.UI
         // Buildings with two inputs (pot maker, barracks) have one
         // hopper per input: hopper is the first, the others are here.
         public List<UiHopper> moreHoppers = new List<UiHopper>();
-        // Why it is quiet, from the sim: node_empty, waiting_for_input, output_full, frozen. Null when working.
+        // Why it is quiet, from the sim: node_empty, waiting_for_input, output_full, frozen, no_recipe,
+        // nothing_picked, pile_empty. Null when working.
         public string stall;
+        // An unloader: the item it takes from the pile. Null when nothing is picked, and for any other building.
+        public string pickedItem;
         // A tower with several ammos fires, per shot, the one that hurts its target most. This is
         // the item of its last shot (null before the first): the counter lights that hopper up.
         public string lastAmmo;
@@ -224,6 +227,8 @@ namespace Hollowtide.UI
     public sealed class RemoveBeltRun : UiCommand { public int id; }   // every belt piece joined end to end with this one
     public sealed class SetTargetRule : UiCommand { public int id; public UiTargetRule rule; }
     public sealed class SetRally : UiCommand { public int barracksId; public Vector2 pos; }
+    public sealed class SetUnloaderItem : UiCommand { public int id; public string item; }   // item null clears the pick
+    public sealed class RepairWall : UiCommand { public int id; }   // mends it whole from the pile: the answer's cost is the price, missing what lacks
     public sealed class SetSpeed : UiCommand { public int speed; }
     public sealed class HeroMove : UiCommand { public Vector2 pos; }
     public sealed class HeroGather : UiCommand { public int nodeId; }
@@ -300,7 +305,7 @@ namespace Hollowtide.UI
         public List<Vector2> points;              // for PlaceBelt and PlaceBeltPiece: the belt as it will be laid, first to last the way items flow; null when refused
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
-        public Dictionary<string, int> missing;   // for GrowHearthfire: item to how many short, may be null
+        public Dictionary<string, int> missing;   // for GrowHearthfire and RepairWall: item to how many short, may be null
         public int? rotation;                     // for a merge: the rotation it will take on a belt, null or -1 off a belt
         public bool turned;                       // for a merge: the rotation asked for could not fit
         public static UiResult Ok => new UiResult { ok = true };

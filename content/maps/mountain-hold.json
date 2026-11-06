@@ -133,7 +133,21 @@
     {"id": "woods_wood_11_4", "kind": "woods", "pos": [-9.5, 17.5], "radius": 0.5, "amount": 40, "purity": 1.0},
     {"id": "woods_wood_11_5", "kind": "woods", "pos": [-9.5, 18.5], "radius": 0.5, "amount": 40, "purity": 1.0},
     {"id": "woods_wood_11_6", "kind": "woods", "pos": [-8.5, 17.5], "radius": 0.5, "amount": 40, "purity": 1.0},
-    {"id": "woods_wood_11_7", "kind": "woods", "pos": [-8.5, 18.5], "radius": 0.5, "amount": 40, "purity": 1.0}
+    {"id": "woods_wood_11_7", "kind": "woods", "pos": [-8.5, 18.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_1", "kind": "woods", "pos": [-3.5, -14.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_2", "kind": "woods", "pos": [-1.5, -14.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_3", "kind": "woods", "pos": [-1.5, -12.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_4", "kind": "woods", "pos": [-3.5, -12.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_5", "kind": "woods", "pos": [-5.5, -12.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_6", "kind": "woods", "pos": [-5.5, -14.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_7", "kind": "woods", "pos": [-5.5, -16.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_8", "kind": "woods", "pos": [-3.5, -16.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_1_9", "kind": "woods", "pos": [-1.5, -16.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_2_1", "kind": "woods", "pos": [1.5, -14.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_2_2", "kind": "woods", "pos": [3.5, -14.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_2_3", "kind": "woods", "pos": [1.5, -12.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_2_4", "kind": "woods", "pos": [-0.5, -14.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_light_2_5", "kind": "woods", "pos": [1.5, -16.5], "radius": 0.5, "amount": 40, "purity": 1.0}
   ],
   "water": [
     {"id": "lake_west", "freezes": false, "polygon": [[-16, -4], [-9, -4.5], [-3, -4], [-3, -1], [-5, 1], [-9, 2.5], [-13, 2], [-16, 2.5]]}
@@ -168,5 +182,5 @@
       {"from": [-3, -3], "to": [3, -3], "kind": "palisade"}
     ]
   },
-  "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1}, "nights": [{"night": 1, "perRift": [{"enemy": "runner", "count": 20, "groups": 2, "secondsApart": 20}]}, {"night": 2, "perRift": [{"enemy": "runner", "count": 30, "groups": 3, "secondsApart": 20}]}, {"night": 3, "perRift": [{"enemy": "runner", "count": 60, "groups": 3, "secondsApart": 15}]}, {"night": 4, "perRift": [{"enemy": "runner", "count": 80, "groups": 4, "secondsApart": 15}]}, {"night": 5, "perRift": [{"enemy": "runner", "count": 100, "groups": 5, "secondsApart": 15}]}, {"night": 6, "perRift": [{"enemy": "runner", "count": 120, "groups": 6, "secondsApart": 15}]}]}
+  "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1}, "nights": [{"night": 1, "perRift": [{"enemy": "runner", "count": 80, "groups": 2, "secondsApart": 20}]}, {"night": 2, "perRift": [{"enemy": "runner", "count": 120, "groups": 3, "secondsApart": 20}]}, {"night": 3, "perRift": [{"enemy": "runner", "count": 240, "groups": 3, "secondsApart": 15}]}, {"night": 4, "perRift": [{"enemy": "runner", "count": 320, "groups": 4, "secondsApart": 15}]}, {"night": 5, "perRift": [{"enemy": "runner", "count": 400, "groups": 5, "secondsApart": 15}]}, {"night": 6, "perRift": [{"enemy": "runner", "count": 480, "groups": 6, "secondsApart": 15}]}]}
 }

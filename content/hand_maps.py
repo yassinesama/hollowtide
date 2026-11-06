@@ -35,6 +35,17 @@ groves = load_module("groves")
 clusters = load_module("clusters")
 mapgen = load_module("mapgen")
 FILLER = re.compile(r"_wood_|_loose_")
+LIGHT_GROVES = "woods_light_"  # the two groves add_light_groves puts in
+
+
+def add_light_groves(m, spots, amount=groves.TREE_WOOD):
+    """Two more woods in the start light (Yassine, 6 Nov, build 7: "more trees in the base"). They go in after the filler
+    woods, so those stay as they were; a filler tree on a new tree's tile goes."""
+    new = []
+    for k, (x, y, trees) in enumerate(spots, 1):
+        new += groves.nodes(f"{LIGHT_GROVES}{k}", x, y, trees, amount, 1.0)
+    taken = {tuple(n["pos"]) for n in new}
+    m["nodes"] = [n for n in m["nodes"] if not (FILLER.search(n["id"]) and tuple(n["pos"]) in taken)] + new
 
 
 def half_poly(poly):
@@ -65,6 +76,11 @@ def nodes_to_tiles(nodes):
     return out
 
 
+# Spots from find_grove_room.py: x, y, trees. The ring round the fire is full, so the second is a small grove at the light's
+# edge; 5 trees still run a camp for ever in summer.
+FIRST_LIGHT_GROVES = [(-0.5, 8.5, 9), (7.5, -6.5, 5)]
+
+
 def first():
     path = os.path.join(HERE, "maps", "first.json")
     with open(path) as f:
@@ -84,10 +100,11 @@ def first():
         for key in ("rifts", "ruins"):
             new[key] = [{**r, "pos": list(terrain.on_tile(r["pos"][0] / 2, r["pos"][1] / 2))} for r in m[key]]
         m = new
-    m["nodes"] = [n for n in m["nodes"] if not FILLER.search(n["id"])]
+    m["nodes"] = [n for n in m["nodes"] if not FILLER.search(n["id"]) and not n["id"].startswith(LIGHT_GROVES)]
     with open(os.path.join(HERE, "rings.json")) as f:
         ring_ruins = [tuple(r["pos"]) for r in json.load(f)["0"]["maps/first"]["ruins"]]
     say = clusters.add(m, random.Random("first:tiles"), terrain, groves, extra_targets=ring_ruins)
+    add_light_groves(m, FIRST_LIGHT_GROVES)
     return "first", m, say
 
 
@@ -178,6 +195,7 @@ def equilibrium():
             steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
             avoid += [(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps, 1.5) for s in range(steps + 1)]
     say = clusters.add(m, random.Random("equilibrium:tiles"), terrain, groves, avoid=avoid)
+    add_light_groves(m, [(-14.5, -4.5, 9), (14.5, -4.5, 9)], ENDLESS)
     return "equilibrium", m, say
 
 
@@ -198,9 +216,11 @@ HOLD_WALL_Y = -3
 HOLD_GATE_X = -1  # the gate's west end: the road runs down the tiles at x -0.5, from the rift to the fire
 HOLD_TOWERS = [[-2.5, -4.5], [1.5, -4.5]]
 HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towers is the player's first job
-# night, batches, runners a batch, seconds apart. Swept 6 Nov: 1 holds on the towers' own arrows, 2 needs the belt, 3 needs
-# three fed towers. Nights 4 to 6 are not swept.
-HOLD_NIGHTS = [(1, 2, 10, 20), (2, 3, 10, 20), (3, 3, 20, 15), (4, 4, 20, 15), (5, 5, 20, 15), (6, 6, 20, 15)]
+# night, batches, runners a batch, seconds apart. Four times the batch sizes swept on 6 Nov (Yassine, build 7, held at x5 on
+# the Admin slider). What the sweep said at a quarter of these: 1 holds on the towers' own arrows, 2 needs the belt, 3 needs
+# three fed towers. Nothing here is swept at this size.
+HOLD_NIGHTS = [(1, 2, 40, 20), (2, 3, 40, 20), (3, 3, 80, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
+HOLD_LIGHT_GROVES = [(-3.5, -14.5, 9), (1.5, -14.5, 5)]  # behind the fire: the room left in the mountain light that blocks no belt to the towers
 HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
 
 
@@ -231,6 +251,7 @@ def mountain_hold():
                    "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": size * b, "groups": b, "secondsApart": gap}]} for n, b, size, gap in HOLD_NIGHTS]}}
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
+    add_light_groves(m, HOLD_LIGHT_GROVES)
     # The gate comes first: a wall line over the road without one refuses to load (needs_gate).
     gate = {"from": [HOLD_GATE_X, HOLD_WALL_Y], "to": [HOLD_GATE_X + 1, HOLD_WALL_Y], "kind": "gate"}
     line = {"from": [-3, HOLD_WALL_Y], "to": [3, HOLD_WALL_Y], "kind": "palisade"}

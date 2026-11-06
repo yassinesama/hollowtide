@@ -49,7 +49,7 @@ Golems die to catapult and tesla; DESIGN.md sections 3 and 4 agree on that since
 
 ## Waves
 
-Counts are written out per night already grown (8, 10, 12, 14, 17, 20 runners, about 20 percent a night). `nightlyGrowth` is only for nights after the list, if an endless mode ever exists. Each count is per rift, so night 1 is 16 runners in total. `spawnOverSeconds` spreads a rift's wave over the first minute of the night. Boss on night 3 from the west rift (index 0) and night 6 from the east rift (index 1), so both lanes get one boss.
+Counts are written out per night already grown (32, 40, 48, 48, 60, 80 runners since 6 Nov, four times the first list). `nightlyGrowth` is only for nights after the list, if an endless mode ever exists. Each count is per rift, so night 1 is 64 runners in total on a two rift map. `spawnOverSeconds` spreads a rift's wave over the first minute of the night. Boss on night 3 from the west rift (index 0) and night 6 from the east rift (index 1), so both lanes get one boss.
 
 The ring 1 enemy list is runners, bats, fire and ice elementals. Nights 3 to 6 also name husks, ghosts and the golem (rings 2 and 3); every enemy has a `ring` field, so a ring 1 build can drop rows above its ring.
 
@@ -65,7 +65,7 @@ The Hearthfire is the base storehouse: anything a belt or the hero brings joins 
 
 ## Seasons
 
-As in DESIGN.md: summer 2 minutes of day and 2 of night, winter 1 min 30 of day and 2 min 30 of night. Woods regrow 2 items a minute in summer and not at all in winter.
+As in DESIGN.md: summer 2 minutes of day and 2 of night, winter 1 min 30 of day and 2 min 30 of night. Woods regrow 7.5 wood a minute per tree in summer and half that in winter (6 Nov, build 7).
 
 ## Hero
 
@@ -76,7 +76,7 @@ Speed 6 metres a second: faster than every unit (the fastest is 3.5) and faster 
 Picture: /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/map/first.png (drawn by docs/map/draw_map.py from the JSON).
 
 - 200 by 140 metres. Positions are metres with the Hearthfire at (0, 0), x east, y north, so x runs from minus 100 to 100.
-- Inside the 20 metre start light: four woods, two quarries, one poor iron seam, one coal seam, one lapis vein on the lake side. That is everything ring 1 towers eat.
+- Inside the 20 metre start light: six woods (two added 6 Nov, build 7), two quarries, one poor iron seam, one coal seam, one lapis vein on the lake side. That is everything ring 1 towers eat.
 - Halfway (40 to 55 m): a normal iron seam, copper west and copper south east, a rich quarry and a rich lapis vein on the north shore of the lake, a far woods.
 - Far, in the fog (70 m and more): both silver veins (one rich), a rich coal seam, a rich iron seam. Every rich node is out in the fog, so pushing out is worth it.
 - The lake sits between the keep and the east rift. In summer the east road bends north around it; in winter it freezes and the east road goes straight across, so a wall built on the north shore is suddenly beside the road instead of on it.
@@ -527,8 +527,8 @@ Bot on the wooded maps (sim de909b7, seeds 1 to 3):
 ## Extractors work a circle, trees regrow (2026-11-04, Yassine; sim 67bb28a)
 
 - The drill row (lumber camp and mine) has "workRadius": 6.0. A camp works the nearest tree of its kind inside that circle, moves on by itself when one is bare, and is refused when none is in reach; built on a tree, it clears the trees under its own footprint.
-- content/nodes.json (new) has one row per node kind. woods: "regrowPerSecond" 0.0625 (1 wood every 16 s per tree) and "maxAmount" 40, so a bare tree is full again in about 11 minutes. The rock kinds have no regrowth. seasons.json has "regrowMultiplier": summer 1, winter 0 (the old woodsRegrow fields are gone).
-- Every tree starts at 40 wood. Every resource grove has 9 trees: one in the middle and 8 on a 4.5 m ring (content/groves.py CAMP_TREES). A camp on the middle tree clears it and keeps exactly 8 trees in its circle, and 8 trees regrow 8/16 = 0.5 wood a second, the camp's own rate, so a camp in a resource grove runs for ever in summer. Checked on all 7 maps: every resource grove gives 8. Out in the filler woods, 97% of trees already have 8 or more neighbours within 6 m.
+- content/nodes.json (new) has one row per node kind. woods: "regrowPerSecond" 0.125 (1 wood every 8 s per tree, doubled 6 Nov from 0.0625) and "maxAmount" 40, so a bare tree is full again in about 5 minutes. The rock kinds have no regrowth. seasons.json has "regrowMultiplier": summer 1, winter 0.5 (0 until 6 Nov; the old woodsRegrow fields are gone).
+- Every tree starts at 40 wood. Every resource grove has 9 trees: one in the middle and 8 on a 4.5 m ring (content/groves.py CAMP_TREES). A camp on the middle tree clears it and keeps exactly 8 trees in its circle, and 8 trees regrow 8/8 = 1 wood a second in summer and 0.5 in winter, so a camp (0.5 a second) in a resource grove runs for ever in both seasons. Checked on all 7 maps: every resource grove gives 8. Out in the filler woods, 97% of trees already have 8 or more neighbours within 6 m.
 - On first and equilibrium, the groves near the fire leave their south side open (the ring trees share the other 300 degrees): a camp's belt leaves south, and the first-map bot's storehouse at (-7.5, 4.5) stands just south of the north grove. With a closed ring it was refused and the bot never started (lost day 4).
 - check.py now refuses a tree overlapping a rock node; one north-grove tree on first was moved inward off the coal node.
 - A mistake on the way: I first committed the 40-wood groves (4e74da3) before the sim had the work circle and before reading the run. A camp drained one tree in 80 s and ring 0 lost day 1. Reverted in 63c9fef, the safe fields went in alone in e5ddb81, and the groves came back in 2ba5c54 on the sim with the circle.
@@ -626,3 +626,11 @@ The fletcher is gone: the combiner makes every arrow and the refiners make mater
 ## Mountain hold nights (6 Nov, sim f86a311, cap 4, spacing 1.25)
 
 Decided: 2 of 10, 3 of 10 at 20 s apart, then 3, 4, 5, 6 batches of 20 at 15 s apart. Night 3 is the test: 60 runners. With nothing added the towers are out of arrows by the dusk after night 2 and the fire is lost on night 3. With the belt and two fed towers the fire ends night 3 at 45, three fed towers lose one edge and no fire. A bigger batch hurts far more than more batches: two towers kill about one runner a second, so 20 together outlast them where 10 do not. All with the hero idle, so a player should do a little better. Nights 4 to 6 are not swept, Yassine plays them. The seeds gave the same numbers, so a sweep row is one game.
+
+## Waves times 4, wood keeps coming (6 Nov, Yassine, build 7, DESIGN.md decisions log)
+
+Waves: Yassine held mountain hold at wave size 5 on the Admin slider, so 4 is the new 1. Every count in waves.json, the ring 0 nights in rings.json (generated maps at ring 0 use those) and HOLD_NIGHTS in hand_maps.py is times 4, and equilibrium's endless perMinute goes from 20 to 80. nightlyGrowth stays. Left alone, because the slider does not touch them either: the boss count, mountain hold's daytime runner, and the tutorial's two nights. Nothing at this size is swept: the Mountain hold nights section above measured a quarter of these batches.
+
+Wood: on day 5 in winter Yassine had 14 wood and every wood builder said need wood. Woods regrow 0.125 a second (7.5 wood a minute per tree), winter at half instead of none, so 8 trees still give a camp its full 0.5 a second in winter. Two more woods stand in the start light of every map. The ring round the fire is close to full, so they are not all 9 tree groves: first gets 9 and 5 trees, mountain hold 9 and 5 behind the fire (a grove in front of it would block the first belt to the towers), equilibrium 9 and 9 at 15 tiles, and the generated maps 9 or 5 as room allows. 5 trees still run a camp for ever in summer. First's small grove stands on the light's edge. content/find_grove_room.py lists the spots that fit on a hand map.
+
+The generator adds its two groves last, on their own random stream, and they can never cause a new try, so every seed keeps its map (tries 0, 12, 25, 13, 2) with two groves added. The hand maps add theirs after the filler woods, which cost first 1 filler tree and equilibrium 14. No other node moved.

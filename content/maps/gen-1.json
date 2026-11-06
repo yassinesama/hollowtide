@@ -2161,7 +2161,17 @@
     {"id": "woods_loose_1_1", "kind": "woods", "pos": [45.5, -23.5], "radius": 0.5, "amount": 40, "purity": 1.0},
     {"id": "woods_loose_1_2", "kind": "woods", "pos": [46.5, -24.5], "radius": 0.5, "amount": 40, "purity": 1.0},
     {"id": "woods_loose_1_3", "kind": "woods", "pos": [46.5, -22.5], "radius": 0.5, "amount": 40, "purity": 1.0},
-    {"id": "woods_loose_2_1", "kind": "woods", "pos": [-37.5, -4.5], "radius": 0.5, "amount": 40, "purity": 1.0}
+    {"id": "woods_loose_2_1", "kind": "woods", "pos": [-37.5, -4.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_7_1", "kind": "woods", "pos": [0.5, -4.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_7_2", "kind": "woods", "pos": [1.5, -5.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_7_3", "kind": "woods", "pos": [1.5, -3.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_7_4", "kind": "woods", "pos": [-0.5, -3.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_7_5", "kind": "woods", "pos": [-0.5, -5.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_8_1", "kind": "woods", "pos": [0.5, 4.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_8_2", "kind": "woods", "pos": [1.5, 5.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_8_3", "kind": "woods", "pos": [-0.5, 5.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_8_4", "kind": "woods", "pos": [-0.5, 3.5], "radius": 0.5, "amount": 40, "purity": 1.0},
+    {"id": "woods_near_8_5", "kind": "woods", "pos": [1.5, 3.5], "radius": 0.5, "amount": 40, "purity": 1.0}
   ],
   "water": [
     {"id": "lake", "freezes": true, "polygon": [[17.26, -1.63], [17.18, -0.4], [16.53, 1.36], [14.55, 1.13], [13.14, 1.1], [11.66, -0.72], [11.92, -2.53], [13.09, -3.72], [14.67, -4.04], [15.97, -3.97], [16.74, -3.12]]}

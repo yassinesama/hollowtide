@@ -11,12 +11,25 @@ TREE_R = 0.5        # radius of one tree node: it fills its tile
 RING_R = 1.6        # 5 or 6 trees: one in the middle, the rest on this ring
 SMALL_RING_R = 1.3  # 3 or 4 trees: all on this ring, none in the middle
 CAMP_RING_R = 2.25  # 7 to 9 trees (a camp grove): one in the middle, the rest on this ring, so a lumber camp on the
-                    # middle tree has every tree of the grove inside its 3 tile work circle (Yassine, 2026-11-04: a camp
-                    # needs about 8 trees in its circle to run forever on their regrowth)
+                    # middle tree has every tree of the grove inside its 3 tile work circle (a camp needs 4 trees in its
+                    # circle to run forever on their summer regrowth, 8 in winter)
 CAMP_TREES = 9      # trees in a resource grove
-TREE_WOOD = 40      # wood in a full tree (Yassine: a bare tree with 40 wood max takes about 11 minutes to grow back)
+TREE_WOOD = 40      # wood in a full tree (a bare tree takes about 5 minutes to grow back in summer, 11 in winter)
 GROVE_R = CAMP_RING_R + TREE_R  # how far a grove reaches from its centre
 MIN_RING = 1.9      # a ring tree stands this far or more from the middle of a camp grove
+
+
+def stands_clear(trees, nodes):
+    """Can this grove join these nodes? Its first tree is the middle one, and the 3 by 3 tiles round it hold no other node, so
+    a camp and its belt fit. Every tree keeps off other trees' tiles and a clear tile from any rock or ore."""
+    mx, my = trees[0]["pos"]
+    for o in nodes:
+        if abs(o["pos"][0] - mx) <= 1 and abs(o["pos"][1] - my) <= 1:
+            return False
+        room = 0.0 if o["kind"] == "woods" else 1.0
+        if any(math.dist(t["pos"], o["pos"]) < t["radius"] + o["radius"] + room for t in trees):
+            return False
+    return True
 
 
 def snap(x, y):

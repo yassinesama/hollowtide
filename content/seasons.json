@@ -3,6 +3,6 @@
   "order": ["summer", "winter"],
   "seasons": {
     "summer": {"dayScale": 1.0,  "nightScale": 1.0,  "regrowMultiplier": 1, "lakesFrozen": false, "unitSpeedScale": 1.0, "beltSpeedScale": 1.0},
-    "winter": {"dayScale": 0.75, "nightScale": 1.25, "regrowMultiplier": 0, "lakesFrozen": true,  "unitSpeedScale": 0.8, "beltSpeedScale": 0.8}
+    "winter": {"dayScale": 0.75, "nightScale": 1.25, "regrowMultiplier": 0.5, "lakesFrozen": true,  "unitSpeedScale": 0.8, "beltSpeedScale": 0.8}
   }
 }

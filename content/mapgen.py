@@ -19,7 +19,7 @@ The same seed always gives the same map. How a map is built:
    from the keep. So each rift's road to the keep goes through exactly one gap: two lanes to defend, not a circle.
 3. One or two plateaus (high ground) in the middle: a cliff all round except at their ramps. A rich node sits on top.
 4. One lake between the keep and one of the rifts. It freezes in winter, so that rift gets a shortcut over the ice.
-5. Nodes: wood comes as groves of single trees, one node per tree on its own tile (content/groves.py). The start light (10 tiles) holds wood, stone, iron, coal and lapis; more of each a little further out; rich (2x)
+5. Nodes: wood comes as groves of single trees, one node per tree on its own tile (content/groves.py). The start light (10 tiles) holds four woods (the last two added after everything else, 9 or 5 trees as room allows), stone, iron, coal and lapis; more of each a little further out; rich (2x)
    nodes near the gaps and on the plateaus; copper and silver far away. Two ruins.
 
 Every length here is in tiles and every map says "lengthsIn": "tiles". Nodes, rifts and ruins stand on tile centres.
@@ -263,19 +263,20 @@ def make(seed, attempt, knobs=None):
                       "amount": amount, "purity": purity})
         placed.append((x, y, radius))
 
-    def place(kind, radius, amount, purity, tag, dmin, dmax, want="middle", near=None, near_r=None):
+    def place(kind, radius, amount, purity, tag, dmin, dmax, want="middle", near=None, near_r=None, stream=None, gap=1.5):
+        stream = stream or rng
         if kind == "woods":
             radius = groves.GROVE_R
         if kind == "quarry":
             radius = groves.ROCK_GROUP_R
         for _ in range(600):
             if near is not None:
-                a = rng.uniform(0, 2 * math.pi)
-                rr = rng.uniform(near_r[0], near_r[1])
+                a = stream.uniform(0, 2 * math.pi)
+                rr = stream.uniform(near_r[0], near_r[1])
                 x, y = near[0] + rr * math.cos(a), near[1] + rr * math.sin(a)
             else:
-                a = rng.uniform(0, 2 * math.pi)
-                rr = rng.uniform(dmin, dmax)
+                a = stream.uniform(0, 2 * math.pi)
+                rr = stream.uniform(dmin, dmax)
                 x, y = rr * math.cos(a), rr * math.sin(a)
             if not dmin <= math.hypot(x, y) <= dmax:
                 continue
@@ -283,7 +284,7 @@ def make(seed, attempt, knobs=None):
                 continue
             if want is None and region((x, y)) == "edge":
                 continue
-            if not free(x, y, radius):
+            if not free(x, y, radius, gap):
                 continue
             if tag in ("near", "mid") and on_road(x, y, radius):
                 continue
@@ -388,7 +389,37 @@ def make(seed, attempt, knobs=None):
     far = clusters.far_from_trees(m, terrain.Terrain(m))
     if far:
         raise Fail(f"{len(far)} open tiles with no tree within {clusters.NEAR:g} tiles")
+
     roads = prove(m, gaps)
+
+    def more_wood(stream):
+        """A grove in the start light: the near band first, then out to the light's edge; 9 trees first, then 5. False if none fits."""
+        for dmax, size in ((7.75, groves.CAMP_TREES), (9.5, groves.CAMP_TREES), (7.75, 5), (9.5, 5)):
+            for _ in range(400):
+                a, rr = stream.uniform(0, 2 * math.pi), stream.uniform(4.5, dmax)
+                x, y = rr * math.cos(a), rr * math.sin(a)
+                if region((x, y)) != "middle" or on_road(x, y, groves.GROVE_R) or any(terrain.inside(p, x, y) for p in solid):
+                    continue
+                trees = groves.nodes(f"woods_near_{counter['woods'] + 1}", x, y, size, groves.TREE_WOOD, 1.0, turn=stream.uniform(0, 2 * math.pi))
+                if groves.stands_clear(trees, nodes):
+                    counter["woods"] += 1
+                    nodes.extend(trees)
+                    return True
+        return False
+
+    # Two more woods in the start light (Yassine, 6 Nov, build 7). After everything else and on their own random stream, and
+    # never the cause of a new try, so a seed's map stays as it was with two groves added.
+    light = random.Random(f"{seed}:{attempt}:light")
+    settled = len(nodes)
+    for _ in range(20):
+        del nodes[settled:]
+        if more_wood(light) and more_wood(light):
+            try:
+                return m, prove(m, gaps)
+            except Fail:
+                pass
+    print(f"seed {seed}: try {attempt} found room for no more wood in the start light")
+    del nodes[settled:]
     return m, roads
 
 

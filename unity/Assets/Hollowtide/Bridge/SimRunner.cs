@@ -116,9 +116,9 @@ namespace Hollowtide.Bridge
             if (MaxRing >= 0 && source is RealSim real) real.MaxRing = MaxRing;
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             IsThreaded = Threaded && !web;
-            Caps = Caps.Default(web);
-            Sim = source;
             var content = ContentSource.LoadAll();
+            Caps = Caps.FromLimits(content, web);
+            Sim = source;
             Sim.Create(content, MapName, Seed, Caps);
             buffers = new RenderSnapshot[4];
             pubPrev = 0; pubCur = 1; readPrev = 0; readCur = 1;

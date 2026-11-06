@@ -364,9 +364,10 @@ namespace Hollowtide.Bridge
             tut.spot = new Vector2(s.TutSpotX, s.TutSpotY); tut.from = new Vector2(s.TutFromX, s.TutFromY); tut.to = new Vector2(s.TutToX, s.TutToY);
             st.hearthfire.bill.Clear();
             for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i] });
-            var next = NextLevel(s.HearthLevel);
-            st.hearthfire.nextUnitCap = next.cap;
-            st.hearthfire.nextLightRadius = next.reveal;
+            st.hearthfire.nextUnitCap = 0;
+            if (runner.Sim is RealSim growing)
+                foreach (var level in growing.Sim.Content.HearthfireLevels)
+                    if (level.Level == s.HearthLevel + 1) st.hearthfire.nextUnitCap = level.UnitCap;
             st.hearthfire.pos = new Vector2(s.HearthX, s.HearthY);
             st.hearthfire.hp = s.HearthHp; st.hearthfire.maxHp = s.HearthMaxHp;
             var h = st.hero;
@@ -442,7 +443,7 @@ namespace Hollowtide.Bridge
                 }
                 if (hn > 0) { b.hasHopper = true; b.hopper.item = Name(names, s.HopperItem[hb]); b.hopper.count = s.HopperCount[hb]; }
                 b.accepts.Clear();
-                if (b.kind != null && Feeds().TryGetValue(b.kind, out var eats)) b.accepts.AddRange(eats);
+                if (b.kind != null) AddFeeds(b.kind, b.accepts);
                 b.arriving.Clear();
                 if (arrived.TryGetValue(b.id, out var came))
                     foreach (var (item, at) in came) if (Time.time - at < ArrivingSeconds && !b.arriving.Contains(item)) b.arriving.Add(item);
@@ -457,7 +458,7 @@ namespace Hollowtide.Bridge
                 }
                 // What the upgrade to stone would cost now: the kind's price, nothing once stone.
                 b.upgradeCost.Clear();
-                if (!b.stone && b.kind != null && UpgradeCosts().TryGetValue(b.kind, out var up)) foreach (var kv in up) b.upgradeCost[kv.Key] = kv.Value;
+                if (!b.stone && b.kind != null) AddUpgradeCost(b.kind, b.upgradeCost);
                 b.progress = s.BuildingProgress[i];
             }
 
@@ -516,7 +517,7 @@ namespace Hollowtide.Bridge
                 w.from = new Vector2(s.WallFromX[i], s.WallFromY[i]); w.to = new Vector2(s.WallToX[i], s.WallToY[i]);
                 w.kind = Name(wallNames, s.WallKind[i]);
                 w.maxHp = s.WallMaxHp[i]; w.hp = s.WallHp01[i] * s.WallMaxHp[i];
-                if (w.kind != null && Repairs().TryGetValue(w.kind, out var rep)) { w.repairItem = rep.item; w.hpPerItem = rep.perItem; }
+                if (w.kind != null) FillRepair(w);
             }
             st.stats.Clear(); foreach (var kv in s.Stats) st.stats[kv.Key] = kv.Value;
 
@@ -628,69 +629,37 @@ namespace Hollowtide.Bridge
         const float ArrivingSeconds = 5f;
         readonly Dictionary<int, List<(string, float)>> arrived = new Dictionary<int, List<(string, float)>>();
 
-        // How each wall kind mends: content/buildings.json walls.<kind>.repairItem and repairPerItem.
-        Dictionary<string, (string item, float perItem)> repairs;
-        Dictionary<string, (string item, float perItem)> Repairs()
+        // The sim's own tables, ring patches applied; null on a sim with none.
+        Hollowtide.Core.Tables SimTables => runner.Sim is RealSim real ? real.Sim.Content.Tables : null;
+
+        // The items a kind of tower eats.
+        void AddFeeds(string kind, List<string> into)
         {
-            if (repairs != null) return repairs;
-            repairs = new Dictionary<string, (string, float)>();
-            var content = ContentSource.LoadAll();
-            if (content.TryGetValue("buildings", out var text) && JObject.Parse(text)["walls"] is JObject walls)
-                foreach (var p in walls.Properties())
-                    if (p.Value is JObject o && o["repairItem"] != null)
-                        repairs[p.Name] = ((string)o["repairItem"], (float?)o["repairPerItem"] ?? 10f);
-            return repairs;
+            var tables = SimTables;
+            int k = tables != null ? tables.FindBuilding(kind) : -1;
+            if (k < 0 || tables.Buildings[k].FeedByItem == null) return;
+            var feeds = tables.Buildings[k].FeedByItem;
+            for (int item = 0; item < feeds.Length; item++) if (feeds[item] != null) into.Add(tables.Items[item]);
         }
 
-        // What each tower eats: the keys of its feed table in content/buildings.json.
-        Dictionary<string, List<string>> feeds;
-        // Each kind's price to upgrade to stone (content "stoneUpgradeCost").
-        Dictionary<string, Dictionary<string, int>> upgradeCosts;
-        Dictionary<string, Dictionary<string, int>> UpgradeCosts()
+        // A kind's price to upgrade to stone.
+        void AddUpgradeCost(string kind, Dictionary<string, int> into)
         {
-            if (upgradeCosts != null) return upgradeCosts;
-            upgradeCosts = new Dictionary<string, Dictionary<string, int>>();
-            var content = ContentSource.LoadAll();
-            if (content.TryGetValue("buildings", out var text))
-                foreach (var p in JObject.Parse(text).Properties())
-                    if (p.Value is JObject o && o["stoneUpgradeCost"] is JObject c)
-                    {
-                        var d = new Dictionary<string, int>();
-                        foreach (var q in c.Properties()) d[q.Name] = (int)q.Value;
-                        upgradeCosts[p.Name] = d;
-                    }
-            return upgradeCosts;
+            var tables = SimTables;
+            int k = tables != null ? tables.FindBuilding(kind) : -1;
+            var cost = k >= 0 ? tables.Buildings[k].UpgradeCost : null;
+            if (cost == null) return;
+            foreach (int item in cost.Items) into[tables.Items[item]] = cost.Count(item);
         }
 
-        Dictionary<string, List<string>> Feeds()
+        // How a wall kind mends.
+        void FillRepair(UiWall wall)
         {
-            if (feeds != null) return feeds;
-            feeds = new Dictionary<string, List<string>>();
-            var content = ContentSource.LoadAll();
-            if (content.TryGetValue("buildings", out var text))
-                foreach (var p in JObject.Parse(text).Properties())
-                    if (p.Value is JObject o && o["feeds"] is JObject f)
-                    {
-                        var list = new List<string>();
-                        foreach (var q in f.Properties()) list.Add(q.Name);
-                        feeds[p.Name] = list;
-                    }
-            return feeds;
-        }
-
-        // The Hearthfire levels from content/buildings.json, for the "after growing" numbers.
-        List<(int level, int cap, float reveal)> levels;
-        (int cap, float reveal) NextLevel(int level)
-        {
-            if (levels == null)
-            {
-                levels = new List<(int, int, float)>();
-                var content = ContentSource.LoadAll();
-                if (content.TryGetValue("buildings", out var text) && JObject.Parse(text)["hearthfire"]?["levels"] is JArray arr)
-                    foreach (var l in arr) levels.Add(((int?)l["level"] ?? 0, (int?)l["unitCap"] ?? 0, (float?)l["revealRadius"] ?? 0f));
-            }
-            foreach (var l in levels) if (l.level == level + 1) return (l.cap, l.reveal);
-            return (0, 0f);
+            var tables = SimTables;
+            int k = tables != null ? tables.FindWall(wall.kind) : -1;
+            if (k < 0 || tables.Walls[k].RepairItem < 0) return;
+            wall.repairItem = tables.Items[tables.Walls[k].RepairItem];
+            wall.hpPerItem = tables.Walls[k].RepairPerItem;
         }
 
         // The sim's target rule (0 closest to the goal, 1 strongest, 2 weakest) in the UI's words.

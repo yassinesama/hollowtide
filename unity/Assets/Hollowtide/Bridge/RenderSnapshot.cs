@@ -217,6 +217,21 @@ namespace Hollowtide.Bridge
             Enemies = web ? 1200 : 2000, Units = web ? 120 : 200, Projectiles = web ? 2000 : 3000,
             BeltItems = web ? 3000 : 5000, BeltPieces = 8192, Buildings = 2048, TicksPerFrame = web ? 2 : 4,
         };
+
+        // The same with the numbers content/limits.json gives this profile.
+        public static Caps FromLimits(IReadOnlyDictionary<string, string> content, bool web)
+        {
+            var caps = Default(web);
+            if (!content.TryGetValue("limits", out var text)) return caps;
+            var limits = Newtonsoft.Json.Linq.JObject.Parse(text)[web ? "web" : "desktop"];
+            if (limits == null) return caps;
+            caps.Enemies = (int?)limits["maxEnemies"] ?? caps.Enemies;
+            caps.Units = (int?)limits["maxUnits"] ?? caps.Units;
+            caps.Projectiles = (int?)limits["maxProjectiles"] ?? caps.Projectiles;
+            caps.BeltItems = (int?)limits["maxBeltItems"] ?? caps.BeltItems;
+            caps.TicksPerFrame = (int?)limits["ticksPerFrameCap"] ?? caps.TicksPerFrame;
+            return caps;
+        }
     }
 
     // One thing that happened, for sound and effects only. Same fields as the sim's SimEvent.

@@ -178,7 +178,7 @@ namespace Hollowtide.Bridge
             if (!content.TryGetValue(map, out var mapText)) throw new Exception("map not found in content: " + map);
             var mapData = MapData.FromJson(mapText, map);
             bool web = caps.TicksPerFrame <= 2;
-            var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun };
+            var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, CrowdSpacingScale = CrowdSpacing };
             bool resumed = false;
             if (ResumeText != null)
             {
@@ -264,6 +264,8 @@ namespace Hollowtide.Bridge
             _ => G.TargetRule.ClosestToHearthfire,
         };
 
+        bool WasUpgraded(int id) => sim.World.Walls.TryResolve(id, out int slot) && sim.World.Walls.Get(slot).UpgradedFrom >= 0;
+
         // UI command to sim command. A sim command passed directly also works (tests, scripted openings).
         static Command ToSim(object c)
         {
@@ -281,7 +283,8 @@ namespace Hollowtide.Bridge
                     return new G.PlaceWall(pts, w.kind);
                 }
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
-                case U.Remove r: return new G.Remove(r.id);
+                // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
+                case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide);
                 case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);

@@ -470,6 +470,8 @@ namespace Hollowtide.World
             FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
             FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) && i < runner.Cur.NodeCount ? runner.Cur.NodeLeft[i] : 0f;
             FeelHooks.nodeKind = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Kind : null;
+            FeelHooks.Marks = marks;
+            FeelHooks.inSight = (x, z) => runner.Cur.Visible(x, z);
             FeelHooks.worksiteKinds = new HashSet<string>();
             FeelHooks.storeKinds = new HashSet<string>();
             foreach (var name in sim.BuildingNames)

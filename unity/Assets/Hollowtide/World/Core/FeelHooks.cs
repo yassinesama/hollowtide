@@ -72,6 +72,11 @@ namespace Hollowtide.World
         public static float NodeLeft(int simNodeId) => nodeLeft != null ? nodeLeft(simNodeId) : 0f;
         public static string NodeKind(int simNodeId) => nodeKind?.Invoke(simNodeId);
 
+        // The marks layer (chips, dust and the like), for effects that land on the ground.
+        public static GroundMarks Marks { get; internal set; }
+        // Is this world spot (x, z) in sight now? The same test the world draws enemies by.
+        public static bool InSight(float x, float z) => inSight != null && inSight(x, z);
+
         // One line per extractor and refiner, rebuilt every frame before the events: read it from Update.
         public struct Worksite
         {
@@ -112,6 +117,7 @@ namespace Hollowtide.World
         // Filled by WorldGame.
         internal static Func<int, float> nodeLeft;
         internal static Func<int, string> nodeKind;
+        internal static Func<float, float, bool> inSight;
         internal static HashSet<string> worksiteKinds, storeKinds;
         internal static Func<int, float> towerRoof;
         internal static Func<Transform> hero;

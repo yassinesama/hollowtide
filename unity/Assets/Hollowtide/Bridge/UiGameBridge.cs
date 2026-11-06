@@ -107,7 +107,7 @@ namespace Hollowtide.Bridge
                 {
                     var copy = new List<UiSocket>();
                     foreach (var (pos, side, input, free) in list)
-                        copy.Add(new UiSocket { pos = pos, side = side == 0 ? 90 : side == 1 ? 0 : side == 2 ? 270 : 180, input = input, free = free });
+                        copy.Add(new UiSocket { pos = pos, angle = Hollowtide.UI.SideMath.SimToAngle(side), input = input, free = free });
                     return copy;
                 });
             Asked[buildingId] = Time.unscaledTime;

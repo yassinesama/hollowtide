@@ -726,7 +726,7 @@ namespace Hollowtide.World
                 foreach (var k in socketScratch)
                 {
                     // side in degrees, 0 east and 90 north: the outward direction on the ground.
-                    float a = k.side * Mathf.Deg2Rad;
+                    float a = k.angle * Mathf.Deg2Rad;
                     var outward = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                     var at = WorldKit.ToWorld(k.pos.x, k.pos.y, 0.35f);
                     var turn = Quaternion.LookRotation(outward);

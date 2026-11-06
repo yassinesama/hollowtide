@@ -22,8 +22,6 @@ namespace Hollowtide.UI
             string key = group + "/" + kind;
             if (cache.TryGetValue(key, out var s)) return s;
             s = Resources.Load<Sprite>("Icons/" + key);
-            // The lumber camp and the mine were one "drill" until 4 Nov: its picture stands in until theirs exist.
-            if (s == null && group == Group.Buildings && (kind == "lumber_camp" || kind == "mine")) s = Resources.Load<Sprite>("Icons/Buildings/drill");
             cache[key] = s;
             if (s == null && warned.Add(key)) Debug.LogWarning("UI icon missing: Icons/" + key + ".png, showing the coloured square");
             return s;

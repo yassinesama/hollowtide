@@ -1,10 +1,7 @@
 {
     "name": "Hollowtide.UI",
     "rootNamespace": "Hollowtide.UI",
-    "references": [
-        "Unity.RenderPipelines.Universal.Runtime",
-        "Unity.RenderPipelines.Core.Runtime"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

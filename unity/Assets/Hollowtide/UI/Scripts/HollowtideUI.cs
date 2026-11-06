@@ -196,8 +196,6 @@ namespace Hollowtide.UI
         readonly System.Collections.Generic.Dictionary<string, int> lastCarry = new System.Collections.Generic.Dictionary<string, int>();
         readonly System.Collections.Generic.Dictionary<string, int> lastPile = new System.Collections.Generic.Dictionary<string, int>();
 
-        // The lumber camp's kind: its own row since content split the drill, the old drill before.
-        string CampKind => Catalog.rows.Exists(r => r.kind == "lumber_camp") ? "lumber_camp" : "drill";
 
         // At start, ask the game about every bar button that places a building, far from anything:
         // a kind it does not know (unknown_kind) is logged by name, so a wrong bar id shows at once

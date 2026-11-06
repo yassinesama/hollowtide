@@ -60,7 +60,7 @@ namespace Hollowtide.UI
                     if (wood != null)
                     {
                         var camp = PlacementTool.SnapBuilding(wood.pos, 2f);
-                        Game.Send(new PlaceBuilding { kind = CampKind, pos = camp, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + camp + " -> ok " + r.ok + " " + r.reason));
+                        Game.Send(new PlaceBuilding { kind = "lumber_camp", pos = camp, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + camp + " -> ok " + r.ok + " " + r.reason));
                         yield return new WaitForSecondsRealtime(0.5f);
                         var fire = ls.hearthfire.pos;
                         var a = PlacementTool.SnapPoint(camp + new Vector2(camp.x < fire.x ? 1.5f : -1.5f, 0));
@@ -81,7 +81,7 @@ namespace Hollowtide.UI
                     if (near != null)
                     {
                         var spot = PlacementTool.SnapBuilding(near.pos, 2f);
-                        Game.Send(new PlaceBuilding { kind = CampKind, pos = spot, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + spot + " -> ok " + r.ok + " " + r.reason));
+                        Game.Send(new PlaceBuilding { kind = "lumber_camp", pos = spot, rotation = 0 }, r => Debug.Log("ui shot: lumber camp at " + spot + " -> ok " + r.ok + " " + r.reason));
                         yield return new WaitForSecondsRealtime(1f);
                         PickTool("belt");
                         foreach (var target in new[] { spot, rs.hearthfire.pos })

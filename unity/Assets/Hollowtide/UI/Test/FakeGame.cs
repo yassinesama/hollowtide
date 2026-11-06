@@ -77,7 +77,7 @@ namespace Hollowtide.UI.Test
 
             Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("lapis", -17, -4, 2f);
 
-            var drill = Building("drill", 13, -7);
+            var mine = Building("mine", 13, -7);
             var forge = Building("forge", 13, -1);
             var tower = Building("arrow_tower", 2, 12); Hopper(tower, "arrow", 7); tower.fedPercent = 64;
             tower.moreHoppers.Add(new UiHopper { item = "iron_arrow", count = 4, max = 10 });
@@ -91,7 +91,7 @@ namespace Hollowtide.UI.Test
             var barracks = Building("barracks", -13, 11); Hopper(barracks, "iron", 4); barracks.moreHoppers.Add(new UiHopper { item = "wood", count = 9, max = 10 }); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
             frost.hp = 90; // damaged, shows a health bar
             Belt(new Vector2(13, -6), new Vector2(13, -2));
-            drill.stall = "output_full";
+            mine.stall = "output_full";
             // A belt that runs out into the grass.
             Belt(new Vector2(16, -7), new Vector2(20, -7));
             State.belts[State.belts.Count - 1].deadEnd = true;
@@ -306,7 +306,7 @@ namespace Hollowtide.UI.Test
             return false;
         }
 
-        UiResult Footprint(Vector2 p, float size, bool isDrill)
+        UiResult Footprint(Vector2 p, float size, bool onNodes)
         {
             if (p.magnitude > RevealRadius) return UiResult.No("out_of_fog");
             if (p.magnitude < 2.5f + size / 2f) return UiResult.No("blocked");
@@ -314,15 +314,15 @@ namespace Hollowtide.UI.Test
             foreach (var n in State.nodes)
             {
                 float d = (n.pos - p).magnitude;
-                if (isDrill && d <= n.radius) onNode = n;
+                if (onNodes && d <= n.radius) onNode = n;
                 else if (d < n.radius + size / 2f) return UiResult.No("blocked");
             }
-            if (isDrill && onNode == null) return UiResult.No("not_a_node");
+            if (onNodes && onNode == null) return UiResult.No("not_a_node");
             foreach (var b in State.buildings)
             {
                 float other = catalog.Row(b.kind)?.size ?? 2f;
                 if (Mathf.Abs(p.x - b.pos.x) < (size + other) / 2f && Mathf.Abs(p.y - b.pos.y) < (size + other) / 2f)
-                    return UiResult.No(isDrill && b.kind == "drill" ? "blocked" : "blocked");
+                    return UiResult.No("blocked");
             }
             return UiResult.Ok;
         }
@@ -356,7 +356,7 @@ namespace Hollowtide.UI.Test
                 {
                     var row = catalog.Row(b.kind);
                     if (row == null) return UiResult.No("unknown_kind");
-                    var r = Footprint(b.pos, row.size, b.kind == "drill");
+                    var r = Footprint(b.pos, row.size, b.kind == "mine" || b.kind == "lumber_camp");
                     if (!r.ok) return r;
                     r = Pay(row.cost, 1, commit);
                     if (!r.ok || !commit) return r;

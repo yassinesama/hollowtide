@@ -16,7 +16,7 @@ namespace Hollowtide.UI
             {
                 r.key = null; r.keyLetter = -1; r.towerDigit = 0; r.keyCode = KeyCode.None;
                 if (r.mode == PlaceMode.Dismantle) { r.key = BarKeyMap.TakeDownKey; r.keyCode = KeyCode.Backspace; continue; }
-                string key = r.kind == "drill" ? (r.label.StartsWith("Lumber") ? "L" : "I") : BarKeyMap.KeyOf(r.kind);   // drill: the old one-kind drill
+                string key = BarKeyMap.KeyOf(r.kind);
                 if (key == null) continue;
                 if (BarKeyMap.IsDigit(key)) { r.towerDigit = key[0] - '0'; continue; }
                 char ch = key[0];

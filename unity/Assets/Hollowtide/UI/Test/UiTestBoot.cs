@@ -242,11 +242,11 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-08c-ruin.png");
             ui.Select(0);
 
-            // 8f: the damaged palisade selected, with how to mend it. 8e is the drill hover below. 8d. The mouse on a broken belt piece: dashed red and the repair hint.
+            // 8f: the damaged palisade selected, with how to mend it. 8e is the mine hover below. 8d. The mouse on a broken belt piece: dashed red and the repair hint.
             Mouse(new Vector2(-6, 4.5f));
             yield return Shot(dir, "ui-08d-belt-gap.png");
 
-            // 8e. The mouse on the drill: why it is quiet; and the dead end belt post beside it.
+            // 8e. The mouse on the mine: why it is quiet; and the dead end belt post beside it.
             Mouse(new Vector2(13, -7));
             yield return Shot(dir, "ui-08e-quiet.png");
             ui.Select(game.State.walls.Find(w => w.hp < w.maxHp).id);
@@ -260,7 +260,7 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-08g-sockets.png");
             ui.Placement.Cancel();
 
-            // 8h. Belt auto-connect: click the drill, then the arrow tower; the proposed belt waits.
+            // 8h. Belt auto-connect: click the mine, then the arrow tower; the proposed belt waits.
             ui.PickTool("belt");
             Mouse(new Vector2(13, -7), down: true, held: true); yield return Frames(1);
             Mouse(new Vector2(13, -7), up: true); yield return Frames(2);

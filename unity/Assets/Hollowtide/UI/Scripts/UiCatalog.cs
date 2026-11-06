@@ -26,8 +26,8 @@ namespace Hollowtide.UI
 
     public class BarRow
     {
-        // A lumber camp works trees; a mine (or the old one-kind drill named Mine) works rocks.
-        public static bool WorksTrees(BarRow r) => r.kind == "lumber_camp" || (r.kind == "drill" && r.label.StartsWith("Lumber"));
+        // A lumber camp works trees; a mine works rocks.
+        public static bool WorksTrees(BarRow r) => r.kind == "lumber_camp";
 
         public string kind;          // the sim name: arrow_tower, belt, palisade
         public string label;         // what the button says
@@ -286,14 +286,14 @@ namespace Hollowtide.UI
             copy.mode = PlaceMode.Stamp; copy.icon = Hex("#2f5fd0");
 
             // Placeholder sides, the sim's defaults (the bridge sets the real ones from content):
-            // refiners take north and south and give east and west, drills give south, towers,
+            // refiners take north and south and give east and west, camps and mines give south, towers,
             // storehouses and barracks take all four.
             string[] all = { "north", "east", "south", "west" };
             foreach (var row in c.rows)
             {
                 switch (row.kind)
                 {
-                    case "lumber_camp": case "mine": case "drill": row.outputs.Add("south"); break;
+                    case "lumber_camp": case "mine": row.outputs.Add("south"); break;
                     case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.inputs.Add("west"); row.outputs.Add("east"); break;
                     case "forge": case "kiln": case "pot_maker": case "sawmill": case "mason":
                         row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
@@ -310,7 +310,7 @@ namespace Hollowtide.UI
             {
                 switch (row.kind)
                 {
-                    case "lumber_camp": case "mine": case "drill":
+                    case "lumber_camp": case "mine":
                         row.workRadius = 6f;   // placeholder; the bridge reads content "workRadius"
                         if (BarRow.WorksTrees(row)) row.makes.Add("wood");
                         else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });

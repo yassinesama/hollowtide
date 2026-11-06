@@ -76,6 +76,5 @@ So nothing is drawn twice:
 - The wood pile beside the Hearthfire, as logs growing with the wood count.
 - Building shake and sparks on damage, rubble when destroyed, plank bits for broken belts.
 - Hit flashes on enemies.
-- Chips flying off a node when a lumber camp or mine makes an item (CampChips). The stuck axe is gone: your woodcutter replaces it.
 
 If shift-feel takes one of these over, say so and shift-world switches its own off.

@@ -260,7 +260,7 @@ namespace Hollowtide.World
         {
             hearth = null;
             nodeLooks.Clear();
-            nodeRoots.Clear(); woodsIds.Clear(); nodeIndex.Clear();
+            nodeRoots.Clear(); nodeIndex.Clear();
             pileBatches.Clear();
             var content = ContentSource.LoadAll();
             var sim = runner.Sim;
@@ -550,7 +550,6 @@ namespace Hollowtide.World
             boulderStamps[kind] = st;
             return st;
         }
-        readonly HashSet<int> woodsIds = new HashSet<int>();
         sealed class NodeLook { public int SimId; public bool Woods, Boulder, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
         int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
@@ -564,7 +563,6 @@ namespace Hollowtide.World
             bool woods = n.Kind == "woods";
             float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
             float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
-            if (woods && n.SimId != 0) woodsIds.Add(n.SimId);
             if (n.SimId != 0) nodeIndex[n.SimId] = nodeLooks.Count;
             if (woods)
             {
@@ -884,25 +882,6 @@ namespace Hollowtide.World
                 if (root == null) continue;
                 bool known = FogRenderer.Off || FogRenderer.Known(s, s.BuildingX[i], s.BuildingY[i]);
                 if (root.gameObject.activeSelf != known) root.gameObject.SetActive(known);
-            }
-        }
-
-        // Chips off the tree a camp is cutting, when the camp makes an item (ItemProduced at the camp).
-        void CampChips(RenderSnapshot s, WorldEvent e)
-        {
-            for (int i = 0; i < s.BuildingCount; i++)
-            {
-                if (s.BuildingId[i] != e.Id) continue;
-                int node = s.BuildingWorkNode[i];
-                if (node == 0 || !nodeRoots.TryGetValue(node, out var tree)) return;
-                if (!FogRenderer.Revealed(s, tree.position.x, tree.position.z)) return;
-                bool wood = woodsIds.Contains(node);
-                for (int k = 0; k < 3; k++)
-                {
-                    float a = Random.Range(0f, Mathf.PI * 2f);
-                    marks.Spawn(wood ? GroundMarks.Kind.Bone : GroundMarks.Kind.Chip, tree.position + Vector3.up * 0.6f, 0.15f, 0.15f, 0.6f, 0f, 0.3f, new Vector3(Mathf.Cos(a), 1f, Mathf.Sin(a)) * 1.6f);
-                }
-                return;
             }
         }
 

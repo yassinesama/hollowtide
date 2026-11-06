@@ -29,7 +29,6 @@ namespace Hollowtide.World
                 }
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
                 if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), e.Kind == DamageKinds.Fire || e.Kind == DamageKinds.Holy || e.Kind == DamageKinds.Rock);
-                if (e.Type == EventTypes.ItemProduced) CampChips(cur, e);
                 // A wind-up before a blow: the enemy holds still; the warden's reach grows as a red
                 // ring over the wind-up, so the player sees where the spin will land and has time to step out.
                 if (e.Type == EventTypes.AttackWindup && SimIds.IsEnemy(e.Id))

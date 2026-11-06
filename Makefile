@@ -80,6 +80,16 @@ ui-shots-steps:
 	bash tools/one-game.sh
 	open -n -W --env UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app --args -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -uishots -logFile $(ULOGS)/ui-shots.log
 
+# The same, as a phone sees it: into unity/build/ui-shots-touch (named touch-*.png) at an iPhone landscape size.
+ui-shots-touch: quiet
+	$(LOCKED) $(MAKE) --no-print-directory ui-shots-touch-steps
+
+ui-shots-touch-steps:
+	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.UI.Editor.UiBuild.Mac -logFile $(ULOGS)/ui-build-mac.log
+	mkdir -p $(UPROJ)/build/ui-shots-touch
+	bash tools/one-game.sh
+	open -n -W --env UI_SHOTS_DIR=$(UPROJ)/build/ui-shots-touch $(UPROJ)/build/ui-mac/HollowtideUI.app --args -screen-width 1334 -screen-height 750 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -touch -uishots -logFile $(ULOGS)/ui-shots-touch.log
+
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
 unity-bridge-check: quiet
 	$(LOCKED) $(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log

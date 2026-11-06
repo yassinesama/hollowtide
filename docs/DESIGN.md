@@ -114,6 +114,7 @@ Decided by Yassine, 2026-11-05 (phone play):
 - Economy chains accepted to try (Yassine, 6 Nov 13:45, docs/economy.html): each level's refined item pays for the next level. Level 1 wood, a sawmill (20 wood) turns 2 wood into 1 plank every 2 s; planks pay for level 2 things, the core's bills, later belts and walls. Level 2 stone, a mason (10 planks) turns 2 stone into 1 block; blocks pay for level 3. The same shape goes on with coal and iron, crystal and copper, silver, as the page draws it. Camps and mines always cost wood so gathering is never locked behind refining. It is a try: the numbers move with play.
 - Monsters attack anything on their way (Yassine, 6 Nov 13:45): an enemy walking its straight path hits whatever stands on it, walls, gates, belts, camps, mines, refiners, storehouses, towers, until it breaks, then walks on. No more walking round a storehouse. The core stays the goal.
 - No more phone builds for now (Yassine, 6 Nov 13:50): review builds are the local Mac app only; the web deploy tooling stays in the repo unused.
+- Workers swing at a human pace (Yassine, 6 Nov 14:20): the gathering animation (woodcutter, miner) plays at a normal pace, about one swing a second, and never speeds up or slows down with the building's production rate. The item appears when the sim makes it; the swing does not wait for it.
 
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 

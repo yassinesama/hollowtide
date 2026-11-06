@@ -926,7 +926,7 @@ namespace Hollowtide.UI
         void RoadWords()
         {
             if (usingRoad || roadReason == null || roadReason == "unchecked") return;
-            CursorText = roadReason == "no_route" ? "No way through, even round the obstacles" : catalog.ReasonText(roadReason);
+            CursorText = catalog.Words.Road(roadReason);
             CursorColor = UiKit.Bad;
         }
 
@@ -966,7 +966,7 @@ namespace Hollowtide.UI
             if (!any) return false;
             if (laid == 0)
             {
-                CursorText = "Nothing is laid: " + BlockText(firstReason);
+                CursorText = "Nothing is laid: " + catalog.Words.Wall(firstReason);
                 CursorColor = UiKit.Bad;
                 return true;
             }
@@ -976,7 +976,7 @@ namespace Hollowtide.UI
             var sb = new System.Text.StringBuilder();
             sb.Append(TileWords(laid));
             foreach (var kv in total) sb.Append(", ").Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
-            if (skipped > 0) sb.Append(", ").Append(skipped).Append(" skipped: ").Append(BlockText(firstReason));
+            if (skipped > 0) sb.Append(", ").Append(skipped).Append(" skipped: ").Append(catalog.Words.Wall(firstReason));
             CursorText = sb + StoneSoon() + tail;
             CursorColor = UiKit.Text;
             return true;
@@ -989,12 +989,6 @@ namespace Hollowtide.UI
             var stone = catalog.Row("stone");
             return stone != null && catalog.InRun(stone) && stone.level > catalog.coreLevel ? ". " + stone.label + " opens at core level " + stone.level : "";
         }
-
-        string BlockText(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + catalog.ItemName(reason.Substring(11))
-            : reason == "out_of_fog" ? "you cannot see that part yet"
-            : reason == "bad_shape" ? "walls run straight: north, south, east or west"
-            : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
-            : catalog.ReasonText(reason).ToLower();
 
         static readonly Color CrossingGhost = new Color(1f, 0.1f, 0.05f, 0.9f);
 
@@ -1118,11 +1112,7 @@ namespace Hollowtide.UI
             }
             if (reason == "unchecked" && Time.unscaledTime - routeAskSince < 2f) { CursorText = "Planning the belt..."; CursorColor = UiKit.Text; return; }
             routeAskTo = 0;
-            routeNote = reason == "no_input" ? "No free input on the " + toName.ToLower()
-                : reason == "no_output" ? "No free output on the " + fromName.ToLower()
-                : reason == "no_route" ? "No way through from the " + fromName.ToLower() + " to the " + toName.ToLower()
-                : reason == "unchecked" ? "The game cannot plan a belt here yet. Draw it by hand"
-                : catalog.ReasonText(reason);
+            routeNote = catalog.Words.Route(reason, fromName, toName);
             routeFrom = 0;
         }
 

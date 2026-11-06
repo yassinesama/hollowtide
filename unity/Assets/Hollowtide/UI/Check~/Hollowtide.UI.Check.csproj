@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Scripts/SideMath.cs" />
+    <Compile Include="../Scripts/ReasonWords.cs" />
     <Compile Include="../Scripts/GhostArrows.cs" />
     <Compile Include="../Scripts/RowPlan.cs" />
     <Compile Include="../Scripts/TilePlan.cs" />

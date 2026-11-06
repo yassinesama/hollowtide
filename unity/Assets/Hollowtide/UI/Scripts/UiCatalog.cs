@@ -41,7 +41,7 @@ namespace Hollowtide.UI
         public Dictionary<string, float> perMetre = new Dictionary<string, float>();
 
         // What a line of this length costs, rounded up, as the sim charges it.
-        public int LineCost(string item, float length) => Mathf.CeilToInt(Rate(item) * length - 0.0001f);
+        public int LineCost(string item, float length) => StampBill.Shown(Rate(item) * length);
         public float Rate(string item) => perMetre.TryGetValue(item, out var r) ? r : (cost.TryGetValue(item, out var c) ? c : 0f);
         // The side of its footprint in world units, for the ghost. Every built thing is one tile; a
         // belt or wall has its own width, whatever the bridge sets for the row.
@@ -112,7 +112,8 @@ namespace Hollowtide.UI
         public Dictionary<string, string> itemNames = new Dictionary<string, string>();
         public Dictionary<string, Color> enemyColors = new Dictionary<string, Color>();
         public Dictionary<string, string> enemyNames = new Dictionary<string, string>();
-        public Dictionary<string, string> reasons = new Dictionary<string, string>();
+        ReasonWords words;
+        public ReasonWords Words => words ??= new ReasonWords(ItemName);
         // What one item makes inside a tower: ("arrow_tower", "wood") -> ("arrows", 10), so the hero
         // panel can say "10 wood = 100 arrows". The bridge may overwrite it from content.
         public Dictionary<(string tower, string item), (string shots, int per)> ammoPer = new Dictionary<(string, string), (string, int)>();
@@ -150,15 +151,7 @@ namespace Hollowtide.UI
         public string EnemyName(string kind) => kind != null && enemyNames.TryGetValue(kind, out var n) ? n : (kind ?? "").Replace('_', ' ');
 
         // Turns a sim reason like not_enough_wood into words a player reads.
-        public string ReasonText(string reason)
-        {
-            if (string.IsNullOrEmpty(reason)) return "";
-            if (reasons.TryGetValue(reason, out var t)) return t;
-            if (reason.StartsWith("locked")) return reason.Length > 7 ? "Needs level " + reason.Substring(7) : "Not unlocked yet";   // locked_2
-            if (reason.StartsWith("not_enough_")) return "Not enough " + ItemName(reason.Substring("not_enough_".Length));
-            var s = reason.Replace('_', ' ');
-            return char.ToUpper(s[0]) + s.Substring(1);
-        }
+        public string ReasonText(string reason) => Words.Text(reason);
     }
 
     // This game's bar contents and colours. Placeholder costs, shift-content owns the real ones.
@@ -205,43 +198,14 @@ namespace Hollowtide.UI
             // Words from content/NOTES.md "Lines for the UI tooltips", so they match the itch page.
             c.enemyNotes["ghost"] = "only fire and light hurt it";
             c.enemyNotes["husk"] = "only iron arrows hurt it";
-            c.reasons["under_attack"] = "Under attack";
             // Placeholder rings for the admin panel, the bridge overwrites them from content.
             foreach (var k in new[] { "copper", "silver", "frost_crystal", "fire_pot", "ice_pot", "iron_arrow", "fire_arrow", "iron_ore", "iron", "coal", "lapis" }) c.rings[k] = 1;
             foreach (var k in new[] { "bat", "fire_elemental", "ice_elemental", "husk", "ghost", "golem", "rift_mother" }) c.rings[k] = 1;
             foreach (var k in new[] { "archer", "knight" }) c.rings[k] = 2;
             c.rings["pyromancer"] = 3;
 
-            c.reasons["blocked"] = "Something is in the way";
-            c.reasons["out_of_fog"] = "You cannot see there yet";
-            c.reasons["not_a_node"] = "It must sit on trees or rocks";
-            c.reasons["target_full"] = "It is full";
-            c.reasons["needs_gate"] = "A wall cannot cross here without a gate";
-            c.reasons["night_no_build"] = "No building at night";
-            c.reasons["stack_full"] = "The hero's back is full";
-            c.reasons["wrong_item"] = "It does not take that";
-            c.reasons["too_short"] = "Drag further";
-            c.reasons["on_water"] = "Not on water";
-            c.reasons["bad_shape"] = "Lines run north, south, east or west only";
-            c.reasons["unknown_kind"] = "The game does not know this building";
-            c.reasons["not_removable"] = "This cannot be taken down";
-            c.reasons["hero_dead"] = "The hero is down, he comes back soon";
-            c.reasons["stack_empty"] = "The hero carries nothing";
-            c.reasons["not_a_storehouse"] = "Load from a storehouse";
-            c.reasons["no_target"] = "Nothing to aim at there";
-            c.reasons["not_a_ruin"] = "That is not a ruin";
-            c.reasons["needs_gate"] = "A belt crosses here, build the gate first";
-            c.reasons["rock"] = "That is solid rock";
-            c.reasons["forest"] = "That is a wall of trees";
-            c.reasons["occupied"] = "A camp works this one already";
             c.ammoPer[("arrow_tower", "wood")] = ("arrows", 10);
             c.ammoPer[("arrow_tower", "stone")] = ("stone tips", 10);
-            c.reasons["no_stone"] = "Not enough stone";
-            c.reasons["no_fit"] = "Nothing fits here: turn it (R) or move it";
-            c.reasons["belt_crossing"] = "Crosses your belt, use a merge";
-            c.reasons["already_stone"] = "Already stone";
-            c.reasons["no_node"] = "Nothing to work within reach";
-            c.reasons["cliff"] = "A cliff edge, build on a ramp or beside it";
 
             c.groups.AddRange(new[] { "Belts", "Gather", "Refine", "Store", "Towers", "Walls", "Tools" });
 

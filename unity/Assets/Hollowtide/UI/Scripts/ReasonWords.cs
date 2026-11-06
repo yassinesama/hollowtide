@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.UI
+{
+    // The game's short refusal reasons, like not_enough_wood, in words a player reads. No Unity in
+    // here so a plain dotnet test can check it (make ui-check).
+    public class ReasonWords
+    {
+        static readonly Dictionary<string, string> Table = new Dictionary<string, string>
+        {
+            ["under_attack"] = "Under attack",
+            ["blocked"] = "Something is in the way",
+            ["out_of_fog"] = "You cannot see there yet",
+            ["not_a_node"] = "It must sit on trees or rocks",
+            ["target_full"] = "It is full",
+            ["needs_gate"] = "A belt crosses here, build the gate first",
+            ["night_no_build"] = "No building at night",
+            ["stack_full"] = "The hero's back is full",
+            ["wrong_item"] = "It does not take that",
+            ["too_short"] = "Drag further",
+            ["on_water"] = "Not on water",
+            ["bad_shape"] = "Lines run north, south, east or west only",
+            ["unknown_kind"] = "The game does not know this building",
+            ["not_removable"] = "This cannot be taken down",
+            ["hero_dead"] = "The hero is down, he comes back soon",
+            ["stack_empty"] = "The hero carries nothing",
+            ["not_a_storehouse"] = "Load from a storehouse",
+            ["no_target"] = "Nothing to aim at there",
+            ["not_a_ruin"] = "That is not a ruin",
+            ["rock"] = "That is solid rock",
+            ["forest"] = "That is a wall of trees",
+            ["occupied"] = "A camp works this one already",
+            ["no_stone"] = "Not enough stone",
+            ["no_fit"] = "Nothing fits here: turn it (R) or move it",
+            ["belt_crossing"] = "Crosses your belt, use a merge",
+            ["already_stone"] = "Already stone",
+            ["no_node"] = "Nothing to work within reach",
+            ["cliff"] = "A cliff edge, build on a ramp or beside it"
+        };
+
+        readonly Func<string, string> itemName;
+
+        public ReasonWords(Func<string, string> itemName) { this.itemName = itemName; }
+
+        // One refusal on its own.
+        public string Text(string reason)
+        {
+            if (string.IsNullOrEmpty(reason)) return "";
+            if (Table.TryGetValue(reason, out var t)) return t;
+            if (reason.StartsWith("locked")) return reason.Length > 7 ? "Needs level " + reason.Substring(7) : "Not unlocked yet";   // locked_2
+            if (reason.StartsWith("not_enough_")) return "Not enough " + itemName(reason.Substring("not_enough_".Length));
+            var s = reason.Replace('_', ' ');
+            return char.ToUpper(s[0]) + s.Substring(1);
+        }
+
+        // Why part of a drawn wall is skipped, in the middle of a sentence.
+        public string Wall(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + itemName(reason.Substring(11))
+            : reason == "out_of_fog" ? "you cannot see that part yet"
+            : reason == "bad_shape" ? "walls run straight: north, south, east or west"
+            : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
+            : Text(reason).ToLower();
+
+        // Why the game has no road for a hand drawn line.
+        public string Road(string reason) => reason == "no_route" ? "No way through, even round the obstacles" : Text(reason);
+
+        // Why the game could not plan a belt between two buildings.
+        public string Route(string reason, string fromName, string toName) => reason == "no_input" ? "No free input on the " + toName.ToLower()
+            : reason == "no_output" ? "No free output on the " + fromName.ToLower()
+            : reason == "no_route" ? "No way through from the " + fromName.ToLower() + " to the " + toName.ToLower()
+            : reason == "unchecked" ? "The game cannot plan a belt here yet. Draw it by hand"
+            : Text(reason);
+    }
+}

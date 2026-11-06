@@ -1,0 +1,53 @@
+using Xunit;
+
+namespace Hollowtide.UI.Check
+{
+    public class ReasonWordsTests
+    {
+        static readonly ReasonWords W = new ReasonWords(k => k == "iron" ? "iron ore" : k);
+
+        [Theory]
+        [InlineData(null, "")]
+        [InlineData("", "")]
+        [InlineData("blocked", "Something is in the way")]
+        [InlineData("under_attack", "Under attack")]
+        [InlineData("needs_gate", "A belt crosses here, build the gate first")]
+        [InlineData("cliff", "A cliff edge, build on a ramp or beside it")]
+        [InlineData("locked", "Not unlocked yet")]
+        [InlineData("locked_2", "Needs level 2")]
+        [InlineData("not_enough_iron", "Not enough iron ore")]
+        [InlineData("max_level", "Max level")]
+        public void One_refusal_reads_as_words(string reason, string words) => Assert.Equal(words, W.Text(reason));
+
+        [Theory]
+        [InlineData(null, "something is already there, like water or another wall")]
+        [InlineData("blocked", "something is already there, like water or another wall")]
+        [InlineData("not_enough_iron", "not enough iron ore")]
+        [InlineData("out_of_fog", "you cannot see that part yet")]
+        [InlineData("bad_shape", "walls run straight: north, south, east or west")]
+        [InlineData("cliff", "a cliff edge, build on a ramp or beside it")]
+        public void A_skipped_wall_reads_inside_a_sentence(string reason, string words) => Assert.Equal(words, W.Wall(reason));
+
+        [Fact]
+        public void No_road_has_its_own_words()
+        {
+            Assert.Equal("No way through, even round the obstacles", W.Road("no_route"));
+            Assert.Equal("Something is in the way", W.Road("blocked"));
+        }
+
+        [Theory]
+        [InlineData("no_input", "No free input on the core")]
+        [InlineData("no_output", "No free output on the mine")]
+        [InlineData("no_route", "No way through from the mine to the core")]
+        [InlineData("unchecked", "The game cannot plan a belt here yet. Draw it by hand")]
+        [InlineData("blocked", "Something is in the way")]
+        public void A_planned_belt_names_its_ends(string reason, string words) => Assert.Equal(words, W.Route(reason, "Mine", "Core"));
+
+        [Theory]
+        [InlineData(1.5f, 2)]
+        [InlineData(2f, 2)]
+        [InlineData(2.00001f, 2)]
+        [InlineData(0f, 0)]
+        public void A_price_rounds_up_in_one_place(float amount, int shown) => Assert.Equal(shown, StampBill.Shown(amount));
+    }
+}

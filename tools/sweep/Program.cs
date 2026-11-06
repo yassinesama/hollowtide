@@ -35,7 +35,7 @@ static class Sweep
                 if (ph == Phase.Day && night > 0)
                 {
                     Row(name, night, st, low, fed, sim.Outcome);
-                    Mend(sim);
+                    if (name.Contains("Mend")) Mend(sim);
                 }
                 last = ph;
             }
@@ -43,17 +43,20 @@ static class Sweep
         Row(name, night, sim.State, 0, fed, sim.Outcome);
     }
 
-    /// <summary>A careful player at dawn: rebuilds every broken edge of the neck from the pile.</summary>
+    const int West = -3, East = 3;   // the wall line in tiles, y -3, the gate at -1
+    const float LineY = -6;          // in world units
+
+    /// <summary>A careful player at dawn: rebuilds every broken edge of the hold's wall from the pile.</summary>
     static void Mend(Sim sim)
     {
         var seen = new System.Collections.Generic.HashSet<int>();
         var w = sim.State.Walls;
         for (int s = 0; s < w.High; s++)
             if (w.IsAlive(s)) seen.Add((int)Math.Floor(Math.Min(w.Items[s].From.x, w.Items[s].To.x) / 2));
-        for (int x = -12; x < 12; x++)
+        for (int x = West; x < East; x++)
             if (!seen.Contains(x))
             {
-                var r = sim.Apply(new PlaceWall(new Hollowtide.Core.Vec2(x * 2, -12), new Hollowtide.Core.Vec2((x + 1) * 2, -12), "palisade"));
+                var r = sim.Apply(new PlaceWall(new Hollowtide.Core.Vec2(x * 2, LineY), new Hollowtide.Core.Vec2((x + 1) * 2, LineY), x == -1 ? "gate" : "palisade"));
                 if (!r.Ok) Console.WriteLine("mend refused at " + x + ": " + r.Reason);
             }
     }
@@ -82,7 +85,7 @@ static class Sweep
                 seen.Add((int)Math.Floor(Math.Min(wall.From.x, wall.To.x) / 2));
             }
         string missing = "";
-        for (int x = -12; x < 12; x++) if (!seen.Contains(x)) missing += x + " ";
+        for (int x = West; x < East; x++) if (!seen.Contains(x)) missing += x + " ";
         Console.WriteLine($"{name},{night},{st.Hearthfire.Hp:0},{low:0},{st.Stats["enemiesKilled"]},{st.Enemies.Count},{walls},{fed},{o},wallMin {minHp:0},missing {missing}");
     }
 }

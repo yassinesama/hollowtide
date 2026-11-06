@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Sweep a map's waves with nobody at the controls: fire health at each dawn, for a grid of towers, batch sizes and gaps.
+"""Sweep a map's waves with nobody at the controls: fire health at each dawn, for a grid of scenarios, batch sizes and gaps.
 
-Usage: python3 -I -B tools/sweep/sweep.py [--towers 1,2,3] [--sizes 10] [--gaps 20] [--batches 2,3,4,5,6,7] [--seeds 1,2,3] [--caps 4,0] [--spacings 1,1.5] [--build-from REPO]
+Usage: python3 -I -B tools/sweep/sweep.py [--scenarios hold,belt] [--sizes 10] [--gaps 20] [--batches 2,3,4,5,6,7] [--seeds 1,2,3] [--caps 4,0] [--spacings 1,1.5] [--build-from REPO]
 
 A cap is maxAttackersPerEdge on every wall kind, 0 means no cap. A spacing is the sim's CrowdSpacingScale.
 
-Content is copied to a temporary folder, with towers, camps and a wooden wall laid on as the map's prebuilt block, so
-the repo is never touched. --build-from builds against another checkout, for when the working tree does not compile.
+Content is copied to a temporary folder, the map's own hold plus what each scenario adds to its prebuilt block, so the
+repo is never touched. --build-from builds against another checkout, for when the working tree does not compile.
 """
 import argparse
 import csv
@@ -22,26 +22,40 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DOTNET = os.environ.get("DOTNET", "/Users/yassineboujida/.dotnet/dotnet")
 MAP = "mountain-hold"
-W_CAMP, E_CAMP = [-9.5, -13.5], [10.5, -13.5]  # the middle tree of the two groves south of the neck
-A, B, C = [-4.5, -7.5], [4.5, -7.5], [0.5, -7.5]  # the towers, one row behind the wall
-FORK = [-6.5, -7.5]
+FORK_A, FORK_B = [1.5, -6.5], [4.5, -6.5]  # on the base's supply line, one row behind the towers
+THIRD, FOURTH = [4.5, -4.5], [0.5, -4.5]
+CAMP_OUT = [[8.5, -7.5], [7.5, -7.5], [7.5, -6.5]]  # the camp gives west, the grove leaves this way out
 
 
-def prebuilt(towers):
-    """Mountain hold's base: each tower fed by a camp, the third by a fork, a wooden wall across the neck. A camp gives
-    from its south side, so rotation 180 sends the wood north."""
-    b = [{"kind": "lumber_camp", "pos": W_CAMP, "rotation": 180}, {"kind": "arrow_tower", "pos": A, "rotation": 0}]
-    forks = []
-    belts = [[W_CAMP, [-9.5, -12.5], [-8.5, -12.5], [-8.5, -7.5], A]]
-    if towers >= 2:
-        b += [{"kind": "lumber_camp", "pos": E_CAMP, "rotation": 180}, {"kind": "arrow_tower", "pos": B, "rotation": 0}]
-        belts.append([E_CAMP, [10.5, -12.5], [9.5, -12.5], [9.5, -7.5], B])
-    if towers >= 3:
-        b.append({"kind": "arrow_tower", "pos": C, "rotation": 0})
-        forks.append({"pos": FORK, "rotation": 0})
-        belts[0] = [W_CAMP, [-9.5, -12.5], [-8.5, -12.5], [-8.5, -7.5], FORK]
-        belts += [[FORK, A], [FORK, [-6.5, -8.5], [0.5, -8.5], C]]
-    return {"buildings": b, "splitters": forks, "belts": belts, "walls": [{"from": [-12, -6], "to": [12, -6], "kind": "palisade"}]}
+def base_belts(third=False):
+    """What the player lays first: camp to a fork, the fork to both towers. With a third tower, one more fork on the way."""
+    to_a = [FORK_A, [-2.5, -6.5], [-2.5, -4.5]]
+    if third:
+        return [CAMP_OUT + [FORK_B], [FORK_B, THIRD], [FORK_B, FORK_A], [FORK_A, [1.5, -4.5]], to_a], [FORK_B, FORK_A]
+    return [CAMP_OUT + [FORK_A], [FORK_A, [1.5, -4.5]], to_a], [FORK_A]
+
+
+def tower(pos):
+    return {"kind": "arrow_tower", "pos": pos, "rotation": 0}
+
+
+def plan(hold, name):
+    """The map's own hold plus what a player added. A name with Mend means broken edges are rebuilt each dawn."""
+    pre = json.loads(json.dumps(hold))
+    if name == "hold":
+        return pre
+    belts, forks = base_belts(third=name.startswith(("t3", "t4")))
+    pre["belts"] += belts
+    pre["splitters"] += [{"pos": f, "rotation": 0} for f in forks]
+    if name.startswith(("t3", "t4")):
+        pre["buildings"].append(tower(THIRD))
+    if name.startswith("t4"):
+        pre["buildings"].append(tower(FOURTH))
+        fork = [-0.5, -6.5]
+        pre["belts"].remove([FORK_A, [-2.5, -6.5], [-2.5, -4.5]])
+        pre["belts"] += [[FORK_A, fork], [fork, [-0.5, -5.5], [0.5, -5.5], FOURTH], [fork, [-2.5, -6.5], [-2.5, -4.5]]]
+        pre["splitters"].append({"pos": fork, "rotation": 0})
+    return pre
 
 
 def numbers(text):
@@ -60,14 +74,14 @@ def write_maps(out, a, cap):
         json.dump(buildings, f)
     with open(os.path.join(source, "maps", MAP + ".json")) as f:
         base = json.load(f)
-    for towers in numbers(a.towers):
+    for name in a.scenarios.split(","):
         for size in numbers(a.sizes):
             for gap in numbers(a.gaps):
                 m = json.loads(json.dumps(base))
-                m["prebuilt"] = prebuilt(towers)
+                m["prebuilt"] = plan(base["prebuilt"], name)
                 rows = [{"night": i + 1, "perRift": [{"enemy": "runner", "count": size * k, "groups": k, "secondsApart": gap}]} for i, k in enumerate(numbers(a.batches))]
-                m["waves"] = {"nights": rows}
-                with open(os.path.join(out, "maps", f"sweep-t{towers}-s{size:02d}-g{gap:02d}.json"), "w") as f:
+                m["waves"] = {**base["waves"], "nights": rows}
+                with open(os.path.join(out, "maps", f"sweep-{name}-s{size:02d}-g{gap:02d}.json"), "w") as f:
                     json.dump(m, f)
 
 
@@ -81,16 +95,20 @@ def run(project, content, seed, spacing):
 
 def main():
     p = argparse.ArgumentParser(description="Sweep Mountain hold's waves, headless.")
-    p.add_argument("--towers", default="1,2,3")
+    p.add_argument("--scenarios", default="hold,belt,beltMend,t3Mend,t4Mend", help="hold is the map untouched, belt adds the camp's belt, t3 and t4 add towers, Mend rebuilds at dawn")
     p.add_argument("--sizes", default="10")
     p.add_argument("--gaps", default="20")
     p.add_argument("--batches", default="2,3,4,5,6,7", help="batches on each night")
     p.add_argument("--seeds", default="1,2,3")
     p.add_argument("--caps", default="4", help="attackers an edge, 0 for no cap")
     p.add_argument("--spacings", default="1", help="crowd spacing scales")
+    p.add_argument("--write-only", help="write the sweep's content to this folder and stop, to load it with check-maps")
     p.add_argument("--build-from", default=REPO, help="the checkout whose sim is built")
     a = p.parse_args()
     project = os.path.join(a.build_from, "tools", "sweep", "Sweep.csproj")
+    if a.write_only:
+        write_maps(a.write_only, a, numbers(a.caps)[0])
+        return
     print(f"map {MAP}, each night is fire health at dawn out of 500 / edges broken that night, L is the night it was lost")
     for cap in numbers(a.caps):
         for spacing in a.spacings.split(","):

@@ -177,6 +177,7 @@ namespace Hollowtide.Bridge
             foreach (var name in ContentSet.FileNames) if (content.TryGetValue(name, out var t)) files[name] = t;
             if (!content.TryGetValue(map, out var mapText)) throw new Exception("map not found in content: " + map);
             var mapData = MapData.FromJson(mapText, map);
+            mapHash = SaveSlot.MapHash(mapText);
             bool web = caps.TicksPerFrame <= 2;
             var options = new SimOptions { MaxRing = MaxRing, Profile = web ? "web" : "desktop", Tutorial = UiGameBridge.TutorialRun, CrowdSpacingScale = CrowdSpacing };
             bool resumed = false;
@@ -477,6 +478,7 @@ namespace Hollowtide.Bridge
         public string ResumeText;
         const double SaveEvery = 10.0, SaveAfterCommand = 1.0;
         bool savesRun, saveDirty;
+        string mapHash;
         readonly System.Diagnostics.Stopwatch saveClock = new System.Diagnostics.Stopwatch();
 
         void KeepSaved()
@@ -486,7 +488,7 @@ namespace Hollowtide.Bridge
             if (since < SaveEvery && !(saveDirty && since >= SaveAfterCommand)) return;
             saveClock.Restart();
             saveDirty = false;
-            SaveSlot.Write(sim.SaveText());
+            SaveSlot.Write(SaveSlot.Stamped(mapHash, sim.SaveText()));
         }
 
         public void Tick(List<WorldEvent> events)

@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: quiet docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -38,6 +38,12 @@ UPROJ := $(CURDIR)/unity
 ULOGS := $(CURDIR)/unity/Logs
 UNITY_WEB_PORT ?= 8766
 
+# Nothing heavy starts while something heavy runs (Yassine, 6 Nov, after the 10:51 panic): every build, shot, icon,
+# click and check target runs `quiet` first, which refuses and names what is still alive: a copy of the game,
+# a Unity process (editor or batch), a dotnet build or test, a bot sweep. `make quiet` alone tells you the state.
+quiet:
+	@bash tools/quiet.sh
+
 # Every Unity run, build, playtest and launch holds the build lock (CONTRACT.md section 7b2).
 LOCKED := $(CURDIR)/unity/tools/with-lock.sh
 LOCK_ONLY := $(LOCKED) --no-grant
@@ -47,7 +53,7 @@ unity-open:
 	open -a $(UNITY) --args -projectPath $(UPROJ)
 
 # Build the Mac app into unity/build/mac.
-unity-mac:
+unity-mac: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log
 
 # Run the Mac app in a window.
@@ -59,12 +65,12 @@ unity-shots:
 	SHOTS_DIR=$(CURDIR)/game/docs/screenshots $(UPROJ)/build/showcase/CastShowcase.app/Contents/MacOS/CastShowcase -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -shots -logFile $(ULOGS)/shots.log
 
 # Build the UI test scene (the UI with a fake game) as a Mac app into unity/build/ui-mac.
-unity-ui-mac:
+unity-ui-mac: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.UI.Editor.UiBuild.Mac -logFile $(ULOGS)/ui-build-mac.log
 
 # shift-ui's private check: build the UI test scene (the UI on a fake game, never shown to players),
 # then take its screenshots into unity/build/ui-shots (named ui-*.png) and quit.
-ui-shots:
+ui-shots: quiet
 	$(LOCKED) $(MAKE) --no-print-directory ui-shots-steps
 
 # One grant, one run: the build and the shots go under one lock.
@@ -75,12 +81,12 @@ ui-shots-steps:
 	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/Hollowtide -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -uishots -logFile $(ULOGS)/ui-shots.log
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
-unity-bridge-check:
+unity-bridge-check: quiet
 	$(LOCKED) $(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log
 
 # The Main scene (shift-world): the sim run drawn by World, with the UI prefab. Web on http://127.0.0.1:8767/
 MAIN_WEB_PORT ?= 8767
-main-web-build:
+main-web-build: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Web -logFile $(ULOGS)/build-main-web.log
 
 main-web-serve:
@@ -88,15 +94,15 @@ main-web-serve:
 
 # The game as a Mac app: Main with the real sim at ring 0, into unity/build/mac/Hollowtide.app
 # Pictures of the real models for the UI bar (UI/Resources/Icons); run again when a model changes.
-icons:
+icons: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.IconRender.All -logFile $(ULOGS)/icons.log
 	grep "icons:" $(ULOGS)/icons.log
 
-mac:
+mac: quiet
 	$(LOCKED) $(MAKE) --no-print-directory mac-steps
 
 # Plays the built app with real mouse clicks. Takes over the cursor: a grant, and nobody on the Mac.
-mac-clicks:
+mac-clicks: quiet
 	$(LOCKED) python3 -I unity/tools/mac_smoke.py --clicks
 
 # One grant, one run: the build and its smoke test go under one lock.
@@ -106,10 +112,10 @@ mac-steps:
 
 # Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
 # log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
-playtest:
+playtest: quiet
 	MAP=$(MAP) $(LOCKED) python3 -I game/tools/playtest.py bot 3 12 15
 
-playtest-admin:
+playtest-admin: quiet
 	$(LOCKED) python3 -I game/tools/playtest.py admin
 
 # Open the game on screen. One copy at a time: two copies alive together crashed the Mac on 6 Nov (tools/one-game.sh).
@@ -146,7 +152,7 @@ play-equilibrium:
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
 
 # Build the web version into unity/build/web.
-unity-web-build:
+unity-web-build: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Web -logFile $(ULOGS)/build-web.log
 
 # Serve the Unity web build on http://127.0.0.1:$(UNITY_WEB_PORT)/

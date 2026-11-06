@@ -17,7 +17,7 @@ static class Sweep
     static void Play(string content, string path)
     {
         var map = MapData.FromFile(path);
-        var sim = Sim.Create(map, ContentSet.FromDirectory(content), ulong.Parse(Environment.GetEnvironmentVariable("SEED") ?? "1"), new SimOptions { MaxRing = 0 });
+        var sim = Sim.Create(map, ContentSet.FromDirectory(content), ulong.Parse(Environment.GetEnvironmentVariable("SEED") ?? "1"), new SimOptions { MaxRing = 0, CrowdSpacingScale = float.Parse(Environment.GetEnvironmentVariable("SPACING") ?? "1", System.Globalization.CultureInfo.InvariantCulture) });
         string name = Path.GetFileNameWithoutExtension(path);
         var last = sim.State.Clock.Phase;
         int night = 0, cap = 20 * 60 * 40;

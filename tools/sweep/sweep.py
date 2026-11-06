@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Sweep a map's waves with nobody at the controls: fire health at each dawn, for a grid of towers, batch sizes and gaps.
 
-Usage: python3 -I -B tools/sweep/sweep.py [--towers 1,2,3] [--sizes 10] [--gaps 20] [--batches 2,3,4,5,6,7] [--seeds 1,2,3] [--build-from REPO]
+Usage: python3 -I -B tools/sweep/sweep.py [--towers 1,2,3] [--sizes 10] [--gaps 20] [--batches 2,3,4,5,6,7] [--seeds 1,2,3] [--caps 4,0] [--spacings 1,1.5] [--build-from REPO]
+
+A cap is maxAttackersPerEdge on every wall kind, 0 means no cap. A spacing is the sim's CrowdSpacingScale.
 
 Content is copied to a temporary folder, with towers, camps and a wooden wall laid on as the map's prebuilt block, so
 the repo is never touched. --build-from builds against another checkout, for when the working tree does not compile.
@@ -46,10 +48,16 @@ def numbers(text):
     return [int(x) for x in text.split(",")]
 
 
-def write_maps(out, a):
+def write_maps(out, a, cap):
     """The content copy, plus one map per cell of the grid, named sweep-t2-s10-g20."""
     source = os.path.join(REPO, "content")
     shutil.copytree(source, out, ignore=shutil.ignore_patterns("__pycache__"))
+    with open(os.path.join(out, "buildings.json")) as f:
+        buildings = json.load(f)
+    for wall in buildings["walls"].values():
+        wall["maxAttackersPerEdge"] = cap
+    with open(os.path.join(out, "buildings.json"), "w") as f:
+        json.dump(buildings, f)
     with open(os.path.join(source, "maps", MAP + ".json")) as f:
         base = json.load(f)
     for towers in numbers(a.towers):
@@ -63,8 +71,8 @@ def write_maps(out, a):
                     json.dump(m, f)
 
 
-def run(project, content, seed):
-    env = {**os.environ, "SEED": str(seed)}
+def run(project, content, seed, spacing):
+    env = {**os.environ, "SEED": str(seed), "SPACING": spacing}
     r = subprocess.run([DOTNET, "run", "-c", "Release", "--project", project, "--", content], capture_output=True, text=True, env=env)
     if r.returncode != 0:
         sys.exit(r.stdout[-2000:] + r.stderr[-2000:])
@@ -78,22 +86,28 @@ def main():
     p.add_argument("--gaps", default="20")
     p.add_argument("--batches", default="2,3,4,5,6,7", help="batches on each night")
     p.add_argument("--seeds", default="1,2,3")
+    p.add_argument("--caps", default="4", help="attackers an edge, 0 for no cap")
+    p.add_argument("--spacings", default="1", help="crowd spacing scales")
     p.add_argument("--build-from", default=REPO, help="the checkout whose sim is built")
     a = p.parse_args()
     project = os.path.join(a.build_from, "tools", "sweep", "Sweep.csproj")
-    with tempfile.TemporaryDirectory() as tmp:
-        content = os.path.join(tmp, "content")
-        write_maps(content, a)
-        print(f"map {MAP}, fire health at each dawn out of 500, L is the night it was lost")
-        for seed in numbers(a.seeds):
-            runs = {}
-            for row in csv.reader(io.StringIO(run(project, content, seed))):
-                if row and row[0].startswith("sweep-"):
-                    runs.setdefault(row[0], {})[int(row[1])] = "L" if row[8] == "Lost" else row[2]
-                elif row and row[0] != "map":
-                    print("  " + ",".join(row))
-            for name, nights in runs.items():
-                print(f"seed {seed} {name[6:]}  " + " ".join(f"{n}:{nights[n]}" for n in sorted(nights)))
+    print(f"map {MAP}, each night is fire health at dawn out of 500 / edges broken that night, L is the night it was lost")
+    for cap in numbers(a.caps):
+        for spacing in a.spacings.split(","):
+            print(f"cap {cap or 'none'}, spacing {spacing}")
+            with tempfile.TemporaryDirectory() as tmp:
+                content = os.path.join(tmp, "content")
+                write_maps(content, a, cap)
+                for seed in numbers(a.seeds):
+                    runs = {}
+                    for row in csv.reader(io.StringIO(run(project, content, seed, spacing))):
+                        if row and row[0].startswith("sweep-"):
+                            broken = len(row[10].split()) - 1
+                            runs.setdefault(row[0], {})[int(row[1])] = "L" if row[8] == "Lost" else f"{row[2]}/{broken}"
+                        elif row and row[0] != "map":
+                            print("  " + ",".join(row))
+                    for name, nights in runs.items():
+                        print(f"seed {seed} {name[6:]}  " + " ".join(f"{n}:{nights[n]}" for n in sorted(nights)))
 
 
 if __name__ == "__main__":

@@ -1064,7 +1064,7 @@ namespace Hollowtide.UI
             if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
             // A save from an older version came back: ask once, before anything else.
             if (!Game.State.resumedOld) resumeAsked = false;
-            else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); }
+            else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
             var input = ScriptedInput ?? UiInput.FromMouse();
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.

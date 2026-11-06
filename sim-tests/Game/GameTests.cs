@@ -13,13 +13,16 @@ namespace Hollowtide.Sim.Tests.Game
         public static ContentSet Content() => ContentSet.FromDirectory(Fixtures.ContentDir);
         public static MapData Map() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
 
-        public static Hollowtide.Game.Sim New(ulong seed = 1, SimOptions o = null, Action<GameContent> tweak = null)
+        /// <summary>The first map without a tree: for a test about belts, where the groves are not the point and move with every layout.</summary>
+        public static MapData Treeless() { var m = Map(); m.Nodes.RemoveAll(n => n.Kind == "woods"); return m; }
+
+        public static Hollowtide.Game.Sim New(ulong seed = 1, SimOptions o = null, Action<GameContent> tweak = null, MapData map = null)
         {
             o = o ?? new SimOptions();
             if (o.StartLevel == 0) o.StartLevel = 5; // tests see every building and item open, unless they ask for a level
             var gc = GameContent.Build(Content(), o?.MaxRing ?? 3, o?.Profile ?? "desktop");
             tweak?.Invoke(gc);
-            return Hollowtide.Game.Sim.Create(Map(), gc, seed, o);
+            return Hollowtide.Game.Sim.Create(map ?? Map(), gc, seed, o);
         }
 
         /// <summary>What this building costs of this item: a test reads the price, so a rebalance breaks no rule.</summary>

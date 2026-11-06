@@ -357,6 +357,7 @@ namespace Hollowtide.Core
                     if (first && !TileHasNext(c, o)) continue;
                     return "belt_crossing";
                 }
+                if (Grid.tree[c]) return "forest";
                 newTiles++;
             }
             bool turnsEnd = walkCells.Count == 2 && TileOut(walkCells[0]) >= 0 && TileOut(walkCells[0]) != walkOuts[0];
@@ -451,7 +452,7 @@ namespace Hollowtide.Core
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
             if (!Buildable(cell)) return Unbuildable(cell);
             if (buildingAt[cell] > 0 || forkAt[cell] > 0) return "blocked";
-            return null;
+            return Grid.tree[cell] && beltAt[cell] == 0 ? "forest" : null;
         }
 
         /// <summary>
@@ -511,7 +512,8 @@ namespace Hollowtide.Core
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
             int c = Grid.CellOf(pos);
             if (!Buildable(c)) return Unbuildable(c);
-            return forkAt[c] > 0 || buildingAt[c] > 0 ? "blocked" : null;
+            if (forkAt[c] > 0 || buildingAt[c] > 0) return "blocked";
+            return Grid.tree[c] && beltAt[c] == 0 ? "forest" : null;
         }
 
         /// <summary>A fork on a tile; dropped on a belt tile it takes that tile's place, whose items and price go back to the pile.</summary>
@@ -760,6 +762,7 @@ namespace Hollowtide.Core
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
             if (buildingAt[cell] > 0) { TilesOf(Buildings.items[buildingAt[cell] - 1].Id, into); return null; }
             if (!Buildable(cell)) return Unbuildable(cell);
+            if (Grid.tree[cell] && TileEmpty(cell)) return "forest";
             into.Add(cell);
             return null;
         }
@@ -821,7 +824,7 @@ namespace Hollowtide.Core
                     clean.Add(Grid.CellCentre(cells[cells.Count - 1]));
                     return clean;
                 }
-                if (!TileEmpty(n) || !Buildable(n)) continue;
+                if (!TileEmpty(n) || !Buildable(n) || Grid.tree[n]) continue;
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
                 for (int nd = 0; nd < 4; nd++)
                 {

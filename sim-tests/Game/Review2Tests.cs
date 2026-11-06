@@ -542,7 +542,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_fork_in_the_open_is_allowed_and_the_refusals_are_plain_words()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
             sim.Apply(new DebugGive("wood", 100));
             Assert.True(sim.Check(new PlaceSplitter(new Vec2(-20, 10), 0)).Ok);   // belts can be drawn into and out of it later
             Assert.Equal("blocked", sim.Check(new PlaceSplitter(new Vec2(0, 0), 0)).Reason); // on the fire

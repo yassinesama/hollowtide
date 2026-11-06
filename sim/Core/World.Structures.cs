@@ -48,6 +48,7 @@ namespace Hollowtide.Core
                 if (n.Kind < 0) continue;
                 // A camp in a dense grove may stand on the trees of its own kind: that is how a cluster is cut down.
                 if (nodeSlot >= 0 && n.Kind == Nodes.items[nodeSlot].Kind) continue;
+                if (Blocks(n.Kind) && n.Remaining < 1f) continue; // a bare tree is free ground; it waits while something stands on it
                 // A tree, rock or ore holds its own tile and no other: the tile beside it is free.
                 int nx = Grid.CellX(n.Pos.x), ny = Grid.CellY(n.Pos.y);
                 if (nx >= fx0 && nx <= fx1 && ny >= fy0 && ny <= fy1) return "blocked";
@@ -535,19 +536,29 @@ namespace Hollowtide.Core
         /// <summary>Scale on every node's regrowth (the game sets it per period; 0: nothing grows).</summary>
         public float RegrowMultiplier = 1f;
 
-        /// <summary>Once a second: nodes that regrow gain their second's worth, up to their most; a bare one that has one again says so.</summary>
+        /// <summary>
+        /// Once a second: nodes that regrow gain their second's worth, up to their most; a bare one that has one again says so. A bare tree
+        /// waits while something is built on its tile. A tree back on its feet takes its tile at once, so nothing is laid there in the meantime.
+        /// </summary>
         void StepRegrow(EventBuffer events)
         {
             if (RegrowMultiplier <= 0) return;
+            bool regrown = false;
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s)) continue;
                 ref Node n = ref Nodes.items[s];
                 if (n.RegrowPerSecond <= 0 || n.Remaining >= n.MaxAmount) continue;
                 bool wasBare = n.Remaining < 1f;
+                if (wasBare && Blocks(n.Kind) && !TileEmpty(Grid.CellOf(n.Pos))) continue;
                 n.Remaining = Math.Min(n.MaxAmount, n.Remaining + n.RegrowPerSecond * RegrowMultiplier);
-                if (wasBare && n.Remaining >= 1f) events.Add(CoreEvents.NodeRegrown, n.Id, n.Item, 0, 0, n.Pos);
+                if (wasBare && n.Remaining >= 1f)
+                {
+                    events.Add(CoreEvents.NodeRegrown, n.Id, n.Item, 0, 0, n.Pos);
+                    regrown = regrown || Blocks(n.Kind);
+                }
             }
+            if (regrown) StructureChanged();
         }
 
         /// <summary>Once a second: a tree cut down to nothing frees its ground (the flow fields are redone).</summary>

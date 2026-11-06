@@ -16,6 +16,8 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
             j["maxRing"] = 3;
+            // Clear ground for the belts and the tower below; the camp keeps the trees north and west of it.
+            foreach (var n in ((JArray)j["nodes"]).OfType<JObject>().Where(n => (string)n["kind"] == "woods" && (float)n["pos"][0] >= -10 && (float)n["pos"][0] <= -4 && (float)n["pos"][1] >= -6 && (float)n["pos"][1] < 12).ToList()) n.Remove();
             j["prebuilt"] = JObject.Parse(@"{
                 ""buildings"": [
                     {""kind"": ""lumber_camp"", ""pos"": [-8, 11]},

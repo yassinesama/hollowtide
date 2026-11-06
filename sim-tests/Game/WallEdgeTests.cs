@@ -246,7 +246,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_piece_laid_beside_a_merge_on_a_belts_first_tile_feeds_it()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(map: G.Treeless());
             var w = sim.World;
             Vec2 first = new Vec2(-39, -41), piece = new Vec2(-39, -39);
             Assert.True(sim.Apply(Belt(first, first + new Vec2(14, 0))).Ok);
@@ -274,7 +274,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_piece_with_a_tile_ahead_keeps_its_way_past_a_merge()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(map: G.Treeless());
             var w = sim.World;
             Vec2 first = new Vec2(-39, -41), piece = new Vec2(-39, -39);
             Assert.True(sim.Apply(Belt(first, first + new Vec2(14, 0))).Ok);
@@ -287,7 +287,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_belt_drawn_from_an_open_end_into_a_merge_turns_the_end_for_free()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(map: G.Treeless());
             var w = sim.World;
             Vec2 mid = new Vec2(-37, -41), end = new Vec2(-37, -39);
             Assert.True(sim.Apply(Belt(mid + new Vec2(-4, 0), mid + new Vec2(14, 0))).Ok);

@@ -54,7 +54,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_walk_into_rock_goes_to_the_closest_reachable_point_and_stops_there()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
             var inRock = new Vec2(-52, 30);
             Assert.Equal(Grid.Mountain, sim.State.Grid.TerrainAt(inRock));
             var r = sim.Apply(new HeroMove(inRock));

@@ -293,6 +293,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = Hold(j =>
             {
+                foreach (var n in ((JArray)j["nodes"]).OfType<JObject>().Where(n => (string)n["kind"] == "woods" && (float)n["pos"][0] >= 2 && (float)n["pos"][0] <= 8 && (float)n["pos"][1] >= 1 && (float)n["pos"][1] <= 6).ToList()) n.Remove();
                 var b = List(Prebuilt(j), "buildings");
                 b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[3.5,3.5],\"fill\":1.0}"));
                 b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[5.5,3.5]}"));

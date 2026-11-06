@@ -84,6 +84,24 @@ namespace Hollowtide.UI
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
         public Dictionary<string, string> feedNote = new Dictionary<string, string>();
 
+        // A separate row with the same contents: changing the copy's lists leaves this one alone.
+        public BarRow Copy()
+        {
+            var r = (BarRow)MemberwiseClone();
+            r.ringHints = new List<(int ring, string line)>(ringHints);
+            r.cost = new Dictionary<string, int>(cost);
+            r.perMetre = new Dictionary<string, float>(perMetre);
+            r.inputs = new List<string>(inputs);
+            r.outputs = new List<string>(outputs);
+            r.recipes = new List<UiRecipe>(recipes);
+            r.eats = new List<string>(eats);
+            r.makes = new List<string>(makes);
+            r.shotsPerItem = new Dictionary<string, int>(shotsPerItem);
+            r.upgradeCost = new Dictionary<string, int>(upgradeCost);
+            r.feedNote = new Dictionary<string, string>(feedNote);
+            return r;
+        }
+
         public bool Gives => outputs.Count > 0;
         public bool Takes => inputs.Count > 0;
     }

@@ -12,6 +12,8 @@
 
 - UI (427e4cf, 270 ui-check tests, not built): a quick double click on a belt tile lays one piece instead of showing a false refusal (the same piece on the same tile within 0.4 s is dropped); a gate placed near a wall snaps onto that wall's edge and shows the game's price; the wooden wall tool says when the stone wall opens; the core panel's Next level lists only what this run has.
 
+- The enemy way is now a dirt road worn into the ground, always drawn from the first tick (fog hides the unseen part, the rift stays unknown), replacing the build mode dashes: one mesh for all roads, about a tile wide, earth brown, lit like the ground, under buildings, belts and fog (world 1a009a1, shader unproven until a build). Yassine built the tutorial tower "by the road" with no road to see. The tutorial moves onto the road too: spawn, wall spot and a road side place for the tower pass (content), a road from the tutorial spawn and the belt pointer to the tower actually built (sim), in flight.
+
 ### Next
 - Review build with the resume key fix, the belt crossing red tile, the camera past the edge, and the swarm spacing pick.
 - Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.

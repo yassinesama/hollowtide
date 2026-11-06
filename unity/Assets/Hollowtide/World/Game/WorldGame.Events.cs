@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using Hollowtide.Bridge;
+using Hollowtide.UI;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    public sealed partial class WorldGame
+    {
+        // What this frame's sim events look like: sparks, deaths, landings and the marks they leave.
+        void PlayEvents(RenderSnapshot prev, RenderSnapshot cur)
+        {
+            foreach (var e in runner.Events)
+            {
+                // Nothing in the fog makes a spark.
+                if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
+                if (e.Type == EventTypes.Hit || e.Type == EventTypes.Died) hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.0f));
+                if (e.Type == EventTypes.RuinLooted) LootRuinNear(e.X, e.Y);
+                // The death played out where it fell (facing from the last frame it was alive).
+                if (e.Type == EventTypes.Died)
+                {
+                    if (e.Other == 3) continue;   // the hero has his own look and respawn
+                    if (e.Other == 1) EnemyDeath(e);
+                    var movers = e.Other == 2 ? prev.Units : prev.Enemies;
+                    int slot = SimIds.Slot(e.Id);
+                    float face = slot < movers.High && movers.Alive[slot] ? movers.Facing[slot] : 0f;
+                    (e.Other == 2 ? units : crowd).AddCorpse(e.Kind, e.X, e.Y, face);
+                }
+                // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
+                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), e.Kind == DamageKinds.Fire || e.Kind == DamageKinds.Holy || e.Kind == DamageKinds.Rock);
+                if (e.Type == EventTypes.ItemProduced) CampChips(cur, e);
+                // A wind-up before a blow: the enemy holds still; the warden's reach grows as a red
+                // ring over the wind-up, so the player sees where the spin will land and has time to step out.
+                if (e.Type == EventTypes.AttackWindup && SimIds.IsEnemy(e.Id))
+                {
+                    float secs = e.Other / 20f;   // ticks to seconds (20 ticks a second)
+                    int ws = SimIds.Slot(e.Id);
+                    crowd.Hold(ws, secs);
+                    if (e.Kind >= 0 && e.Kind < runner.Sim.EnemyNames.Count && runner.Sim.EnemyNames[e.Kind] == "rift_warden" && ws < cur.Enemies.High && cur.Enemies.Alive[ws]
+                        && FogRenderer.Revealed(cur, cur.Enemies.X[ws], cur.Enemies.Y[ws]))
+                        marks.Spawn(GroundMarks.Kind.WarnRing, WorldKit.ToWorld(cur.Enemies.X[ws], cur.Enemies.Y[ws]), 1f, 8f, secs + 0.1f, secs, 0.1f);
+                }
+                // A bare tree or rock has grown back: a small puff where it stands.
+                if (e.Type == EventTypes.NodeRegrown && FogRenderer.Revealed(cur, e.X, e.Y))
+                    marks.Spawn(GroundMarks.Kind.Mist, WorldKit.ToWorld(e.X, e.Y), 0.5f, 1.4f, 0.8f, 0.8f, 0.5f, default, 0.4f);
+                if (e.Type == EventTypes.SunburnStarted) crowd.SunburnUntil[SimIds.Slot(e.Id)] = Time.time + 5f;
+                // A shot that did no harm (Bounced): a husk lifts its shield, a white spark where the
+                // arrow struck and a flinch; a ghost lets it pass, no spark.
+                if (e.Type == EventTypes.Bounced && SimIds.IsEnemy(e.Id))
+                {
+                    int bs = SimIds.Slot(e.Id);
+                    var en = cur.Enemies;
+                    string bk = bs < en.High && en.Alive[bs] && en.Kind[bs] >= 0 && en.Kind[bs] < runner.Sim.EnemyNames.Count ? runner.Sim.EnemyNames[en.Kind[bs]] : "";
+                    if (bk != "ghost")
+                    {
+                        crowd.Hit(bs, LastShooterNear(cur, e.X, e.Y), true);
+                        marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.5f, 0.15f, 0.2f, 0.2f, 0.15f);
+                    }
+                }
+                // A knight takes a blow on its shield: a white spark.
+                if (e.Type == EventTypes.Hit && SimIds.IsUnit(e.Id))
+                {
+                    int us = SimIds.Slot(e.Id);
+                    var un = cur.Units;
+                    if (us < un.High && un.Alive[us] && un.Kind[us] >= 0 && un.Kind[us] < runner.Sim.UnitNames.Count && runner.Sim.UnitNames[un.Kind[us]] == "knight")
+                        marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.45f, 0.12f, 0.2f, 0.2f, 0.15f);
+                }
+                // Landings: fire, frost and rock hits burst;
+                // a rock on screen shakes the camera a little.
+                if (e.Type == EventTypes.Hit)
+                {
+                    var at = WorldKit.ToWorld(e.X, e.Y, 0.6f);
+                    var ground = WorldKit.ToWorld(e.X, e.Y);
+                    if (e.Kind == DamageKinds.Fire) booms.Spawn(at);
+                    else if (e.Kind == DamageKinds.Frost) frosts.Spawn(at);
+                    else if (e.Kind == DamageKinds.Rock) dusts.Spawn(at);
+                }
+                // Every shot that comes down, hit or miss (the sim's ProjectileLanded): the landing for
+                // its kind, sized by its splash radius, the frost mark lasting its effect time.
+                if (e.Type == EventTypes.ProjectileLanded)
+                {
+                    string shot = e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : "";
+                    var ground = WorldKit.ToWorld(e.X, e.Y);
+                    float radius = e.Amount, seconds = e.Other / 1000f;
+                    if (shot == "arrow" || shot == "ironArrow") StickArrow(e.X, e.Y);   // stays stuck a moment
+                    if (shot == "flame") radius = Mathf.Min(radius, 0.8f);   // the cone's reach is not a splash: a small scorch per tongue
+                    if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
+                    else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);
+                    else if (shot == "rock") { Landing.Rock(marks, ground, this, radius); rig.Shake(0.35f); }
+                }
+                // The rift mother drops a runner: a purple burst where it climbs out.
+                if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);
+                // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
+                if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "flame")
+                    FlameCone(cur, e, SimIds.IsUnit(e.Id) ? 4f : 5f, SimIds.IsUnit(e.Id) ? 4 : 8);
+                if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "holyPulse")
+                    Landing.Holy(marks, WorldKit.ToWorld(e.X, e.Y), this);
+                // A hit that did nothing (immune or armoured): a small grey tink, no flash.
+                if (e.Type == EventTypes.Bounced) tinks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.1f));
+                else if (e.Type == EventTypes.BuildingDamaged) { buildings.Shake(e.Id); hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.6f)); }
+                else if (e.Type == EventTypes.BuildingDestroyed) { planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.2f)); planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.6f)); }
+                else if (e.Type == EventTypes.BeltDestroyed) planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.4f));
+                else if (e.Type == EventTypes.SunburnStarted) burns.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.9f));
+            }
+        }
+    }
+}

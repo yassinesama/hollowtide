@@ -92,6 +92,8 @@ ui-shots-touch-steps:
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
 # Plain compile of the game's C# with dotnet, no Unity window (about a minute). Needs a grant like every heavy run.
+# It builds everything as one assembly, so it cannot see asmdef limits and it leaves out UI/Test: an asmdef change,
+# anything under UI/Test, or a Bridge change needs a Unity compile instead (make unity-bridge-check).
 compile-check: quiet
 	$(LOCKED) $(HOME)/.dotnet/dotnet build $(UPROJ)/tools/compile-check/Game/Game.csproj
 

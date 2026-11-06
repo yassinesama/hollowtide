@@ -57,7 +57,8 @@ static class Sweep
         for (int x = West; x < East; x++)
             if (!seen.Contains(x))
             {
-                var r = sim.Apply(new PlaceWall(new Hollowtide.Core.Vec2(x * 2, LineY), new Hollowtide.Core.Vec2((x + 1) * 2, LineY), x == -1 ? "gate" : "palisade"));
+                // Nobody here runs a sawmill, so a broken gate is closed with wood, as a player without planks would.
+                var r = sim.Apply(new PlaceWall(new Hollowtide.Core.Vec2(x * 2, LineY), new Hollowtide.Core.Vec2((x + 1) * 2, LineY), "palisade"));
                 if (!r.Ok) Console.WriteLine("mend refused at " + x + ": " + r.Reason);
             }
     }

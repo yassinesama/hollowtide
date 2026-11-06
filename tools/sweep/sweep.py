@@ -58,6 +58,13 @@ def plan(hold, name):
     return pre
 
 
+def night_row(night, token, size, gap):
+    """A night is batches, or batches x size, or batches x size x gap: 4, 4x20 or 4x20x15. What it leaves out comes from --sizes and --gaps."""
+    parts = [int(x) for x in token.split("x")]
+    batches, size, gap = (parts + [size, gap][len(parts) - 1:])[:3]
+    return {"night": night, "perRift": [{"enemy": "runner", "count": size * batches, "groups": batches, "secondsApart": gap}]}
+
+
 def numbers(text):
     return [int(x) for x in text.split(",")]
 
@@ -79,7 +86,7 @@ def write_maps(out, a, cap):
             for gap in numbers(a.gaps):
                 m = json.loads(json.dumps(base))
                 m["prebuilt"] = plan(base["prebuilt"], name)
-                rows = [{"night": i + 1, "perRift": [{"enemy": "runner", "count": size * k, "groups": k, "secondsApart": gap}]} for i, k in enumerate(numbers(a.batches))]
+                rows = [night_row(i + 1, token, size, gap) for i, token in enumerate(a.batches.split(","))]
                 m["waves"] = {**base["waves"], "nights": rows}
                 with open(os.path.join(out, "maps", f"sweep-{name}-s{size:02d}-g{gap:02d}.json"), "w") as f:
                     json.dump(m, f)
@@ -97,18 +104,19 @@ def run(project, content, seed, spacing, log):
     """One seed's games, each game reported the moment it ends. A game that started and never reported is the one a crash hit."""
     env = {**os.environ, "SEED": str(seed), "SPACING": spacing}
     p = subprocess.Popen([DOTNET, "run", "--no-build", "-c", "Release", "--project", project, "--", content], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
-    nights, name = {}, None
+    nights, fed, name = {}, [], None
 
     def finish():
         if name:
-            say(f"seed {seed} {name[6:]}  " + " ".join(f"{n}:{nights[n]}" for n in sorted(nights)), log)
+            say(f"seed {seed} {name[6:]}  " + " ".join(f"{n}:{nights[n]}" for n in sorted(nights)) + f"  fed at each dusk {' '.join(fed)}", log)
 
     for row in csv.reader(p.stdout):
         if row and row[0] == "start":
             finish()
-            name, nights = row[1], {}
+            name, nights, fed = row[1], {}, []
             say(f"seed {seed} {name[6:]}  started", log)
         elif row and row[0].startswith("sweep-"):
+            fed.append(row[7])
             nights[int(row[1])] = "L" if row[8] == "Lost" else f"{row[2]}/{len(row[10].split()) - 1}"
         elif row and row[0] != "map":
             say("  " + ",".join(row), log)
@@ -122,7 +130,7 @@ def main():
     p.add_argument("--scenarios", default="hold,belt,beltMend,t3Mend,t4Mend", help="hold is the map untouched, belt adds the camp's belt, t3 and t4 add towers, Mend rebuilds at dawn")
     p.add_argument("--sizes", default="10")
     p.add_argument("--gaps", default="20")
-    p.add_argument("--batches", default="2,3,4,5,6,7", help="batches on each night")
+    p.add_argument("--batches", default="2,3,4,5,6,7", help="each night: batches, or batches x size x gap, such as 2,3,4x20x15")
     p.add_argument("--seeds", default="1,2,3")
     p.add_argument("--caps", default="4", help="attackers an edge, 0 for no cap")
     p.add_argument("--spacings", default="1", help="crowd spacing scales")

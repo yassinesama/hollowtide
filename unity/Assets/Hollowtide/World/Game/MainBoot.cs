@@ -42,6 +42,12 @@ namespace Hollowtide.World
             string map = null;
             foreach (var (k, v) in Address()) if (k == "map") map = v;
             for (int i = 0; i + 1 < cmd.Length; i++) if (cmd[i] == "-map") map = cmd[i + 1];
+            // -swarmshots <folder> [tick]: the same swarm for each spacing, see SwarmShot. The clock waits for it.
+            string space = "1.0";
+            foreach (var (k, v) in Address())
+                if (k == "space" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scale)) { RealSim.CrowdSpacing = scale; space = v; }
+            int swarm = Array.IndexOf(cmd, "-swarmshots");
+            if (swarm >= 0) { map = "maps/mountain-hold"; runner.SetSpeed(0); }
             // -replay <file>: a test or a run log played on screen, on its own map, seed and ring.
             ReplayFile replay = null;
             for (int i = 0; i + 1 < cmd.Length; i++)
@@ -141,6 +147,12 @@ namespace Hollowtide.World
             else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");
             // After the UI bridge exists: the admin playtest sends its commands through it.
             if (playtest == "admin") admin = new AdminScript(ui);
+            if (swarm >= 0 && swarm + 1 < cmd.Length)
+            {
+                var shots = gameObject.AddComponent<SwarmShot>();
+                shots.Runner = runner; shots.Ui = ui; shots.Folder = cmd[swarm + 1]; shots.Space = space;
+                if (swarm + 2 < cmd.Length && int.TryParse(cmd[swarm + 2], out var tick)) shots.Tick = tick;
+            }
             foreach (var (k, v) in Address())
             {
                 if (k == "speed" && int.TryParse(v, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);

@@ -13,6 +13,8 @@ namespace Hollowtide.Bridge
     public sealed class RealSim : ISimSource
     {
         public int MaxRing = 0;
+        // A look check's enemy to enemy spacing (the space= switch); 1 is the game's own.
+        public static float CrowdSpacing = 1f;
         // Playtest: shift-sim's bot plays the run, one Step before every tick, through the same sim.
         public bool UseBot;
         G.Bot bot;

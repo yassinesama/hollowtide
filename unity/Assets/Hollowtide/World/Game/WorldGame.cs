@@ -108,6 +108,16 @@ namespace Hollowtide.World
         public static Vector2? LookAt;
         public static float LookDistance = 14f;
         public static float LookYaw;
+        // A check's number: the biggest size of an enemy kind through its walk, in world units, as drawn.
+        public Vector3 DrawnSize(int kind)
+        {
+            var look = crowd.Looks[kind];
+            var most = Vector3.zero;
+            for (int f = 0; f < CrowdRenderer.Frames; f++)
+                if (look.Meshes[f] != null) most = Vector3.Max(most, look.Meshes[f].bounds.size * look.Scale);
+            return most;
+        }
+
         // A look check's core level (MainBoot's -corestage), 0 for the real one.
         public static int CoreStage;
         Texture2D hexTex;

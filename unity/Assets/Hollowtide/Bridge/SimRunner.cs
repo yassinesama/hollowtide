@@ -177,6 +177,13 @@ namespace Hollowtide.Bridge
             lock (questions) questions.Enqueue((question, done));
         }
 
+        // A check's exact step: with the speed at 0, runs this many ticks in one go, whatever the clock
+        // says, so every launch lands on the same tick. Commands sent before it go in on its first tick.
+        public void Advance(int ticks, Action done)
+        {
+            Ask(() => { for (int i = 0; i < ticks; i++) StepOnce(); return null; }, _ => done());
+        }
+
         void AnswerChecks()
         {
             lock (questions)

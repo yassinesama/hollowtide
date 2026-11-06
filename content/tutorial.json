@@ -27,9 +27,10 @@
   "places": {
     "grove": {"pos": [-3.5, 5.5], "radius": 3},
     "towerSpot": {"pos": [7.5, 2.5], "radius": 3},
+    "roadSide": {"from": [5.5, 1.5], "to": [13.5, 9.5], "radius": 3},
     "fork": {"pos": [4.5, 2.5]},
-    "wallSpot": {"from": [9, -1], "to": [9, 2], "radius": 4},
-    "spawn": {"pos": [13.5, 3.5]}
+    "wallSpot": {"from": [9, 4], "to": [9, 7], "radius": 4},
+    "spawn": {"pos": [12.5, 8.5]}
   },
   "steps": [
     {
@@ -56,10 +57,10 @@
     },
     {
       "id": "tower", "icon": "Buildings/arrow_tower", "seconds": 20, "bar": ["arrow_tower"],
-      "text": "Build an arrow tower by the road.",
-      "pass": {"trigger": "buildingPlaced", "kind": "arrow_tower", "place": "towerSpot"},
+      "text": "Build an arrow tower next to the dirt road.",
+      "pass": {"trigger": "buildingPlaced", "kind": "arrow_tower", "place": "roadSide"},
       "then": {"do": "next"},
-      "helper": {"kind": "arrowToBar", "building": "arrow_tower", "ghostAt": "towerSpot", "text": "Pick the tower on the bar, then click the glowing spot.", "touchText": "Pick the tower on the bar. Tap the glowing spot, then tap Place."}
+      "helper": {"kind": "arrowToBar", "building": "arrow_tower", "ghostAt": "towerSpot", "text": "The road is where the monsters will walk. Pick the tower on the bar, then click the glowing spot.", "touchText": "The road is where the monsters will walk. Pick the tower on the bar. Tap the glowing spot, then tap Place."}
     },
     {
       "id": "belt", "icon": "Buildings/belt", "seconds": 25, "bar": ["arrow_tower", "belt"],

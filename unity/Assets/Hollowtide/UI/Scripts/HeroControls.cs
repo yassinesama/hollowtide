@@ -43,6 +43,7 @@ namespace Hollowtide.UI
         // Phone: the hint names the stick and the Act button instead of the mouse.
         public void TouchWords() => panelHint.text = "Stick to walk, Act to gather, load, unload or mend";
         readonly Text status, weaponText;
+        readonly PileMenu loadMenu;
         readonly Image hpFill;
         readonly Image[] stack = new Image[20];
         Text stackCount, stackCount2;
@@ -61,11 +62,6 @@ namespace Hollowtide.UI
 
         // A tower takes its feeds (or whatever its hopper holds); with no list, anything.
         static bool Takes(UiBuilding b, string item) => b.accepts.Count == 0 || b.accepts.Contains(item) || b.hopper.item == item;
-        readonly RectTransform loadMenu;
-        readonly Text loadTitle;
-        readonly List<(Button b, Image icon, Text text)> loadButtons = new List<(Button, Image, Text)>();
-        int loadFrom;              // storehouse id the menu is open for, 0 when closed
-        Vector2 loadFromPos;
         public Vector2 MoveMarker { get; private set; }
         public float MoveMarkerAge { get; private set; } = 99f;
 
@@ -112,31 +108,22 @@ namespace Hollowtide.UI
             panelHint = hint;
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 44), new Vector2(-24, 16));
 
-            var lm = UiKit.Framed("LoadMenu", parent, UiKit.Panel);
-            lm.raycastTarget = true;
-            loadMenu = lm.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(200, 80));
-            loadTitle = UiKit.Label("title", lm.transform, "Load onto the hero", 13, UiKit.Gold, TextAnchor.UpperCenter, true);
-            loadTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(0, 16));
-            // A Close button, so a phone (no Escape key) can always leave the menu.
-            var close = UiKit.Button("close", lm.transform, "Close", 14, () => CloseLoadMenu());
-            close.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-4, -4), new Vector2(64, 24));
-            closeRect = close.GetComponent<RectTransform>();
-            loadMenu.gameObject.SetActive(false);
+            loadMenu = new PileMenu(parent, canvas, catalog);
         }
 
         static readonly Dictionary<string, string> NodeItem = new Dictionary<string, string> { { "woods", "wood" }, { "quarry", "stone" }, { "iron", "iron ore" } };
         static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
 
-        public bool LoadMenuOpen => loadFrom != 0;
-        RectTransform closeRect;
+        public bool LoadMenuOpen => loadMenu.Open;
         // Phone: the menu's buttons at a thumb's size.
-        public void BigButtons() { bigButtons = true; closeRect.sizeDelta = new Vector2(90, 48); }
-        bool bigButtons;
+        public void BigButtons() => loadMenu.BigButtons();
         // Set each frame by HollowtideUI: false on touch, while a finger is down, or while the camera pans.
         public bool AllowWalkClick = true;
-        public void CloseLoadMenu() => loadFrom = 0;
+        public void CloseLoadMenu() => loadMenu.Close();
 
-        public void OpenLoadMenu(int storehouseId, Vector2 pos) { loadFrom = storehouseId; loadFromPos = pos; }
+        public void OpenLoadMenu(int storehouseId, Vector2 pos) => loadMenu.Show(storehouseId, pos, "Load onto the hero",
+            item => send(new HeroLoad { storehouseId = storehouseId, item = item }, pos),
+            s => !s.hero.dead && s.buildings.Exists(b => b.id == storehouseId));
 
         // Right clicks, keys and the hint under the mouse. Returns true when it used the click.
         public bool World(UiInput input, Vector2? ground, Picked hit, UiState s, ref string cursorText)
@@ -276,45 +263,7 @@ namespace Hollowtide.UI
                 weaponText.text = (hero.weapon == UiWeapon.Bow ? "Bow" : "Sword") + " (Tab)";
             }
 
-            // The load menu: one button per item in the pile, next to the storehouse.
-            bool open = loadFrom != 0 && !hero.dead && s.buildings.Exists(b => b.id == loadFrom);
-            if (!open) loadFrom = 0;
-            loadMenu.gameObject.SetActive(open);
-            if (!open || cam == null) return;
-            var sp = cam.WorldToScreenPoint(Ghost.Ground(loadFromPos, 3.5f));
-            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
-            loadMenu.anchoredPosition = new Vector2(sp.x / k, sp.y / k);
-            int n = 0;
-            foreach (var item in catalog.pileOrder)
-            {
-                int have = s.Pile(item);
-                if (have <= 0) continue;
-                if (n == loadButtons.Count) loadButtons.Add(MakeLoadButton());
-                var (b, icon, text) = loadButtons[n];
-                b.gameObject.SetActive(true);
-                float rowH = bigButtons ? 52f : 32f, top = bigButtons ? 56f : 32f;
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * 112, -top - (n / 3) * rowH), new Vector2(108, rowH - 4));
-                UiIcons.Apply(icon, UiIcons.Group.Items, item, catalog.ItemColor(item));
-                text.text = catalog.ItemName(item) + "  " + have;
-                b.onClick.RemoveAllListeners();
-                string chosen = item; int from = loadFrom; var at = loadFromPos;
-                b.onClick.AddListener(() => { send(new HeroLoad { storehouseId = from, item = chosen }, at); CloseLoadMenu(); });
-                n++;
-            }
-            for (int i = n; i < loadButtons.Count; i++) loadButtons[i].b.gameObject.SetActive(false);
-            int rows = Mathf.Max(1, (n + 2) / 3);
-            loadMenu.sizeDelta = new Vector2(16 + 3 * 112, (bigButtons ? 60f : 36f) + rows * (bigButtons ? 52f : 32f));
-            loadTitle.text = n > 0 ? "Load onto the hero" : "The pile is empty";
-        }
-
-        (Button, Image, Text) MakeLoadButton()
-        {
-            var b = UiKit.Button("load", loadMenu, null, 13, null);
-            var icon = UiKit.Image("icon", b.transform, Color.white);
-            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(18, 18));
-            var text = UiKit.Label("n", b.transform, "", 13, UiKit.Text, TextAnchor.MiddleLeft, true);
-            text.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(-26, 0));
-            return (b, icon, text);
+            loadMenu.Refresh(s, cam);
         }
     }
 }

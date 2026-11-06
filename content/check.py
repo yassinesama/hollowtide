@@ -96,6 +96,9 @@ def multiplier(enemy, kind):
     return max(0.0, 1.0 - enemy["resist"].get(kind, 0.0)) * enemy["weakTo"].get(kind, 1.0)
 
 
+RIFT_EARTH_TILES = 3
+
+
 def check_terrain(m, mname, errors, buildings=None):
     """Mountains, dense forest, plateaus and water, walked tile by tile with content/terrain.py (the same walk mapgen.py
     uses). Lengths are tiles. Every node, rift, ruin and prebuilt piece stands on a tile, the fire on a tile corner.
@@ -151,6 +154,11 @@ def check_terrain(m, mname, errors, buildings=None):
             for o in rocks:
                 if math.dist(n["pos"], o["pos"]) < n["radius"] + o["radius"]:
                     errors.append(f"{mname}: tree {n['id']} overlaps node {o['id']}")
+    # The world draws bare earth round every rift (6 Nov), so no tree stands in it.
+    for r in m["rifts"]:
+        for n in m["nodes"]:
+            if n["kind"] == "woods" and math.dist(n["pos"], r["pos"]) <= RIFT_EARTH_TILES:
+                errors.append(f"{mname}: tree {n['id']} stands in the bare earth round rift {r['id']}")
     for season in ("summer", "winter"):
         seen = t.flood((fx, fy), season)
         for r in m["rifts"]:

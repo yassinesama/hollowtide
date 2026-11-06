@@ -239,69 +239,13 @@ namespace Hollowtide.Game
                     if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
                     return Result.Success;
                 case HeroCallUnits c: return DoCallUnits(c, apply);
-                case UpgradeBuilding c:
-                    {
-                        if (!World.Buildings.TryResolve(c.Id, out int us)) return Result.Fail("no_target");
-                        ref Building ub = ref World.Buildings.items[us];
-                        var uk = Content.Tables.Buildings[ub.Kind];
-                        if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
-                        if (ub.Wrecked) return Result.Fail("wrecked");
-                        if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.LockedAt(Content.ReinforceLevel));
-                        if (ub.Material >= 1) return Result.Fail("already_stone");
-                        string lack = World.MissingReason(uk.UpgradeCost);
-                        if (lack != null) return Result.Fail(lack == "not_enough_stone" ? "no_stone" : lack);
-                        if (!apply) return Result.Success;
-                        World.Pay(uk.UpgradeCost, 1f, ub.Id, ub.Pos);
-                        float before = ub.MaxHp;
-                        ub.MaxHp = before * Content.StoneHpScale;
-                        ub.Hp += ub.MaxHp - before;
-                        ub.Material = 1;
-                        events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, 1, 0, ub.Pos);
-                        return Result.Made(ub.Id);
-                    }
-                case MoveBuilding c:
-                    {
-                        string why = World.CheckMove(c.Id, c.Pos, out int moveNode);
-                        if (why != null) return Result.Fail(why);
-                        if (!apply) return Result.Success;
-                        int rot = Rotation(c.Rotation);
-                        World.MoveBuilding(c.Id, c.Pos, rot, moveNode);
-                        World.Buildings.TryResolve(c.Id, out int mvs);
-                        events.Add((int)EventType.BuildingMoved, c.Id, World.Buildings.items[mvs].Kind, rot, 0, c.Pos);
-                        UpdateSight();
-                        return Result.Made(c.Id);
-                    }
-                case Rebuild c:
-                    {
-                        string why = World.CheckRebuild(c.Id);
-                        if (why != null) return Result.Fail(why);
-                        World.Buildings.TryResolve(c.Id, out int rs);
-                        var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
-                        // Rebuilding a ruin on the spot costs half the building's price (rounded up).
-                        why = World.MissingReason(cost, 0.5f);
-                        if (why != null) return Result.Fail(why);
-                        if (!apply) return Result.Success;
-                        World.Pay(cost, 0.5f, c.Id, World.Buildings.items[rs].Pos);
-                        World.Rebuild(c.Id);
-                        events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
-                        return Result.Made(c.Id);
-                    }
+                case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
+                case MoveBuilding c: return DoMoveBuilding(c, apply);
+                case Rebuild c: return DoRebuild(c, apply);
                 case SkipTutorial _:
                 case StartRealGame _:
                     return DoTutorialEnd(apply);
-                case GrowHearthfire _:
-                    {
-                        if (CoreHasBills) return GrowByBill(apply);
-                        int need = WoodToNextLevel;
-                        if (need <= 0) return Result.Fail(Reasons.MaxLevel);
-                        if (Content.Wood < 0 || World.PileOf(Content.Wood) < need) return Result.Fail("not_enough_wood");
-                        if (!apply) return Result.Success;
-                        World.AddToPile(Content.Wood, -need, hearthfireId, Map.Hearthfire);
-                        hearthfireLevel++;
-                        ApplyHearthfireLevel(silent: false);
-                        State.Refresh();
-                        return Result.Success;
-                    }
+                case GrowHearthfire _: return DoGrowHearthfire(apply);
                 case HeroReleaseUnits _:
                     if (apply)
                     {
@@ -317,6 +261,70 @@ namespace Hollowtide.Game
                 default:
                     return RunAdmin(command, apply);
             }
+        }
+
+        Result DoUpgradeBuilding(UpgradeBuilding c, bool apply)
+        {
+            if (!World.Buildings.TryResolve(c.Id, out int us)) return Result.Fail("no_target");
+            ref Building ub = ref World.Buildings.items[us];
+            var uk = Content.Tables.Buildings[ub.Kind];
+            if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
+            if (ub.Wrecked) return Result.Fail("wrecked");
+            if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.LockedAt(Content.ReinforceLevel));
+            if (ub.Material >= 1) return Result.Fail("already_stone");
+            string lack = World.MissingReason(uk.UpgradeCost);
+            if (lack != null) return Result.Fail(lack == "not_enough_stone" ? "no_stone" : lack);
+            if (!apply) return Result.Success;
+            World.Pay(uk.UpgradeCost, 1f, ub.Id, ub.Pos);
+            float before = ub.MaxHp;
+            ub.MaxHp = before * Content.StoneHpScale;
+            ub.Hp += ub.MaxHp - before;
+            ub.Material = 1;
+            events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, 1, 0, ub.Pos);
+            return Result.Made(ub.Id);
+        }
+
+        Result DoMoveBuilding(MoveBuilding c, bool apply)
+        {
+            string why = World.CheckMove(c.Id, c.Pos, out int moveNode);
+            if (why != null) return Result.Fail(why);
+            if (!apply) return Result.Success;
+            int rot = Rotation(c.Rotation);
+            World.MoveBuilding(c.Id, c.Pos, rot, moveNode);
+            World.Buildings.TryResolve(c.Id, out int mvs);
+            events.Add((int)EventType.BuildingMoved, c.Id, World.Buildings.items[mvs].Kind, rot, 0, c.Pos);
+            UpdateSight();
+            return Result.Made(c.Id);
+        }
+
+        Result DoRebuild(Rebuild c, bool apply)
+        {
+            string why = World.CheckRebuild(c.Id);
+            if (why != null) return Result.Fail(why);
+            World.Buildings.TryResolve(c.Id, out int rs);
+            var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
+            // Rebuilding a ruin on the spot costs half the building's price (rounded up).
+            why = World.MissingReason(cost, 0.5f);
+            if (why != null) return Result.Fail(why);
+            if (!apply) return Result.Success;
+            World.Pay(cost, 0.5f, c.Id, World.Buildings.items[rs].Pos);
+            World.Rebuild(c.Id);
+            events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
+            return Result.Made(c.Id);
+        }
+
+        Result DoGrowHearthfire(bool apply)
+        {
+            if (CoreHasBills) return GrowByBill(apply);
+            int need = WoodToNextLevel;
+            if (need <= 0) return Result.Fail(Reasons.MaxLevel);
+            if (Content.Wood < 0 || World.PileOf(Content.Wood) < need) return Result.Fail("not_enough_wood");
+            if (!apply) return Result.Success;
+            World.AddToPile(Content.Wood, -need, hearthfireId, Map.Hearthfire);
+            hearthfireLevel++;
+            ApplyHearthfireLevel(silent: false);
+            State.Refresh();
+            return Result.Success;
         }
 
         Result DoPlaceBuilding(PlaceBuilding c, bool apply)

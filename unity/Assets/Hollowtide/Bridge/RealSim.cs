@@ -99,7 +99,7 @@ namespace Hollowtide.Bridge
             if (log == null) return "no run log (web, or switched off)";
             var st = sim.State;
             var buildings = new Newtonsoft.Json.Linq.JArray();
-            var bs = sim.World.Buildings;
+            var bs = st.Buildings;
             for (int i = 0; i < bs.High; i++)
             {
                 if (!bs.IsAlive(i)) continue;
@@ -114,15 +114,15 @@ namespace Hollowtide.Bridge
                 belts.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = p.Id, ["from"] = new Newtonsoft.Json.Linq.JArray(p.From.x, p.From.y), ["to"] = new Newtonsoft.Json.Linq.JArray(p.To.x, p.To.y) });
             }
             var forks = new Newtonsoft.Json.Linq.JArray();
-            var sp = sim.World.Splitters;
+            var sp = st.Splitters;
             for (int i = 0; i < sp.High; i++)
             {
                 if (!sp.IsAlive(i)) continue;
                 ref readonly var f = ref sp.Get(i);
                 forks.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = f.Id, ["x"] = f.Pos.x, ["y"] = f.Pos.y, ["rotation"] = f.Rotation });
             }
-            var layout = new Newtonsoft.Json.Linq.JObject { ["map"] = runMap, ["tick"] = sim.World.Tick, ["buildings"] = buildings, ["belts"] = belts, ["splitters"] = forks };
-            string path = log.Path.Replace(".jsonl", $"-layout-{sim.World.Tick}.json");
+            var layout = new Newtonsoft.Json.Linq.JObject { ["map"] = runMap, ["tick"] = sim.TickCount, ["buildings"] = buildings, ["belts"] = belts, ["splitters"] = forks };
+            string path = log.Path.Replace(".jsonl", $"-layout-{sim.TickCount}.json");
             System.IO.File.WriteAllText(path, layout.ToString());
             return path;
         }
@@ -134,38 +134,13 @@ namespace Hollowtide.Bridge
 
         int beltSig = int.MinValue, beltVersion, buildingSig = int.MinValue, buildingVersion;
 
-        // Look checks only (address switch feed=tesla_tower_silver): fill every tower of that kind with
-        // that ammo and make it the one it shoots, so a test can show a chosen effect (silver's stun,
-        // a fire pot, a frost crystal). The admin fill only loads a tower's first ammo.
+        // Look checks only (address switch feed=tesla_tower_silver): the sim's DebugFeed. "wood+" is a mix:
+        // half of what the tower holds moves onto this item and the rest stays. On the sim thread.
         public string DebugFeed(string buildingKind, string item)
         {
-            // "wood+": a mix, half of what the tower holds moves onto this item and the rest stays.
             bool mix = item.EndsWith("+");
-            if (mix) item = item.Substring(0, item.Length - 1);
-            var t = sim.Content.Tables;
-            int k = t.Buildings.FindIndex(x => x.Name == buildingKind), it = t.Items.Find(item);
-            if (k < 0 || it < 0) return "unknown";
-            var bs = sim.World.Buildings;
-            int n = 0;
-            for (int s = 0; s < bs.High; s++)
-            {
-                if (!bs.IsAlive(s)) continue;
-                // The store is read only from here, but the stock array is shared: the filled amount is
-                // moved onto the chosen item (same total), and the tower switches when its ammo runs dry.
-                ref readonly var bd = ref bs.Get(s);
-                if (bd.Kind != k || t.Buildings[k].FeedByItem[it] == null || bd.StockTotal <= 0) continue;
-                // Never past the store's cap: what does not fit stays on the item it was on.
-                var feed = t.Buildings[k].FeedByItem[it];
-                int room = feed.StoreMax > 0 ? Math.Max(0, (feed.StoreMax - bd.Shots[it]) / Math.Max(1, feed.ShotsPerItem)) - bd.Stock[it] : int.MaxValue;
-                for (int i = 0; i < bd.Stock.Length && room > 0; i++)
-                {
-                    if (i == it) continue;
-                    int move = Math.Min(room, mix ? bd.Stock[i] / 2 : bd.Stock[i]);
-                    bd.Stock[i] -= move; bd.Stock[it] += move; room -= move;
-                }
-                n++;
-            }
-            return n + " fed";
+            var r = sim.Apply(new G.DebugFeed(buildingKind, mix ? item.Substring(0, item.Length - 1) : item, mix));
+            return r.Ok ? "fed" : r.Reason;
         }
 
         int roadVersion = -1;
@@ -265,7 +240,7 @@ namespace Hollowtide.Bridge
             _ => G.TargetRule.ClosestToHearthfire,
         };
 
-        bool WasUpgraded(int id) => sim.World.Walls.TryResolve(id, out int slot) && sim.World.Walls.Get(slot).UpgradedFrom >= 0;
+        bool WasUpgraded(int id) => sim.State.Walls.TryResolve(id, out int slot) && sim.State.Walls.Get(slot).UpgradedFrom >= 0;
 
         // UI command to sim command. A sim command passed directly also works (tests, scripted openings).
         static Command ToSim(object c)
@@ -692,11 +667,11 @@ namespace Hollowtide.Bridge
                 }
                 float len = (float)Math.Sqrt(dx * dx + dy * dy);
                 s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i];
-                s.ItemSpeed[ic] = p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * sim.World.BeltSpeedScale;
+                s.ItemSpeed[ic] = p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * st.BeltSpeedScale;
                 ic++;
             }
             // Items sliding through forks and merges, drawn like the ones on belts. A tile can hold several.
-            float crossSpeed = sim.World.Tables.Belt.Speed * sim.World.BeltSpeedScale;
+            float crossSpeed = st.BeltSpeed * st.BeltSpeedScale;
             var forks = st.Splitters;
             for (int i = 0; i < forks.High; i++)
             {
@@ -744,7 +719,7 @@ namespace Hollowtide.Bridge
             }
             s.NodeCount = nc;
             s.Stats.Clear(); foreach (var kv in st.Stats) s.Stats[kv.Key] = kv.Value;
-            s.BeltSpeedScale = sim.World.BeltSpeedScale;
+            s.BeltSpeedScale = st.BeltSpeedScale;
         }
 
         void FillWalls(RenderSnapshot s)

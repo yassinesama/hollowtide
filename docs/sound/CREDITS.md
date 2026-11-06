@@ -61,4 +61,19 @@ Dawn and dusk:
 Belt, page towers.html (CC0, read on the page on 6 Nov 2026). Yassine picked Rolling, "rolling but slow", on 6 Nov 2026: rolling.ogg played at 0.7 speed by build_belt.py, in the game as belt_hum.ogg.
 - rubberduck, 30 CC0 SFX loops: https://opengameart.org/content/30-cc0-sfx-loops
 
+Music, page music.html (candidates, licences read on each page on 6 Nov 2026; a CC-BY pick needs a credit line in the game and on the itch page):
+- Yubatake, Northern Isles, CC-BY 4.0, credit must name Yubatake and OpenGameArt: https://opengameart.org/content/northern-isles
+- DST, GrassLands theme, CC0: https://opengameart.org/content/grasslands-theme
+- Écrivain, Meadow Thoughts, CC0: https://opengameart.org/content/meadow-thoughts
+- RandomMind, The Bard's Tale, CC0: https://opengameart.org/content/medieval-the-bards-tale
+- CodeManu, Orchestral adventure, CC-BY 3.0: https://opengameart.org/content/orchestral-adventure
+- Hitctrl, The Cavern of Wonders, CC-BY 3.0: https://opengameart.org/content/rpg-the-cavern-of-wonders
+- Alexandr Zhelanov, Caves of Sorrow, CC-BY 3.0, credit https://soundcloud.com/alexandr-zhelanov as well: https://opengameart.org/content/caves-of-sorrow
+- Alexandr Zhelanov, Forgotten Place, CC-BY 3.0, credit https://soundcloud.com/alexandr-zhelanov as well: https://opengameart.org/content/forgotten-place
+- RandomMind, Rising Moon, CC0: https://opengameart.org/content/fantasy-rising-moon
+- Amacnaughton, Fantasy Night, CC-BY 4.0, credit Angus Macnaughton 2014: https://opengameart.org/content/fantasy-music-night-town
+- VWolfdog, Soft mysterious harp loop, CC-BY 3.0: https://opengameart.org/content/soft-mysterious-harp-loop
+
+Left out on purpose: Matthew Pablo's tracks. The OpenGameArt pages say CC-BY 3.0, but their credit link goes to http://www.matthewpablo.com/services which on 6 Nov 2026 says to contact him before using his music and that it is not automatically cleared. Also left out: covers or remixes of real game music, which are not free to use whatever licence a page shows.
+
 The packs are not kept in the repo. To rebuild a page, download them again from these links and run build_choices.py on the folder.

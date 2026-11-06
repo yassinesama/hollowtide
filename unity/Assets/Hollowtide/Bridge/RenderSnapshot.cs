@@ -114,7 +114,6 @@ namespace Hollowtide.Bridge
         public int WallCount;
         public readonly int[] WallId = new int[4096];
         public readonly float[] WallMaxHp = new float[4096];
-        public readonly bool[] WallUnbreakable = new bool[4096];
         public readonly float[] WallFromX = new float[4096], WallFromY = new float[4096], WallToX = new float[4096], WallToY = new float[4096], WallHp01 = new float[4096];
         public readonly int[] WallKind = new int[4096];
 
@@ -248,7 +247,7 @@ namespace Hollowtide.Bridge
             Array.Copy(o.WallFromX, WallFromX, o.WallCount); Array.Copy(o.WallFromY, WallFromY, o.WallCount);
             Array.Copy(o.WallToX, WallToX, o.WallCount); Array.Copy(o.WallToY, WallToY, o.WallCount);
             Array.Copy(o.WallHp01, WallHp01, o.WallCount); Array.Copy(o.WallId, WallId, o.WallCount);
-            Array.Copy(o.WallMaxHp, WallMaxHp, o.WallCount); Array.Copy(o.WallUnbreakable, WallUnbreakable, o.WallCount); Array.Copy(o.WallKind, WallKind, o.WallCount);
+            Array.Copy(o.WallMaxHp, WallMaxHp, o.WallCount); Array.Copy(o.WallKind, WallKind, o.WallCount);
             BuildingVersion = o.BuildingVersion; BuildingCount = o.BuildingCount;
             int n = o.BuildingCount;
             Array.Copy(o.BuildingId, BuildingId, n); Array.Copy(o.BuildingKind, BuildingKind, n);

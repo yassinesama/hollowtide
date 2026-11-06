@@ -559,7 +559,6 @@ namespace Hollowtide.Bridge
                 w.from = new Vector2(s.WallFromX[i], s.WallFromY[i]); w.to = new Vector2(s.WallToX[i], s.WallToY[i]);
                 w.kind = Name(wallNames, s.WallKind[i]);
                 w.maxHp = s.WallMaxHp[i]; w.hp = s.WallHp01[i] * s.WallMaxHp[i];
-                w.unbreakable = s.WallUnbreakable[i];
                 if (w.kind != null && Repairs().TryGetValue(w.kind, out var rep)) { w.repairItem = rep.item; w.hpPerItem = rep.perItem; }
             }
             st.stats.Clear(); foreach (var kv in s.Stats) st.stats[kv.Key] = kv.Value;

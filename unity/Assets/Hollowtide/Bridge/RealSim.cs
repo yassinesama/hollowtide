@@ -734,7 +734,7 @@ namespace Hollowtide.Bridge
                 wsig = wsig * 31 + w.Id;
                 s.WallFromX[wc] = w.From.x; s.WallFromY[wc] = w.From.y; s.WallToX[wc] = w.To.x; s.WallToY[wc] = w.To.y;
                 s.WallKind[wc] = w.Kind; s.WallHp01[wc] = w.MaxHp > 0 ? w.Hp / w.MaxHp : 1;
-                s.WallId[wc] = w.Id; s.WallMaxHp[wc] = w.MaxHp; s.WallUnbreakable[wc] = w.Unbreakable;
+                s.WallId[wc] = w.Id; s.WallMaxHp[wc] = w.MaxHp;
                 wc++;
             }
             if (wsig != wallSig) { wallSig = wsig; wallVersion++; }

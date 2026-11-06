@@ -35,7 +35,7 @@
     "ShotFired.fireArrow":     {"clip": ["shot_arrow_release.wav", "shot_flame.ogg"], "volume": 0.5},
     "ShotFired.flame":         {"clip": "shot_flame.ogg", "volume": 0.6},
     "ShotFired.frost":         {"clip": ["shot_frost_whoosh.wav", "shot_frost.ogg"], "volume": 0.6},
-    "ShotFired.arc":           {"clip": "shot_tesla.mp3", "volume": 0.6},
+    "ShotFired.arc":           {"clip": "shot_tesla.mp3", "volume": 1.0},
     "ShotFired.holyPulse":     {"clip": "shot_holy.ogg", "volume": 0.7},
     "ShotFired.rock":          {"clip": "shot_frost_whoosh.wav", "volume": 0.6, "pitch": 0.6},
     "ShotFired.firePot":       {"clip": "shot_frost_whoosh.wav", "volume": 0.6, "pitch": 0.6},

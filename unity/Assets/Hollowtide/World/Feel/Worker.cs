@@ -4,10 +4,10 @@ namespace Hollowtide.World
 {
     // One hooded figure working for one lumber camp or mine. He walks to the tree or rock the building
     // is working and swings at a human pace, one swing a game second, whatever the building's own
-    // rate (Yassine, 6 Nov): faster with the game's 2x and 3x, held mid swing when it is paused. The
-    // item still comes when the sim makes it, so a swing and an item need not line up. He stops when
-    // the building stops. He carries nothing and never walks home. A woodcutter has an axe; a miner
-    // wears duller clothes and has a pick.
+    // rate (Yassine, 6 Nov): faster with the game's 2x and 3x, held mid swing when it is paused, and
+    // his walk follows the same speed. The item still comes when the sim makes it, so a swing and an
+    // item need not line up. He stops when the building stops. He carries nothing and never walks
+    // home. A woodcutter has an axe; a miner wears duller clothes and has a pick.
     public sealed class Worker
     {
         const string Chop = Clips.Chop1H, Walk = Clips.WalkA, Rest = Clips.Idle, Sit = Clips.SitFloor;
@@ -96,7 +96,7 @@ namespace Hollowtide.World
             if (walking)
             {
                 look = flat.normalized;
-                var next = Vector3.MoveTowards(pos, new Vector3(target.x, pos.y, target.z), WalkSpeed * Time.deltaTime);
+                var next = Vector3.MoveTowards(pos, new Vector3(target.x, pos.y, target.z), WalkSpeed * FeelHooks.GameSpeed * Time.deltaTime);
                 pos = WorldKit.ToWorld(next.x, next.z);
             }
 
@@ -109,7 +109,12 @@ namespace Hollowtide.World
             if (look.sqrMagnitude > 0.01f) root.rotation = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(look), walking ? 0.2f : 0.3f);
             if (anim == null) return;
 
-            if (walking) { Loop(Walk); return; }
+            if (walking)
+            {
+                Loop(Walk);
+                if (anim[Walk] != null) anim[Walk].speed = FeelHooks.GameSpeed;
+                return;
+            }
             if (tree == null || site.Stall != "" || anim[Chop] == null) { Stalled(tree == null ? "node_empty" : site.Stall); return; }
             Loop(Chop);
             anim[Chop].speed = anim[Chop].length / SwingSeconds * FeelHooks.GameSpeed;

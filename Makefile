@@ -94,6 +94,10 @@ icons:
 mac:
 	$(LOCKED) $(MAKE) --no-print-directory mac-steps
 
+# Plays the built app with real mouse clicks. Takes over the cursor: a grant, and nobody on the Mac.
+mac-clicks:
+	$(LOCKED) python3 -I unity/tools/mac_smoke.py --clicks
+
 # One grant, one run: the build and its smoke test go under one lock.
 mac-steps:
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.Mac -logFile $(ULOGS)/build-mac.log

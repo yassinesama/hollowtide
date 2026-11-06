@@ -49,6 +49,9 @@ namespace Hollowtide.World.Editor
             made += Shoot(cam, stage, Path.Combine(buildings, "lumber_camp.png"), r => WorldGame.CampLook(r, hexTex, 2.4f, true));
             made += Shoot(cam, stage, Path.Combine(buildings, "mine.png"), r => WorldKit.Model(r, "World/Hex/building_mine_blue", hexTex, Color.white, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "belt_merge.png"), r => WorldGame.MergeLook(r, hexTex, 1.1f));
+            made += Shoot(cam, stage, Path.Combine(buildings, "sawmill.png"), r => WorkBenches.Sawmill(r, 2.4f));
+            made += Shoot(cam, stage, Path.Combine(buildings, "mason.png"), r => WorkBenches.Mason(r, 2.4f));
+            made += Shoot(cam, stage, Path.Combine(buildings, "plank.png"), PlankRow);
 
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
             foreach (var p in colors.Properties())
@@ -206,6 +209,36 @@ namespace Hollowtide.World.Editor
             return r.gameObject;
         }
 
+        // Three plank wall pieces in a row.
+        static GameObject PlankRow(Transform r)
+        {
+            for (int i = -1; i <= 1; i++)
+            {
+                var spot = new GameObject("piece").transform;
+                spot.SetParent(r, false);
+                spot.localPosition = new Vector3(i * WorkBenches.PlankLength, 0, 0);
+                spot.localRotation = Quaternion.Euler(0, 90, 0);
+                WorkBenches.PlankPiece(spot);
+            }
+            return r.gameObject;
+        }
+
+        // A little stack of an item's belt look: boards crossing, cut blocks in a pyramid.
+        static GameObject Stack(Transform r, BeltRenderer.ItemLook look, (Vector3 at, float turn)[] pieces)
+        {
+            foreach (var (at, turn) in pieces)
+            {
+                var go = new GameObject("piece");
+                go.transform.SetParent(r, false);
+                go.transform.localPosition = at;
+                go.transform.localRotation = Quaternion.Euler(0, turn, 0);
+                go.transform.localScale = look.Scale * 2f;
+                go.AddComponent<MeshFilter>().sharedMesh = look.Mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = look.Material;
+            }
+            return r.gameObject;
+        }
+
         // A short belt piece with three logs on it, built the way the belt renderer builds one.
         static GameObject Belt(Transform r)
         {
@@ -269,6 +302,8 @@ namespace Hollowtide.World.Editor
             if (item.EndsWith("_ore") || item == "coal" || item == "lapis" || item == "copper" || item == "silver")
                 return WorldKit.Model(r, "World/Hex/rock_single_E", tex, Color.Lerp(c, Color.white, 0.2f) * 1.3f, 1.0f);
             var look = WorldGame.ItemLook(item, c, null, item == "iron");   // the iron bar keeps its plain icon
+            if (item == "plank") return Stack(r, look, new[] { (new Vector3(-0.27f, 0.07f, 0f), 0f), (new Vector3(0.27f, 0.07f, 0f), 0f), (new Vector3(0f, 0.21f, 0f), 12f) });
+            if (item == "block") return Stack(r, look, new[] { (new Vector3(-0.37f, 0.24f, 0f), 0f), (new Vector3(0.37f, 0.24f, 0f), 0f), (new Vector3(0f, 0.72f, 0f), 8f) });
             var go = new GameObject("item");
             go.transform.SetParent(r, false);
             go.transform.localRotation = look.Turn;

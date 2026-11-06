@@ -676,8 +676,8 @@ namespace Hollowtide.UI
                     foreach (var so in arrowSockets) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, so.side, so.input);
                 else if (row != null)
                 {
-                    foreach (var side in row.inputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, BarRow.Turned(side, b.rotation), true);
-                    foreach (var side in row.outputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, BarRow.Turned(side, b.rotation), false);
+                    foreach (var side in row.inputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.Turned(side, b.rotation), true);
+                    foreach (var side in row.outputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.Turned(side, b.rotation), false);
                 }
             }
             // Two placed pieces whose outputs face each other: nothing can flow. Both blue arrows
@@ -704,7 +704,7 @@ namespace Hollowtide.UI
                 float sa = ra.size;
                 foreach (var oa in ra.outputs)
                 {
-                    int angA = BarRow.Turned(oa, a.rotation);
+                    int angA = SideMath.Turned(oa, a.rotation);
                     var pa = a.pos + new Vector2(Mathf.Cos(angA * Mathf.Deg2Rad), Mathf.Sin(angA * Mathf.Deg2Rad)) * (sa / 2f);
                     foreach (var b in s.buildings)
                     {
@@ -713,7 +713,7 @@ namespace Hollowtide.UI
                         float sb = rb.size;
                         foreach (var ob in rb.outputs)
                         {
-                            int angB = BarRow.Turned(ob, b.rotation);
+                            int angB = SideMath.Turned(ob, b.rotation);
                             if (((angA - angB) % 360 + 360) % 360 != 180) continue;
                             var pb = b.pos + new Vector2(Mathf.Cos(angB * Mathf.Deg2Rad), Mathf.Sin(angB * Mathf.Deg2Rad)) * (sb / 2f);
                             if ((pa - pb).sqrMagnitude > 0.01f) continue;

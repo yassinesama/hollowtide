@@ -80,7 +80,7 @@ namespace Hollowtide.UI
         // cursor, by whole tiles, so an even width always leans the same way.
         public (int x, int y) Corner(int cx, int cy) => (cx - width / 2, cy - height / 2);
 
-        static (int x, int y) Step((int x, int y) a, int side) => side == 0 ? (a.x, a.y + 1) : side == 1 ? (a.x + 1, a.y) : side == 2 ? (a.x, a.y - 1) : (a.x - 1, a.y);
+        static (int x, int y) Step((int x, int y) a, int side) { var d = SideMath.Step(side); return (a.x + d.x, a.y + d.y); }
 
         // How many of each piece, the first half of the bill: "belt" 6, "splitter" 2.
         public Dictionary<string, int> Counts()

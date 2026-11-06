@@ -84,10 +84,6 @@ namespace Hollowtide.UI
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
         public Dictionary<string, string> feedNote = new Dictionary<string, string>();
 
-        public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
-        // A side after the building is turned: rotation goes clockwise seen from above (90 takes
-        // north to east), while side angles count counter clockwise from east, so it subtracts.
-        public static int Turned(string side, int rotation) => ((SideAngle(side) - rotation) % 360 + 360) % 360;
         public bool Gives => outputs.Count > 0;
         public bool Takes => inputs.Count > 0;
     }

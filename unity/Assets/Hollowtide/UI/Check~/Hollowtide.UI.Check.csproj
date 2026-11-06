@@ -17,6 +17,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../Scripts/SideMath.cs" />
     <Compile Include="../Scripts/GhostArrows.cs" />
     <Compile Include="../Scripts/RowPlan.cs" />
     <Compile Include="../Scripts/TilePlan.cs" />

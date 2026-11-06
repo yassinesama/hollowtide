@@ -50,7 +50,7 @@ namespace Hollowtide.UI.Check
             {
                 int n = w.Neighbour(cell, side);
                 int o = n >= 0 ? w.TileOut(n) : -1;
-                if (o >= 0) seen.Add((o == World.Opposite(side) ? "in " : "out ") + GhostArrows.SimSideToAngle(side));
+                if (o >= 0) seen.Add((o == World.Opposite(side) ? "in " : "out ") + SideMath.SimToAngle(side));
             }
             seen.Sort(StringComparer.Ordinal);
             return seen;

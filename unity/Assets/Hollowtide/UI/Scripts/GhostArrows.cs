@@ -26,23 +26,18 @@ namespace Hollowtide.UI
 
     public static class GhostArrows
     {
-        public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
-        public static int Turned(string side, int rotation) => ((SideAngle(side) - rotation) % 360 + 360) % 360;
-        public static int SimSideToAngle(int side) => side == 0 ? 90 : side == 1 ? 0 : side == 2 ? 270 : 180;
-        public static int AngleToSimSide(int angle) { angle = ((angle % 360) + 360) % 360; return angle == 90 ? 0 : angle == 0 ? 1 : angle == 270 ? 2 : 3; }
-
         // A building, the merge included: one red arrow pointing in on each taking side and one blue
         // arrow pointing out on each giving side, turned with the building. A side the game says
         // links (a merge's Check answer) turns green, same direction.
         public static List<GhostArrow> ForBuilding(IList<string> inputs, IList<string> outputs, int rotation, IList<PlanLink> links = null)
         {
             var list = new List<GhostArrow>();
-            foreach (var s in inputs) list.Add(new GhostArrow { angle = Turned(s, rotation), inward = true, color = ArrowColor.In });
-            foreach (var s in outputs) list.Add(new GhostArrow { angle = Turned(s, rotation), inward = false, color = ArrowColor.Out });
+            foreach (var s in inputs) list.Add(new GhostArrow { angle = SideMath.Turned(s, rotation), inward = true, color = ArrowColor.In });
+            foreach (var s in outputs) list.Add(new GhostArrow { angle = SideMath.Turned(s, rotation), inward = false, color = ArrowColor.Out });
             if (links != null)
                 for (int i = 0; i < list.Count; i++)
                     foreach (var l in links)
-                        if (SimSideToAngle(l.side) == list[i].angle && l.outFlow == !list[i].inward)
+                        if (SideMath.SimToAngle(l.side) == list[i].angle && l.outFlow == !list[i].inward)
                         { var a = list[i]; a.color = ArrowColor.Link; list[i] = a; }
             return list;
         }
@@ -58,7 +53,7 @@ namespace Hollowtide.UI
             var list = new List<GhostArrow>();
             if (links != null)
             {
-                foreach (var l in links) list.Add(new GhostArrow { angle = SimSideToAngle(l.side), inward = !l.outFlow, color = ArrowColor.Link });
+                foreach (var l in links) list.Add(new GhostArrow { angle = SideMath.SimToAngle(l.side), inward = !l.outFlow, color = ArrowColor.Link });
                 return list;
             }
             if (beltDown >= 0)

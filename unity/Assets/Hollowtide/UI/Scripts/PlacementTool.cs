@@ -288,7 +288,7 @@ namespace Hollowtide.UI
             return q;
         }
 
-        static int Angle(Vector2 d) => Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x >= 0 ? 0 : 180) : (d.y >= 0 ? 90 : 270);
+        static int Angle(Vector2 d) => SideMath.AngleOf(d.x, d.y);
 
         // The way a belt tile's items leave it, a corner tile too.
         static Vector2 BeltRun(UiBelt b) => b.to - SnapPoint((b.from + b.to) / 2f);
@@ -560,7 +560,7 @@ namespace Hollowtide.UI
                     // When the game answers, the world draws the real sockets (it shows them for a moment
                     // after each ask); otherwise the catalog's sides are drawn here.
                     if (game.TrySockets(from.id, sockets)) { }
-                    else if (fr != null) foreach (var side in fr.outputs) DrawSocketOn(ghost, from.pos, sz, BarRow.Turned(side, from.rotation), false);
+                    else if (fr != null) foreach (var side in fr.outputs) DrawSocketOn(ghost, from.pos, sz, SideMath.Turned(side, from.rotation), false);
                     CursorText = "Now tap where it should go";
                     CursorColor = UiKit.Text;
                 }
@@ -707,8 +707,8 @@ namespace Hollowtide.UI
         // ----- one belt tile at a time (PlaceBeltPiece) -----
         PlaceBeltPiece pendingPiece;   // on touch: the piece waiting for Place
 
-        static int SideOf(Vector2 d) => Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x >= 0 ? 1 : 3) : (d.y >= 0 ? 0 : 2);
-        public static Vector2 SideVec(int side) => side == 0 ? Vector2.up : side == 1 ? Vector2.right : side == 2 ? Vector2.down : Vector2.left;
+        static int SideOf(Vector2 d) => SideMath.SideOf(d.x, d.y);
+        public static Vector2 SideVec(int side) { var d = SideMath.Step(side); return new Vector2(d.x, d.y); }
 
         // Where the click's piece starts and which way it runs, from the same rules as before: carry
         // on from the open belt end it touches, feed into a belt's open start, leave a free output
@@ -739,7 +739,7 @@ namespace Hollowtide.UI
                 foreach (var so in entrySockets)
                 {
                     if (!so.free || (so.pos + Dir(so.side) * (Tile / 2f) - q).sqrMagnitude >= 0.01f) continue;
-                    int side = GhostArrows.AngleToSimSide(so.side + 180);
+                    int side = SideMath.AngleToSim(so.side + 180);
                     if (so.input) around[side].takes = true; else around[side].gives = true;
                 }
             }

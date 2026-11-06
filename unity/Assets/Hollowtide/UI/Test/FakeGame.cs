@@ -184,7 +184,7 @@ namespace Hollowtide.UI.Test
             if (row == null) return false;
             void Add(string side, bool input)
             {
-                int a = BarRow.Turned(side, b.rotation);
+                int a = SideMath.Turned(side, b.rotation);
                 var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
                 into.Add(new UiSocket { pos = b.pos + d * (row.size / 2f), side = a, input = input, free = true });
             }

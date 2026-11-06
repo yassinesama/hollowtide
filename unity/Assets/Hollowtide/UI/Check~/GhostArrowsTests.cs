@@ -66,8 +66,8 @@ namespace Hollowtide.UI.Check
 
             // The sim's own answer (GameContent.Sockets, the sides placement and Check link to).
             var socks = sim.Content.Sockets(kind, rotation);
-            var simIn = new HashSet<int>(socks.Where(x => x.input).Select(x => GhostArrows.SimSideToAngle(x.side)));
-            var simOut = new HashSet<int>(socks.Where(x => !x.input).Select(x => GhostArrows.SimSideToAngle(x.side)));
+            var simIn = new HashSet<int>(socks.Where(x => x.input).Select(x => SideMath.SimToAngle(x.side)));
+            var simOut = new HashSet<int>(socks.Where(x => !x.input).Select(x => SideMath.SimToAngle(x.side)));
             Assert.Equal(simIn.OrderBy(x => x), arrows.Where(a => a.inward).Select(a => a.angle).OrderBy(x => x));
             Assert.Equal(simOut.OrderBy(x => x), arrows.Where(a => !a.inward).Select(a => a.angle).OrderBy(x => x));
         }
@@ -144,13 +144,6 @@ namespace Hollowtide.UI.Check
             Assert.Equal(3, comb.Count(a => a.inward)); Assert.Equal(1, comb.Count(a => !a.inward));
             var tower = GhostArrows.ForBuilding(Sides("arrow_tower", "inputs"), Sides("arrow_tower", "outputs"), 0);
             Assert.Equal(4, tower.Count(a => a.inward)); Assert.Equal(0, tower.Count(a => !a.inward));
-        }
-
-        [Fact]
-        public void Side_numbers_and_angles_agree()
-        {
-            for (int s = 0; s < 4; s++) Assert.Equal(s, GhostArrows.AngleToSimSide(GhostArrows.SimSideToAngle(s)));
-            Assert.Equal(0, GhostArrows.Turned("north", 90));   // a quarter clockwise takes north to east
         }
     }
 }

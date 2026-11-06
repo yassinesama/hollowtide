@@ -18,6 +18,7 @@ namespace Hollowtide.World
         readonly Dictionary<int, Workshop> shops = new Dictionary<int, Workshop>();
         readonly ItemHops hops = new ItemHops();
         readonly StoreLooks stores = new StoreLooks();
+        readonly Emerge emerge = new Emerge();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -50,6 +51,7 @@ namespace Hollowtide.World
             me.trees.Clear();
             me.rocks.Clear();
             me.hops.Clear();
+            me.emerge.Clear();
         }
 
         // An item reached a refiner or a storehouse by belt: it hops in. A storehouse's side is not
@@ -133,6 +135,7 @@ namespace Hollowtide.World
             rocks.Show(view);
             stores.Show(view);
             hops.Show();
+            emerge.Show();
         }
 
         // One hammer per refiner, made once the building is in sight (its size can only be measured

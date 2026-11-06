@@ -14,7 +14,9 @@ namespace Hollowtide.World
     // refiner) there is no tree: it saves 1-item-in, 2-pounding and 3-item-out, then quits. Whatever
     // it watches, a stall of a second or more saves one stall-<reason> picture per reason. With
     // -feelkind arrow_tower or storehouse it saves one store-<what it shows> picture each time what the
-    // building shows changes, up to MostStoreShots, then quits.
+    // building shows changes, up to MostStoreShots, then quits. With -feelkind portal it looks at the
+    // first portal and, from the moment the first enemies stand in view, saves one portal-<seconds>
+    // picture at each of PortalFrames, then quits.
     public sealed class FeelShots : MonoBehaviour
     {
         const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f;
@@ -28,6 +30,11 @@ namespace Hollowtide.World
         const int MostStoreShots = 6;
         int store, storeShots;
         string storeShows;
+        static readonly float[] PortalFrames = { 0.3f, 0.8f, 1.3f, 1.8f, 2.4f, 3.2f };
+        CrowdRenderer enemies;
+        bool lookingAtPortal;
+        float firstSeen = -1f;
+        int portalShots;
 
         public static void StartIfAsked()
         {
@@ -81,12 +88,37 @@ namespace Hollowtide.World
             if (now - started > GiveUpAfter && quitAt < 0f) { Debug.Log("feelshots: gave up at step " + step); Application.Quit(); }
             if (quitAt >= 0f) { if (now > quitAt) Application.Quit(); return; }
             if (kind == "arrow_tower" || kind == "storehouse") { WatchStore(now); return; }
+            if (kind == "portal") { WatchPortal(now); return; }
             if (step == 0 && !refiner) FindTree();
             if (camp == 0) FindRefiner();
             Watch(now);
             if (refiner && sawIn && sawPounding && sawOut) { quitAt = now + WaitToQuit; return; }
             if (step == 4 && now - dryAt > WaitAfterDry) { Save("4-dry"); step = 5; }
             if (step == 5 && now - dryAt > WaitAfterDry + WaitAfterNext) { Save("5-next-tree"); quitAt = now + WaitToQuit; }
+        }
+
+        // The camera on the first portal, then a row of pictures timed from the first enemy in view.
+        void WatchPortal(float now)
+        {
+            var gates = Emerge.Gates();
+            if (gates.Count == 0) return;
+            if (!lookingAtPortal)
+            {
+                lookingAtPortal = true;
+                var look = gates[0].At + gates[0].Out * 2f;
+                WorldGame.LookAt = new Vector2(look.x, look.z);
+                WorldGame.LookDistance = CameraDistance;
+                return;
+            }
+            if (enemies == null)
+                foreach (var c in FindObjectsByType<CrowdRenderer>(FindObjectsSortMode.None)) if (!c.UseUnits) enemies = c;
+            if (enemies == null) return;
+            if (firstSeen < 0f) { if (enemies.Drawn > 0) firstSeen = now; return; }
+            if (portalShots < PortalFrames.Length && now - firstSeen >= PortalFrames[portalShots])
+            {
+                Save("portal-" + PortalFrames[portalShots].ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s");
+                if (++portalShots == PortalFrames.Length) quitAt = now + WaitToQuit;
+            }
         }
 
         // The first tower or storehouse of the asked kind, a picture each time what it shows changes.

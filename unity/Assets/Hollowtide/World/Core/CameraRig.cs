@@ -122,7 +122,8 @@ namespace Hollowtide.World
         public void Shake(float amount) { shake = Mathf.Min(0.6f, Mathf.Max(shake, amount)); }
 
         // Phone: one finger on the world slides the map, in build mode too, where the tools aim at the middle of
-        // the screen. Two fingers: pinch zooms toward their middle, sliding them pans. A finger on a UI element (the stick, a button, the drawer) is ignored.
+        // the screen. Two fingers: pinch zooms toward their middle, sliding them pans. A finger that landed on a UI
+        // element (the stick, a button, the drawer) never counts, so a thumb held on Place leaves the other hand free to slide the map.
         float lastPinch;
         Vector3 pinchAnchor;
         bool pinching;
@@ -135,18 +136,39 @@ namespace Hollowtide.World
         Vector2 dragStart;
         Vector3 dragGround;
         bool dragCandidate;
+        int panFinger = -1;
+        // Each finger is sorted once, where it lands: a thumb sliding off a button stays a UI finger until it lifts.
+        readonly HashSet<int> uiFingers = new HashSet<int>();
+        // The fingers on the map this frame. One lifting this frame still counts, so Panning lasts until after its last frame.
+        readonly List<Touch> mapFingers = new List<Touch>();
+
+        void SortFingers()
+        {
+            mapFingers.Clear();
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Began)
+                {
+                    if (es != null && es.IsPointerOverGameObject(t.fingerId)) uiFingers.Add(t.fingerId);
+                    else uiFingers.Remove(t.fingerId);
+                }
+                if (!uiFingers.Contains(t.fingerId)) mapFingers.Add(t);
+                if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) uiFingers.Remove(t.fingerId);
+            }
+        }
 
         void OneFinger()
         {
-            if (Input.touchCount != 1) { dragCandidate = false; if (Input.touchCount == 0) Panning = false; return; }
-            var t = Input.GetTouch(0);
+            if (mapFingers.Count != 1) { dragCandidate = false; panFinger = -1; if (mapFingers.Count == 0) Panning = false; return; }
+            var t = mapFingers[0];
             var ground = new Plane(Vector3.up, Vector3.zero);
-            if (t.phase == TouchPhase.Began)
+            // Newly alone on the map: just landed, or left over from a pinch. A fresh anchor, so the map does not jump.
+            if (t.fingerId != panFinger)
             {
-                Panning = false;
-                var es = UnityEngine.EventSystems.EventSystem.current;
-                dragCandidate = (OneFingerPanAllowed == null || OneFingerPanAllowed()) && !(es != null && es.IsPointerOverGameObject(t.fingerId))
-                    && ground.Raycast(cam.ScreenPointToRay(t.position), out var d0);
+                panFinger = t.fingerId;
+                dragCandidate = (OneFingerPanAllowed == null || OneFingerPanAllowed()) && ground.Raycast(cam.ScreenPointToRay(t.position), out var d0);
                 if (dragCandidate && ground.Raycast(cam.ScreenPointToRay(t.position), out var d)) dragGround = cam.ScreenPointToRay(t.position).GetPoint(d);
                 dragStart = t.position;
                 return;
@@ -167,12 +189,11 @@ namespace Hollowtide.World
 
         void Touches()
         {
+            SortFingers();
             OneFinger();
-            if (Input.touchCount != 2) { pinching = false; return; }
+            if (mapFingers.Count != 2) { pinching = false; return; }
             var ground = new Plane(Vector3.up, Vector3.zero);
-            var es = UnityEngine.EventSystems.EventSystem.current;
-            Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
-            if (es != null && (es.IsPointerOverGameObject(a.fingerId) || es.IsPointerOverGameObject(b.fingerId))) { pinching = false; return; }
+            Touch a = mapFingers[0], b = mapFingers[1];
             EdgePan = false;
             var mid = (a.position + b.position) / 2f;
             Unlock();

@@ -71,6 +71,7 @@ ui-shots:
 ui-shots-steps:
 	$(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.UI.Editor.UiBuild.Mac -logFile $(ULOGS)/ui-build-mac.log
 	mkdir -p $(UPROJ)/build/ui-shots
+	bash tools/one-game.sh
 	UI_SHOTS_DIR=$(UPROJ)/build/ui-shots $(UPROJ)/build/ui-mac/HollowtideUI.app/Contents/MacOS/Hollowtide -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -uishots -logFile $(ULOGS)/ui-shots.log
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.

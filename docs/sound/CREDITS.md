@@ -2,7 +2,13 @@
 
 Candidates and their sources. A set only moves to /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity/Assets/Hollowtide/Art/Audio/LICENSES.md once Yassine picks it and it goes into the game.
 
-Status: all footstep sets below are candidates, none is in the game yet. Licences read on the pages on 5 Nov 2026.
+Status: Yassine picked Grass, Soft earth and Gravel path on 6 Nov 2026, one for each kind of ground. Their clips are in the Audio folder as step_grass, step_earth and step_road, and the game does not play them yet. Licences read on the pages on 5 Nov 2026.
+
+## Credit line required
+
+The grass footsteps are CC-BY 3.0, so this line must appear on the itch page and in the game's credits:
+
+Grass footsteps: "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), made from "footstep-grass.wav" by swuing (https://freesound.org/people/swuing/sounds/38874/). Licence: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut and levelled for this game.
 
 ## Hero footsteps
 

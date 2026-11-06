@@ -125,4 +125,5 @@ Step 0 first: fletcher out of sim-tests, bots, UI and World, one commit per owne
 | Step | Commits | Tests before, after | Replay hashes unchanged | Date |
 |---|---|---|---|---|
 | 0 (fletcher, guards) | sim 60d9879; ui 978c720, c533af9, e32be98; world 11c3a17, 630e7eb; world proof tool adbaedc | sim 346 to 346; ui 290 to 282 (8 fletcher rows, traced) | sim: yes | 6 Nov |
+| 2 (event numbers, RockOr out, CopyFrom gone, one ToUi, AskedCache, GameMaps, DamageKinds, Fill split) | world 96635b8, bfd4c4f, 7d685c1, c067bb9, abadc8f | no sim or UI code touched | bridge proof diff empty on the catalog and three run logs (be96969a2077a16b, e84451c4bd007e58, 7186fbb78df77f27); one accepted word change: a tree tile on Forest terrain says blocked, not forest | 6 Nov |
 | 6 small fixes (13, 12, 19, 31, 38, 21 sim half, 33, 42 partly) | sim 4147597, 97cf99e, 3ebb143, 481994f, 88c2c65, 34682b2, 2835ed0, 2159283 | 350 to 350 each | yes, byte for byte on three logs (8783a359dc8cfce2, 5867dea9f5388ef2, 57c284bdf9ebf478) | 6 Nov |

@@ -43,6 +43,8 @@ namespace Hollowtide.Game
     public record Remove(int Id) : Command;
     /// <summary>Takes back a wall upgrade (Walls: UpgradedFrom at 0 or more): the old kind stands there again with the same share of its health, and the price paid comes back. no_target for any other wall.</summary>
     public record UndoWallUpgrade(int Id) : Command;
+    /// <summary>Mends a damaged wall whole at once from the pile: Cost says the price (Check and Apply). Pile short: not_enough_item and Missing, item name to what lacks. Whole: not_damaged.</summary>
+    public record RepairWall(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
     public record Rebuild(int Id) : Command;
     /// <summary>Moves a building to a new place and rotation, for free; its hoppers, stock and level stay. Check(MoveBuilding) for the ghost.</summary>

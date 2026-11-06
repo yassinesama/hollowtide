@@ -220,6 +220,7 @@ namespace Hollowtide.Game
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
+                case RepairWall c: return DoRepairWall(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
                 case SetUnloaderItem c: return DoSetUnloaderItem(c, apply);
@@ -576,6 +577,27 @@ namespace Hollowtide.Game
                 return Result.Success;
             }
             return Result.Fail(Reasons.NoTarget);
+        }
+
+        Result DoRepairWall(RepairWall c, bool apply)
+        {
+            if (!World.Walls.TryResolve(c.Id, out int ws)) return Result.Fail(Reasons.NoTarget);
+            ref Wall w = ref World.Walls.items[ws];
+            var kind = Content.Tables.Walls[w.Kind];
+            if (kind.RepairItem < 0) return Result.Fail(Reasons.NoTarget);
+            float missingHp = w.MaxHp - w.Hp;
+            if (missingHp <= 0) return Result.Fail(Reasons.NotDamaged);
+            int need = (int)Math.Ceiling(missingHp / Math.Max(1f, kind.RepairPerItem));
+            string item = Content.Tables.Items[kind.RepairItem];
+            var cost = new Dictionary<string, int> { [item] = need };
+            int lacks = need - World.PileOf(kind.RepairItem);
+            if (lacks > 0) return new Result(false, "not_enough_" + item) { Missing = new Dictionary<string, int> { [item] = lacks }, Cost = cost };
+            if (!apply) return new Result(true, null) { Cost = cost };
+            var mid = (w.From + w.To) * 0.5f;
+            World.AddToPile(kind.RepairItem, -need, w.Id, mid);
+            w.Hp = w.MaxHp;
+            events.Add((int)EventType.WallRepaired, w.Id, w.Kind, 0, missingHp, mid);
+            return new Result(true, null) { Cost = cost };
         }
 
         Result DoSetUnloaderItem(SetUnloaderItem c, bool apply)

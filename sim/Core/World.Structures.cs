@@ -449,7 +449,7 @@ namespace Hollowtide.Core
                 ref readonly Wall w = ref Walls.items[s];
                 Grid.StampEdge(w.Cell, w.North, w.Id, (int)(w.MaxHp * perHp), Tables.Walls[w.Kind].BeltsCross);
             }
-            // Blocking units standing still (a knight holding a gap) are obstacles too, worth their hit points.
+            // Blocking units standing still (a soldier holding a gap) are obstacles too, worth their hit points.
             for (int i = 0; i < blockingCount; i++)
             {
                 int c = blockingCells[i];
@@ -559,7 +559,7 @@ namespace Hollowtide.Core
             if (standing != treeCount) StructureChanged();
         }
 
-        /// <summary>Ground, or a lake while it is frozen: in winter the ice is ground and what is built on it stays.</summary>
+        /// <summary>Ground, or a lake while it is frozen: while it holds, the ice is ground and what is built on it stays.</summary>
         bool Buildable(int cell) => Grid.terrain[cell] == Grid.Ground || (Grid.terrain[cell] == Grid.FreezingWater && lakesFrozen);
 
         /// <summary>Why a cell cannot be built on, in the player's words: rock, forest, or blocked (water).</summary>

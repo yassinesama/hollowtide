@@ -158,7 +158,7 @@ namespace Hollowtide.Core
         public string Name;
         public float Hp = 50, Speed = 3, Range = 6, Radius = 0.4f;
         public bool HitsAir = true;
-        /// <summary>Enemies that walk into it stop and fight it (a knight holding a gap).</summary>
+        /// <summary>Enemies that walk into it stop and fight it (a soldier holding a gap).</summary>
         public bool Blocks;
         public ShotKind Shot = new ShotKind();
         /// <summary>How far it sees: the circle round it that is in sight while it lives.</summary>

@@ -548,7 +548,7 @@ namespace Hollowtide.Sim.Tests.Core
         public void Core_files_contain_no_game_words()
         {
             string dir = Path.Combine(Fixtures.RepoRoot, "sim", "Core");
-            string[] banned = { "hearthfire", "hero", "rift", "season", "dusk", "outpost", "lapis", "hollow", "arrow_tower", "flame_tower", "frost_tower", "tesla", "catapult", "holy_tower" };
+            string[] banned = { "hearthfire", "hero", "rift", "season", "dusk", "outpost", "lapis", "hollow", "arrow_tower", "flame_tower", "frost_tower", "tesla", "catapult", "holy_tower", "winter", "summer", "knight", "palisade" };
             foreach (var f in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
             {
                 if (f.Contains(Path.DirectorySeparatorChar + ".build" + Path.DirectorySeparatorChar)) continue;

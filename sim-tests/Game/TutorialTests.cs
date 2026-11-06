@@ -45,7 +45,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(t.Active);
             Assert.Equal(0, t.Step);
             Assert.Equal("Move your hero to the trees.", t.Text);
-            Assert.Equal(40, sim.State.Pile["wood"]);
+            Assert.Equal(sim.Map.StartPile["wood"], sim.State.Pile["wood"]);
             Assert.Equal(1, sim.State.Splitters.Count);
             Assert.True(t.HasSpot);
             G.Run(sim, 20 * 400);                                                               // far past a normal day

@@ -22,6 +22,10 @@ namespace Hollowtide.Sim.Tests.Game
             return Hollowtide.Game.Sim.Create(Map(), gc, seed, o);
         }
 
+        /// <summary>What this building costs of this item: a test reads the price, so a rebalance breaks no rule.</summary>
+        public static int Price(Hollowtide.Game.Sim sim, string building, string item)
+            => sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding(building)].Cost.Count(sim.Content.Tables.Items.Find(item));
+
         static readonly string[] RichItems = { "wood", "stone", "iron", "plank", "block", "coal", "lapis", "arrow", "iron_arrow", "fire_arrow" };
 
         /// <summary>The one rich sim of the tests: fog off, everything open at this level, 500 of every item a build asks for.</summary>
@@ -135,7 +139,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, st.Clock.Day);
             Assert.Equal(Phase.Day, st.Clock.Phase);
             Assert.Equal("summer", st.Clock.Season);
-            Assert.Equal(40, st.Pile["wood"]);
+            Assert.Equal(sim.Map.StartPile["wood"], st.Pile["wood"]);
             Assert.True(st.Hearthfire.Lit);
             Assert.Equal(1, st.Hearthfire.Level);
             Assert.Equal(5, st.Hearthfire.UnitCap);
@@ -167,7 +171,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugGive("stone", 20));                         // the start pile has wood only
             var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(r.Ok, r.ToString());
-            Assert.Equal(30, sim.State.Pile["wood"]);                      // the arrow tower costs 10 wood (content 160e236)
+            Assert.Equal(sim.Map.StartPile["wood"] - G.Price(sim, "arrow_tower", "wood"), sim.State.Pile["wood"]);
             Assert.Equal(20, sim.State.Pile["stone"]);
             Assert.Equal("blocked", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.5f, -6), 0)).Reason);
             Assert.Equal("out_of_fog", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
@@ -186,7 +190,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = sim.Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(c.Ok);
             Assert.Equal(before, sim.Hash());
-            Assert.Equal(40, sim.State.Pile["wood"]);
+            Assert.Equal(sim.Map.StartPile["wood"], sim.State.Pile["wood"]);
             Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
         }
 
@@ -197,9 +201,9 @@ namespace Hollowtide.Sim.Tests.Game
             var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             var rm = sim.Apply(new Remove(r.Id));
             Assert.True(rm.Ok);
-            Assert.Equal(10, rm.Refund["wood"]);
+            Assert.Equal(G.Price(sim, "arrow_tower", "wood"), rm.Refund["wood"]);
             Assert.False(rm.Refund.ContainsKey("stone"));                  // it cost no stone
-            Assert.Equal(40, sim.State.Pile["wood"]);
+            Assert.Equal(sim.Map.StartPile["wood"], sim.State.Pile["wood"]);
             Assert.Equal("not_removable", sim.Apply(new Remove(sim.State.Hearthfire.Id)).Reason);
             Assert.Equal("no_target", sim.Apply(new Remove(r.Id)).Reason);
         }
@@ -223,12 +227,14 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.Equal(0, sim.State.Hero.StackCount);
             }
             G.Run(sim, 1);
-            Assert.Equal(70, sim.State.Pile["wood"]);                      // all of it joins the pile
+            int held = sim.State.Pile["wood"];
+            Assert.Equal(sim.Map.StartPile["wood"] + 30, held);            // all of it joins the pile
+            int bill = sim.State.Hearthfire.Bill.Single(l => l.Item == sim.State.ItemIndex("wood")).Count;
             Assert.True(sim.Apply(new GrowHearthfire()).Ok);
             G.Run(sim, 1);
             Assert.Equal(2, sim.State.Hearthfire.Level);
             Assert.Equal(10, sim.State.Hearthfire.UnitCap);
-            Assert.Equal(40, sim.State.Pile["wood"]);                      // the bill left the pile
+            Assert.Equal(held - bill, sim.State.Pile["wood"]);             // the bill left the pile
         }
 
         [Fact]

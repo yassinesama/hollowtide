@@ -111,12 +111,14 @@ playtest:
 playtest-admin:
 	$(LOCKED) python3 -I game/tools/playtest.py admin
 
-# Open the game on screen.
+# Open the game on screen. One copy at a time: two copies alive together crashed the Mac on 6 Nov (tools/one-game.sh).
 play:
+	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app
 
 # The last version Yassine accepted (copied by shift-game-design when he says keep this one).
 play-accepted:
+	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac-accepted/Hollowtide.app
 
 # The game on a phone: web build, then the door page and upload to Cloudflare Pages (project hollowtide).
@@ -135,9 +137,11 @@ TEST ?=
 REPLAY ?= $(CURDIR)/docs/playtest/replays/$(TEST).jsonl
 watch:
 	test -f "$(REPLAY)" || { echo "no replay at $(REPLAY); run make sim-check first or pass REPLAY=<file>"; exit 1; }
+	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -replay "$(REPLAY)" -ApplePersistenceIgnoreState YES
 
 play-equilibrium:
+	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
 
 # Build the web version into unity/build/web.

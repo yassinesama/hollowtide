@@ -44,7 +44,7 @@ namespace Hollowtide.UI
         public void Show(BarRow row, string name, string words, bool withCost, string live, Color liveColor)
         {
             title.text = name ?? row?.label ?? "";
-            var pic = row == null || row.mode == PlaceMode.Dismantle ? null : UiIcons.Get(UiIcons.Group.Buildings, row.kind);
+            var pic = row == null || row.mode == PlaceMode.Dismantle || row.mode == PlaceMode.Stamp ? null : UiIcons.Get(UiIcons.Group.Buildings, row.kind);
             picture.enabled = pic != null;
             if (pic != null) picture.sprite = pic;
             float y = -32f, inner = Width - 20f;

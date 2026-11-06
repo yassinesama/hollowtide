@@ -116,9 +116,16 @@ namespace Hollowtide.UI
             icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -5), new Vector2(32, 32));
             var iconEdge = icon.gameObject.AddComponent<Outline>();
             iconEdge.effectColor = new Color(0, 0, 0, 0.8f);
-            if (row.mode != PlaceMode.Dismantle) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
+            if (row.mode != PlaceMode.Dismantle && row.mode != PlaceMode.Stamp) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
             if (row.mode == PlaceMode.Dismantle)
                 UiKit.Label("x", icon.transform, "X", 22, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
+            if (row.mode == PlaceMode.Stamp)
+            {
+                // Copy: two sheets, one over the other, drawn here like Take down's X.
+                var centre = new Vector2(0.5f, 0.5f);
+                UiKit.Image("copy back", icon.transform, new Color(1f, 1f, 1f, 0.55f)).rectTransform.Place(centre, centre, centre, new Vector2(-3, 3), new Vector2(15, 15));
+                UiKit.Image("copy front", icon.transform, Color.white).rectTransform.Place(centre, centre, centre, new Vector2(3, -3), new Vector2(15, 15));
+            }
 
             var name = UiKit.Label("name", frame.transform, BarKeys.Highlighted(row), 13, UiKit.Text, TextAnchor.MiddleCenter, true);
             name.supportRichText = true;

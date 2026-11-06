@@ -125,7 +125,7 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "touch-02-drawer.png");
 
             ui.PickTool("arrow_tower");
-            ui.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width * 0.6f, Screen.height * 0.55f) };
+            ui.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width / 2f, Screen.height / 2f) };
             yield return Frames(3);
             yield return Shot(dir, "touch-03-ghost.png");
             ui.Placement.Cancel();

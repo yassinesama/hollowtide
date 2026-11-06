@@ -121,13 +121,12 @@ namespace Hollowtide.World
         float shake;
         public void Shake(float amount) { shake = Mathf.Min(0.6f, Mathf.Max(shake, amount)); }
 
-        // Phone: one finger belongs to the UI. Two fingers on the world: pinch zooms toward their
-        // middle, sliding them pans. A finger on a UI element (the stick, a button, the drawer) is ignored.
+        // Phone: one finger on the world slides the map, in build mode too, where the tools aim at the middle of
+        // the screen. Two fingers: pinch zooms toward their middle, sliding them pans. A finger on a UI element (the stick, a button, the drawer) is ignored.
         float lastPinch;
         Vector3 pinchAnchor;
         bool pinching;
-        // One finger dragged on the empty ground slides the map, once it has moved 12 px (a tap
-        // stays a tap). Off while the UI is placing something: the finger then moves the ghost.
+        // One finger dragged on the empty ground slides the map, once it has moved 12 px (a tap stays a tap).
         // Panning is true for the whole drag, so the UI can skip its "walk here" when the finger lifts.
         public static Func<bool> OneFingerPanAllowed;
         // Set on touch screens (the UI's touch mode): edge pan off for good.
@@ -153,7 +152,7 @@ namespace Hollowtide.World
                 return;
             }
             if (!dragCandidate) return;
-            // The UI may take this finger at any moment (a belt, wall or Take down in hand): then let go.
+            // The gate can close during a drag: then let go.
             if (OneFingerPanAllowed != null && !OneFingerPanAllowed()) { dragCandidate = false; Panning = false; return; }
             if (!Panning && (t.position - dragStart).magnitude < 12f * Mathf.Max(1f, Screen.dpi / 160f)) return;
             Panning = true;

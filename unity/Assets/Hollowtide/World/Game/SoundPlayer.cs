@@ -86,7 +86,6 @@ namespace Hollowtide.World
         }
 
         static readonly string[] Phases = { "Day", "Dusk", "Night" };
-        static readonly string[] DamageNames = { "physical", "pierce", "fire", "frost", "lightning", "holy", "rock" };
 
         void Update()
         {
@@ -284,7 +283,7 @@ namespace Hollowtide.World
                     if ((extra == null || !shots.ContainsKey("Died." + extra)) && shots.ContainsKey("EnemyDied")) return "EnemyDied";
                 }
             }
-            else if (type == EventTypes.Hit) { if (detail == -3) return "HearthfireHit"; extra = detail >= 0 && detail < DamageNames.Length ? DamageNames[detail] : null; }
+            else if (type == EventTypes.Hit) { if (detail == -3) return "HearthfireHit"; extra = detail >= 0 && detail < DamageKinds.Names.Length ? DamageKinds.Names[detail] : null; }
             else if (type == EventTypes.PhaseChanged) extra = detail >= 0 && detail < 3 ? Phases[detail] : null;
             else if (type == EventTypes.WaveStarted) extra = detail == -4 ? "boss" : null;
             else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);

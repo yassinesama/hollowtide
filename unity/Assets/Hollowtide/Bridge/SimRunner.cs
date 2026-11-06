@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
+using Hollowtide.UI;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -25,7 +26,7 @@ namespace Hollowtide.Bridge
         [Tooltip("Run the sim on its own thread. Ignored on the web, where there are no threads.")]
         public bool Threaded = true;
         public ulong Seed = 1;
-        public string MapName = "maps/mountain-hold";
+        public string MapName = GameMaps.Play;
 
         public ISimSource Sim { get; private set; }
         public Caps Caps { get; private set; }
@@ -45,8 +46,8 @@ namespace Hollowtide.Bridge
         double pubTime;                   // when pubCur was published, in seconds
         readonly object gate = new object();
 
-        readonly Queue<(object cmd, Action<bool, string> done)> commands = new Queue<(object, Action<bool, string>)>();
-        readonly Queue<(Action<bool, string> done, bool ok, string reason)> results = new Queue<(Action<bool, string>, bool, string)>();
+        readonly Queue<(object cmd, Action<UiResult> done)> commands = new Queue<(object, Action<UiResult>)>();
+        readonly Queue<(Action<UiResult> done, UiResult answer)> results = new Queue<(Action<UiResult>, UiResult)>();
         readonly List<WorldEvent> tickEvents = new List<WorldEvent>(1024);
         readonly List<WorldEvent> pendingEvents = new List<WorldEvent>(4096);
         readonly List<WorldEvent> frameEvents = new List<WorldEvent>(4096);
@@ -89,14 +90,13 @@ namespace Hollowtide.Bridge
             thread = null;
             // Nothing from the old run may leak into the new one: commands still waiting are answered
             // "restarted" (so no ghost waits forever), and every old answer, check and refund is dropped.
-            var dropped = new List<Action<bool, string>>();
+            var dropped = new List<Action<UiResult>>();
             lock (commands) { foreach (var (_, cb) in commands) if (cb != null) dropped.Add(cb); commands.Clear(); }
-            lock (checks) { foreach (var (_, cb) in checks) if (cb != null) dropped.Add(cb); checks.Clear(); }
+            lock (checks) { foreach (var (_, cb) in checks) if (cb != null) dropped.Add(r => cb(r.ok, r.reason)); checks.Clear(); }
             lock (questions) questions.Clear();
             lock (answers) answers.Clear();
-            lock (results) { results.Clear(); refundsOut.Clear(); }
-            refundFor.Clear();
-            foreach (var d in dropped) d(false, "restarted");
+            lock (results) results.Clear();
+            foreach (var d in dropped) d(UiResult.No("restarted"));
             lock (gate) pendingEvents.Clear();
             Seed = seed;
             ticksDone = 0;
@@ -142,19 +142,13 @@ namespace Hollowtide.Bridge
 
         public void Send(object command, Action<bool, string> done = null)
         {
-            lock (commands) commands.Enqueue((command, done));
+            SendFull(command, done == null ? (Action<UiResult>)null : r => done(r.ok, r.reason));
         }
 
-        // Send, and also hear what a Remove gave back to the pile (item name to count); refund comes
-        // just before done, on the main thread, only when there was one.
-        // What an applied command brought back besides ok and reason: a Remove's refund, a wall's plan and cost.
-        public sealed class ApplyExtra { public Dictionary<string, int> Refund; public List<Hollowtide.UI.UiWallPiece> Plan; public Dictionary<string, int> Cost; public List<Hollowtide.UI.UiTile> Tiles; public int? InReach; public List<Hollowtide.UI.UiPieceLink> Links; public bool EndsBesideBelt; public Dictionary<string, int> Missing; public int? Rotation; public bool Turned; public List<Vector2> Points; public bool Reversed; }
-        readonly System.Collections.Concurrent.ConcurrentDictionary<object, Action<ApplyExtra>> refundFor = new System.Collections.Concurrent.ConcurrentDictionary<object, Action<ApplyExtra>>();
-        readonly Queue<(Action<ApplyExtra> tell, ApplyExtra refund)> refundsOut = new Queue<(Action<ApplyExtra>, ApplyExtra)>();
-        public void Send(object command, Action<ApplyExtra> refund, Action<bool, string> done)
+        // Send, and hear the sim's whole answer on the main thread: a Remove's refund, a wall's plan.
+        public void SendFull(object command, Action<UiResult> done)
         {
-            if (refund != null) refundFor[command] = refund;
-            Send(command, done);
+            lock (commands) commands.Enqueue((command, done));
         }
 
         // A question, not a command: could this be done now? On the sim thread it is answered between
@@ -200,7 +194,8 @@ namespace Hollowtide.Bridge
                     var (cmd, done) = checks.Dequeue();
                     bool ok; string reason;
                     try { ok = Sim.Check(cmd, out reason); } catch (Exception e) { ok = false; reason = e.Message; }
-                    lock (results) results.Enqueue((done, ok, reason));
+                    var told = done;
+                    lock (results) results.Enqueue((told == null ? (Action<UiResult>)null : r => told(r.ok, r.reason), new UiResult { ok = ok, reason = reason }));
                 }
         }
 
@@ -212,15 +207,10 @@ namespace Hollowtide.Bridge
                 while (commands.Count > 0)
                 {
                     var (cmd, done) = commands.Dequeue();
-                    bool ok = Sim.Apply(cmd, out var reason);
-                    var real = Sim as RealSim;
-                    var refund = real == null ? null : new ApplyExtra { Refund = real.LastRefund, Plan = real.LastPlan, Cost = real.LastCost, Tiles = real.LastTiles, InReach = real.LastInReach, Links = real.LastLinks, Points = real.LastPoints, Reversed = real.LastReversed, EndsBesideBelt = real.LastEndsBesideBelt, Missing = real.LastMissing, Rotation = real.LastRotation, Turned = real.LastTurned };
-                    // The refund first, in the same lock as the result, so done always sees it.
-                    lock (results)
-                    {
-                        if (refundFor.TryRemove(cmd, out var tell) && refund != null) refundsOut.Enqueue((tell, refund));
-                        if (done != null) results.Enqueue((done, ok, reason));
-                    }
+                    UiResult answer;
+                    if (Sim is RealSim real) answer = real.ApplyFull(cmd);
+                    else { bool ok = Sim.Apply(cmd, out var reason); answer = new UiResult { ok = ok, reason = reason }; }
+                    if (done != null) lock (results) results.Enqueue((done, answer));
                 }
             }
             tickEvents.Clear();
@@ -300,8 +290,7 @@ namespace Hollowtide.Bridge
 
             lock (results)
             {
-                while (refundsOut.Count > 0) { var (tell, refund) = refundsOut.Dequeue(); tell(refund); }
-                while (results.Count > 0) { var (done, ok, reason) = results.Dequeue(); done(ok, reason); }
+                while (results.Count > 0) { var (done, answer) = results.Dequeue(); done?.Invoke(answer); }
             }
             lock (answers)
                 while (answers.Count > 0) { var (done, answer) = answers.Dequeue(); done(answer); }

@@ -21,6 +21,10 @@ namespace Hollowtide.Bridge
         {
             Current = this;
             this.runner = runner;
+            checks = new AskedCache<string, UiResult>(runner, 512);
+            sockets = new AskedCache<int, List<UiSocket>>(runner, 256);
+            pointRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)>(runner, 512);
+            routes = new AskedCache<long, (bool ok, string reason, List<Vector2> points)>(runner, 256);
             FillStatic();
         }
 
@@ -77,33 +81,19 @@ namespace Hollowtide.Bridge
                 return true;
             }
             string key = KeyOf(command);
-            // An answer older than a second is not shown any more (the world moved on); one older than
-            // 0.3 s is asked again in the background while it is still shown.
-            bool have = checkCache.TryGetValue(key, out var hit) && Time.unscaledTime - hit.at < 1f;
-            if ((!have || Time.unscaledTime - hit.at > 0.3f) && checkAsked.Add(key))
+            bool have = checks.Get(key, out var hit, out bool askNow);
+            if (askNow)
             {
-                int run = runner.RunNumber;
                 // The full check (a wall's plan and cost with it) for any real sim; a plain check otherwise.
-                if (runner.Sim is RealSim real)
-                    runner.Ask(() => real.CheckFull(command), a =>
-                    {
-                        checkAsked.Remove(key);
-                        if (run != runner.RunNumber || !(a is UiResult full)) return;
-                        if (checkCache.Count > 512) checkCache.Clear();
-                        checkCache[key] = (full, Time.unscaledTime);
-                    });
+                if (runner.Sim is RealSim real) checks.Ask<UiResult>(key, () => real.CheckFull(command), full => full);
                 else
-                    runner.Check(command, (ok, reason) =>
-                    {
-                        checkAsked.Remove(key);
-                        if (run != runner.RunNumber) return;
-                        if (checkCache.Count > 512) checkCache.Clear();
-                        checkCache[key] = (new UiResult { ok = ok, reason = reason }, Time.unscaledTime);
-                    });
+                {
+                    var plain = runner.Sim;
+                    checks.Ask<UiResult>(key, () => { bool ok = plain.Check(command, out var reason); return new UiResult { ok = ok, reason = reason }; }, full => full);
+                }
             }
-            if (!have) return false;
-            result = hit.result;
-            return true;
+            result = hit;
+            return have;
         }
         // Sockets and belt routes for the UI, cached and asked again in the background every half
         // second, like the placement check. False only until the first answer arrives.
@@ -111,31 +101,23 @@ namespace Hollowtide.Bridge
         {
             into.Clear();
             if (!(runner.Sim is RealSim real)) return false;
-            bool have = socketCache.TryGetValue(buildingId, out var hit) && Time.unscaledTime - hit.at < 1f;
-            if ((!have || Time.unscaledTime - hit.at > 0.3f) && socketAsked.Add(buildingId))
-            {
-                int run = runner.RunNumber;
-                runner.Ask(() => real.SocketsOf(buildingId), a =>
+            bool have = sockets.Get(buildingId, out var hit, out bool askNow);
+            if (askNow)
+                sockets.Ask<List<(Vector2, int, bool, bool)>>(buildingId, () => real.SocketsOf(buildingId), list =>
                 {
-                    socketAsked.Remove(buildingId);
-                    if (run != runner.RunNumber || !(a is List<(Vector2, int, bool, bool)> list)) return;
                     var copy = new List<UiSocket>();
                     foreach (var (pos, side, input, free) in list)
                         copy.Add(new UiSocket { pos = pos, side = side == 0 ? 90 : side == 1 ? 0 : side == 2 ? 270 : 180, input = input, free = free });
-                    if (socketCache.Count > 256) socketCache.Clear();
-                    socketCache[buildingId] = (copy, Time.unscaledTime);
+                    return copy;
                 });
-            }
             Asked[buildingId] = Time.unscaledTime;
             if (!have) return false;
-            into.AddRange(hit.sockets);
+            into.AddRange(hit);
             return true;
         }
 
         // A belt between two free points: asked on the sim thread, cached per pair (to a quarter metre)
         // like the other answers; false with "unchecked" until the first answer.
-        readonly Dictionary<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed, float at)> pointRouteCache = new Dictionary<(int, int, int, int), (bool, string, List<Vector2>, bool, float)>();
-        readonly HashSet<(int, int, int, int)> pointRouteAsked = new HashSet<(int, int, int, int)>();
         public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason) => TryRoutePoints(from, to, into, out reason, out _);
 
         // The same, and whether the sim turned the route round: true when items will flow from "to"
@@ -145,18 +127,8 @@ namespace Hollowtide.Bridge
             into.Clear(); reason = "unchecked"; reversed = false;
             if (!(runner.Sim is RealSim real)) return false;
             var key = (Mathf.RoundToInt(from.x * 4), Mathf.RoundToInt(from.y * 4), Mathf.RoundToInt(to.x * 4), Mathf.RoundToInt(to.y * 4));
-            bool have = pointRouteCache.TryGetValue(key, out var hit) && Time.unscaledTime - hit.at < 1f;
-            if ((!have || Time.unscaledTime - hit.at > 0.3f) && pointRouteAsked.Add(key))
-            {
-                int run = runner.RunNumber;
-                runner.Ask(() => real.RoutePoints(from, to), a =>
-                {
-                    pointRouteAsked.Remove(key);
-                    if (run != runner.RunNumber || !(a is ValueTuple<bool, string, List<Vector2>, bool> r)) return;
-                    if (pointRouteCache.Count > 512) pointRouteCache.Clear();
-                    pointRouteCache[key] = (r.Item1, r.Item2, r.Item3, r.Item4, Time.unscaledTime);
-                });
-            }
+            bool have = pointRoutes.Get(key, out var hit, out bool askNow);
+            if (askNow) pointRoutes.Ask<(bool, string, List<Vector2>, bool)>(key, () => real.RoutePoints(from, to), r => r);
             if (!have) return false;
             reason = hit.reason;
             reversed = hit.reversed;
@@ -169,40 +141,27 @@ namespace Hollowtide.Bridge
             into.Clear(); reason = "unchecked";
             if (!(runner.Sim is RealSim real)) return false;
             long key = ((long)fromId << 32) | (uint)toId;
-            bool have = routeCache.TryGetValue(key, out var hit) && Time.unscaledTime - hit.at < 1f;
-            if ((!have || Time.unscaledTime - hit.at > 0.3f) && routeAsked.Add(key))
-            {
-                int run = runner.RunNumber;
-                runner.Ask(() => real.Route(fromId, toId), a =>
-                {
-                    routeAsked.Remove(key);
-                    if (run != runner.RunNumber || !(a is ValueTuple<bool, string, List<Vector2>> r)) return;
-                    if (routeCache.Count > 256) routeCache.Clear();
-                    routeCache[key] = (r.Item1, r.Item2, r.Item3, Time.unscaledTime);
-                });
-            }
+            bool have = routes.Get(key, out var hit, out bool askNow);
+            if (askNow) routes.Ask<(bool, string, List<Vector2>)>(key, () => real.Route(fromId, toId), r => r);
             if (!have) return false;
             reason = hit.reason;   // the sim's own words, as is
             into.AddRange(hit.points);
             return hit.ok;
         }
 
-        readonly Dictionary<int, (List<UiSocket> sockets, float at)> socketCache = new Dictionary<int, (List<UiSocket>, float)>();
-        readonly HashSet<int> socketAsked = new HashSet<int>();
-        readonly Dictionary<long, (bool ok, string reason, List<Vector2> points, float at)> routeCache = new Dictionary<long, (bool, string, List<Vector2>, float)>();
-        readonly HashSet<long> routeAsked = new HashSet<long>();
+        readonly AskedCache<string, UiResult> checks;
+        readonly AskedCache<int, List<UiSocket>> sockets;
+        readonly AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)> pointRoutes;
+        readonly AskedCache<long, (bool ok, string reason, List<Vector2> points)> routes;
         // The buildings whose sockets the UI asked for, and when: the world draws their notches.
         public static readonly Dictionary<int, float> Asked = new Dictionary<int, float>();
         public bool SocketsOf(int buildingId, List<UiSocket> into)
         {
             into.Clear();
-            if (!socketCache.TryGetValue(buildingId, out var hit)) return false;
-            into.AddRange(hit.sockets);
+            if (!sockets.Last(buildingId, out var hit)) return false;
+            into.AddRange(hit);
             return true;
         }
-
-        readonly Dictionary<string, (UiResult result, float at)> checkCache = new Dictionary<string, (UiResult, float)>();
-        readonly HashSet<string> checkAsked = new HashSet<string>();
 
         // A command's content as text: its type and every public field (points rounded to centimetres).
         // The same placement asked again (the ghost resting on one spot): reuse the last key, no allocation.
@@ -300,7 +259,7 @@ namespace Hollowtide.Bridge
             startingGame = true;
             TutorialRun = mode == "tutorial";
             if (mode == "play") { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; }   // Play is a new game
-            try { RestartOnMap(mode == "sandbox" ? "equilibrium" : mode == "tutorial" ? "first" : "mountain-hold", null); }
+            try { RestartOnMap(GameMaps.Id(mode == "sandbox" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play), null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
             startingGame = false;
             runner.SetSpeed(1);
@@ -339,7 +298,8 @@ namespace Hollowtide.Bridge
         public void Restart(Action done)
         {
             mapLabel = null;
-            checkCache.Clear(); checkAsked.Clear(); routeCache.Clear(); routeAsked.Clear(); pointRouteCache.Clear(); pointRouteAsked.Clear(); socketCache.Clear(); socketAsked.Clear();
+            checks.Reset(); routes.Reset(); pointRoutes.Reset(); sockets.Reset();
+            Asked.Clear();
             try { runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); }); }
             catch (Exception e)
             {
@@ -347,7 +307,7 @@ namespace Hollowtide.Bridge
                 string failed = runner.MapName;
                 LastMapError = $"{failed.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
                 Debug.LogError("map load failed, back to the first map: " + LastMapError);
-                runner.MapName = "maps/first";
+                runner.MapName = GameMaps.Fallback;
                 if (Catalog != null) Catalog.maxRing = MapRing(runner.MapName, 0);
                 runner.MaxRing = MapRing(runner.MapName, 0);
                 runner.Restart(runner.Seed + 1, () => { FillStatic(); done?.Invoke(); });
@@ -361,12 +321,9 @@ namespace Hollowtide.Bridge
         {
             // Anything sent can change what fits where: old answers go, so a ghost on the spot just
             // built is neutral until the sim answers again, never green from before.
-            checkCache.Clear();
-            routeCache.Clear(); pointRouteCache.Clear();
-            socketCache.Clear();
+            checks.Clear(); routes.Clear(); pointRoutes.Clear(); sockets.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
-            SimRunner.ApplyExtra extra = null;
-            runner.Send(command, x => extra = x, (ok, reason) => done?.Invoke(new UiResult { ok = ok, reason = reason, refund = extra?.Refund, plan = extra?.Plan, cost = extra?.Cost, tiles = extra?.Tiles, inReach = extra?.InReach, links = extra?.Links, points = extra?.Points, endsBesideBelt = extra != null && extra.EndsBesideBelt, missing = extra?.Missing, rotation = extra?.Rotation, turned = extra != null && extra.Turned, reversed = extra != null && extra.Reversed }));
+            runner.SendFull(command, done);
         }
 
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.
@@ -809,7 +766,7 @@ namespace Hollowtide.Bridge
                 try { label = (string)JObject.Parse(kv.Value)["name"] ?? id; } catch { }
                 maps.Add((id, label));
             }
-            maps.Sort((a, b) => a.Item1 == "first" ? -1 : b.Item1 == "first" ? 1 : string.CompareOrdinal(a.Item1, b.Item1));
+            maps.Sort((a, b) => a.Item1 == GameMaps.Id(GameMaps.Tutorial) ? -1 : b.Item1 == GameMaps.Id(GameMaps.Tutorial) ? 1 : string.CompareOrdinal(a.Item1, b.Item1));
             if (maps.Count > 0) { c.maps.Clear(); c.maps.AddRange(maps); }
             if (!content.TryGetValue("buildings", out var text)) return c;
             var b = JObject.Parse(text);

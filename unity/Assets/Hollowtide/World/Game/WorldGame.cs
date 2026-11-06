@@ -217,7 +217,7 @@ namespace Hollowtide.World
                     (e.Other == 2 ? units : crowd).AddCorpse(e.Kind, e.X, e.Y, face);
                 }
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
-                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), e.Kind == 2 || e.Kind == 5 || e.Kind == 6);
+                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), e.Kind == DamageKinds.Fire || e.Kind == DamageKinds.Holy || e.Kind == DamageKinds.Rock);
                 if (e.Type == EventTypes.ItemProduced) CampChips(cur, e);
                 // A wind-up before a blow: the enemy holds still; the warden's reach grows as a red
                 // ring over the wind-up, so the player sees where the spin will land and has time to step out.
@@ -255,15 +255,15 @@ namespace Hollowtide.World
                     if (us < un.High && un.Alive[us] && un.Kind[us] >= 0 && un.Kind[us] < runner.Sim.UnitNames.Count && runner.Sim.UnitNames[un.Kind[us]] == "knight")
                         marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.45f, 0.12f, 0.2f, 0.2f, 0.15f);
                 }
-                // Landings: fire, frost and rock hits burst (damage kinds 2 fire, 3 frost, 6 rock);
+                // Landings: fire, frost and rock hits burst;
                 // a rock on screen shakes the camera a little.
                 if (e.Type == EventTypes.Hit)
                 {
                     var at = WorldKit.ToWorld(e.X, e.Y, 0.6f);
                     var ground = WorldKit.ToWorld(e.X, e.Y);
-                    if (e.Kind == 2) booms.Spawn(at);
-                    else if (e.Kind == 3) frosts.Spawn(at);
-                    else if (e.Kind == 6) dusts.Spawn(at);
+                    if (e.Kind == DamageKinds.Fire) booms.Spawn(at);
+                    else if (e.Kind == DamageKinds.Frost) frosts.Spawn(at);
+                    else if (e.Kind == DamageKinds.Rock) dusts.Spawn(at);
                 }
                 // Every shot that comes down, hit or miss (the sim's ProjectileLanded): the landing for
                 // its kind, sized by its splash radius, the frost mark lasting its effect time.
@@ -1451,7 +1451,7 @@ namespace Hollowtide.World
                     chain.Add(from);
                     Flash(from, new Color(1f, 0.95f, 0.6f), 0.1f);
                 }
-                else if (e.Type == EventTypes.Hit && e.Kind == 4 && chain.Count > 0 && chain.Count < 8)
+                else if (e.Type == EventTypes.Hit && e.Kind == DamageKinds.Lightning && chain.Count > 0 && chain.Count < 8)
                 {
                     var at = WorldKit.ToWorld(e.X, e.Y, 1.1f);
                     chain.Add(at);

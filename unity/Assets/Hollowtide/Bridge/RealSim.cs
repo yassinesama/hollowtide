@@ -194,7 +194,7 @@ namespace Hollowtide.Bridge
                 ResumeText = null;
             }
             if (!resumed) sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, options);
-            savesRun = SaveSlot.Enabled && !UiGameBridge.TutorialRun && map != "maps/equilibrium" && Replay == null;
+            savesRun = SaveSlot.Enabled && !UiGameBridge.TutorialRun && map != GameMaps.Sandbox && Replay == null;
             saveClock.Restart();
             saveDirty = false;
             // The command log for replays (Mac app only): a new file for this run, the old one closed.
@@ -325,38 +325,33 @@ namespace Hollowtide.Bridge
 
         public bool Apply(object command, out string reason)
         {
+            var answer = ApplyFull(command);
+            reason = answer.reason;
+            return answer.ok;
+        }
+
+        // A command, with the sim's whole answer. On the sim thread.
+        public U.UiResult ApplyFull(object command)
+        {
             var c = ToSim(command);
-            if (c == null) { reason = "unknown_command"; return false; }
+            if (c == null) return U.UiResult.No("unknown_command");
             int tickNow = sim.TickCount;
             var r = sim.Apply(c);
             log?.Command(tickNow, c);
             saveDirty = true;
-            reason = r.Reason;
-            // What a Remove gave back and a wall's plan and cost, copied out (the sim reuses its lists),
-            // read by SimRunner right after, on the same thread.
-            LastRefund = null;
-            if (r.Ok && r.Refund != null && r.Refund.Count > 0) { LastRefund = new Dictionary<string, int>(); foreach (var kv in r.Refund) LastRefund[kv.Key] = kv.Value; }
-            (LastPlan, LastCost) = PlanOf(r);
-            LastTiles = TilesOf(r);
-            LastInReach = InReachOf(command, r);
-            LastLinks = LinksOf(r);
-            LastPoints = PointsOf(r); LastReversed = r.Reversed; LastEndsBesideBelt = r.EndsBesideBelt;
-            LastMissing = MissingOf(r);
-            LastRotation = RotationOf(r); LastTurned = r.Turned;
-            return r.Ok;
+            return ToUi(r, command);
         }
-        public Dictionary<string, int> LastRefund;
+
+        // The sim's answer in the UI's words, every list copied out: the sim reuses its own. The one
+        // place a field of Result is read, for a command and for a check alike.
+        U.UiResult ToUi(G.Result r, object command)
+        {
+            var (plan, cost) = PlanOf(r);
+            Dictionary<string, int> refund = null;
+            if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
+        }
         float outpostSees = 14f;
-        public List<U.UiWallPiece> LastPlan;
-        public Dictionary<string, int> LastCost;
-        public List<U.UiTile> LastTiles;
-        public int? LastInReach;
-        public List<U.UiPieceLink> LastLinks;
-        public List<UnityEngine.Vector2> LastPoints;
-        public bool LastReversed, LastEndsBesideBelt;
-        public Dictionary<string, int> LastMissing;
-        public int? LastRotation;
-        public bool LastTurned;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
         static int? RotationOf(G.Result r) => r.Rotation >= 0 ? r.Rotation : (int?)null;
         // Grow refused: what the pile lacks of the bill, copied out; null otherwise.
@@ -399,10 +394,8 @@ namespace Hollowtide.Bridge
         public U.UiResult CheckFull(object command)
         {
             var c = ToSim(command);
-            if (c == null) return new U.UiResult { ok = false, reason = "unknown_command" };
-            var r = sim.Check(c);
-            var (plan, cost) = PlanOf(r);
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
+            if (c == null) return U.UiResult.No("unknown_command");
+            return ToUi(sim.Check(c), command);
         }
 
         static bool InsidePoly(List<(float x, float y)> poly, float px, float py)

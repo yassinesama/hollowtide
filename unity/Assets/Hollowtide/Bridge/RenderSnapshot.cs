@@ -226,6 +226,15 @@ namespace Hollowtide.Bridge
         public float Amount, X, Y;
     }
 
+    // Damage kinds, the sim's own, for the World, which does not reference the sim.
+    public static class DamageKinds
+    {
+        public const int Physical = (int)Hollowtide.Core.DamageKind.Physical, Pierce = (int)Hollowtide.Core.DamageKind.Pierce, Fire = (int)Hollowtide.Core.DamageKind.Fire,
+            Frost = (int)Hollowtide.Core.DamageKind.Frost, Lightning = (int)Hollowtide.Core.DamageKind.Lightning, Holy = (int)Hollowtide.Core.DamageKind.Holy, Rock = (int)Hollowtide.Core.DamageKind.Rock;
+        // In the number order, in lower case: the sound table's words.
+        public static readonly string[] Names = Array.ConvertAll(Enum.GetNames(typeof(Hollowtide.Core.DamageKind)), name => name.ToLowerInvariant());
+    }
+
     // Event numbers, the sim's own, for the World, which does not reference the sim.
     public static class EventTypes
     {

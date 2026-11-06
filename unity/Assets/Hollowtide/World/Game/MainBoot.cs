@@ -47,7 +47,7 @@ namespace Hollowtide.World
             foreach (var (k, v) in Address())
                 if (k == "space" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scale)) { RealSim.CrowdSpacing = scale; space = v; }
             int swarm = Array.IndexOf(cmd, "-swarmshots");
-            if (swarm >= 0) { map = "maps/mountain-hold"; runner.SetSpeed(0); }
+            if (swarm >= 0) { map = GameMaps.Play; runner.SetSpeed(0); }
             // -replay <file>: a test or a run log played on screen, on its own map, seed and ring.
             ReplayFile replay = null;
             for (int i = 0; i + 1 < cmd.Length; i++)
@@ -73,7 +73,7 @@ namespace Hollowtide.World
             }
             // A plain launch is the normal game; -tutorial starts First Night, for scripts.
             UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
-            if (UiGameBridge.TutorialRun && map == null) runner.MapName = "maps/first";   // First Night stays on its own map
+            if (UiGameBridge.TutorialRun && map == null) runner.MapName = GameMaps.Tutorial;   // First Night stays on its own map
             var allContent = ContentSource.LoadAll();
             // A plain launch carries on with the saved game, if there is one.
             SaveSlot.Init(map == null && replay == null);
@@ -95,7 +95,7 @@ namespace Hollowtide.World
                 // A map that fails to load never stops the game: say why, start the first map.
                 UiGameBridge.LastMapError = $"{runner.MapName.Replace("maps/", "")} could not load: {e.Message.Split('\n')[0]}";
                 Debug.LogError("map load failed, starting the first map: " + UiGameBridge.LastMapError);
-                runner.MapName = "maps/first";
+                runner.MapName = GameMaps.Fallback;
                 MaxRing = UiGameBridge.MapRing(runner.MapName, 0);
                 runner.MaxRing = MaxRing;
                 runner.Begin(() => new RealSim { MaxRing = MaxRing, UseBot = useBot });

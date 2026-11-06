@@ -774,15 +774,7 @@ namespace Hollowtide.Bridge
                 var copies = new List<BarRow>();
                 foreach (var e in entries)
                 {
-                    var r = (BarRow)row.GetType().GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(row, null);
-                    r.cost = new Dictionary<string, int>(row.cost);
-                    r.perMetre = new Dictionary<string, float>(row.perMetre);
-                    r.ringHints = new List<(int, string)>(row.ringHints);
-                    r.inputs = new List<string>(row.inputs);
-                    r.outputs = new List<string>(row.outputs);
-                    r.recipes = new List<UiRecipe>(row.recipes);
-                    r.eats = new List<string>(row.eats);
-                    r.shotsPerItem = new Dictionary<string, int>(row.shotsPerItem);
+                    var r = row.Copy();
                     // What this entry makes: its own "makes" list if content has one, else the items
                     // of the nodes it stands on (woods: wood; the rock nodes: their ore).
                     r.makes = new List<string>();

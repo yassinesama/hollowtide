@@ -105,7 +105,8 @@ def draw(m, roads=None):
         ys = [p[1] for p in water["polygon"]]
         lx, ly = to_px(m, (sum(xs) / len(xs), sum(ys) / len(ys)))
         add(f'<text x="{lx}" y="{ly}" font-size="16" fill="white" text-anchor="middle" font-weight="bold">lake</text>')
-        add(f'<text x="{lx}" y="{ly + 18}" font-size="13" fill="white" text-anchor="middle">frozen in winter</text>')
+        if water.get("freezes"):
+            add(f'<text x="{lx}" y="{ly + 18}" font-size="13" fill="white" text-anchor="middle">frozen in winter</text>')
 
     # Mountains: solid rock nobody walks through (bats fly over).
     for rock in m.get("mountains", []):
@@ -202,9 +203,10 @@ def draw(m, roads=None):
         add(f'<polyline points="{pts}" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>')
         hx, hy = to_px(m, belt[-1])
         add(f'<circle cx="{hx}" cy="{hy}" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>')
-    for wall in pre.get("walls", []):
+    for wall in sorted(pre.get("walls", []), key=lambda w: w["kind"] == "gate"):  # a gate shows on top of its wall line
         (ax, ay), (bx, by) = to_px(m, wall["from"]), to_px(m, wall["to"])
-        add(f'<line x1="{ax}" y1="{ay}" x2="{bx}" y2="{by}" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>')
+        colour = "#f0c040" if wall["kind"] == "gate" else "#6b6b6b"
+        add(f'<line x1="{ax}" y1="{ay}" x2="{bx}" y2="{by}" stroke="{colour}" stroke-width="7" stroke-linecap="square"/>')
     for b in pre.get("buildings", []):
         kind = b["kind"]
         size = SCALE

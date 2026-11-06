@@ -324,7 +324,7 @@ namespace Hollowtide.UI
                 if ((b.pos - q).sqrMagnitude > 25f || b.kind == "splitter") continue;
                 if (!game.TrySockets(b.id, entrySockets)) continue;
                 foreach (var so in entrySockets)
-                    if (so.free && (so.pos + Dir(so.side) * (Tile / 2f) - q).sqrMagnitude < 0.01f) { forkSocketSide = so.side; forkSocketFeeds = so.input; return; }
+                    if (so.free && (so.pos + Dir(so.angle) * (Tile / 2f) - q).sqrMagnitude < 0.01f) { forkSocketSide = so.angle; forkSocketFeeds = so.input; return; }
             }
         }
 
@@ -738,8 +738,8 @@ namespace Hollowtide.UI
                 if (!game.TrySockets(b.id, entrySockets)) continue;
                 foreach (var so in entrySockets)
                 {
-                    if (!so.free || (so.pos + Dir(so.side) * (Tile / 2f) - q).sqrMagnitude >= 0.01f) continue;
-                    int side = SideMath.AngleToSim(so.side + 180);
+                    if (!so.free || (so.pos + Dir(so.angle) * (Tile / 2f) - q).sqrMagnitude >= 0.01f) continue;
+                    int side = SideMath.AngleToSim(so.angle + 180);
                     if (so.input) around[side].takes = true; else around[side].gives = true;
                 }
             }

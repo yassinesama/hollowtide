@@ -673,7 +673,7 @@ namespace Hollowtide.UI
                 var row = Catalog.Row(b.kind);
                 float size = row != null ? row.size : 2f;
                 if (Game.TrySockets(b.id, arrowSockets))
-                    foreach (var so in arrowSockets) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, so.side, so.input);
+                    foreach (var so in arrowSockets) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, so.angle, so.input);
                 else if (row != null)
                 {
                     foreach (var side in row.inputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.Turned(side, b.rotation), true);

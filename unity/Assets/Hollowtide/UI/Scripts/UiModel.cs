@@ -263,7 +263,7 @@ namespace Hollowtide.UI
 
     // One place where a belt can join a building: its spot, which side (0 east, 90 north, 180
     // west, 270 south), whether items go in or out there, and whether a belt already uses it.
-    public struct UiSocket { public Vector2 pos; public int side; public bool input; public bool free; }
+    public struct UiSocket { public Vector2 pos; public int angle; public int side { get => angle; set => angle = value; } public bool input; public bool free; }
 
     // One piece of a planned wall (the sim's Check and Apply of PlaceWall): a stretch of wall or
     // a gate that will be laid ("ok"), a stretch that stops the whole line ("blocked", with the

@@ -2,7 +2,7 @@ namespace Hollowtide.UI
 {
     // The three ways the UI counts a direction, and the one place that turns one into another.
     // A sim side: 0 north, 1 east, 2 south, 3 west, clockwise.
-    // An angle: 0 east, 90 north, counter clockwise, as UiSocket.side holds it.
+    // An angle: 0 east, 90 north, counter clockwise, as UiSocket.angle holds it.
     // A rotation: 0 north, 90 east, clockwise.
     // On an exact diagonal SideOf and AngleOf pick east or west (`>=`), where the sim's own SideOf
     // picks north or south (`>`). Belt runs are never diagonal, so the two never disagree in play.

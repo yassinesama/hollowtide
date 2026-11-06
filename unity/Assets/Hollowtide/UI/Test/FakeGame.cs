@@ -186,7 +186,7 @@ namespace Hollowtide.UI.Test
             {
                 int a = SideMath.Turned(side, b.rotation);
                 var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                into.Add(new UiSocket { pos = b.pos + d * (row.size / 2f), side = a, input = input, free = true });
+                into.Add(new UiSocket { pos = b.pos + d * (row.size / 2f), angle = a, input = input, free = true });
             }
             foreach (var s in row.inputs) Add(s, true);
             foreach (var s in row.outputs) Add(s, false);
@@ -206,10 +206,10 @@ namespace Hollowtide.UI.Test
             {
                 TrySockets(toId, ins); ins.RemoveAll(x => !x.input);
                 if (ins.Count == 0) { reason = "no_input"; return false; }
-                end = ins[0].pos; endSide = ins[0].side;
+                end = ins[0].pos; endSide = ins[0].angle;
             }
             Vector2 D(int a) => new Vector2(Mathf.Round(Mathf.Cos(a * Mathf.Deg2Rad)), Mathf.Round(Mathf.Sin(a * Mathf.Deg2Rad)));
-            var a0 = outs[0].pos + D(outs[0].side) * 0.5f;
+            var a0 = outs[0].pos + D(outs[0].angle) * 0.5f;
             var b0 = end + D(endSide) * 0.5f;
             a0 = new Vector2(Mathf.Round(a0.x), Mathf.Round(a0.y)); b0 = new Vector2(Mathf.Round(b0.x), Mathf.Round(b0.y));
             into.Add(a0);

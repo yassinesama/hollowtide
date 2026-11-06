@@ -132,7 +132,7 @@ namespace Hollowtide.UI
             else if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
             {
                 cornerFlip = !cornerFlip;
-                if (linePending && !routed && !usingRoad && pts.Count >= 2) { BeltPoints(pts[0], dragFrom.side, pts[pts.Count - 1], dragTo.side, cornerFlip, pts); BuildLineCommands(); }
+                if (linePending && !routed && !usingRoad && pts.Count >= 2) { LinePoints(pts[0], pts[pts.Count - 1], cornerFlip, pts); BuildLineCommands(); }
             }
             else Rotation = (Rotation + 90) % 360;
         }
@@ -535,9 +535,6 @@ namespace Hollowtide.UI
                 }
                 FillLine(game);
                 foreach (var w in waypoints) ghost.Square(w, 0.7f, new Color(1f, 1f, 1f, 0.7f));
-                // The socket or fork the end has glued to: a green notch on it.
-                if (dragTo.on) { if (dragTo.side >= 0) DrawSocketOn(ghost, dragTo.p - Dir(dragTo.side) * 0.5f, 1f, dragTo.side, true); else ghost.Square(dragTo.p, 0.8f, InColor); }
-                if (dragFrom.on && dragFrom.side >= 0) DrawSocketOn(ghost, dragFrom.p - Dir(dragFrom.side) * 0.5f, 1f, dragFrom.side, false);
                 ShowLine(game, "");
                 RoadWords();
                 return;
@@ -618,16 +615,15 @@ namespace Hollowtide.UI
             }
         }
 
-        // One end of a hand drawn line. on: it glued to a socket (side is the side's angle, the
-        // last piece runs straight into it) or to a fork (side -1); id is that building.
-        struct End { public Vector2 p; public int id; public int side; public bool on; }
+        // One end of a hand drawn line. id is the building on its tile, 0 when none.
+        struct End { public Vector2 p; public int id; }
         End dragFrom, dragTo;
         Vector2 pressRaw;
         readonly List<Vector2> roadBuf = new List<Vector2>();
         bool usingRoad;          // pts hold the road the game found round something in the way
         string roadReason;       // why the game found no road, when the hand line is refused
 
-        End EndAt(Vector2 raw, Vector2 snapped, IUiGame game) => Row.mode == PlaceMode.Belt ? TileEnd(raw, game) : new End { p = snapped, side = -1 };
+        End EndAt(Vector2 raw, Vector2 snapped, IUiGame game) => Row.mode == PlaceMode.Belt ? TileEnd(raw, game) : new End { p = snapped };
 
         // A belt end is the tile under the cursor, and nothing glues: the game works out
         // what the tile holds. id is the building there, for the words.
@@ -635,17 +631,17 @@ namespace Hollowtide.UI
         {
             var q = SnapPoint(raw);
             var hit = Picked.At(game.State, q, catalog, false);
-            return new End { p = q, side = -1, id = hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire ? hit.id : 0 };
+            return new End { p = q, id = hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire ? hit.id : 0 };
         }
 
         bool SameTile => Row.mode == PlaceMode.Belt && (dragFrom.p - dragTo.p).sqrMagnitude < 0.01f;
 
         // ----- belts: a drag is a start and an end -----
-        // The ghost is the game's road between them (RouteBeltPoints: fewest bends, the ends on a
-        // socket or fork within 1 m), never the finger's path. A right click while dragging (on a
+        // The ghost is the game's road between them (RouteBeltPoints: fewest bends), never the
+        // finger's path. A right click while dragging (on a
         // phone, a second finger) drops a waypoint for a deliberate detour: the road goes start,
         // waypoint, end. Moving back shortens the road, and nothing is laid before the button or
-        // finger lifts. Until the game answers, an L that enters the socket square stands in.
+        // finger lifts. Until the game answers, an L stands in.
         readonly List<Vector2> waypoints = new List<Vector2>();
         readonly List<Vector2> leg = new List<Vector2>();
         bool roadKnown;          // every leg came from the game
@@ -687,8 +683,8 @@ namespace Hollowtide.UI
                 }
                 if (reason != "unchecked") { roadRefusal ??= reason; }
                 roadKnown = false;
-                // Stand-in: one bend, square into a glued socket at either end.
-                BeltPoints(stops[i - 1], i == 1 ? dragFrom.side : -1, stops[i], i == stops.Count - 1 ? dragTo.side : -1, cornerFlip, leg);
+                // Stand-in: one bend.
+                LinePoints(stops[i - 1], stops[i], cornerFlip, leg);
                 foreach (var q in leg) into.Add(q);
             }
             Straighten(into);
@@ -893,58 +889,27 @@ namespace Hollowtide.UI
         // Rotation 0 faces north and turns clockwise: 90 is east.
         static Vector2 Facing2(int rotation) => new Vector2(Mathf.Round(Mathf.Sin(rotation * Mathf.Deg2Rad)), Mathf.Round(Mathf.Cos(rotation * Mathf.Deg2Rad))) * Tile;
 
-        // For the -uishot log: the line's points, which ends glued to what, and whether it is the game's road.
+        // For the -uishot log: the line's points, which building each end is on, and whether it is the game's road.
         public string LineInfo
         {
             get
             {
                 var sb = new System.Text.StringBuilder();
                 foreach (var q in pts) sb.Append('(').Append(q.x.ToString("0.##")).Append(',').Append(q.y.ToString("0.##")).Append(") ");
-                sb.Append("start glued ").Append(dragFrom.on ? dragFrom.id + " side " + dragFrom.side : "no");
-                sb.Append(", end glued ").Append(dragTo.on ? dragTo.id + " side " + dragTo.side : "no");
+                sb.Append("start on ").Append(dragFrom.id).Append(", end on ").Append(dragTo.id);
                 sb.Append(waypoints.Count > 0 ? ", " + waypoints.Count + " waypoints" : "");
                 sb.Append(usingRoad ? ", the game's road" : ", stand-in L").Append(roadReason != null ? ", no road: " + roadReason : "");
                 return sb.ToString();
             }
         }
 
-        static bool Across(int side) => side == 0 || side == 180;   // east or west: the piece runs left to right
-
-        static float Elbow(float a, float b) => TilePlan.Elbow(a, b, Tile);
-
-        // Start, corners, end. A glued end makes its piece run straight into the socket's side;
-        // two ends on facing kinds of side need two corners. Without sockets, LinePoints.
-        public static List<Vector2> BeltPoints(Vector2 a, int sa, Vector2 b, int sb, bool flip, List<Vector2> into)
-        {
-            if (sa < 0 && sb < 0) return LinePoints(a, b, flip, into);
-            into.Clear();
-            into.Add(a);
-            var d = b - a;
-            if (Mathf.Abs(d.x) > 0.05f && Mathf.Abs(d.y) > 0.05f)
-            {
-                if (sa >= 0 && sb >= 0 && Across(sa) == Across(sb))
-                {
-                    if (Across(sa)) { float m = Elbow(a.x, b.x); into.Add(new Vector2(m, a.y)); into.Add(new Vector2(m, b.y)); }
-                    else { float m = Elbow(a.y, b.y); into.Add(new Vector2(a.x, m)); into.Add(new Vector2(b.x, m)); }
-                }
-                else
-                {
-                    bool firstAcross = sa >= 0 ? Across(sa) : !Across(sb);
-                    into.Add(firstAcross ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
-                }
-            }
-            into.Add(b);
-            for (int i = into.Count - 1; i > 0; i--) if ((into[i] - into[i - 1]).sqrMagnitude < 0.0025f) into.RemoveAt(i);
-            return into;
-        }
-
-        // The hand line from the two ends. When the game refuses it and both ends are glued to
+        // The hand line from the two ends. When the game refuses it and both ends are on
         // buildings, the game is asked for a road round whatever is in the way, and that road
         // (any number of bends) is drawn instead.
         void FillLine(IUiGame game)
         {
             if (Row.mode == PlaceMode.Belt) RoadPoints(game, pts);
-            else BeltPoints(dragFrom.p, dragFrom.side, dragTo.p, dragTo.side, cornerFlip, pts);
+            else LinePoints(dragFrom.p, dragTo.p, cornerFlip, pts);
             BuildLineCommands();
             usingRoad = Row.mode == PlaceMode.Belt && roadKnown; roadReason = Row.mode == PlaceMode.Belt ? roadRefusal : null;
             if (Row.mode == PlaceMode.Belt) return;

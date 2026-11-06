@@ -29,7 +29,7 @@ namespace Hollowtide.UI.Check
             string dir = Path.Combine(Repo, "content");
             var gc = GameContent.Build(ContentSet.FromDirectory(dir), 3, "desktop");
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "first.json")), gc, 1, new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
+            foreach (var item in new[] { "wood", "stone", "iron", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
             sim.Apply(new DebugSetCoreLevel(5));   // these tests are about placing, not about what is unlocked
             return sim;
         }

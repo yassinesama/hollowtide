@@ -4,7 +4,7 @@ namespace Hollowtide.UI
 {
     // Which key and which click picks which bar button, with no Unity in it so a plain dotnet test can
     // check it against the table in docs/CONTRACT.md section 7a (make ui-check). Every bar letter picks
-    // its tool from any mode. The tower numbers pick only in build mode: 1 2 3 are the speeds outside it.
+    // its tool from any mode. The bar numbers pick only in build mode: 1 2 3 are the speeds outside it.
     public static class BarKeyMap
     {
         public const string TakeDownKey = "Bksp";
@@ -17,6 +17,8 @@ namespace Hollowtide.UI
             { "storehouse", "T" }, { "barracks", "U" }, { "outpost", "Z" },
             { "palisade", "V" }, { "stone", "Y" }, { "gate", "G" },
             { "arrow_tower", "1" }, { "flame_tower", "2" }, { "frost_tower", "3" }, { "tesla_tower", "4" }, { "holy_tower", "5" }, { "catapult", "6" },
+            // Every letter was taken, so these three are numbers too, and like the towers they pick in build mode.
+            { "sawmill", "7" }, { "mason", "8" }, { "plank", "9" },
             { "dismantle", TakeDownKey },
         };
 

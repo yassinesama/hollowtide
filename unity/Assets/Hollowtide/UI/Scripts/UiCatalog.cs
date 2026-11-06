@@ -178,6 +178,8 @@ namespace Hollowtide.UI
             void Item(string id, string name, string col, bool inPile = true) { c.itemColors[id] = Hex(col); c.itemNames[id] = name; if (inPile) c.pileOrder.Add(id); }
             Item("wood", "wood", "#a0682f");
             Item("stone", "stone", "#9ca3af");
+            Item("plank", "planks", "#c9975a");
+            Item("block", "blocks", "#aeb4bb");
             Item("iron_ore", "iron ore", "#8b4a2b");
             Item("iron", "iron", "#5b6b7d");
             Item("coal", "coal", "#2a2a2e");
@@ -267,6 +269,8 @@ namespace Hollowtide.UI
             R("Gather", "lumber_camp", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
             R("Gather", "mine", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
 
+            R("Refine", "sawmill", "Sawmill", "Two wood in, one plank out. Planks build the better things.", "plank", ("wood", 20));
+            R("Refine", "mason", "Mason", "Two stone in, one block out. Blocks build the strong things.", "block", ("plank", 10));
             var comb = R("Refine", "combiner", "Combiner", "Two things in, one new thing out.", "arrow", ("wood", 15));
             R("Refine", "forge", "Iron forge", "Iron ore in, iron out.", "iron", ("stone", 15));
             R("Refine", "fletcher", "Arrow maker", "Wood in, arrows out. Add iron for iron arrows, coal for fire arrows.", "arrow", ("wood", 15));
@@ -294,6 +298,8 @@ namespace Hollowtide.UI
 
             var pal = R("Walls", "palisade", "Wooden wall", "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "wood", ("wood", 2));
             pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true; pal.size = 0.5f;
+            var plank = R("Walls", "plank", "Plank wall", "Twice a wooden wall. Burns. Monsters must break it or walk round. Mend it with planks.", "plank", ("plank", 2));
+            plank.mode = PlaceMode.Wall; plank.costIsPerMetre = true; plank.size = 0.5f;
             var stone = R("Walls", "stone", "Stone wall", "Strong. Monsters must break it or walk round. Mend it with stone.", "stone", ("stone", 3));
             stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true; stone.size = 0.6f;
             var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with wood.", "wood", ("wood", 10));
@@ -314,7 +320,7 @@ namespace Hollowtide.UI
                 {
                     case "lumber_camp": case "mine": case "drill": row.outputs.Add("south"); break;
                     case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.inputs.Add("west"); row.outputs.Add("east"); break;
-                    case "forge": case "fletcher": case "kiln": case "pot_maker":
+                    case "forge": case "fletcher": case "kiln": case "pot_maker": case "sawmill": case "mason":
                         row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
                     case "storehouse": case "barracks": row.inputs.AddRange(all); break;
                     case "belt_merge": row.inputs.Add("north"); row.inputs.Add("east"); row.inputs.Add("west"); row.outputs.Add("south"); break;
@@ -334,6 +340,8 @@ namespace Hollowtide.UI
                         if (BarRow.WorksTrees(row)) row.makes.Add("wood");
                         else row.makes.AddRange(new[] { "stone", "iron_ore", "coal", "copper", "lapis", "silver" });
                         break;
+                    case "sawmill": row.recipes.Add(Rc().In("wood", 2).Out("plank", 1)); break;
+                    case "mason": row.recipes.Add(Rc().In("stone", 2).Out("block", 1)); break;
                     case "forge": row.recipes.Add(Rc().In("iron_ore", 1).Out("iron", 1)); break;
                     case "fletcher": row.recipes.Add(Rc().In("wood", 1).In("iron", 1).Out("iron_arrow", 2)); row.recipes.Add(Rc().In("wood", 1).In("coal", 1).Out("fire_arrow", 1)); break;
                     case "kiln": row.recipes.Add(Rc().In("lapis", 1).In("coal", 1).Out("frost_crystal", 1)); break;
@@ -368,7 +376,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "dismantle", "stamp" };
+            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "sawmill", "mason", "combiner", "fletcher", "storehouse", "arrow_tower", "palisade", "plank", "dismantle", "stamp" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

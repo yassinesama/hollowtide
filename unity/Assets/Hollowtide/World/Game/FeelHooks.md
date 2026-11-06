@@ -1,6 +1,6 @@
 # Feel hooks
 
-For the feel layer (shift-feel, `World/Feel/`): everything that happens in the world, as C# events you subscribe to from your own MonoBehaviour, plus lookups for transforms and item looks. You never need to edit a shift-world file to add an effect. The code is `World/Core/FeelHooks.cs`.
+For the feel layer (shift-feel, `World/Feel/`): everything that happens in the world, as C# events you subscribe to from your own MonoBehaviour, plus lookups for transforms and item looks. You never need to edit a shift-world file to add an effect. The code is `World/Game/FeelHooks.cs`.
 
 How it runs: WorldGame raises the events once per frame, on the main thread, after it takes the frame's snapshot. Every position is in world space (Unity metres, y up, the map's x and y become x and z). Ids are the sim's ids, the same ones the UI sees.
 

@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // A short real opening on the first map, sent one command per second through the runner like a
+    // A screenshot helper written for the 4 Nov prices, not part of the game: today some of its orders are
+    // refused. A short real opening on the first map, sent one command per second through the runner like a
     // player would (positions from shift-sim's headless bot, which proves them). Used for screenshots.
     public sealed class Opening
     {

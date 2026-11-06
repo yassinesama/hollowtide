@@ -14,11 +14,14 @@ namespace Hollowtide.World
         public readonly Dictionary<string, Func<Transform, GameObject>> Makers = new Dictionary<string, Func<Transform, GameObject>>();
         public Func<Transform, GameObject> Fallback;
 
-        // A building's look: the feel layer's first (FeelHooks.BuildingLooks), then this table. Null if neither has it.
+        // Looks that win over Makers, by kind. They last across runs, so fill this once.
+        public static readonly Dictionary<string, Func<Transform, GameObject>> LooksFirst = new Dictionary<string, Func<Transform, GameObject>>();
+
+        // A building's look: LooksFirst, then Makers. Null if neither has it.
         public GameObject Make(string kind, Transform root, bool stone = false)
         {
             if (kind == null) return null;
-            if (!FeelHooks.BuildingLooks.TryGetValue(kind, out var make) && !Makers.TryGetValue(kind, out make)) return null;
+            if (!LooksFirst.TryGetValue(kind, out var make) && !Makers.TryGetValue(kind, out make)) return null;
             MakingStone = stone;
             try { return make(root); } finally { MakingStone = false; }
         }

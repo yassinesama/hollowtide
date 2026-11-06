@@ -10,7 +10,7 @@ namespace Hollowtide.World
     // or a node and for the look of any item. Subscribe from your own MonoBehaviour; nothing here
     // needs changing to add a new effect. Raised once per frame on the main thread by WorldGame,
     // after the snapshot for the frame is taken. Positions are world space (Unity metres, y up).
-    // The full list with examples: World/Core/FeelHooks.md.
+    // The full list with examples: World/Game/FeelHooks.md.
     public static class FeelHooks
     {
         // A new world is ready: the first run and every later one (Play again, a map switch), after the
@@ -112,7 +112,7 @@ namespace Hollowtide.World
         public static readonly HashSet<int> NodesDrawnByFeel = new HashSet<int>();
         // Building kind to a function that makes its look, tried before the world's own. Bar icons do
         // not read this. Lasts across runs: fill it once.
-        public static readonly Dictionary<string, Func<Transform, GameObject>> BuildingLooks = new Dictionary<string, Func<Transform, GameObject>>();
+        public static readonly Dictionary<string, Func<Transform, GameObject>> BuildingLooks = BuildingRenderer.LooksFirst;
 
         // Filled by WorldGame.
         internal static Func<int, float> nodeLeft;

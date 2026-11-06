@@ -450,7 +450,7 @@ namespace Hollowtide.World
                 return best;
             };
             hero = new HeroLook(transform, HeroScale);
-            // The feel layer's lookups (World/Core/FeelHooks.cs).
+            // The feel layer's lookups (World/Game/FeelHooks.cs).
             FeelHooks.Reset();
             FeelHooks.SetPortals(portalPlanes);
             FeelHooks.hero = () => hero?.Root;

@@ -135,3 +135,4 @@ Step 0 first: fletcher out of sim-tests, bots, UI and World, one commit per owne
 | 4 leftover, finding 23 (fog tests to RenderSnapshot, frame cap to SimRunner) | world c558d37 | compile 0 errors | bridge proof diff empty, same three hashes | 6 Nov |
 | 3, dead socket layer (End.on, End.side, BeltPoints socket branches out; a line end no longer glues to a socket) | ui 1169ea6 | no compiled test file changed | bridge proof ran to done | 6 Nov |
 | 4 leftover, finding 24 (minimap reads water from the sim's grid) | world b4e646c | compile 0 errors | bridge proof diff empty on three runs; the minimap is outside the proof, lakes and winter ice checked by eye in the next build | 6 Nov |
+| 3 item 3 (OneShot into UiShotScript, 573 lines moved unchanged; HollowtideUI.cs keeps one call) | ui 5faca59 | no compiled test file changed | bridge proof ran to done | 6 Nov |

@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: quiet docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -91,6 +91,10 @@ ui-shots-touch-steps:
 	open -n -W --env UI_SHOTS_DIR=$(UPROJ)/build/ui-shots-touch $(UPROJ)/build/ui-mac/HollowtideUI.app --args -screen-width 1334 -screen-height 750 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -touch -uishots -logFile $(ULOGS)/ui-shots-touch.log
 
 # Headless proof that the bridge runs the sim: two game days, counts and tick time in the log.
+# Plain compile of the game's C# with dotnet, no Unity window (about a minute). Needs a grant like every heavy run.
+compile-check: quiet
+	$(LOCKED) $(HOME)/.dotnet/dotnet build $(UPROJ)/tools/compile-check/Game/Game.csproj
+
 unity-bridge-check: quiet
 	$(LOCKED) $(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log
 

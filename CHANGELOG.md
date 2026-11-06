@@ -68,6 +68,7 @@
 - Sim tests 350 of 350 on the x4 waves and the new regrowth (sim 2f022e0, sim-tests only: four pinned wave counts updated, runner 80 and 120, night 6 480 in six groups, default wave 32, the growth test reads the map's own row). No sim code changed. The suite checks start counts only; no test has played a wave this size through to a wall.
 - Build 8 (Mac 19:49 app, world): waves x4, wood regrowth and groves, wall mend words, FeelHooks move. Unity 0 errors, smoke booted with 0 bad lines; opened for Yassine on his word, sound on. Not click tested yet.
 - Build 8 play notes (Yassine, 20:05): a belt could be laid across a tree while a fork or a building could not; and the evenly scattered single trees leave no room for belts and look unreal. Decisions in docs/DESIGN.md: nothing builds on a standing tree, belts included (sim: belt routing treats a tree with wood as blocked; a bare tree under a belt or building waits to regrow), and trees come in dense irregular clusters plus a few lone trees with clear ground around the fire and the lanes (content, hand maps and generator, pictures first).
+- Planks feed the arrow tower (Yassine, 20:20): 1 plank = 30 shots at wood damage, between the stone arrows and wood in the feed order; content only.
 
 ### Next
 - Phone builds on request only (6 Nov 13:50, then a phone version asked for build 5 at 14:35).

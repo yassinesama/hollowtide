@@ -121,8 +121,13 @@ namespace Hollowtide.Bridge
         // Stretches of belt the enemies destroyed, waiting to be laid again.
         // The run's totals from the sim (enemiesKilled, itemsProduced, towersLost, ...).
         public readonly System.Collections.Generic.Dictionary<string, int> Stats = new System.Collections.Generic.Dictionary<string, int>();
-        // Each resource node's share left, 0 to 1, in the order of MapView.Nodes.
-        public int NodeCount;
+        // One row per live resource node. Rows shift when a node dies or sprouts, so a row is never a
+        // lasting address: NodeId is. NodeSig changes whenever the set of nodes does (0: not filled).
+        public int NodeCount, NodeSig;
+        public readonly int[] NodeId = new int[8192], NodeAmount = new int[8192];
+        public readonly string[] NodeKind = new string[8192];
+        public readonly float[] NodeX = new float[8192], NodeY = new float[8192], NodeRadius = new float[8192], NodePurity = new float[8192];
+        // Each row's share left, 0 to 1.
         public readonly float[] NodeLeft = new float[8192];   // the sim's node cap (wooded maps carry about 3100 trees)
         // Splitters: where each one stands and its turn; Version changes when one is added or removed.
         public int SplitterCount, SplitterVersion;

@@ -706,15 +706,19 @@ namespace Hollowtide.Bridge
             }
             s.SplitterCount = sc; s.SplitterVersion = ssig;
             var ns = st.Nodes;
-            int nc = 0;
+            int nc = 0, nodeSig = 17;
             for (int slot = 0; slot < ns.High && nc < s.NodeLeft.Length; slot++)
             {
                 if (!ns.IsAlive(slot)) continue;
                 ref readonly var n = ref ns.Get(slot);
                 if (n.Kind < 0) continue;
+                s.NodeId[nc] = n.Id; s.NodeKind[nc] = st.NodeKindName(n.Kind); s.NodeX[nc] = n.Pos.x; s.NodeY[nc] = n.Pos.y;
+                s.NodeRadius[nc] = n.Radius; s.NodePurity[nc] = n.Purity; s.NodeAmount[nc] = (int)n.Remaining;
+                nodeSig = unchecked(nodeSig * 31 + n.Id);
                 s.NodeLeft[nc++] = n.Initial > 0 ? Math.Max(0f, n.Remaining / n.Initial) : 1f;
             }
             s.NodeCount = nc;
+            s.NodeSig = nodeSig != 0 ? nodeSig : 1;
             s.Stats.Clear(); foreach (var kv in st.Stats) s.Stats[kv.Key] = kv.Value;
             s.BeltSpeedScale = st.BeltSpeedScale;
         }

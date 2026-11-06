@@ -31,6 +31,7 @@ namespace Hollowtide.Bridge
         void FillStatic()
         {
             State.nodes.Clear(); State.rifts.Clear(); State.buildings.Clear(); State.belts.Clear();
+            nodeSig = 0;
             State.enemyCount = 0; State.unitCount = 0;
             var map = runner.Map;
             foreach (var n in map.Nodes)
@@ -325,11 +326,22 @@ namespace Hollowtide.Bridge
             runner.SendFull(command, done);
         }
 
+        // The UI's node list follows the live nodes: a tree cleared or sprouted changes the set.
+        int nodeSig;
+        void FillNodes(RenderSnapshot s)
+        {
+            nodeSig = s.NodeSig;
+            State.nodes.Clear();
+            for (int i = 0; i < s.NodeCount; i++)
+                State.nodes.Add(new UiNode { id = s.NodeId[i], kind = s.NodeKind[i], pos = new Vector2(s.NodeX[i], s.NodeY[i]), radius = s.NodeRadius[i], remaining = s.NodeAmount[i] });
+        }
+
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.
         public void Refresh()
         {
             var s = runner.Cur;
             if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
+            if (s != null && s.NodeSig != 0 && s.NodeSig != nodeSig) FillNodes(s);
             var sim = runner.Sim;
             var st = State;
             // What came in by belt lately, per building (storehouses show it; items, each once).

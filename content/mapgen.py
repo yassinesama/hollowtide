@@ -548,6 +548,7 @@ def main():
             sys.exit(f"seed {seed}: no good map in 60 tries: {why}")
         stem = name.replace("{seed}", str(seed))
         trees = m.pop("trees_summary")
+        m["groves"] = groves.areas(m["nodes"])
         path = os.path.join(HERE, "maps", f"{stem}.json")
         with open(path, "w") as f:
             f.write(dump(m))

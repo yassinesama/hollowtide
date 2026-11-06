@@ -111,6 +111,7 @@ def check_terrain(m, mname, errors, buildings=None):
         return
     check_on_tiles(m, mname, errors)
     check_prebuilt_belts(m, mname, errors)
+    check_grove_areas(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
         return
     t = TERRAIN.Terrain(m)
@@ -281,6 +282,38 @@ def check_swarm(row, where, errors):
         errors.append(f"{where}: secondsApart cannot be negative")
     if groups == 1 and apart > 0:
         errors.append(f"{where}: secondsApart means nothing with one group")
+
+
+def check_grove_areas(m, mname, errors):
+    """Forests grow as areas (6 Nov 21:30): every tree stands inside exactly one grove's circle (closer to the centre than the
+    radius), a grove's max is the trees inside it, and two circles overlap by at most a tile."""
+    groves = sorted(m.get("groves", []), key=lambda g: g["centre"][0])
+    trees = {tuple(n["pos"]): n["id"] for n in m["nodes"] if n["kind"] == "woods"}
+    if len({g["id"] for g in groves}) != len(groves):
+        errors.append(f"{mname}: two groves share an id")
+    held = {}
+    for g in groves:
+        (cx, cy), r = g["centre"], g["radius"]
+        reach = int(math.ceil(r)) + 1
+        x0, y0 = math.floor(cx) + 0.5, math.floor(cy) + 0.5
+        count = 0
+        for i in range(-reach, reach + 1):
+            for j in range(-reach, reach + 1):
+                p = (x0 + i, y0 + j)
+                if p in trees and math.dist(p, (cx, cy)) < r:
+                    count += 1
+                    held[p] = held.get(p, 0) + 1
+        if count != g["max"]:
+            errors.append(f"{mname}: grove {g['id']} has max {g['max']} but {count} trees inside")
+    for p, tree in trees.items():
+        if held.get(p, 0) != 1:
+            errors.append(f"{mname}: tree {tree} is inside {held.get(p, 0)} grove areas, not one")
+    for k, a in enumerate(groves):
+        for b in groves[k + 1:]:
+            if b["centre"][0] - a["centre"][0] > a["radius"] + b["radius"]:
+                break
+            if a["radius"] + b["radius"] - math.dist(a["centre"], b["centre"]) > 1.001:
+                errors.append(f"{mname}: grove areas {a['id']} and {b['id']} overlap by more than a tile")
 
 
 def check_prebuilt_belts(m, mname, errors):

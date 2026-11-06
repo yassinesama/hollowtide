@@ -175,5 +175,32 @@
       {"from": [-3, -3], "to": [3, -3], "kind": "palisade"}
     ]
   },
-  "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1}, "nights": [{"night": 1, "perRift": [{"enemy": "runner", "count": 80, "groups": 2, "secondsApart": 20}]}, {"night": 2, "perRift": [{"enemy": "runner", "count": 120, "groups": 3, "secondsApart": 20}]}, {"night": 3, "perRift": [{"enemy": "runner", "count": 240, "groups": 3, "secondsApart": 15}]}, {"night": 4, "perRift": [{"enemy": "runner", "count": 320, "groups": 4, "secondsApart": 15}]}, {"night": 5, "perRift": [{"enemy": "runner", "count": 400, "groups": 5, "secondsApart": 15}]}, {"night": 6, "perRift": [{"enemy": "runner", "count": 480, "groups": 6, "secondsApart": 15}]}]}
+  "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1}, "nights": [{"night": 1, "perRift": [{"enemy": "runner", "count": 80, "groups": 2, "secondsApart": 20}]}, {"night": 2, "perRift": [{"enemy": "runner", "count": 120, "groups": 3, "secondsApart": 20}]}, {"night": 3, "perRift": [{"enemy": "runner", "count": 240, "groups": 3, "secondsApart": 15}]}, {"night": 4, "perRift": [{"enemy": "runner", "count": 320, "groups": 4, "secondsApart": 15}]}, {"night": 5, "perRift": [{"enemy": "runner", "count": 400, "groups": 5, "secondsApart": 15}]}, {"night": 6, "perRift": [{"enemy": "runner", "count": 480, "groups": 6, "secondsApart": 15}]}]},
+  "groves": [
+    {"id": "woods_hold", "centre": [9.61, -7.17], "radius": 2.42, "max": 9},
+    {"id": "woods_light_1", "centre": [-10.83, -10.61], "radius": 1.69, "max": 9},
+    {"id": "woods_north", "centre": [8.94, 8.83], "radius": 2.73, "max": 9},
+    {"id": "woods_west", "centre": [-10.5, -14.17], "radius": 2.67, "max": 9},
+    {"id": "woods_east", "centre": [11.75, -14.0], "radius": 2.43, "max": 8},
+    {"id": "woods_light_2", "centre": [10.62, -10.62], "radius": 1.92, "max": 8},
+    {"id": "woods_wood_8", "centre": [12.3, 14.1], "radius": 4.29, "max": 10},
+    {"id": "woods_wood_9", "centre": [-12.61, 17.17], "radius": 2.67, "max": 9},
+    {"id": "woods_wood_5", "centre": [-12.88, 12.12], "radius": 3.16, "max": 8},
+    {"id": "woods_wood_1", "centre": [13.83, 6.0], "radius": 2.54, "max": 6},
+    {"id": "woods_wood_10", "centre": [-11.0, -5.5], "radius": 2.12, "max": 6},
+    {"id": "woods_wood_3", "centre": [8.5, 18.0], "radius": 1.62, "max": 6},
+    {"id": "woods_wood_2", "centre": [4.5, 6.25], "radius": 2.03, "max": 4},
+    {"id": "woods_wood_4", "centre": [-12.75, 5.5], "radius": 2.03, "max": 4},
+    {"id": "woods_wood_6", "centre": [-2.5, 6.5], "radius": 2.0, "max": 3},
+    {"id": "woods_loose_1", "centre": [1.5, 2.5], "radius": 1.0, "max": 1},
+    {"id": "woods_loose_2", "centre": [14.5, -9.5], "radius": 1.0, "max": 1},
+    {"id": "woods_loose_3", "centre": [-7.5, 10.5], "radius": 1.0, "max": 1},
+    {"id": "woods_loose_4", "centre": [-8.5, 18.5], "radius": 1.0, "max": 1},
+    {"id": "woods_loose_5", "centre": [4.5, 11.5], "radius": 1.0, "max": 1},
+    {"id": "woods_loose_6", "centre": [-8.5, 14.5], "radius": 1.0, "max": 1},
+    {"id": "woods_loose_7", "centre": [-8.5, 5.5], "radius": 1.0, "max": 1},
+    {"id": "woods_loose_8", "centre": [8.5, -17.5], "radius": 1.0, "max": 1},
+    {"id": "woods_part_1", "centre": [-14.5, -15.5], "radius": 2.0, "max": 4},
+    {"id": "woods_part_2", "centre": [-14.5, -12.5], "radius": 2.0, "max": 5}
+  ]
 }

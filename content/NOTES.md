@@ -650,3 +650,7 @@ Equilibrium's two camps have no tree under them: their belts start on that tile,
 ## Unloader (6 Nov 20:35, Yassine, build 8)
 
 Costs 6 planks because it comes after the sawmill. Row only for now: sim gives the kind its role, ui its bar key and reason word. Ring 0, not the ring 1 first picked: Mountain hold and any map with no maxRing play ring 0, and the stone arrows it frees are ring 0 too.
+
+## Forests grow as areas (6 Nov 21:30, Yassine)
+
+Every map has a "groves" list, written by groves.areas: a circle (centre, radius) and a max for every cluster. A tree is inside a circle when it stands closer to the centre than the radius, so a tree on the rim is outside; a lone tree's radius of 1 therefore holds only itself. check.py proves every tree is inside exactly one circle and that no two overlap by more than a tile. Clusters often touch, so their circles cannot all be whole: a cluster takes its reach plus a tile, less if a neighbour is in the way, and where that still fails it is cut into smaller circles (woods_part_k) and single trees.

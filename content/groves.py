@@ -6,6 +6,7 @@ Everything is in tiles, and every tree and boulder stands on a tile centre (a ti
 """
 import math
 import random
+import re
 
 TREE_R = 0.5        # radius of one tree node: it fills its tile
 CAMP_REACH = 3.0    # a lumber camp's work circle: every tree of a cluster stands this close to its camp spot (a camp needs
@@ -89,6 +90,57 @@ def nodes(gid, cx, cy, n, amount, purity, turn=0.0):
     """The grove as map nodes, ids gid_1 .. gid_n, each tree holding `amount` wood."""
     return [{"id": f"{gid}_{i + 1}", "kind": "woods", "pos": [x, y], "radius": TREE_R, "amount": amount, "purity": purity}
             for i, (x, y) in enumerate(spots(cx, cy, n, turn))]
+
+
+def areas(nodes):
+    """Where each forest may grow back (Yassine, 6 Nov 21:30): the map's "groves" list, one circle per grove, its most trees in
+    "max". A tree is inside a circle when it stands closer to the centre than the radius, so a tree on the rim is outside.
+
+    Every tree ends up inside exactly one circle, and two circles overlap by at most a tile. A cluster gets one circle, its
+    reach plus a tile, less where a neighbour stands in the way. Clusters that lie too close for that are cut into smaller
+    circles, and what is left is single trees with a circle of radius 1."""
+    trees = {tuple(n["pos"]): n["id"] for n in nodes if n["kind"] == "woods"}
+    clusters = {}
+    for pos, tree in trees.items():
+        clusters.setdefault(re.sub(r"_\d+$", "", tree), []).append(pos)
+    free = set(trees)
+    out, placed = [], []
+
+    def inside(cx, cy, r):
+        reach = int(math.ceil(r)) + 1
+        x0, y0 = math.floor(cx) + 0.5, math.floor(cy) + 0.5
+        return [(x0 + i, y0 + j) for i in range(-reach, reach + 1) for j in range(-reach, reach + 1)
+                if (x0 + i, y0 + j) in trees and math.dist((x0 + i, y0 + j), (cx, cy)) < r]
+
+    def room(cx, cy, r):
+        return all(r + pr - math.dist((cx, cy), (px, py)) <= 1 for px, py, pr in placed if abs(px - cx) <= r + pr and abs(py - cy) <= r + pr)
+
+    def add(gid, cx, cy, r, members):
+        out.append({"id": gid, "centre": [cx, cy], "radius": r, "max": len(members)})
+        placed.append((cx, cy, r))
+        free.difference_update(members)
+
+    named = lambda g: "_wood_" not in g and "_loose_" not in g
+    for gid, pts in sorted(clusters.items(), key=lambda c: (not named(c[0]), -len(c[1]), c[0])):
+        cx, cy = round(sum(p[0] for p in pts) / len(pts), 2), round(sum(p[1] for p in pts) / len(pts), 2)
+        reach = max(math.dist(p, (cx, cy)) for p in pts)
+        for extra in (1.0, 0.75, 0.5, 0.25, 0.02):
+            r = round(reach + extra, 2)
+            if len(inside(cx, cy, r)) == len(pts) and room(cx, cy, r):
+                add(gid, cx, cy, r, pts)
+                break
+    part = 0
+    for r in (5.0, 4.0, 3.0, 2.0):
+        for p in sorted(free):
+            if p not in free:
+                continue
+            members = inside(p[0], p[1], r)
+            if len(members) >= 2 * r and all(m in free for m in members) and room(p[0], p[1], r):
+                part += 1
+                add(f"woods_part_{part}", p[0], p[1], r, members)
+    for p in sorted(free):
+        out.append({"id": trees[p], "centre": list(p), "radius": 1, "max": 1})
+    return out
 
 
 # Rocks go the way of the trees (Yassine, 2026-11-04): a quarry node is one boulder, about a tree's size, and they

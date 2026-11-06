@@ -71,12 +71,13 @@ namespace Hollowtide.Sim.Tests.Game
             var warden = sim.Content.Tables.Enemies[sim.World.Enemies.Kind[ws]];
             Assert.True(warden.Stationary);
             if (warden.AttacksNothing) return; // content still has it peaceful: nothing to check
-            sim.Apply(new DebugSpawnUnit("knight", west.Pos + new Vec2(warden.AttackRange + warden.Radius - 0.2f, 0), 1));
+            var stands = new Vec2(sim.World.Enemies.X[ws], sim.World.Enemies.Y[ws]);
+            sim.Apply(new DebugSpawnUnit("knight", stands + new Vec2(warden.AttackRange + warden.Radius - 0.2f, 0), 1));
             G.Run(sim, 20 * 5);
             var u = sim.State.Units;
             float hp = Enumerable.Range(0, u.High).Where(s => u.IsAlive(s) && !u.Special[s]).Select(s => u.Hp[s]).DefaultIfEmpty(0).First();
             Assert.True(hp < 200, "the knight standing in reach should be hit");
-            Assert.True(Vec2.Dist(west.Pos, new Vec2(sim.World.Enemies.X[ws], sim.World.Enemies.Y[ws])) < 0.5f);
+            Assert.True(Vec2.Dist(stands, new Vec2(sim.World.Enemies.X[ws], sim.World.Enemies.Y[ws])) < 0.5f);
         }
 
         [Fact]

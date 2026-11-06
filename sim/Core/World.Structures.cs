@@ -254,6 +254,25 @@ namespace Hollowtide.Core
             return id;
         }
 
+        /// <summary>Fills a tower with its plainest ammo, this share of its store. Anything else is left as it is.</summary>
+        public void FillTower(int id, float share)
+        {
+            if (!Buildings.TryResolve(id, out int s)) return;
+            ref Building b = ref Buildings.items[s];
+            var k = Tables.Buildings[b.Kind];
+            if (k.Role != BuildingRole.Tower) return;
+            share = Math.Max(0f, Math.Min(1f, share));
+            for (int i = k.FeedPriority.Length - 1; i >= 0; i--)
+            {
+                int item = k.FeedPriority[i];
+                if (item < 0 || k.FeedByItem[item] == null) continue;
+                var feed = k.FeedByItem[item];
+                if (feed.StoreMax > 0) b.Shots[item] = (int)Math.Round(feed.StoreMax * share);
+                else { b.Stock[item] = (int)Math.Round(k.HopperMax * share); b.StockTotal += b.Stock[item]; }
+                return;
+            }
+        }
+
         /// <summary>A wall of another kind in this one's place, with the same share of its health. Nothing is paid here. Returns the new id.</summary>
         public int SwapWall(int id, int kind)
         {

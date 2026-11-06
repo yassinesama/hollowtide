@@ -15,6 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("wood", 500));
             sim.Apply(new DebugGive("stone", 500));
+            sim.Apply(new DebugGive("plank", 500));
             return sim;
         }
 
@@ -29,35 +30,44 @@ namespace Hollowtide.Sim.Tests.Game
             return Enumerable.Range(0, s.World.Walls.High).Where(s.World.Walls.IsAlive).Select(i => s.World.Walls.items[i]).Where(w => w.From.y == A.y && w.To.y == A.y).Select(w => w.Id).ToArray();
         }
 
+        static int Price(Hollowtide.Game.Sim s, string wall, string item)
+        {
+            var w = s.Content.Tables.Walls[s.Content.Tables.FindWall(wall)];
+            return (w.FixedCost.IsFree ? w.CostPerTile : w.FixedCost).Count(s.Content.Tables.Items.Find(item));
+        }
+
         [Fact]
-        public void A_gate_on_a_wooden_edge_replaces_it_for_the_gate_price_less_the_wall()
+        public void A_gate_on_an_edge_of_the_same_material_replaces_it_for_the_gate_price_less_the_wall()
         {
             var sim = Rich();
-            var ids = Line(sim, "palisade");
-            int wood = Pile(sim, "wood");
+            var ids = Line(sim, "plank");
+            int planks = Pile(sim, "plank"), net = Price(sim, "gate", "plank") - Price(sim, "plank", "plank");
+            Assert.True(net > 0);
             var gate = new PlaceWall(A, A + new Vec2(2, 0), "gate");
             var check = sim.Check(gate);
             Assert.True(check.Ok, check.Reason);
-            Assert.Equal(6, check.Cost["wood"]);                                 // 10 less the 4 of the wall
+            Assert.Equal(net, check.Cost["plank"]);
             Assert.Equal(WallPieceStatus.Ok, check.Plan[0].Status);
             var r = sim.Apply(gate);
             Assert.True(r.Ok, r.Reason);
-            Assert.Equal(wood - 6, Pile(sim, "wood"));
+            Assert.Equal(planks - net, Pile(sim, "plank"));
             Assert.False(sim.World.Walls.TryResolve(ids[0], out _));
             Assert.Equal("gate", sim.State.WallKindName(At(sim, r.Id).Kind));
             Assert.Equal(2, sim.World.Walls.Count);
         }
 
-        [Fact]
-        public void A_gate_on_a_stone_edge_has_no_wood_to_count_off_and_gives_no_stone_back()
+        [Theory]
+        [InlineData("palisade", "wood")]
+        [InlineData("stone", "stone")]
+        public void A_gate_on_an_edge_of_another_material_counts_nothing_off_and_gives_nothing_back(string wall, string item)
         {
             var sim = Rich();
-            Line(sim, "stone");
-            int wood = Pile(sim, "wood"), stone = Pile(sim, "stone");
+            Line(sim, wall);
+            int planks = Pile(sim, "plank"), other = Pile(sim, item), price = Price(sim, "gate", "plank");
             var r = sim.Apply(new PlaceWall(A, A + new Vec2(2, 0), "gate"));
             Assert.True(r.Ok, r.Reason);
-            Assert.Equal(10, r.Cost["wood"]);
-            Assert.Equal((wood - 10, stone), (Pile(sim, "wood"), Pile(sim, "stone")));
+            Assert.Equal(price, r.Cost["plank"]);
+            Assert.Equal((planks - price, other), (Pile(sim, "plank"), Pile(sim, item)));
         }
 
         [Fact]

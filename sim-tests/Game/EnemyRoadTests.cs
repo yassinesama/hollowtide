@@ -51,7 +51,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBuilding("storehouse", spot, 0)).Ok);
             G.Run(sim, 2);
             Assert.True(sim.State.EnemyRoadVersion > version);
-            Assert.DoesNotContain(spot, sim.State.EnemyRoad[0].Points);                                 // cheaper to walk round it than to break it
+            Assert.Contains(spot, sim.State.EnemyRoad[0].Points);                                       // no walking round it: they break it and walk on
         }
 
         static Hollowtide.Game.Sim Short(MapData map)

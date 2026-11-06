@@ -264,9 +264,9 @@ namespace Hollowtide.Sim.Tests.Game
             var gc = GameContent.Build(G.Content());
             gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 2; gc.Waves.Nights.Clear();
             var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1);
-            var start = sim.State.Rifts[0].Pos;
-            G.Run(sim, 20 * 8);
             sim.World.Enemies.TryResolve(sim.State.Rifts[0].WardenId, out int s);
+            var start = new Vec2(sim.World.Enemies.X[s], sim.World.Enemies.Y[s]);
+            G.Run(sim, 20 * 8);
             Assert.True(Vec2.Dist(start, new Vec2(sim.World.Enemies.X[s], sim.World.Enemies.Y[s])) < 0.5f);
             Assert.True(sim.State.Clock.Day >= 3, "empty nights should end even with wardens alive");
         }
@@ -294,9 +294,9 @@ namespace Hollowtide.Sim.Tests.Game
             var gc = GameContent.Build(RingZero(), maxRing: 0);
             var t = gc.Tables;
             // Since content 160e236 the fletcher only makes iron and fire arrows, which ring 0 has not got: it does not load.
-            Assert.Equal(new[] { "arrow_tower", "belt_merge", "combiner", "lumber_camp", "mine", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
+            Assert.Equal(new[] { "arrow_tower", "belt_merge", "combiner", "lumber_camp", "mason", "mine", "sawmill", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
-            Assert.Equal(new[] { "palisade", "stone", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one; the stone wall since adbd2c7
+            Assert.Equal(new[] { "palisade", "plank", "stone", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one; the stone wall since adbd2c7
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
             Assert.NotNull(tower.FeedByItem[t.Items.Find("wood")]);                  // the arrow tower eats wood at ring 0
             Assert.True(gc.Waves.Nights.All(n => n.PerRift.All(e => t.Enemies[e.Enemy].Name == "runner")));

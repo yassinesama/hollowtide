@@ -91,10 +91,11 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].FreezesTowerSeconds = 5;
             t.Enemies[TinyGame.Walker].FreezeOncePerTower = true;
+            t.Enemies[TinyGame.Walker].FreezeAuraRadius = 5;
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
-            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(16, 34), 0, -1);
+            int tower = w.AddBuilding(TinyGame.Tower, new Vec2(16, 37), 0, -1);                  // beside the road, in reach of the cold: it is walked past, not hit
             w.Buildings.TryResolve(tower, out int ts);
             var ev = new EventBuffer(4096);
             int freezes = 0;

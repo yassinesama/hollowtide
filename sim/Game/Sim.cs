@@ -19,8 +19,8 @@ namespace Hollowtide.Game
         public int StartLevel = 0;
         /// <summary>Play content/tutorial.json: its pile and pieces on this map, its steps in place of the calendar and the waves.</summary>
         public bool Tutorial = false;
-        /// <summary>World.CrowdSpacingScale from the start of the run. Not stored in a save: give Resume the same value.</summary>
-        public float CrowdSpacingScale = 1f;
+        /// <summary>World.CrowdSpacingScale from the start of the run, 0 for limits.json's. Not stored in a save: give Resume the same value.</summary>
+        public float CrowdSpacingScale = 0f;
     }
 
     /// <summary>A spawn point of the Hollow.</summary>
@@ -112,7 +112,8 @@ namespace Hollowtide.Game
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed,
                 PlaceOnlyInRevealed = !options.IgnoreFog,
             });
-            World.CrowdSpacingScale = options.CrowdSpacingScale;
+            World.CrowdSpacingScale = options.CrowdSpacingScale > 0 ? options.CrowdSpacingScale : content.CrowdSpacing;
+            World.PortalWidth = content.PortalWidth;
             events = new EventBuffer(content.Tables.Limits.MaxEvents);
             var t = content.Tables;
 
@@ -184,6 +185,7 @@ namespace Hollowtide.Game
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();
             RateStep();
+            DayTrickleStep();
             if (tutorial != null) TutorialAfterStep();
             else if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
@@ -206,7 +208,7 @@ namespace Hollowtide.Game
             h.Add(heroUnitId); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon);
             foreach (var r in rifts) h.Add(r.Open);
             foreach (var r in ruins) h.Add(r.Looted);
-            h.Add(rateSpawned);
+            h.Add(rateSpawned); h.Add(dayTrickleTicks);
             h.Add(tutStep); h.Add(tutDoneTicks); h.Add(tutWaitTicks);
             return h.Value;
         }
@@ -520,12 +522,37 @@ namespace Hollowtide.Game
                 if (rift < 0) return;
                 for (int n = 0; n < batch; n++)
                 {
-                    float a = World.Rng.Range(0f, 6.2831853f), d = World.Rng.Range(0f, 1f);
-                    var pos = rifts[rift].Pos + new Vec2(DetMath.Cos(a) * d, DetMath.Sin(a) * d);
+                    var pos = World.PortalSpot(rifts[rift].Pos, RiftFacing(rift), rateSpawned, k);
                     // A negative tag spares it from daylight: rate spawns come day and night.
                     if (World.SpawnEnemy(k, pos, -(rift + 1)) != 0) rateSpawned++;
                     else World.Stats.SpawnsDelayed++;
                 }
+            }
+        }
+
+        /// <summary>The way a rift's portal faces: straight at the core.</summary>
+        internal Vec2 RiftFacing(int rift) => (Map.Hearthfire - rifts[rift].Pos).Normalized;
+
+        int dayTrickleTicks, dayTrickleRift;
+
+        /// <summary>A map's few enemies by day (WavesConfig.Day). The clock is daylight only, so it starts again each morning at what it had.</summary>
+        void DayTrickleStep()
+        {
+            var d = Waves.Day;
+            if (d == null || tutorial != null || phase != Phase.Day || day < d.FromNight) return;
+            if (++dayTrickleTicks < d.EverySeconds * SimTime.TicksPerSecond) return;
+            dayTrickleTicks = 0;
+            for (int tries = 0; tries < rifts.Count; tries++)
+            {
+                int r = (dayTrickleRift + tries) % rifts.Count;
+                if (!rifts[r].Open) continue;
+                dayTrickleRift = r + 1;
+                for (int n = 0; n < d.Count; n++)
+                {
+                    if (World.SpawnEnemy(d.Enemy, World.PortalSpot(rifts[r].Pos, RiftFacing(r), rateSpawned, d.Enemy), -(r + 1)) != 0) rateSpawned++;
+                    else World.Stats.SpawnsDelayed++;
+                }
+                return;
             }
         }
 
@@ -545,10 +572,10 @@ namespace Hollowtide.Game
                 int total = 0;
                 foreach (var e in waveScratch)
                 {
-                    World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1);
+                    World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: Content.PortalSpawnSeconds);
                     total += e.Count;
                 }
-                if (boss >= 0 && bossRift == i) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1); total++; }
+                if (boss >= 0 && bossRift == i) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1, RiftFacing(i)); total++; }
                 events.Add((int)EventType.WaveStarted, r.Id, boss >= 0 && bossRift == i ? boss : -1, total, 0, r.Pos);
             }
         }
@@ -601,7 +628,8 @@ namespace Hollowtide.Game
                     var pos = SnapBuilding(pos0, t.Buildings[k].Size);
                     string why = World.CheckBuilding(k, pos, out int node);
                     if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
-                    World.AddBuilding(k, pos, Rotation(rot), node);
+                    int made = World.AddBuilding(k, pos, Rotation(rot), node);
+                    if (p.Fill.TryGetValue(i, out float fill)) World.FillTower(made, fill);
                 }
                 for (int i = 0; i < p.Splitters.Count; i++)
                 {
@@ -637,6 +665,7 @@ namespace Hollowtide.Game
                     foreach (var piece in plan)
                     {
                         if (piece.Status != WallPieceStatus.Ok) continue;
+                        if (piece.ReplacesWall != 0) World.Remove(piece.ReplacesWall, false, events); // a gate listed after the line it stands in
                         int id = World.AddWall(k, piece.From, piece.To);
                         World.Walls.TryResolve(id, out int ws);
                         World.Walls.items[ws].Unbreakable = unbreakable;
@@ -646,13 +675,15 @@ namespace Hollowtide.Game
             finally { World.Options.PlaceOnlyInRevealed = fogRule; }
         }
 
+        const float WardenInFront = 1.6f; // clear of the portal's plane
+
         /// <summary>One guard (the enemy kind marked guardsRift in content) sits on each rift. Killing it closes that rift for good.</summary>
         void SpawnWardens()
         {
             int k = Content.RiftGuardKind;
             if (k < 0) return;
             for (int i = 0; i < rifts.Count; i++)
-                rifts[i].WardenId = World.SpawnEnemy(k, rifts[i].Pos, i + 1);
+                rifts[i].WardenId = World.SpawnEnemy(k, rifts[i].Pos + RiftFacing(i) * WardenInFront, i + 1);
         }
 
         void OnEnemyDied(int id, int kind, int tag)

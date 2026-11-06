@@ -506,11 +506,16 @@ namespace Hollowtide.Core
         /// <summary>A cell our people cannot step into: open water, rock, woods, a tree. Walls stand on edges: Grid.WallStopsUnits.</summary>
         bool StopsUnits(int cell) => Grid.Solid(cell, lakesFrozen);
 
-        /// <summary>What a walker going from cell to ahead must break first: a wall on the edge between them, else what stands on that cell.</summary>
-        int ThingAhead(int cell, int ahead)
+        /// <summary>What a walker going from cell to ahead must break first: a wall on the edge between them, else what stands on that cell, belts and merges too.</summary>
+        int ThingAhead(EnemyKind k, int cell, int ahead)
         {
             int w = Grid.WallBetween(cell, ahead);
-            return w != 0 ? w : Grid.blocker[ahead];
+            if (w != 0) return w;
+            if (Grid.blocker[ahead] != 0) return Grid.blocker[ahead];
+            if (k.AttacksNothing) return 0;                                 // nothing stops it on a belt: it walks over
+            if (beltAt[ahead] > 0) return BeltPieces.items[beltAt[ahead] - 1].Id;
+            if (forkAt[ahead] > 0) return Splitters.items[forkAt[ahead] - 1].Id;
+            return buildingAt[ahead] > 0 && Working(buildingAt[ahead] - 1) ? Buildings.items[buildingAt[ahead] - 1].Id : 0;
         }
 
         // ----- enemies -----
@@ -648,7 +653,7 @@ namespace Hollowtide.Core
                         }
                         var sdir = (at - pos).Normalized;
                         int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius));
-                        int abl = ThingAhead(Grid.CellOf(pos), ahead);
+                        int abl = ThingAhead(k, Grid.CellOf(pos), ahead);
                         if (abl != 0 && abl != GoalId && abl != sid) { AttackBlocker(s, k, abl, events); continue; }
                         MoveEnemy(s, k, pos, sdir, step, events);
                         continue;
@@ -707,7 +712,7 @@ namespace Hollowtide.Core
                     {
                         // A walker off the main road still cannot pass through walls: break what is right ahead.
                         int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius));
-                        int bl = ThingAhead(Grid.CellOf(pos), ahead);
+                        int bl = ThingAhead(k, Grid.CellOf(pos), ahead);
                         if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
                     }
                 }
@@ -725,7 +730,7 @@ namespace Hollowtide.Core
                     }
                     else
                     {
-                        int bl = ThingAhead(c, next);
+                        int bl = ThingAhead(k, c, next);
                         if (bl != 0 && bl != GoalId && !k.Ethereal && bl != e.ignoreUnit[s])
                         {
                             // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
@@ -1050,6 +1055,9 @@ namespace Hollowtide.Core
             return best;
         }
 
+        const float MeleeRange = 1f;        // the kind's default reach; more is a ranged kind
+        const float WallTouchMargin = 0.15f;
+
         void AttackBlocker(int s, EnemyKind k, int blockerId, EventBuffer events)
         {
             if (k.AttacksNothing) return;
@@ -1057,6 +1065,20 @@ namespace Hollowtide.Core
             {
                 if (!Walls.TryResolve(blockerId, out int ws)) return;
                 ref Wall w = ref Walls.items[ws];
+                // Melee only reaches what its body touches: it walks on up to the wall, and those behind the first line wait behind it.
+                if (k.AttackRange <= MeleeRange)
+                {
+                    var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
+                    var at = ClosestOnSegment(pos, w.From, w.To);
+                    float gap = Vec2.Dist(pos, at) - k.Radius - WallTouchMargin;
+                    if (gap > 0)
+                    {
+                        float pace = k.Speed * ((Enemies.effects[s] & (byte)Effects.Slowed) != 0 ? Enemies.slowFactor[s] : 1f) * SimTime.Dt;
+                        MoveEnemy(s, k, pos, (at - pos).Normalized, Math.Min(pace, gap), events);
+                        if (Enemies.x[s] != pos.x || Enemies.y[s] != pos.y) return;
+                        // Something solid holds it short of the wall: this is as near as it gets.
+                    }
+                }
                 int cap = Tables.Walls[w.Kind].MaxAttackersPerEdge;
                 if (cap > 0)
                 {
@@ -1102,6 +1124,16 @@ namespace Hollowtide.Core
                 if (!Buildings.TryResolve(blockerId, out int bs)) return;
                 AttackBuilding(s, k, ref Buildings.items[bs], events);
             }
+            else if (Ids.Kind(blockerId) == Ids.KindBelt)
+            {
+                if (!BeltPieces.TryResolve(blockerId, out int bp)) return;
+                if (k.IgnitesOnTouch) IgniteBelts(BeltPieces.items[bp].Pos, 0f, Enemies.IdOf(s), events);
+                HitBeltThing(s, k, ref BeltPieces.items[bp].Hp, blockerId, BeltPieces.items[bp].Pos, events);
+            }
+            else if (Ids.Kind(blockerId) == Ids.KindSplitter)
+            {
+                if (Splitters.TryResolve(blockerId, out int sp)) HitBeltThing(s, k, ref Splitters.items[sp].Hp, blockerId, Splitters.items[sp].Pos, events);
+            }
         }
 
         void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
@@ -1115,7 +1147,11 @@ namespace Hollowtide.Core
             b.PendingDamage += k.Damage;
             b.LastHitTick = Tick;
             if (b.Protected && b.Hp < 0) b.Hp = 0;
-            if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower) b.FrozenLeft = Math.Max(b.FrozenLeft, k.FreezesTowerSeconds);
+            if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower)
+            {
+                if (b.FrozenLeft <= 0) events.Add(CoreEvents.TowerFrozen, b.Id, b.Kind, Enemies.IdOf(s), k.FreezesTowerSeconds, b.Pos);
+                b.FrozenLeft = Math.Max(b.FrozenLeft, k.FreezesTowerSeconds);
+            }
             Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
         }
 

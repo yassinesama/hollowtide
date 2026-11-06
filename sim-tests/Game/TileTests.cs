@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true, StartLevel = level });
-            foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
+            foreach (var item in new[] { "wood", "stone", "iron", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
             return sim;
         }
 
@@ -645,7 +645,10 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(5, check.Plan.Count);
             Assert.Equal(1, check.Plan.Count(p => p.Gate));
             Assert.True(check.Plan[2].Gate);
-            Assert.Equal(4 * 4 + 10, check.Cost["wood"]);
+            var walls = sim.Content.Tables.Walls;
+            int plank = sim.Content.Tables.Items.Find("plank"), wood = sim.Content.Tables.Items.Find("wood");
+            Assert.Equal(4 * walls[walls.FindIndex(k => k.Name == "palisade")].CostPerTile.Count(wood), check.Cost["wood"]);
+            Assert.Equal(walls[walls.FindIndex(k => k.Name == "gate")].FixedCost.Count(plank), check.Cost["plank"]);
             Assert.True(sim.Apply(line).Ok);
             Assert.True(sim.Apply(new PlaceWall(new Vec2(8, 8), new Vec2(12, 8), "palisade")).Ok); // along its side
             Feed(sim, belt.Id, 2);
@@ -770,15 +773,21 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Grow_with_the_pile_short_is_refused_and_takes_nothing()
         {
-            var sim = Rich(2);                                                                  // level 3 asks 100 wood and 30 stone
-            sim.Apply(new DebugGive("stone", 10 - Pile(sim, "stone")));
-            int wood = Pile(sim, "wood");
+            var sim = Rich(2);
+            G.Run(sim, 1);
+            var bill = sim.State.Hearthfire.Bill;
+            Assert.True(bill.Count >= 2);
+            var names = sim.Content.Tables.Items;
+            string shortOf = names[bill[bill.Count - 1].Item], other = names[bill[0].Item];
+            int need = bill[bill.Count - 1].Count;
+            sim.Apply(new DebugGive(shortOf, need - 10 - Pile(sim, shortOf)));
+            int kept = Pile(sim, other);
             var r = sim.Apply(new GrowHearthfire());
-            Assert.Equal("not_enough_stone", r.Reason);
-            Assert.Equal(20, r.Missing["stone"]);
-            Assert.False(r.Missing.ContainsKey("wood"));
-            Assert.Equal(wood, Pile(sim, "wood"));
-            Assert.Equal(10, Pile(sim, "stone"));
+            Assert.Equal("not_enough_" + shortOf, r.Reason);
+            Assert.Equal(10, r.Missing[shortOf]);
+            Assert.False(r.Missing.ContainsKey(other));
+            Assert.Equal(kept, Pile(sim, other));
+            Assert.Equal(need - 10, Pile(sim, shortOf));
             Assert.Equal(2, sim.State.Hearthfire.Level);
         }
 
@@ -788,17 +797,16 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Rich(2);
             G.Run(sim, 1);
             var bill = sim.State.Hearthfire.Bill;
-            Assert.Equal(2, bill.Count);
-            Assert.Equal(100, bill.Single(l => l.Item == sim.State.ItemIndex("wood")).Count);
-            Assert.Equal(100, bill.Single(l => l.Item == sim.State.ItemIndex("wood")).Delivered); // the pile holds it
-            int wood = Pile(sim, "wood"), stone = Pile(sim, "stone");
+            Assert.NotEmpty(bill);
+            var names = sim.Content.Tables.Items;
+            var left = bill.Select(l => (name: names[l.Item], after: Pile(sim, names[l.Item]) - l.Count, count: l.Count, delivered: l.Delivered)).ToList();
+            Assert.All(left, l => Assert.Equal(l.count, l.delivered));                          // the pile holds it
             float sight = sim.State.Hearthfire.RevealRadius;
             Assert.True(sim.Apply(new GrowHearthfire()).Ok);
-            Assert.Equal(wood - 100, Pile(sim, "wood"));
-            Assert.Equal(stone - 30, Pile(sim, "stone"));
+            Assert.All(left, l => Assert.Equal(l.after, Pile(sim, l.name)));
             Assert.Equal(3, sim.State.Hearthfire.Level);
             Assert.True(sim.State.Hearthfire.RevealRadius > sight);
-            Assert.Equal(3, sim.State.Hearthfire.Bill.Count);                                   // the next bill
+            Assert.NotEmpty(sim.State.Hearthfire.Bill);                                         // the next bill
         }
 
         [Fact]
@@ -1155,7 +1163,7 @@ namespace Hollowtide.Sim.Tests.Game
                 }
             }
             Assert.Equal(12, first.Count);
-            Assert.InRange(first.Values.Max() - first.Values.Min(), 0, 30);                    // 1.15 s as measured: the crowd spreads a little on the way
+            Assert.InRange(first.Values.Max() - first.Values.Min(), 0, 60);                    // 2.3 s as measured with bodies kept apart: the crowd spreads on the way
         }
 
         [Fact]

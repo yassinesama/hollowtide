@@ -53,6 +53,13 @@ namespace Hollowtide.Core
         public Cost(int[] items, int[] counts) { Items = items; Counts = new float[counts.Length]; for (int i = 0; i < counts.Length; i++) Counts[i] = counts[i]; }
         public bool IsFree => Items.Length == 0;
 
+        /// <summary>How many of this item the price asks, rounded the way it is paid. 0 when it asks none.</summary>
+        public int Count(int item)
+        {
+            int i = Array.IndexOf(Items, item);
+            return i < 0 ? 0 : Charge(Counts[i], 1f);
+        }
+
         /// <summary>Two prices added item by item (a building plus its stone upgrade).</summary>
         public static Cost Sum(Cost a, Cost b)
         {

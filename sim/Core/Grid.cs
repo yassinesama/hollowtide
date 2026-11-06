@@ -374,7 +374,7 @@ namespace Hollowtide.Core
         /// <summary>Recomputes the field toward every cell in the goal rectangle. ignoreBlockerId is the goal itself.</summary>
         /// <summary>The path cost added per hit point of a wall or building in the way, for the next Build.</summary>
         public float CostPerHp = 2f;
-        /// <summary>The same for a wall on the way. 0: walls are not there as far as the road goes, the walker just breaks what it meets.</summary>
+        /// <summary>The same for a wall or a building on the way. 0: they are not there as far as the road goes, the walker just breaks what it meets.</summary>
         public float WallCostPerHp = 0f;
 
         public void Build(Vec2 goalMin, Vec2 goalMax, int ignoreBlockerId, bool lakesFrozen)
@@ -422,7 +422,7 @@ namespace Hollowtide.Core
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
-                    if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * CostPerHp);
+                    if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * (Ids.Kind(blk[nc]) == Ids.KindBuilding ? WallCostPerHp : CostPerHp));
                     step += (int)(wallHp * WallCostPerHp);
                     int nd = cost + step;
                     if (nd < dist[nc])

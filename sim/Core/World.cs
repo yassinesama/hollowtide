@@ -401,31 +401,65 @@ namespace Hollowtide.Core
 
         const int MaxSpawnJobs = 64;
         readonly float[] jobX = new float[MaxSpawnJobs], jobY = new float[MaxSpawnJobs], jobInterval = new float[MaxSpawnJobs], jobTimer = new float[MaxSpawnJobs];
-        readonly int[] jobKind = new int[MaxSpawnJobs], jobLeft = new int[MaxSpawnJobs], jobTag = new int[MaxSpawnJobs];
+        readonly int[] jobKind = new int[MaxSpawnJobs], jobLeft = new int[MaxSpawnJobs], jobTag = new int[MaxSpawnJobs], jobDone = new int[MaxSpawnJobs];
+        readonly float[] jobFaceX = new float[MaxSpawnJobs], jobFaceY = new float[MaxSpawnJobs];
         int jobCount;
 
-        /// <summary>Spawns count enemies of a kind at a point, spread evenly over the given seconds.</summary>
-        public void AddSpawnJob(Vec2 pos, int enemyKind, int count, float overSeconds, int tag)
+        /// <summary>How wide a portal is, in world units.</summary>
+        public float PortalWidth = 10f;
+        const float PortalNear = 1f, PortalFar = 4f;
+
+        static float Frac(float v) => v - (float)Math.Floor(v);
+
+        /// <summary>
+        /// Where the index-th enemy of a portal starts: behind the plane through centre (facing points out of it), between PortalNear and PortalFar back,
+        /// spread over the width by a fixed sequence, no dice. A spot it could not walk out of moves in toward the centre, and at worst is the centre.
+        /// </summary>
+        public Vec2 PortalSpot(Vec2 centre, Vec2 facing, int index, int kind)
+        {
+            int i = index % 1000;
+            var across = new Vec2(-facing.y, facing.x);
+            float off = (Frac(i * 0.618034f) - 0.5f) * PortalWidth, back = PortalNear + Frac(i * 0.754878f) * (PortalFar - PortalNear);
+            for (int tries = 0; tries < 4; tries++)
+            {
+                var p = centre + across * off - facing * back;
+                if (CanStartAt(kind, p)) return p;
+                if (tries == 0) back = PortalNear; else off *= 0.5f;
+            }
+            return centre;
+        }
+
+        bool CanStartAt(int kind, Vec2 p)
+        {
+            if (Tables.Enemies[kind].Flies) return true;
+            if (!Grid.InMap(p)) return false;
+            int c = Grid.CellOf(p);
+            return !Grid.Solid(c, lakesFrozen) && FieldFor(kind).Distance[c] != FlowField.Unreachable;
+        }
+
+        /// <summary>Spawns count enemies of a kind at a point, spread evenly over the given seconds. With a facing the point is a portal's centre: see PortalSpot.</summary>
+        public void AddSpawnJob(Vec2 pos, int enemyKind, int count, float overSeconds, int tag, Vec2 facing = default)
         {
             if (count <= 0) return;
             if (jobCount == MaxSpawnJobs) throw new InvalidOperationException("too many spawn jobs at once");
             int j = jobCount++;
             jobX[j] = pos.x; jobY[j] = pos.y; jobKind[j] = enemyKind; jobLeft[j] = count; jobTag[j] = tag;
+            jobFaceX[j] = facing.x; jobFaceY[j] = facing.y; jobDone[j] = 0;
             jobInterval[j] = count > 1 ? Math.Max(0f, overSeconds) / count : 0f;
             jobTimer[j] = 0f;
         }
 
         /// <summary>
         /// A swarm: count enemies in this many groups, secondsApart between them, the first now. A group comes out whole in one tick, on one
-        /// spot, so it walks as one. What does not divide evenly goes with the first groups.
+        /// spot, so it walks as one, or with a facing out of a portal over overSeconds. What does not divide evenly goes with the first groups.
         /// </summary>
-        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag, int markGroup = -1, int markTag = 0)
+        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag, int markGroup = -1, int markTag = 0, Vec2 facing = default, float overSeconds = 0f)
         {
             groups = Math.Max(1, Math.Min(groups, Math.Max(1, count)));
             for (int g = 0; g < groups; g++)
             {
                 int before = jobCount;
-                AddSpawnJob(pos, enemyKind, count / groups + (g < count % groups ? 1 : 0), 0f, g == markGroup ? markTag : tag);
+                AddSpawnJob(pos, enemyKind, count / groups + (g < count % groups ? 1 : 0), overSeconds, g == markGroup ? markTag : tag, facing);
                 if (jobCount > before) jobTimer[jobCount - 1] = g * secondsApart;
             }
         }
@@ -446,6 +480,7 @@ namespace Hollowtide.Core
                 if (jobTag[j] == tag) continue;
                 jobX[keep] = jobX[j]; jobY[keep] = jobY[j]; jobKind[keep] = jobKind[j]; jobLeft[keep] = jobLeft[j]; jobTag[keep] = jobTag[j];
                 jobInterval[keep] = jobInterval[j]; jobTimer[keep] = jobTimer[j];
+                jobFaceX[keep] = jobFaceX[j]; jobFaceY[keep] = jobFaceY[j]; jobDone[keep] = jobDone[j];
                 keep++;
             }
             jobCount = keep;
@@ -464,10 +499,16 @@ namespace Hollowtide.Core
                 jobTimer[j] -= SimTime.Dt;
                 while (jobLeft[j] > 0 && jobTimer[j] <= 0f)
                 {
-                    float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 0.5f);
-                    var p = new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r);
+                    Vec2 p;
+                    if (jobFaceX[j] != 0 || jobFaceY[j] != 0) p = PortalSpot(new Vec2(jobX[j], jobY[j]), new Vec2(jobFaceX[j], jobFaceY[j]), jobDone[j], jobKind[j]);
+                    else
+                    {
+                        float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 0.5f);
+                        p = new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r);
+                    }
                     if (SpawnEnemy(jobKind[j], p, jobTag[j]) == 0) { Stats.SpawnsDelayed++; break; }
                     jobLeft[j]--;
+                    jobDone[j]++;
                     jobTimer[j] += jobInterval[j];
                 }
             }
@@ -480,6 +521,7 @@ namespace Hollowtide.Core
                 {
                     jobX[w] = jobX[j]; jobY[w] = jobY[j]; jobKind[w] = jobKind[j]; jobLeft[w] = jobLeft[j];
                     jobTag[w] = jobTag[j]; jobInterval[w] = jobInterval[j]; jobTimer[w] = jobTimer[j];
+                    jobFaceX[w] = jobFaceX[j]; jobFaceY[w] = jobFaceY[j]; jobDone[w] = jobDone[j];
                 }
                 w++;
             }

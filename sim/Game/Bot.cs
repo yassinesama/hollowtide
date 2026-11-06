@@ -84,10 +84,10 @@ namespace Hollowtide.Game
                 new PlaceBuilding(ExtractorFor("woods"), V(9, 11), 0),
                 new PlaceBelt(L(V(9, 9), V(9, 7))),
                 new PlaceSplitter(V(9, 5), 0),                                 // the arrow tower eats wood: one camp, a fork, two towers
+                new PlaceBuilding("arrow_tower", V(-3, -1), 0),                // before its belt: an end with no taker ahead turns into the core beside it
                 new PlaceBelt(L(V(7, 5), V(-3, 5), V(-3, 1))),
-                new PlaceBelt(L(V(11, 5), V(11, 3))),
-                new PlaceBuilding("arrow_tower", V(-3, -1), 0),
-                new PlaceBuilding("arrow_tower", V(11, 1), 0));
+                new PlaceBuilding("arrow_tower", V(11, 1), 0),
+                new PlaceBelt(L(V(11, 5), V(11, 3))));
             G("stone",                                                        // a mine on the rocks by the west lane, into the storehouse's west side
                 new PlaceBuilding(ExtractorFor("quarry"), V(-13, 3), 270),
                 new PlaceBelt(L(V(-11, 3), V(-9, 3))));

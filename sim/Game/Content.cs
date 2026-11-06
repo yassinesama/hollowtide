@@ -103,6 +103,8 @@ namespace Hollowtide.Game
         public readonly List<(Vec2 pos, int rotation)> Splitters = new List<(Vec2, int)>();
         public readonly List<List<Vec2>> Belts = new List<List<Vec2>>();
         public readonly List<(Vec2 from, Vec2 to, string kind, bool unbreakable)> Walls = new List<(Vec2, Vec2, string, bool)>();
+        /// <summary>By index in Buildings: the share of its ammo store a tower starts with.</summary>
+        public readonly Dictionary<int, float> Fill = new Dictionary<int, float>();
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -243,7 +245,12 @@ namespace Hollowtide.Game
             if (j["prebuilt"] is JObject pb)
             {
                 var p = new Prebuilt();
-                if (pb["buildings"] is JArray bs) foreach (JObject b in bs) p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
+                if (pb["buildings"] is JArray bs)
+                    foreach (JObject b in bs)
+                    {
+                        if (b["fill"] != null) p.Fill[p.Buildings.Count] = J.F(b, "fill", 0f);
+                        p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
+                    }
                 if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((V(sx["pos"]), J.I(sx, "rotation", 0)));
                 if (pb["belts"] is JArray bl)
                     foreach (var line in bl)
@@ -300,6 +307,15 @@ namespace Hollowtide.Game
     {
         public float NightlyGrowth = 1.2f;
         public readonly List<NightWaves> Nights = new List<NightWaves>();
+        /// <summary>A map's few enemies by day. Null: none.</summary>
+        public DayTrickle Day;
+    }
+
+    /// <summary>From day FromNight on, every EverySeconds of daylight Count enemies walk out of an open rift, spared by the light.</summary>
+    public sealed class DayTrickle
+    {
+        public int Enemy, Count = 1, FromNight = 1;
+        public float EverySeconds = 60;
     }
 
     public sealed class HeroConfig
@@ -367,6 +383,11 @@ namespace Hollowtide.Game
 
         /// <summary>The stone upgrade's hit point scale (limits.json stoneHpScale, default 2).</summary>
         public float StoneHpScale = 2f;
+        /// <summary>limits.json: World.CrowdSpacingScale unless SimOptions sets one.</summary>
+        public float CrowdSpacing = DefaultCrowdSpacing;
+        public const float DefaultCrowdSpacing = 1.25f;
+        /// <summary>limits.json: how wide a rift's portal is, in world units, and the seconds a group takes to walk out of it.</summary>
+        public float PortalWidth = 10f, PortalSpawnSeconds = 2f;
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
         /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
@@ -434,6 +455,9 @@ namespace Hollowtide.Game
             // Limits first: they size everything.
             var lim = new Limits();
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
+            g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
+            g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
+            g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
             if (c.Limits[profile] is JObject lp)
             {
                 lim.MaxEnemies = J.I(lp, "maxEnemies", lim.MaxEnemies);
@@ -680,6 +704,13 @@ namespace Hollowtide.Game
         {
             var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth) };
             ReadNights(waves, Tables, null, w, "map " + mapName);
+            if (waves["day"] is JObject day)
+            {
+                string en = J.S(day, "enemy");
+                int ek = Tables.FindEnemy(en);
+                if (ek < 0) throw new ContentException($"map {mapName} day waves name unknown enemy {en}");
+                w.Day = new DayTrickle { Enemy = ek, Count = J.I(day, "count", 1), EverySeconds = J.F(day, "everySeconds", 60), FromNight = J.I(day, "fromNight", 1) };
+            }
             return w;
         }
 

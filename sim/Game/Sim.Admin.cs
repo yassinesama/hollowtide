@@ -25,7 +25,7 @@ namespace Hollowtide.Game
                         for (int i = 0; i < rifts.Count; i++)
                         {
                             if (!rifts[i].Open || (c.RiftIndex >= 0 && c.RiftIndex != i)) continue;
-                            World.AddSpawnJob(rifts[i].Pos, k, c.Count, 0, -(i + 1)); // negative tag: spared by daylight, so admin spawns work by day
+                            World.AddSpawnJob(rifts[i].Pos, k, c.Count, 0, -(i + 1), RiftFacing(i)); // negative tag: spared by daylight, so admin spawns work by day
                         }
                         return Result.Success;
                     }

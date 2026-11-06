@@ -84,7 +84,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_map_with_no_start_reveal_shows_only_what_sees()
         {
-            var map = Hold(j => j.Remove("startRevealRadius"));
+            var map = Hold(j => { j.Remove("startRevealRadius"); j.Remove("prebuilt"); });
             var fog = Start(map).World.Fog;
             Assert.Equal(0, map.StartRevealRadius);
             Assert.True(fog.IsRevealed(map.Hearthfire + new Vec2(7.5f * GameContent.TileSize, 0)));
@@ -94,7 +94,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_start_reveal_smaller_than_sight_changes_nothing()
         {
-            var map = Hold(j => j["startRevealRadius"] = 3);
+            var map = Hold(j => { j["startRevealRadius"] = 3; j.Remove("prebuilt"); });
             var fog = Start(map).World.Fog;
             Assert.True(fog.IsRevealed(map.Hearthfire + new Vec2(7.5f * GameContent.TileSize, 0)));
             Assert.False(fog.IsRevealed(map.Hearthfire + new Vec2(11.5f * GameContent.TileSize, 0)));

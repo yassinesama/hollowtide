@@ -21,6 +21,9 @@ namespace Hollowtide.Game
         public bool Tutorial = false;
         /// <summary>World.CrowdSpacingScale from the start of the run, 0 for limits.json's. Not stored in a save: give Resume the same value.</summary>
         public float CrowdSpacingScale = 0f;
+
+        /// <summary>A copy to change, so a new option is never lost on the way.</summary>
+        public SimOptions Clone() => (SimOptions)MemberwiseClone();
     }
 
     /// <summary>A spawn point of the Hollow.</summary>
@@ -86,7 +89,10 @@ namespace Hollowtide.Game
             options = options ?? new SimOptions();
             int ring = options.Tutorial && content.Tutorial["ring"] != null ? (int)content.Tutorial["ring"] : map.MaxRing;
             if (ring >= 0)
-                options = new SimOptions { MaxRing = ring, Profile = options.Profile, IgnoreFog = options.IgnoreFog, FireCannotGoOut = options.FireCannotGoOut, StartLevel = options.StartLevel, Tutorial = options.Tutorial, CrowdSpacingScale = options.CrowdSpacingScale };
+            {
+                options = options.Clone();
+                options.MaxRing = ring;
+            }
             return new Sim(map, GameContent.Build(content, options.MaxRing, options.Profile), seed, options);
         }
 

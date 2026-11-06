@@ -19,6 +19,39 @@ namespace Hollowtide.World
             WorldKit.Box(parent, parent.TransformPoint(at * unit), parent.rotation * turn, size * unit, look, shape);
         }
 
+        // An unloader: a small open shed in the storehouse's wood, a chute running down its south side
+        // (the output at rotation 0, so it turns with the building), and a board on a post above the
+        // roof. The board keeps facing the camera however the building is turned; UnloaderSign puts the
+        // picked item on it.
+        public static GameObject Unloader(Transform root, float size)
+        {
+            var go = new GameObject("unloader").transform;
+            go.SetParent(root, false);
+            float u = size / 2f;
+            Material timber = WorldKit.Toon(Timber, null, 2f), planed = WorldKit.Toon(Planed, null, 2f), bark = WorldKit.Toon(Bark, null, 2f), cut = WorldKit.Toon(CutWood, null, 2f);
+            Part(go, u, new Vector3(0f, 0.04f, 0.1f), Quaternion.identity, new Vector3(1.5f, 0.08f, 1.4f), planed);
+            foreach (float x in new[] { -0.62f, 0.62f })
+                foreach (float z in new[] { -0.45f, 0.7f })
+                    Part(go, u, new Vector3(x, 0.45f, z), Quaternion.identity, new Vector3(0.12f, 0.9f, 0.12f), timber);
+            Part(go, u, new Vector3(0f, 0.42f, 0.72f), Quaternion.identity, new Vector3(1.36f, 0.72f, 0.08f), planed);
+            Part(go, u, new Vector3(0f, 1.02f, 0.12f), Quaternion.Euler(-12f, 0f, 0f), new Vector3(1.6f, 0.08f, 1.6f), timber);
+            var slope = Quaternion.Euler(-20f, 0f, 0f);
+            Part(go, u, new Vector3(0f, 0.34f, -0.62f), slope, new Vector3(0.6f, 0.06f, 0.9f), bark);
+            foreach (float x in new[] { -0.3f, 0.3f })
+                Part(go, u, new Vector3(x, 0.4f, -0.62f), slope, new Vector3(0.06f, 0.14f, 0.9f), timber);
+            Part(go, u, new Vector3(0f, 1.4f, 0.1f), Quaternion.identity, new Vector3(0.1f, 0.8f, 0.1f), timber);
+
+            var sign = new GameObject("sign").transform;
+            sign.SetParent(go, false);
+            sign.SetPositionAndRotation(go.TransformPoint(new Vector3(0f, 1.85f, 0.1f) * u), Quaternion.Euler(-35f, 0f, 0f));
+            WorldKit.Box(sign, sign.position, sign.rotation, new Vector3(1.6f, 0.1f, 1.35f) * u, timber);
+            WorldKit.Box(sign, sign.TransformPoint(Vector3.up * 0.04f * u), sign.rotation, new Vector3(1.4f, 0.06f, 1.15f) * u, cut);
+            var board = sign.gameObject.AddComponent<UnloaderSign>();
+            board.Reach = 1.1f * u;
+            board.Top = 0.07f * u;
+            return go.gameObject;
+        }
+
         // A saw bench: a log lying on a trestle, a round blade in its frame, sawn boards stacked beside.
         public static GameObject Sawmill(Transform root, float size)
         {

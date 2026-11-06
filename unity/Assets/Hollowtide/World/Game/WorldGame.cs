@@ -176,6 +176,7 @@ namespace Hollowtide.World
             ShowFlashes();
             fog.Show(cur);
             buildings.Show(cur);
+            ShowUnloaderSigns(cur);
             HideUnknownBuildings(cur);
             // After the buildings took this snapshot (a hook may look up a building placed this frame),
             // before the hero (his carry flyers start from these events).
@@ -380,6 +381,7 @@ namespace Hollowtide.World
             buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("mine"));
             buildings.Makers["sawmill"] = root => WorkBenches.Sawmill(root, SizeOr("sawmill", "sawmill"));
             buildings.Makers["mason"] = root => WorkBenches.Mason(root, SizeOr("mason", "mason"));
+            buildings.Makers["unloader"] = root => WorkBenches.Unloader(root, SizeOr("unloader", "unloader"));
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f);
@@ -616,6 +618,23 @@ namespace Hollowtide.World
         int splitterBelts = int.MinValue;
         Material forkFrame, forkPlate, forkFree;
         int splitterBuildings = int.MinValue;
+        // Each unloader's board shows what it is set to take. Runs every frame: a pick changes no model.
+        void ShowUnloaderSigns(RenderSnapshot s)
+        {
+            int kind = -1;
+            if (buildings.KindNames != null) for (int k = 0; k < buildings.KindNames.Count; k++) if (buildings.KindNames[k] == "unloader") kind = k;
+            if (kind < 0) return;
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                if (s.BuildingKind[i] != kind) continue;
+                var root = buildings.Find(s.BuildingId[i]);
+                var sign = root != null ? root.GetComponentInChildren<UnloaderSign>() : null;   // a ruin has none
+                if (sign == null) continue;
+                int item = s.BuildingUnloaderItem[i];
+                sign.Show(item, item >= 0 && item < belts.Looks.Count ? belts.Looks[item] : default);
+            }
+        }
+
         void ShowSplitters(RenderSnapshot s)
         {
             if (s.SplitterVersion == splitterVersion && s.BeltVersion == splitterBelts && s.BuildingVersion == splitterBuildings && splitterRoot != null) return;

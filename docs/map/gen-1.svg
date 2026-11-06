@@ -861,9 +861,9 @@
 <circle cx="273.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="273.0" cy="441.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="273.0" cy="427.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<circle cx="273.0" cy="399.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="287.0" cy="469.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="301.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="273.0" cy="399.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="357.0" cy="539.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="21.0" cy="469.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="21.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
@@ -1525,8 +1525,6 @@
 <circle cx="399.0" cy="413.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="399.0" cy="399.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="399.0" cy="385.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<circle cx="413.0" cy="525.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<circle cx="413.0" cy="511.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="413.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="413.0" cy="441.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="413.0" cy="427.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
@@ -1541,6 +1539,8 @@
 <circle cx="441.0" cy="441.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="455.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="455.0" cy="441.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="413.0" cy="525.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="413.0" cy="511.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="469.0" cy="525.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="469.0" cy="511.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="203.0" cy="959.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>

@@ -279,6 +279,7 @@ namespace Hollowtide.UI.Test
                 case SetTargetRule t: return "SetTargetRule " + t.id + " " + t.rule;
                 case SetRally r: return "SetRally " + r.barracksId + " " + P(r.pos);
                 case SetUnloaderItem u: return "SetUnloaderItem " + u.id + " " + u.item;
+                case RepairWall rw: return "RepairWall " + rw.id;
                 case SetSpeed s: return "SetSpeed " + s.speed;
                 case HeroMove m: return "HeroMove " + P(m.pos);
                 case HeroGather g: return "HeroGather node " + g.nodeId;
@@ -485,6 +486,16 @@ namespace Hollowtide.UI.Test
                     if (commit) { b.pickedItem = ul.item; b.stall = ul.item == null ? "nothing_picked" : null; }
                     return UiResult.Ok;
                 }
+                case RepairWall mend:
+                {
+                    var w = State.walls.Find(x => x.id == mend.id);
+                    if (w == null) return UiResult.No("no_target");
+                    if (w.hp >= w.maxHp) return UiResult.No("not_damaged");
+                    int price = Mathf.CeilToInt((w.maxHp - w.hp) / w.hpPerItem), have = State.Pile(w.repairItem);
+                    if (have < price) return new UiResult { ok = false, reason = "not_enough_item", missing = new Dictionary<string, int> { [w.repairItem] = price - have } };
+                    if (commit) { State.pile[w.repairItem] -= price; w.hp = w.maxHp; }
+                    return new UiResult { ok = true, cost = new Dictionary<string, int> { [w.repairItem] = price } };
+                }
                 case SetSpeed sp:
                     if (commit) State.clock.speed = Mathf.Clamp(sp.speed, 0, 3);
                     return UiResult.Ok;
@@ -654,6 +665,13 @@ namespace Hollowtide.UI.Test
         UiResult RemoveThing(int id, bool commit)
         {
             var refund = new Dictionary<string, int>();
+            var node = State.nodes.Find(x => x.id == id);
+            if (node != null)
+            {
+                if (node.kind != "woods") return UiResult.No("not_removable");
+                if (commit) State.nodes.Remove(node);
+                return new UiResult { ok = true, refund = refund };
+            }
             void Add(Dictionary<string, int> cost, float times) { foreach (var kv in cost) refund[kv.Key] = Mathf.FloorToInt(kv.Value * times); }
             int bi = State.buildings.FindIndex(x => x.id == id);
             if (bi >= 0)

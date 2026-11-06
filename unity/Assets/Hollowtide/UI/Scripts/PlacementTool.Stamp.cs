@@ -258,7 +258,7 @@ namespace Hollowtide.UI
         // Sends and notes what landed in the entry, the row's or the stamp's own or a new one.
         void SendTracked(IUiGame game, UiCommand cmd, Vector2 at, Pending shape, UndoEntry entry, System.Action<UiResult> done = null)
         {
-            bool places = !(cmd is Remove || cmd is RemoveBeltRun || cmd is MoveBuilding);
+            bool places = !(cmd is Remove || cmd is RemoveBeltRun || cmd is MoveBuilding || cmd is RepairWall);
             if (entry == null && places) { entry = new UndoEntry(); undo.Add(entry); }
             var fresh = new List<Vector2>();
             NewTilesOf(cmd, game.State, fresh);

@@ -6,7 +6,7 @@ namespace Hollowtide.UI
     // One key per bar button, Yassine's final table of 4 Nov (docs/CONTRACT.md section 7a), shown in
     // the icon's corner and, when the name has that letter, highlighted in the name. The camera keeps
     // W A S D and Q E, so no button takes those, nor R (turn), H (find the hero), Tab, C or X (hero).
-    // The towers go by number, 1 to 6.
+    // The towers share 1 and the walls V: the family's key steps through its variants (BarFamilies).
     public static class BarKeys
     {
         // Fills key, keyCode, keyLetter and towerDigit on every row shown.

@@ -15,11 +15,11 @@ namespace Hollowtide.UI
             { "lumber_camp", "L" }, { "mine", "I" },
             { "combiner", "O" }, { "forge", "N" }, { "kiln", "P" }, { "pot_maker", "J" },
             { "storehouse", "T" }, { "unloader", "K" }, { "barracks", "U" }, { "outpost", "Z" },
-            { "palisade", "V" }, { "stone", "Y" }, { "gate", "G" },
-            { "arrow_tower", "1" }, { "flame_tower", "2" }, { "frost_tower", "3" }, { "tesla_tower", "4" }, { "holy_tower", "5" }, { "catapult", "6" },
-            // Every letter was taken, so these three are numbers too, and like the towers they pick in build mode.
-            { "sawmill", "7" }, { "mason", "8" }, { "plank", "9" },
-            { "dismantle", TakeDownKey },
+            { "palisade", "V" }, { "plank", "V" }, { "stone", "V" }, { "gate", "G" },
+            { "arrow_tower", "1" }, { "flame_tower", "1" }, { "frost_tower", "1" }, { "tesla_tower", "1" }, { "holy_tower", "1" }, { "catapult", "1" },
+            // Every letter was taken, so these two are numbers too, and like the towers they pick in build mode.
+            { "sawmill", "7" }, { "mason", "8" },
+            { "dismantle", TakeDownKey }, { "repair", "Y" },
         };
 
         // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and X (units).
@@ -69,12 +69,53 @@ namespace Hollowtide.UI
         }
     }
 
+    // Variants that share one bar button: the Walls and the Towers (Yassine, 6 Nov). Each list runs
+    // from plainest to best, and no Unity here so a plain dotnet test can check it (make ui-check).
+    public static class BarFamilies
+    {
+        static readonly string[][] All =
+        {
+            new[] { "palisade", "plank", "stone" },
+            new[] { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult" },
+        };
+
+        // The family a kind belongs to, or null for a kind with a button of its own.
+        public static string[] Of(string kind)
+        {
+            foreach (var f in All) if (System.Array.IndexOf(f, kind) >= 0) return f;
+            return null;
+        }
+
+        // What the slot shows: the one last used while it is unlocked, else the best unlocked, else nothing.
+        public static string Current(string[] family, System.Func<string, bool> unlocked, string lastUsed)
+        {
+            if (lastUsed != null && System.Array.IndexOf(family, lastUsed) >= 0 && unlocked(lastUsed)) return lastUsed;
+            for (int i = family.Length - 1; i >= 0; i--) if (unlocked(family[i])) return family[i];
+            return null;
+        }
+
+        // The family key: what the slot shows, or with this family in hand the next unlocked one, round
+        // and round. A family of one gives itself back, so the key puts the tool down like any other.
+        public static string KeyPick(string[] family, System.Func<string, bool> unlocked, string shown, string inHand)
+        {
+            int at = inHand != null ? System.Array.IndexOf(family, inHand) : -1;
+            if (at < 0) return shown;
+            for (int step = 1; step <= family.Length; step++)
+            {
+                var next = family[(at + step) % family.Length];
+                if (unlocked(next)) return next;
+            }
+            return inHand;
+        }
+    }
+
     public class BarMap<T> where T : class
     {
         readonly List<(string key, T row)> slots = new List<(string, T)>();
 
         public int Count => slots.Count;
         public void Add(string key, T row) => slots.Add((key, row));
+        public void Set(int index, string key, T row) => slots[index] = (key, row);   // a family slot changed variant
         public T Click(int index) => slots[index].row;
 
         public T Press(string key, bool buildMode)

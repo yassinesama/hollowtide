@@ -70,6 +70,13 @@ namespace Hollowtide.UI
             findHero = Round("find hero", Vector2.zero, 72, "Find hero", 12, () => ui.FindHero());
             findHero.GetComponent<RectTransform>().Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(60, 270), new Vector2(72, 72));
             place.GetComponent<Image>().color = UiKit.Good;
+            // Held, Take down and Repair sweep: everything that passes under the cross.
+            var holdPlace = place.gameObject.AddComponent<EventTrigger>();
+            var placeDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            placeDown.callback.AddListener(_ => ui.Placement.PlaceHeld = true);
+            var placeUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            placeUp.callback.AddListener(_ => ui.Placement.PlaceHeld = false);
+            holdPlace.triggers.Add(placeDown); holdPlace.triggers.Add(placeUp);
 
             // A small cross at the middle of the screen, where every tool aims.
             var mark = UiKit.Image("centre mark", root, new Color(1f, 1f, 1f, 0.9f));
@@ -218,7 +225,8 @@ namespace Hollowtide.UI
             undo.gameObject.SetActive((tool || DrawerOpen) && placement.CanUndo);
             // Take down on a belt: the Rotate slot becomes Whole run.
             bool dismantle = tool && placement.Row.mode == PlaceMode.Dismantle;
-            rotate.gameObject.SetActive(tool && (!dismantle || placement.TargetIsBelt));
+            bool repair = tool && placement.Row.mode == PlaceMode.Repair;
+            rotate.gameObject.SetActive(tool && !repair && (!dismantle || placement.TargetIsBelt));
             rotate.GetComponentInChildren<Text>().text = dismantle ? "Whole run" : "Rotate";
             if (dismantle != rotateIsRun)
             {
@@ -229,7 +237,7 @@ namespace Hollowtide.UI
             }
             cancel.GetComponentInChildren<Text>().text = placement.placedSome ? "Done" : "Cancel";
             place.interactable = tool;
-            place.GetComponentInChildren<Text>().text = tool && placement.Row.mode == PlaceMode.Dismantle ? (placement.TargetIsBelt ? "This piece" : "Take down") : "Place";
+            place.GetComponentInChildren<Text>().text = dismantle ? (placement.TargetIsBelt ? "This piece" : "Take down") : repair ? "Mend" : "Place";
             // The bar is a drawer: shown only while open, above the Build button.
             bar.Root.gameObject.SetActive(DrawerOpen);
             // The open drawer owns the bottom of the screen: the stick and the round buttons step

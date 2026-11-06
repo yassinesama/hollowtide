@@ -12,6 +12,7 @@ namespace Hollowtide.UI
         Splitter,   // click once: a splitter
         Gate,       // click once: a short wall piece of the gate kind
         Dismantle,  // click a thing to take it down, the pile gets the full cost back
+        Repair,     // click a damaged wall to mend it whole from the pile
         Stamp,      // drag a box to copy what is built, then stamp it elsewhere
     }
 
@@ -122,6 +123,42 @@ namespace Hollowtide.UI
         public int coreLevel = 1;   // the core's level now: higher rows wait off the bar
         public List<string> stepBar;   // First Night: what this step shows, null outside it
         public bool Shows(BarRow r) => InRun(r) && BarKeyMap.Shown(r.level, coreLevel) && BarKeyMap.OnStep(r.kind, stepBar);
+
+        // The variant each family used last, by its first kind. It outlives the bar, which is rebuilt on a level up.
+        public readonly Dictionary<string, string> familyPick = new Dictionary<string, string>();
+        public bool Unlocked(string kind) { var r = Row(kind); return r != null && Shows(r); }
+        public BarRow SlotRow(string[] family)
+        {
+            var kind = BarFamilies.Current(family, Unlocked, familyPick.TryGetValue(family[0], out var last) ? last : null);
+            return kind != null ? Row(kind) : null;
+        }
+
+        // A group's buttons in order: one per row, a family's rows folded into one at the first one's place.
+        public List<BarRow> GroupSlots(string group)
+        {
+            var slots = new List<BarRow>();
+            var seen = new HashSet<string>();
+            foreach (var r in rows)
+            {
+                if (r.group != group || !Shows(r)) continue;
+                var family = BarFamilies.Of(r.kind);
+                if (family == null) slots.Add(r);
+                else if (seen.Add(family[0])) slots.Add(SlotRow(family));
+            }
+            return slots;
+        }
+
+        // What a family's list holds: every variant of this run, locked ones too. First Night's steps hide the rest.
+        public List<BarRow> ListRows(string[] family)
+        {
+            var list = new List<BarRow>();
+            foreach (var kind in family)
+            {
+                var r = Row(kind);
+                if (r != null && InRun(r) && (stepBar == null || Shows(r))) list.Add(r);
+            }
+            return list;
+        }
         // Is this row in this run at all, whatever the core's level?
         public bool InRun(BarRow r) => r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
         public List<string> groups = new List<string>();
@@ -282,8 +319,10 @@ namespace Hollowtide.UI
             var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with planks.", "wood", ("wood", 10));
             gate.mode = PlaceMode.Gate; gate.size = 3f; gate.height = 2f;
 
-            var dis = R("Tools", "dismantle", "Take down", "Removes a building. You get everything it cost back.", "wood");
+            var dis = R("Tools", "dismantle", "Take down", "Removes a building, a belt, a wall or a tree. You get everything a building cost back, a tree gives nothing. Hold and sweep to take down a line.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
+            var mend = R("Tools", "repair", "Repair", "Mends a damaged wall whole, paid from your pile. Hold and sweep to mend a whole line.", "wood");
+            mend.mode = PlaceMode.Repair; mend.icon = Hex("#2f8f4e");
             var copy = R("Tools", "stamp", "Copy", "Drag a box over what you built, then stamp it somewhere else. Saved stamps stay for your next game.", "wood");
             copy.mode = PlaceMode.Stamp; copy.icon = Hex("#2f5fd0");
 
@@ -352,7 +391,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "sawmill", "mason", "combiner", "storehouse", "unloader", "arrow_tower", "palisade", "plank", "dismantle", "stamp" };
+            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "sawmill", "mason", "combiner", "storehouse", "unloader", "arrow_tower", "palisade", "plank", "dismantle", "repair", "stamp" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

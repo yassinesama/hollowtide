@@ -124,6 +124,11 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             yield return Shot(dir, "touch-02-drawer.png");
 
+            ui.ShowBarList("arrow_tower");
+            yield return Frames(2);
+            yield return Shot(dir, "touch-02b-family-list.png");
+            ui.CloseBarList();
+
             ui.PickTool("arrow_tower");
             ui.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width / 2f, Screen.height / 2f) };
             yield return Frames(3);
@@ -163,6 +168,15 @@ namespace Hollowtide.UI.Test
             ui.ForceTooltip("tesla_tower");
             yield return Shot(dir, "ui-01-day-bar.png");
             ui.ForceTooltip(null);
+
+            // 1b. The towers' list going up from their slot: the catapult locked, the pile short for some.
+            ui.Catalog.Row("catapult").level = 9;
+            yield return Frames(2);   // the slot leaves the locked catapult first, which would shut an open list
+            ui.ShowBarList("arrow_tower");
+            yield return Frames(2);
+            yield return Shot(dir, "ui-01b-family-list.png");
+            ui.CloseBarList();
+            ui.Catalog.Row("catapult").level = 1;
 
             // 2. A tower ghost where it fits.
             ui.PickTool("arrow_tower");
@@ -210,6 +224,28 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(13, -1));
             yield return new WaitForSeconds(0.4f);
             yield return Shot(dir, "ui-06-dismantle.png");
+
+            // 6b. Take down on a tree says it gives no wood.
+            var woods = game.State.nodes.Find(x => x.kind == "woods");
+            Mouse(woods.pos);
+            yield return Frames(2);
+            yield return Shot(dir, "ui-06b-dismantle-tree.png");
+            ui.Placement.Cancel();
+
+            // 6c. Repair on the damaged wall names the price; 6d. a click mends it.
+            var hurt = game.State.walls.Find(x => x.hp < x.maxHp);
+            var hurtAt = (hurt.from + hurt.to) / 2f;
+            float hurtHp = hurt.hp;
+            ui.PickTool("repair");
+            Mouse(hurtAt);
+            yield return Frames(2);
+            yield return Shot(dir, "ui-06c-repair.png");
+            Mouse(hurtAt, down: true, held: true);
+            yield return Frames(2);
+            Mouse(hurtAt);
+            yield return new WaitForSeconds(0.4f);
+            yield return Shot(dir, "ui-06d-mended.png");
+            hurt.hp = hurtHp;   // 8f still wants it damaged
             ui.Placement.Cancel();
 
             // 7. The hero: the load menu over the storehouse.
@@ -342,6 +378,23 @@ namespace Hollowtide.UI.Test
             game.SetPhase(UiPhase.Dusk, 30f);
             yield return new WaitForSeconds(0.5f);
             yield return Shot(dir, "ui-16-endless.png");
+
+            // A hold swept over two buildings takes both, a press alone takes one: the log says.
+            var swept = game.State.buildings.FindAll(x => !x.wrecked && x.kind != "storehouse");
+            int before = game.State.buildings.Count;
+            ui.PickTool("dismantle");
+            Mouse(swept[0].pos);
+            yield return Frames(2);
+            Mouse(swept[0].pos, down: true, held: true);
+            yield return Frames(2);
+            Mouse(swept[1].pos, held: true);
+            yield return Frames(3);
+            Mouse(swept[1].pos, held: true);
+            yield return Frames(3);
+            Mouse(swept[1].pos);
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: sweep took " + (before - game.State.buildings.Count) + " buildings");
+            ui.Placement.Cancel();
 
             yield return new WaitForSeconds(0.5f);
             Application.Quit();

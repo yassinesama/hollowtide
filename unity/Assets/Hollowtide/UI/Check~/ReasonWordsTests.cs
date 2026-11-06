@@ -14,6 +14,7 @@ namespace Hollowtide.UI.Check
         [InlineData("needs_gate", "A belt crosses here, build the gate first")]
         [InlineData("cliff", "A cliff edge, build on a ramp or beside it")]
         [InlineData("no_store", "It must touch a storehouse")]
+        [InlineData("not_enough_item", "Not enough in your pile")]
         [InlineData("locked", "Not unlocked yet")]
         [InlineData("locked_2", "Needs level 2")]
         [InlineData("not_enough_iron", "Not enough iron ore")]
@@ -34,6 +35,16 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("No way through, even round the obstacles", W.Road("no_route"));
             Assert.Equal("Something is in the way", W.Road("blocked"));
+        }
+
+        [Fact]
+        public void A_price_and_a_shortfall_read_as_words()
+        {
+            var w = new ReasonWords(k => k == "plank" ? "planks" : k);
+            var two = new System.Collections.Generic.Dictionary<string, int> { ["plank"] = 3, ["wood"] = 2 };
+            Assert.Equal("3 planks, 2 wood", w.Bill(two));
+            Assert.Equal("3 planks, 2 wood short", w.Short(two));
+            Assert.Equal("", w.Bill(null));
         }
 
         [Theory]

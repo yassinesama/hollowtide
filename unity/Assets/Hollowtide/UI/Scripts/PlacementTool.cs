@@ -121,7 +121,7 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); DrawPending(); ghost.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -246,6 +246,7 @@ namespace Hollowtide.UI
             var state = game.State;
 
             if (Row.mode == PlaceMode.Dismantle) { DismantleFrame(input, ground.Value, game); ghost.End(); return; }
+            if (Row.mode == PlaceMode.Repair) { RepairFrame(input, ground.Value, game); ghost.End(); return; }
             if (Row.mode == PlaceMode.Stamp) { StampFrame(input, ground.Value, game); ghost.End(); return; }
 
             bool isLine = Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall;
@@ -1338,15 +1339,47 @@ namespace Hollowtide.UI
             }
         }
 
+        // Take down and Repair act on a press, and while it is held on everything passed over. With a
+        // mouse that is the left button; on touch the Place button, the map sliding under the cross.
+        readonly HashSet<int> sweepDone = new HashSet<int>();
+        bool sweeping, heldLast, actedThisHold;
+        public bool PlaceHeld { get; set; }
+
+        // True on the frame of the press. sweep says this is a later frame of the same hold.
+        bool SweepPress(UiInput input, out bool sweep)
+        {
+            bool press;
+            if (ConfirmMode)
+            {
+                // The button's click comes on release: a hold has acted by then, so it is ignored.
+                press = (PlaceHeld && !heldLast) || runRequested || (confirmRequested && !actedThisHold);
+                sweep = PlaceHeld && !press;
+                actedThisHold = PlaceHeld;
+                heldLast = PlaceHeld;
+                confirmRequested = false;
+            }
+            else
+            {
+                press = input.leftDown && !input.overUi;
+                sweep = !press && sweeping && input.leftHeld;
+                sweeping = press || (sweeping && input.leftHeld);
+            }
+            if (press) sweepDone.Clear();
+            return press;
+        }
+
         void DismantleFrame(UiInput input, Vector2 g, IUiGame game)
         {
             var state = game.State;
+            bool take = SweepPress(input, out bool sweep);
+            bool wantRun = runRequested;
+            runRequested = false;
             var hit = Picked.At(state, g, catalog, false);
             TargetIsBelt = false;
-            if (hit.kind == Picked.Kind.None || hit.kind == Picked.Kind.Node || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Gap)
+            bool tree = hit.kind == Picked.Kind.Node && hit.node.kind == "woods";
+            if (hit.kind == Picked.Kind.None || (hit.kind == Picked.Kind.Node && !tree) || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Gap)
             {
-                CursorText = ConfirmMode ? "Slide the map to a building, a belt or a wall" : "Click a building, a belt or a wall"; CursorColor = UiKit.Text;
-                runRequested = false; confirmRequested = false;   // a Place on nothing does not wait for a target
+                CursorText = ConfirmMode ? "Slide the map to a building, a belt, a wall or a tree" : "Click a building, a belt, a wall or a tree"; CursorColor = UiKit.Text;
                 return;
             }
             var red = new Color(1f, 0.25f, 0.2f, 0.55f);
@@ -1359,7 +1392,7 @@ namespace Hollowtide.UI
                 TargetIsBelt = run.Count > 1;
                 foreach (var b in run) if (b != piece) BeltBars(ghost, b, 0.7f, 0.4f, pale);
             }
-            if (hit.kind == Picked.Kind.Building) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
+            if (hit.kind == Picked.Kind.Building || tree) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
             else if (isBelt) BeltBars(ghost, new UiBelt { from = hit.from, to = hit.to }, 0.8f, 0.6f, red);
             else ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, red);
             var check = Ask(game, new Remove { id = hit.id }, out _);
@@ -1373,21 +1406,47 @@ namespace Hollowtide.UI
                     : "Click: this " + unit + ". Shift click: the whole run (" + run.Count + " " + unit + "s)";
                 CursorColor = UiKit.Text;
             }
+            else if (tree) { CursorText = "Take down the tree (no wood)"; CursorColor = UiKit.Text; }
             else { CursorText = "Take down the " + name.ToLower(); CursorColor = UiKit.Text; }
 
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            bool take = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
-            bool whole = TargetIsBelt && (ConfirmMode ? runRequested : shift);
-            confirmRequested = false; runRequested = false;
+            bool whole = TargetIsBelt && (ConfirmMode ? wantRun : shift);
+            // A hold takes each new thing it passes, one piece at a time, and skips what the game refuses.
+            if (sweep && check.ok && !sweepDone.Contains(hit.id)) take = true;
             if (!take) return;
+            sweepDone.Add(hit.id);
             if (whole)
             {
                 var shape = new Pending { line = true, size = 0.8f, height = 0.1f };
-                foreach (var b in run) { shape.pts.Add(b.from); shape.pts.Add(b.to); }
+                foreach (var b in run) { shape.pts.Add(b.from); shape.pts.Add(b.to); sweepDone.Add(b.id); }
                 SendNow(game, new RemoveBeltRun { id = hit.id }, hit.pos, shape);
             }
             else
                 SendNow(game, new Remove { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
+        }
+
+        // Repair: a press on a damaged wall mends it whole from the pile, and the game names the price.
+        void RepairFrame(UiInput input, Vector2 g, IUiGame game)
+        {
+            bool mend = SweepPress(input, out bool sweep);
+            runRequested = false;
+            var hit = Picked.At(game.State, g, catalog, false);
+            if (hit.kind != Picked.Kind.Wall)
+            {
+                CursorText = ConfirmMode ? "Slide the map to a damaged wall" : "Click a damaged wall"; CursorColor = UiKit.Text;
+                return;
+            }
+            var check = Ask(game, new RepairWall { id = hit.id }, out _);
+            ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, check.ok ? new Color(0.3f, 1f, 0.45f, 0.55f) : new Color(1f, 0.25f, 0.2f, 0.55f));
+            CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
+            CursorText = check.ok ? "Mend: " + catalog.Words.Bill(check.cost)
+                : check.missing != null && check.missing.Count > 0 ? "Mend: " + catalog.Words.Short(check.missing)
+                : catalog.ReasonText(check.reason);
+            if (mend || (sweep && check.ok && !sweepDone.Contains(hit.id)))
+            {
+                sweepDone.Add(hit.id);
+                SendNow(game, new RepairWall { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
+            }
         }
     }
 }

@@ -368,6 +368,8 @@ namespace Hollowtide.UI
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
         public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
+        public void ShowBarList(string kind) => bar.ShowList(kind);
+        public void CloseBarList() => bar.CloseList();
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();
         public void OpenPickMenu(int unloaderId, Vector2 pos) => hero.OpenPickMenu(unloaderId, pos);
@@ -429,6 +431,7 @@ namespace Hollowtide.UI
             if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); Sound("refused", at); return; }
             if (cmd is GrowHearthfire) { overlay.Float("Level up", at, UiKit.Gem); return; }
             if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
+            if (cmd is RepairWall) { Sound("place", at); overlay.Float("Mended", at, UiKit.Good); return; }
             if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall || cmd is PlaceSplitter) Sound("place", at);
             if (cmd is Remove || cmd is RemoveBeltRun)
             {
@@ -480,6 +483,8 @@ namespace Hollowtide.UI
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
             var input = ScriptedInput ?? UiInput.FromMouse();
+            // Escape closes an open bar list and does nothing else.
+            if (input.cancel && bar.ListOpen) { bar.CloseList(); input.cancel = false; }
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
             bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
             if (touch != null && ScriptedInput == null)

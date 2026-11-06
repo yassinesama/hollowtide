@@ -115,6 +115,7 @@ Decided by Yassine, 2026-11-05 (phone play):
 - Monsters attack anything on their way (Yassine, 6 Nov 13:45): an enemy walking its straight path hits whatever stands on it, walls, gates, belts, camps, mines, refiners, storehouses, towers, until it breaks, then walks on. No more walking round a storehouse. The core stays the goal.
 - No more phone builds for now (Yassine, 6 Nov 13:50): review builds are the local Mac app only; the web deploy tooling stays in the repo unused.
 - Workers swing at a human pace (Yassine, 6 Nov 14:20): the gathering animation (woodcutter, miner) plays at a normal pace, about one swing a second, and never speeds up or slows down with the building's production rate. The item appears when the sim makes it; the swing does not wait for it.
+- No unbreakable walls (Yassine, 6 Nov 14:45, seen on the equilibrium map): monsters were hitting stone walls that can never fall. Every wall can be broken; a map that wants a lasting wall gives it a lot more health instead (the equilibrium lane walls, for example 20 times a stone wall). The unbreakable flag goes.
 
 Assumed by me, to tune: every number below, and the exact tower and enemy lists (Yassine asked for cliche and obvious; the lists are my pick of cliche).
 

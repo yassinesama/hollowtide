@@ -138,6 +138,11 @@ web-deploy: main-web-build
 balance:
 	python3 -I -B content/balance_page.py
 
+# The economy and level pages (docs/economy.html, docs/level-design.html) from their scripts in content/.
+pages:
+	python3 -I -B content/economy_page.py
+	python3 -I -B content/level_page.py
+
 # Watch a sim test on screen: the test's command log (written by make sim-check for watchable tests) replayed in the app.
 # make watch TEST=NoSideJoin   (file docs/playtest/replays/<TEST>.jsonl); REPLAY=<path> for any run log.
 TEST ?=

@@ -536,6 +536,13 @@ namespace Hollowtide.Game
         Result DoRemove(Remove c, bool apply)
         {
             int kind = Ids.Kind(c.Id);
+            if (kind == Ids.KindStatic)
+            {
+                if (!World.Nodes.TryResolve(c.Id, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NoTarget);
+                if (!World.Blocks(World.Nodes.items[ns].Kind)) return Result.Fail(Reasons.NotRemovable);
+                if (apply) World.TakeDownNode(ns, events);
+                return new Result(true, null, new Dictionary<string, int>());
+            }
             bool exists = kind switch
             {
                 Ids.KindBuilding => World.Buildings.TryResolve(c.Id, out _),

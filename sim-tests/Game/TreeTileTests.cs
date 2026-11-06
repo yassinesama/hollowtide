@@ -56,6 +56,38 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void Take_down_removes_a_tree_for_nothing_and_frees_its_tile_at_once()
+        {
+            var (sim, slot) = OneTree();
+            int id = sim.World.Nodes.items[slot].Id;
+            int wood = sim.World.PileOf(sim.State.ItemIndex("wood"));
+            Assert.True(sim.Check(new Remove(id)).Ok);
+            Assert.True(sim.World.Nodes.TryResolve(id, out _));                               // a Check takes nothing down
+            var r = sim.Apply(new Remove(id));
+            Assert.True(r.Ok, r.ToString());
+            Assert.Empty(r.Refund);
+            Assert.Equal(wood, sim.World.PileOf(sim.State.ItemIndex("wood")));
+            Assert.False(sim.World.Nodes.TryResolve(id, out _));
+            Assert.True(sim.Check(new PlaceBelt(L(T(1, 3), T(7, 3)))).Ok, "the tile is free at once");
+            Assert.Contains(sim.Tick().ToArray(), e => e.Type == (int)EventType.NodeRemoved && e.Id == id);
+            Assert.Equal(Reasons.NoTarget, sim.Apply(new Remove(id)).Reason);
+        }
+
+        [Fact]
+        public void Take_down_is_for_trees_only()
+        {
+            var sim = G.Rich();
+            var rock = sim.State.Nodes;
+            for (int s = 0; s < rock.High; s++)
+            {
+                if (!rock.IsAlive(s) || rock.Items[s].Kind < 0 || sim.World.Blocks(rock.Items[s].Kind)) continue;
+                Assert.Equal(Reasons.NotRemovable, sim.Apply(new Remove(rock.Items[s].Id)).Reason);
+                return;
+            }
+            Assert.Fail("the map has a node that is no tree");
+        }
+
+        [Fact]
         public void A_route_asked_before_a_tree_falls_or_grows_back_is_asked_again()
         {
             var (sim, slot) = OneTree();

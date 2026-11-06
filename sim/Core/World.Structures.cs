@@ -592,6 +592,13 @@ namespace Hollowtide.Core
             clearedNodes.Clear();
         }
 
+        /// <summary>Takes a tree off the map: its tile is free at once, and its grove may sprout another later.</summary>
+        public void TakeDownNode(int slot, EventBuffer events)
+        {
+            RemoveNode(slot, events);
+            StructureChanged();
+        }
+
         void RemoveNode(int slot, EventBuffer events)
         {
             ref readonly Node n = ref Nodes.items[slot];

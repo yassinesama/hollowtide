@@ -39,7 +39,7 @@ namespace Hollowtide.Game
     public record SkipTutorial() : Command;
     /// <summary>Tutorial only: the last step's button. Same answer as SkipTutorial, once the tutorial is done or from any step.</summary>
     public record StartRealGame() : Command;
-    /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost.</summary>
+    /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost. On a tree (a node id): the tree is gone, nothing back, its tile free at once; not_removable for any other node.</summary>
     public record Remove(int Id) : Command;
     /// <summary>Takes back a wall upgrade (Walls: UpgradedFrom at 0 or more): the old kind stands there again with the same share of its health, and the price paid comes back. no_target for any other wall.</summary>
     public record UndoWallUpgrade(int Id) : Command;

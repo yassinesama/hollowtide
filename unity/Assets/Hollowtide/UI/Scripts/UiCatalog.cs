@@ -61,7 +61,6 @@ namespace Hollowtide.UI
         public float height = 2f;    // where the world counters sit above it
         public int level = 1;        // the core level that unlocks it (content "level", the bridge sets it)
         public int ring;             // the build ring it belongs to; rows above the catalog's maxRing are not shown at all
-        public bool unbreakable;     // a wall that cannot fall: a small lock on its button
         // Sides where items go in and come out, at rotation 0: "north", "east", "south", "west".
         // Rotating the building turns them. From content's "inputs" and "outputs".
         public List<string> inputs = new List<string>(), outputs = new List<string>();

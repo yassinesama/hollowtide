@@ -117,16 +117,6 @@ namespace Hollowtide.UI
             var iconEdge = icon.gameObject.AddComponent<Outline>();
             iconEdge.effectColor = new Color(0, 0, 0, 0.8f);
             if (row.mode != PlaceMode.Dismantle) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
-            if (row.unbreakable)
-            {
-                // A small padlock in the corner: this wall cannot fall.
-                var shackle = UiKit.Image("lock shackle", frame.transform, UiKit.Gold, UiKit.Circle);
-                shackle.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-7, -5), new Vector2(10, 10));
-                var hole = UiKit.Image("lock hole", shackle.transform, UiKit.PanelLight, UiKit.Circle);
-                hole.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(5, 5));
-                var body = UiKit.Image("lock body", frame.transform, UiKit.Gold);
-                body.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-6, -11), new Vector2(12, 9));
-            }
             if (row.mode == PlaceMode.Dismantle)
                 UiKit.Label("x", icon.transform, "X", 22, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
 

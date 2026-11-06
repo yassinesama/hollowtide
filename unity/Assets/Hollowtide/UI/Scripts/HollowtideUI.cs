@@ -828,7 +828,7 @@ namespace Hollowtide.UI
                 rest = 2f;
                 UiWall worst = null;
                 foreach (var w in Game.State.walls)
-                    if (!w.unbreakable && w.maxHp > 0 && (worst == null || w.hp / w.maxHp < worst.hp / worst.maxHp)) worst = w;
+                    if (w.maxHp > 0 && (worst == null || w.hp / w.maxHp < worst.hp / worst.maxHp)) worst = w;
                 if (worst != null)
                 {
                     selection.Select(worst.id, false);
@@ -1364,7 +1364,7 @@ namespace Hollowtide.UI
             if (hit.kind == Picked.Kind.Wall)
             {
                 var w = s.walls.Find(x => x.id == hit.id);
-                if (w != null && w.hp < w.maxHp && !w.unbreakable)
+                if (w != null && w.hp < w.maxHp)
                 {
                     var wr = Catalog.Row(w.kind);
                     cursorText = (wr != null ? wr.label : w.kind) + ", " + Mathf.CeilToInt(w.hp) + " of " + Mathf.CeilToInt(w.maxHp) + "\n" + SelectionPanel.WallRepairLine(w, Catalog);

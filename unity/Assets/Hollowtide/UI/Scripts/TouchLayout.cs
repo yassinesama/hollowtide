@@ -225,7 +225,7 @@ namespace Hollowtide.UI
                 }
                 foreach (var w in s.walls)
                 {
-                    if (w.unbreakable || w.hp >= w.maxHp || h.Count(w.repairItem) <= 0) continue;
+                    if (w.hp >= w.maxHp ||h.Count(w.repairItem) <= 0) continue;
                     float d = Picked.DistToSegment(h.pos, w.from, w.to);
                     int id = w.id; var row = catalog.Row(w.kind);
                     Offer(d, "Mend " + (row != null ? row.label.ToLower() : "wall"), () => ui.SendHero(new HeroUnload { targetId = id }));

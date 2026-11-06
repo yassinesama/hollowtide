@@ -223,8 +223,7 @@ namespace Hollowtide.UI
                 var row = catalog.Row(w.kind);
                 title.text = row != null ? row.label : w.kind;
                 info.text = "Health " + Mathf.CeilToInt(w.hp) + " of " + Mathf.CeilToInt(w.maxHp);
-                hint.text = w.unbreakable ? "This wall cannot fall." : WallRepairLine(w, catalog);
-                if (w.unbreakable) info.text = "Cannot fall";
+                hint.text = WallRepairLine(w, catalog);
                 rulesBox.SetActive(false);
                 dismantle.SetActive(true);
                 dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));

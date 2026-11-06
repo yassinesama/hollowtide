@@ -86,7 +86,6 @@ namespace Hollowtide.UI
         public int id; public Vector2 from, to; public string kind; public float hp, maxHp;
         // Walls only mend by hand: the hero unloads this item into the piece (HeroUnload with the wall id).
         public string repairItem = "wood";
-        public bool unbreakable;     // cannot fall: no health to watch, nothing to mend
         public float hpPerItem = 10f;
     }
     public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; }

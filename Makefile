@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -152,6 +152,10 @@ web-shot:
 # Serve the design review pages on http://127.0.0.1:8790/review/
 docs-serve:
 	python3 -m http.server 8790 --bind 127.0.0.1 --directory $(CURDIR)/docs
+
+# Put the review pages online for the phone (Cloudflare Pages project hollowtide-docs); the list of pages is in the script.
+docs-deploy:
+	python3 -I docs/tools/docs_deploy.py
 
 # dotnet is not on PATH on this Mac.
 DOTNET ?= /Users/yassineboujida/.dotnet/dotnet

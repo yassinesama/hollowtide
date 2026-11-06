@@ -82,7 +82,7 @@ def content_numbers():
 # fire health out of 500 at each dawn, 0 is a lost run. The seeds gave the same numbers, so one run a row. Nobody plays, the
 # hero stands idle. Sweep results do not follow the content, so run a new sweep when the waves or the towers change.
 PLAY_MAP = "mountain-hold"
-SWEEP_WAVES = "the waves above, nights 1 to 3"
+SWEEP_WAVES = "a quarter of the waves above, nights 1 to 3, the size before waves grew"
 SWEEP = [
     ("Nothing added", [[500, 465, 0]]),
     ("Belt, 2 fed towers", [[500, 500, 45]]),
@@ -94,7 +94,7 @@ NIGHT3_OPTIONS = [("4 of 10, 20 s apart", 500, 500), ("3 of 20, 15 s apart", 45,
 SAFE, HURT = 400, 150  # fire health at dawn: from SAFE up is green, under HURT is red
 
 # The wall finding of 6 Nov (play: runners broke a wall super quick). Before is fixed history, Now reads the content.
-WALL_RUNNERS = 10
+WALL_RUNNERS = 40  # the first night's batch on the Play map
 WALL_TOWERS = 2
 WALL_BEFORE = {"wood": 100, "stone": 400}
 
@@ -152,10 +152,10 @@ def sweep_block():
     options = "".join(f'<tr><th>{html.escape(n)}</th>{option_cell(a, 2, False)}{option_cell(b, 3, True)}</tr>' for n, a, b in NIGHT3_OPTIONS)
     lines = [wall_block(), f'<h3>Waves on the Play map: {html.escape(name)}</h3>', waves,
              '<h3>Bot sweep: fire health at each dawn</h3>',
-             f'<p class="sub">Out of 500. {html.escape(SWEEP_WAVES.capitalize())}. The hold as the map opens, the hero idle, nobody at the controls. Nights 4 to 6 are not swept. Measured once, it does not recompute.</p>',
+             f'<p class="sub">Out of 500. {html.escape(SWEEP_WAVES.capitalize())}. The hold as the map opens, the hero idle, nobody at the controls. Nights 4 to 6 are not swept. Today\'s wave size is not swept at all. Measured once, it does not recompute.</p>',
              f'<table><tr><th></th>{heads}</tr>{sweep_rows(SWEEP)}</table>',
-             '<h3>Other night 3 waves</h3>',
-             '<p class="sub">Fire health at dawn. Bigger batches hurt far more than more batches.</p>',
+             '<h3>Other night 3 waves, at the old size</h3>',
+             '<p class="sub">Fire health at dawn, swept before waves went four times bigger. Bigger batches hurt far more than more batches.</p>',
              f'<table><tr><th></th><th>2 fed towers</th><th>3 fed towers</th></tr>{options}</table>']
     return "\n".join(lines)
 
@@ -176,7 +176,7 @@ def batch_cell(health, hits, damage, cap_words, right):
 
 
 def wall_block():
-    """The wall card: seconds for ten runners to break one edge, under each option, from the content's own numbers."""
+    """The wall card: seconds for a batch of runners to break one edge, under each option, from the content's own numbers."""
     b, ring0 = load("buildings.json"), load("rings.json")["0"]
     enemies = merge(load("enemies.json"), ring0.get("enemies", {}))
     feeds = merge(b, ring0.get("buildings", {}))["arrow_tower"]["feeds"]["wood"]
@@ -218,7 +218,7 @@ def wall_block():
     head = "".join(f"<th>{tip(t, words, right)}</th>" for t, words, right in heads)
     return "\n".join([
         f'<h3>Walls: seconds for {WALL_RUNNERS} runners to break one edge</h3>',
-        f'<p class="sub">Sums, not played. Green lasts the {batch_seconds:g} seconds {WALL_TOWERS} towers need to kill the batch. The two Batch columns show what a wooden edge has left by then, if all ten stay on it; waves now walk as a front, so they spread over several edges. A full mend costs what the edge costs to build.</p>',
+        f'<p class="sub">Sums, not played. Green lasts the {batch_seconds:g} seconds {WALL_TOWERS} towers need to kill the batch. The two Batch columns show what a wooden edge has left by then, if all {WALL_RUNNERS} stay on it; waves now walk as a front, so they spread over several edges. A full mend costs what the edge costs to build.</p>',
         f'<table class="walls"><tr><th></th>{head}</tr>{"".join(rows)}</table>'])
 
 
@@ -301,7 +301,7 @@ var I = {};
 var LABELS = [
  ["Gathering", [["campSeconds","Lumber camp, seconds a wood","How fast a camp cuts when trees have wood. 2 means 30 wood a minute."],
   ["trees","Trees in a camp's reach","Trees inside the 3 tile circle. Example: 8 trees."],
-  ["woodRegrow","Wood regrown a second, per tree","Trees grow back. 8 trees at 0.0625 give back 0.5 wood a second, exactly what one camp cuts, so it runs forever."],
+  ["woodRegrow","Wood regrown a second, per tree","Trees grow back. 8 trees at 0.125 give back 1 wood a second in summer and 0.5 in winter, and one camp cuts 0.5, so it runs forever."],
   ["mineSeconds","Mine, seconds a stone","How fast a mine digs when rocks have stone."],
   ["rocks","Rocks in a mine's reach","Rocks inside the 3 tile circle."],
   ["stoneRegrow","Stone regrown a second, per rock","Rocks fill back. 3 rocks give back one stone every 6 seconds."],
@@ -331,7 +331,7 @@ function sps() { return document.getElementById("ring").value === "0" ? I.spsRin
 function camp() { return Math.min(60 / I.campSeconds, I.trees * I.woodRegrow * 60); }
 function mine() { return Math.min(60 / I.mineSeconds, I.rocks * I.stoneRegrow * 60); }
 function belt() { return 60 * I.beltSpeed / I.beltSpacing; }
-var CAMP_SUM = "The slower of two: 60 divided by seconds a wood, and trees in reach times regrowth times 60. Over a short time a camp can cut faster than this, until its trees run bare. With regrowth at 0, as in winter, this shows 0.";
+var CAMP_SUM = "The slower of two: 60 divided by seconds a wood, and trees in reach times regrowth times 60. Over a short time a camp can cut faster than this, until its trees run bare. This is the summer figure: winter regrows at half, so a camp with few trees slows down.";
 var MINE_SUM = "The slower of two: 60 divided by seconds a stone, and rocks in reach times regrowth times 60.";
 var BELT_SUM = "60 times belt speed divided by spacing. Example: 0.75 divided by 0.375 is 2 items a second, 120 a minute. One belt.";
 function model() {

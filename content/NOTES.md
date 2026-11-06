@@ -606,3 +606,11 @@ maps/mountain-hold.json (Yassine, 5 Nov), made by hand_maps.py: 50 by 40 tiles, 
 ## Mountain hold sweep (5 Nov)
 
 The waves stay at batches of 10 runners, 20 s apart: with 2 fed towers and a wooden wall across the neck, the fire ends night 3 at 320 to 355 of 500 and night 4 at 230 to 240, on 3 seeds. One tower loses night 3, three towers stay above 450. Batch size is the lever, the gap barely matters. The runs are headless with nobody at the controls: broken wall edges come back each dawn, no leveling, no stone arrows, the hero idle. A real player should do better. balance_page.py holds these results as fixed numbers in SWEEP, so they do not follow the content: sweep again when the waves or towers change.
+
+## Walls (6 Nov, decided by shift-game-design, Yassine reviews in the next build)
+
+Play finding: ten runners broke a wooden edge in about 2 s. Now wood 300 and stone 1200 (three times), runner hit stays 5, so the fire takes what it took before and the waves stay. maxAttackersPerEdge is 4 on every wall kind, so ten runners need 6 s without the cap and 15 s with it. Two towers need about 10 s to kill a batch of ten at ring 0. The gate got the key too and stays at 150 health, which now makes it the weak part of a wall line.
+
+A full mend never costs more than building the edge: repairPerItem 75 wood, 200 stone, 15 gate. check.py holds this rule. Stone wall moved to ring 0, level 2 unchanged.
+
+Monsters walk the shortest way as if walls were not there and break what stands in it, with no going round to the weaker side (seeksWeakSpot, default false, shift-sim). So read a sweep with ten runners on one edge as the expected case, not as one edge failing. The key is there for a later scout kind.

@@ -150,8 +150,8 @@
   "splitter": {"displayName": "Belt fork", "what": "Splits a belt. A row of touching forks is the pipe that feeds a row of towers.", "level": 1, "ring": 0, "cost": {"wood": 1}, "hp": 60},
   "belt_merge": {"inputs": ["north", "east", "west"], "outputs": ["south"], "displayName": "Belt merge", "what": "Three belts in, one out, fair share.", "level": 1, "ring": 0, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
   "walls": {
-    "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "costPerTile": {"wood": 4},  "hp": 100, "burns": true,  "repairItem": "wood",  "repairPerItem": 10},
-    "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with stone.", "level": 2, "ring": 1, "costPerTile": {"stone": 6}, "hp": 400, "burns": false, "repairItem": "stone", "repairPerItem": 10},
-    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with wood.", "level": 1, "ring": 0, "cost": {"wood": 10},         "hp": 150, "burns": true, "repairItem": "wood", "repairPerItem": 10}
+    "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "costPerTile": {"wood": 4},  "hp": 300, "burns": true,  "repairItem": "wood",  "repairPerItem": 75, "maxAttackersPerEdge": 4},
+    "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with stone.", "level": 2, "ring": 0, "costPerTile": {"stone": 6}, "hp": 1200, "burns": false, "repairItem": "stone", "repairPerItem": 200, "maxAttackersPerEdge": 4},
+    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with wood.", "level": 1, "ring": 0, "cost": {"wood": 10},         "hp": 150, "burns": true, "repairItem": "wood", "repairPerItem": 15, "maxAttackersPerEdge": 4}
   }
 }

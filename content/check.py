@@ -485,6 +485,14 @@ def check_view(folder, label, walk_maps):
     for wname, wall in buildings["walls"].items():
         if not wall.get("hp", 0) > 0:
             errors.append(f"wall {wname}: no hp")
+        if not (isinstance(wall.get("maxAttackersPerEdge"), int) and wall["maxAttackersPerEdge"] > 0):
+            errors.append(f"wall {wname}: no maxAttackersPerEdge")
+        # A full mend never costs more than building the edge again (6 Nov).
+        price = {**wall.get("cost", {}), **wall.get("costPerTile", {})}.get(wall.get("repairItem"))
+        if price is None:
+            errors.append(f"wall {wname}: it is not built from its repairItem")
+        elif wall["hp"] / wall.get("repairPerItem", 1) > price:
+            errors.append(f"wall {wname}: a full mend costs {wall['hp'] / wall.get('repairPerItem', 1):g}, the edge costs {price}")
     # behaviour: a walker goes around and only hits what fully blocks it; a breaker smashes the nearest wall or building on its way.
     for ename, e in enemies.items():
         if "damage" not in e:

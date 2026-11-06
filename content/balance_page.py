@@ -97,18 +97,10 @@ SWEEP_SIZES = [
 ]
 SAFE, HURT = 400, 150  # fire health at dawn: from SAFE up is green, under HURT is red
 
-# Proposal for the wall finding of 6 Nov (play: runners broke a wall super quick). Sums, not in the game. Each option is
-# (name, wall health times, runner damage, what changes, my pick). Mending is scaled with health in every option, so a
-# full mend costs the same wood. The cap is an example until shift-sim settles the number of World.MaxAttackersPerWallEdge.
+# The wall finding of 6 Nov (play: runners broke a wall super quick). Before is fixed history, Now reads the content.
 WALL_RUNNERS = 10
-WALL_CAP = 4
 WALL_TOWERS = 2
-WALL_OPTIONS = [
-    ("Today", 1, None, "The game as it is.", False),
-    ("A: stronger walls", 3, None, "Only walls change. A runner at the fire hurts it as much as today, so the waves stay the same. My pick.", True),
-    ("B: weaker runners", 1, 2, "Only ring 0 runners change. They also hurt the fire 2 instead of 5, so the nights get much easier and the waves need growing.", False),
-    ("C: a bit of both", 2, 3, "Walls double, runners hit for 3. They hurt the fire less too, so the waves need growing a little.", False),
-]
+WALL_BEFORE = {"wood": 100, "stone": 400}
 
 
 def tip(inner, words, right=False):
@@ -195,36 +187,34 @@ def wall_block():
     def time(health, attackers, damage):
         return health / (attackers * damage * rate)
 
+    damage = runner["damage"]
+    cap = wood["maxAttackersPerEdge"]
     rows = []
-    for name, times, damage, what, pick in WALL_OPTIONS:
-        damage = damage or runner["damage"]
-        w, s = wood["hp"] * times, stone["hp"] * times
-        cap_on = f"only {WALL_CAP} of the {WALL_RUNNERS} can hit it at once"
-        cap_off = f"all {WALL_RUNNERS} hit it at once"
-
+    for name, w, s, what in (("Before", WALL_BEFORE["wood"], WALL_BEFORE["stone"], "The game until 6 November."),
+                             ("Now", wood["hp"], stone["hp"], "Decided 6 November: walls at three times the health, runners hit as hard as before.")):
         def sum_words(health, attackers):
             return f"{health:g} health, {attackers} runners hitting for {damage:g} each second, is {time(health, attackers, damage):.1f} seconds."
 
         label = tip(f'<b>{html.escape(name)}</b><small>wood {w:g}, stone {s:g}, runner hits {damage:g}</small>', what)
-        rows.append(f'<tr{" class=pick" if pick else ""}><th>{label}</th>'
+        rows.append(f'<tr><th>{label}</th>'
                     + wall_cell(time(w, WALL_RUNNERS, damage), batch_seconds, sum_words(w, WALL_RUNNERS), False)
-                    + wall_cell(time(w, WALL_CAP, damage), batch_seconds, sum_words(w, WALL_CAP), False)
+                    + wall_cell(time(w, cap, damage), batch_seconds, sum_words(w, cap), False)
                     + wall_cell(time(s, WALL_RUNNERS, damage), batch_seconds, sum_words(s, WALL_RUNNERS), False)
-                    + wall_cell(time(s, WALL_CAP, damage), batch_seconds, sum_words(s, WALL_CAP), True)
-                    + batch_cell(w, hits(WALL_RUNNERS), damage, cap_off, True)
-                    + batch_cell(w, hits(WALL_CAP), damage, cap_on, True) + '</tr>')
+                    + wall_cell(time(s, cap, damage), batch_seconds, sum_words(s, cap), True)
+                    + batch_cell(w, hits(WALL_RUNNERS), damage, f"all {WALL_RUNNERS} hit it at once", True)
+                    + batch_cell(w, hits(cap), damage, f"only {cap} of the {WALL_RUNNERS} can hit it at once", True) + '</tr>')
     batch_tip = (f"{WALL_TOWERS} towers kill a ring 0 runner every {kill_every:g} seconds at best, so a batch of {WALL_RUNNERS} is dead in {batch_seconds:g} seconds. "
                  "This shows what one wooden edge has left by then. Best case: every shot lands, every runner on one edge.")
     heads = [("Wood", f"Seconds for {WALL_RUNNERS} runners to break one wooden edge. One edge is one tile of wall. They hit the moment they arrive, so a group arriving together can finish up to 1 second sooner.", False),
-             (f"Wood, cap {WALL_CAP}", f"The same, if only {WALL_CAP} runners can hit one edge at once. The cap is shift-sim's new rule, and {WALL_CAP} is an example number.", False),
-             ("Stone", "The same for a stone wall. Stone walls are ring 1, so they cannot be built on the Play map yet.", False),
-             (f"Stone, cap {WALL_CAP}", "The stone edge with the cap.", True),
+             (f"Wood, cap {cap}", f"The same, if only {cap} runners can hit one edge at once.", False),
+             ("Stone", "The same for a stone wall.", False),
+             (f"Stone, cap {cap}", "The stone edge with the cap.", True),
              ("Batch", batch_tip, True),
-             (f"Batch, cap {WALL_CAP}", batch_tip, True)]
+             (f"Batch, cap {cap}", batch_tip, True)]
     head = "".join(f"<th>{tip(t, words, right)}</th>" for t, words, right in heads)
     return "\n".join([
         f'<h3>Walls: seconds for {WALL_RUNNERS} runners to break one edge</h3>',
-        f'<p class="sub">Proposal, sums only, not in the game. Green lasts the {batch_seconds:g} seconds {WALL_TOWERS} towers need to kill the batch. The two Batch columns show what a wooden edge has left by then. Mending stays 10 wood a full edge in every option.</p>',
+        f'<p class="sub">Sums, not played. Green lasts the {batch_seconds:g} seconds {WALL_TOWERS} towers need to kill the batch. The two Batch columns show what a wooden edge has left by then. A full mend costs what the edge costs to build.</p>',
         f'<table class="walls"><tr><th></th>{head}</tr>{"".join(rows)}</table>'])
 
 
@@ -272,7 +262,7 @@ th { text-align:left; padding:4px 6px; font-weight:600; } td { background:#2d343
 td .tip { display:flex; flex-direction:column; width:100%; padding:4px 2px; } td b { font-size:17px; } td small { color:#cfd3d8; font-size:11px; }
 td.best { background:#1f9d4d; color:#fff; } td.best small { color:#eafff0; } td.none { background:#0b0d11; color:#6b7480; }
 td.warn { background:#d08e12; color:#14171c; } td.dead { background:#8f2f2f; color:#fff; } table.plain td { padding:4px 2px; }
-table.walls th:first-child { width:24%; } table.walls th .tip { flex-direction:column; align-items:flex-start; }table.walls th small { display:block; color:#aab2bc; font-weight:400; font-size:12px; } tr.pick th { color:#7ee2a1; } td.warn small { color:#14171c; } td.dead small { color:#fff; }
+table.walls th:first-child { width:24%; } table.walls th .tip { flex-direction:column; align-items:flex-start; }table.walls th small { display:block; color:#aab2bc; font-weight:400; font-size:12px; } td.warn small { color:#14171c; } td.dead small { color:#fff; }
 .inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; }
 .grp { background:#1c2128; border-radius:10px; padding:9px 12px; } .grp h4 { margin:0 0 6px; font-size:14px; color:#aab2bc; }
 .field { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; margin:4px 0; } .field .tip { flex:1; }

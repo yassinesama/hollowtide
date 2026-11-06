@@ -108,6 +108,20 @@ namespace Hollowtide.World
         public static Vector2? LookAt;
         public static float LookDistance = 14f;
         public static float LookYaw;
+        // Where each enemy kind's health bar goes: just above its own model, wider on a big body. A kind
+        // with no model keeps the plain height. Bosses show theirs from the start.
+        BarLayer.KindBar[] EnemyBars(IReadOnlyList<string> names)
+        {
+            var kinds = new BarLayer.KindBar[names.Count];
+            for (int k = 0; k < kinds.Length; k++)
+            {
+                float tall = DrawnSize(k).y;
+                float top = tall > 0f ? tall + crowd.Looks[k].Lift + 0.35f : bars.Height;
+                kinds[k] = new BarLayer.KindBar { Top = top, Width = bars.Width * Mathf.Max(1f, tall / 1.3f), Always = names[k] == "rift_mother" || names[k] == "rift_warden" };
+            }
+            return kinds;
+        }
+
         // A check's number: the biggest size of an enemy kind through its walk, in world units, as drawn.
         public Vector3 DrawnSize(int kind)
         {
@@ -507,6 +521,7 @@ namespace Hollowtide.World
             foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
 
             bars = Add<BarLayer>("health bars");
+            bars.Kinds = EnemyBars(sim.EnemyNames);
             Sounds = Add<SoundPlayer>("sounds");
             Sounds.Setup(runner, rig, content);
             Sounds.GroundAt = enemyRoad.GroundAt;

@@ -10,6 +10,10 @@ namespace Hollowtide.World
     {
         public float Height = 2.4f, Width = 1.0f;
         public Color Fill = new Color(0.9f, 0.25f, 0.2f);
+        // Per enemy kind, set by the game layer: how high above the ground the bar sits, so it clears
+        // that kind's own model, how wide it is, and whether it shows before the first hit (bosses).
+        public struct KindBar { public float Top, Width; public bool Always; }
+        public KindBar[] Kinds;
         InstancedBatch back, fill;
 
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha, Rect view, Camera cam)
@@ -26,15 +30,18 @@ namespace Hollowtide.World
             var c = cur.Enemies;
             for (int slot = 0; slot < c.High; slot++)
             {
-                if (!c.Alive[slot] || c.Hp01[slot] >= 0.999f) continue;
+                if (!c.Alive[slot]) continue;
+                int kind = c.Kind[slot];
+                var bar = Kinds != null && kind >= 0 && kind < Kinds.Length ? Kinds[kind] : new KindBar { Top = Height, Width = Width };
+                if (c.Hp01[slot] >= 0.999f && !bar.Always) continue;
                 float x = c.X[slot], y = c.Y[slot];
                 var p = prev.Enemies;
                 if (slot < p.High && p.Alive[slot] && p.Generation[slot] == c.Generation[slot]) { x = Mathf.Lerp(p.X[slot], x, alpha); y = Mathf.Lerp(p.Y[slot], y, alpha); }
                 if (!view.Contains(new Vector2(x, y)) || !FogRenderer.Revealed(cur, x, y)) continue;
-                var at = WorldKit.ToWorld(x, y, Height);
-                back.Add(Matrix4x4.TRS(at, face, new Vector3(Width + 0.08f, 0.2f, 1)));
+                var at = WorldKit.ToWorld(x, y, bar.Top);
+                back.Add(Matrix4x4.TRS(at, face, new Vector3(bar.Width + 0.08f, 0.2f, 1)));
                 float hp = Mathf.Clamp01(c.Hp01[slot]);
-                fill.Add(Matrix4x4.TRS(at - right * (Width * (1 - hp) / 2f) - face * Vector3.forward * 0.01f, face, new Vector3(Width * hp, 0.13f, 1)));
+                fill.Add(Matrix4x4.TRS(at - right * (bar.Width * (1 - hp) / 2f) - face * Vector3.forward * 0.01f, face, new Vector3(bar.Width * hp, 0.13f, 1)));
             }
             // The Hearthfire's bar, above the flame, whenever it has taken damage.
             if (cur.HearthMaxHp > 0f && cur.HearthHp < cur.HearthMaxHp - 0.01f)

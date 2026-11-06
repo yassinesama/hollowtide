@@ -178,12 +178,21 @@ def equilibrium():
 
 # ---- mountain-hold: a base in the mountains (Yassine, 5 Nov) ----
 
-# Inner edge of each ridge, south to north, as (x, y). The neck at y -6 is the natural wall line, 24 tiles across.
+# Inner edge of each ridge, south to north, as (x, y).
 RIDGE_WEST = [(-15, -20), (-15, -9), (-12, -7), (-12, -5), (-14, -2), (-15, 2), (-13.5, 6), (-14.5, 10), (-13, 14), (-14, 18), (-13.5, 20)]
 RIDGE_EAST = [(15, -20), (15, -9), (12, -7), (12, -5), (14.5, -2), (14, 2), (15, 6), (13.5, 10), (14.5, 14), (13, 18), (14, 20)]
 # Inner foot of the south ridge, west to east: about y -18, so the core at y -10 stands 8 tiles from it. The map grew 2
 # tiles each way (36 to 40) for this, so nothing else had to move.
 RIDGE_SOUTH = [(-25, -18), (-12, -17.6), (-6, -18), (-1, -17.6), (3, -18), (8, -18), (13, -17.6), (25, -18)]
+# The front (Yassine, 6 Nov): a lake on the west and forest then rock on the east close the valley, so the only way in is
+# the entrance, x -3 to 3 on the line y -3. Both sides reach past that line so no monster can step round a wall end.
+HOLD_LAKE = [(-16, -4), (-9, -4.5), (-3, -4), (-3, -1), (-5, 1), (-9, 2.5), (-13, 2), (-16, 2.5)]
+HOLD_FOREST = [(3, -4), (8.5, -4), (8.5, 1.5), (6, 2.5), (3.5, 0.5), (3, -1)]
+HOLD_SPUR = [(8, -4), (13, -4.5), (16, -4.5), (16, 2.5), (12, 3), (8, 1.5)]
+HOLD_WALL_Y = -3
+HOLD_GATE_X = -1  # the gate's west end: the road runs down the tiles at x -0.5, from the rift to the fire
+HOLD_TOWERS = [[-2.5, -4.5], [1.5, -4.5]]
+HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towers is the player's first job
 HOLD_NIGHTS = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7)]  # night, batches
 BATCH = 10
 BATCH_SECONDS = 20
@@ -199,19 +208,29 @@ def mountain_hold():
     fire = [0, -10]
     nodes = groves.nodes("woods_west", -10, -14, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
     nodes += groves.nodes("woods_east", 10, -14, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
-    nodes += groves.nodes("woods_north", 8, 0, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
+    nodes += groves.nodes("woods_north", 8, 7, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
+    nodes += groves.nodes("woods_hold", *HOLD_CAMP_GROVE, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
     nodes += groves.rock_nodes("quarry_south", 5, -15, groves.ROCK_STONE, 1.0)
     nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0})
     nodes.append({"id": "iron_north", "kind": "iron", "pos": [-6.5, 7.5], "radius": 1.25, "amount": 500, "purity": 1.0})
     south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -20], [-25, -20]]}
     m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre",
          "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40},
-         "riftsAlwaysVisible": True, "nodes": nodes, "water": [],
-         "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25), south],
-         "rifts": [{"id": "rift_north", "pos": [0.5, 17.5]}], "ruins": [],
+         "riftsAlwaysVisible": True, "nodes": nodes,
+         "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]}],
+         "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25), south,
+                       {"id": "spur_east", "passable": False, "polygon": [list(p) for p in HOLD_SPUR]}],
+         "forest": [{"id": "forest_east", "polygon": [list(p) for p in HOLD_FOREST]}],
+         "rifts": [{"id": "rift_north", "pos": [-0.5, 17.5]}], "ruins": [],
          "waves": {"nights": [{"night": n, "perRift": [{"enemy": "runner", "count": BATCH * b, "groups": b, "secondsApart": BATCH_SECONDS}]} for n, b in HOLD_NIGHTS]}}
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
+    # The gate comes first: a wall line over the road without one refuses to load (needs_gate).
+    gate = {"from": [HOLD_GATE_X, HOLD_WALL_Y], "to": [HOLD_GATE_X + 1, HOLD_WALL_Y], "kind": "gate"}
+    line = {"from": [-3, HOLD_WALL_Y], "to": [3, HOLD_WALL_Y], "kind": "palisade"}
+    m["prebuilt"] = {"buildings": [{"kind": "arrow_tower", "pos": t, "rotation": 0, "fill": 1.0} for t in HOLD_TOWERS]
+                     + [{"kind": "lumber_camp", "pos": list(HOLD_CAMP_GROVE), "rotation": 90}],
+                     "splitters": [], "belts": [], "walls": [gate, line]}
     return "mountain-hold", m, say
 
 
@@ -237,7 +256,7 @@ def dump_prebuilt(m):
     for key in ("buildings", "splitters", "belts", "walls"):
         rows.append(f'    "{key}": [\n' + ",\n".join("      " + json.dumps(x) for x in pre[key]) + "\n    ]")
     block = '  "prebuilt": {\n' + ",\n".join(rows) + "\n  },\n"
-    return text.replace('  "endless":', block + '  "endless":')
+    return text.replace('  "endless":', block + '  "endless":') if '  "endless":' in text else text.replace('  "waves":', block + '  "waves":')
 
 
 def main():

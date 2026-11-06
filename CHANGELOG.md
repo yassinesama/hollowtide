@@ -5,6 +5,9 @@
 ### Shipped
 - Camera can slide past a map edge, up to half a screen of black on every side, at every zoom and turn (Mac and phone). The middle of the screen stops at the edge, so the camera no longer zooms in by itself near an edge; fully zoomed out shows the whole map with black around it. Yassine asked for it on the mountain hold: with the top strip and the bottom bar over the picture, a camera stopped at the edge hid the edge (world c8ea5f3, not built yet).
 
+- Balance page: new wall card with three options for how fast ten runners break an edge, sums only (content 5b93ffb, a4a519f). Picked A plus a cap of 4 attackers per edge: wood 300, stone 1200, runner hit 5; mend from zero costs the edge price; stone wall to ring 0 so the Play map has it.
+- Decisions logged from Yassine's morning play: a gate goes on top of a wall, a stone wall line over wooden edges upgrades them in place, the belt piece into a merger was a double send (one click, two commands, the second refused and flashed red).
+
 ### Next
 - Review build with the resume key fix, the belt crossing red tile, the camera past the edge, and the swarm spacing pick.
 - Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.

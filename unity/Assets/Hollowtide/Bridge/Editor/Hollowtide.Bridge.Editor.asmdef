@@ -1,7 +1,7 @@
 {
     "name": "Hollowtide.Bridge.Editor",
     "rootNamespace": "Hollowtide.Bridge.Editor",
-    "references": ["Hollowtide.Bridge"],
+    "references": ["Hollowtide.Bridge", "Hollowtide.UI", "Hollowtide.Game", "Hollowtide.Core"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

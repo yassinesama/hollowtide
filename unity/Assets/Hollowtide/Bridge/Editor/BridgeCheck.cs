@@ -64,6 +64,7 @@ namespace Hollowtide.Bridge.Editor
             double worstMs = worst * 1000.0 / Stopwatch.Frequency;
             Debug.Log($"bridge check: {ticks} ticks, tick plus fill plus copy {avgMs:F3} ms on average, {worstMs:F3} ms worst");
             Debug.Log($"bridge check: belts {b.BeltCount} pieces, peak {peakItems} items; {b.BuildingCount} buildings; peak {peakEnemies} enemies, {peakProj} projectiles; {shots} shots, {deaths} kills, {arrivals} items delivered; fog {b.FogWidth} x {b.FogHeight}");
+            BridgeProof.Run(content);
             Debug.Log("bridge check: done");
         }
     }

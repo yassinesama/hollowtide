@@ -99,6 +99,8 @@ namespace Hollowtide.World
         public static float TowerRoof(int buildingId) => towerRoof != null ? towerRoof(buildingId) : 0f;
         // Everything in the Hearthfire pile, added up.
         public static int PileTotal { get; private set; }
+        // The game's speed now: 0 paused, else 1, 2 or 3.
+        public static int GameSpeed { get; private set; } = 1;
 
         // Node ids the feel layer draws itself: the world skips its own tree or boulder for these.
         // Emptied when a new run starts, since ids change.
@@ -163,6 +165,7 @@ namespace Hollowtide.World
             int pile = 0;
             foreach (var count in s.Pile) pile += count;
             PileTotal = pile;
+            GameSpeed = s.Speed;
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);

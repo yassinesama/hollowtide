@@ -6,7 +6,6 @@
 # Each line of the run file: <log path> <app arguments>
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/unity/build/mac/Hollowtide.app/Contents/MacOS/Hollowtide"
 
 # A window waits for ever on a screen that is off (2026-11-05): wake it, and keep it on during each run.
 caffeinate -u -t 5
@@ -23,7 +22,7 @@ while read -r log args; do
   mkdir -p "$(dirname "$log")"
   echo "$(date +%H:%M:%S) run: $args"
   # shellcheck disable=SC2086
-  caffeinate -d -i perl -e 'alarm 300; exec @ARGV' "$APP" -mute -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -logFile "$log" $args > /dev/null 2>&1 < /dev/null
+  "$ROOT/unity/tools/open_game.sh" 300 -mute -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -ApplePersistenceIgnoreState YES -logFile "$log" $args > /dev/null 2>&1 < /dev/null
   code=$?
   echo "$(date +%H:%M:%S) exit $code, $(ls "$(dirname "$log")" | grep -c '\.png$') pictures in $(dirname "$log")"
 done < "$1"

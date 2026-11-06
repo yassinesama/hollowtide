@@ -15,6 +15,7 @@ import glob
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -44,6 +45,25 @@ def idle_seconds():
     since.restype = ctypes.c_double
     since.argtypes = [ctypes.c_int32, ctypes.c_uint32]
     return since(0, 0xFFFFFFFF)
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def game_pid():
+    """The game open started, once macOS has it running, or None."""
+    end = time.time() + 30
+    while time.time() < end:
+        found = subprocess.run(["pgrep", "-n", "-f", "Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide"], capture_output=True, text=True).stdout.strip()
+        if found:
+            return int(found)
+        time.sleep(0.5)
+    return None
 
 
 def click(*what):
@@ -80,23 +100,30 @@ def play_with_clicks():
         return 2
     subprocess.run(["caffeinate", "-u", "-t", "3"])   # a window stalls with the screen off
     start = time.time()
-    # -map skips the save, -mute keeps it silent, herolog writes where the hero stands.
-    proc = subprocess.Popen([binary, "-mute", "-map", "maps/mountain-hold", "-switch", "herolog=1", "-screen-fullscreen", "0", "-screen-width", "1600", "-screen-height", "900", "-ApplePersistenceIgnoreState", "YES", "-logFile", log], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(proc.pid)])
+    if os.path.exists(log):
+        os.remove(log)
+    # -map skips the save, -mute keeps it silent, herolog writes where the hero stands. Through open:
+    # the game sits in its own process group, never the terminal's (the panic of 2026-11-06).
+    subprocess.run(["open", "-n", app, "--args", "-mute", "-map", "maps/mountain-hold", "-switch", "herolog=1", "-screen-fullscreen", "0", "-screen-width", "1600", "-screen-height", "900", "-ApplePersistenceIgnoreState", "YES", "-logFile", log])
+    pid = game_pid()
+    if pid is None:
+        say("the game did not start")
+        return 2
+    awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(pid)])
     result = 2
     try:
         run = None
         end = time.time() + BOOT_SECONDS
-        while time.time() < end and proc.poll() is None:
+        while time.time() < end and alive(pid):
             text = open(log, errors="replace").read() if os.path.exists(log) else ""
             run = newest_run(start)
             if run and "sounds:" in text and "hero:" in text:
                 break
             time.sleep(0.5)
-        if not run or proc.poll() is not None:
+        if not run or not alive(pid):
             say("the game did not come up")
             return 2
-        subprocess.run(["osascript", "-e", f'tell application "System Events" to set frontmost of (first process whose unix id is {proc.pid}) to true'])
+        subprocess.run(["osascript", "-e", f'tell application "System Events" to set frontmost of (first process whose unix id is {pid}) to true'])
         time.sleep(2)
         played = click("smoke")
         if played == 2:
@@ -114,11 +141,13 @@ def play_with_clicks():
         result = 0 if played == 0 and sped and moved and not bad else 1
         return result
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        if alive(pid):
+            os.kill(pid, signal.SIGTERM)
+        end = time.time() + 5
+        while time.time() < end and alive(pid):
+            time.sleep(0.2)
+        if alive(pid):
+            os.kill(pid, signal.SIGKILL)
         awake.wait(timeout=5)
         say("passed" if result == 0 else "FAILED" if result == 1 else "could not try")
 
@@ -132,7 +161,7 @@ if clicks:
     sys.exit(play_with_clicks())
 say(f"launching {app} hidden for {seconds:.0f}s")
 extra = os.environ.get("SMOKE_ARGS", "").split()   # for example SMOKE_ARGS="-map maps/equilibrium.json"
-proc = subprocess.Popen([binary, "-batchmode", "-nographics", "-ApplePersistenceIgnoreState", "YES", "-logFile", log] + extra)
+proc = subprocess.Popen([binary, "-batchmode", "-nographics", "-ApplePersistenceIgnoreState", "YES", "-logFile", log] + extra, start_new_session=True)
 try:
     proc.wait(timeout=seconds)
     early = True

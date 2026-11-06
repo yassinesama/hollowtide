@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP = ROOT / "unity/build/mac/Hollowtide.app/Contents/MacOS/Hollowtide"
+OPEN = ROOT / "unity/tools/open_game.sh"
 
 
 def main():
@@ -31,12 +31,9 @@ def main():
         png, log = out / f"{name}.png", out / f"{name}.log"
         png.unlink(missing_ok=True)
         print(f"{time.strftime('%H:%M:%S')} shot {i} of {len(runs)}: {name} {' '.join(steps)}", flush=True)
-        cmd = [str(APP), "-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720",
+        cmd = ["bash", str(OPEN), str(float(seconds) + 60), "-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720",
                "-ApplePersistenceIgnoreState", "YES", "-logFile", str(log), "-uishot", str(png), seconds, *steps]
-        try:
-            code = subprocess.run(cmd, timeout=float(seconds) + 60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
-        except subprocess.TimeoutExpired:
-            code = "timed out"
+        code = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
         text = log.read_text(errors="replace") if log.exists() else ""
         lines = [x for x in text.splitlines() if x.startswith("ui shot:")]
         bad = [x for x in text.splitlines() if "Exception" in x]

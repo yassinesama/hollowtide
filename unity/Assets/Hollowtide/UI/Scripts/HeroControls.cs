@@ -125,6 +125,12 @@ namespace Hollowtide.UI
             item => send(new HeroLoad { storehouseId = storehouseId, item = item }, pos),
             s => !s.hero.dead && s.buildings.Exists(b => b.id == storehouseId));
 
+        // The Unloader's picker: the same menu, a tap picks what it gives, Clear picks nothing. No hero needed.
+        public void OpenPickMenu(int unloaderId, Vector2 pos) => loadMenu.Show(unloaderId, pos, "Pick what it gives",
+            item => send(new SetUnloaderItem { id = unloaderId, item = item }, pos),
+            s => s.buildings.Exists(b => b.id == unloaderId && !b.wrecked),
+            () => send(new SetUnloaderItem { id = unloaderId, item = null }, pos));
+
         // Right clicks, keys and the hint under the mouse. Returns true when it used the click.
         public bool World(UiInput input, Vector2? ground, Picked hit, UiState s, ref string cursorText)
         {

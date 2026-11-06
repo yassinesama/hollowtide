@@ -87,6 +87,7 @@ namespace Hollowtide.UI.Test
             var frost = Building("frost_tower", -6, 13); Hopper(frost, "lapis", 10); frost.fedPercent = 100; frost.targetRule = UiTargetRule.Strongest;
             var store = Building("storehouse", -4, -7);
             store.arriving.Add("coal");   // a coal belt ends here while the flame tower is empty
+            Building("unloader", -1, -7).stall = "nothing_picked";
             var ruin = Building("arrow_tower", -12, 0); ruin.wrecked = true; ruin.hp = 0; Hopper(ruin, null, 0);
             var barracks = Building("barracks", -13, 11); Hopper(barracks, "iron", 4); barracks.moreHoppers.Add(new UiHopper { item = "wood", count = 9, max = 10 }); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
             frost.hp = 90; // damaged, shows a health bar
@@ -277,6 +278,7 @@ namespace Hollowtide.UI.Test
                 case Remove r: return "Remove " + r.id;
                 case SetTargetRule t: return "SetTargetRule " + t.id + " " + t.rule;
                 case SetRally r: return "SetRally " + r.barracksId + " " + P(r.pos);
+                case SetUnloaderItem u: return "SetUnloaderItem " + u.id + " " + u.item;
                 case SetSpeed s: return "SetSpeed " + s.speed;
                 case HeroMove m: return "HeroMove " + P(m.pos);
                 case HeroGather g: return "HeroGather node " + g.nodeId;
@@ -474,6 +476,13 @@ namespace Hollowtide.UI.Test
                     var b = State.buildings.Find(x => x.id == ra.barracksId);
                     if (b == null) return UiResult.No("no_target");
                     if (commit) { b.hasRally = true; b.rally = ra.pos; }
+                    return UiResult.Ok;
+                }
+                case SetUnloaderItem ul:
+                {
+                    var b = State.buildings.Find(x => x.id == ul.id && x.kind == "unloader");
+                    if (b == null) return UiResult.No("no_target");
+                    if (commit) { b.pickedItem = ul.item; b.stall = ul.item == null ? "nothing_picked" : null; }
                     return UiResult.Ok;
                 }
                 case SetSpeed sp:

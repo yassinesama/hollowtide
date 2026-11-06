@@ -218,8 +218,22 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(-20, -14));
             yield return Shot(dir, "ui-07-hero-load.png");
 
-            // 8. Carrying 10 coal, the mouse over the empty flame tower says what a right click does.
+            // 7b. The unloader selected with nothing picked and its list open, Clear at the end.
             ui.CloseLoadMenu();
+            var unloader = game.State.buildings.Find(x => x.kind == "unloader");
+            ui.Select(unloader.id);
+            ui.OpenPickMenu(unloader.id, unloader.pos);
+            yield return Shot(dir, "ui-07b-unloader-pick.png");
+
+            // 7c. Stone picked: the Gives row shows it, the quiet line is gone.
+            game.Send(new SetUnloaderItem { id = unloader.id, item = "stone" }, null);
+            game.Answer(true);
+            ui.CloseLoadMenu();
+            yield return Frames(2);
+            yield return Shot(dir, "ui-07c-unloader-picked.png");
+            ui.Select(0);
+
+            // 8. Carrying 10 coal, the mouse over the empty flame tower says what a right click does.
             game.Send(new HeroLoad { storehouseId = store.id, item = "coal" }, null);
             game.Answer(true);
             game.Send(new HeroMove { pos = new Vector2(7, 11) }, null);

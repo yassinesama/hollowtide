@@ -13,6 +13,7 @@ namespace Hollowtide.UI.Check
         [InlineData("under_attack", "Under attack")]
         [InlineData("needs_gate", "A belt crosses here, build the gate first")]
         [InlineData("cliff", "A cliff edge, build on a ramp or beside it")]
+        [InlineData("no_store", "It must touch a storehouse")]
         [InlineData("locked", "Not unlocked yet")]
         [InlineData("locked_2", "Needs level 2")]
         [InlineData("not_enough_iron", "Not enough iron ore")]

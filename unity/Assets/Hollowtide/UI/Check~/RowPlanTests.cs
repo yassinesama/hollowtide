@@ -84,7 +84,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_row_on_empty_ground_links_along_itself()
         {
-            Row_matches_the_sim(ForkGhostSimTests.Rich(), RowPlan.Spots(-27, 7, -19, 7, Tile));
+            Row_matches_the_sim(ForkGhostSimTests.Rich(), RowPlan.Spots(-27, 13, -19, 13, Tile));
         }
 
         [Fact]

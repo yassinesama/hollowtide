@@ -30,8 +30,9 @@ namespace Hollowtide.UI.Check
             var line = File.ReadAllLines(Path.Combine(Repo, "docs", "CONTRACT.md")).First(l => l.StartsWith("Bar keys ("));
             var list = Regex.Match(line, @"\): (.*?Backspace)\.").Groups[1].Value;
             var table = new Dictionary<string, string>();
-            foreach (var pair in list.Split(", "))
+            foreach (var entry in list.Split(", "))
             {
+                var pair = Regex.Replace(entry, @" \([^)]*\)$", "");   // "Unloader K (6 Nov)": the date is a note
                 int gap = pair.LastIndexOf(' ');
                 string key = pair.Substring(gap + 1);
                 table[pair.Substring(0, gap)] = key == "Backspace" ? BarKeyMap.TakeDownKey : key;

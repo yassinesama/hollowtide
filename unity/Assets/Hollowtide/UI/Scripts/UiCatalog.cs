@@ -255,6 +255,7 @@ namespace Hollowtide.UI
 
             var store = R("Store", "storehouse", "Storehouse", "Everything that arrives is yours to build with. It never comes back out on a belt.", "wood", ("wood", 20));
             store.size = 3f; store.showsPile = true;
+            R("Store", "unloader", "Unloader", "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.", "plank", ("plank", 6));
             var barracks = R("Store", "barracks", "Barracks", "Feed it by belt and it makes units. Right click sets the rally flag.", "iron", ("wood", 30), ("stone", 20));
             barracks.size = 3f; barracks.showsHopper = true; barracks.hasRally = true;
 
@@ -294,7 +295,7 @@ namespace Hollowtide.UI
             {
                 switch (row.kind)
                 {
-                    case "lumber_camp": case "mine": row.outputs.Add("south"); break;
+                    case "lumber_camp": case "mine": case "unloader": row.outputs.Add("south"); break;
                     case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.inputs.Add("west"); row.outputs.Add("east"); break;
                     case "forge": case "kiln": case "pot_maker": case "sawmill": case "mason":
                         row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
@@ -351,7 +352,7 @@ namespace Hollowtide.UI
 
             // Placeholder rings: the first playable is ring 0, everything else waits. The bridge
             // overwrites these from content.
-            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "sawmill", "mason", "combiner", "storehouse", "arrow_tower", "palisade", "plank", "dismantle", "stamp" };
+            var first = new HashSet<string> { "belt", "splitter", "belt_merge", "lumber_camp", "mine", "sawmill", "mason", "combiner", "storehouse", "unloader", "arrow_tower", "palisade", "plank", "dismantle", "stamp" };
             foreach (var row in c.rows) row.ring = first.Contains(row.kind) ? 0 : 1;
             return c;
         }

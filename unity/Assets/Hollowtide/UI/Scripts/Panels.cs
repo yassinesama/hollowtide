@@ -36,6 +36,12 @@ namespace Hollowtide.UI
         readonly Text upgradeText;
         public System.Action<int> OnUpgrade;
         public bool SelectedIsUnit { get; private set; }
+        // An unloader: what it gives, and Pick, which opens the pile's list beside it.
+        readonly RectTransform pickRow;
+        readonly Image pickIcon;
+        readonly Text pickText;
+        Vector2 pickPos;
+        public System.Action<int, Vector2> OnPick;
 
         // Asks the game (read only) whether a command would work; null result means it cannot tell.
         public System.Func<UiCommand, UiResult?> Check;
@@ -69,6 +75,17 @@ namespace Hollowtide.UI
             }
             ruleLine = UiKit.Label("rule line", rulesBox.transform, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
             ruleLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -50), new Vector2(-24, 18));
+
+            pickRow = UiKit.Rect("pick", t).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), Vector2.zero, new Vector2(0, 30));
+            var gives = UiKit.Label("gives", pickRow, "Gives", 13, UiKit.TextDim, TextAnchor.MiddleLeft, true);
+            gives.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -6), new Vector2(44, 18));
+            pickIcon = UiKit.Image("icon", pickRow, Color.white);
+            pickIcon.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(56, -5), new Vector2(20, 20));
+            pickText = UiKit.Label("item", pickRow, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
+            pickText.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(80, -6), new Vector2(-170, 18));
+            var pickButton = UiKit.Button("pick", pickRow, "Pick", 13, () => OnPick?.Invoke(SelectedId, pickPos));
+            pickButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -1), new Vector2(76, 28));
+            pickRow.gameObject.SetActive(false);
 
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-200, 30));
@@ -158,7 +175,8 @@ namespace Hollowtide.UI
             picture.enabled = false;
             edit.SetActive(false);
             upgrade.gameObject.SetActive(false);
-            float factsH = 0f, upgradeH = 0f;
+            pickRow.gameObject.SetActive(false);
+            float factsH = 0f, upgradeH = 0f, pickH = 0f;
             info.rectTransform.sizeDelta = new Vector2(-70, 20);
             UiTargetRule rule = default;
             bool showRules = false;
@@ -320,6 +338,20 @@ namespace Hollowtide.UI
                     factsH += infoH - 20f;
                     if (row == null || !row.hasRally) hint.text = "";
                 }
+                if (b.kind == "unloader")
+                {
+                    // The Gives row under the info and any card lines; the card already said what it is.
+                    hint.text = "";
+                    bool picked = b.pickedItem != null;
+                    pickIcon.enabled = picked;
+                    if (picked) UiIcons.Apply(pickIcon, UiIcons.Group.Items, b.pickedItem, catalog.ItemColor(b.pickedItem));
+                    pickText.text = picked ? catalog.ItemName(b.pickedItem) : "Nothing picked";
+                    pickText.rectTransform.anchoredPosition = new Vector2(picked ? 80 : 56, -6);
+                    pickRow.anchoredPosition = new Vector2(0, -(factsH > 0 ? 54f + factsH : 36f + infoH));
+                    pickH = 34f + (factsH > 0 ? 0f : infoH - 20f);
+                    pickPos = b.pos;
+                    pickRow.gameObject.SetActive(true);
+                }
             }
             rulesBox.SetActive(showRules);
             ((RectTransform)rulesBox.transform).anchoredPosition = new Vector2(0, -58 - factsH);
@@ -330,7 +362,7 @@ namespace Hollowtide.UI
                 ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
                 if (on) ruleLine.text = Rules[i].line;
             }
-            root.sizeDelta = new Vector2(330, (showRules ? 168 : 104) + factsH + upgradeH);
+            root.sizeDelta = new Vector2(330, (showRules ? 168 : 104) + factsH + upgradeH + pickH);
             root.gameObject.SetActive(true);
         }
     }

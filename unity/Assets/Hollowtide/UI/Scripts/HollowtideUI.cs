@@ -335,6 +335,7 @@ namespace Hollowtide.UI
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
             selection.OnEdit = EditSelected;
+            selection.OnPick = OpenPickMenu;
             selection.OnUpgrade = id => { var ub = Game.State.buildings.Find(x => x.id == id); Send(new UpgradeBuilding { id = id }, ub != null ? ub.pos : (Vector2?)null); };
             hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 150f);
             minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
@@ -369,6 +370,7 @@ namespace Hollowtide.UI
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();
+        public void OpenPickMenu(int unloaderId, Vector2 pos) => hero.OpenPickMenu(unloaderId, pos);
         public void PressPlayAgain() => PlayAgain();
         public void ToggleAdmin() => admin.Toggle();
 

@@ -62,7 +62,7 @@ namespace Hollowtide.UI
         // fills them from the sim; when empty the UI shows half the catalog cost.
         public Dictionary<string, int> rebuildCost = new Dictionary<string, int>();
         public Dictionary<string, int> clearRefund = new Dictionary<string, int>();
-        // Buildings with two inputs (fletcher for iron arrows, pot maker, barracks) have one
+        // Buildings with two inputs (pot maker, barracks) have one
         // hopper per input: hopper is the first, the others are here.
         public List<UiHopper> moreHoppers = new List<UiHopper>();
         // Why it is quiet, from the sim: node_empty, waiting_for_input, output_full, frozen. Null when working.

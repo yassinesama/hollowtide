@@ -13,7 +13,7 @@ namespace Hollowtide.UI
         {
             { "belt", "B" }, { "splitter", "F" }, { "belt_merge", "M" },
             { "lumber_camp", "L" }, { "mine", "I" },
-            { "combiner", "O" }, { "forge", "N" }, { "fletcher", "K" }, { "kiln", "P" }, { "pot_maker", "J" },
+            { "combiner", "O" }, { "forge", "N" }, { "kiln", "P" }, { "pot_maker", "J" },
             { "storehouse", "T" }, { "barracks", "U" }, { "outpost", "Z" },
             { "palisade", "V" }, { "stone", "Y" }, { "gate", "G" },
             { "arrow_tower", "1" }, { "flame_tower", "2" }, { "frost_tower", "3" }, { "tesla_tower", "4" }, { "holy_tower", "5" }, { "catapult", "6" },

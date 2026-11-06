@@ -56,6 +56,8 @@ def takes(card, page):
     """The cut takes of one card. A card can name whole files, or one long file to slice."""
     seconds = card.get("seconds", page["seconds"])
     fade = card.get("fade", page["fade"])
+    if "made" in card:
+        return card["made"]
     if "slice" in card:
         return slices(card["slice"], card["count"], seconds, fade)
     return [trim(load(f), seconds, fade) for f in card["files"]]
@@ -77,7 +79,7 @@ COLOURS = ["#8b939d", "#2fa35a", "#c98a3c", "#4b8fc9", "#b56bd6"]
 
 def card_html(i, card, page, group):
     made = takes(card, page)
-    levelled = [level(t) for t in made]
+    levelled = [(t, 0.0) if card.get("raw") else level(t) for t in made]
     mp3 = [to_mp3(t) for t, _ in levelled]
     key = f"{group}{i}"
     gain = float(np.mean([g for _, g in levelled]))
@@ -88,13 +90,15 @@ def card_html(i, card, page, group):
     note = f" {card['note']}" if "note" in card else ""
     detail = (f"Source: {card['source']}. Licence: {licence}. Length: {seconds:.2f} s on average. "
               f"Loudness: {loud:.1f} dB after levelling, {abs(gain):.1f} dB {word} so every card plays at about the same volume.{note}")
+    if card.get("raw"):
+        detail = f"{card['source']}{note}"
     colour = COLOURS[i]
     second = (f'<button data-card="{key}" data-do="walk">&#9654; {page["run"]["label"]}</button>' if page.get("run") else "")
     takes_word = "1 take" if len(made) == 1 else f"{len(made)} different takes"
     html = f'''<section class="card" style="border-color:{colour}">
   <div class="top"><span class="num" style="background:{colour}">{group_label(group)}{i}</span><span class="tip nm" tabindex="0">{card["name"]}<span class="pop">{detail}</span></span></div>
   <p class="ln">{card["line"]}</p>
-  <div class="btns"><button data-card="{key}" data-do="one">&#9654; Once</button>{second}</div>
+  <div class="btns"><button data-card="{key}" data-do="one">&#9654; {page.get("play", "Once")}</button>{second}</div>
   {drawing(made[0], colour, max(len(t) for t in made) / RATE)}
   <div class="chips"><span class="chip">{takes_word}</span><span class="chip">{short}</span></div>
 </section>'''
@@ -208,7 +212,7 @@ def build(page, name):
             html.append(piece)
             data[key] = mp3
         head = f"<h3>{title}</h3>" if title else ""
-        sections.append(f'{head}<div class="cards">\n' + "\n".join(html) + "\n</div>")
+        sections.append(f'{head}{page.get("above", {}).get(group, "")}<div class="cards">\n' + "\n".join(html) + "\n</div>")
     then = ""
     if page.get("then"):
         items = "\n".join(f'<div class="t"><span class="tip" tabindex="0">{a}<span class="pop">{b}</span></span></div>' for a, b in page["then"])

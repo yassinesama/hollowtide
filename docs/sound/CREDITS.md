@@ -58,4 +58,7 @@ Dawn and dusk:
 - Kresiek The Furry, Morning sounds perfect loop: https://opengameart.org/content/amb-morning-sounds-perfect-loop
 - HaelDB, Completion sound: https://opengameart.org/content/completion-sound
 
+Belt, page towers.html (candidates, CC0, read on the page on 6 Nov 2026):
+- rubberduck, 30 CC0 SFX loops: https://opengameart.org/content/30-cc0-sfx-loops
+
 The packs are not kept in the repo. To rebuild a page, download them again from these links and run build_choices.py on the folder.

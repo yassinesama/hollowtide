@@ -11,7 +11,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 LAYOUT = pathlib.Path.home() / ".claude/skills/visual-review-page/page_test.py"
 out = pathlib.Path(sys.argv[1])
-names = sys.argv[2:] or ["axe.html", "pick.html", "arrow.html", "enemy-death.html", "dawn-dusk.html"]
+names = sys.argv[2:] or ["axe.html", "pick.html", "arrow.html", "enemy-death.html", "dawn-dusk.html", "towers.html"]
 for name in names:
     folder = out / name.removesuffix(".html")
     folder.mkdir(parents=True, exist_ok=True)

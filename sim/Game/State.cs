@@ -121,6 +121,9 @@ namespace Hollowtide.Game
         public StructStore<Building> Buildings => sim.World.Buildings;
         /// <summary>World units in one tile: divide a world length by it to show it in tiles.</summary>
         public float TileSize => sim.World.Grid.CellSize;
+        /// <summary>How fast belts run now: the belt's own speed, and the season's scale on it.</summary>
+        public float BeltSpeed => t.Belt.Speed;
+        public float BeltSpeedScale => sim.World.BeltSpeedScale;
         public StructStore<BeltPiece> Belts => sim.World.BeltPieces;
         /// <summary>Every item on every belt. Position on the map: State.BeltItemPosition(slot).</summary>
         public BeltItemStore BeltItems => sim.World.BeltItems;

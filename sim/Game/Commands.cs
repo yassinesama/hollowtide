@@ -75,6 +75,8 @@ namespace Hollowtide.Game
     public record DebugSpawnUnit(string Kind, Vec2 Pos, int Count) : Command;
     /// <summary>Into the pile.</summary>
     public record DebugGive(string Item, int Count) : Command;
+    /// <summary>Moves what every tower of a kind holds onto this ammo, up to its store (half of it with Mix). Result.Id: how many towers.</summary>
+    public record DebugFeed(string Kind, string Item, bool Mix) : Command;
     /// <summary>Sets the core's level at once, its bill opened fresh.</summary>
     public record DebugSetCoreLevel(int Level) : Command;
     /// <summary>Day, Dusk or Night: jump there now.</summary>

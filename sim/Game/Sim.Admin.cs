@@ -29,6 +29,31 @@ namespace Hollowtide.Game
                         }
                         return Result.Success;
                     }
+                case DebugFeed c:
+                    {
+                        int k = t.FindBuilding(c.Kind), it = t.Items.Find(c.Item);
+                        if (k < 0 || it < 0) return Result.Fail(Reasons.UnknownKind);
+                        var feed = t.Buildings[k].FeedByItem?[it];
+                        if (feed == null) return Result.Fail(Reasons.UnknownKind);
+                        if (!apply) return Result.Success;
+                        int fed = 0;
+                        var bs = World.Buildings;
+                        for (int s = 0; s < bs.High; s++)
+                        {
+                            if (!bs.IsAlive(s)) continue;
+                            ref Building b = ref bs.items[s];
+                            if (b.Kind != k || b.StockTotal <= 0) continue;
+                            int room = feed.StoreMax > 0 ? Math.Max(0, (feed.StoreMax - b.Shots[it]) / Math.Max(1, feed.ShotsPerItem)) - b.Stock[it] : int.MaxValue; // what does not fit stays where it was
+                            for (int i = 0; i < b.Stock.Length && room > 0; i++)
+                            {
+                                if (i == it) continue;
+                                int move = Math.Min(room, c.Mix ? b.Stock[i] / 2 : b.Stock[i]);
+                                b.Stock[i] -= move; b.Stock[it] += move; room -= move;
+                            }
+                            fed++;
+                        }
+                        return new Result(true, null, null, fed);
+                    }
                 case DebugSpawnUnit c:
                     {
                         int k = t.FindUnit(c.Kind);

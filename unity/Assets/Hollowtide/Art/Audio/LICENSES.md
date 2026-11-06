@@ -1,6 +1,8 @@
 # Audio licences
 
-Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/). No credit is required; the authors are thanked here and on the itch page anyway. Written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_audio.py, do not edit by hand.
+Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/), except the grass footsteps. No credit is required for the CC0 ones; the authors are thanked here and on the itch page anyway. First written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_audio.py and kept by hand since the sound pass: do not run that script over this folder, it would drop the rows below and put back old cuts.
+
+step_grass_1.ogg to step_grass_5.ogg are CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/), so credit is required. "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), made from "footstep-grass.wav" by swuing (https://freesound.org/people/swuing/sounds/38874/). Cut and levelled for this game.
 
 | File | Used for | Source | Page |
 |---|---|---|---|
@@ -44,3 +46,6 @@ Every sound in this folder is CC0 1.0 (public domain, https://creativecommons.or
 | crack.ogg | a belt piece or a wall breaks | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
 | ruin_loot.ogg | the hero loots a ruin | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
 | unit_made.ogg | a barracks makes a unit, a short flat call | Kenney, 85 Short music jingles | https://opengameart.org/node/22000 |
+| step_grass_1.ogg to step_grass_5.ogg | hero footsteps on grass (CC-BY 3.0, see the top of this file) | congusbongus, Footsteps on different surfaces, from a recording by swuing | https://opengameart.org/content/footsteps-on-different-surfaces |
+| step_road_1.ogg to step_road_6.ogg | hero footsteps on the dirt road | congusbongus, Footsteps on different surfaces, from a pack by Ali_6868 | https://opengameart.org/content/footsteps-on-different-surfaces |
+| step_earth_1.ogg to step_earth_6.ogg | hero footsteps on bare earth around the rift | Fantozzi, Footsteps (Grass/Sand & Stone), the sand steps | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone |

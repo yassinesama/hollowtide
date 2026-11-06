@@ -11,11 +11,16 @@ The rules ("open ground" is every tile in the map that is not rock, forest, wate
    either side of every summer and winter monster road (so check-maps still finds the roads), PATH_HALF either side of
    the hero's walk from the fire to every resource and ruin (so each can still be reached on foot), and a ring round
    every node and ruin.
-2. Dense clusters (woods_wood_k_i, 6 to 30 trees) are grown everywhere else until trees cover `share` of the open
-   ground (default a third). A cluster's trees that would break rule 1 are dropped one by one, so the woods hug the
-   roads and paths: that narrows the lanes to about 2 x ROAD_HALF tiles without closing them.
-3. Loose groves (woods_loose_k_i) fill what is left, until every open tile outside the fire and rift clearings and
-   the lanes has a tree within NEAR tiles: wherever the player stands, wood is in sight.
+2. Dense clusters (woods_wood_k_i) are grown at random spots until trees cover `share` of the open ground (default a
+   third): mostly small ones of 3 to 8 trees, some real woods of 20 to 70, so the same trees leave wide clearings to build in.
+   A cluster's trees that would break rule 1 are dropped one by one, so the woods hug the roads and paths: that narrows
+   the lanes to about 2 x ROAD_HALF tiles without closing them.
+3. Small clusters (woods_loose_k_i, 3 to 6 touching trees in an odd shape) fill what is left, until every open tile outside
+   the fire and rift clearings and the lanes has a tree within NEAR tiles: wherever the player stands, wood is in sight.
+4. A few lone trees between them (woods_loose_k_1), so the woods do not end in a hard line.
+
+The hero's way to every resource is also the belt's way (Yassine, 6 Nov, build 8): nothing stands within a tile of it, so
+that lane is always 3 tiles wide.
 """
 import math
 
@@ -26,6 +31,7 @@ ROAD_HALF = 1.75    # a monster road keeps this much open ground either side
 PATH_HALF = 1.25    # the hero's way to a resource or ruin keeps this much either side
 NODE_RING = 1.0     # open ground round every node and ruin
 NEAR = 6.0          # from any open tile, a tree within this many tiles
+LONE_TREES_PER_THOUSAND_TILES = 4.0  # lone trees between the clusters: 28 on a 100 by 70 tile map
 LOOSE_ROCKS_PER_THOUSAND_TILES = 1.6  # loose boulders: 11 on a 100 by 70 tile map
 
 
@@ -36,7 +42,7 @@ def blob(rng, cx, cy, n, stretch=1.0, angle=0.0):
 
     def cost(c):
         dx, dy = c[0] - start[0], c[1] - start[1]
-        return math.hypot((dx * ca + dy * sa) / stretch, -dx * sa + dy * ca) + rng.uniform(0, 0.4)
+        return math.hypot((dx * ca + dy * sa) / stretch, -dx * sa + dy * ca) + rng.uniform(0, 1.5)
 
     nbrs = ((1, 0), (-1, 0), (0, 1), (0, -1))
     chosen, frontier = {start}, {(start[0] + d[0], start[1] + d[1]) for d in nbrs}
@@ -168,11 +174,13 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
     for p in targets:
         walk |= set(t.path(seen, p))
     # hard: never a tree, whatever else; keep is that plus the margins.
-    hard = keep | walk
+    core = keep | walk
+    hard = core | grow(walk, 1.0)
     keep |= grow(walk, PATH_HALF)
     for n in m["nodes"]:
         keep |= disc(n["pos"][0], n["pos"][1], n["radius"] + NODE_RING)
         hard |= disc(n["pos"][0], n["pos"][1], n["radius"] + 0.5)
+        core |= disc(n["pos"][0], n["pos"][1], n["radius"] + 0.5)
     for p in [r["pos"] for r in m.get("ruins", [])] + [list(p) for p in extra_targets]:
         keep |= disc(p[0], p[1], 1.5 + NODE_RING)
     for (x, y, r) in avoid:
@@ -201,18 +209,19 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
 
     # 2. Dense clusters until the share is reached.
     want = share * len(ground)
-    spots = [(x + rng.uniform(-1.5, 1.5), y + rng.uniform(-1.5, 1.5)) for x in range(int(-hw), int(hw) + 1, 4) for y in range(int(-hh), int(hh) + 1, 4)]
-    rng.shuffle(spots)
     k = 0
-    for rounds in range(3):
-        for (cx, cy) in spots:
-            if len(covered & ground) >= want:
-                break
-            pts = blob(rng, cx, cy, rng.randint(6, 30), stretch=rng.uniform(1, 2.5), angle=rng.uniform(0, math.pi))
-            keepers = [p for p in pts if fits(p[0], p[1], 1.0)]
-            if len(keepers) >= 4:
-                k += 1
-                plant(f"woods_wood_{k}", keepers)
+    for _ in range(len(ground)):
+        if len(covered & ground) >= want:
+            break
+        size = rng.randint(20, 70) if rng.random() < 0.4 else rng.randint(3, 8)
+        cx, cy = rng.uniform(-hw, hw), rng.uniform(-hh, hh)
+        if trees.near(cx, cy, 3.0):
+            continue  # a clearing stays a clearing: a new cluster starts away from the others
+        pts = blob(rng, cx, cy, size, stretch=rng.uniform(1, 2.5), angle=rng.uniform(0, math.pi))
+        keepers = [p for p in pts if fits(p[0], p[1], 1.0)]
+        if len(keepers) >= 3:
+            k += 1
+            plant(f"woods_wood_{k}", keepers)
     dense = k
 
     # 3. Loose groves until every open tile has a tree within NEAR tiles.
@@ -227,7 +236,7 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
                 continue
             for _try in range(30):
                 cx, cy = gx + rng.uniform(-4, 4), gy + rng.uniform(-4, 4)
-                pts = [p for p in groves.spots(cx, cy, rng.randint(3, 6), turn=rng.uniform(0, 2 * math.pi)) if fits(p[0], p[1], 1.5)]
+                pts = [p for p in blob(rng, cx, cy, rng.randint(3, 6), stretch=rng.uniform(1, 2), angle=rng.uniform(0, math.pi)) if fits(p[0], p[1], 1.0)]
                 if not pts and fits(gx, gy, 1.5):
                     pts = [(gx, gy)]  # a single tree where no grove fits
                 if pts and any(math.hypot(px - gx, py - gy) <= NEAR for px, py in pts):
@@ -238,10 +247,24 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
                 # Tight spot between lanes and paths: one tree on the nearest free tile, on the margin of a path if it must.
                 near = sorted(disc(gx, gy, NEAR), key=lambda c: math.dist(c, (gx, gy)))
                 pick = next((c for c in near if fits(c[0], c[1], 1.0, tight=True)), None)
+                if not pick:  # the rare pocket shut in by lanes: one tree beside the way itself, so the near rule still holds
+                    pick = next((c for c in near if c not in core and c not in solid and not trees.near(c[0], c[1], 0.99)), None)
                 if pick:
                     loose += 1
                     plant(f"woods_loose_{loose}", [pick])
+    # 4. A few lone trees in the open, well clear of the woods.
+    lone = 0
+    want_lone = round(LONE_TREES_PER_THOUSAND_TILES * m["width"] * m["height"] / 1000)
+    open_tiles = sorted(ground - keep)
+    rng.shuffle(open_tiles)
+    for (x, y) in open_tiles:
+        if lone >= want_lone:
+            break
+        if fits(x, y, 3.0):
+            loose += 1
+            lone += 1
+            plant(f"woods_loose_{loose}", [(x, y)])
     left = len(far_from_trees(m, t))
     n_trees = sum(1 for n in m["nodes"] if n["kind"] == "woods")
     return (f"{loose_rocks} loose boulders, {n_trees} trees, woods over {100 * len(covered & ground) / len(ground):.0f}% of the open ground "
-            f"({dense} dense clusters, {loose} loose groves), {left} open tiles with no tree within {NEAR:g} tiles")
+            f"({dense} dense clusters, {loose - lone} small clusters, {lone} lone trees), {left} open tiles with no tree within {NEAR:g} tiles")

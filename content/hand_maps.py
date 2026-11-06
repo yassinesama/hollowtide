@@ -39,13 +39,31 @@ LIGHT_GROVES = "woods_light_"  # the two groves add_light_groves puts in
 
 
 def add_light_groves(m, spots, amount=groves.TREE_WOOD):
-    """Two more woods in the start light (Yassine, 6 Nov, build 7: "more trees in the base"). They go in after the filler
-    woods, so those stay as they were; a filler tree on a new tree's tile goes."""
+    """Two more woods in the start light (Yassine, 6 Nov, build 7: "more trees in the base"). They go in before the filler
+    woods, which then leave a lane to them."""
     new = []
     for k, (x, y, trees) in enumerate(spots, 1):
-        new += groves.nodes(f"{LIGHT_GROVES}{k}", x, y, trees, amount, 1.0)
-    taken = {tuple(n["pos"]) for n in new}
-    m["nodes"] = [n for n in m["nodes"] if not (FILLER.search(n["id"]) and tuple(n["pos"]) in taken)] + new
+        new += groves.nodes(f"{LIGHT_GROVES}{k}", x, y, trees, amount, 1.0, turn=groves.away(x, y, m["hearthfire"]["pos"]))
+    m["nodes"] += new
+
+
+def regroup(m):
+    """The hand-placed groves become clusters growing away from the fire. Each keeps its first tree, its id and its wood, so a
+    camp or a tutorial spot on that tree stays right."""
+    fire = m["hearthfire"]["pos"]
+    groups, out = {}, []
+    for n in m["nodes"]:
+        if n["kind"] == "woods":
+            groups.setdefault(group_of(n), []).append(n)
+        else:
+            out.append(n)
+    for gid, trees in groups.items():
+        head = trees[0]
+        size = 7 + sum(map(ord, gid)) % 3  # 7 to 9, the same each run
+        new = groves.nodes(gid, *head["pos"], size, head["amount"], head["purity"], turn=groves.away(*head["pos"], fire))
+        new[0]["id"] = head["id"]
+        out += new
+    m["nodes"] = out
 
 
 def half_poly(poly):
@@ -76,9 +94,7 @@ def nodes_to_tiles(nodes):
     return out
 
 
-# Spots from find_grove_room.py: x, y, trees. The ring round the fire is full, so the second is a small grove at the light's
-# edge; 5 trees still run a camp for ever in summer.
-FIRST_LIGHT_GROVES = [(-0.5, 8.5, 9), (7.5, -6.5, 5)]
+FIRST_LIGHT_GROVES = [(1.5, 7.5, 8), (1.5, -4.5, 8)]  # x, y, trees, from find_grove_room.py
 
 
 def first():
@@ -101,10 +117,11 @@ def first():
             new[key] = [{**r, "pos": list(terrain.on_tile(r["pos"][0] / 2, r["pos"][1] / 2))} for r in m[key]]
         m = new
     m["nodes"] = [n for n in m["nodes"] if not FILLER.search(n["id"]) and not n["id"].startswith(LIGHT_GROVES)]
+    regroup(m)
     with open(os.path.join(HERE, "rings.json")) as f:
         ring_ruins = [tuple(r["pos"]) for r in json.load(f)["0"]["maps/first"]["ruins"]]
-    say = clusters.add(m, random.Random("first:tiles"), terrain, groves, extra_targets=ring_ruins)
     add_light_groves(m, FIRST_LIGHT_GROVES)
+    say = clusters.add(m, random.Random("first:tiles"), terrain, groves, extra_targets=ring_ruins)
     return "first", m, say
 
 
@@ -175,11 +192,9 @@ def equilibrium():
     nodes = [{"id": nid, "kind": kind, "pos": centre((i, j)), "radius": 1.25, "amount": ENDLESS, "purity": 1.0} for nid, kind, i, j in ORES]
     nodes += [{"id": nid, "kind": "quarry", "pos": centre((i, j)), "radius": groves.ROCK_R, "amount": ENDLESS, "purity": 1.0} for nid, i, j in ROCKS]
     for gid, i, j in CAMPS:
-        trees = groves.nodes(gid, i + 0.5, j + 0.5, groves.CAMP_TREES, ENDLESS, 1.0, skip=(240, 300))
-        trees[0]["id"] = gid  # the middle tree, under the camp
-        for k, t in enumerate(trees[1:], 2):
-            t["id"] = f"{gid}_{k}"
-        nodes += trees
+        # The cluster grows north, their belts leave south. No tree under the camp: a prebuilt belt starts on that tile, and no
+        # belt stands on a tree (6 Nov).
+        nodes += groves.nodes(gid, i + 0.5, j + 0.5, groves.CAMP_TREES, ENDLESS, 1.0, turn=math.pi / 2)[1:]
     walls = []
     for x in (-22, 22):
         for sgn in (1, -1):
@@ -194,8 +209,8 @@ def equilibrium():
         for a, b in zip(line, line[1:]):
             steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
             avoid += [(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps, 1.5) for s in range(steps + 1)]
-    say = clusters.add(m, random.Random("equilibrium:tiles"), terrain, groves, avoid=avoid)
     add_light_groves(m, [(-14.5, -4.5, 9), (14.5, -4.5, 9)], ENDLESS)
+    say = clusters.add(m, random.Random("equilibrium:tiles"), terrain, groves, avoid=avoid)
     return "equilibrium", m, say
 
 
@@ -220,7 +235,7 @@ HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towe
 # the Admin slider). What the sweep said at a quarter of these: 1 holds on the towers' own arrows, 2 needs the belt, 3 needs
 # three fed towers. Nothing here is swept at this size.
 HOLD_NIGHTS = [(1, 2, 40, 20), (2, 3, 40, 20), (3, 3, 80, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
-HOLD_LIGHT_GROVES = [(-3.5, -14.5, 9), (1.5, -14.5, 5)]  # behind the fire: the room left in the mountain light that blocks no belt to the towers
+HOLD_LIGHT_GROVES = [(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
 HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
 
 
@@ -231,10 +246,9 @@ def ridge(rid, edge, outer):
 
 def mountain_hold():
     fire = [0, -10]
-    nodes = groves.nodes("woods_west", -10, -14, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
-    nodes += groves.nodes("woods_east", 10, -14, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
-    nodes += groves.nodes("woods_north", 8, 7, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
-    nodes += groves.nodes("woods_hold", *HOLD_CAMP_GROVE, groves.CAMP_TREES, groves.TREE_WOOD, 1.0)
+    nodes = []
+    for gid, x, y, size in (("woods_west", -10, -14, 9), ("woods_east", 10, -14, 8), ("woods_north", 8, 7, 9), ("woods_hold", *HOLD_CAMP_GROVE, 9)):
+        nodes += groves.nodes(gid, x, y, size, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
     nodes += groves.rock_nodes("quarry_south", 5, -15, groves.ROCK_STONE, 1.0)
     nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0})
     nodes.append({"id": "iron_north", "kind": "iron", "pos": [-6.5, 7.5], "radius": 1.25, "amount": 500, "purity": 1.0})
@@ -249,9 +263,9 @@ def mountain_hold():
          "rifts": [{"id": "rift_north", "pos": [-0.5, 17.5]}], "ruins": [],
          "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
                    "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": size * b, "groups": b, "secondsApart": gap}]} for n, b, size, gap in HOLD_NIGHTS]}}
+    add_light_groves(m, HOLD_LIGHT_GROVES)
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
-    add_light_groves(m, HOLD_LIGHT_GROVES)
     # The gate comes first: a wall line over the road without one refuses to load (needs_gate).
     gate = {"from": [HOLD_GATE_X, HOLD_WALL_Y], "to": [HOLD_GATE_X + 1, HOLD_WALL_Y], "kind": "gate"}
     line = {"from": [-3, HOLD_WALL_Y], "to": [3, HOLD_WALL_Y], "kind": "palisade"}

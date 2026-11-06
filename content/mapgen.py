@@ -19,7 +19,7 @@ The same seed always gives the same map. How a map is built:
    from the keep. So each rift's road to the keep goes through exactly one gap: two lanes to defend, not a circle.
 3. One or two plateaus (high ground) in the middle: a cliff all round except at their ramps. A rich node sits on top.
 4. One lake between the keep and one of the rifts. It freezes in winter, so that rift gets a shortcut over the ice.
-5. Nodes: wood comes as groves of single trees, one node per tree on its own tile (content/groves.py). The start light (10 tiles) holds four woods (the last two added after everything else, 9 or 5 trees as room allows), stone, iron, coal and lapis; more of each a little further out; rich (2x)
+5. Nodes: wood comes as odd shaped clusters of 7 to 9 touching trees, one node per tree on its own tile, with a camp spot on the edge facing the fire (content/groves.py). The start light (10 tiles) holds four woods (the last two added after everything else), stone, iron, coal and lapis; more of each a little further out; rich (2x)
    nodes near the gaps and on the plateaus; copper and silver far away. Two ruins.
 
 Every length here is in tiles and every map says "lengthsIn": "tiles". Nodes, rifts and ruins stand on tile centres.
@@ -55,6 +55,7 @@ def load_module(path, name):
 terrain = load_module(os.path.join(HERE, "terrain.py"), "terrain")
 groves = load_module(os.path.join(HERE, "groves.py"), "groves")
 clusters = load_module(os.path.join(HERE, "clusters.py"), "clusters")
+KEPT_TRIES = {2: 12, 3: 25, 4: 13, 5: 2}  # where these seeds landed before the clusters, so each keeps its terrain
 FILLER = ("_wood_", "_loose_")  # ids of the woods clusters.py adds to fill the map
 
 
@@ -239,16 +240,22 @@ def make(seed, attempt, knobs=None):
     nodes = []
     counter = {}
 
+    def cluster(gid, x, y, n, purity, g):
+        """A grove growing away from the fire, or the nearest way round that keeps its trees off rock, water and the roads."""
+        fan = groves.away(x, y, (0, 0)) + g.uniform(-0.6, 0.6)
+        shapes = [groves.nodes(gid, x, y, n, groves.TREE_WOOD, purity, turn=fan + a) for a in (0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14)]
+        for trees in shapes:
+            if not any(on_road(*t["pos"], 0.5) or any(terrain.inside(p, *t["pos"]) for p in solid) for t in trees):
+                return trees
+        return shapes[0]
+
     def add_node(kind, x, y, radius, amount, purity, tag):
         counter[kind] = counter.get(kind, 0) + 1
         if kind == "woods":
-            # A grove of single trees (Yassine, 2026-11-04): 9 trees, one in the middle and 8 on a ring, so a
-            # lumber camp on the middle tree has the whole grove in its 3 tile work circle, and each tree a full 40 wood
-            # that grows back. Its own random stream, so the grove's turn never moves anything placed after it.
+            # A cluster of 7 to 9 touching trees (Yassine, 6 Nov, build 8), with a camp spot on its edge facing the fire. Each
+            # tree holds a full 40 wood that grows back. Its own random stream, so a grove never moves anything placed after it.
             g = random.Random(f"{seed}:{attempt}:grove:{tag}:{counter[kind]}")
-            n = groves.CAMP_TREES  # every resource grove fills a lumber camp's work circle (2026-11-04)
-            nodes.extend(groves.nodes(f"woods_{tag}_{counter[kind]}", x, y, n, groves.TREE_WOOD, purity,
-                                      turn=g.uniform(0, 2 * math.pi)))
+            nodes.extend(cluster(f"woods_{tag}_{counter[kind]}", x, y, g.randint(7, groves.CAMP_TREES), purity, g))
             placed.append((x, y, groves.GROVE_R))
             return
         if kind == "quarry":
@@ -393,14 +400,14 @@ def make(seed, attempt, knobs=None):
     roads = prove(m, gaps)
 
     def more_wood(stream):
-        """A grove in the start light: the near band first, then out to the light's edge; 9 trees first, then 5. False if none fits."""
-        for dmax, size in ((7.75, groves.CAMP_TREES), (9.5, groves.CAMP_TREES), (7.75, 5), (9.5, 5)):
+        """A grove in the start light: the near band first, then out to the light's edge; 9 trees first, then 7. False if none fits."""
+        for dmax, size in ((7.75, groves.CAMP_TREES), (9.5, groves.CAMP_TREES), (7.75, 7), (9.5, 7)):
             for _ in range(400):
                 a, rr = stream.uniform(0, 2 * math.pi), stream.uniform(4.5, dmax)
                 x, y = rr * math.cos(a), rr * math.sin(a)
                 if region((x, y)) != "middle" or on_road(x, y, groves.GROVE_R) or any(terrain.inside(p, x, y) for p in solid):
                     continue
-                trees = groves.nodes(f"woods_near_{counter['woods'] + 1}", x, y, size, groves.TREE_WOOD, 1.0, turn=stream.uniform(0, 2 * math.pi))
+                trees = cluster(f"woods_near_{counter['woods'] + 1}", x, y, size, 1.0, stream)
                 if groves.stands_clear(trees, nodes):
                     counter["woods"] += 1
                     nodes.extend(trees)
@@ -531,7 +538,7 @@ def main():
     seeds, knobs, name = parse(sys.argv[1:])
     for seed in seeds:
         why = {}
-        for attempt in range(60):
+        for attempt in range(KEPT_TRIES.get(seed, 0), 60):
             try:
                 m, roads = make(seed, attempt, knobs)
                 break

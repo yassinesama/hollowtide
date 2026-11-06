@@ -631,6 +631,22 @@ Decided: 2 of 10, 3 of 10 at 20 s apart, then 3, 4, 5, 6 batches of 20 at 15 s a
 
 Waves: Yassine held mountain hold at wave size 5 on the Admin slider, so 4 is the new 1. Every count in waves.json, the ring 0 nights in rings.json (generated maps at ring 0 use those) and HOLD_NIGHTS in hand_maps.py is times 4, and equilibrium's endless perMinute goes from 20 to 80. nightlyGrowth stays. Left alone, because the slider does not touch them either: the boss count, mountain hold's daytime runner, and the tutorial's two nights. Nothing at this size is swept: the Mountain hold nights section above measured a quarter of these batches.
 
-Wood: on day 5 in winter Yassine had 14 wood and every wood builder said need wood. Woods regrow 0.125 a second (7.5 wood a minute per tree), winter at half instead of none, so 8 trees still give a camp its full 0.5 a second in winter. Two more woods stand in the start light of every map. The ring round the fire is close to full, so they are not all 9 tree groves: first gets 9 and 5 trees, mountain hold 9 and 5 behind the fire (a grove in front of it would block the first belt to the towers), equilibrium 9 and 9 at 15 tiles, and the generated maps 9 or 5 as room allows. 5 trees still run a camp for ever in summer. First's small grove stands on the light's edge. content/find_grove_room.py lists the spots that fit on a hand map.
+Wood: on day 5 in winter Yassine had 14 wood and every wood builder said need wood. Woods regrow 0.125 a second (7.5 wood a minute per tree), winter at half instead of none, so 8 trees still give a camp its full 0.5 a second in winter. Two more woods stand in the start light of every map. Their spots moved when groves became clusters, see the tree layout section below. content/find_grove_room.py lists the spots that fit on a hand map.
 
-The generator adds its two groves last, on their own random stream, and they can never cause a new try, so every seed keeps its map (tries 0, 12, 25, 13, 2) with two groves added. The hand maps add theirs after the filler woods, which cost first 1 filler tree and equilibrium 14. No other node moved.
+The generator adds its two groves last, on their own random stream, and they can never cause a new try.
+
+## Planks feed the arrow tower (6 Nov 20:20, Yassine, build 8)
+
+1 plank is 30 shots at wood's damage of 4, and a plank costs 2 wood, so 15 shots a wood against 10 raw: the sawmill pays. Feed order: iron, fire, stone arrows, the old arrow row, plank, wood. The arrow row stays because check.py wants feedPriority to list every feed. rings.json gives planks wood's ring 0 rate of 2 shots a second: at the base rate of 1, a tower on planks would shoot half as fast as one on wood.
+
+## Tree layout: clusters, not rings (6 Nov 20:05, Yassine, build 8, accepted from the map pictures)
+
+Rings of single trees scattered wood so evenly that belts could not get through, and from now a belt cannot cross a standing tree. A camp grove is an odd shaped cluster of 7 to 9 touching trees (groves.py). Its first tree is the camp spot, on the edge facing the fire, with the whole cluster within 3 tiles of it, so the ground behind stays free for a belt. Filler (clusters.py) is random: 40 percent real woods of 20 to 70 trees, the rest clumps of 3 to 8, starting at least 3 tiles from other trees, then about 4 lone trees per thousand tiles. Same tree count, wide clearings. Nothing stands within a tile of the hero's way to a resource, except rare single trees in pockets shut in by lanes, placed so the near rule holds.
+
+Worst case on all 8 maps: 6 other trees in a camp's circle, so wood never runs out in summer. Terrain, rifts, ruins and ores did not move. mapgen.py KEPT_TRIES holds seeds 2 to 5 on their old tries, because seed 3 would otherwise have become another map. Light groves: first (1.5, 7.5) and (1.5, -4.5), mountain hold (-9.5, -10.5) and (9.5, -10.5), equilibrium (-14.5, -4.5) and (14.5, -4.5).
+
+Equilibrium's two camps have no tree under them: their belts start on that tile, and check.py now refuses a tree on any tile of a map's prebuilt belts. The tutorial's camp at (4.5, 6.5) still stands on woods_ne.
+
+## Unloader (6 Nov 20:35, Yassine, build 8)
+
+Costs 6 planks because it comes after the sawmill. Row only for now: sim gives the kind its role, ui its bar key and reason word. Ring 0, not the ring 1 first picked: Mountain hold and any map with no maxRing play ring 0, and the stone arrows it frees are ring 0 too.

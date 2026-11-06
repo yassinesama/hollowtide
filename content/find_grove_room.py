@@ -1,4 +1,4 @@
-"""Where can a 9 tree grove stand on a map? Prints tile centres, nearest the fire first.
+"""Where can a grove stand on a map, growing away from the fire? Prints tile centres, nearest the fire first.
 
 Usage: python3 -I -B find_grove_room.py <map stem> <min distance> <max distance> [trees]
 
@@ -64,7 +64,7 @@ def main():
             d = math.dist(c, fire)
             if not lo <= d <= hi:
                 continue
-            grove = groves.nodes("x", c[0], c[1], size, 40, 1.0)
+            grove = groves.nodes("x", c[0], c[1], size, 40, 1.0, turn=groves.away(c[0], c[1], fire))
             trees = [tuple(n["pos"]) for n in grove]
             if any(p in solid or p in road or p in blocked for p in trees):
                 continue

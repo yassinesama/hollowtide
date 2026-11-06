@@ -1,26 +1,23 @@
-"""Groves of single trees (Yassine, 2026-11-04): a grove is 3 to 9 "woods" nodes close together, each node one big tree.
-Resource groves (the ones placed for lumber camps) have CAMP_TREES; the loose filler groves 3 to 6.
+"""Groves of single trees: a grove is 3 to 9 "woods" nodes, each node one big tree, touching in an odd shaped cluster
+(Yassine, 6 Nov, build 8). Resource groves (the ones placed for lumber camps) have 7 to 9 trees; filler clusters are in
+clusters.py.
 
-Everything is in tiles, and every tree and boulder stands on a tile centre (a tile is 2 of the sim's world units). A
-grove's ideal ring is worked out in plain geometry, then each point moves to the nearest free tile. Ring trees keep at
-least MIN_RING from the middle, so the tiles beside a camp on the middle tree stay free for its belt.
+Everything is in tiles, and every tree and boulder stands on a tile centre (a tile is 2 of the sim's world units).
 """
 import math
+import random
 
 TREE_R = 0.5        # radius of one tree node: it fills its tile
-RING_R = 1.6        # 5 or 6 trees: one in the middle, the rest on this ring
-SMALL_RING_R = 1.3  # 3 or 4 trees: all on this ring, none in the middle
-CAMP_RING_R = 2.25  # 7 to 9 trees (a camp grove): one in the middle, the rest on this ring, so a lumber camp on the
-                    # middle tree has every tree of the grove inside its 3 tile work circle (a camp needs 4 trees in its
-                    # circle to run forever on their summer regrowth, 8 in winter)
-CAMP_TREES = 9      # trees in a resource grove
+CAMP_REACH = 3.0    # a lumber camp's work circle: every tree of a cluster stands this close to its camp spot (a camp needs
+                    # 4 trees in its circle to run forever on their summer regrowth, 8 in winter)
+CAMP_TREES = 9      # trees in a resource grove at most
 TREE_WOOD = 40      # wood in a full tree (a bare tree takes about 5 minutes to grow back in summer, 11 in winter)
-GROVE_R = CAMP_RING_R + TREE_R  # how far a grove reaches from its centre
-MIN_RING = 1.9      # a ring tree stands this far or more from the middle of a camp grove
+GROVE_R = 2.75      # the room the generator keeps for a grove, so a seed's other nodes stay where they were
+MIN_RING = 1.9      # a ring rock stands this far or more from the middle one
 
 
 def stands_clear(trees, nodes):
-    """Can this grove join these nodes? Its first tree is the middle one, and the 3 by 3 tiles round it hold no other node, so
+    """Can this grove join these nodes? Its first tree is the camp spot, and the 3 by 3 tiles round it hold no other node, so
     a camp and its belt fit. Every tree keeps off other trees' tiles and a clear tile from any rock or ore."""
     mx, my = trees[0]["pos"]
     for o in nodes:
@@ -56,40 +53,42 @@ def to_free_tiles(pts, centre=None, min_ring=0.0):
     return out
 
 
-def spots(cx, cy, n, turn=0.0, skip=None):
-    """Tile centres for a grove of n trees (3 to 9) around (cx, cy): 3 or 4 on a small ring, 5 or 6 a middle tree and a
-    small ring, 7 to 9 a middle tree and a camp ring.
+def away(x, y, fire):
+    """The direction from the fire to (x, y) in radians: a cluster grown this way leaves its camp spot facing the fire."""
+    return math.atan2(y - fire[1], x - fire[0])
 
-    turn: rotation of the ring in radians. skip: (from_deg, to_deg), a sector of the ring left empty (for a belt
-    leaving a camp on the middle tree); with skip the grove always has a middle tree and the ring trees share the
-    rest of the circle.
-    """
+
+def spots(cx, cy, n, turn=0.0):
+    """Tile centres for a cluster of n touching trees (Yassine, 6 Nov, build 8: rings let no belt through and looked nothing
+    like a wood). The first is the camp spot at (cx, cy), on the cluster's edge, so the ground behind it stays free for a belt.
+    The rest grow towards turn (radians) in an odd shape, none further than CAMP_REACH from the camp spot, so a camp there has
+    the whole cluster in its work circle. Same arguments, same shape."""
     if not 3 <= n <= 9:
         raise ValueError("a grove has 3 to 9 trees")
     cx, cy = snap(cx, cy)
-    ring_r = CAMP_RING_R if n >= 7 else RING_R
-    if skip is not None:
-        a0, a1 = math.radians(skip[0]), math.radians(skip[1])
-        free = 2 * math.pi - (a1 - a0)
-        ring = n - 1
-        pts = [(cx, cy)]
-        for i in range(ring):
-            a = a1 + free * (i + 0.5) / ring
-            pts.append((cx + ring_r * math.cos(a), cy + ring_r * math.sin(a)))
-        return to_free_tiles(pts, (cx, cy), MIN_RING if n >= 7 else 1.0)
-    if n <= 4:
-        return to_free_tiles([(cx + SMALL_RING_R * math.cos(turn + 2 * math.pi * i / n), cy + SMALL_RING_R * math.sin(turn + 2 * math.pi * i / n)) for i in range(n)])
-    pts = [(cx, cy)]
-    for i in range(n - 1):
-        a = turn + 2 * math.pi * i / (n - 1)
-        pts.append((cx + ring_r * math.cos(a), cy + ring_r * math.sin(a)))
-    return to_free_tiles(pts, (cx, cy), MIN_RING if n >= 7 else 1.0)
+    rng = random.Random(f"{cx}:{cy}:{n}:{turn:.4f}")
+    ux, uy = math.cos(turn), math.sin(turn)
+    focus = (cx + 1.6 * ux, cy + 1.6 * uy)
+
+    def allowed(t):
+        dx, dy = t[0] - cx, t[1] - cy
+        return math.hypot(dx, dy) <= CAMP_REACH and dx * ux + dy * uy >= -0.2
+
+    chosen = [(cx, cy)]
+    frontier = set()
+    while len(chosen) < n:
+        x, y = chosen[-1]
+        frontier |= {t for t in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if allowed(t) and t not in chosen}
+        pick = min(sorted(frontier), key=lambda t: math.dist(t, focus) + rng.uniform(0, 1.4))
+        frontier.discard(pick)
+        chosen.append(pick)
+    return chosen
 
 
-def nodes(gid, cx, cy, n, amount, purity, turn=0.0, skip=None):
+def nodes(gid, cx, cy, n, amount, purity, turn=0.0):
     """The grove as map nodes, ids gid_1 .. gid_n, each tree holding `amount` wood."""
     return [{"id": f"{gid}_{i + 1}", "kind": "woods", "pos": [x, y], "radius": TREE_R, "amount": amount, "purity": purity}
-            for i, (x, y) in enumerate(spots(cx, cy, n, turn, skip))]
+            for i, (x, y) in enumerate(spots(cx, cy, n, turn))]
 
 
 # Rocks go the way of the trees (Yassine, 2026-11-04): a quarry node is one boulder, about a tree's size, and they

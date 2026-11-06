@@ -110,6 +110,7 @@ def check_terrain(m, mname, errors, buildings=None):
         errors.append(f'{mname}: a map says "lengthsIn": "tiles"')
         return
     check_on_tiles(m, mname, errors)
+    check_prebuilt_belts(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
         return
     t = TERRAIN.Terrain(m)
@@ -280,6 +281,18 @@ def check_swarm(row, where, errors):
         errors.append(f"{where}: secondsApart cannot be negative")
     if groups == 1 and apart > 0:
         errors.append(f"{where}: secondsApart means nothing with one group")
+
+
+def check_prebuilt_belts(m, mname, errors):
+    """No tree on a tile of a map's prebuilt belts, its two ends included: the sim refuses to load such a map (6 Nov 20:05)."""
+    trees = {tuple(n["pos"]): n["id"] for n in m["nodes"] if n["kind"] == "woods"}
+    for line in m.get("prebuilt", {}).get("belts", []):
+        for a, b in zip(line, line[1:]):
+            steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
+            for s in range(steps + 1):
+                p = (a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps)
+                if p in trees:
+                    errors.append(f"{mname}: prebuilt belt from {line[0]} crosses tree {trees[p]} at {list(p)}")
 
 
 def check_tutorial(folder, items, buildings, enemies, errors):

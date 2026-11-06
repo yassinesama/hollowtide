@@ -1351,7 +1351,6 @@ namespace Hollowtide.World
             ("drill", "building_mine_blue", Color.white),             // on woods the lumber mill instead, see Build
             ("forge", "building_blacksmith_blue", Color.white),
             ("combiner", "building_lumbermill_blue", Color.white),   // no workshop in the kits: the mill, free since lumber camps show a cut trunk
-            ("fletcher", "building_archeryrange_blue", Color.white),
             ("kiln", "building_home_A_blue", Color.white),
             ("pot_maker", "building_tavern_blue", Color.white),
             ("storehouse", "building_market_blue", Color.white),

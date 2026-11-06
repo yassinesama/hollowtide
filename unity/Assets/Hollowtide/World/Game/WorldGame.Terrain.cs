@@ -174,7 +174,7 @@ namespace Hollowtide.World
                     var along = (b - a).normalized;
                     var outward = new Vector2(-along.y, along.x);
                     var mid = (a + b) / 2f;
-                    if (Ground.Inside(poly, mid.x + outward.x * 0.5f, mid.y + outward.y * 0.5f)) outward = -outward;
+                    if (MapView.Inside(poly, mid.x + outward.x * 0.5f, mid.y + outward.y * 0.5f)) outward = -outward;
                     var a2 = a + outward * Ground.RampLength; var b2 = b + outward * Ground.RampLength;
                     var slope = new List<Vector3> { new Vector3(a.x, H + 0.02f, a.y), new Vector3(b.x, H + 0.02f, b.y), new Vector3(b2.x, 0.02f, b2.y), new Vector3(a2.x, 0.02f, a2.y) };
                     AddMesh("ramp", slope, new List<int> { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }, ramp);
@@ -254,14 +254,6 @@ namespace Hollowtide.World
             float d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
             bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
             return !(neg && pos);
-        }
-
-        static bool Inside(List<(float x, float y)> poly, float px, float py)
-        {
-            bool inside = false;
-            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
-                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
-            return inside;
         }
 
         // Ridges and forest are taller than the fog sheet: each piece shows only once its spot is seen.

@@ -38,7 +38,7 @@ namespace Hollowtide.World
                 // The top.
                 for (int cy = Mathf.Max(0, (int)((minY - oy) / Cell)); cy < h && oy + cy * Cell <= maxY; cy++)
                     for (int cx = Mathf.Max(0, (int)((minX - ox) / Cell)); cx < w && ox + cx * Cell <= maxX; cx++)
-                        if (Inside(poly, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell)) grid[cy * w + cx] = PlateauHeight;
+                        if (MapView.Inside(poly, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell)) grid[cy * w + cx] = PlateauHeight;
                 // The ramps: from the edge segment outward, down to the plain over RampLength.
                 foreach (var (ax, ay, bx, by) in ramps)
                 {
@@ -46,7 +46,7 @@ namespace Hollowtide.World
                     var mid = (a + b) / 2f;
                     var along = (b - a).normalized;
                     var outward = new Vector2(-along.y, along.x);
-                    if (Inside(poly, mid.x + outward.x * 0.5f, mid.y + outward.y * 0.5f)) outward = -outward;
+                    if (MapView.Inside(poly, mid.x + outward.x * 0.5f, mid.y + outward.y * 0.5f)) outward = -outward;
                     float len = Vector2.Distance(a, b);
                     for (float s = 0; s <= len; s += Cell * 0.5f)
                         for (float d = 0; d <= RampLength; d += Cell * 0.5f)
@@ -66,14 +66,6 @@ namespace Hollowtide.World
         {
             minX = minY = float.MaxValue; maxX = maxY = float.MinValue;
             foreach (var (x, y) in poly) { minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x); minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y); }
-        }
-
-        public static bool Inside(List<(float x, float y)> poly, float px, float py)
-        {
-            bool inside = false;
-            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
-                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
-            return inside;
         }
     }
 }

@@ -47,6 +47,15 @@ namespace Hollowtide.Bridge
     // The static parts of the map, for drawing the terrain.
     public sealed class MapView
     {
+        // Whether a map point lies inside a polygon of map points.
+        public static bool Inside(List<(float x, float y)> poly, float px, float py)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
+            return inside;
+        }
+
         public string Name;
         public float Width, Height;
         public readonly List<NodeView> Nodes = new List<NodeView>();

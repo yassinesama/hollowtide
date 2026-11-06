@@ -373,14 +373,6 @@ namespace Hollowtide.Bridge
             return ToUi(sim.Check(c), command);
         }
 
-        static bool InsidePoly(List<(float x, float y)> poly, float px, float py)
-        {
-            bool inside = false;
-            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
-                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
-            return inside;
-        }
-
         static readonly string[] PieceStatus = { "ok", "blocked", "skipped" };
         static (List<U.UiWallPiece>, Dictionary<string, int>) PlanOf(G.Result r)
         {

@@ -597,14 +597,14 @@ namespace Hollowtide.Bridge
                     if (t == 0)
                         foreach (var (poly, ramps) in map.Plateaus)
                         {
-                            if (Inside(poly, px, py)) { t = 5; break; }
+                            if (MapView.Inside(poly, px, py)) { t = 5; break; }
                             foreach (var (ax, ay, bx, by) in ramps)
                                 if (SegmentDistance(px, py, ax, ay, bx, by) < 4f) { t = 6; break; }
                             if (t != 0) break;
                         }
                     if (t == 0)
                         foreach (var water in map.Water)
-                            if (Inside(water.Polygon, px, py)) { t = water.Freezes && s.LakesFrozen ? (byte)2 : (byte)1; break; }
+                            if (MapView.Inside(water.Polygon, px, py)) { t = water.Freezes && s.LakesFrozen ? (byte)2 : (byte)1; break; }
                     m.terrain[y * w + x] = t;
                 }
             m.terrainVersion++;
@@ -616,14 +616,6 @@ namespace Hollowtide.Bridge
             float t = l2 > 0 ? Mathf.Clamp01(((px - ax) * dx + (py - ay) * dy) / l2) : 0f;
             float qx = ax + dx * t - px, qy = ay + dy * t - py;
             return Mathf.Sqrt(qx * qx + qy * qy);
-        }
-
-        static bool Inside(List<(float x, float y)> poly, float px, float py)
-        {
-            bool inside = false;
-            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
-                if ((poly[i].y > py) != (poly[j].y > py) && px < (poly[j].x - poly[i].x) * (py - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
-            return inside;
         }
 
         const float ArrivingSeconds = 5f;

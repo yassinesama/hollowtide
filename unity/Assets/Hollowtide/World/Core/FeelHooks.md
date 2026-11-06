@@ -43,7 +43,7 @@ FeelHooks.HeroUnloaded += (item, targetId, from, to) => MyFlyer.Launch(item, fro
 | FeelHooks.Node(simNodeId) | the root transform of a resource node (one tree or one boulder, drawn instanced under it), or null |
 | FeelHooks.NodeLeft(simNodeId) | how much of the node is left, 0 to 1; 0 if it is not on the map |
 | FeelHooks.NodeKind(simNodeId) | the node's kind: woods, stone, an ore; null if it is not on the map |
-| FeelHooks.Portals | every rift's portal plane: Centre on the ground, Out the way monsters walk (a unit vector), Width and Height in world units |
+| FeelHooks.Portals | each open rift's portal plane: Centre on the ground, Out the way monsters walk (a unit vector), Width and Height in world units |
 | FeelHooks.Item(name) | the item's look: Mesh, Material, Scale, Lift (its height above a belt), Turn (its resting rotation) |
 
 ## Clips

@@ -1147,6 +1147,7 @@ namespace Hollowtide.World
         }
 
         int riftFog = -1;
+        bool portalClosed;
         void ShowRiftsAndRuins(RenderSnapshot s)
         {
             for (int i = 0; i < riftLooks.Count; i++)
@@ -1155,11 +1156,19 @@ namespace Hollowtide.World
                 bool seen = FogRenderer.Off || FogRenderer.Known(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
                 if (root.activeSelf != seen) root.SetActive(seen);
                 bool open = i >= s.RiftCount || s.RiftOpen[i];
-                if (tear.activeSelf != open) tear.SetActive(open);
+                if (tear.activeSelf != open) { tear.SetActive(open); portalClosed = true; }
                 // A dark violet pool that breathes, not a flat sticker: low base, a soft glow pulse.
                 float pulse = open ? 0.25f + 0.15f * Mathf.Sin(Time.time * 2.5f + i) : 0f;
                 glow.SetColor("_EmissionColor", open ? new Color(0.55f, 0.2f, 0.85f) * pulse : Color.black);
                 glow.SetColor("_BaseColor", open ? new Color(0.22f, 0.08f, 0.3f) : new Color(0.32f, 0.32f, 0.32f));
+            }
+            if (portalClosed)
+            {
+                // Feel's list holds the open portals only.
+                portalClosed = false;
+                var open = new List<PortalPlane>();
+                for (int i = 0; i < riftLooks.Count; i++) if (riftLooks[i].tear.activeSelf) open.Add(portalPlanes[i]);
+                FeelHooks.SetPortals(open);
             }
             if (s.FogVersion == riftFog) return;
             riftFog = s.FogVersion;

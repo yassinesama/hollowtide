@@ -28,8 +28,10 @@ namespace Hollowtide.World
         readonly float[] voiceEnds = new float[Voices];
         float defaultVolume = 0.8f, defaultJitter = 0.08f;
         int defaultMax = 4;
-        const float StepEvery = 2.1f;   // 1.05 tiles walked: the hero at his 3 tiles a second steps every 0.35 s
-        float stepLeft = StepEvery / 2f;
+        // World units walked per step: sounds.json defaults.stepEveryTiles, 1.05 tiles when it is not
+        // there. The hero at his 3 tiles a second then steps every 0.35 s.
+        float stepEvery = 1.05f * RenderSnapshot.TileSize;
+        float stepLeft;
         Vector2 stepFrom;
         AudioClip lastStep;
         // Set by the world: what the ground is at a map point, "grass", "road" or "earth".
@@ -45,7 +47,8 @@ namespace Hollowtide.World
             if (!content.TryGetValue("sounds", out var text)) { Debug.LogWarning("sounds: content/sounds.json missing"); return; }
             var t = JObject.Parse(text);
             var d = t["defaults"];
-            if (d != null) { defaultVolume = (float?)d["volume"] ?? defaultVolume; defaultJitter = (float?)d["pitchJitter"] ?? defaultJitter; defaultMax = (int?)d["maxAtOnce"] ?? defaultMax; }
+            if (d != null) { defaultVolume = (float?)d["volume"] ?? defaultVolume; defaultJitter = (float?)d["pitchJitter"] ?? defaultJitter; defaultMax = (int?)d["maxAtOnce"] ?? defaultMax; stepEvery = ((float?)d["stepEveryTiles"] ?? 1.05f) * RenderSnapshot.TileSize; }
+            stepLeft = stepEvery / 2f;
             if (t["events"] is JObject ev)
                 foreach (var p in ev.Properties())
                 {
@@ -171,7 +174,7 @@ namespace Hollowtide.World
             if (s.HeroState != 1 || walked > 5f) return;   // more than that in a frame is a respawn
             stepLeft -= walked;
             if (stepLeft > 0f) return;
-            stepLeft = Mathf.Max(stepLeft + StepEvery, 0.1f);
+            stepLeft = Mathf.Max(stepLeft + stepEvery, 0.1f);
             if (TestRun.Muted || !UiGameBridge.SoundsOn) return;
             string key = "HeroStep." + (GroundAt != null ? GroundAt(at) : "grass");
             if (!shots.ContainsKey(key)) key = "HeroStep";
@@ -271,7 +274,16 @@ namespace Hollowtide.World
             string name = sim.EventName(type);
             string extra = null;
             if (type == EventTypes.ShotFired) extra = Name(sim.ProjectileNames, detail);
-            else if (type == EventTypes.Died) extra = detail == -2 ? "unit" : Name(sim.EnemyNames, detail);
+            else if (type == EventTypes.Died)
+            {
+                extra = detail == -2 ? "unit" : Name(sim.EnemyNames, detail);
+                // An enemy's own EnemyDied.<kind> first, then the older Died.<kind>, then plain EnemyDied.
+                if (detail != -2)
+                {
+                    if (extra != null && shots.ContainsKey("EnemyDied." + extra)) return "EnemyDied." + extra;
+                    if ((extra == null || !shots.ContainsKey("Died." + extra)) && shots.ContainsKey("EnemyDied")) return "EnemyDied";
+                }
+            }
             else if (type == EventTypes.Hit) { if (detail == -3) return "HearthfireHit"; extra = detail >= 0 && detail < DamageNames.Length ? DamageNames[detail] : null; }
             else if (type == EventTypes.PhaseChanged) extra = detail >= 0 && detail < 3 ? Phases[detail] : null;
             else if (type == EventTypes.WaveStarted) extra = detail == -4 ? "boss" : null;

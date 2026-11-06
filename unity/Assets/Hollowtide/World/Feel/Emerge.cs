@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -17,7 +16,8 @@ namespace Hollowtide.World
         static readonly int GateAt = Shader.PropertyToID("_EmergeGateAt");
         static readonly int GateOut = Shader.PropertyToID("_EmergeGateOut");
 
-        public struct Gate { public Vector3 At, Out; public float HalfWidth, Depth; }
+        // How deep the hidden room behind a plane is, in metres: 4 m of waiting bodies plus a body or two.
+        const float HiddenDepth = 6f;
 
         readonly Vector4[] at = new Vector4[MostGates], way = new Vector4[MostGates];
         CrowdRenderer crowd;
@@ -26,19 +26,15 @@ namespace Hollowtide.World
 
         public void Clear() { crowd = null; dressed = 0; }
 
-        // The portals of this map. Empty until the world gives them: see the note to shift-world.
-        static readonly List<Gate> NoGates = new List<Gate>();
-        public static IReadOnlyList<Gate> Gates() => NoGates;
-
         public void Show()
         {
-            var gates = Gates();
+            var gates = FeelHooks.Portals;
             int count = Mathf.Min(gates.Count, MostGates);
             for (int i = 0; i < count; i++)
             {
                 var g = gates[i];
-                at[i] = new Vector4(g.At.x, 0f, g.At.z, g.HalfWidth);
-                way[i] = new Vector4(g.Out.x, 0f, g.Out.z, g.Depth);
+                at[i] = new Vector4(g.Centre.x, 0f, g.Centre.z, g.Width / 2f);
+                way[i] = new Vector4(g.Out.x, 0f, g.Out.z, HiddenDepth);
             }
             Shader.SetGlobalFloat(GateCount, count);
             if (count == 0) return;

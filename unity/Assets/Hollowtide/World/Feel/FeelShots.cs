@@ -100,12 +100,12 @@ namespace Hollowtide.World
         // The camera on the first portal, then a row of pictures timed from the first enemy in view.
         void WatchPortal(float now)
         {
-            var gates = Emerge.Gates();
+            var gates = FeelHooks.Portals;
             if (gates.Count == 0) return;
             if (!lookingAtPortal)
             {
                 lookingAtPortal = true;
-                var look = gates[0].At + gates[0].Out * 2f;
+                var look = gates[0].Centre + gates[0].Out * 2f;
                 WorldGame.LookAt = new Vector2(look.x, look.z);
                 WorldGame.LookDistance = CameraDistance;
                 return;

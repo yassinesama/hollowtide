@@ -176,7 +176,7 @@ namespace Hollowtide.World
             hero.Show(prev, cur, a, belts);
             hearth?.Show(cur);
             tileGrid.Show(GridAt?.Invoke());
-            enemyRoad.Show(cur.Roads, CameraRig.InBuildMode != null && CameraRig.InBuildMode());
+            enemyRoad.Show(cur.Roads);
             if (LookAt.HasValue && rig != null)
             {
                 rig.Yaw = LookYaw;

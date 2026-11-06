@@ -65,13 +65,10 @@ namespace Hollowtide.UI
         // open. The camera detaches and pans, the hero takes no order. Otherwise hero mode: the
         // camera follows the hero. shift-world reads this every frame.
         public bool BuildMode => Placement != null && (Placement.Active || (touch != null && touch.DrawerOpen));
-        // The UI owns the current one finger or left drag (moving the ghost, drawing a line): no panning.
-        public bool UsingPointer => Placement != null && (Placement.Dragging || (touch != null && touch.GhostDragging)
-            || (touch == null && Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall)
-            // Touch: with a belt, a wall or take down in hand, the one finger is the UI's from the
-            // moment it lands, so the camera never pans it and the line's end stays put.
-            || (touch != null && Placement.Active && Input.touchCount == 1 && touch.FingerOnWorld
-                && (Placement.Row.mode == PlaceMode.Belt || Placement.Row.mode == PlaceMode.Wall || Placement.Row.mode == PlaceMode.Dismantle || Placement.DrawsRow)));
+        // The UI owns the current left drag (drawing a line): no panning. Never on touch, where the
+        // finger always slides the map and the tools aim at the middle of the screen.
+        public bool UsingPointer => Placement != null && touch == null
+            && (Placement.Dragging || (Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall));
         // The small Find hero button: shift-world re-locks the camera on the hero.
         public System.Action OnFindHero;
         // A tap on the minimap: move the camera to this sim position and detach it from the hero.
@@ -445,15 +442,6 @@ namespace Hollowtide.UI
 
         public Camera WorldCamera => Cam;
         public float UiScale => canvas.scaleFactor;
-        public Vector2? GroundAt(Vector2 screen) => GroundUnder(screen);
-
-        // Phones: how many pixels above the finger (below it near the top) the zoomed window sits.
-        public float LoupeLift(Vector2 finger)
-        {
-            float k = UiScale, half = Loupe.Points / 2f;
-            const float captionRoom = 34f;
-            return PickLift.Lift(finger.y, (half + Loupe.FingerGap) * k, Screen.height, (stripHeight + 8f + half + captionRoom) * k, (half + 8f + captionRoom) * k);
-        }
 
         Vector2? GroundUnder(Vector2 mouse)
         {
@@ -565,7 +553,6 @@ namespace Hollowtide.UI
             banners.Refresh(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
-            if (touch != null && touch.Aiming) { touch.Caption(cursorText, cursorColor); cursorText = null; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
             HoverCard(s, input);

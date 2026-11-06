@@ -130,14 +130,14 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "touch-03-ghost.png");
             ui.Placement.Cancel();
 
+            // A belt: Place fixes the start at the middle, the map slides, the line waits for its end.
             ui.PickTool("belt");
-            Mouse(new Vector2(-2, -5), down: true, held: true);
+            ui.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width / 2f, Screen.height / 2f) };
             yield return Frames(2);
-            for (int i = 1; i <= 6; i++) { Mouse(Vector2.Lerp(new Vector2(-2, -5), new Vector2(-12, 4), i / 6f), held: true); yield return null; }
-            Mouse(new Vector2(-12, 4), up: true);
+            ui.Placement.Confirm();
             yield return Frames(2);
-            Mouse(new Vector2(-12, 4));
-            yield return Frames(2);
+            focus += new Vector3(-8, 0, 6);
+            yield return Frames(3);
             yield return Shot(dir, "touch-04-belt-waits.png");
             ui.Placement.Cancel();
 

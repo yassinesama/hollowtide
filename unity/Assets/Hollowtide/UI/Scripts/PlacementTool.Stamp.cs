@@ -179,11 +179,17 @@ namespace Hollowtide.UI
         // ----- the box -----
         void BoxFrame(UiInput input, Vector2 g, IUiGame game)
         {
+            bool second = false;
+            if (ConfirmMode && confirmRequested)
+            {
+                confirmRequested = false;
+                if (boxing) second = true; else { boxing = true; boxFrom = g; }
+            }
             if (input.leftDown && !input.overUi) { boxing = true; boxFrom = g; }
             Dragging = boxing;
             if (!boxing)
             {
-                CursorText = ConfirmMode ? "Drag a box over what you built to copy it" : "Drag a box over what you built to copy it, or pick a saved stamp";
+                CursorText = ConfirmMode ? "Tap Place on one corner of what you built, slide the map, tap Place on the other" : "Drag a box over what you built to copy it, or pick a saved stamp";
                 CursorColor = UiKit.Text;
                 return;
             }
@@ -193,9 +199,9 @@ namespace Hollowtide.UI
             var found = Boxed(game.State, x0, y0, x1, y1);
             DrawBox(x0, y0, x1, y1);
             foreach (var p in found) { var (a, b) = PieceAtMap(p, 0, 0); DrawPiece(p, a, b, GreenGhost); }
-            CursorText = found.Count == 0 ? "Nothing built in the box" : found.Count > Blueprint.MaxPieces ? "Too much for one stamp: " + found.Count + " of " + Blueprint.MaxPieces + " pieces" : found.Count + " pieces. Let go to copy";
+            CursorText = found.Count == 0 ? "Nothing built in the box" : found.Count > Blueprint.MaxPieces ? "Too much for one stamp: " + found.Count + " of " + Blueprint.MaxPieces + " pieces" : found.Count + (ConfirmMode ? " pieces. Tap Place to copy" : " pieces. Let go to copy");
             CursorColor = found.Count == 0 || found.Count > Blueprint.MaxPieces ? UiKit.Bad : UiKit.Text;
-            if (!input.leftUp && input.leftHeld) return;
+            if (ConfirmMode ? !second : !input.leftUp && input.leftHeld) return;
             boxing = false; Dragging = false;
             if (found.Count > 0 && found.Count <= Blueprint.MaxPieces) Stamp = Blueprint.From(null, found);
         }

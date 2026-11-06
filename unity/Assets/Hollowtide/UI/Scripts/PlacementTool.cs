@@ -108,7 +108,7 @@ namespace Hollowtide.UI
         public void Pick(BarRow row)
         {
             if (BarMap<BarRow>.ToolAfter(Row, row) == null) { Cancel(); return; }
-            Row = row; Dragging = false; pressing = false; rowPending = false;
+            Row = row; Dragging = false; pressing = false;
         }
 
         // Edit mode: the building with this id is in hand as a ghost; a click drops it there.
@@ -121,14 +121,14 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { Stamp = null; boxing = false; pendingPiece = null; rowPending = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; ghost.Begin(); DrawPending(); ghost.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
         {
             if (Row == null) return;
             if (Row.mode == PlaceMode.Stamp) { TurnStamp(); return; }
-            if (Row.mode == PlaceMode.Belt && !linePending) Rotation = (Rotation + 90) % 360;
+            if (Row.mode == PlaceMode.Belt && !linePending && !(ConfirmMode && Dragging)) Rotation = (Rotation + 90) % 360;
             else if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
             {
                 cornerFlip = !cornerFlip;
@@ -140,13 +140,17 @@ namespace Hollowtide.UI
         // Something was placed with this tool: the Cancel button then reads Done.
         public bool placedSome;
 
-        // Touch screens: nothing is built on the tap itself. A line stays drawn after the finger
-        // lifts, a building ghost stays where it was dragged, and the Place button calls Confirm.
+        // Touch screens: the tool aims at the middle of the screen, the finger only slides the map, and
+        // the Place button calls Confirm. A line or a copy box takes two Places, one for each end.
         public bool ConfirmMode;
         bool linePending, confirmRequested;
         public void Confirm() => confirmRequested = true;
-        // Is there a line or a ghost waiting for Place?
-        public bool WaitingForPlace => Row != null && (DrawsRow ? rowPending : Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall ? linePending : true);
+        // The Cancel button: a line or box with its first end fixed lets that end go, then the tool goes.
+        public void CancelStep()
+        {
+            if (Dragging) { Dragging = false; boxing = false; waypoints.Clear(); return; }
+            Cancel();
+        }
 
         // Asks the game at once if it can; known is false when the game cannot say yet.
         static UiResult Ask(IUiGame game, UiCommand cmd, out bool known)
@@ -379,11 +383,11 @@ namespace Hollowtide.UI
         }
 
         // ----- drag to lay a row, one per tile -----
-        // Same gesture as the belt: press, drag, and nothing is laid before the button or finger
-        // lifts (on touch, before Place). The ghosts show every spot, red where the game refuses it
+        // Same gesture as the belt: press, drag, and nothing is laid before the button lifts. The
+        // ghosts show every spot, red where the game refuses it
         // or the pile runs out; those are skipped and the rest are laid. A click with no drag lays one.
-        public bool DrawsRow => Row != null && MovingId == 0 && (Row.mode == PlaceMode.Splitter || (Row.mode == PlaceMode.Point && Row.isTower));
-        bool rowPending, inRow;
+        public bool DrawsRow => Row != null && MovingId == 0 && !ConfirmMode && (Row.mode == PlaceMode.Splitter || (Row.mode == PlaceMode.Point && Row.isTower));
+        bool inRow;
         Vector2 rowFrom, rowTo;
         readonly Dictionary<string, int> rowSpent = new Dictionary<string, int>();
         readonly List<(UiCommand cmd, Vector2 p)> rowLay = new List<(UiCommand, Vector2)>();
@@ -391,26 +395,18 @@ namespace Hollowtide.UI
 
         void RowFrame(UiInput input, Vector2 g, IUiGame game)
         {
-            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; pressScreen = input.mouse; rowFrom = g; rowPending = false; }
+            if (input.leftDown && !input.overUi) { pressing = true; drawn = false; pressScreen = input.mouse; rowFrom = g; }
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f) { drawn = true; Dragging = true; }
             if (pressing) rowTo = g;
             bool released = pressing && (input.leftUp || !input.leftHeld);
-            bool held = pressing || rowPending;
-            if (!held && ConfirmMode)
-            {
-                CursorText = "Tap to place one, drag to lay a row"; CursorColor = UiKit.Text;
-                confirmRequested = false;
-                return;
-            }
+            bool held = pressing;
             var from = held ? rowFrom : g;
             PlanRow(from, held && drawn ? rowTo : from, game, !held);
             if (released)
             {
                 pressing = false; Dragging = false;
-                if (ConfirmMode) rowPending = true; else LayRow(game);
+                LayRow(game);
             }
-            if (rowPending && CursorColor != UiKit.Bad) CursorText += ". Tap Place";
-            if (confirmRequested) { confirmRequested = false; if (rowPending) { rowPending = false; LayRow(game); } }
         }
 
         // Draws every spot from a to b and notes in rowLay what would be laid.
@@ -487,8 +483,9 @@ namespace Hollowtide.UI
         // ----- belts and walls -----
         // A drag draws by hand (snapped to straight lines and right angles). With the belt, two taps
         // (a building that gives, then one that takes) ask the game for the shortest route instead.
-        // A drawn or proposed line waits for Place on touch; with a mouse a drawn line is built on
-        // release, a proposed one with a click on it or Enter.
+        // With a mouse a drawn line is built on release, a proposed one with a click on it or Enter.
+        // On touch Place fixes the start at the middle of the screen, the finger slides the map, and
+        // Place again fixes the end; the same tile twice is one belt piece.
         bool pressing, drawn;
         Vector2 pressScreen, pressGround;
         int routeFrom;                 // building id picked first, 0 when none
@@ -502,6 +499,20 @@ namespace Hollowtide.UI
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
         {
             var state = game.State;
+            if (ConfirmMode && confirmRequested)
+            {
+                confirmRequested = false;
+                if (!Dragging) { Dragging = true; dragFrom = EndAt(groundRaw, p, game); waypoints.Clear(); }
+                else
+                {
+                    Dragging = false;
+                    dragTo = EndAt(groundRaw, p, game);
+                    if (SameTile) { if (dragFrom.id == 0) SendPiece(game, PieceAt(dragFrom.p, game)); return; }
+                    FillLine(game);
+                    if (Length(pts) >= Tile) ApplyAll(game, p);
+                    return;
+                }
+            }
             if (input.leftDown && !input.overUi) { pressing = true; drawn = false; pressScreen = input.mouse; pressGround = p; pressRaw = groundRaw; }
             // The finger or mouse has to move a little before it counts as drawing.
             if (pressing && !drawn && input.leftHeld && (input.mouse - pressScreen).magnitude > 12f)
@@ -519,7 +530,7 @@ namespace Hollowtide.UI
                     dragTo = EndAt(groundRaw, p, game);
                     if (SameTile) { Tap(groundRaw, game); return; }
                     FillLine(game);
-                    if (Length(pts) >= Tile) { if (ConfirmMode) linePending = true; else ApplyAll(game, p); }
+                    if (Length(pts) >= Tile) ApplyAll(game, p);
                 }
             }
 
@@ -530,12 +541,13 @@ namespace Hollowtide.UI
                 {
                     // Still on the first tile: what a click there would do.
                     if (dragFrom.id == 0) ShowPiece(game, PieceAt(dragFrom.p, game));
-                    else { CursorText = "Drag to the tile it should reach"; CursorColor = UiKit.Text; }
+                    else { CursorText = ConfirmMode ? "Slide the map to the tile it should reach" : "Drag to the tile it should reach"; CursorColor = UiKit.Text; }
+                    if (ConfirmMode && dragFrom.id == 0 && CursorColor != UiKit.Bad) CursorText = "Slide the map to the end, or tap Place for one piece";
                     return;
                 }
                 FillLine(game);
                 foreach (var w in waypoints) ghost.Square(w, 0.7f, new Color(1f, 1f, 1f, 0.7f));
-                ShowLine(game, "");
+                ShowLine(game, ConfirmMode ? ". Tap Place to lay it" : "");
                 RoadWords();
                 return;
             }
@@ -566,23 +578,16 @@ namespace Hollowtide.UI
                 }
             }
 
-            if (linePending && pendingPiece != null)
-            {
-                ShowPiece(game, pendingPiece);
-                if (CursorColor != UiKit.Bad) CursorText = "One belt piece. Tap Place";
-                if (confirmRequested) { confirmRequested = false; linePending = false; SendPiece(game, pendingPiece); pendingPiece = null; }
-                return;
-            }
             if (linePending)
             {
                 if (!routed && !usingRoad) FillLine(game);
-                ShowLine(game, routed ? (ConfirmMode ? ". Tap Place" : ". Click it or press Enter") : (ConfirmMode ? ". Tap Place" : ""));
+                ShowLine(game, routed ? ". Click it or press Enter" : "");
                 if (!routed) RoadWords();
                 bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
-                bool clickOnIt = !ConfirmMode && routed && input.leftUp && !drawn && OnLine(groundRaw);
-                if (confirmRequested || (!ConfirmMode && (enter || clickOnIt)))
+                bool clickOnIt = routed && input.leftUp && !drawn && OnLine(groundRaw);
+                if (enter || clickOnIt)
                 {
-                    confirmRequested = false; linePending = false; routed = false;
+                    linePending = false; routed = false;
                     ApplyAll(game, pts[pts.Count - 1]);
                 }
                 return;
@@ -595,12 +600,12 @@ namespace Hollowtide.UI
                 var over = Picked.At(state, groundRaw, catalog, false);
                 if (over.kind == Picked.Kind.Building || over.kind == Picked.Kind.Hearthfire)
                 {
-                    CursorText = ConfirmMode ? "Tap this building to start a belt from it, then the one it goes to" : "Click this building to start a belt from it, then click the one it goes to";
+                    CursorText = ConfirmMode ? "Tap Place to start a belt from this building, slide the map, tap Place at its end" : "Click this building to start a belt from it, then click the one it goes to";
                     CursorColor = UiKit.Text;
                     return;
                 }
                 ShowPiece(game, PieceAt(SnapPoint(groundRaw), game));
-                if (CursorColor != UiKit.Bad) CursorText = (ConfirmMode ? "Tap: one belt piece. Drag: draw a run, a second finger adds a bend point" : "Click: one belt piece (R turns it). Drag: draw a run, right click adds a bend point") + ". " + CursorText;
+                if (CursorColor != UiKit.Bad) CursorText = (ConfirmMode ? "Tap Place to start a belt here, slide the map, tap Place at its end" : "Click: one belt piece (R turns it). Drag: draw a run, right click adds a bend point") + ". " + CursorText;
                 return;
             }
             if (routeFrom == 0 && routeNote == null)
@@ -608,9 +613,8 @@ namespace Hollowtide.UI
                 // Before anything: a small square where a hand drawn line would start.
                 ghost.Box(Ghost.Ground(p, 0.15f), new Vector3(Row.size + 0.2f, 0.3f, Row.size + 0.2f), 0, GreenGhost);
                 CursorText = Row.mode == PlaceMode.Belt
-                    ? (ConfirmMode ? "Tap a building with a blue arrow to start, then one with a red arrow. Or drag to draw"
-                                   : "Click a building with a blue arrow to start, then one with a red arrow. Or drag to draw")
-                    : (ConfirmMode ? "Drag a finger to draw a " : "Click and drag to draw a ") + Row.label.ToLower() + StoneSoon();
+                    ? "Click a building with a blue arrow to start, then one with a red arrow. Or drag to draw"
+                    : (ConfirmMode ? "Tap Place to start the " + Row.label.ToLower() + ", slide the map, tap Place at its end" : "Click and drag to draw a " + Row.label.ToLower()) + StoneSoon();
                 CursorColor = UiKit.Text;
             }
         }
@@ -705,8 +709,6 @@ namespace Hollowtide.UI
         }
 
         // ----- one belt tile at a time (PlaceBeltPiece) -----
-        PlaceBeltPiece pendingPiece;   // on touch: the piece waiting for Place
-
         static int SideOf(Vector2 d) => SideMath.SideOf(d.x, d.y);
         public static Vector2 SideVec(int side) { var d = SideMath.Step(side); return new Vector2(d.x, d.y); }
 
@@ -1073,7 +1075,6 @@ namespace Hollowtide.UI
                 if (wasRouting) return;
                 // One belt piece where the click is, joined to the belt end it touches.
                 var piece = PieceAt(SnapPoint(g), game);
-                if (ConfirmMode) { pendingPiece = piece; linePending = true; return; }
                 SendPiece(game, piece);
                 return;
             }
@@ -1344,8 +1345,8 @@ namespace Hollowtide.UI
             TargetIsBelt = false;
             if (hit.kind == Picked.Kind.None || hit.kind == Picked.Kind.Node || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Gap)
             {
-                CursorText = ConfirmMode ? "Tap a building, a belt or a wall" : "Click a building, a belt or a wall"; CursorColor = UiKit.Text;
-                runRequested = false;
+                CursorText = ConfirmMode ? "Slide the map to a building, a belt or a wall" : "Click a building, a belt or a wall"; CursorColor = UiKit.Text;
+                runRequested = false; confirmRequested = false;   // a Place on nothing does not wait for a target
                 return;
             }
             var red = new Color(1f, 0.25f, 0.2f, 0.55f);

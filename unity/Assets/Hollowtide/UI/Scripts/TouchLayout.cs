@@ -10,10 +10,9 @@ namespace Hollowtide.UI
     //   bottom right  Act (what a right click does, on the nearest thing within 2 m, named on
     //                 the button) and Bow or Sword
     //   bottom centre Build opens the bar as a drawer; with a tool in hand it turns into Place and Cancel
-    //   world         one finger drags a building ghost (it starts at the screen centre) or draws a
-    //                 belt or wall; a long press opens a building's panel; two fingers are the camera's.
-    //                 With a tool in hand the spot stays exactly under the finger, and while it aims a
-    //                 zoomed window (see Loupe) shows what the finger hides.
+    //   world         a long press opens a building's panel; two fingers are the camera's. With a tool
+    //                 in hand the target stays at the middle of the screen, one finger slides the map
+    //                 under it, and Place builds there, so nothing is ever hidden by a finger.
     // Everything sits inside the screen's safe area, buttons are at least 56 points.
     public class TouchLayout
     {
@@ -24,20 +23,14 @@ namespace Hollowtide.UI
         readonly HollowtideUI ui;
         readonly RectTransform root, stickBase, knob;
         readonly Button act, weapon, build, place, cancel, rotate, findHero, undo;
-        public bool GhostDragging => ghostDrag.Dragging;
         public System.Action OnEmptyTap;
-        // A finger is down on the world (not on a button), right now.
-        public bool FingerOnWorld => Input.touchCount > 0 && !EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
         bool rotateIsRun;
         readonly Text actText, weaponText;
         public Vector2 StickDirection { get; private set; }
         public bool DrawerOpen { get; private set; }
 
-        Vector2 ghostScreen = new Vector2(-1, -1);
         bool pressMoved;
-        readonly GhostDrag ghostDrag = new GhostDrag();
-        readonly PickGate gate = new PickGate();
-        readonly Loupe loupe;
+        RectTransform centreMark;
         float pressAt = -1f;
         Vector2 pressPos;
         System.Action actNow;
@@ -71,27 +64,21 @@ namespace Hollowtide.UI
             build = Pill("build", new Vector2(0, 16), new Vector2(190, 64), "Build", () => { DrawerOpen = !DrawerOpen; });
             rotate = Pill("rotate", new Vector2(-200, 16), new Vector2(180, 64), "Rotate", () => ui.Placement.Rotate());
             place = Pill("place", new Vector2(0, 16), new Vector2(180, 64), "Place", () => ui.Placement.Confirm());
-            cancel = Pill("cancel", new Vector2(200, 16), new Vector2(180, 64), "Cancel", () => ui.Placement.Cancel());
+            cancel = Pill("cancel", new Vector2(200, 16), new Vector2(180, 64), "Cancel", () => ui.Placement.CancelStep());
             undo = Pill("undo", new Vector2(370, 16), new Vector2(130, 64), "Undo", () => ui.UndoLast());
             // Find hero: a small round button above the stick; the camera glides back to him.
             findHero = Round("find hero", Vector2.zero, 72, "Find hero", 12, () => ui.FindHero());
             findHero.GetComponent<RectTransform>().Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(60, 270), new Vector2(72, 72));
             place.GetComponent<Image>().color = UiKit.Good;
 
-            loupe = new Loupe(root);
+            // A small cross at the middle of the screen, where every tool aims.
+            var mark = UiKit.Image("centre mark", root, new Color(1f, 1f, 1f, 0.9f));
+            centreMark = mark.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 3));
+            UiKit.Image("across", centreMark, new Color(1f, 1f, 1f, 0.9f)).rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3, 26));
+            centreMark.gameObject.SetActive(false);
         }
 
-        void ShowLoupe(bool on, Vector2 finger)
-        {
-            var ground = on ? ui.GroundAt(finger) : null;
-            if (ground == null) { loupe.Hide(); return; }
-            float lift = ui.LoupeLift(finger);
-            loupe.Show(ground.Value, finger + Vector2.up * lift, ui.WorldCamera, ui.UiScale, lift < 0f);
-        }
-
-        // A finger is aiming: the tool's words go by the zoomed window, not under the finger.
-        public bool Aiming => gate.Aiming || ghostDrag.Aiming;
-        public void Caption(string words, Color color) => loupe.Caption(words, color);
+        static Vector2 ScreenCentre => new Vector2(Screen.width / 2f, Screen.height / 2f);
 
         Button Round(string name, Vector2 fromBottomRight, float size, string label, int font, System.Action onClick)
         {
@@ -127,37 +114,14 @@ namespace Hollowtide.UI
         {
             var o = raw;
             o.rightDown = false;   // the Act button does the right click
-            if (placement.Active && !placement.DrawsRow && (placement.Row.mode == PlaceMode.Point || placement.Row.mode == PlaceMode.Splitter || placement.Row.mode == PlaceMode.Gate || placement.Stamp != null))
+            if (placement.Active)
             {
-                // The ghost starts at the screen centre and one finger drags it.
-                if (ghostScreen.x < 0) ghostScreen = new Vector2(Screen.width / 2f, Screen.height / 2f);
-                gate.Reset();
-                // A finger that starts near the ghost brings it under the finger, and it stays there;
-                // anywhere else the finger pans the map.
-                bool nearGhost = !raw.overUi && (raw.mouse - ghostScreen).magnitude < Screen.height * 0.18f;
-                if (ghostDrag.Step(raw.mouse.x, raw.mouse.y, raw.leftDown, raw.leftHeld, raw.leftUp, nearGhost, Time.unscaledTime)) ghostScreen = raw.mouse;
-                ghostScreen.x = Mathf.Clamp(ghostScreen.x, 0, Screen.width); ghostScreen.y = Mathf.Clamp(ghostScreen.y, 0, Screen.height);
-                ShowLoupe(ghostDrag.Aiming, raw.mouse);
-                o.mouse = ghostScreen;
+                // The tool aims at the middle of the screen; the finger belongs to the camera.
+                o.mouse = ScreenCentre;
+                o.overUi = false;
                 o.leftDown = o.leftUp = false; o.leftHeld = false;
                 return o;
             }
-            ghostScreen = new Vector2(-1, -1);
-            if (placement.Active)
-            {
-                // Belts, walls, rows, the copy box and take down.
-                var f = gate.Step(raw.mouse.x, raw.mouse.y, raw.leftDown, raw.leftHeld, raw.leftUp, raw.overUi, Input.touchCount >= 2, Time.unscaledTime);
-                o.mouse = new Vector2(f.x, f.y);
-                o.leftDown = f.down; o.leftHeld = f.held; o.leftUp = f.up;
-                if (f.world) o.overUi = false;
-                ShowLoupe(gate.Aiming, raw.mouse);
-            }
-            else { gate.Reset(); ShowLoupe(false, raw.mouse); }
-            // Drawing a belt: a second finger tapping the screen drops a waypoint where the drawing
-            // finger is now (the phone's right click), for a deliberate detour.
-            if (placement.Active && placement.Dragging && placement.Row.mode == PlaceMode.Belt && Input.touchCount >= 2 && Input.GetTouch(1).phase == TouchPhase.Began)
-                o.rightDown = true;
-            if (placement.Active) return o;   // belts, walls and rows: the finger draws; dismantle: the finger points
 
             // No tool: a long press opens the panel of what is under the finger; a short tap on empty
             // ground clears the selection and closes the load menu.
@@ -236,6 +200,8 @@ namespace Hollowtide.UI
             weaponText.text = s.hero.weapon == UiWeapon.Bow ? "Bow" : "Sword";
             bool tool = placement.Active;
             if (tool) DrawerOpen = false;
+            centreMark.gameObject.SetActive(tool);
+            if (tool && RectTransformUtility.ScreenPointToWorldPointInRectangle(root, ScreenCentre, null, out var middle)) centreMark.position = middle;
             bool buildMode = tool || DrawerOpen;
             build.gameObject.SetActive(!tool);
             place.gameObject.SetActive(tool);
@@ -253,7 +219,7 @@ namespace Hollowtide.UI
                 else rotate.onClick.AddListener(() => ui.Placement.Rotate());
             }
             cancel.GetComponentInChildren<Text>().text = placement.placedSome ? "Done" : "Cancel";
-            place.interactable = tool && placement.WaitingForPlace;
+            place.interactable = tool;
             place.GetComponentInChildren<Text>().text = tool && placement.Row.mode == PlaceMode.Dismantle ? (placement.TargetIsBelt ? "This piece" : "Take down") : "Place";
             // The bar is a drawer: shown only while open, above the Build button.
             bar.Root.gameObject.SetActive(DrawerOpen);

@@ -12,7 +12,7 @@ namespace Hollowtide.UI
         {
             "Walk to a tree with the stick, then press Act",
             "Bring it to the core and press Act: it joins your pile",
-            "Tap Build, pick the Lumber camp, drag it onto the woods, tap Place",
+            "Tap Build, pick the Lumber camp, slide the map onto the woods, tap Place",
             "Walls do not mend by themselves: bring wood and press Act next to the piece",
         };
         public bool Touch;

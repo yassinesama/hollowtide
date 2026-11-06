@@ -25,7 +25,6 @@
     <Compile Include="../Scripts/BarKeyMap.cs" />
     <Compile Include="../Scripts/BlueprintPlan.cs" />
     <Compile Include="../Scripts/PileRate.cs" />
-    <Compile Include="../Scripts/PickLift.cs" />
     <Compile Include="../Scripts/NightWords.cs" />
   </ItemGroup>
   <ItemGroup>

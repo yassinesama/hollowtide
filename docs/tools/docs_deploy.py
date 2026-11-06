@@ -29,6 +29,7 @@ ORDER = [
     ("sound/arrow.html", "Arrow tower", "pick one"),
     ("sound/enemy-death.html", "Enemy death", "pick one"),
     ("sound/dawn-dusk.html", "Dawn and dusk", "pick one"),
+    ("sound/towers.html", "Belt hum and tower levels", "pick one B and one T"),
     ("economy.html", "Economy chains", "planks and what each level unlocks, five cards"),
     ("balance.html", "Balance", "waves, bot sweep, wall numbers before and now"),
     ("level-design.html", "Level design", "features by level, name cards"),

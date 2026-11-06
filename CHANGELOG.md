@@ -8,6 +8,8 @@
 - Balance page: new wall card with three options for how fast ten runners break an edge, sums only (content 5b93ffb, a4a519f). Picked A plus a cap of 4 attackers per edge: wood 300, stone 1200, runner hit 5; mend from zero costs the edge price; stone wall to ring 0 so the Play map has it.
 - Decisions logged from Yassine's morning play: a gate goes on top of a wall, a stone wall line over wooden edges upgrades them in place, the belt piece into a merger was a double send (one click, two commands, the second refused and flashed red).
 
+- Walls (content aab7831, 5c2accf, adbd2c7): wood 300, stone 1200, gate 300, cap of 4 attackers an edge (key maxAttackersPerEdge, read by the sim once its change lands), a full mend never costs more than building the edge (check.py now refuses otherwise), stone wall available on the Play map from level 2. Found on the way: on the Play map (ring 0) nothing unlocks after level 2, every level 3 to 5 row is ring 1 or higher; with Yassine.
+
 ### Next
 - Review build with the resume key fix, the belt crossing red tile, the camera past the edge, and the swarm spacing pick.
 - Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.

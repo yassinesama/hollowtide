@@ -171,6 +171,7 @@ namespace Hollowtide.World.Editor
             KeepInstancingVariants();
             // The app and its program are both called Hollowtide.
             PlayerSettings.productName = "Hollowtide";
+            PlayerSettings.forceSingleInstance = true;   // two copies at once panicked the Mac on 2026-11-06
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.hollowtide.game");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
             // The player's table of field layouts (TypeDb) is cached in Library/BuildPlayerData and

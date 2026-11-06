@@ -51,6 +51,7 @@ namespace Hollowtide.World.Editor
             made += Shoot(cam, stage, Path.Combine(buildings, "belt_merge.png"), r => WorldGame.MergeLook(r, hexTex, 1.1f));
             made += Shoot(cam, stage, Path.Combine(buildings, "sawmill.png"), r => WorkBenches.Sawmill(r, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "mason.png"), r => WorkBenches.Mason(r, 2.4f));
+            made += Shoot(cam, stage, Path.Combine(buildings, "unloader.png"), r => WorkBenches.Unloader(r, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "plank.png"), PlankRow);
 
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();

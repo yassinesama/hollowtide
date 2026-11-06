@@ -261,7 +261,7 @@ namespace Hollowtide.World
         {
             hearth = null;
             nodeLooks.Clear();
-            nodeRoots.Clear(); nodeIndex.Clear();
+            nodeRoots.Clear(); nodeIndex.Clear(); nodeSig = 0;
             pileBatches.Clear();
             var content = ContentSource.LoadAll();
             var sim = runner.Sim;
@@ -448,7 +448,7 @@ namespace Hollowtide.World
             HeroLook.NodeNear = (x, y) =>
             {
                 (string, Vector2)? best = null; float bd = 16f;
-                foreach (var n in sim.Map.Nodes) { float d = (n.X - x) * (n.X - x) + (n.Y - y) * (n.Y - y); if (d < bd) { bd = d; best = (n.Kind, new Vector2(n.X, n.Y)); } }
+                foreach (var n in nodeLooks) { float d = (n.Pos.x - x) * (n.Pos.x - x) + (n.Pos.z - y) * (n.Pos.z - y); if (d < bd) { bd = d; best = (n.Kind, new Vector2(n.Pos.x, n.Pos.z)); } }
                 return best;
             };
             hero = new HeroLook(transform, HeroScale);
@@ -458,7 +458,7 @@ namespace Hollowtide.World
             FeelHooks.hero = () => hero?.Root;
             FeelHooks.building = id => buildings.Find(id);
             FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
-            FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) && i < runner.Cur.NodeCount ? runner.Cur.NodeLeft[i] : 0f;
+            FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Left : 0f;
             FeelHooks.nodeKind = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Kind : null;
             FeelHooks.Marks = marks;
             FeelHooks.inSight = (x, z) => runner.Cur.Visible(x, z);
@@ -540,12 +540,49 @@ namespace Hollowtide.World
             boulderStamps[kind] = st;
             return st;
         }
-        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1; }
+        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
         int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
-        // A node's sim id to its place in nodeLooks, which is also its place in the snapshot's NodeLeft.
+        // A node's sim id to its place in nodeLooks. Its row in the snapshot is look.Row.
         readonly Dictionary<int, int> nodeIndex = new Dictionary<int, int>();
+        int nodeSig, nodeRound;
+
+        // The looks follow the sim's live nodes, keyed by id: a look for each new one, none for a gone
+        // one, and every row found again (rows shift when a node goes). Runs only when the set changed.
+        // It reads the snapshot, not NodeRemoved or NodeSprouted: those can be dropped when the event
+        // buffer is full and they do not cover a resume. They are for effects.
+        void SyncNodes(RenderSnapshot s)
+        {
+            if (s.NodeSig == 0 || s.NodeSig == nodeSig) return;
+            nodeSig = s.NodeSig;
+            nodeRound++;
+            for (int i = 0; i < s.NodeCount; i++)
+            {
+                int id = s.NodeId[i];
+                if (!nodeIndex.TryGetValue(id, out var at))
+                {
+                    terrain.AddNode(new NodeView { SimId = id, Id = "node" + id, Kind = s.NodeKind[i], X = s.NodeX[i], Y = s.NodeY[i], Radius = s.NodeRadius[i], Purity = s.NodePurity[i], Amount = s.NodeAmount[i] });
+                    if (!nodeIndex.TryGetValue(id, out at)) continue;
+                    var born = nodeLooks[at];
+                    born.Known = FogRenderer.Off || FogRenderer.Known(s, born.Pos.x, born.Pos.z);
+                    if (!born.Woods) born.Root.SetActive(born.Known);
+                }
+                nodeLooks[at].Row = i;
+                nodeLooks[at].Round = nodeRound;
+            }
+            for (int i = nodeLooks.Count - 1; i >= 0; i--)
+            {
+                var look = nodeLooks[i];
+                if (look.Round == nodeRound) continue;
+                if (look.Root != null) Destroy(look.Root);
+                nodeRoots.Remove(look.SimId);
+                nodeIndex.Remove(look.SimId);
+                int last = nodeLooks.Count - 1;
+                if (i < last) { nodeLooks[i] = nodeLooks[last]; nodeIndex[nodeLooks[i].SimId] = i; }
+                nodeLooks.RemoveAt(last);
+            }
+        }
 
         void DecorateNode(NodeView n, Transform root)
         {
@@ -894,7 +931,8 @@ namespace Hollowtide.World
 
         void ShowNodes(RenderSnapshot s)
         {
-            int n = Mathf.Min(s.NodeCount, nodeLooks.Count);
+            SyncNodes(s);
+            int n = nodeLooks.Count;
             // A node is drawn only once its spot has been seen (never seen: nothing at all).
             if (s.FogVersion != nodeFog)
             {
@@ -921,9 +959,11 @@ namespace Hollowtide.World
             bool feelDraws = FeelHooks.NodesDrawnByFeel.Count > 0;
             for (int i = 0; i < n; i++)
             {
-                float left = s.NodeLeft[i];
-                int want = left <= 0f ? 0 : left > 2f / 3f ? 3 : left > 1f / 3f ? 2 : 1;
                 var look = nodeLooks[i];
+                if (look.Row < 0 || look.Row >= s.NodeCount) continue;
+                float left = s.NodeLeft[look.Row];
+                look.Left = left;
+                int want = left <= 0f ? 0 : left > 2f / 3f ? 3 : left > 1f / 3f ? 2 : 1;
                 if (feelDraws && FeelHooks.NodesDrawnByFeel.Contains(look.SimId)) continue;
                 if (look.Boulder)
                 {

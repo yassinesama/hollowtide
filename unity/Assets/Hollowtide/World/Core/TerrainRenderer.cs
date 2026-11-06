@@ -59,6 +59,9 @@ namespace Hollowtide.World
             if (w.Freezes) water.Add(m);
         }
 
+        // A node that came up during the run: same path as the ones the map started with.
+        public void AddNode(NodeView n) => BuildNode(n);
+
         void BuildNode(NodeView n)
         {
             var root = new GameObject("node " + n.Id).transform;

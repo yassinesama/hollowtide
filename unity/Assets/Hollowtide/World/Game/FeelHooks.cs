@@ -288,7 +288,9 @@ namespace Hollowtide.World
 
         static Vector3 NodeAt(ISimSource sim, int simNodeId, Vector3 fallback)
         {
-            foreach (var n in sim.Map.Nodes) if (n.SimId == simNodeId) return WorldKit.ToWorld(n.X, n.Y);
+            var root = Node(simNodeId);
+            if (root != null) return root.position;
+            foreach (var n in sim.Map.Nodes) if (n.SimId == simNodeId) return WorldKit.ToWorld(n.X, n.Y);   // gone since the map loaded
             return fallback;
         }
 

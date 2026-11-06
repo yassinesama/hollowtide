@@ -189,6 +189,8 @@ namespace Hollowtide.World
                 if (k == "camera") { var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;
+                // herolog=1: once a second, where the hero stands (the click check reads it).
+                if (k == "herolog" && v == "1") heroLog = true;
                 // feed=catapult.fire_pot: that tower kind loaded with that ammo (after the fill).
                 if (k == "feed") { int cut = v.IndexOf('.'); if (cut < 0) cut = v.LastIndexOf('_'); if (cut > 0) toFeed.Add((v.Substring(0, cut), v.Substring(cut + 1))); }
                 if (k == "reveal" && v == "1") ui.Send(new DebugRevealAll { on = true }, null);
@@ -239,8 +241,8 @@ namespace Hollowtide.World
 
         string gatherKind, unitKind;
         int unitCount;
-        bool fillHoppers, looksDone, fxLog;
-        float fxLogAt;
+        bool fillHoppers, looksDone, fxLog, heroLog;
+        float fxLogAt, heroLogAt;
         readonly System.Collections.Generic.List<(string kind, string item)> toFeed = new System.Collections.Generic.List<(string, string)>();
         float feedAt = -1f;
         readonly System.Collections.Generic.List<(string kind, Vector2 pos)> toPlace = new System.Collections.Generic.List<(string, Vector2)>();
@@ -297,6 +299,11 @@ namespace Hollowtide.World
                 var en = runner.Cur.Enemies; int burn = 0, slow = 0, frozen = 0, stun = 0, alive = 0; string frozenAt = "";
                 for (int i = 0; i < en.High; i++) { if (!en.Alive[i]) continue; alive++; byte f = en.Effects[i]; if ((f & 1) != 0) burn++; if ((f & 2) != 0) slow++; if ((f & 4) != 0) { frozen++; if (frozen == 1) frozenAt = $" first frozen at ({en.X[i]:F0}, {en.Y[i]:F0})"; } if ((f & 8) != 0) stun++; }
                 Debug.Log($"fx: {alive} enemies, burning {burn}, slowed {slow}, frozen {frozen}, stunned {stun}{frozenAt}");
+            }
+            if (heroLog && Time.time > heroLogAt)
+            {
+                heroLogAt = Time.time + 1f;
+                Debug.Log($"hero: {runner.Cur.HeroX:F1} {runner.Cur.HeroY:F1}");
             }
             // Feeding waits a second so the placed towers exist; it runs on the sim's own thread.
             // Fill and feed again every 5 s, so the towers never run dry during a look check.

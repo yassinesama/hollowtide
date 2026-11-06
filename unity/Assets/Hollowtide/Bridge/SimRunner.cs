@@ -124,7 +124,7 @@ namespace Hollowtide.Bridge
             pubPrev = 0; pubCur = 1; readPrev = 0; readCur = 1;
             for (int i = 0; i < 4; i++) buffers[i] = new RenderSnapshot(Caps);
             Sim.Fill(buffers[0]);
-            buffers[1].CopyFrom(buffers[0]);
+            Sim.Fill(buffers[1]);
             pubTime = Now;
             Debug.Log($"sim started: {(IsThreaded ? "own thread" : "main thread")}, map {MapName}, seed {Seed}, caps {Caps.Enemies} enemies, {Caps.Projectiles} projectiles, {Caps.BeltItems} belt items");
             if (IsThreaded)

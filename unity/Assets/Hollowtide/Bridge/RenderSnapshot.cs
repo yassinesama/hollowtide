@@ -185,92 +185,6 @@ namespace Hollowtide.Bridge
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
         }
-
-        // Copies one snapshot into another without making anything new (the double buffer swap).
-        public void CopyFrom(RenderSnapshot o)
-        {
-            Tick = o.Tick; Day = o.Day; Phase = o.Phase; SecondsLeftInPhase = o.SecondsLeftInPhase;
-            Season = o.Season; LakesFrozen = o.LakesFrozen; Speed = o.Speed; Outcome = o.Outcome;
-            Array.Copy(o.Pile, Pile, Pile.Length);
-            HearthUnitCap = o.HearthUnitCap; HearthWoodToNext = o.HearthWoodToNext; HearthReveal = o.HearthReveal;
-            HearthId = o.HearthId; HeroRespawnIn = o.HeroRespawnIn; HeroLeading = o.HeroLeading;
-            HearthHp = o.HearthHp; HearthMaxHp = o.HearthMaxHp; OutpostSees = o.OutpostSees;
-            RiftCount = o.RiftCount;
-            for (int r = 0; r < o.RiftCount; r++) { RiftOpen[r] = o.RiftOpen[r]; RiftVisible[r] = o.RiftVisible[r]; RiftWave[r].Clear(); RiftWave[r].AddRange(o.RiftWave[r]); }
-            HearthX = o.HearthX; HearthY = o.HearthY; HearthLevel = o.HearthLevel; HearthLit = o.HearthLit;
-            SpawnBatchSeconds = o.SpawnBatchSeconds;
-            TutActive = o.TutActive; TutDone = o.TutDone; TutStalled = o.TutStalled; TutFinished = o.TutFinished; TutWantsRealGame = o.TutWantsRealGame; TutHasSpot = o.TutHasSpot; TutIsLine = o.TutIsLine;
-            Roads = o.Roads; NightCount = o.NightCount;
-            Array.Copy(o.NightKind, NightKind, MaxNightGroups); Array.Copy(o.NightTotal, NightTotal, MaxNightGroups); Array.Copy(o.NightGroups, NightGroups, MaxNightGroups); Array.Copy(o.NightSecondsApart, NightSecondsApart, MaxNightGroups);
-            TutStep = o.TutStep; TutSteps = o.TutSteps; TutText = o.TutText; TutSay = o.TutSay; TutHelperText = o.TutHelperText; TutTouchText = o.TutTouchText; TutTouchHelperText = o.TutTouchHelperText; TutBarKind = o.TutBarKind; TutBar = o.TutBar;
-            TutSpotX = o.TutSpotX; TutSpotY = o.TutSpotY; TutFromX = o.TutFromX; TutFromY = o.TutFromY; TutToX = o.TutToX; TutToY = o.TutToY;
-            BillCount = o.BillCount;
-            Array.Copy(o.BillItem, BillItem, o.BillCount); Array.Copy(o.BillAsked, BillAsked, o.BillCount); Array.Copy(o.BillDelivered, BillDelivered, o.BillCount);
-            HeroX = o.HeroX; HeroY = o.HeroY; HeroFacing = o.HeroFacing; HeroHp01 = o.HeroHp01;
-            WaveMultiplier = o.WaveMultiplier; HeroShooting = o.HeroShooting; HeroHasMoveTo = o.HeroHasMoveTo; HeroMoveToX = o.HeroMoveToX; HeroMoveToY = o.HeroMoveToY;
-            HeroWeapon = o.HeroWeapon; HeroStackItem = o.HeroStackItem; HeroStackCount = o.HeroStackCount;
-            HeroStackMax = o.HeroStackMax;
-            HeroStackItemA = o.HeroStackItemA; HeroStackCountA = o.HeroStackCountA; HeroStackItemB = o.HeroStackItemB; HeroStackCountB = o.HeroStackCountB;
-            EndlessPerMinute = o.EndlessPerMinute; Array.Copy(o.SpawnRates, SpawnRates, SpawnRates.Length); HeroState = o.HeroState; AuraRadius = o.AuraRadius;
-            Enemies.CopyFrom(o.Enemies);
-            Units.CopyFrom(o.Units);
-            ProjectileCount = o.ProjectileCount;
-            Array.Copy(o.ProjX, ProjX, o.ProjectileCount); Array.Copy(o.ProjY, ProjY, o.ProjectileCount);
-            Array.Copy(o.ProjStartX, ProjStartX, o.ProjectileCount); Array.Copy(o.ProjStartY, ProjStartY, o.ProjectileCount);
-            Array.Copy(o.ProjTargetX, ProjTargetX, o.ProjectileCount); Array.Copy(o.ProjTargetY, ProjTargetY, o.ProjectileCount);
-            Array.Copy(o.ProjSpeed, ProjSpeed, o.ProjectileCount);
-            Array.Copy(o.ProjDirX, ProjDirX, o.ProjectileCount); Array.Copy(o.ProjDirY, ProjDirY, o.ProjectileCount);
-            Array.Copy(o.ProjKind, ProjKind, o.ProjectileCount);
-            BeltItemCount = o.BeltItemCount;
-            Array.Copy(o.ItemX, ItemX, o.BeltItemCount); Array.Copy(o.ItemY, ItemY, o.BeltItemCount);
-            Array.Copy(o.ItemDirX, ItemDirX, o.BeltItemCount); Array.Copy(o.ItemDirY, ItemDirY, o.BeltItemCount); Array.Copy(o.ItemSpeed, ItemSpeed, o.BeltItemCount);
-            Array.Copy(o.ItemKind, ItemKind, o.BeltItemCount);
-            if (BeltVersion != o.BeltVersion)
-            {
-                BeltVersion = o.BeltVersion; BeltCount = o.BeltCount;
-                Array.Copy(o.BeltPosX, BeltPosX, o.BeltCount); Array.Copy(o.BeltPosY, BeltPosY, o.BeltCount);
-                Array.Copy(o.BeltIn, BeltIn, o.BeltCount); Array.Copy(o.BeltOut, BeltOut, o.BeltCount);
-                Array.Copy(o.BeltFromX, BeltFromX, o.BeltCount); Array.Copy(o.BeltFromY, BeltFromY, o.BeltCount);
-                Array.Copy(o.BeltDeadEnd, BeltDeadEnd, o.BeltCount);
-                Array.Copy(o.BeltId, BeltId, o.BeltCount);
-                Array.Copy(o.BeltToX, BeltToX, o.BeltCount); Array.Copy(o.BeltToY, BeltToY, o.BeltCount);
-            }
-            Array.Copy(o.BeltStopped, BeltStopped, o.BeltCount);
-            Stats.Clear(); foreach (var kv in o.Stats) Stats[kv.Key] = kv.Value;
-            NodeCount = o.NodeCount; Array.Copy(o.NodeLeft, NodeLeft, o.NodeCount);
-            SplitterCount = o.SplitterCount; SplitterVersion = o.SplitterVersion;
-            Array.Copy(o.SplitterId, SplitterId, o.SplitterCount); Array.Copy(o.SplitterRotation, SplitterRotation, o.SplitterCount);
-            Array.Copy(o.SplitterX, SplitterX, o.SplitterCount); Array.Copy(o.SplitterY, SplitterY, o.SplitterCount);
-            GapCount = o.GapCount;
-            Array.Copy(o.GapFromX, GapFromX, o.GapCount); Array.Copy(o.GapFromY, GapFromY, o.GapCount);
-            Array.Copy(o.GapToX, GapToX, o.GapCount); Array.Copy(o.GapToY, GapToY, o.GapCount);
-            WallVersion = o.WallVersion; WallCount = o.WallCount;
-            Array.Copy(o.WallFromX, WallFromX, o.WallCount); Array.Copy(o.WallFromY, WallFromY, o.WallCount);
-            Array.Copy(o.WallToX, WallToX, o.WallCount); Array.Copy(o.WallToY, WallToY, o.WallCount);
-            Array.Copy(o.WallHp01, WallHp01, o.WallCount); Array.Copy(o.WallId, WallId, o.WallCount);
-            Array.Copy(o.WallMaxHp, WallMaxHp, o.WallCount); Array.Copy(o.WallKind, WallKind, o.WallCount);
-            BuildingVersion = o.BuildingVersion; BuildingCount = o.BuildingCount;
-            int n = o.BuildingCount;
-            Array.Copy(o.BuildingId, BuildingId, n); Array.Copy(o.BuildingKind, BuildingKind, n);
-            Array.Copy(o.BuildingRotation, BuildingRotation, n); Array.Copy(o.BuildingHopper, BuildingHopper, n);
-            Array.Copy(o.BuildingHopperMax, BuildingHopperMax, n);
-            Array.Copy(o.BuildingX, BuildingX, n); Array.Copy(o.BuildingY, BuildingY, n);
-            Array.Copy(o.BuildingHp01, BuildingHp01, n); Array.Copy(o.BuildingProgress, BuildingProgress, n);
-            Array.Copy(o.BuildingHopperItem, BuildingHopperItem, n); Array.Copy(o.BuildingFed, BuildingFed, n);
-            Array.Copy(o.BuildingWrecked, BuildingWrecked, n); Array.Copy(o.BuildingStall, BuildingStall, n); Array.Copy(o.BuildingLastShot, BuildingLastShot, n); Array.Copy(o.BuildingWorkNode, BuildingWorkNode, n); Array.Copy(o.BuildingStone, BuildingStone, n);
-            Array.Copy(o.BuildingAmmoCount, BuildingAmmoCount, n); Array.Copy(o.BuildingShowsAmmo, BuildingShowsAmmo, n);
-            Array.Copy(o.BuildingAmmoItem, BuildingAmmoItem, n * MaxAmmo); Array.Copy(o.BuildingAmmoShots, BuildingAmmoShots, n * MaxAmmo); Array.Copy(o.BuildingAmmoMaxShots, BuildingAmmoMaxShots, n * MaxAmmo);
-            Array.Copy(o.BuildingMaxHp, BuildingMaxHp, n); Array.Copy(o.BuildingRallyX, BuildingRallyX, n); Array.Copy(o.BuildingRallyY, BuildingRallyY, n); Array.Copy(o.BuildingRule, BuildingRule, n);
-            Array.Copy(o.HopperN, HopperN, n); Array.Copy(o.HopperItem, HopperItem, n * MaxHoppers); Array.Copy(o.HopperCount, HopperCount, n * MaxHoppers);
-            BeltSpeedScale = o.BeltSpeedScale;
-            if (FogVersion != o.FogVersion || Fog.Length != o.Fog.Length)
-            {
-                FogVersion = o.FogVersion; FogWidth = o.FogWidth; FogHeight = o.FogHeight;
-                FogCell = o.FogCell; FogOriginX = o.FogOriginX; FogOriginY = o.FogOriginY;
-                if (Fog.Length != o.Fog.Length) Fog = new byte[o.Fog.Length];
-                Array.Copy(o.Fog, Fog, o.Fog.Length);
-            }
-        }
     }
 
     // Enemies or units by slot. Generation changes when a slot is given to a new thing, so a pooled
@@ -291,17 +205,6 @@ namespace Hollowtide.Bridge
         }
 
         public int Capacity => Alive.Length;
-
-        public void CopyFrom(Movers o)
-        {
-            int n = o.High;
-            High = n;
-            Array.Copy(o.Alive, Alive, n); Array.Copy(o.Generation, Generation, n); Array.Copy(o.Kind, Kind, n);
-            Array.Copy(o.X, X, n); Array.Copy(o.Y, Y, n); Array.Copy(o.Facing, Facing, n); Array.Copy(o.Hp01, Hp01, n);
-            Array.Copy(o.State, State, n); Array.Copy(o.Effects, Effects, n);
-            Array.Copy(o.MaxHp, MaxHp, n); Array.Copy(o.Rule, Rule, n);
-            if (n < Alive.Length) Array.Clear(Alive, n, Alive.Length - n);
-        }
     }
 
     // How big each list may get. From content/limits.json, desktop or web profile.

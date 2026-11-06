@@ -30,7 +30,6 @@ namespace Hollowtide.Bridge.Editor
             sim.Create(content, "maps/first", 1, caps);
             Debug.Log($"bridge check: map '{sim.Map.Name}' {sim.Map.Width} x {sim.Map.Height}, {sim.Map.Nodes.Count} nodes, {sim.Map.Water.Count} water, {sim.Map.Rifts.Count} rifts; {sim.ItemNames.Count} items, {sim.BuildingNames.Count} building kinds, {sim.EnemyNames.Count} enemy kinds");
 
-            var a = new RenderSnapshot(caps);
             var b = new RenderSnapshot(caps);
             var events = new List<WorldEvent>();
             int shots = 0, deaths = 0, arrivals = 0, peakEnemies = 0, peakProj = 0, peakItems = 0;
@@ -43,8 +42,7 @@ namespace Hollowtide.Bridge.Editor
                 long t0 = sw.ElapsedTicks;
                 sw.Start();
                 sim.Tick(events);
-                sim.Fill(a);
-                b.CopyFrom(a);
+                sim.Fill(b);
                 sw.Stop();
                 worst = System.Math.Max(worst, sw.ElapsedTicks - t0);
                 foreach (var e in events)
@@ -62,7 +60,7 @@ namespace Hollowtide.Bridge.Editor
             }
             double avgMs = sw.Elapsed.TotalMilliseconds / ticks;
             double worstMs = worst * 1000.0 / Stopwatch.Frequency;
-            Debug.Log($"bridge check: {ticks} ticks, tick plus fill plus copy {avgMs:F3} ms on average, {worstMs:F3} ms worst");
+            Debug.Log($"bridge check: {ticks} ticks, tick plus fill {avgMs:F3} ms on average, {worstMs:F3} ms worst");
             Debug.Log($"bridge check: belts {b.BeltCount} pieces, peak {peakItems} items; {b.BuildingCount} buildings; peak {peakEnemies} enemies, {peakProj} projectiles; {shots} shots, {deaths} kills, {arrivals} items delivered; fog {b.FogWidth} x {b.FogHeight}");
             BridgeProof.Run(content);
             Debug.Log("bridge check: done");

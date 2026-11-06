@@ -633,7 +633,7 @@ def check_view(folder, label, walk_maps):
         print(f"  a {ext} on {kind} makes {60 / spi:g} {row.get('item')}")
     belt = buildings["belt"]
     print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
-    for rname in [n for n in ("forge", "fletcher", "kiln", "pot_maker", "combiner") if n in buildings]:
+    for rname in [n for n in ("sawmill", "mason", "forge", "kiln", "pot_maker", "combiner") if n in buildings]:
         for r in buildings[rname]["recipes"]:
             ins = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["in"].items())
             outs = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["out"].items())
@@ -647,13 +647,14 @@ def check_view(folder, label, walk_maps):
     # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is
     # for, and the belt (120 a minute) is the limit per tower (Yassine: "1 wood = 10 arrows and the tower fires faster").
     tower = buildings["arrow_tower"]["feeds"]
-    for r in ([] if label in ONE_MAKER_FEEDS_TWO else buildings["fletcher"]["recipes"]):
+    arrow_recipes = [r for r in buildings["combiner"]["recipes"] if "iron_arrow" in r["out"] or "fire_arrow" in r["out"]]
+    for r in ([] if label in ONE_MAKER_FEEDS_TWO else arrow_recipes):
         for item, n in r["out"].items():
             if item in tower:
                 made = 60 * n / r["seconds"]
                 used = 60 * tower[item]["shotsPerSecond"] / tower[item].get("shotsPerItem", 1)
                 if abs(made - used) > 0.01:
-                    errors.append(f"the arrow maker makes {made:g} {item} a minute but an arrow tower at full fire uses {used:g}: one maker per tower is not true")
+                    errors.append(f"the combiner makes {made:g} {item} a minute but an arrow tower at full fire uses {used:g}: one maker per tower is not true")
 
     return [f"{label}: {e}" for e in errors]
 

@@ -614,3 +614,11 @@ Play finding: ten runners broke a wooden edge in about 2 s. Now wood 300 and sto
 A full mend never costs more than building the edge: repairPerItem 75 wood, 200 stone, 30 gate. check.py holds this rule. Stone wall moved to ring 0, level 2 unchanged.
 
 Monsters walk the shortest way as if walls were not there and break what stands in it, with no going round to the weaker side (seeksWeakSpot, default false, shift-sim). So read a sweep with ten runners on one edge as the expected case, not as one edge failing. The key is there for a later scout kind.
+
+## Economy chains (6 Nov, Yassine: "accepted, let's try", docs/economy.html)
+
+Each level's refined item pays for the next level, same raw worth as before (a plank is 2 wood, a block is 2 stone). Camps, mines, belts, arrow towers and wooden walls stay wood, so a player who loses a sawmill can always recover. The sawmill costs wood because it makes the first plank. Reinforce prices are halved into blocks, rounded up, and Reinforce opens at level 3.
+
+Changed from the page after the wall decision: plank wall 600 health (double wood, half stone), stone wall stays level 2 at 3 blocks a tile because Yassine wants it on the Play map, the gate stays level 1 at 5 planks so a wall can still cross a belt before level 2. A full mend costs the build price on every wall kind.
+
+The fletcher is gone: the combiner makes every arrow and the refiners make materials. The forge now eats coal, so Equilibrium gives each forge its own coal seam and mine, and its west combiner is turned 180 so the old belts still fit. Fast belt waits for the sim. Plank and block use the wood and stone icons until their own exist.

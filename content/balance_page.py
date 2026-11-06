@@ -19,7 +19,7 @@ OUT = os.path.join(REPO, "docs", "balance.html")
 TREES_IN_REACH = 8  # DESIGN.md: a camp needs about 8 trees to run forever
 ROCKS_IN_REACH = 3  # DESIGN.md: a mine needs about 3 rocks to run forever
 MONSTERS = ["runner", "bat", "husk", "fire_elemental", "ice_elemental", "ghost", "golem", "rift_mother"]
-ICON_NAMES = ["Buildings/lumber_camp", "Buildings/mine", "Buildings/combiner", "Buildings/forge", "Buildings/fletcher",
+ICON_NAMES = ["Buildings/lumber_camp", "Buildings/mine", "Buildings/combiner", "Buildings/forge",
               "Buildings/arrow_tower", "Buildings/belt", "Items/wood", "Items/stone_arrow", "Items/iron_arrow", "Items/fire_arrow"]
 
 
@@ -51,7 +51,7 @@ def content_numbers():
     b0, enemies0 = merge(b, ring0.get("buildings", {})), merge(enemies, ring0.get("enemies", {}))
     feeds, feeds0 = b["arrow_tower"]["feeds"], b0["arrow_tower"]["feeds"]
     stone = recipe_for(b["combiner"], "stone_arrow")
-    iron, fire, forge = recipe_for(b["fletcher"], "iron_arrow"), recipe_for(b["fletcher"], "fire_arrow"), recipe_for(b["forge"], "iron")
+    iron, fire, forge = recipe_for(b["combiner"], "iron_arrow"), recipe_for(b["combiner"], "fire_arrow"), recipe_for(b["forge"], "iron")
     belt = b["belt"]
     inputs = {
         "campSeconds": nodes["woods"]["secondsPerItem"], "trees": TREES_IN_REACH, "woodRegrow": nodes["woods"]["regrowPerSecond"],
@@ -68,7 +68,7 @@ def content_numbers():
         "beltSpeed": belt["speed"], "beltSpacing": belt["spacing"],
         "runnerHealthRing0": enemies0["runner"]["hp"],
         "woodCamps": 1, "stoneCamps": 1, "stoneMines": 1, "stoneCombiners": 1,
-        "ironOreMines": 1, "ironForges": 1, "ironCamps": 1, "ironMakers": 1, "fireCoalMines": 1, "fireCamps": 1, "fireCombiners": 1,
+        "ironOreMines": 1, "ironCoalMines": 1, "ironForges": 1, "ironCamps": 1, "ironMakers": 1, "fireCoalMines": 1, "fireCamps": 1, "fireCombiners": 1,
     }
     for m in MONSTERS:
         inputs["health_" + m] = enemies[m]["hp"]
@@ -305,8 +305,8 @@ var LABELS = [
   ["coalSeconds","Mine, seconds a coal","Coal does not grow back either."]]],
  ["Making", [["combinerSeconds","Combiner, seconds a stone arrow","One stone arrow item every this many seconds."],
   ["recipeWood","Wood in one stone arrow item","Wood is the shafts."],["recipeStone","Stone in one stone arrow item","Stone is the tips."],
-  ["forgeSeconds","Forge, seconds an iron","One iron ore in, one iron out."],
-  ["ironSeconds","Arrow maker, seconds a batch","1 wood and 1 iron go in."],["ironOut","Iron arrows a batch","How many arrows that batch makes."],
+  ["forgeSeconds","Forge, seconds an iron","One iron ore and one coal in, one iron out."],
+  ["ironSeconds","Combiner, seconds an iron arrow batch","1 wood and 1 iron go in."],["ironOut","Iron arrows a batch","How many arrows that batch makes."],
   ["fireSeconds","Combiner, seconds a fire arrow","1 wood and 1 coal go in, 1 fire arrow out."]]],
  ["Ammo", [["shotsWood","Shots from 1 wood","Example: 10 means 1 wood is 10 arrows."],["shotsStone","Shots from 1 stone arrow item",""],
   ["shotsIron","Shots from 1 iron arrow",""],["shotsFire","Shots from 1 fire arrow",""],
@@ -342,12 +342,13 @@ function model() {
           {k:"mine", name:"Mines", icon:"Buildings/mine", count:"stoneMines", rate:s, unit:"stone a minute", cap:s/I.recipeStone, sum:MINE_SUM+" Divided by the stone in one item, that is how many items this stone can pay for."}]},
   {k:"comb", name:"Combiners", icon:"Buildings/combiner", count:"stoneCombiners", rate:c, unit:"items a minute at most", cap:c, sum:"Combiners times 60 divided by seconds an item."},
   {k:"belt", name:"Belt", icon:"Buildings/belt", rate:B, unit:"items a minute at most", cap:B, sum:BELT_SUM}]};
- var ore = I.ironOreMines*60/I.oreSeconds, forge = I.ironForges*60/I.forgeSeconds, wi = I.ironCamps*camp(), make = I.ironMakers*60/I.ironSeconds;
+ var ore = I.ironOreMines*60/I.oreSeconds, ironCoal = I.ironCoalMines*60/I.coalSeconds, forge = I.ironForges*60/I.forgeSeconds, wi = I.ironCamps*camp(), make = I.ironMakers*60/I.ironSeconds;
  out.iron = {ammo:"Items/iron_arrow", item:"iron arrows", shots:I.shotsIron, store:0, flow:[
   {stack:[{k:"ore", name:"Mines on ore", icon:"Buildings/mine", count:"ironOreMines", rate:ore, unit:"ore a minute", cap:ore*I.ironOut, sum:"Mines times 60 divided by seconds an ore. Ore runs out. Times arrows a batch, that is how many arrows this ore can pay for."},
+          {k:"ironcoal", name:"Mines on coal", icon:"Buildings/mine", count:"ironCoalMines", rate:ironCoal, unit:"coal a minute", cap:ironCoal*I.ironOut, sum:"Mines times 60 divided by seconds a coal. The forge eats one coal for each iron. Coal runs out."},
           {k:"forge", name:"Forges", icon:"Buildings/forge", count:"ironForges", rate:forge, unit:"iron a minute at most", cap:forge*I.ironOut, sum:"Forges times 60 divided by seconds an iron."}]},
   {k:"camp", name:"Lumber camps", icon:"Buildings/lumber_camp", count:"ironCamps", rate:wi, unit:"wood a minute", cap:wi*I.ironOut, sum:CAMP_SUM},
-  {k:"make", name:"Arrow makers", icon:"Buildings/fletcher", count:"ironMakers", rate:make*I.ironOut, unit:"arrows a minute at most", cap:make*I.ironOut, sum:"Makers times 60 divided by seconds a batch, times arrows a batch."},
+  {k:"make", name:"Combiners", icon:"Buildings/combiner", count:"ironMakers", rate:make*I.ironOut, unit:"arrows a minute at most", cap:make*I.ironOut, sum:"Combiners times 60 divided by seconds a batch, times arrows a batch."},
   {k:"belt", name:"Belt", icon:"Buildings/belt", rate:B, unit:"arrows a minute at most", cap:B, sum:BELT_SUM}]};
  var coal = I.fireCoalMines*60/I.coalSeconds, wf = I.fireCamps*camp(), cf = I.fireCombiners*60/I.fireSeconds;
  out.fire = {ammo:"Items/fire_arrow", item:"fire arrows", shots:I.shotsFire, store:0, flow:[

@@ -94,17 +94,19 @@ def first():
 # ---- equilibrium, in tile numbers ----
 
 WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
-        ("mine", -7, 12), ("forge", -7, 8), ("fletcher", -10, 6)]
+        ("mine", -7, 12), ("forge", -7, 8), ("combiner", -10, 6)]
 EAST = [(k, -1 - i, j) for k, i, j in WEST]
 MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
           ("storehouse", -15, 3), ("kiln", -8, -7), ("pot_maker", 2, -9)]
-SOUTH_MINES = [-11, -8, -4, 0, 2, 5, 7]  # all on row -13, turned to give north
+SOUTH_MINES = [-11, -8, -4, 0, 2, 5, 7, -7, 6]  # turned to give north, on row -13 but for the two below the forges
+SOUTH_MINE_ROW = {-7: 4, 6: 4}
 FORK = (5, -7)
 
 # node id, kind, tile. Ores keep the old map's ids and stand under their mines.
 ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iron", 6, 12),
         ("coal_kiln", "coal", -11, -13), ("lapis_w", "lapis", -8, -13), ("coal_w", "coal", -4, -13),
-        ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13)]
+        ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13),
+        ("coal_forge_w", "coal", -7, 4), ("coal_forge_e", "coal", 6, 4)]
 ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13)]
 CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12)]
 ENDLESS = 1000000
@@ -117,9 +119,10 @@ def mirror(path):
 def belts():
     """Every belt as its corner tiles, flow first."""
     west = [
-        [(-13, 12), (-13, 8), (-10, 8), (-10, 6)],                 # wood to the arrow maker's north side
-        [(-7, 12), (-7, 8)],                                       # iron ore to the forge
-        [(-7, 8), (-8, 8), (-8, 4), (-10, 4), (-10, 6)],           # iron to the arrow maker's south side
+        [(-13, 12), (-13, 8), (-10, 8), (-10, 6)],                 # wood to the combiner's north side
+        [(-7, 12), (-7, 8)],                                       # iron ore to the forge's north side
+        [(-7, 4), (-7, 8)],                                        # coal to the forge's south side
+        [(-7, 8), (-8, 8), (-8, 4), (-10, 4), (-10, 6)],           # iron to the combiner's south side
         [(-10, 6), (-12, 6), (-12, 2), (-6, 2)],                   # arrows to the tower
     ]
     return west + [mirror(p) for p in west] + [
@@ -148,7 +151,8 @@ def equilibrium():
     with open(path) as f:
         old = json.load(f)
     hw_buildings = [{"kind": k, "pos": centre((i, j)), "rotation": 0} for k, i, j in WEST + EAST + MIDDLE]
-    hw_buildings += [{"kind": "mine", "pos": centre((i, -13)), "rotation": 180} for i in SOUTH_MINES]
+    hw_buildings[[b["kind"] for b in hw_buildings].index("combiner")]["rotation"] = 180  # the west one gives west, its belt goes that way
+    hw_buildings += [{"kind": "mine", "pos": centre((i, SOUTH_MINE_ROW.get(i, -13))), "rotation": 180} for i in SOUTH_MINES]
     lines = [[centre(c) for c in b] for b in belts()]
     nodes = [{"id": nid, "kind": kind, "pos": centre((i, j)), "radius": 1.25, "amount": ENDLESS, "purity": 1.0} for nid, kind, i, j in ORES]
     nodes += [{"id": nid, "kind": "quarry", "pos": centre((i, j)), "radius": groves.ROCK_R, "amount": ENDLESS, "purity": 1.0} for nid, i, j in ROCKS]

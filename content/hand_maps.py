@@ -226,7 +226,8 @@ def mountain_hold():
                        {"id": "spur_east", "passable": False, "polygon": [list(p) for p in HOLD_SPUR]}],
          "forest": [{"id": "forest_east", "polygon": [list(p) for p in HOLD_FOREST]}],
          "rifts": [{"id": "rift_north", "pos": [-0.5, 17.5]}], "ruins": [],
-         "waves": {"nights": [{"night": n, "perRift": [{"enemy": "runner", "count": BATCH * b, "groups": b, "secondsApart": BATCH_SECONDS}]} for n, b in HOLD_NIGHTS]}}
+         "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
+                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": BATCH * b, "groups": b, "secondsApart": BATCH_SECONDS}]} for n, b in HOLD_NIGHTS]}}
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
     # The gate comes first: a wall line over the road without one refuses to load (needs_gate).

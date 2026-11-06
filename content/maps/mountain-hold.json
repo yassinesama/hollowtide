@@ -168,5 +168,5 @@
       {"from": [-3, -3], "to": [3, -3], "kind": "palisade"}
     ]
   },
-  "waves": {"nights": [{"night": 1, "perRift": [{"enemy": "runner", "count": 20, "groups": 2, "secondsApart": 20}]}, {"night": 2, "perRift": [{"enemy": "runner", "count": 30, "groups": 3, "secondsApart": 20}]}, {"night": 3, "perRift": [{"enemy": "runner", "count": 40, "groups": 4, "secondsApart": 20}]}, {"night": 4, "perRift": [{"enemy": "runner", "count": 50, "groups": 5, "secondsApart": 20}]}, {"night": 5, "perRift": [{"enemy": "runner", "count": 60, "groups": 6, "secondsApart": 20}]}, {"night": 6, "perRift": [{"enemy": "runner", "count": 70, "groups": 7, "secondsApart": 20}]}]}
+  "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1}, "nights": [{"night": 1, "perRift": [{"enemy": "runner", "count": 20, "groups": 2, "secondsApart": 20}]}, {"night": 2, "perRift": [{"enemy": "runner", "count": 30, "groups": 3, "secondsApart": 20}]}, {"night": 3, "perRift": [{"enemy": "runner", "count": 40, "groups": 4, "secondsApart": 20}]}, {"night": 4, "perRift": [{"enemy": "runner", "count": 50, "groups": 5, "secondsApart": 20}]}, {"night": 5, "perRift": [{"enemy": "runner", "count": 60, "groups": 6, "secondsApart": 20}]}, {"night": 6, "perRift": [{"enemy": "runner", "count": 70, "groups": 7, "secondsApart": 20}]}]}
 }

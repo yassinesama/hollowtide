@@ -550,8 +550,10 @@ namespace Hollowtide.Bridge
         }
 
         // The minimap's grid: the sim's fog grid, its fog bytes (0 dark, 1 seen) when the fog changes,
-        // and the ground on the same grid (0 ground, 1 water, 2 frozen water, 3 rock), drawn from the
-        // map's polygons once per run and again when the lakes freeze or thaw.
+        // and the ground on the same grid (0 ground, 1 water, 2 frozen water, 3 rock, 4 forest, 5 plateau,
+        // 6 ramp) once per run and again when the lakes freeze or thaw. Water, rock and forest come from
+        // the sim's blocking grid, plateaus and ramps from the map's polygons.
+        const float MinimapRampReach = 4f;   // world units from a ramp's edge that the minimap paints as ramp
         int minimapFog = -1, minimapRun = -1;
         bool minimapFrozen;
         void FillMinimap(RenderSnapshot s, ISimSource sim)
@@ -584,12 +586,11 @@ namespace Hollowtide.Bridge
                         {
                             if (MapView.Inside(poly, px, py)) { t = 5; break; }
                             foreach (var (ax, ay, bx, by) in ramps)
-                                if (SegmentDistance(px, py, ax, ay, bx, by) < 4f) { t = 6; break; }
+                                if (SegmentDistance(px, py, ax, ay, bx, by) < MinimapRampReach) { t = 6; break; }
                             if (t != 0) break;
                         }
-                    if (t == 0)
-                        foreach (var water in map.Water)
-                            if (MapView.Inside(water.Polygon, px, py)) { t = water.Freezes && s.LakesFrozen ? (byte)2 : (byte)1; break; }
+                    if (t == 0 && g == 1) t = 1;
+                    if (t == 0 && g == 2) t = s.LakesFrozen ? (byte)2 : (byte)1;
                     m.terrain[y * w + x] = t;
                 }
             m.terrainVersion++;

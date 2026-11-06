@@ -233,6 +233,7 @@ namespace Hollowtide.Game
                             {
                                 TakeFromSlot(us);
                                 events.Add((int)EventType.HeroUnloaded, heroUnitId, item, b.Id, 1, heroPos);
+                                TutorialHeardUnload(item, b.Id);
                             }
                         }
                         break;

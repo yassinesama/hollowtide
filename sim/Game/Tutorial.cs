@@ -155,9 +155,6 @@ namespace Hollowtide.Game
             if (tutFinished) return;
             var step = TutStep;
             if (step == null) { FinishTutorial(); return; }
-            if (step.Trigger == "handedToCore")
-                foreach (var e in events.Span)
-                    if (e.Type == (int)EventType.HeroUnloaded && e.Other == hearthfireId && Content.Tables.Items[e.Kind] == step.Item) tutHanded++;
             if (tutWaitTicks > 0) { tutWaitTicks--; return; }
             if (tutDoneTicks > 0)
             {
@@ -166,6 +163,14 @@ namespace Hollowtide.Game
             }
             tutStallTicks++;
             if (Passed(step) || AlreadyAhead(step)) tutDoneTicks = SimTime.TicksPerSecond;
+        }
+
+        /// <summary>The hero's unload landed. A step that waits for his wood at the core counts it here: events are for the screen and may drop.</summary>
+        void TutorialHeardUnload(int item, int targetId)
+        {
+            if (tutorial == null || tutFinished || targetId != hearthfireId) return;
+            var step = TutStep;
+            if (step != null && step.Trigger == "handedToCore" && Content.Tables.Items[item] == step.Item) tutHanded++;
         }
 
         /// <summary>A walk step is only the way to the trees: a player who chopped other trees first is past it, not stuck on it.</summary>

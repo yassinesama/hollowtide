@@ -22,10 +22,10 @@ namespace Hollowtide.World
         public Opening(SimRunner runner)
         {
             this.runner = runner;
-            plan.Add(new PlaceBuilding { kind = "drill", pos = V(-8, 11) });
+            plan.Add(new PlaceBuilding { kind = "lumber_camp", pos = V(-8, 11) });
             plan.Add(new PlaceBelt { points = { V(-8, 10), V(-8, 6) } });
             plan.Add(new PlaceBuilding { kind = "storehouse", pos = V(-8, 4.5f) });
-            plan.Add(new PlaceBuilding { kind = "drill", pos = V(9, 13) });
+            plan.Add(new PlaceBuilding { kind = "lumber_camp", pos = V(9, 13) });
             plan.Add(new PlaceBelt { points = { V(9, 12), V(9, 8) } });
             plan.Add(new PlaceBuilding { kind = "combiner", pos = V(9, 7) });
             plan.Add(new PlaceBelt { points = { V(8, 7), V(-4, 7), V(-4, 0) } });

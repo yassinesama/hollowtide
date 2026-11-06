@@ -152,14 +152,14 @@ namespace Hollowtide.Bridge.Stub
             int wood = items.IndexOf("wood"), arrow = items.IndexOf("arrow"), ore = items.IndexOf("iron_ore"), bar = items.IndexOf("iron");
             if (woods != null)
             {
-                AddBuilding("drill", woods.X, woods.Y);
+                AddBuilding("lumber_camp", woods.X, woods.Y);
                 var l = AddLane(woods.X, woods.Y - 1.5f, 12, 10 - 1.5f, wood, arrow, t1);
                 var (fx, fy) = PointAt(l, l.RefinerAt);
                 AddBuilding("fletcher", fx, fy);
             }
             if (iron != null)
             {
-                AddBuilding("drill", iron.X, iron.Y);
+                AddBuilding("mine", iron.X, iron.Y);
                 var l = AddLane(iron.X, iron.Y + 1.5f, 6, -14 + 2f, ore, bar, storeIndex);
                 var (fx, fy) = PointAt(l, l.RefinerAt);
                 AddBuilding("forge", fx, fy);

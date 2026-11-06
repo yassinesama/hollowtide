@@ -376,20 +376,8 @@ namespace Hollowtide.World
                 }
                 Sounds?.PlayUi("place", new Vector2(at.x, at.z));
             };
-            // The lumber camp and the mine (content splits the old "drill" in two; "drill" still works
-            // for a day, picking the look from the node it stands nearest).
-            buildings.Makers["lumber_camp"] = root => CampLook(root, hexTex, SizeOr("lumber_camp", "drill"));
-            buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, SizeOr("mine", "drill"));
-            buildings.Makers["drill"] = root =>
-            {
-                string near = null; float best = 9f;
-                foreach (var n in sim.Map.Nodes)
-                {
-                    float d = (new Vector2(n.X, n.Y) - new Vector2(root.position.x, root.position.z)).sqrMagnitude;
-                    if (d < best) { best = d; near = n.Kind; }
-                }
-                return buildings.Make(near == "woods" ? "lumber_camp" : "mine", root);
-            };
+            buildings.Makers["lumber_camp"] = root => CampLook(root, hexTex, Size("lumber_camp"));
+            buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("mine"));
             buildings.Makers["sawmill"] = root => WorkBenches.Sawmill(root, SizeOr("sawmill", "sawmill"));
             buildings.Makers["mason"] = root => WorkBenches.Mason(root, SizeOr("mason", "mason"));
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
@@ -956,7 +944,6 @@ namespace Hollowtide.World
             ("flame_tower", "building_tower_B_red", Color.white),
             ("holy_tower", "building_tower_B_yellow", Color.white),
             ("tesla_tower", "building_tower_A_yellow", Color.white),
-            ("drill", "building_mine_blue", Color.white),             // on woods the lumber mill instead, see Build
             ("forge", "building_blacksmith_blue", Color.white),
             ("combiner", "building_lumbermill_blue", Color.white),   // no workshop in the kits: the mill, free since lumber camps show a cut trunk
             ("kiln", "building_home_A_blue", Color.white),

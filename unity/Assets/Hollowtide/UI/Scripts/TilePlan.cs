@@ -49,6 +49,28 @@ namespace Hollowtide.UI
             return tiles > 0 && beltAt(0) ? 0 : -1;
         }
 
+        // The same belt piece again this soon is one click that came through twice (a quick double
+        // click or a trackpad bounce), not a choice: the second one would only be refused.
+        public const float RepeatSeconds = 0.4f;
+        public static bool SameClick(float lastX, float lastY, int lastSide, float lastAt, float x, float y, int side, float now)
+            => now - lastAt < RepeatSeconds && side == lastSide && System.Math.Abs(x - lastX) < 0.01f && System.Math.Abs(y - lastY) < 0.01f;
+
+        // The wall edge a gate would go on: the nearest one within reach of the cursor, -1 when none.
+        public static int EdgeUnder(float x, float y, System.Collections.Generic.IReadOnlyList<(float ax, float ay, float bx, float by)> edges, float reach)
+        {
+            int best = -1; float bestD = reach;
+            for (int i = 0; i < edges.Count; i++)
+            {
+                var e = edges[i];
+                float dx = e.bx - e.ax, dy = e.by - e.ay, len = dx * dx + dy * dy;
+                float t = len < 1e-6f ? 0f : System.Math.Max(0f, System.Math.Min(1f, ((x - e.ax) * dx + (y - e.ay) * dy) / len));
+                float px = e.ax + dx * t - x, py = e.ay + dy * t - y;
+                float d = (float)System.Math.Sqrt(px * px + py * py);
+                if (d <= bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
         // Start, optional corner, end, from two snapped ends. The longer side goes first unless flip.
         public static System.Collections.Generic.List<(float x, float y)> Line(float ax, float ay, float bx, float by, bool flip, float step)
         {

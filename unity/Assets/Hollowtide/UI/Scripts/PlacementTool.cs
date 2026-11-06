@@ -183,11 +183,27 @@ namespace Hollowtide.UI
 
         // A gate is one tile edge: the middle of the edge nearest p, north to south at rotation 0 and
         // 180, east to west at 90 and 270, so both its ends land on tile corners.
-        Vector2 GateSpot(Vector2 p)
+        // On a wall it takes that wall's edge and runs along it, whichever way R turned it.
+        Vector2 GateSpot(Vector2 p, UiState s)
         {
+            gateRot = -1;
+            gateEdges.Clear();
+            foreach (var w in s.walls) if (w.kind != "gate") gateEdges.Add((w.from.x, w.from.y, w.to.x, w.to.y));
+            int on = TilePlan.EdgeUnder(p.x, p.y, gateEdges, GateReach);
+            if (on >= 0)
+            {
+                var e = gateEdges[on];
+                gateRot = System.Math.Abs(e.bx - e.ax) > System.Math.Abs(e.by - e.ay) ? 90 : 0;
+                return new Vector2((e.ax + e.bx) / 2f, (e.ay + e.by) / 2f);
+            }
             var corner = SnapWall(p); var centre = SnapPoint(p);
             return Rotation % 180 == 0 ? new Vector2(corner.x, centre.y) : new Vector2(centre.x, corner.y);
         }
+
+        const float GateReach = 0.7f;   // world units: near the wall, so the next edge over stays free
+        readonly List<(float ax, float ay, float bx, float by)> gateEdges = new List<(float, float, float, float)>();
+        int gateRot = -1;               // the wall under the gate says which way it runs; -1 when none
+        int GateRot => gateRot >= 0 ? gateRot : Rotation;
 
         public static Vector2 SnapPoint(Vector2 p) => SnapPointRule != null ? SnapPointRule(p)
             : OneTile ? new Vector2(TilePlan.Centre(p.x, Tile), TilePlan.Centre(p.y, Tile))
@@ -294,7 +310,7 @@ namespace Hollowtide.UI
         // merge only notes what stands there, for its arrows until the game answers.
         Vector2 TileSpot(Vector2 ground, IUiGame game)
         {
-            if (Row.mode == PlaceMode.Gate) return GateSpot(ground);
+            if (Row.mode == PlaceMode.Gate) return GateSpot(ground, game.State);
             var q = SnapBuilding(ground, Row.size);
             if (Row.mode != PlaceMode.Splitter && Row.kind != "belt_merge") return q;
             forkBelt = BeltOnTile(game.State, q);
@@ -380,6 +396,8 @@ namespace Hollowtide.UI
             string facing = Row.mode == PlaceMode.Gate || !sided ? "" : ", facing " + Facing(Rot);
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
+            // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
+            if (Row.mode == PlaceMode.Gate && check.ok) CursorText += Priced(sure && check.cost != null ? check.cost : Row.cost);
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
             // A fork or merge says what it will link, in words; once the game answered, "Links nothing yet" too.
             if (linking && sure && MovingId == 0) CursorText += ". " + GhostArrows.Words(linksKnown ? planLinks : null, planKinds, LinkName);
@@ -389,6 +407,13 @@ namespace Hollowtide.UI
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
+        }
+
+        string Priced(Dictionary<string, int> cost)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in cost) if (kv.Value > 0) sb.Append(", ").Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
+            return sb.Length > 0 ? sb.ToString() : ", free";
         }
 
         // ----- drag to lay a row, one per tile -----
@@ -626,7 +651,7 @@ namespace Hollowtide.UI
                 CursorText = Row.mode == PlaceMode.Belt
                     ? (ConfirmMode ? "Tap a building with a blue arrow to start, then one with a red arrow. Or drag to draw"
                                    : "Click a building with a blue arrow to start, then one with a red arrow. Or drag to draw")
-                    : (ConfirmMode ? "Drag a finger to draw a " : "Click and drag to draw a ") + Row.label.ToLower();
+                    : (ConfirmMode ? "Drag a finger to draw a " : "Click and drag to draw a ") + Row.label.ToLower() + StoneSoon();
                 CursorColor = UiKit.Text;
             }
         }
@@ -882,8 +907,14 @@ namespace Hollowtide.UI
             return around;
         }
 
+        float lastPieceAt = -10f, lastPieceX, lastPieceY;
+        int lastPieceSide;
+
         void SendPiece(IUiGame game, PlaceBeltPiece piece)
         {
+            float now = Time.unscaledTime;
+            if (TilePlan.SameClick(lastPieceX, lastPieceY, lastPieceSide, lastPieceAt, piece.pos.x, piece.pos.y, piece.toSide, now)) return;
+            lastPieceAt = now; lastPieceX = piece.pos.x; lastPieceY = piece.pos.y; lastPieceSide = piece.toSide;
             // Beside an open end that points elsewhere: a two tile belt from that end, which turns it
             // to carry on into this tile.
             if (OneTile)
@@ -1219,9 +1250,17 @@ namespace Hollowtide.UI
             sb.Append(TileWords(laid));
             foreach (var kv in total) sb.Append(", ").Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
             if (skipped > 0) sb.Append(", ").Append(skipped).Append(" skipped: ").Append(BlockText(firstReason));
-            CursorText = sb + tail;
+            CursorText = sb + StoneSoon() + tail;
             CursorColor = UiKit.Text;
             return true;
+        }
+
+        // A level 1 core has no stone wall button at all, so the wooden wall tool says when it comes.
+        string StoneSoon()
+        {
+            if (Row.kind != "palisade") return "";
+            var stone = catalog.Row("stone");
+            return stone != null && catalog.InRun(stone) && stone.level > catalog.coreLevel ? ". " + stone.label + " opens at core level " + stone.level : "";
         }
 
         string BlockText(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + catalog.ItemName(reason.Substring(11))
@@ -1398,7 +1437,7 @@ namespace Hollowtide.UI
             {
                 case PlaceMode.Splitter: return new PlaceSplitter { pos = p, rotation = Rot };
                 case PlaceMode.Gate:
-                    var dir = Dir(Rotation + 90) * (Row.size / 2f);
+                    var dir = Dir(GateRot + 90) * (Row.size / 2f);
                     return new PlaceWall { from = p - dir, to = p + dir, kind = Row.kind };
                 default: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = Rot };
             }
@@ -1494,7 +1533,7 @@ namespace Hollowtide.UI
             float s = Row.size;
             if (Row.mode == PlaceMode.Gate)
             {
-                var d = Dir(Rotation + 90) * (s / 2f);
+                var d = Dir(GateRot + 90) * (s / 2f);
                 ghost.Bar(p - d, p + d, 0.6f, 1.6f, col);
                 return;
             }

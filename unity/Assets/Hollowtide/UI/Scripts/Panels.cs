@@ -193,7 +193,7 @@ namespace Hollowtide.UI
                         if (have < l.count) ready = false;
                     }
                     lines = hf.bill.Count + 1;
-                    var opens = catalog.rows.FindAll(r => r.level == hf.level + 1);
+                    var opens = catalog.rows.FindAll(r => r.level == hf.level + 1 && catalog.InRun(r));
                     sb.Append("Next level: ").Append(opens.Count == 0 ? "more sight" : string.Join(", ", opens.ConvertAll(r => r.label))).Append('.');
                     growLine.text = sb.ToString();
                     growText.text = ready ? "Level up" : ShortWords(hf, s);

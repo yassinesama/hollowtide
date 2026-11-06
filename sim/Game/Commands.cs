@@ -234,6 +234,8 @@ namespace Hollowtide.Game
         HeroGathered = 116,        // Id hero unit, Kind item, Other node id, Pos node: one item taken from a node (he keeps going)
         AttackWindup = CoreEvents.AttackWindup, // Id enemy, Kind its kind, Other wind-up length in ticks, Pos its target: play the wind-up, the hit lands when it ends
         NodeRegrown = CoreEvents.NodeRegrown, // Id node, Kind item, Pos node: a bare tree has wood again (it blocks the way again)
+        NodeRemoved = CoreEvents.NodeRemoved, // Id node, Kind item, Pos node: the tree is gone, take its model away
+        NodeSprouted = CoreEvents.NodeSprouted, // Id the new node, Kind item, Pos node: a grove grew a tree, it blocks its tile at once
         HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
         BuildingMoved = 118,
         BuildingUpgraded = 119,    // Id building, Kind building kind, Other new Material (1: stone), Pos       // Id building, Kind building kind, Other new rotation, Pos new place

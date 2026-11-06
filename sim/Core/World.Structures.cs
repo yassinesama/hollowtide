@@ -122,7 +122,11 @@ namespace Hollowtide.Core
                 float h = k.Size * 0.5f;
                 if (Blocks(nk))
                     for (int s = 0; s < Nodes.High; s++)
-                        if (Nodes.IsAlive(s) && Nodes.items[s].Kind == nk && Math.Abs(Nodes.items[s].Pos.x - pos.x) <= h && Math.Abs(Nodes.items[s].Pos.y - pos.y) <= h) Nodes.slots.Free(s);
+                        if (Nodes.IsAlive(s) && Nodes.items[s].Kind == nk && Math.Abs(Nodes.items[s].Pos.x - pos.x) <= h && Math.Abs(Nodes.items[s].Pos.y - pos.y) <= h)
+                        {
+                            clearedNodes.Add((Nodes.items[s].Id, Nodes.items[s].Item, Nodes.items[s].Pos));
+                            Nodes.slots.Free(s);
+                        }
             }
             else if (nodeSlot >= 0) Nodes.items[nodeSlot].OccupiedBy = id;
             StructureChanged();
@@ -540,7 +544,7 @@ namespace Hollowtide.Core
         int treeCount;
 
         /// <summary>A node kind that stands in the way (a tree).</summary>
-        bool Blocks(int nodeKind) => Array.IndexOf(Tables.BlockingNodeKinds, nodeKind) >= 0;
+        public bool Blocks(int nodeKind) => Array.IndexOf(Tables.BlockingNodeKinds, nodeKind) >= 0;
 
         bool TreeStands(in Node n)
         {
@@ -552,28 +556,156 @@ namespace Hollowtide.Core
         public float RegrowMultiplier = 1f;
 
         /// <summary>
-        /// Once a second: nodes that regrow gain their second's worth, up to their most; a bare one that has one again says so. A bare tree
-        /// waits while something is built on its tile. A tree back on its feet takes its tile at once, so nothing is laid there in the meantime.
+        /// Once a second: nodes that regrow gain their second's worth, up to their most; a bare one that has one again says so. A stump with
+        /// something built on its tile is gone. Groves fill their gaps. A tree back on its feet takes its tile at once, so nothing is laid there in the meantime.
         /// </summary>
         void StepRegrow(EventBuffer events)
         {
-            if (RegrowMultiplier <= 0) return;
-            bool regrown = false;
+            bool grew = false;
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s)) continue;
                 ref Node n = ref Nodes.items[s];
-                if (n.RegrowPerSecond <= 0 || n.Remaining >= n.MaxAmount) continue;
                 bool wasBare = n.Remaining < 1f;
-                if (wasBare && Blocks(n.Kind) && !TileEmpty(Grid.CellOf(n.Pos))) continue;
+                if (wasBare && Blocks(n.Kind) && !TileEmpty(Grid.CellOf(n.Pos))) { RemoveNode(s, events); continue; }
+                if (RegrowMultiplier <= 0 || n.RegrowPerSecond <= 0 || n.Remaining >= n.MaxAmount) continue;
                 n.Remaining = Math.Min(n.MaxAmount, n.Remaining + n.RegrowPerSecond * RegrowMultiplier);
                 if (wasBare && n.Remaining >= 1f)
                 {
                     events.Add(CoreEvents.NodeRegrown, n.Id, n.Item, 0, 0, n.Pos);
-                    regrown = regrown || Blocks(n.Kind);
+                    grew = grew || Blocks(n.Kind);
                 }
             }
-            if (regrown) StructureChanged();
+            if (RegrowMultiplier > 0 && StepGroves(events)) grew = true;
+            if (grew) StructureChanged();
+        }
+
+        /// <summary>Trees a camp cleared when it went up (placing has no event buffer): the next tick says so.</summary>
+        readonly List<(int id, int item, Vec2 pos)> clearedNodes = new List<(int, int, Vec2)>();
+
+        /// <summary>The map as it starts says nothing about what it lost on the way: call after the pieces placed at load.</summary>
+        public void ForgetClearedNodes() => clearedNodes.Clear();
+
+        void SayClearedNodes(EventBuffer events)
+        {
+            for (int i = 0; i < clearedNodes.Count; i++) events.Add(CoreEvents.NodeRemoved, clearedNodes[i].id, clearedNodes[i].item, 0, 0, clearedNodes[i].pos);
+            clearedNodes.Clear();
+        }
+
+        void RemoveNode(int slot, EventBuffer events)
+        {
+            ref readonly Node n = ref Nodes.items[slot];
+            events.Add(CoreEvents.NodeRemoved, n.Id, n.Item, 0, 0, n.Pos);
+            Nodes.slots.Free(slot);
+        }
+
+        // ----- groves -----
+
+        // A grove is trees placed together. It holds the count it started with: a tree gone for good is replaced at one tree's regrowth
+        // time, on a free tile touching one of its trees with wood, so a wood spreads back from its edge and never under what was built.
+
+        readonly List<int> groveMost = new List<int>();
+        readonly List<float> groveRate = new List<float>(), groveCarry = new List<float>();
+        readonly List<int> sproutTiles = new List<int>();
+        int[] groveTrees = new int[0];
+        bool[] nodeOnTile;
+
+        /// <summary>A new empty grove: its index for JoinGrove.</summary>
+        public int AddGrove()
+        {
+            groveMost.Add(0); groveRate.Add(0); groveCarry.Add(0);
+            groveTrees = new int[groveMost.Count];
+            return groveMost.Count - 1;
+        }
+
+        /// <summary>At map load: this tree belongs to the grove, whose most and pace (its share of a tree's wood back per second) come from its trees.</summary>
+        public void JoinGrove(int nodeId, int grove)
+        {
+            if (!Nodes.TryResolve(nodeId, out int s)) return;
+            ref Node n = ref Nodes.items[s];
+            n.Grove = grove;
+            groveMost[grove]++;
+            if (n.MaxAmount > 0) groveRate[grove] = n.RegrowPerSecond / n.MaxAmount;
+        }
+
+        /// <summary>True when a tree sprouted. A stump still counts toward the most, it grows back by itself; it just cannot seed a neighbour.</summary>
+        bool StepGroves(EventBuffer events)
+        {
+            if (groveMost.Count == 0) return false;
+            Array.Clear(groveTrees, 0, groveTrees.Length);
+            for (int s = 0; s < Nodes.High; s++)
+                if (Nodes.IsAlive(s) && Nodes.items[s].Grove >= 0) groveTrees[Nodes.items[s].Grove]++;
+            bool sprouted = false, tilesKnown = false;
+            for (int g = 0; g < groveMost.Count; g++)
+            {
+                if (groveTrees[g] >= groveMost[g] || groveTrees[g] == 0) { groveCarry[g] = 0; continue; }
+                groveCarry[g] = Math.Min(1f, groveCarry[g] + groveRate[g] * RegrowMultiplier);
+                if (groveCarry[g] < 1f) continue;
+                if (!tilesKnown) { StampNodeTiles(); tilesKnown = true; }
+                if (!Sprout(g, events)) continue;                // no room: it waits with its tree ready
+                groveCarry[g] = 0;
+                sprouted = true;
+            }
+            return sprouted;
+        }
+
+        void StampNodeTiles()
+        {
+            nodeOnTile = nodeOnTile ?? new bool[Grid.CellCount];
+            Array.Clear(nodeOnTile, 0, nodeOnTile.Length);
+            for (int s = 0; s < Nodes.High; s++)
+                if (Nodes.IsAlive(s) && Nodes.items[s].Kind >= 0) nodeOnTile[Grid.CellOf(Nodes.items[s].Pos)] = true;
+        }
+
+        bool Sprout(int grove, EventBuffer events)
+        {
+            sproutTiles.Clear();
+            int parent = -1;
+            for (int s = 0; s < Nodes.High; s++)
+            {
+                if (!Nodes.IsAlive(s) || Nodes.items[s].Grove != grove || Nodes.items[s].Remaining < 1f) continue;
+                parent = s;
+                int cell = Grid.CellOf(Nodes.items[s].Pos), cx = cell % Grid.Width, cy = cell / Grid.Width;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int x = cx + dx, y = cy + dy;
+                        if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
+                        int c = y * Grid.Width + x;
+                        if (SproutFree(c) && !sproutTiles.Contains(c)) sproutTiles.Add(c);
+                    }
+            }
+            // A tile that would cost an open road end its way to the goal stays free, for now.
+            int at = -1;
+            while (at < 0 && sproutTiles.Count > 0)
+            {
+                int pick = Rng.NextInt(sproutTiles.Count);
+                if (RoadsHold(sproutTiles[pick])) at = sproutTiles[pick];
+                else sproutTiles.RemoveAt(pick);
+            }
+            if (at < 0) return false;
+            ref readonly Node p = ref Nodes.items[parent];
+            int id = AddNode(p.Kind, p.Item, Grid.CellCentre(at), p.Radius, p.MaxAmount, p.Purity);
+            Nodes.TryResolve(id, out int made);
+            ref Node n = ref Nodes.items[made];
+            n.RegrowPerSecond = p.RegrowPerSecond; n.MaxAmount = p.MaxAmount; n.SecondsPerItem = p.SecondsPerItem; n.Grove = grove;
+            nodeOnTile[at] = true;
+            events.Add(CoreEvents.NodeSprouted, id, n.Item, 0, 0, n.Pos);
+            return true;
+        }
+
+        /// <summary>Ground with nothing on it: no node, nothing built, no wall on its edges, nobody of ours standing there.</summary>
+        bool SproutFree(int cell)
+        {
+            if (nodeOnTile[cell] || !Buildable(cell) || !TileEmpty(cell)) return false;
+            for (int side = 0; side < 4; side++)
+            {
+                int n = Neighbour(cell, side);
+                if (n >= 0 && Grid.EdgeWall(cell, n) != 0) return false;
+            }
+            for (int s = 0; s < Units.High; s++)
+                if (Units.IsAlive(s) && Grid.CellOf(new Vec2(Units.x[s], Units.y[s])) == cell) return false;
+            return true;
         }
 
         /// <summary>Once a second: a tree cut down to nothing frees its ground (the flow fields are redone).</summary>

@@ -42,15 +42,17 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_bare_tree_takes_a_building_and_waits_under_it()
+        public void A_bare_tree_takes_a_building_and_the_covered_stump_is_gone()
         {
             var (sim, slot) = OneTree();
             Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Reason);
             sim.World.Nodes.items[slot].Remaining = 0;
+            int id = sim.World.Nodes.items[slot].Id;
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0));
             Assert.True(tower.Ok, tower.ToString());
-            G.Run(sim, 20 * (int)(4f / sim.World.Nodes.items[slot].RegrowPerSecond));
-            Assert.Equal(0f, sim.World.Nodes.items[slot].Remaining);
+            var ev = G.Run(sim, 20 * 2);
+            Assert.Contains(ev, e => e.Type == (int)EventType.NodeRemoved && e.Id == id);
+            Assert.False(sim.World.Nodes.TryResolve(id, out _));
         }
 
         [Fact]
@@ -67,20 +69,20 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_bare_tree_under_a_belt_waits_and_grows_once_the_tile_is_free()
+        public void A_stump_under_a_belt_is_gone_and_does_not_grow_back_when_the_belt_goes()
         {
             var (sim, slot) = OneTree();
             sim.World.Nodes.items[slot].Remaining = 0;
-            G.Run(sim, 20 * 2);
+            int id = sim.World.Nodes.items[slot].Id;
+            G.Run(sim, 21);                                                                 // the tile frees at the next whole second
             var belt = sim.Apply(new PlaceBelt(L(T(1, 3), T(7, 3))));
-            float stump = sim.World.Nodes.items[slot].Remaining;
             Assert.True(belt.Ok, belt.ToString());
-            int seconds = (int)(4f / sim.World.Nodes.items[slot].RegrowPerSecond);
-            G.Run(sim, 20 * seconds);
-            Assert.Equal(stump, sim.World.Nodes.items[slot].Remaining);
+            var ev = G.Run(sim, 20 * 2);
+            Assert.Contains(ev, e => e.Type == (int)EventType.NodeRemoved && e.Id == id);
             Assert.True(sim.Apply(new RemoveBeltRun(sim.World.BeltPieces.items[sim.World.BeltOn(sim.World.Grid.CellOf(T(1, 3)))].Id)).Ok);
-            G.Run(sim, 20 * seconds);
-            Assert.True(sim.World.Nodes.items[slot].Remaining >= 1f, "the tile is free again");
+            G.Run(sim, 20 * 20);
+            Assert.False(sim.World.Nodes.TryResolve(id, out _));
+            Assert.False(sim.World.Grid.tree[sim.World.Grid.CellOf(T(4, 3))]);
         }
     }
 }

@@ -427,6 +427,8 @@ namespace Hollowtide.Core
         public float Initial;
         public float Purity;    // 0.5, 1 or 2: how fast an extractor pulls from it
         public int OccupiedBy;  // building id or 0
+        /// <summary>The grove it belongs to (World.AddGrove), or -1.</summary>
+        public int Grove;
         /// <summary>What it grows back per second (0: never), up to MaxAmount, times World.RegrowMultiplier.</summary>
         public float RegrowPerSecond, MaxAmount;
         /// <summary>Seconds an extractor takes per item from this node (its kind's rate), or 0 to use the extractor's own.</summary>

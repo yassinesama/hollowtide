@@ -131,6 +131,7 @@ namespace Hollowtide.Game
                 World.Grid.MarkPlateau(map.Plateaus[i].Polygon, (byte)(i + 1));
                 foreach (var (ra, rb) in map.Plateaus[i].Ramps) World.Grid.MarkRamp(ra, rb);
             }
+            var groves = new Dictionary<string, int>();
             foreach (var n in map.Nodes)
             {
                 int nk = t.NodeKinds.Find(n.Kind);
@@ -144,8 +145,14 @@ namespace Hollowtide.Game
                 World.Nodes.items[nslot].RegrowPerSecond = rate;
                 World.Nodes.items[nslot].MaxAmount = max > 0 ? max : n.Amount;
                 if (content.NodeSeconds.TryGetValue(n.Kind, out float sec)) World.Nodes.items[nslot].SecondsPerItem = sec;
+                if (n.Name != null && World.Blocks(nk))
+                {
+                    string gid = GroveOf(n.Name);
+                    if (!groves.TryGetValue(gid, out int grove)) groves[gid] = grove = World.AddGrove();
+                    World.JoinGrove(nid, grove);
+                }
             }
-            foreach (var r in map.Rifts) rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos });
+            foreach (var r in map.Rifts) { rifts.Add(new Rift { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos }); World.RoadEnds.Add(r.Pos); }
             foreach (var r in map.Ruins) ruins.Add(new Ruin { Id = World.NewStaticId(), Name = r.Name, Pos = r.Pos, Reward = r.Reward });
             foreach (var kv in map.StartPile)
             {
@@ -165,6 +172,7 @@ namespace Hollowtide.Game
             World.OnEnemyDied = OnEnemyDied;
 
             PlacePrebuilt();
+            World.ForgetClearedNodes();
             InitSpawnRates();
             SpawnWardens();
             SpawnHero(map.Hearthfire + new Vec2(0, -3));
@@ -614,6 +622,15 @@ namespace Hollowtide.Game
             return $"{verb} {bestD:0.0} m from {name} (id {nb.Id}), {sock}";
         }
 
+        /// <summary>A tree's grove is its id without the last _number: woods_n_3 is grove woods_n, woods_wood_12_7 is woods_wood_12, woods_n is woods_n.</summary>
+        internal static string GroveOf(string id)
+        {
+            int cut = id.LastIndexOf('_');
+            if (cut <= 0 || cut == id.Length - 1) return id;
+            for (int i = cut + 1; i < id.Length; i++) if (id[i] < '0' || id[i] > '9') return id;
+            return id.Substring(0, cut);
+        }
+
         /// <summary>Places the map's prebuilt list for free with the normal rules (snap, no overlap). Fails naming the entry that cannot go.</summary>
         void PlacePrebuilt()
         {
@@ -697,6 +714,7 @@ namespace Hollowtide.Game
                 var r = rifts[ri];
                 if (!r.Open || r.WardenId != id) continue;
                 r.Open = false;
+                World.RoadEnds.Remove(r.Pos);
                 r.Visible = false;
                 r.NextWave.Clear();
                 World.ClearSpawnJobs(ri + 1); // the rest of tonight's wave from it never comes

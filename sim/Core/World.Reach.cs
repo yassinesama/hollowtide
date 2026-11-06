@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
@@ -52,5 +53,55 @@ namespace Hollowtide.Core
         }
 
         bool WalkStep(int a, int b) => Grid.OpenForUnits(b, lakesFrozen, 0) && !Grid.CliffBetween(a, b) && !Grid.WallStopsUnits(a, b);
+
+        /// <summary>Where the enemies start their walk to the goal, while each is open. The game layer keeps this list.</summary>
+        public readonly List<Vec2> RoadEnds = new List<Vec2>();
+
+        /// <summary>
+        /// One bit per road end the goal can be walked from, with this cell shut too (-1 none): what the enemies walk on, ground and ice
+        /// without trees, round cliffs. What they break, walls and buildings, does not stop them. An end counts from any tile touching it.
+        /// </summary>
+        public ulong RoadsReached(int shut)
+        {
+            int n = Grid.CellCount, w = Grid.Width, h = Grid.Height;
+            if (reachQueue == null || reachQueue.Length != n) { reachQueue = new int[n]; reachSeen = new int[n]; reachStamp = 0; }
+            if (++reachStamp == int.MaxValue) { Array.Clear(reachSeen, 0, n); reachStamp = 1; }
+            int head = 0, tail = 0, start = Grid.CellOf(GoalPos);
+            reachQueue[tail++] = start;
+            reachSeen[start] = reachStamp;
+            while (head < tail)
+            {
+                int c = reachQueue[head++], cx = c % w, cy = c / w;
+                for (int k = 0; k < 8; k++)
+                {
+                    int nx = cx + FlowField.DX[k], ny = cy + FlowField.DY[k];
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                    int nc = ny * w + nx;
+                    if (reachSeen[nc] == reachStamp || !RoadStep(c, nc, shut)) continue;
+                    if ((k & 1) == 1 && (!RoadStep(c, cy * w + nx, shut) || !RoadStep(c, ny * w + cx, shut))) continue; // no cutting corners
+                    reachSeen[nc] = reachStamp;
+                    reachQueue[tail++] = nc;
+                }
+            }
+            ulong reached = 0;
+            for (int i = 0; i < RoadEnds.Count && i < 64; i++)
+            {
+                int e = Grid.CellOf(RoadEnds[i]), ex = e % w, ey = e / w;
+                for (int y = Math.Max(0, ey - 1); y <= Math.Min(h - 1, ey + 1); y++)
+                    for (int x = Math.Max(0, ex - 1); x <= Math.Min(w - 1, ex + 1); x++)
+                        if (reachSeen[y * w + x] == reachStamp) reached |= 1UL << i;
+            }
+            return reached;
+        }
+
+        bool RoadStep(int a, int b, int shut) => b != shut && (Grid.terrain[b] == Grid.Ground || (Grid.terrain[b] == Grid.FreezingWater && lakesFrozen)) && !Grid.tree[b] && !Grid.CliffBetween(a, b);
+
+        /// <summary>Shutting this cell costs no road end its way to the goal.</summary>
+        bool RoadsHold(int cell)
+        {
+            if (RoadEnds.Count == 0) return true;
+            ulong open = RoadsReached(-1);
+            return (open & ~RoadsReached(cell)) == 0;
+        }
     }
 }

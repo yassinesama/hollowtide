@@ -250,6 +250,8 @@ namespace Hollowtide.Core
         public const int EnemySpawned = 20;      // Id the new enemy, Kind its kind, Other the enemy that dropped it, Pos
         public const int AttackWindup = 23;      // Id enemy, Kind its kind, Other wind-up length in ticks, Pos its target: a swing starts, the hit lands when it ends
         public const int NodeRegrown = 22;       // Id node, Kind item, Pos node: a bare node has something to give again (a tree grown back)
+        public const int NodeRemoved = 24;       // Id node, Kind item, Pos node: a tree is gone from the map (a covered stump, or taken down)
+        public const int NodeSprouted = 25;      // Id the new node, Kind item, Pos node: a grove grew a new tree
         public const int WallRepaired = 21;      // Id wall, Other who mended it (a building, a unit, or 0), Amount hit points
         public const int Bounced = 18;           // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune or armoured)
     }

@@ -220,7 +220,7 @@ namespace Hollowtide.Core
         public int AddNode(int nodeKind, int item, Vec2 pos, float radius, float amount, float purity)
         {
             if (!Nodes.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many nodes");
-            Nodes.items[slot] = new Node { Id = id, Kind = nodeKind, Item = item, Pos = pos, Radius = radius, Remaining = amount, Initial = amount, Purity = purity, OccupiedBy = 0 };
+            Nodes.items[slot] = new Node { Id = id, Kind = nodeKind, Item = item, Pos = pos, Radius = radius, Remaining = amount, Initial = amount, Purity = purity, OccupiedBy = 0, Grove = -1 };
             return id;
         }
 
@@ -239,6 +239,7 @@ namespace Hollowtide.Core
         public void Step(EventBuffer events)
         {
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
+            if (clearedNodes.Count > 0) SayClearedNodes(events);
             CheckTreesFelled();
             if (Tick % SimTime.TicksPerSecond == 0) StepRegrow(events);
             if (linksDirty) Relink();

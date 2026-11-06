@@ -529,15 +529,16 @@ namespace Hollowtide.Bridge
             if (st.EnemyRoadVersion != roadVersion)
             {
                 roadVersion = st.EnemyRoadVersion;
-                var seen = new List<IReadOnlyList<UnityEngine.Vector2>>();
+                // Every road, known rift or not: it lies under the fog, which hides the part not seen yet.
+                var all = new List<IReadOnlyList<UnityEngine.Vector2>>();
                 foreach (var road in st.EnemyRoad)
                 {
-                    if (!road.Known || road.Points.Count < 2) continue;
+                    if (road.Points.Count < 2) continue;
                     var tiles = new List<UnityEngine.Vector2>(road.Points.Count);
                     foreach (var p in road.Points) tiles.Add(new UnityEngine.Vector2(p.x, p.y));
-                    seen.Add(tiles);
+                    all.Add(tiles);
                 }
-                roads = seen;
+                roads = all;
             }
             s.Roads = roads;
             s.NightCount = st.NextNightNumber == 0 ? 0 : Math.Min(st.NextNight.Count, RenderSnapshot.MaxNightGroups);

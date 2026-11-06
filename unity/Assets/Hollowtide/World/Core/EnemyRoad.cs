@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // The enemies' road, worn into the ground: a strip of bare earth about a tile wide from each known
+    // The enemies' road, worn into the ground: a strip of bare earth about a tile wide from each
     // rift to the core, there at all times (Yassine, 2026-11-06). It lies under the fog, so it dims with
     // the ground and never shows what has not been seen. One mesh holds every road, one draw on the
     // phone, rebuilt only when a road changes. Each cross section has four points: the two outer ones
@@ -22,7 +22,7 @@ namespace Hollowtide.World
         readonly List<Color32> strength = new List<Color32>();
         readonly List<int> triangles = new List<int>();
 
-        // roads: one list of tile centres per known rift, in order, a new object when they change.
+        // roads: one list of tile centres per rift, in order, a new object when they change.
         public void Show(IReadOnlyList<IReadOnlyList<Vector2>> roads)
         {
             if (roads == null || ReferenceEquals(roads, shown)) return;

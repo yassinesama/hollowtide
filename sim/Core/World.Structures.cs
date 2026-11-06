@@ -78,7 +78,21 @@ namespace Hollowtide.Core
                     int c = y * Grid.Width + x;
                     if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile)) return "blocked";
                 }
+            if (k.Role == BuildingRole.Unloader && !TouchesStore(x0, x1, y0, y1)) return "no_store";
             return null;
+        }
+
+        /// <summary>A tile edge of this footprint touches a working building that holds the pile (a storehouse or the core). A corner does not count.</summary>
+        bool TouchesStore(int x0, int x1, int y0, int y1)
+        {
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int n = Neighbour(y * Grid.Width + x, side);
+                        if (n >= 0 && buildingAt[n] > 0 && Working(buildingAt[n] - 1) && Tables.Buildings[Buildings.items[buildingAt[n] - 1].Kind].Role == BuildingRole.Storehouse) return true;
+                    }
+            return false;
         }
 
         /// <summary>Puts a building on the map without checks or payment (use CheckBuilding and Pay first). Returns its id.</summary>
@@ -98,6 +112,7 @@ namespace Hollowtide.Core
                 Protected = !k.Removable,
             };
             Buildings.items[slot].NodeKind = -1;
+            Buildings.items[slot].UnloaderItem = -1;
             if (k.Role == BuildingRole.Merge) Buildings.items[slot].Crossing = NewCrossing();
             if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0 && nodeSlot >= 0)
             {
@@ -585,7 +600,7 @@ namespace Hollowtide.Core
         bool GivesOutput(int kind)
         {
             var r = Tables.Buildings[kind].Role;
-            return r == BuildingRole.Extractor || r == BuildingRole.Refiner || r == BuildingRole.Merge;
+            return r == BuildingRole.Extractor || r == BuildingRole.Refiner || r == BuildingRole.Merge || r == BuildingRole.Unloader;
         }
 
         // ----- small geometry helpers -----

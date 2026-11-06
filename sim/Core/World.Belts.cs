@@ -49,7 +49,26 @@ namespace Hollowtide.Core
                     case BuildingRole.Barracks:
                         StepRecipe(ref b, k, events);
                         break;
+                    case BuildingRole.Unloader:
+                        StepUnloader(ref b, k, dt);
+                        break;
                 }
+            }
+        }
+
+        /// <summary>Nothing vanishes: the item leaves the pile into the unloader's output, and dismantling it hands that back.</summary>
+        void StepUnloader(ref Building b, BuildingKind k, float dt)
+        {
+            b.Stall = b.UnloaderItem < 0 ? StallReason.NothingPicked : pile[b.UnloaderItem] < 1 ? StallReason.PileEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
+            if (b.Stall != StallReason.None) { b.ExtractCarry = 0; b.Progress = 0; return; }
+            b.ExtractCarry += dt / Math.Max(0.01f, k.SecondsPerItem);
+            b.Progress = b.ExtractCarry;
+            while (b.ExtractCarry >= 1f && pile[b.UnloaderItem] >= 1 && b.OutTotal < k.OutputCap)
+            {
+                b.ExtractCarry -= 1f;
+                AddToPile(b.UnloaderItem, -1, b.Id, b.Pos);
+                b.Out[b.UnloaderItem]++;
+                b.OutTotal++;
             }
         }
 

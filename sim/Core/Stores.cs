@@ -235,7 +235,7 @@ namespace Hollowtide.Core
 
     /// <summary>Why a building is not working right now, for the screen.</summary>
     /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).</summary>
-    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5 }
+    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7 }
 
     public struct Building
     {
@@ -297,8 +297,10 @@ namespace Hollowtide.Core
         internal int ArrivedThisTick;
         /// <summary>Destroyed by enemies: a ruin on the spot. It does nothing until rebuilt (Rebuild) or dismantled for the full refund (Remove).</summary>
         public bool Wrecked;
-        /// <summary>Why it is idle: none, node_empty, no_input, output_full, frozen.</summary>
+        /// <summary>Why it is idle: none, node_empty, no_input, output_full, frozen, no_recipe, nothing_picked, pile_empty.</summary>
         public StallReason Stall;
+        /// <summary>An unloader: the item it takes from the pile, -1 for nothing picked.</summary>
+        public int UnloaderItem;
         /// <summary>The tick an enemy last hit it (0 never). Dismantling is refused for 3 seconds after.</summary>
         public int LastHitTick;
         internal float PendingDamage;

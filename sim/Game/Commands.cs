@@ -50,6 +50,8 @@ namespace Hollowtide.Game
     /// <summary>The stone upgrade: pays the row's stoneUpgradeCost, Material 1 (stone), hit points times stoneHpScale (healed by the difference). Refused: no_stone, already_stone, wrecked, unknown_kind (no upgrade for this kind), no_target.</summary>
     public record UpgradeBuilding(int Id) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
+    /// <summary>The item an unloader takes from the pile, an index into the items; -1 clears it. The building row's UnloaderItem shows it. no_target for any other building.</summary>
+    public record SetUnloaderItem(int Id, int Item) : Command;
     public record SetRally(int BarracksId, Vec2 Pos) : Command;
     public record HeroMove(Vec2 Pos) : Command;
     public record HeroGather(int NodeId) : Command;
@@ -181,6 +183,7 @@ namespace Hollowtide.Game
         public const string NotARuin = "not_a_ruin";
         public const string UnderAttack = "under_attack";
         public const string NotDamaged = "not_damaged";
+        public const string NoStore = "no_store";
         /// <summary>A node a drill (lumber camp, mine) already stands on: the hero gathers from free nodes only.</summary>
         public const string Occupied = "occupied";
     }

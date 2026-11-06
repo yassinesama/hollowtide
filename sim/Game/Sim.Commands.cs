@@ -222,6 +222,7 @@ namespace Hollowtide.Game
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
+                case SetUnloaderItem c: return DoSetUnloaderItem(c, apply);
                 case SetRally c: return DoSetRally(c, apply);
                 case HeroMove c: return DoHeroMove(c, apply);
                 case HeroGather c: return DoHeroGather(c, apply);
@@ -575,6 +576,14 @@ namespace Hollowtide.Game
                 return Result.Success;
             }
             return Result.Fail(Reasons.NoTarget);
+        }
+
+        Result DoSetUnloaderItem(SetUnloaderItem c, bool apply)
+        {
+            if (!World.Buildings.TryResolve(c.Id, out int bs) || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Unloader) return Result.Fail(Reasons.NoTarget);
+            if (c.Item < -1 || c.Item >= Content.Tables.Items.Count) return Result.Fail(Reasons.WrongItem);
+            if (apply) World.Buildings.items[bs].UnloaderItem = c.Item;
+            return Result.Success;
         }
 
         Result DoSetRally(SetRally c, bool apply)

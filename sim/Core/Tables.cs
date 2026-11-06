@@ -192,6 +192,7 @@ namespace Hollowtide.Core
         Barracks = 5,    // unit recipes
         Sink = 6,        // takes listed items and keeps a count for the game layer to read (a fire you feed)
         Merge = 7,       // no hopper: takes the waiting item at the end of its input belts in turn and puts it on its output belt
+        Unloader = 8,    // touches a store: takes its picked item from the global pile and puts it on its output belt
     }
 
     public sealed class BuildingKind

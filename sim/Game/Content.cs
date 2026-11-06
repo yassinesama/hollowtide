@@ -636,6 +636,11 @@ namespace Hollowtide.Game
                         // With no belt (or a full one) it holds one item and stops: nothing is stockpiled to burst out when a belt comes.
                         bk.OutputCap = J.I(b, "outputCap", 1);
                         break;
+                    case "unloader":
+                        bk.Role = BuildingRole.Unloader;
+                        bk.OutputCap = J.I(b, "outputCap", 1);
+                        bk.SecondsPerItem = 1f / J.F(b, "itemsPerSecond", 1);
+                        break;
                     case "merge": bk.Role = BuildingRole.Merge; break;
                     case "storehouse": bk.Role = BuildingRole.Storehouse; break;
                     case "outpost":

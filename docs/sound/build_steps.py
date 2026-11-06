@@ -76,6 +76,15 @@ def to_ogg(x, path):
     )
 
 
+def write_clip(x, path):
+    """Level one sound, encode it, give it a .meta if it has none, and return it as decoded from the file."""
+    to_ogg(even(x), path)
+    meta = path.with_name(path.name + ".meta")
+    if not meta.exists():
+        meta.write_text(META.format(guid=uuid.uuid4().hex))
+    return load(path)
+
+
 def likeness(a, b):
     """How well two clips match at the best time offset, from 0 (nothing alike) to 1 (the same clip)."""
     n = len(a) + len(b)
@@ -100,11 +109,7 @@ def main():
         made = []
         for i, source in enumerate(picked[key], 1):
             path = out / f"step_{name}_{i}.ogg"
-            to_ogg(even(prepare(source)), path)
-            meta = path.with_name(path.name + ".meta")
-            if not meta.exists():
-                meta.write_text(META.format(guid=uuid.uuid4().hex))
-            back = load(path)
+            back = write_clip(prepare(source), path)
             report(path.name, back)
             made.append(back)
         pairs = [likeness(made[i], made[j]) for i in range(len(made)) for j in range(i + 1, len(made))]

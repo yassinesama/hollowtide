@@ -26,7 +26,9 @@ CC0 means free to use with no credit needed: https://creativecommons.org/publicd
 
 ## Rest of the sound pass
 
-All candidates below are CC0 (free, no credit needed), read on each pack's page on 5 Nov 2026. None is in the game yet. Where a pack offers several licences, we take CC0.
+All candidates below are CC0 (free, no credit needed), read on each pack's page on 5 Nov 2026. Where a pack offers several licences, we take CC0.
+
+Picked by Yassine on 6 Nov 2026 and cut into game clips: Plank hits (rubberduck), Rock hits (rubberduck), Longbow (Ben Jaszczak and Brian Nelson), Bones falling (AntumDeluge), Small fanfare (fvcalderan). The rest stay candidates.
 
 Pages: axe.html, pick.html, arrow.html, enemy-death.html, dawn-dusk.html, all in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/
 

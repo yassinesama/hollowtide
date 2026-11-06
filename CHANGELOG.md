@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-06
+
+### Shipped
+- Camera can slide past a map edge, up to half a screen of black on every side, at every zoom and turn (Mac and phone). The middle of the screen stops at the edge, so the camera no longer zooms in by itself near an edge; fully zoomed out shows the whole map with black around it. Yassine asked for it on the mountain hold: with the top strip and the bottom bar over the picture, a camera stopped at the edge hid the edge (world c8ea5f3, not built yet).
+
+### Next
+- Review build with the resume key fix, the belt crossing red tile, the camera past the edge, and the swarm spacing pick.
+- Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.
+- Enemy overlap: the sim gets a spacing scale, world shoots the same swarm at four spacings for Yassine to pick.
+
 ## 2026-11-05
 
 ### Shipped

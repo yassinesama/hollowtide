@@ -49,3 +49,8 @@ step_grass_1.ogg to step_grass_5.ogg are CC-BY 3.0 (https://creativecommons.org/
 | step_grass_1.ogg to step_grass_5.ogg | hero footsteps on grass (CC-BY 3.0, see the top of this file) | congusbongus, Footsteps on different surfaces, from a recording by swuing | https://opengameart.org/content/footsteps-on-different-surfaces |
 | step_road_1.ogg to step_road_6.ogg | hero footsteps on the dirt road | congusbongus, Footsteps on different surfaces, from a pack by Ali_6868 | https://opengameart.org/content/footsteps-on-different-surfaces |
 | step_earth_1.ogg to step_earth_6.ogg | hero footsteps on bare earth around the rift | Fantozzi, Footsteps (Grass/Sand & Stone), the sand steps | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone |
+| chop_wood_1.ogg to chop_wood_3.ogg | axe on a tree | rubberduck, 75 CC0 breaking, falling and hit sfx | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| pick_stone.ogg | pick on rock | rubberduck, 75 CC0 breaking, falling and hit sfx | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| shot_longbow_1.ogg to shot_longbow_5.ogg | arrow tower shot, a real longbow | Ben Jaszczak and Brian Nelson, Medieval sound effects, weapon textures | https://opengameart.org/content/medieval-sound-effects-weapon-textures |
+| die_bones_1.ogg to die_bones_3.ogg | skeleton runner and husk die | AntumDeluge, Bones 2 | https://opengameart.org/content/bones-2 |
+| dawn_fanfare.ogg | dawn, a small fanfare | fvcalderan, Classic fanfare lick | https://opengameart.org/content/classic-fanfare-lick |

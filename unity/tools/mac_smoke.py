@@ -8,6 +8,7 @@ With --clicks (make mac-clicks): plays the app in a real window with real mouse 
 muted game with no save, then shift-ui's mac_clicks.py: a right click must move the hero, a press must
 lay a belt, the 2x button must change the speed. No build counts as reviewable until this passes. It
 moves the real cursor, so it refuses to start while someone is using the Mac or the game is open.
+Every second of the clicking leaves a picture with the cursor in unity/Logs/clicks, so a fail can be seen.
 Exits 0 passed, 1 failed, 2 could not try.
 """
 import ctypes
@@ -18,6 +19,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +33,9 @@ CLICKER = os.path.join(here, "Assets/Hollowtide/UI/Check~/mac_clicks.py")
 RUNS = os.path.expanduser("~/Library/Logs/hollowtide/runs")
 QUIET_SECONDS = 60     # nobody touched the mouse or keyboard for this long
 BOOT_SECONDS = 40
-SPEED_BUTTON = ("0.9075", "0.022")   # the top strip's 2x, as a share of a 1600 by 900 window
+SHOTS = os.path.join(here, "Logs/clicks")
+SPEED_BUTTON = (0.9075, 0.022)   # the top strip's 2x, as a share of the game's 16:9 picture
+TALLEST_TITLE_BAR = 60           # points; more than this means the window is not the 16:9 picture we asked for
 
 
 def say(text):
@@ -68,6 +72,54 @@ def game_pid():
 
 def click(*what):
     return subprocess.run([sys.executable, "-I", CLICKER, *what]).returncode
+
+
+def game_box():
+    """The game window on screen as (x, y, width, height) in points, title bar included, or None."""
+    told = subprocess.run([sys.executable, "-I", CLICKER, "window"], capture_output=True, text=True)
+    found = re.search(r"\('Hollowtide', ([-\d.]+), ([-\d.]+), ([\d.]+), ([\d.]+)\)", told.stdout + told.stderr)
+    return tuple(float(n) for n in found.groups()) if found else None
+
+
+def in_picture(box, share):
+    """A share of the game's picture as the share of the whole window mac_clicks.py wants, or None.
+    The window's height counts the title bar and the picture sits below it: the bar is what is left
+    of the height once the picture, 16:9 at the window's width, is taken out."""
+    picture = box[2] * 9 / 16
+    bar = box[3] - picture
+    if not 0 <= bar <= TALLEST_TITLE_BAR:
+        return None
+    return share[0], (bar + picture * share[1]) / box[3]
+
+
+def screen_shots_allowed():
+    graphics = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+    graphics.CGPreflightScreenCaptureAccess.restype = ctypes.c_bool
+    return graphics.CGPreflightScreenCaptureAccess()
+
+
+class Shots:
+    """Takes a picture of the window each second until stopped, named after the step being played."""
+
+    def __init__(self, box):
+        os.makedirs(SHOTS, exist_ok=True)
+        for old in glob.glob(os.path.join(SHOTS, "*.png")):
+            os.remove(old)
+        self.box, self.step, self.done, self.count = box, "start", threading.Event(), 0
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.thread.start()
+
+    def run(self):
+        area = ",".join(str(round(n)) for n in self.box)
+        while not self.done.is_set():
+            self.count += 1
+            name = os.path.join(SHOTS, f"{self.count:02d}-{self.step}.png")
+            subprocess.run(["screencapture", "-x", "-C", "-R", area, name])   # -C draws the cursor
+            self.done.wait(1)
+
+    def stop(self):
+        self.done.set()
+        self.thread.join(timeout=5)
 
 
 def newest_run(after):
@@ -111,6 +163,7 @@ def play_with_clicks():
         return 2
     awake = subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(pid)])
     result = 2
+    shots = None
     try:
         run = None
         end = time.time() + BOOT_SECONDS
@@ -125,10 +178,21 @@ def play_with_clicks():
             return 2
         subprocess.run(["osascript", "-e", f'tell application "System Events" to set frontmost of (first process whose unix id is {pid}) to true'])
         time.sleep(2)
+        box = game_box()
+        spot = in_picture(box, SPEED_BUTTON) if box else None
+        if spot is None:
+            say(f"the window is not a 16:9 picture under a title bar: {box}, not clicking")
+            return 2
+        say(f"window {box}, 2x at {spot[0]:.4f} {spot[1]:.4f} of it")
+        if not screen_shots_allowed():
+            say("no Screen Recording permission: the pictures will show the desktop, not the game")
+        shots = Shots(box)
+        shots.step = "smoke"
         played = click("smoke")
         if played == 2:
             return 2
-        sped = click("left", *SPEED_BUTTON) == 0 and speed_changed(run)
+        shots.step = "2x"
+        sped = click("left", *(str(n) for n in spot)) == 0 and speed_changed(run)
         say("2x button: " + ("SetSpeed in the log" if sped else "NOTHING in the log"))
         time.sleep(2)   # the hero's next line in the log
         text = open(log, errors="replace").read()
@@ -141,6 +205,9 @@ def play_with_clicks():
         result = 0 if played == 0 and sped and moved and not bad else 1
         return result
     finally:
+        if shots:
+            shots.stop()
+            say(f"{shots.count} pictures in {SHOTS}")
         if alive(pid):
             os.kill(pid, signal.SIGTERM)
         end = time.time() + 5

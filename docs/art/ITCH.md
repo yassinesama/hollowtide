@@ -38,7 +38,8 @@ Six nights. Two rifts. One fire.
 ## Credits
 
 - Models: KayKit by Kay Lousberg (Medieval Hexagon, Halloween Bits, Dungeon Remastered, Adventurers, Skeletons), and the bats from Quaternius. All CC0.
-- Sound: Kenney, RandomMind, Wolfgang_, artisticdude, rubberduck, congusbongus, AntumDeluge, StumpyStrust and other OpenGameArt authors. All CC0. Full list in the game files (Art/Audio/LICENSES.md).
+- Sound: Kenney, RandomMind, Wolfgang_, artisticdude, rubberduck, congusbongus, AntumDeluge, StumpyStrust, Independent.nu, jordan4ibanez, Ben Jaszczak and Brian Nelson and other OpenGameArt authors. All CC0 except the grass footsteps, credited below. Full list in the game files (Art/Audio/LICENSES.md).
+- Grass footsteps: "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), made from "footstep-grass.wav" by swuing (https://freesound.org/people/swuing/sounds/38874/). Licence: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut and levelled for this game.
 - Made with Unity.
 
 ## Screenshots to pick later (two)

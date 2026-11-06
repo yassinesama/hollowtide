@@ -11,19 +11,12 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md section 11b, the second batch from the rules review: one test per rule, in the order given.
     public class Review2Tests
     {
-        static Hollowtide.Game.Sim Rich(SimOptions o = null)
-        {
-            var sim = G.New(o: o ?? new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "block", "iron", "coal", "lapis", "arrow", "iron_arrow", "fire_arrow" }) sim.Apply(new DebugGive(item, 300));
-            return sim;
-        }
-
         static int TowerAt(Hollowtide.Game.Sim sim, Vec2 p) => sim.Apply(new PlaceBuilding("arrow_tower", p, 0)).Id;
 
         [Fact]
         public void R1_a_tower_shoots_the_best_ammo_it_holds_and_each_ammo_has_its_own_hopper()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             int t = TowerAt(sim, new Vec2(6, -6));
             sim.World.Buildings.TryResolve(t, out int ts);
             ref var b = ref sim.World.Buildings.items[ts];
@@ -43,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             int Shoot(string enemyName)
             {
-                var sim = Rich();
+                var sim = G.Rich();
                 sim.Apply(new HeroMove(new Vec2(-60, 60)));
                 int t = TowerAt(sim, new Vec2(-20, -6));
                 sim.World.Buildings.TryResolve(t, out int ts);
@@ -154,7 +147,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void R9_unloading_into_a_part_full_hopper_fills_what_fits_and_keeps_the_rest()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             int t = TowerAt(sim, new Vec2(4, -6));
             sim.World.Buildings.TryResolve(t, out int ts);
             var ev = new EventBuffer(64);
@@ -174,7 +167,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void R10_buildings_say_why_they_stall()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             int t = TowerAt(sim, new Vec2(6, -6));
             var f = sim.Apply(new PlaceBuilding("sawmill", new Vec2(-6, -6), 0));
             G.Run(sim, 2);
@@ -207,7 +200,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void R13_in_winter_the_ice_is_ground_and_belts_run_slower()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var onIce = new Vec2(40, 0);
             Assert.Equal(Grid.FreezingWater, sim.World.Grid.TerrainAt(onIce));
             Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", onIce, 0)).Reason);
@@ -234,7 +227,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void R15_a_building_under_attack_cannot_be_dismantled_for_three_seconds()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             int t = TowerAt(sim, new Vec2(6, -6));
             G.Run(sim, 5);
             sim.World.Buildings.TryResolve(t, out int ts);
@@ -247,7 +240,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_hero_mends_a_palisade_with_wood_and_keeps_what_is_left()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var wall = sim.Apply(new PlaceWall(new Vec2(-6, -12), new Vec2(2, -12), "palisade"));
             Assert.True(wall.Ok, wall.ToString());
             sim.World.Walls.TryResolve(wall.Id, out int ws);
@@ -270,7 +263,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_stone_wall_takes_stone_not_wood()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var wall = sim.Apply(new PlaceWall(new Vec2(-6, -12), new Vec2(2, -12), "stone"));
             Assert.True(wall.Ok, wall.ToString());
             sim.World.Walls.TryResolve(wall.Id, out int ws);
@@ -283,7 +276,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_stick_walks_the_hero_until_released_and_a_wall_stops_him()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var start = sim.State.Hero.Pos;
             Assert.True(sim.Apply(new HeroSteer(new Vec2(1, 0))).Ok);
             G.Run(sim, 20 * 2);
@@ -336,17 +329,10 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md section 11e: belts end only at input sockets and start only at output sockets; the router is public.
     public class SocketTests
     {
-        static Hollowtide.Game.Sim Rich()
-        {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "iron", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
-            return sim;
-        }
-
         [Fact]
         public void Sockets_follow_the_role_defaults_and_turn_with_the_building()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var fl = sim.Apply(new PlaceBuilding("sawmill", new Vec2(9, 7), 0));
             Assert.True(fl.Ok, fl.ToString());
             var s = sim.Sockets(fl.Id).ToList();
@@ -366,7 +352,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_building_placed_beside_a_belt_corner_does_not_take_the_belt()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0)).Ok); // east socket (-19, 2.5)
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 2), new Vec2(-19, 2) })).Ok); // a corner at (-8, 2)
@@ -380,7 +366,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_belt_drawn_one_grid_step_beside_a_fork_or_a_socket_still_links()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             var fork = sim.Apply(new PlaceSplitter(new Vec2(-8, 6), 0));
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6) })).Ok);
@@ -397,7 +383,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_router_answers_no_route_when_walls_close_the_way()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var drill = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-20, 2), 0));
             Assert.True(sim.RouteBelt(drill.Id, tower.Id).Ok);
@@ -573,12 +559,6 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md section 11b: a wall line may cross buildings (it stops at their edges) and belts (a gate goes over the belt).
     public class WallLineTests
     {
-        static Hollowtide.Game.Sim Rich(int ring = 3)
-        {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { IgnoreFog = true, MaxRing = ring });
-            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
-            return sim;
-        }
     }
 }
 
@@ -777,19 +757,12 @@ namespace Hollowtide.Sim.Tests.Game
     // docs/reviews/sim-rules-2026-11-04.md
     public class SimRulesReviewTests
     {
-        static Hollowtide.Game.Sim Rich(Action<GameContent> tweak = null)
-        {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: tweak);
-            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 500));
-            return sim;
-        }
-
         [Fact]
         public void Two_real_lumber_camps_merged_onto_one_belt_both_get_through()
         {
             // The real belt (1.5 m a second, 0.75 m between items) with drills at one wood a second, the old rate: since content 160e236 a
             // drill takes 2 s, which leaves gaps enough that even a blind merge passes; a second a wood is the load that proves the turn-taking.
-            var sim = Rich(c => { c.Tables.Buildings[c.Tables.FindBuilding("lumber_camp")].SecondsPerItem = 1f; c.NodeSeconds["woods"] = 1f; });
+            var sim = G.Rich(tweak: c => { c.Tables.Buildings[c.Tables.FindBuilding("lumber_camp")].SecondsPerItem = 1f; c.NodeSeconds["woods"] = 1f; });
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(9, 13), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(0.5f, 8.5f), 0));                      // east socket (2, 8.5)
@@ -835,7 +808,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_tree_under_a_lumber_camp_is_cleared_and_the_camp_works_the_others()
         {
             // Since the work circle (4 Nov): a camp put on a tree clears it and works the trees round it.
-            var sim = Rich();
+            var sim = G.Rich();
             int woods = G.NodeId(sim, "woods_n");
             Assert.True(sim.Check(new HeroGather(woods)).Ok);
             sim.State.Nodes.TryResolve(woods, out int wn);

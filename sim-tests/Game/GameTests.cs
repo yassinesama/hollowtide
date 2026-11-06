@@ -22,6 +22,19 @@ namespace Hollowtide.Sim.Tests.Game
             return Hollowtide.Game.Sim.Create(Map(), gc, seed, o);
         }
 
+        static readonly string[] RichItems = { "wood", "stone", "iron", "plank", "block", "coal", "lapis", "arrow", "iron_arrow", "fire_arrow" };
+
+        /// <summary>The one rich sim of the tests: fog off, everything open at this level, 500 of every item a build asks for.</summary>
+        public static Hollowtide.Game.Sim Rich(int level = 5, Action<GameContent> tweak = null, MapData map = null)
+        {
+            var o = new SimOptions { IgnoreFog = true, StartLevel = level };
+            var gc = GameContent.Build(Content(), o.MaxRing, o.Profile);
+            tweak?.Invoke(gc);
+            var sim = Hollowtide.Game.Sim.Create(map ?? Map(), gc, 1, o);
+            foreach (var item in RichItems) sim.Apply(new DebugGive(item, 500));
+            return sim;
+        }
+
         public static List<SimEvent> Run(Hollowtide.Game.Sim sim, int ticks)
         {
             var all = new List<SimEvent>();

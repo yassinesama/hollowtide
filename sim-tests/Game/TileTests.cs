@@ -18,9 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
             // Open ground east of the fire: only the trees north west stay, for the camps.
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true, StartLevel = level });
-            foreach (var item in new[] { "wood", "stone", "iron", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
-            return sim;
+            return G.Rich(level, map: map);
         }
 
         static int Tower(Hollowtide.Game.Sim sim, Vec2 at)

@@ -10,16 +10,6 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static readonly Vec2 A = new Vec2(-40, -40), B = new Vec2(-36, -40);    // two edges of bare ground far from the core
 
-        static Hollowtide.Game.Sim Rich()
-        {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            sim.Apply(new DebugGive("wood", 500));
-            sim.Apply(new DebugGive("stone", 500));
-            sim.Apply(new DebugGive("plank", 500));
-            sim.Apply(new DebugGive("block", 500));
-            return sim;
-        }
-
         static int Pile(Hollowtide.Game.Sim s, string item) => s.World.PileOf(s.Content.Tables.Items.Find(item));
 
         static ref Wall At(Hollowtide.Game.Sim s, int id) { Assert.True(s.World.Walls.TryResolve(id, out int slot)); return ref s.World.Walls.items[slot]; }
@@ -40,7 +30,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_gate_on_an_edge_of_the_same_material_replaces_it_for_the_gate_price_less_the_wall()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var ids = Line(sim, "plank");
             int planks = Pile(sim, "plank"), net = Price(sim, "gate", "plank") - Price(sim, "plank", "plank");
             Assert.True(net > 0);
@@ -62,7 +52,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData("stone", "block")]
         public void A_gate_on_an_edge_of_another_material_counts_nothing_off_and_gives_nothing_back(string wall, string item)
         {
-            var sim = Rich();
+            var sim = G.Rich();
             Line(sim, wall);
             int planks = Pile(sim, "plank"), other = Pile(sim, item), price = Price(sim, "gate", "plank");
             var r = sim.Apply(new PlaceWall(A, A + new Vec2(2, 0), "gate"));
@@ -74,7 +64,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_gate_on_a_gate_is_skipped()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var gate = new PlaceWall(A, A + new Vec2(2, 0), "gate");
             Assert.True(sim.Apply(gate).Ok);
             Assert.False(sim.Check(gate).Ok);
@@ -83,7 +73,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Stone_over_wood_is_paid_keeps_the_health_share_and_gives_no_wood_back()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var ids = Line(sim, "palisade");
             var cap = At(sim, ids[0]).MaxHp;
             At(sim, ids[0]).Hp = cap / 2;
@@ -106,7 +96,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_line_never_downgrades_and_pays_nothing_for_what_is_already_there()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             Line(sim, "stone");
             Assert.All(sim.Check(new PlaceWall(A, B, "palisade")).Plan, p => Assert.Equal(WallPieceStatus.SkippedBuilding, p.Status));
             Assert.All(sim.Check(new PlaceWall(A, B, "stone")).Plan, p => Assert.Equal(WallPieceStatus.SkippedBuilding, p.Status));
@@ -115,7 +105,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Stone_is_not_laid_over_a_gate()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             sim.Apply(new PlaceWall(A, A + new Vec2(2, 0), "gate"));
             Assert.Equal(WallPieceStatus.SkippedBuilding, sim.Check(new PlaceWall(A, B, "stone")).Plan[0].Status);
         }
@@ -133,7 +123,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Undoing_an_upgrade_brings_the_wood_back_at_the_same_share_and_refunds_the_blocks()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var ids = Line(sim, "palisade");
             var cap = At(sim, ids[0]).MaxHp;
             At(sim, ids[0]).Hp = cap / 2;
@@ -153,7 +143,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Only_an_upgraded_wall_can_be_undone_and_a_save_replays_the_undo()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var ids = Line(sim, "palisade");
             Assert.False(sim.Apply(new UndoWallUpgrade(ids[0])).Ok);
             int up = sim.Apply(new PlaceWall(A, B, "stone")).Id;
@@ -256,7 +246,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_piece_laid_beside_a_merge_on_a_belts_first_tile_feeds_it()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var w = sim.World;
             Vec2 first = new Vec2(-39, -41), piece = new Vec2(-39, -39);
             Assert.True(sim.Apply(Belt(first, first + new Vec2(14, 0))).Ok);
@@ -275,7 +265,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_piece_with_no_merge_beside_it_stays_as_asked()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var at = new Vec2(-39, -39);
             Assert.True(sim.Apply(new PlaceBeltPiece(at, 1)).Ok);
             Assert.Equal(1, sim.World.TileOut(sim.World.Grid.CellOf(at)));
@@ -284,7 +274,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_piece_with_a_tile_ahead_keeps_its_way_past_a_merge()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var w = sim.World;
             Vec2 first = new Vec2(-39, -41), piece = new Vec2(-39, -39);
             Assert.True(sim.Apply(Belt(first, first + new Vec2(14, 0))).Ok);
@@ -297,7 +287,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_belt_drawn_from_an_open_end_into_a_merge_turns_the_end_for_free()
         {
-            var sim = Rich();
+            var sim = G.Rich();
             var w = sim.World;
             Vec2 mid = new Vec2(-37, -41), end = new Vec2(-37, -39);
             Assert.True(sim.Apply(Belt(mid + new Vec2(-4, 0), mid + new Vec2(14, 0))).Ok);

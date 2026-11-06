@@ -249,17 +249,10 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.State.Hero.Shooting);
         }
 
-        static Hollowtide.Game.Sim RichSim()
-        {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
-            return sim;
-        }
-
         [Fact]
         public void The_hero_unloads_wood_into_an_arrow_tower_that_already_holds_some()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             Assert.True(tower.Ok, tower.ToString());
             sim.World.Buildings.TryResolve(tower.Id, out int ts);
@@ -358,7 +351,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>A drill at (-8, 11) giving south, an L belt (-8, 10) down to (-8, 6) and east into an arrow tower's west socket (-4, 6).</summary>
         static (Hollowtide.Game.Sim sim, int tower) LBelt()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-3, 6), 0));
             Assert.True(tower.Ok, tower.ToString());
@@ -476,7 +469,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_camp_needs_a_tree_in_its_circle_and_check_counts_them()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var ok = sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             Assert.True(ok.Ok, ok.ToString());
             Assert.True(ok.InReach >= 2, $"{ok.InReach} trees in reach");
@@ -515,7 +508,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Stone_arrows_shoot_harder_and_stone_alone_is_not_ammo()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0));
             Assert.True(tower.Ok, tower.ToString());
             sim.World.Buildings.TryResolve(tower.Id, out int ts);
@@ -564,7 +557,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_mine_on_rock_works_at_its_kinds_own_slower_rate()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             Hollowtide.Core.Node rock = default;
             for (int s2 = 0; s2 < sim.World.Nodes.High; s2++)
                 if (sim.World.Nodes.IsAlive(s2) && sim.World.Nodes.Items[s2].Kind >= 0 && sim.State.NodeKindName(sim.World.Nodes.Items[s2].Kind) == "quarry") { rock = sim.World.Nodes.Items[s2]; break; }
@@ -577,7 +570,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_mine_wants_rock_and_a_lumber_camp_wants_trees()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             Assert.Equal("no_node", sim.Check(new PlaceBuilding("mine", new Vec2(0, 8), 0)).Reason);     // trees near, no rock in reach
             Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(0, 8), 0)).Ok);
             var mine = sim.Check(new PlaceBuilding("mine", new Vec2(-3, -17), 0));                   // the iron seam
@@ -594,7 +587,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_camp_without_a_belt_holds_one_item_and_its_belt_later_carries_one_every_three_metres()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             Assert.True(camp.Ok, camp.ToString());
             G.Run(sim, 20 * 60);                                                             // a minute with no belt
@@ -624,7 +617,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>A lumber camp at (-8, 11) giving south, an L belt down to (-8, 6) and east into an arrow tower's west socket (-4, 6).</summary>
         static (Hollowtide.Game.Sim sim, int tower) CampToTower()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-3, 6), 0));
             Assert.True(tower.Ok, tower.ToString());
@@ -694,7 +687,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_catalogs_sockets_match_the_placed_buildings_and_what_check_links()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var c = sim.Content;
             Assert.Empty(c.Sockets("splitter", 0));
             Assert.Equal(new[] { (0, true), (1, true), (3, true), (2, false) }, c.Sockets("belt_merge", 0));   // in north, east, west; out south
@@ -705,7 +698,7 @@ namespace Hollowtide.Sim.Tests.Game
                 if (c.Tables.FindBuilding(kind) < 0) continue;
                 foreach (int rot in new[] { 0, 90, 180, 270 })
                 {
-                    var s2 = RichSim();
+                    var s2 = G.Rich();
                     var b = s2.Apply(new PlaceBuilding(kind, at, rot));
                     if (!b.Ok) continue;                                                       // a kind that cannot stand there: nothing to compare
                     var placed = s2.Sockets(b.Id).Select(x => (x.Side, x.In)).ToList();
@@ -734,7 +727,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Coal_on_his_back_never_blocks_the_stone_arrows_a_tower_can_take()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             Assert.True(tower.Ok, tower.ToString());
             Carry(sim, "coal", 5, "stone_arrow", 2);
@@ -751,7 +744,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void At_an_arrow_tower_he_hands_over_the_wood_and_keeps_the_stone()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             Carry(sim, "stone", 3, "wood", 3);                                                // stone in the first column: order must not follow the columns
             Assert.True(sim.Apply(new HeroUnload(tower.Id)).Ok);
@@ -764,7 +757,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Only_coal_at_an_arrow_tower_is_refused()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             Carry(sim, "coal", 5, null, 0);
             Assert.Equal(Reasons.WrongItem, sim.Check(new HeroUnload(tower.Id)).Reason);
@@ -773,7 +766,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_fire_and_a_storehouse_take_both_columns_and_a_wall_only_its_own_material()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             Carry(sim, "coal", 2, "stone", 2);
             Assert.True(sim.Apply(new HeroUnload(sim.State.Hearthfire.Id)).Ok);
             G.Run(sim, 20 * 6);
@@ -824,7 +817,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>Yassine's five towers and forks of 5 Nov (run 125507, first map), towers first, then the forks in his order.</summary>
         static (Hollowtide.Game.Sim sim, List<int> towers, List<int> forks) ForkColumnOfThatRun()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var towers = new List<int>();
             foreach (var y in new[] { 6, 4, 2, 0, -2 })
             {
@@ -862,7 +855,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void RouteBelt_named_from_the_tower_to_the_camp_runs_from_the_camp()
         {
-            var sim = RichSim();
+            var sim = G.Rich();
             var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(8, 10), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(9, 6), 0));
             var route = sim.RouteBelt(tower.Id, camp.Id);

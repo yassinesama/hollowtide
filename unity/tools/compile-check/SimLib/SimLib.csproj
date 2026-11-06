@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The synced sim copy (make sim-sync), which is what a build uses, as one library for the compile check. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>Hollowtide.Game</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169;CS0618;CS0219;CS0162;CS0067;CS0168</NoWarn>
+    <Repo>$(MSBuildThisFileDirectory)../../../../</Repo>
+    <Sim>$(Repo)unity/Assets/Hollowtide/Bridge/Sim/</Sim>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Sim)Core/**/*.cs" />
+    <Compile Include="$(Sim)Game/**/*.cs" Exclude="$(Sim)Game/AssemblyInfo.cs" />
+    <Reference Include="$(Repo)unity/Library/PackageCache/com.unity.nuget.newtonsoft-json*/Runtime/Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

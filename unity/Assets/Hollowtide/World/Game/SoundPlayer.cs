@@ -28,7 +28,12 @@ namespace Hollowtide.World
         readonly float[] voiceEnds = new float[Voices];
         float defaultVolume = 0.8f, defaultJitter = 0.08f;
         int defaultMax = 4;
-        float stepTimer;
+        const float StepEvery = 2.1f;   // 1.05 tiles walked: the hero at his 3 tiles a second steps every 0.35 s
+        float stepLeft = StepEvery / 2f;
+        Vector2 stepFrom;
+        AudioClip lastStep;
+        // Set by the world: what the ground is at a map point, "grass", "road" or "earth".
+        public System.Func<Vector2, string> GroundAt;
         SimRunner runner;
         CameraRig rig;
 
@@ -111,9 +116,7 @@ namespace Hollowtide.World
                 Play(key, everywhere ? 1f : Near(e.X, e.Y));
             }
 
-            // Footsteps while the hero walks.
-            stepTimer -= Time.deltaTime;
-            if (s.HeroState == 1 && stepTimer <= 0f) { stepTimer = 0.35f; Play("HeroStep", Near(s.HeroX, s.HeroY)); }
+            Footsteps(s);
 
             // Loops: fade toward their target volume.
             string phase = s.Phase < 3 ? Phases[s.Phase] : "Day";
@@ -157,6 +160,27 @@ namespace Hollowtide.World
                     r.Next = now + Random.Range(r.Min, r.Max);
                     if (soundsOn && (r.In.Count == 0 || r.In.Contains(phase))) PlayClip(null, r.Clip, r.Volume, r.Pitch, 0f, 0f);
                 }
+        }
+
+        // One step per stretch walked, so the steps keep up with any speed and stop when he does.
+        void Footsteps(RenderSnapshot s)
+        {
+            var at = new Vector2(s.HeroX, s.HeroY);
+            float walked = (at - stepFrom).magnitude;
+            stepFrom = at;
+            if (s.HeroState != 1 || walked > 5f) return;   // more than that in a frame is a respawn
+            stepLeft -= walked;
+            if (stepLeft > 0f) return;
+            stepLeft = Mathf.Max(stepLeft + StepEvery, 0.1f);
+            if (TestRun.Muted || !UiGameBridge.SoundsOn) return;
+            string key = "HeroStep." + (GroundAt != null ? GroundAt(at) : "grass");
+            if (!shots.ContainsKey(key)) key = "HeroStep";
+            float near = Near(s.HeroX, s.HeroY);
+            if (near <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
+            int n = sh.Clips.Length, pick = Random.Range(0, n);
+            if (n > 1 && sh.Clips[pick] == lastStep) pick = (pick + 1 + Random.Range(0, n - 1)) % n;
+            lastStep = sh.Clips[pick];
+            PlayClip(key, lastStep, sh.Volume * near, sh.Pitch, sh.Jitter, 0f);
         }
 
         // The UI's own sounds: a click, a placement, a refusal, a dismantle, a tower's hopper empty at

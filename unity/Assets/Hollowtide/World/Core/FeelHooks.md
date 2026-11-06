@@ -24,6 +24,7 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 | Bounced | target id, projectile kind, where | a hit that did no damage (immune or armoured): the tink, the husk's block |
 | ProjectileLanded | shooter id, projectile kind, where, splash radius, effect seconds | any shot came down, hit or miss (shift-world already draws the landing and its ground mark) |
 | EnemySpawned | new id, kind, where, parent id | an enemy dropped by another (the rift mother's runners); shift-world draws a purple ring |
+| EnemyAtPortal | slot in the snapshot's enemies, kind, where, the portal (PortalPlane) | a new enemy stands at a rift's portal, any wave or admin spawn: start its walk out here. Within a frame of the sim making it; the rift warden and a rift mother's runner dropped near a portal count too |
 | TowerFired | tower id, projectile kind, items left, target id, target position | a tower shot; items left is the total in its hoppers after the shot; the target is what it aimed at (turn the archers, the nozzle, the arm toward it) |
 | BuildingStallChanged | building id, before, after | why a building is idle changed: "" (working), node_empty, waiting_for_input, output_full, frozen |
 
@@ -42,6 +43,7 @@ FeelHooks.HeroUnloaded += (item, targetId, from, to) => MyFlyer.Launch(item, fro
 | FeelHooks.Node(simNodeId) | the root transform of a resource node (one tree or one boulder, drawn instanced under it), or null |
 | FeelHooks.NodeLeft(simNodeId) | how much of the node is left, 0 to 1; 0 if it is not on the map |
 | FeelHooks.NodeKind(simNodeId) | the node's kind: woods, stone, an ore; null if it is not on the map |
+| FeelHooks.Portals | every rift's portal plane: Centre on the ground, Out the way monsters walk (a unit vector), Width and Height in world units |
 | FeelHooks.Item(name) | the item's look: Mesh, Material, Scale, Lift (its height above a belt), Turn (its resting rotation) |
 
 ## Clips

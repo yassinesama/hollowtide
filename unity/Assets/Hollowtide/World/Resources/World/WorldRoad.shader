@@ -1,6 +1,6 @@
 // The enemies' road (World/Core/EnemyRoad.cs): bare earth laid over the ground, lit the way WorldToon
 // lights the ground so it follows day, night, shadows and lamps. The mesh's vertex alpha makes the soft
-// edge. See through, drawn after everything solid (so buildings and belts stand on it) and before the
+// edge, its vertex colour a darker shade. See through, drawn after everything solid (so buildings and belts stand on it) and before the
 // ground marks and the fog.
 Shader "Hollowtide/WorldRoad"
 {
@@ -36,14 +36,14 @@ Shader "Hollowtide/WorldRoad"
             half4 _HollowtideAmbient;
 
             struct Attributes { float4 positionOS : POSITION; half4 color : COLOR; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half alpha : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half4 color : TEXCOORD1; };
 
             Varyings vert (Attributes i)
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
-                o.alpha = i.color.a;
+                o.color = i.color;
                 return o;
             }
 
@@ -66,8 +66,8 @@ Shader "Hollowtide/WorldRoad"
                 #endif
                 // A little unevenness, so it reads as trodden earth and not as paint.
                 half worn = 0.93 + 0.07 * sin(i.positionWS.x * 3.1) * sin(i.positionWS.z * 2.7);
-                half3 colour = _BaseColor.rgb * worn * (_HollowtideAmbient.rgb + sun.color * lit + extra);
-                return half4(colour, _BaseColor.a * i.alpha);
+                half3 colour = _BaseColor.rgb * i.color.rgb * worn * (_HollowtideAmbient.rgb + sun.color * lit + extra);
+                return half4(colour, _BaseColor.a * i.color.a);
             }
             ENDHLSL
         }

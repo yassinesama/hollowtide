@@ -400,6 +400,7 @@ namespace Hollowtide.World
             belts = Add<BeltRenderer>("belts");
             tileGrid = Add<TileGrid>("tile grid");
             enemyRoad = Add<EnemyRoad>("enemy road");
+            foreach (var (_, x, y) in sim.Map.Rifts) enemyRoad.Rifts.Add(new Vector2(x, y));
             var b = content.TryGetValue("buildings", out var bt) ? JObject.Parse(bt) : new JObject();
             if (b["belt"]?["speed"] != null) belts.Speed = (float)b["belt"]["speed"];
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
@@ -504,6 +505,7 @@ namespace Hollowtide.World
             bars = Add<BarLayer>("health bars");
             Sounds = Add<SoundPlayer>("sounds");
             Sounds.Setup(runner, rig, content);
+            Sounds.GroundAt = enemyRoad.GroundAt;
             hits = Add<HitEffects>("hits");
             // A hit is a short pale flash on the body, not a wide ring (rings from several hits
             // overlapped into shapes that read as question marks).
@@ -534,6 +536,7 @@ namespace Hollowtide.World
             hero = new HeroLook(transform, HeroScale);
             // The feel layer's lookups (World/Core/FeelHooks.cs).
             FeelHooks.Reset();
+            FeelHooks.SetPortals(portalPlanes);
             FeelHooks.hero = () => hero?.Root;
             FeelHooks.building = id => buildings.Find(id);
             FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
@@ -1107,23 +1110,31 @@ namespace Hollowtide.World
             if (rockDim != null) rockDim.SetColor("_BaseColor", c * RockDimming);
         }
 
-        // Rifts: a stone arch over a glowing purple disc where enemies come from, grey once closed;
+        // Rifts: a wide portal facing the core, a stone arch with a dark tear and a glowing pool at its
+        // foot, grey and empty once closed;
         // shown once their spot is seen (or an outpost sees them). Ruins: rubble, dark once looted.
-        readonly List<(GameObject root, Material glow, float x, float y)> riftLooks = new List<(GameObject, Material, float, float)>();
+        readonly List<(GameObject root, Material glow, GameObject tear, float x, float y)> riftLooks = new List<(GameObject, Material, GameObject, float, float)>();
+        readonly List<PortalPlane> portalPlanes = new List<PortalPlane>();
         readonly List<(GameObject root, float x, float y, bool looted)> ruinLooks = new List<(GameObject, float, float, bool)>();
         void BuildRiftsAndRuins(MapView map)
         {
-            riftLooks.Clear(); ruinLooks.Clear();
+            riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear();
+            var core = new Vector2(runner.Cur.HearthX, runner.Cur.HearthY);
             foreach (var (id, x, y) in map.Rifts)
             {
                 var root = new GameObject("rift " + id).transform;
                 root.SetParent(transform, false);
                 root.position = WorldKit.ToWorld(x, y);
-                // The arch is from the Halloween kit: its own picture, not the hexagon one (that made it black).
-                WorldKit.Model(root, "World/Hex/arch", ArtTable.Texture("halloweenbits_texture") ?? hexTex, Color.white, 4f);
+                // It faces the core in a straight line.
+                var toCore = (core - new Vector2(x, y)).normalized;
+                var way = new Vector3(toCore.x, 0f, toCore.y);
+                if (way == Vector3.zero) way = Vector3.back;
+                root.rotation = Quaternion.LookRotation(way);
+                var tear = PortalLook.Make(root);
                 var glow = WorldKit.Toon(new Color(0.45f, 0.15f, 0.6f), null, 0f, new Color(0.6f, 0.2f, 0.9f));
-                WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, new Vector3(3.2f, 0.05f, 3.2f), glow, PrimitiveType.Cylinder);
-                riftLooks.Add((root.gameObject, glow, x, y));
+                WorldKit.Box(root, root.TransformPoint(0f, 0.06f, 0.5f), root.rotation, new Vector3(PortalLook.Width - 1f, 0.05f, 3f), glow, PrimitiveType.Cylinder);
+                riftLooks.Add((root.gameObject, glow, tear, x, y));
+                portalPlanes.Add(new PortalPlane { Centre = root.position, Out = way, Width = PortalLook.Width, Height = PortalLook.Height });
             }
             foreach (var (id, x, y) in map.Ruins)
             {
@@ -1140,10 +1151,11 @@ namespace Hollowtide.World
         {
             for (int i = 0; i < riftLooks.Count; i++)
             {
-                var (root, glow, x, y) = riftLooks[i];
+                var (root, glow, tear, x, y) = riftLooks[i];
                 bool seen = FogRenderer.Off || FogRenderer.Known(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
                 if (root.activeSelf != seen) root.SetActive(seen);
                 bool open = i >= s.RiftCount || s.RiftOpen[i];
+                if (tear.activeSelf != open) tear.SetActive(open);
                 // A dark violet pool that breathes, not a flat sticker: low base, a soft glow pulse.
                 float pulse = open ? 0.25f + 0.15f * Mathf.Sin(Time.time * 2.5f + i) : 0f;
                 glow.SetColor("_EmissionColor", open ? new Color(0.55f, 0.2f, 0.85f) * pulse : Color.black);

@@ -45,6 +45,10 @@ namespace Hollowtide.World
         public static event Action<int, string, Vector3, float, float> ProjectileLanded;
         // An enemy appeared out of another (the rift mother's runners). (new id, kind, where, parent id)
         public static event Action<int, string, Vector3, int> EnemySpawned;
+        // A new enemy stands at a rift's portal, so it is about to walk out of it. Comes from the
+        // snapshot, within a frame of the sim making it. (slot in the snapshot's enemies, kind, where, the
+        // portal)
+        public static event Action<int, string, Vector3, PortalPlane> EnemyAtPortal;
         // A tower shot. (tower id, projectile kind, items left in its hoppers, target id, target position)
         public static event Action<int, string, int, int, Vector3> TowerFired;
         // A building's reason to be idle changed. (building id, before, after): "", node_empty,
@@ -122,11 +126,37 @@ namespace Hollowtide.World
         static readonly List<Store> stores = new List<Store>();
         static readonly List<Store> storePool = new List<Store>();
 
-        internal static void Reset() { stallBefore.Clear(); buildingAt.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
+        static readonly List<PortalPlane> portals = new List<PortalPlane>();
+        static readonly int[] enemyAt = new int[8192];
+        static bool enemiesKnown;
+        public static IReadOnlyList<PortalPlane> Portals => portals;
+        internal static void SetPortals(IEnumerable<PortalPlane> planes) { portals.Clear(); portals.AddRange(planes); }
+
+        // Every enemy new since the last frame, near a portal. Nothing to do when nobody listens.
+        static void NewEnemies(RenderSnapshot s, ISimSource sim)
+        {
+            if (EnemyAtPortal == null) return;
+            var en = s.Enemies;
+            int high = Math.Min(en.High, enemyAt.Length);
+            for (int i = 0; i < enemyAt.Length; i++)
+            {
+                int now = i < high && en.Alive[i] ? en.Generation[i] + 1 : 0;
+                if (now == enemyAt[i]) continue;
+                enemyAt[i] = now;
+                if (now == 0 || !enemiesKnown) continue;
+                var at = WorldKit.ToWorld(en.X[i], en.Y[i]);
+                foreach (var portal in portals)
+                    if ((portal.Centre - at).sqrMagnitude <= portal.Width * portal.Width) { EnemyAtPortal(i, Name(sim.EnemyNames, en.Kind[i]), at, portal); break; }
+            }
+            enemiesKnown = true;
+        }
+
+        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
         {
+            NewEnemies(s, sim);
             buildingAt.Clear();
             worksites.Clear();
             stores.Clear();

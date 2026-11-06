@@ -364,7 +364,7 @@ namespace Hollowtide.Core
             if (Tables.Buildings[b.Kind].Role == BuildingRole.Tower) Stats.TowersLost++;
             wrecks.Add(b.Id);
             events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, 0, 0, b.Pos);
-            StructureChanged();
+            StructureChanged(fell: true);
         }
 
         /// <summary>Null when the ruin can be rebuilt (the caller pays the normal cost), otherwise the reason.</summary>
@@ -419,7 +419,8 @@ namespace Hollowtide.Core
             LinksChanged();
         }
 
-        void StructureChanged()
+        /// <summary>Something went up or came down. fell: enemies broke it. A road that does not weigh what stands on it stays as it is then, so a battle does not rebuild the fields at every wall.</summary>
+        void StructureChanged(bool fell = false)
         {
             LayoutVersion++;
             StampBuildingTiles();
@@ -446,7 +447,7 @@ namespace Hollowtide.Core
                 int c = blockingCells[i];
                 if (Grid.blocker[c] == 0) { Grid.blocker[c] = blockingIds[i]; Grid.blockerCost[c] = blockingHp[i]; }
             }
-            flowDirty = true;
+            if (!fell || classSeeksWeakSpot.Contains(true)) flowDirty = true;
             LinksChanged();
             structureVersion++;
         }

@@ -1266,7 +1266,7 @@ namespace Hollowtide.Core
                 Stats.WallsLost++;
                 events.Add(CoreEvents.WallDestroyed, w.Id, w.Kind, 0, 0, new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f));
                 Walls.slots.Free(s);
-                StructureChanged();
+                StructureChanged(fell: true);
             }
         }
 

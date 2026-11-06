@@ -109,6 +109,22 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(w.Goal.Hp < 300, "and it walked on to the goal");
         }
 
+        [Theory]
+        [InlineData(false, 0)]
+        [InlineData(true, 1)]
+        public void A_wall_that_falls_redoes_the_road_only_for_a_kind_that_weighs_walls(bool seeks, int rebuilds)
+        {
+            var w = TinyGame.MakeWorld(seeksWeakSpot: seeks);
+            int id = w.AddWall(TinyGame.Fence, new Vec2(20, 32), new Vec2(20, 34));
+            TinyGame.Run(w, 2);
+            int before = w.FlowVersion;
+            w.Walls.TryResolve(id, out int s);
+            w.Walls.items[s].Hp = 0;
+            TinyGame.Run(w, 3);
+            Assert.Equal(1, w.Stats.WallsLost);
+            Assert.Equal(before + rebuilds, w.FlowVersion);
+        }
+
         [Fact]
         public void One_that_attacks_nothing_walks_over_a_belt()
         {

@@ -54,6 +54,26 @@ def blob(rng, cx, cy, n, stretch=1.0, angle=0.0):
     return sorted(chosen)
 
 
+def pieces(pts):
+    """Tiles split into the pieces that touch, diagonals included."""
+    left, out = set(pts), []
+    while left:
+        start = min(left)
+        left.discard(start)
+        piece, todo = [start], [start]
+        while todo:
+            x, y = todo.pop()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    p = (x + dx, y + dy)
+                    if p in left:
+                        left.discard(p)
+                        piece.append(p)
+                        todo.append(p)
+        out.append(sorted(piece))
+    return out
+
+
 def tree_nodes(gid, pts, amount=TREE_AMOUNT, purity=1.0, radius=0.5):
     return [{"id": f"{gid}_{i + 1}", "kind": "woods", "pos": [x, y], "radius": radius,
              "amount": amount, "purity": purity} for i, (x, y) in enumerate(pts)]
@@ -220,8 +240,9 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
         pts = blob(rng, cx, cy, size, stretch=rng.uniform(1, 2.5), angle=rng.uniform(0, math.pi))
         keepers = [p for p in pts if fits(p[0], p[1], 1.0)]
         if len(keepers) >= 3:
-            k += 1
-            plant(f"woods_wood_{k}", keepers)
+            for piece in pieces(keepers):  # a grove is one connected piece: dropped trees can split a cluster
+                k += 1
+                plant(f"woods_wood_{k}", piece)
     dense = k
 
     # 3. Loose groves until every open tile has a tree within NEAR tiles.
@@ -240,8 +261,9 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
                 if not pts and fits(gx, gy, 1.5):
                     pts = [(gx, gy)]  # a single tree where no grove fits
                 if pts and any(math.hypot(px - gx, py - gy) <= NEAR for px, py in pts):
-                    loose += 1
-                    plant(f"woods_loose_{loose}", pts)
+                    for piece in pieces(pts):
+                        loose += 1
+                        plant(f"woods_loose_{loose}", piece)
                     break
             else:
                 # Tight spot between lanes and paths: one tree on the nearest free tile, on the margin of a path if it must.

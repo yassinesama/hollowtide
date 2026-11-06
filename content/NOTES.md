@@ -651,6 +651,6 @@ Equilibrium's two camps have no tree under them: their belts start on that tile,
 
 Costs 6 planks because it comes after the sawmill. Row only for now: sim gives the kind its role, ui its bar key and reason word. Ring 0, not the ring 1 first picked: Mountain hold and any map with no maxRing play ring 0, and the stone arrows it frees are ring 0 too.
 
-## Forests grow as areas (6 Nov 21:30, Yassine)
+## Forests spread from their edge (6 Nov, shift-game-design after measuring circles)
 
-Every map has a "groves" list, written by groves.areas: a circle (centre, radius) and a max for every cluster. A tree is inside a circle when it stands closer to the centre than the radius, so a tree on the rim is outside; a lone tree's radius of 1 therefore holds only itself. check.py proves every tree is inside exactly one circle and that no two overlap by more than a tile. Clusters often touch, so their circles cannot all be whole: a cluster takes its reach plus a tile, less if a neighbour is in the way, and where that still fails it is cut into smaller circles (woods_part_k) and single trees.
+A grove is the trees whose ids differ only by the last number. Its most is its count at load, and a new tree sprouts only on a free tile touching a standing tree of that grove, so a wood spreads from its edge and a grove with no tree left is gone for good. The sim works all of that out at load; maps hold no list of areas. Circles were tried first and dropped: first needed 393 of them, 238 for single trees, because clusters touch. check.py proves each grove is one connected piece, tree to tree in steps of one tile, diagonals included, and clusters.py splits a cluster into separate groves when dropped trees would leave it in pieces.

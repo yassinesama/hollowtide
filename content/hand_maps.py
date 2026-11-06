@@ -277,7 +277,6 @@ def mountain_hold():
 
 def write(stem, m, say):
     path = os.path.join(HERE, "maps", f"{stem}.json")
-    m["groves"] = groves.areas(m["nodes"])
     with open(path, "w") as f:
         f.write(mapgen.dump(m) if "prebuilt" not in m else dump_prebuilt(m))
     t = terrain.Terrain(m)

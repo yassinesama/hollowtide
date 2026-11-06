@@ -431,6 +431,7 @@ namespace Hollowtide.Bridge
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
                 b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
+                b.pickedItem = Name(names, s.BuildingUnloaderItem[i]);
                 b.lastAmmo = Name(names, s.BuildingLastShot[i]);
                 int hn = s.HopperN[i], hb = i * RenderSnapshot.MaxHoppers;
                 while (b.moreHoppers.Count < Math.Max(0, hn - 1)) b.moreHoppers.Add(new UiHopper());

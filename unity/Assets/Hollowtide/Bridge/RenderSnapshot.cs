@@ -138,7 +138,8 @@ namespace Hollowtide.Bridge
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
         // The words for a building's stall number; null when it works.
-        static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen" };
+        static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen", "no_recipe", "nothing_picked", "pile_empty" };
+        public readonly int[] BuildingUnloaderItem;   // the item an unloader takes, -1 for none and for every other building
         public static string StallName(byte stall) => StallNames[Math.Min((int)stall, StallNames.Length - 1)];
         public readonly int[] BuildingLastShot;
         public readonly int[] BuildingWorkNode;
@@ -194,7 +195,7 @@ namespace Hollowtide.Bridge
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
             BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];
             BuildingAmmoItem = new int[caps.Buildings * MaxAmmo]; BuildingAmmoShots = new int[caps.Buildings * MaxAmmo]; BuildingAmmoMaxShots = new int[caps.Buildings * MaxAmmo];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];

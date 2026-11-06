@@ -240,6 +240,9 @@ namespace Hollowtide.Bridge
             _ => G.TargetRule.ClosestToHearthfire,
         };
 
+        // An item name to its index. An unknown name becomes one past the end, so the sim refuses it (wrong_item) and never reads it as a clear.
+        static int UnloaderItemIndex(string item) { int at = current.items.IndexOf(item); return at >= 0 ? at : current.items.Count; }
+
         bool WasUpgraded(int id) => sim.State.Walls.TryResolve(id, out int slot) && sim.State.Walls.Get(slot).UpgradedFrom >= 0;
 
         // UI command to sim command. A sim command passed directly also works (tests, scripted openings).
@@ -266,6 +269,8 @@ namespace Hollowtide.Bridge
                 case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
+                case U.SetUnloaderItem u: return new G.SetUnloaderItem(u.id, u.item == null ? -1 : UnloaderItemIndex(u.item));
+                case U.RepairWall w: return new G.RepairWall(w.id);
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
                 case U.SetSpeed s: return new G.SetSpeed(s.speed);
                 case U.HeroMove m: return new G.HeroMove(V(m.pos));
@@ -759,6 +764,7 @@ namespace Hollowtide.Bridge
                     s.BuildingAmmoItem[at] = line.Item; s.BuildingAmmoShots[at] = line.Shots; s.BuildingAmmoMaxShots[at] = line.MaxShots;
                 }
                 s.BuildingStall[bc] = (byte)b.Stall;
+                s.BuildingUnloaderItem[bc] = b.UnloaderItem;
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);
                 // Hoppers: one per item inside (the ammo first for a tower), up to four.

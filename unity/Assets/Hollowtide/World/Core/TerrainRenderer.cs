@@ -114,8 +114,8 @@ namespace Hollowtide.World
 
         // Is this sim point revealed? Renderers skip enemies standing in the dark.
         // In sight now: enemies, shots, moving things and their sounds.
-        public static bool Revealed(RenderSnapshot s, float x, float y) => UiGameBridge.Visible(s, x, y);
+        public static bool Revealed(RenderSnapshot s, float x, float y) => s.Visible(x, y);
         // Seen at least once: the ground, nodes, ruins, rifts and anything tall drawn over the fog.
-        public static bool Known(RenderSnapshot s, float x, float y) => UiGameBridge.Known(s, x, y);
+        public static bool Known(RenderSnapshot s, float x, float y) => s.Known(x, y);
     }
 }

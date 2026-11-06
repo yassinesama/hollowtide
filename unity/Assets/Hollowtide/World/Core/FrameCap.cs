@@ -11,7 +11,7 @@ namespace Hollowtide.World
     public sealed class FrameCap : MonoBehaviour
     {
         // The frames a second while playing: 60 by default, 30 to save battery.
-        public static int Cap => Hollowtide.Bridge.UiGameBridge.FrameCapFps;
+        public static int Cap => Hollowtide.Bridge.SimRunner.FrameCapFps;
         // Set by the game: true while the clock is stopped (speed 0).
         public static System.Func<bool> Paused;
         public const int Idle = 15;

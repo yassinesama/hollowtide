@@ -23,6 +23,9 @@ namespace Hollowtide.Bridge
     {
         public static SimRunner Instance { get; private set; }
 
+        // The frames per second the settings ask for; World's FrameCap applies it.
+        public static int FrameCapFps = 60;
+
         [Tooltip("Run the sim on its own thread. Ignored on the web, where there are no threads.")]
         public bool Threaded = true;
         public ulong Seed = 1;

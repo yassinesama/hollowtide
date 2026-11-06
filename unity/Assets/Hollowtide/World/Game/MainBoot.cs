@@ -109,7 +109,7 @@ namespace Hollowtide.World
             if (hud != null)
             {
                 // One test for "is this spot seen", shared by the world renderers and every UI sign.
-                hud.IsSeen = p => UiGameBridge.Visible(runner.Cur, p.x, p.y);
+                hud.IsSeen = p => runner.Cur.Visible(p.x, p.y);
                 CameraRig.EditKeyTaken = () => hud != null && hud.EditKeyTaken;
                 hud.TileSize = RenderSnapshot.TileSize;
                 // The faint build grid: the ground under the pointer while a tool is in hand.

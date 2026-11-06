@@ -282,9 +282,8 @@ namespace Hollowtide.Bridge
 
         // The admin panel's "Frame cap: 30 / 60" row (docs/PERFORMANCE.md): the frames a second while
         // playing. The world's FrameCap reads it.
-        public static int FrameCapFps = 60;
-        public void SetFrameCap(int fps) => FrameCapFps = fps <= 30 ? 30 : 60;
-        public int FrameCap => FrameCapFps;
+        public void SetFrameCap(int fps) => SimRunner.FrameCapFps = fps <= 30 ? 30 : 60;
+        public int FrameCap => SimRunner.FrameCapFps;
         UiCatalog catalog;
 
         // A map's own ring (its "maxRing"), or the fallback when the map does not set one.
@@ -495,7 +494,7 @@ namespace Hollowtide.Bridge
             var e = s.Enemies;
             for (int i = 0; i < e.High && n < st.enemies.Length; i++)
             {
-                if (!e.Alive[i] || !Visible(s, e.X[i], e.Y[i])) continue;
+                if (!e.Alive[i] || !s.Visible(e.X[i], e.Y[i])) continue;
                 st.enemies[n].id = (e.Generation[i] << 20) | (1 << 16) | i;   // the sim's id layout: generation, kind 1 (enemy), slot
                 st.enemies[n].kind = Name(sim.EnemyNames, e.Kind[i]);
                 st.enemies[n].pos = new Vector2(e.X[i], e.Y[i]);
@@ -538,20 +537,6 @@ namespace Hollowtide.Bridge
                 n++;
             }
             st.unitCount = n;
-        }
-
-        // Is this sim point revealed by the fog? One test for the world and the UI layer.
-        // The fog has three states per cell (the sim's Fog.States): 0 never seen, 1 seen before, 2 in
-        // sight now. Visible: in sight now (enemies, shots, anything moving). Known: seen at least once
-        // (the ground, nodes, ruins, rifts, buildings).
-        public static bool Visible(RenderSnapshot s, float x, float y) => FogState(s, x, y) == 2;
-        public static bool Known(RenderSnapshot s, float x, float y) => FogState(s, x, y) != 0;
-        public static byte FogState(RenderSnapshot s, float x, float y)
-        {
-            if (s.FogWidth == 0) return 2;
-            int cx = (int)Mathf.Floor((x - s.FogOriginX) / s.FogCell), cy = (int)Mathf.Floor((y - s.FogOriginY) / s.FogCell);
-            if (cx < 0 || cy < 0 || cx >= s.FogWidth || cy >= s.FogHeight) return 0;
-            return s.Fog[cy * s.FogWidth + cx];
         }
 
         // The UI's words for the sim's stall reasons; null when it works.

@@ -123,7 +123,7 @@ namespace Hollowtide.World
         static readonly Dictionary<int, byte> stallBefore = new Dictionary<int, byte>();
         static readonly Dictionary<int, Vector3> buildingAt = new Dictionary<int, Vector3>();
         static readonly Dictionary<int, int> towerAmmo = new Dictionary<int, int>();
-        static readonly string[] StallNames = { "", "node_empty", "waiting_for_input", "output_full", "frozen" };
+        static string StallName(byte stall) => RenderSnapshot.StallName(stall) ?? "";
         static readonly List<Worksite> worksites = new List<Worksite>();
         static readonly List<Store> stores = new List<Store>();
         static readonly List<Store> storePool = new List<Store>();
@@ -171,7 +171,7 @@ namespace Hollowtide.World
                 buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
                 string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
                 if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
-                    worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallNames[Math.Min((int)s.BuildingStall[i], 4)], Wrecked = s.BuildingWrecked[i] });
+                    worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i] });
                 if (kind != null && storeKinds != null && storeKinds.Contains(kind))
                 {
                     if (stores.Count == storePool.Count) storePool.Add(new Store());
@@ -266,7 +266,7 @@ namespace Hollowtide.World
                 int id = s.BuildingId[i];
                 byte now = s.BuildingStall[i];
                 if (stallBefore.TryGetValue(id, out var was) && was != now)
-                    BuildingStallChanged?.Invoke(id, StallNames[Math.Min((int)was, 4)], StallNames[Math.Min((int)now, 4)]);
+                    BuildingStallChanged?.Invoke(id, StallName(was), StallName(now));
                 stallBefore[id] = now;
             }
 

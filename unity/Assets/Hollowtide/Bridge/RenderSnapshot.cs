@@ -137,6 +137,9 @@ namespace Hollowtide.Bridge
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
+        // The words for a building's stall number; null when it works.
+        static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen" };
+        public static string StallName(byte stall) => StallNames[Math.Min((int)stall, StallNames.Length - 1)];
         public readonly int[] BuildingLastShot;
         public readonly int[] BuildingWorkNode;
         public readonly bool[] BuildingStone;

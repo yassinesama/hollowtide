@@ -430,7 +430,7 @@ namespace Hollowtide.Bridge
                 b.hopper.item = s.BuildingHopper[i] > 0 ? Name(names, s.BuildingHopperItem[i]) : null;
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
-                b.stall = StallNames[Math.Min(s.BuildingStall[i], (byte)4)];
+                b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
                 b.lastAmmo = Name(names, s.BuildingLastShot[i]);
                 int hn = s.HopperN[i], hb = i * RenderSnapshot.MaxHoppers;
                 while (b.moreHoppers.Count < Math.Max(0, hn - 1)) b.moreHoppers.Add(new UiHopper());
@@ -539,8 +539,6 @@ namespace Hollowtide.Bridge
             st.unitCount = n;
         }
 
-        // The UI's words for the sim's stall reasons; null when it works.
-        static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen" };
         // "First light, build Nov 4 00:31": the map name with the build's date, read once per run.
         string mapLabel;
         static string BuildStamp()

@@ -9,7 +9,8 @@ g=$(pgrep -fl "Hollowtide(UI)?[.]app/Contents/MacOS" | cut -c1-90)
 u=$(pgrep -fl "Unity[.]app/Contents/MacOS/Unity" | cut -c1-90)
 [ -n "$u" ] && busy="$busy
   unity:  $u"
-d=$(pgrep -fl "dotnet" | grep -v pgrep | cut -c1-90)
+# VBCSCompiler and MSBuild node servers idle for 10 minutes after a build; they do no work, so they do not count.
+d=$(pgrep -fl "dotnet" | grep -v "pgrep\|VBCSCompiler\|MSBuild.dll -nodemode\|MSBuild.dll.*nodeReuse" | cut -c1-90)
 [ -n "$d" ] && busy="$busy
   dotnet: $d"
 w=$(pgrep -fl "tools/sweep|playtest[.]py|feel_run[.]sh|mac_smoke[.]py|app_sample[.]sh" | grep -v pgrep | cut -c1-90)

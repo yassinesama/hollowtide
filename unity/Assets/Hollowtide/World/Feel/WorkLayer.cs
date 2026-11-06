@@ -82,7 +82,27 @@ namespace Hollowtide.World
             }
             var sites = FeelHooks.Worksites;
             for (int i = 0; i < sites.Count; i++)
-                if (sites[i].BuildingId == building && sites[i].Node != 0) { me.trees.Hit(sites[i].Node, at); me.rocks.Hit(sites[i].Node, at); return; }
+                if (sites[i].BuildingId == building && sites[i].Node != 0)
+                {
+                    me.trees.Hit(sites[i].Node, at);
+                    me.rocks.Hit(sites[i].Node, at);
+                    Chips(sites[i].Node);
+                    return;
+                }
+        }
+
+        // Three chips fly off the tree or rock, in sight only: pale off wood, grey off anything else.
+        static void Chips(int node)
+        {
+            var marks = FeelHooks.Marks;
+            var root = FeelHooks.Node(node);
+            if (marks == null || root == null || !FeelHooks.InSight(root.position.x, root.position.z)) return;
+            var kind = FeelHooks.NodeKind(node) == "woods" ? GroundMarks.Kind.Bone : GroundMarks.Kind.Chip;
+            for (int k = 0; k < 3; k++)
+            {
+                float a = Random.Range(0f, Mathf.PI * 2f);
+                marks.Spawn(kind, root.position + Vector3.up * 0.6f, 0.15f, 0.15f, 0.6f, 0f, 0.3f, new Vector3(Mathf.Cos(a), 1f, Mathf.Sin(a)) * 1.6f);
+            }
         }
 
         // The hero's own swing cuts a tree or a rock the same way.

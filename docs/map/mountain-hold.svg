@@ -161,10 +161,26 @@
 <circle cx="217.0" cy="21.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="231.0" cy="35.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="231.0" cy="21.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="301.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="329.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="329.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="301.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="273.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="273.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="273.0" cy="511.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="301.0" cy="511.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="329.0" cy="511.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="371.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="399.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="371.0" cy="455.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="343.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="371.0" cy="511.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <text x="217.0" y="518.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="497.0" y="518.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="469.0" y="224.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="469.0" y="434.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
+<text x="301.0" y="532.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
+<text x="371.0" y="532.0" font-size="11" fill="#10220a" text-anchor="middle">5 trees x 40, 1x</text>
 <line x1="308.0" y1="322.0" x2="392.0" y2="322.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
 <line x1="336.0" y1="322.0" x2="350.0" y2="322.0" stroke="#f0c040" stroke-width="7" stroke-linecap="square"/>
 <rect x="308.0" y="336.0" width="14" height="14" fill="#2f6b2f" stroke="#111" stroke-width="2"/>

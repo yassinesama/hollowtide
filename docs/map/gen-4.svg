@@ -2220,12 +2220,24 @@
 <circle cx="21.0" cy="931.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="511.0" cy="525.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="483.0" cy="539.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="679.0" cy="567.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="707.0" cy="567.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="679.0" cy="539.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="651.0" cy="567.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="679.0" cy="595.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="693.0" cy="623.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="679.0" cy="637.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="707.0" cy="637.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="707.0" cy="609.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="679.0" cy="609.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <text x="651.0" y="462.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="735.0" y="630.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="763.0" y="742.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 0.5x</text>
 <text x="875.0" y="644.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="315.0" y="378.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 2x</text>
 <text x="665.0" y="826.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 2x</text>
+<text x="679.0" y="616.0" font-size="11" fill="#10220a" text-anchor="middle">5 trees x 40, 1x</text>
+<text x="693.0" y="658.0" font-size="11" fill="#10220a" text-anchor="middle">5 trees x 40, 1x</text>
 <rect x="779.0" y="807.0" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 791.0 819.0)"/>
 <text x="791.0" y="849.0" font-size="12" fill="#10220a" text-anchor="middle">ruin: 50 wood</text>
 <rect x="611.0" y="191.0" width="24" height="24" fill="#a68a64" stroke="#3b2f20" stroke-width="3" transform="rotate(45 623.0 203.0)"/>
@@ -2280,20 +2292,22 @@
 <text x="1420" y="774" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
 <text x="1420" y="791" font-size="13" fill="#333">a ruin and what it gives</text>
 <text x="1420" y="821" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
-<text x="1420" y="841" font-size="12" fill="#333">    7 tiles  grove of 9 1x</text>
+<text x="1420" y="841" font-size="12" fill="#333">    6 tiles  grove of 5 1x</text>
 <text x="1420" y="856" font-size="12" fill="#333">    7 tiles  grove of 9 1x</text>
-<text x="1420" y="871" font-size="12" fill="#333">    8 tiles  lapis 1x</text>
-<text x="1420" y="886" font-size="12" fill="#333">    8 tiles  iron 1x</text>
-<text x="1420" y="901" font-size="12" fill="#333">    8 tiles  coal 1x</text>
-<text x="1420" y="916" font-size="12" fill="#333">   13 tiles  iron 1x</text>
-<text x="1420" y="931" font-size="12" fill="#333">   15 tiles  grove of 9 1x</text>
-<text x="1420" y="946" font-size="12" fill="#333">   15 tiles  grove of 9 0.5x</text>
-<text x="1420" y="961" font-size="12" fill="#333">   17 tiles  iron 2x</text>
-<text x="1555" y="841" font-size="12" fill="#333">   19 tiles  coal 2x</text>
-<text x="1555" y="856" font-size="12" fill="#333">   21 tiles  grove of 9 2x</text>
-<text x="1555" y="871" font-size="12" fill="#333">   29 tiles  copper 0.5x</text>
-<text x="1555" y="886" font-size="12" fill="#333">   30 tiles  grove of 9 2x</text>
-<text x="1555" y="901" font-size="12" fill="#333">   33 tiles  copper 1x</text>
-<text x="1555" y="916" font-size="12" fill="#333">   33 tiles  silver 1x</text>
-<text x="1555" y="931" font-size="12" fill="#333">   38 tiles  silver 2x</text>
+<text x="1420" y="871" font-size="12" fill="#333">    7 tiles  grove of 9 1x</text>
+<text x="1420" y="886" font-size="12" fill="#333">    8 tiles  lapis 1x</text>
+<text x="1420" y="901" font-size="12" fill="#333">    8 tiles  iron 1x</text>
+<text x="1420" y="916" font-size="12" fill="#333">    8 tiles  coal 1x</text>
+<text x="1420" y="931" font-size="12" fill="#333">   10 tiles  grove of 5 1x</text>
+<text x="1420" y="946" font-size="12" fill="#333">   13 tiles  iron 1x</text>
+<text x="1420" y="961" font-size="12" fill="#333">   15 tiles  grove of 9 1x</text>
+<text x="1555" y="841" font-size="12" fill="#333">   15 tiles  grove of 9 0.5x</text>
+<text x="1555" y="856" font-size="12" fill="#333">   17 tiles  iron 2x</text>
+<text x="1555" y="871" font-size="12" fill="#333">   19 tiles  coal 2x</text>
+<text x="1555" y="886" font-size="12" fill="#333">   21 tiles  grove of 9 2x</text>
+<text x="1555" y="901" font-size="12" fill="#333">   29 tiles  copper 0.5x</text>
+<text x="1555" y="916" font-size="12" fill="#333">   30 tiles  grove of 9 2x</text>
+<text x="1555" y="931" font-size="12" fill="#333">   33 tiles  copper 1x</text>
+<text x="1555" y="946" font-size="12" fill="#333">   33 tiles  silver 1x</text>
+<text x="1555" y="961" font-size="12" fill="#333">   38 tiles  silver 2x</text>
 </svg>

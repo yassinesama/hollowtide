@@ -31,7 +31,7 @@ namespace Hollowtide.UI
         Text NextText()
         {
             if (usedTexts == texts.Count) { var t = UiKit.Label("t", root, "", 13, UiKit.Text, TextAnchor.MiddleLeft); t.horizontalOverflow = HorizontalWrapMode.Overflow; texts.Add(t); }
-            var r = texts[usedTexts++]; r.gameObject.SetActive(true); return r;
+            var r = texts[usedTexts++]; r.horizontalOverflow = HorizontalWrapMode.Overflow; r.gameObject.SetActive(true); return r;
         }
 
         Image NextIcon()
@@ -86,6 +86,15 @@ namespace Hollowtide.UI
             img.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, y - (LineH - Icon) / 2f), new Vector2(Icon, Icon));
             img.preserveAspect = true;
             UiIcons.Apply(img, UiIcons.Group.Items, item, catalog.ItemColor(item));
+            float room = width - x - Icon - 3f;
+            if (probe.preferredWidth + 2f > room)
+            {
+                // Longer than the box: two lines beside the picture, and the next thing starts below.
+                probe.horizontalOverflow = HorizontalWrapMode.Wrap;
+                probe.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x + Icon + 3f, y), new Vector2(room, LineH * 2f));
+                y -= LineH; x = width;
+                return;
+            }
             probe.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x + Icon + 3f, y), new Vector2(probe.preferredWidth + 2f, LineH));
             x += w + Gap;
         }

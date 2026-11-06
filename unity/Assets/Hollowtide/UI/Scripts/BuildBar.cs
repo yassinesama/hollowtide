@@ -22,6 +22,7 @@ namespace Hollowtide.UI
             public RectTransform rect;
             public Image frame, shade;
             public Text need;
+            public Image needBack;
             public Text[] costNumbers;
             public string[] costItems;
         }
@@ -171,6 +172,9 @@ namespace Hollowtide.UI
 
             s.shade = UiKit.Image("shade", frame.transform, new Color(0, 0, 0, 0.55f));
             s.shade.rectTransform.Fill(2f);
+            // A dark strip behind the words: red on the icon could not be read.
+            s.needBack = UiKit.Image("need back", frame.transform, new Color(0, 0, 0, 0.8f));
+            s.needBack.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-4, 16));
             s.need = UiKit.Label("need", frame.transform, "", 11, UiKit.Bad, TextAnchor.MiddleCenter, true);
             s.need.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(0, 16));
 
@@ -235,6 +239,7 @@ namespace Hollowtide.UI
                 string miss = Missing(s.row, state, catalog, out _);
                 s.shade.enabled = miss != null;
                 s.need.text = miss != null ? "need " + catalog.ItemName(miss) : "";
+                s.needBack.enabled = miss != null;
                 for (int i = 0; i < s.costItems.Length; i++)
                     s.costNumbers[i].color = state.Pile(s.costItems[i]) >= Need(s.row, s.costItems[i]) ? UiKit.Text : UiKit.Bad;
                 var fill = s.frame.transform.GetChild(0).GetComponent<Image>();

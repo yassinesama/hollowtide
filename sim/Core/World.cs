@@ -429,6 +429,19 @@ namespace Hollowtide.Core
             return centre;
         }
 
+        /// <summary>One enemy out of a portal now, at PortalSpot, keeping its place across the width as its lane. Returns its id, or 0 when the store is full.</summary>
+        public int SpawnAtPortal(int kind, Vec2 centre, Vec2 facing, int index, int tag)
+        {
+            var p = PortalSpot(centre, facing, index, kind);
+            int id = SpawnEnemy(kind, p, tag);
+            if (id == 0) return 0;
+            Enemies.TryResolve(id, out int s);
+            var across = new Vec2(-facing.y, facing.x);
+            float off = (p.x - centre.x) * across.x + (p.y - centre.y) * across.y;
+            Enemies.laneX[s] = across.x * off; Enemies.laneY[s] = across.y * off;
+            return id;
+        }
+
         bool CanStartAt(int kind, Vec2 p)
         {
             if (Tables.Enemies[kind].Flies) return true;
@@ -499,14 +512,14 @@ namespace Hollowtide.Core
                 jobTimer[j] -= SimTime.Dt;
                 while (jobLeft[j] > 0 && jobTimer[j] <= 0f)
                 {
-                    Vec2 p;
-                    if (jobFaceX[j] != 0 || jobFaceY[j] != 0) p = PortalSpot(new Vec2(jobX[j], jobY[j]), new Vec2(jobFaceX[j], jobFaceY[j]), jobDone[j], jobKind[j]);
+                    int made;
+                    if (jobFaceX[j] != 0 || jobFaceY[j] != 0) made = SpawnAtPortal(jobKind[j], new Vec2(jobX[j], jobY[j]), new Vec2(jobFaceX[j], jobFaceY[j]), jobDone[j], jobTag[j]);
                     else
                     {
                         float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 0.5f);
-                        p = new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r);
+                        made = SpawnEnemy(jobKind[j], new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r), jobTag[j]);
                     }
-                    if (SpawnEnemy(jobKind[j], p, jobTag[j]) == 0) { Stats.SpawnsDelayed++; break; }
+                    if (made == 0) { Stats.SpawnsDelayed++; break; }
                     jobLeft[j]--;
                     jobDone[j]++;
                     jobTimer[j] += jobInterval[j];
@@ -554,6 +567,7 @@ namespace Hollowtide.Core
             e.windup[s] = 0;
             e.ignoreUnit[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
+            e.laneX[s] = 0; e.laneY[s] = 0;
             e.retargetIn[s] = 0;
             return id;
         }

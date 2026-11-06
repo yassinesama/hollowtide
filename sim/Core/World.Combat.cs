@@ -724,6 +724,8 @@ namespace Hollowtide.Core
                     int distHere = field.dist[c];
                     int next = field.NextCell(c);
                     e.goalDistance[s] = distHere == FlowField.Unreachable ? float.MaxValue : distHere;
+                    Vec2 laneDir = default;
+                    bool inLane = next >= 0 && LaneStep(s, k, field, pos, ref next, out laneDir);
                     if (next < 0)
                     {
                         dir = (dest - pos).Normalized; // no path known: head straight for it
@@ -744,12 +746,38 @@ namespace Hollowtide.Core
                         }
                         else
                         {
-                            dir = BlendedDirection(field, pos, c);
+                            dir = inLane ? laneDir : BlendedDirection(field, pos, c);
                         }
                     }
                 }
                 MoveEnemy(s, k, pos, dir, step, events);
             }
+        }
+
+        const float LaneFadeDistance = 16f;    // this near the goal a lane closes on the road
+
+        /// <summary>
+        /// A wave stays a front: an enemy with a lane reads the road's direction where its place on the centre line would be, so it walks beside the road
+        /// and not into it. next becomes the tile that way. Rock, water, a cliff or a tile with no road ends the lane for good, so a pass is walked in file.
+        /// </summary>
+        bool LaneStep(int s, EnemyKind k, FlowField field, Vec2 pos, ref int next, out Vec2 dir)
+        {
+            dir = Vec2.Zero;
+            var e = Enemies;
+            if (e.laneX[s] == 0 && e.laneY[s] == 0) return false;
+            float fade = Math.Min(1f, Vec2.Dist(pos, GoalPos) / LaneFadeDistance);
+            var ghost = new Vec2(pos.x - e.laneX[s] * fade, pos.y - e.laneY[s] * fade);
+            dir = BlendedDirection(field, ghost, Grid.CellOf(ghost));
+            if (dir.LengthSq < 1e-6f) return false;
+            float cell = Grid.CellSize;
+            int ahead = Grid.CellOf(pos + dir * cell);
+            if (!CanStep(k, pos, pos + dir * (cell * 0.5f)) || !Grid.InMap(pos + dir * cell) || Grid.Solid(ahead, lakesFrozen) || field.dist[ahead] == FlowField.Unreachable)
+            {
+                e.laneX[s] = 0; e.laneY[s] = 0;
+                return false;
+            }
+            if (ahead != Grid.CellOf(pos)) next = ahead;
+            return true;
         }
 
         /// <summary>Can a walker of this kind step from a to b? Not into rock, woods or open water, and not over a cliff unless it climbs.</summary>

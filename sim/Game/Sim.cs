@@ -522,9 +522,8 @@ namespace Hollowtide.Game
                 if (rift < 0) return;
                 for (int n = 0; n < batch; n++)
                 {
-                    var pos = World.PortalSpot(rifts[rift].Pos, RiftFacing(rift), rateSpawned, k);
                     // A negative tag spares it from daylight: rate spawns come day and night.
-                    if (World.SpawnEnemy(k, pos, -(rift + 1)) != 0) rateSpawned++;
+                    if (World.SpawnAtPortal(k, rifts[rift].Pos, RiftFacing(rift), rateSpawned, -(rift + 1)) != 0) rateSpawned++;
                     else World.Stats.SpawnsDelayed++;
                 }
             }
@@ -549,7 +548,7 @@ namespace Hollowtide.Game
                 dayTrickleRift = r + 1;
                 for (int n = 0; n < d.Count; n++)
                 {
-                    if (World.SpawnEnemy(d.Enemy, World.PortalSpot(rifts[r].Pos, RiftFacing(r), rateSpawned, d.Enemy), -(r + 1)) != 0) rateSpawned++;
+                    if (World.SpawnAtPortal(d.Enemy, rifts[r].Pos, RiftFacing(r), rateSpawned, -(r + 1)) != 0) rateSpawned++;
                     else World.Stats.SpawnsDelayed++;
                 }
                 return;

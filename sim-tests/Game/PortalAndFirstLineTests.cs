@@ -75,6 +75,73 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 
+    public class LaneTests
+    {
+        static World Open()
+        {
+            var t = TinyGame.MakeTables();
+            t.Enemies[TinyGame.Walker].Speed = 2;
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(57, 33), 0, -1));
+            return w;
+        }
+
+        static float Width(World w)
+        {
+            var e = w.Enemies;
+            var ys = Enumerable.Range(0, e.High).Where(e.IsAlive).Select(s => e.Y[s]).ToList();
+            return ys.Max() - ys.Min();
+        }
+
+        static void Wave(World w) => w.AddSpawnGroups(new Vec2(9, 33), TinyGame.Walker, 10, 1, 0, 1, facing: new Vec2(1, 0), overSeconds: 2f);
+
+        [Fact]
+        public void A_wave_stays_a_front_on_open_ground()
+        {
+            var w = Open();
+            Wave(w);
+            TinyGame.Run(w, 20 * 8);
+            Assert.InRange(Width(w), 6f, 11f);
+        }
+
+        [Fact]
+        public void A_wave_hits_a_wall_as_a_front()
+        {
+            var w = Open();
+            w.CrowdSpacingScale = 1.25f;
+            w.Line(TinyGame.Fence, new Vec2(28, 0), new Vec2(28, 64));
+            foreach (var id in Enumerable.Range(0, w.Walls.High).Where(w.Walls.IsAlive)) w.Walls.items[id].Hp = w.Walls.items[id].MaxHp = 100000;
+            Wave(w);
+            TinyGame.Run(w, 20 * 14);
+            var e = w.Enemies;
+            int hitting = Enumerable.Range(0, e.High).Count(s => e.IsAlive(s) && e.State[s] == (byte)EnemyState.Attacking);
+            Assert.InRange(hitting, 7, 10);                                      // shoulder to shoulder across 10 m
+        }
+
+        [Fact]
+        public void Rock_ends_a_lane_and_the_wave_still_goes_through_a_pass_in_file()
+        {
+            var w = Open();
+            w.Grid.MarkMountain(new[] { new Vec2(26, 0), new Vec2(30, 0), new Vec2(30, 32), new Vec2(26, 32) });
+            w.Grid.MarkMountain(new[] { new Vec2(26, 34), new Vec2(30, 34), new Vec2(30, 64), new Vec2(26, 64) });
+            w.MarkFlowDirty();
+            Wave(w);
+            TinyGame.Run(w, 20 * 40);
+            var e = w.Enemies;
+            Assert.All(Enumerable.Range(0, e.High).Where(e.IsAlive), s => Assert.True(e.X[s] > 30, "stuck at the rock"));
+        }
+
+        [Fact]
+        public void A_spawn_with_no_portal_has_no_lane()
+        {
+            var w = Open();
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(9, 20));
+            TinyGame.Run(w, 1);
+            Assert.Equal(0f, w.Enemies.laneX[0]);
+        }
+    }
+
     public class OnTheWayTests
     {
         static World Road()

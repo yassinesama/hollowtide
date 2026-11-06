@@ -107,5 +107,46 @@ namespace Hollowtide.UI.Check
             Assert.Equal((50f, 60f), (button.x, button.y));
             Assert.False(Step(g, 500, 20, held: false, up: true, overUi: true, now: 1.1f).down);
         }
+
+        [Fact]
+        public void A_quick_tap_near_the_ghost_brings_it_without_the_zoomed_window()
+        {
+            var d = new GhostDrag();
+            Assert.True(d.Step(50, 60, down: true, held: true, up: false, nearGhost: true, now: 0f));
+            Assert.True(d.Dragging);
+            Assert.True(d.Step(52, 60, down: false, held: false, up: true, nearGhost: true, now: 0.05f));
+            Assert.False(d.Aiming);
+            Assert.False(d.Dragging);
+        }
+
+        [Fact]
+        public void A_slide_carries_the_ghost_and_aims_and_the_lift_leaves_it_where_it_was()
+        {
+            var d = new GhostDrag();
+            d.Step(50, 60, down: true, held: true, up: false, nearGhost: true, now: 0f);
+            Assert.True(d.Step(80, 60, down: false, held: true, up: false, nearGhost: false, now: 0.05f));
+            Assert.True(d.Aiming);
+            Assert.False(d.Step(80, 60, down: false, held: false, up: true, nearGhost: false, now: 0.1f));
+            Assert.False(d.Aiming);
+        }
+
+        [Fact]
+        public void A_hold_near_the_ghost_aims_without_moving()
+        {
+            var d = new GhostDrag();
+            d.Step(50, 60, down: true, held: true, up: false, nearGhost: true, now: 0f);
+            d.Step(50, 60, down: false, held: true, up: false, nearGhost: true, now: PickLift.HoldSeconds);
+            Assert.True(d.Aiming);
+        }
+
+        [Fact]
+        public void A_finger_far_from_the_ghost_leaves_it_alone()
+        {
+            var d = new GhostDrag();
+            Assert.False(d.Step(500, 60, down: true, held: true, up: false, nearGhost: false, now: 0f));
+            Assert.False(d.Step(520, 60, down: false, held: true, up: false, nearGhost: false, now: 0.5f));
+            Assert.False(d.Step(520, 60, down: false, held: false, up: true, nearGhost: false, now: 0.6f));
+            Assert.False(d.Aiming);
+        }
     }
 }

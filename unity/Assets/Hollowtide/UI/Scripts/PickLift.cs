@@ -85,4 +85,37 @@ namespace Hollowtide.UI
             return new PickFrame { x = startX, y = startY, down = true, held = true, world = true };
         }
     }
+
+    // The building ghost on a phone: a finger that starts near it carries it, and the same tap or aim
+    // rule says whether the zoomed window shows. Step says when the ghost goes to the finger.
+    public class GhostDrag
+    {
+        float startX, startY, startAt;
+
+        public bool Dragging { get; private set; }
+        public bool Aiming { get; private set; }
+
+        public bool Step(float x, float y, bool down, bool held, bool up, bool nearGhost, float now)
+        {
+            bool moved = false;
+            if (down && nearGhost)
+            {
+                Dragging = true; Aiming = false;
+                startX = x; startY = y; startAt = now;
+                moved = true;
+            }
+            if (Dragging && held)
+            {
+                float dx = x - startX, dy = y - startY;
+                if (PickLift.Aiming((float)Math.Sqrt(dx * dx + dy * dy), now - startAt)) Aiming = true;
+                moved = true;
+            }
+            if (up || !held)
+            {
+                if (Dragging && !Aiming) moved = true;
+                Dragging = Aiming = false;
+            }
+            return moved;
+        }
+    }
 }

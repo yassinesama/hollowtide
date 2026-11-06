@@ -24,7 +24,7 @@ namespace Hollowtide.UI
         readonly HollowtideUI ui;
         readonly RectTransform root, stickBase, knob;
         readonly Button act, weapon, build, place, cancel, rotate, findHero, undo;
-        public bool GhostDragging => dragging;
+        public bool GhostDragging => ghostDrag.Dragging;
         public System.Action OnEmptyTap;
         // A finger is down on the world (not on a button), right now.
         public bool FingerOnWorld => Input.touchCount > 0 && !EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
@@ -34,9 +34,8 @@ namespace Hollowtide.UI
         public bool DrawerOpen { get; private set; }
 
         Vector2 ghostScreen = new Vector2(-1, -1);
-        Vector2 dragFrom;
-        float dragAt;
-        bool dragging, dragAiming, pressMoved;
+        bool pressMoved;
+        readonly GhostDrag ghostDrag = new GhostDrag();
         readonly PickGate gate = new PickGate();
         readonly Loupe loupe;
         float pressAt = -1f;
@@ -91,7 +90,7 @@ namespace Hollowtide.UI
         }
 
         // A finger is aiming: the tool's words go by the zoomed window, not under the finger.
-        public bool Aiming => gate.Aiming || dragAiming;
+        public bool Aiming => gate.Aiming || ghostDrag.Aiming;
         public void Caption(string words, Color color) => loupe.Caption(words, color);
 
         Button Round(string name, Vector2 fromBottomRight, float size, string label, int font, System.Action onClick)
@@ -135,20 +134,10 @@ namespace Hollowtide.UI
                 gate.Reset();
                 // A finger that starts near the ghost brings it under the finger, and it stays there;
                 // anywhere else the finger pans the map.
-                if (raw.leftDown && !raw.overUi && (raw.mouse - ghostScreen).magnitude < Screen.height * 0.18f)
-                { dragging = true; dragAiming = false; dragFrom = raw.mouse; dragAt = Time.unscaledTime; ghostScreen = raw.mouse; }
-                if (dragging && raw.leftHeld)
-                {
-                    if (PickLift.Aiming((raw.mouse - dragFrom).magnitude, Time.unscaledTime - dragAt)) dragAiming = true;
-                    ghostScreen = raw.mouse;
-                }
-                if (raw.leftUp || !raw.leftHeld)
-                {
-                    if (dragging && !dragAiming) ghostScreen = raw.mouse;
-                    dragging = dragAiming = false;
-                }
+                bool nearGhost = !raw.overUi && (raw.mouse - ghostScreen).magnitude < Screen.height * 0.18f;
+                if (ghostDrag.Step(raw.mouse.x, raw.mouse.y, raw.leftDown, raw.leftHeld, raw.leftUp, nearGhost, Time.unscaledTime)) ghostScreen = raw.mouse;
                 ghostScreen.x = Mathf.Clamp(ghostScreen.x, 0, Screen.width); ghostScreen.y = Mathf.Clamp(ghostScreen.y, 0, Screen.height);
-                ShowLoupe(dragAiming, raw.mouse);
+                ShowLoupe(ghostDrag.Aiming, raw.mouse);
                 o.mouse = ghostScreen;
                 o.leftDown = o.leftUp = false; o.leftHeld = false;
                 return o;

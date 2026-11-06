@@ -23,6 +23,11 @@
 - Review pages online for the phone: make docs-deploy, https://hollowtide-docs.pages.dev/ (Cloudflare Pages project hollowtide-docs, script docs/tools/docs_deploy.py).
 - Sweep tool (content fd89225): runs each attacker cap and crowd spacing, reports wall edges broken each night; check.py refuses a tree within 3 tiles of a rift (fa822b0).
 
+- Decisions from Yassine's afternoon: economy chains accepted to try; monsters attack anything on their way; the first map opens with a hold already standing (lake, forest and rock close the front, a 6 tile entrance, prebuilt wall, gate, two full arrow towers, a camp without its belt; night 1 holds on the towers' arrows, night 2 needs the belt, night 3 needs three fed towers); footsteps by ground; wide portal with monsters taking shape as they walk out; only the first line hits a wall, spacing 1.25 or 1.5; sound picks.
+- Mountain hold redrawn (content 1fb5f96, picture cf78438): lake west, forest and rock east, wall line at y -3 with a gate on the road, towers at (-2.5,-4.5) and (1.5,-4.5), camp on a new grove at (8.5,-7.5), rift at (-0.5,17.5). Fill and the day trickle wait for sim.
+- Economy stage 1 (content 1a38e26): plank and block items, sawmill 20 wood at level 1, mason 10 planks at level 2, plank wall 2 planks a tile at 600 hp, combiner 10 planks, catapult 5 planks and 15 stone, gate 5 planks, bill to level 3 is 50 planks and 15 blocks; camps and mines stay wood; stone wall stays level 2 at 3 blocks a tile. Looks from plain shapes (world e3b061c: sawmill, mason, plank wall, plank and block on belts, icon code). Bar keys 7, 8, 9 (ui 0a3a726, 290 tests; contract table updated). Gate needs planks at level 1, so a gate now needs a sawmill first.
+- Sound (shift-sound eaebfd2, 3c8f785, 9463efd, a82b2ab): dawn fanfare at the horn's level, tesla shot re-levelled from near silent, belt hum and tower levels page docs/sound/towers.html (pick one B and one T).
+
 ### Next
 - Decided 6 Nov 13:50: no more phone builds, Mac app only (web tooling kept unused).
 - Yassine's verdict on build 2, his spacing pick, sound picks, the ring 0 unlock question (nothing new after level 2 on the Play map).

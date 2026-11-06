@@ -53,3 +53,5 @@ unity/.tile-rework/
 
 # Playtest screenshots stay on disk (tens of MB per run); only the logs are committed
 docs/playtest/*/*.png
+.wrangler/
+content/__pycache__/

@@ -310,13 +310,18 @@ def check_groves(m, mname, errors):
 
 
 def check_prebuilt_belts(m, mname, errors):
-    """No tree on a tile of a map's prebuilt belts, its two ends included: the sim refuses to load such a map (6 Nov 20:05)."""
+    """No tree on a tile of a map's prebuilt belts: the sim refuses to load such a map (6 Nov 20:05). The one exception is a
+    belt's first tile when a building stands there: that is the building's socket, and a camp clears the tree under it."""
     trees = {tuple(n["pos"]): n["id"] for n in m["nodes"] if n["kind"] == "woods"}
-    for line in m.get("prebuilt", {}).get("belts", []):
+    pre = m.get("prebuilt", {})
+    built = {tuple(b["pos"]) for b in pre.get("buildings", [])}
+    for line in pre.get("belts", []):
         for a, b in zip(line, line[1:]):
             steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
             for s in range(steps + 1):
                 p = (a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps)
+                if p == tuple(line[0]) and p in built:
+                    continue
                 if p in trees:
                     errors.append(f"{mname}: prebuilt belt from {line[0]} crosses tree {trees[p]} at {list(p)}")
 

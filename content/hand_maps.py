@@ -192,8 +192,7 @@ def equilibrium():
     nodes = [{"id": nid, "kind": kind, "pos": centre((i, j)), "radius": 1.25, "amount": ENDLESS, "purity": 1.0} for nid, kind, i, j in ORES]
     nodes += [{"id": nid, "kind": "quarry", "pos": centre((i, j)), "radius": groves.ROCK_R, "amount": ENDLESS, "purity": 1.0} for nid, i, j in ROCKS]
     for gid, i, j in CAMPS:
-        # The cluster grows north, their belts leave south. No tree under the camp: a prebuilt belt starts on that tile, and no
-        # belt stands on a tree (6 Nov).
+        # The cluster grows north, their belts leave south. No tree under the camp: it would only be cleared by the camp.
         nodes += groves.nodes(gid, i + 0.5, j + 0.5, groves.CAMP_TREES, ENDLESS, 1.0, turn=math.pi / 2)[1:]
     walls = []
     for x in (-22, 22):

@@ -645,7 +645,7 @@ Rings of single trees scattered wood so evenly that belts could not get through,
 
 Worst case on all 8 maps: 6 other trees in a camp's circle, so wood never runs out in summer. Terrain, rifts, ruins and ores did not move. mapgen.py KEPT_TRIES holds seeds 2 to 5 on their old tries, because seed 3 would otherwise have become another map. Light groves: first (1.5, 7.5) and (1.5, -4.5), mountain hold (-9.5, -10.5) and (9.5, -10.5), equilibrium (-14.5, -4.5) and (14.5, -4.5).
 
-Equilibrium's two camps have no tree under them: their belts start on that tile, and check.py now refuses a tree on any tile of a map's prebuilt belts. The tutorial's camp at (4.5, 6.5) still stands on woods_ne.
+Equilibrium's two camps have no tree under them. check.py refuses a tree on a prebuilt belt, except on a belt's first tile when a building stands there, since a camp clears the tree under it. The tutorial's camp at (4.5, 6.5) stands on woods_ne for that reason.
 
 ## Unloader (6 Nov 20:35, Yassine, build 8)
 

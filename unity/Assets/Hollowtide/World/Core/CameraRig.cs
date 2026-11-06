@@ -17,9 +17,10 @@ namespace Hollowtide.World
         public static System.Func<bool> EditKeyTaken;
         public Vector3 Focus;
         public float Distance = 40f, Yaw, MinDistance = 8f, MaxDistance = 110f, PanSpeed = 30f;
+        // The middle of the screen stops at Bounds, so past a map edge the player sees half a screen of
+        // black at most, at every zoom and turn (Yassine, 2026-11-05: the top strip and the bottom bar
+        // cover the picture, so a camera stopped sooner hides the edge).
         public Rect Bounds = new Rect(-100, -70, 200, 140);
-        // Set by the game layer: no corner of the screen looks past Bounds. Off for prebuilt worlds.
-        public bool HoldEdges;
         public bool EdgePan = true;
         bool dragging;
         Vector3 dragAnchor;
@@ -99,7 +100,6 @@ namespace Hollowtide.World
             Focus.x = Mathf.Clamp(Focus.x, Bounds.xMin, Bounds.xMax);
             Focus.z = Mathf.Clamp(Focus.z, Bounds.yMin, Bounds.yMax);
             Place();
-            HoldInside();
             // A short shake (a catapult rock landing): a small random nudge that fades out.
             if (shake > 0f)
             {
@@ -116,54 +116,6 @@ namespace Hollowtide.World
             float pitch = Mathf.Lerp(68f, 34f, close);
             var rot = Quaternion.Euler(pitch, Yaw, 0);
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
-        }
-
-        // The rectangle that holds the four screen corners, on the ground and on the fog sheet above it.
-        // The sheet is black outside the map, so its own height counts: looking at the ground right at
-        // the edge would look through the sheet past the edge. False if a corner misses the ground.
-        static readonly float[] Sheets = { 0f, FogRenderer.Height };
-        bool Seen(out Rect seen)
-        {
-            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
-            seen = default;
-            foreach (var height in Sheets)
-            {
-                var plane = new Plane(Vector3.up, new Vector3(0f, height, 0f));
-                for (int i = 0; i < 4; i++)
-                {
-                    var ray = cam.ViewportPointToRay(new Vector3(i % 2, i / 2, 0f));
-                    if (!plane.Raycast(ray, out var d)) return false;
-                    var p = ray.GetPoint(d);
-                    minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
-                    minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z);
-                }
-            }
-            seen = Rect.MinMaxRect(minX, minZ, maxX, maxZ);
-            return true;
-        }
-
-        // The map's edges are the end of the world: no corner of the screen looks past them, at any zoom
-        // or turn. Too wide a view zooms in until it fits, then the camera slides back inside, so near
-        // an edge the hero sits off centre. The pitch changes with the zoom, hence a few tries.
-        void HoldInside()
-        {
-            if (!HoldEdges) return;
-            Rect seen = default;
-            for (int i = 0; i < 4; i++)
-            {
-                if (!Seen(out seen)) return;
-                float fit = Mathf.Min(Bounds.width / seen.width, Bounds.height / seen.height);
-                if (fit >= 1f || Distance <= MinDistance) break;
-                Distance = Mathf.Max(MinDistance, Distance * fit * 0.995f);
-                target = Distance;
-                Place();
-            }
-            if (!Seen(out seen)) return;
-            if (seen.xMin < Bounds.xMin) Focus.x += Bounds.xMin - seen.xMin;
-            else if (seen.xMax > Bounds.xMax) Focus.x -= seen.xMax - Bounds.xMax;
-            if (seen.yMin < Bounds.yMin) Focus.z += Bounds.yMin - seen.yMin;
-            else if (seen.yMax > Bounds.yMax) Focus.z -= seen.yMax - Bounds.yMax;
-            Place();
         }
 
         float shake;

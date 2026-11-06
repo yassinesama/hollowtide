@@ -342,7 +342,6 @@ namespace Hollowtide.World
             rig.Bounds = new Rect(-sim.Map.Width / 2, -sim.Map.Height / 2, sim.Map.Width, sim.Map.Height);
             rig.HeroFocus = () => WorldKit.ToWorld(runner.Cur.HeroX, runner.Cur.HeroY);
             rig.HomeFocus = () => WorldKit.ToWorld(runner.Cur.HearthX, runner.Cur.HearthY);
-            rig.HoldEdges = true;
             // The fire is not always the map's centre (Mountain hold).
             var first = runner.Cur;
             rig.Jump(WorldKit.ToWorld(first.HearthX, first.HearthY), 46f);
@@ -366,7 +365,6 @@ namespace Hollowtide.World
                 rig.MaxDistance = Mathf.Max(rig.MaxDistance, fit * 1.1f);
                 rig.Jump(WorldKit.ToWorld((minX + maxX) / 2f, (minY + maxY) / 2f), Mathf.Min(fit, rig.MaxDistance));
                 rig.Locked = false;   // the whole world in view; F or "find the hero" goes to him
-                rig.HoldEdges = false;   // the framing above must stand as computed
             }
             ReadAddress(rig);
             var sunGo = new GameObject("Sun");

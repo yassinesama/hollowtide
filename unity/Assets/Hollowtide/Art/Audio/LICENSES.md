@@ -6,7 +6,7 @@ step_grass_1.ogg to step_grass_5.ogg are CC-BY 3.0 (https://creativecommons.org/
 
 | File | Used for | Source | Page |
 |---|---|---|---|
-| belt_hum.ogg | loop under a running belt, pitched low | Electric Buzz, OpenGameArt node 108273 | https://opengameart.org/node/108273 |
+| belt_hum.ogg | loop under a running belt, the rolling loop at 0.7 speed, ends blended | rolling.ogg, 30 CC0 SFX loops, rubberduck (CC0) | https://opengameart.org/content/30-cc0-sfx-loops |
 | item_tick.ogg | an item enters a hopper or the hero's stack | Kenney, Interface Sounds | https://opengameart.org/content/interface-sounds |
 | item_arrive.ogg | an item reaches a building over a belt | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
 | hero_chop.ogg | hand gathering a tree or a rock | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |

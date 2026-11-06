@@ -133,3 +133,4 @@ Step 0 first: fletcher out of sim-tests, bots, UI and World, one commit per owne
 | 4 leftover, finding 30 (one point in polygon helper MapView.Inside replaces four copies) | world e8dc63d | compile 0 errors | bridge proof diff empty (bf224fb739aa985f, 71a9532d17e6c67c, e135a18e5ab8dbc5) | 6 Nov |
 | 3 item 2 (PlacementTool runs on tiles only, about 290 lines of one metre code out; TileSize setters do nothing until MainBoot drops them) | ui f4409c5 | ui-check 282 to 282 | bridge proof ran to done; next ui-shots will differ from the 16:20 baseline on purpose (ghosts sit on tiles) | 6 Nov |
 | 4 leftover, finding 23 (fog tests to RenderSnapshot, frame cap to SimRunner) | world c558d37 | compile 0 errors | bridge proof diff empty, same three hashes | 6 Nov |
+| 3, dead socket layer (End.on, End.side, BeltPoints socket branches out; a line end no longer glues to a socket) | ui 1169ea6 | no compiled test file changed | bridge proof ran to done | 6 Nov |

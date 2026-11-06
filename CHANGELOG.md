@@ -24,6 +24,7 @@
 - Sweep tool (content fd89225): runs each attacker cap and crowd spacing, reports wall edges broken each night; check.py refuses a tree within 3 tiles of a rift (fa822b0).
 
 ### Next
+- Decided 6 Nov 13:50: no more phone builds, Mac app only (web tooling kept unused).
 - Yassine's verdict on build 2, his spacing pick, sound picks, the ring 0 unlock question (nothing new after level 2 on the Play map).
 - Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.
 - Enemy overlap: the sim gets a spacing scale, world shoots the same swarm at four spacings for Yassine to pick.

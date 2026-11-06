@@ -40,8 +40,11 @@
 - Build 4 (Mac 11:16 app): sim 60d9879, content e2a4f2d, unbreakable gone from UI and bridge, launcher guards, Force Single Instance on, feel swing at one per game second, Copy tool icon drawn in code. Click test pending Yassine's minute off the Mac.
 - Crash reading, second opinion (macos-issues-2): a macOS kernel self deadlock (a terminal coalition level flip landing on a process mid exec, runningboardd and WindowServer stuck behind it), the game overlap only set it off; with Yassine: file with Apple, App Nap test for iTerm.
 
+- Build 5 (Mac 11:33 app, commit 276a85b): sim 34682b2 synced, content 74d0c54, the architecture small fixes in. Yassine left the Mac before playing it and asked for a phone version instead: world runs the real click test (make mac-clicks) then make web-deploy, one grant each. Phone builds are back to on request per build (decision line updated in docs/DESIGN.md).
+- Remote Control switched on for the food-app iTerm session so Yassine sees it from his phone.
+
 ### Next
-- Decided 6 Nov 13:50: no more phone builds, Mac app only (web tooling kept unused).
+- Phone builds on request only (6 Nov 13:50, then a phone version asked for build 5 at 14:35).
 - Yassine's verdict on build 2, his spacing pick, sound picks, the ring 0 unlock question (nothing new after level 2 on the Play map).
 - Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.
 - Enemy overlap: the sim gets a spacing scale, world shoots the same swarm at four spacings for Yassine to pick.

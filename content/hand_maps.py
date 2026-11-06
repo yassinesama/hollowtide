@@ -198,9 +198,9 @@ HOLD_WALL_Y = -3
 HOLD_GATE_X = -1  # the gate's west end: the road runs down the tiles at x -0.5, from the rift to the fire
 HOLD_TOWERS = [[-2.5, -4.5], [1.5, -4.5]]
 HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towers is the player's first job
-HOLD_NIGHTS = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7)]  # night, batches
-BATCH = 10
-BATCH_SECONDS = 20
+# night, batches, runners a batch, seconds apart. Swept 6 Nov: 1 holds on the towers' own arrows, 2 needs the belt, 3 needs
+# three fed towers. Nights 4 to 6 are not swept.
+HOLD_NIGHTS = [(1, 2, 10, 20), (2, 3, 10, 20), (3, 3, 20, 15), (4, 4, 20, 15), (5, 5, 20, 15), (6, 6, 20, 15)]
 HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
 
 
@@ -228,7 +228,7 @@ def mountain_hold():
          "forest": [{"id": "forest_east", "polygon": [list(p) for p in HOLD_FOREST]}],
          "rifts": [{"id": "rift_north", "pos": [-0.5, 17.5]}], "ruins": [],
          "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
-                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": BATCH * b, "groups": b, "secondsApart": BATCH_SECONDS}]} for n, b in HOLD_NIGHTS]}}
+                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": size * b, "groups": b, "secondsApart": gap}]} for n, b, size, gap in HOLD_NIGHTS]}}
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
     # The gate comes first: a wall line over the road without one refuses to load (needs_gate).

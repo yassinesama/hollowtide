@@ -78,23 +78,19 @@ def content_numbers():
     return {"inputs": inputs, "mult": mult, "names": names, "kinds": kinds}
 
 
-# The map Play starts (the bridge names it), and the headless sweep run on it (5 Nov, sim 372328f): fire health out of 500
-# at each dawn, seeds 1, 2, 3 or seed 1 alone, 0 is a lost run. Nobody plays: a wooden wall across the neck, camps feeding
-# the towers by belt, broken edges rebuilt each dawn. Sweep results do not follow the content, so run a new sweep when
-# the waves or the towers change.
+# The map Play starts (the bridge names it), and the headless sweep run on it (6 Nov, sim f86a311, cap 4, spacing 1.25):
+# fire health out of 500 at each dawn, 0 is a lost run. The seeds gave the same numbers, so one run a row. Nobody plays, the
+# hero stands idle. Sweep results do not follow the content, so run a new sweep when the waves or the towers change.
 PLAY_MAP = "mountain-hold"
-SWEEP_WAVES = "batches of 10 runners, 20 seconds apart"
+SWEEP_WAVES = "the waves above, nights 1 to 3"
 SWEEP = [
-    ("1 tower", [[250, 60, 0], [265, 65, 0], [210, 100, 0]]),
-    ("2 towers", [[450, 400, 355, 240, 243, 185], [445, 400, 350, 240, 203, 110], [450, 405, 320, 230, 228, 155]]),
-    ("3 towers", [[500, 495, 480, 480, 465, 455], [500, 480, 480, 475, 475, 460], [500, 475, 475, 470, 460, 465]]),
+    ("Nothing added", [[500, 465, 0]]),
+    ("Belt, 2 fed towers", [[500, 500, 45]]),
+    ("3 fed towers", [[500, 500, 500]]),
+    ("4 fed towers", [[500, 500, 500]]),
 ]
-SWEEP_SIZES = [
-    ("Batch of 6", [[500, 490, 495, 490, 485, 480]]),
-    ("Batch of 8", [[490, 455, 455, 415, 405, 365]]),
-    ("Batch of 12", [[370, 285, 180, 28, 0]]),
-    ("Batch of 14", [[265, 110, 0]]),
-]
+# Other night 3 waves: name, then fire at dawn with 2 fed towers and with 3.
+NIGHT3_OPTIONS = [("4 of 10, 20 s apart", 500, 500), ("3 of 20, 15 s apart", 45, 500), ("4 of 20, 15 s apart", 0, 475), ("4 of 30, 20 s apart", 0, 30)]
 SAFE, HURT = 400, 150  # fire health at dawn: from SAFE up is green, under HURT is red
 
 # The wall finding of 6 Nov (play: runners broke a wall super quick). Before is fixed history, Now reads the content.
@@ -119,11 +115,18 @@ def fire_cell(runs, night):
         return f'<td class="dead">{tip("<b>lost</b>", f"Night {night}: the fire went out.", right)}</td>'
     cls = "best" if worst >= SAFE else "dead" if worst < HURT else "warn"
     seeds = ", ".join(str(v) for v in vals)
-    return f'<td class="{cls}">{tip(f"<b>{worst}</b>", f"Night {night}: fire health at dawn, out of 500, on each seed: {seeds}. The lowest shows.", right)}</td>'
+    return f'<td class="{cls}">{tip(f"<b>{worst}</b>", f"Night {night}: fire health at dawn, out of 500: {seeds}.", right)}</td>'
 
 
 def sweep_rows(rows):
-    return "".join(f'<tr><th>{html.escape(name)}</th>{"".join(fire_cell(runs, n) for n in range(1, 7))}</tr>' for name, runs in rows)
+    return "".join(f'<tr><th>{html.escape(name)}</th>{"".join(fire_cell(runs, n) for n in range(1, 4))}</tr>' for name, runs in rows)
+
+
+def option_cell(fire, towers, right):
+    if fire == 0:
+        return f'<td class="dead">{tip("<b>lost</b>", f"With {towers} fed towers the fire goes out on this night.", right)}</td>'
+    cls = "best" if fire >= SAFE else "dead" if fire < HURT else "warn"
+    return f'<td class="{cls}">{tip(f"<b>{fire}</b>", f"Fire health at dawn out of 500, with {towers} fed towers.", right)}</td>'
 
 
 def play_waves():
@@ -145,14 +148,15 @@ def play_waves():
 
 def sweep_block():
     name, waves = play_waves()
-    heads = "".join(f"<th>Night {n}</th>" for n in range(1, 7))
+    heads = "".join(f"<th>Night {n}</th>" for n in range(1, 4))
+    options = "".join(f'<tr><th>{html.escape(n)}</th>{option_cell(a, 2, False)}{option_cell(b, 3, True)}</tr>' for n, a, b in NIGHT3_OPTIONS)
     lines = [wall_block(), f'<h3>Waves on the Play map: {html.escape(name)}</h3>', waves,
              '<h3>Bot sweep: fire health at each dawn</h3>',
-             f'<p class="sub">Out of 500, lowest of the runs. {html.escape(SWEEP_WAVES.capitalize())}. A wooden wall across the neck, nobody at the controls. Measured once, it does not recompute.</p>',
+             f'<p class="sub">Out of 500. {html.escape(SWEEP_WAVES.capitalize())}. The hold as the map opens, the hero idle, nobody at the controls. Nights 4 to 6 are not swept. Measured once, it does not recompute.</p>',
              f'<table><tr><th></th>{heads}</tr>{sweep_rows(SWEEP)}</table>',
-             '<h3>Two towers, other batch sizes</h3>',
-             '<p class="sub">Seed 1 only. Batch size moves the result far more than the seconds between batches.</p>',
-             f'<table><tr><th></th>{heads}</tr>{sweep_rows([(n, r) for n, r in SWEEP_SIZES])}</table>']
+             '<h3>Other night 3 waves</h3>',
+             '<p class="sub">Fire health at dawn. Bigger batches hurt far more than more batches.</p>',
+             f'<table><tr><th></th><th>2 fed towers</th><th>3 fed towers</th></tr>{options}</table>']
     return "\n".join(lines)
 
 
@@ -214,7 +218,7 @@ def wall_block():
     head = "".join(f"<th>{tip(t, words, right)}</th>" for t, words, right in heads)
     return "\n".join([
         f'<h3>Walls: seconds for {WALL_RUNNERS} runners to break one edge</h3>',
-        f'<p class="sub">Sums, not played. Green lasts the {batch_seconds:g} seconds {WALL_TOWERS} towers need to kill the batch. The two Batch columns show what a wooden edge has left by then. A full mend costs what the edge costs to build.</p>',
+        f'<p class="sub">Sums, not played. Green lasts the {batch_seconds:g} seconds {WALL_TOWERS} towers need to kill the batch. The two Batch columns show what a wooden edge has left by then, if all ten stay on it; waves now walk as a front, so they spread over several edges. A full mend costs what the edge costs to build.</p>',
         f'<table class="walls"><tr><th></th>{head}</tr>{"".join(rows)}</table>'])
 
 

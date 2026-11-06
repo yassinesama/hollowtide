@@ -622,3 +622,7 @@ Each level's refined item pays for the next level, same raw worth as before (a p
 Changed from the page after the wall decision: plank wall 600 health (double wood, half stone), stone wall stays level 2 at 3 blocks a tile because Yassine wants it on the Play map, the gate stays level 1 at 5 planks so a wall can still cross a belt before level 2. A full mend costs the build price on every wall kind.
 
 The fletcher is gone: the combiner makes every arrow and the refiners make materials. The forge now eats coal, so Equilibrium gives each forge its own coal seam and mine, and its west combiner is turned 180 so the old belts still fit. Fast belt waits for the sim. Plank and block use the wood and stone icons until their own exist.
+
+## Mountain hold nights (6 Nov, sim f86a311, cap 4, spacing 1.25)
+
+Decided: 2 of 10, 3 of 10 at 20 s apart, then 3, 4, 5, 6 batches of 20 at 15 s apart. Night 3 is the test: 60 runners. With nothing added the towers are out of arrows by the dusk after night 2 and the fire is lost on night 3. With the belt and two fed towers the fire ends night 3 at 45, three fed towers lose one edge and no fire. A bigger batch hurts far more than more batches: two towers kill about one runner a second, so 20 together outlast them where 10 do not. All with the hero idle, so a player should do a little better. Nights 4 to 6 are not swept, Yassine plays them. The seeds gave the same numbers, so a sweep row is one game.

@@ -4,7 +4,8 @@
 The clicks are macOS events (Quartz), the same ones a real mouse makes, so they travel the whole way:
 Unity's input, the UI's over-a-button test, the tools, the sim. Nothing in the game knows about this file.
 The game must already be open in a visible window, with the screen on. This moves the real cursor, so
-nobody can use the Mac while it runs. It refuses to click when another window covers the spot.
+nobody can use the Mac while it runs. It refuses to click when another window covers the spot, and when
+more than one game is running. It never stops a game.
 
 Needs Accessibility permission for the app that runs it (Terminal or iTerm), in System Settings, Privacy
 and Security, Accessibility. Without it macOS drops the events in silence, so the script checks first.
@@ -26,6 +27,7 @@ import ctypes
 import glob
 import json
 import os
+import subprocess
 import sys
 import time
 from ctypes import POINTER, Structure, byref, c_bool, c_char_p, c_double, c_int, c_long, c_uint16, c_uint32, c_uint64, c_void_p
@@ -114,6 +116,35 @@ def windows():
             found.append((name.value.decode(), box.origin.x, box.origin.y, box.size.width, box.size.height))
     cf.CFRelease(listed)
     return found
+
+
+def game_processes():
+    """The pids of every running game, one that is still starting included. None if ps cannot say."""
+    try:
+        listed = subprocess.run(["ps", "-ax", "-o", "pid=,comm="], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if listed.returncode != 0 or not listed.stdout.strip():
+        return None
+    pids = []
+    for line in listed.stdout.splitlines():
+        pid, _, name = line.strip().partition(" ")
+        if os.path.basename(name.strip()) == OWNER:
+            pids.append(pid)
+    return pids
+
+
+def one_game_only():
+    """Two game windows at once took the Mac down (kernel panic, 6 Nov), so never drive one beside
+    another. This file only looks: it stops no process, not even one that is still starting."""
+    pids = game_processes()
+    if pids is None:
+        say("cannot read the process list, not clicking")
+        return False
+    if len(pids) > 1:
+        say(f"{len(pids)} games are running ({', '.join(pids)}), not clicking and not stopping any")
+        return False
+    return True
 
 
 def game_window():
@@ -249,6 +280,8 @@ def main(args):
         return 0 if trusted else 2
     if not trusted:
         say("NO permission for the app running this script: System Settings, Privacy and Security, Accessibility")
+        return 2
+    if not one_game_only():
         return 2
     if what == "smoke":
         bar = (float(rest[1]), float(rest[2])) if len(rest) == 3 and rest[0] == "--bar" else None

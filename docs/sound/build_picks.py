@@ -11,10 +11,11 @@ import sys
 
 import numpy as np
 
-from build_choices import pages, slices, takes
+from build_choices import TARGET_DB, pages, slices, takes
 from build_steps import TOO_ALIKE, likeness, report, write_clip
 from measure_steps import RATE, load
 
+TARGETS = {"dawn_fanfare": -13.1}   # a moment, not a work sound: as loud as the dusk horn at volume 1.0
 SHOTS = 5
 SHOT_SECONDS = 0.3
 SHOT_FADE = 0.1
@@ -60,7 +61,7 @@ def main():
         made = []
         for i, piece in enumerate(pieces, 1):
             path = out / (f"{name}_{i}.ogg" if len(pieces) > 1 else f"{name}.ogg")
-            back = write_clip(piece, path)
+            back = write_clip(piece, path, TARGETS.get(name, TARGET_DB))
             report(path.name, back)
             made.append(back)
         pairs = [likeness(made[i], made[j]) for i in range(len(made)) for j in range(i + 1, len(made))]

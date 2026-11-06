@@ -51,11 +51,11 @@ AudioImporter:
 """
 
 
-def even(x):
+def even(x, target_db=TARGET_DB):
     """Bring a step to the loudness target. Where that pushes a short click past the ceiling, press only
     that click down, for a couple of milliseconds, instead of leaving the whole step quieter."""
     limit = 10 ** (CEILING_DB / 20)
-    target = 10 ** (TARGET_DB / 20)
+    target = 10 ** (target_db / 20)
     window = np.hanning(2 * PRESS + 1)
     window /= window.sum()
     for _ in range(4):
@@ -76,9 +76,9 @@ def to_ogg(x, path):
     )
 
 
-def write_clip(x, path):
+def write_clip(x, path, target_db=TARGET_DB):
     """Level one sound, encode it, give it a .meta if it has none, and return it as decoded from the file."""
-    to_ogg(even(x), path)
+    to_ogg(even(x, target_db), path)
     meta = path.with_name(path.name + ".meta")
     if not meta.exists():
         meta.write_text(META.format(guid=uuid.uuid4().hex))

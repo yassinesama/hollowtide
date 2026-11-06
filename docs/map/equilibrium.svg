@@ -53,6 +53,10 @@
 <text x="637.0" y="556.5" font-size="11" fill="#10220a" text-anchor="middle">coal</text>
 <circle cx="665.0" cy="525.0" r="17.5" fill="#2563eb" stroke="#111" stroke-width="2"/>
 <text x="665.0" y="556.5" font-size="11" fill="#10220a" text-anchor="middle">lapis</text>
+<circle cx="469.0" cy="287.0" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
+<text x="469.0" y="318.5" font-size="11" fill="#10220a" text-anchor="middle">coal</text>
+<circle cx="651.0" cy="287.0" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
+<text x="651.0" y="318.5" font-size="11" fill="#10220a" text-anchor="middle">coal</text>
 <circle cx="301.0" cy="245.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <text x="301.0" y="266.0" font-size="11" fill="#10220a" text-anchor="middle">quarry</text>
 <circle cx="595.0" cy="525.0" r="7.0" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
@@ -1417,6 +1421,9 @@
 <polyline points="469.0,175.0 469.0,231.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="469.0,175.0 469.0,231.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="469.0" cy="231.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
+<polyline points="469.0,287.0 469.0,231.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="469.0,287.0 469.0,231.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<circle cx="469.0" cy="231.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="469.0,231.0 455.0,231.0 455.0,287.0 427.0,287.0 427.0,259.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="469.0,231.0 455.0,231.0 455.0,287.0 427.0,287.0 427.0,259.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="427.0" cy="259.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
@@ -1428,6 +1435,9 @@
 <circle cx="693.0" cy="259.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="651.0,175.0 651.0,231.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="651.0,175.0 651.0,231.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<circle cx="651.0" cy="231.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
+<polyline points="651.0,287.0 651.0,231.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="651.0,287.0 651.0,231.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="651.0" cy="231.0" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="651.0,231.0 665.0,231.0 665.0,287.0 693.0,287.0 693.0,259.0" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="651.0,231.0 665.0,231.0 665.0,287.0 693.0,287.0 693.0,259.0" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
@@ -1490,8 +1500,8 @@
 <text x="469.0" y="179.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
 <rect x="462.0" y="224.0" width="14" height="14" fill="#7a3b1f" stroke="#111" stroke-width="2"/>
 <text x="469.0" y="235.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
-<rect x="420.0" y="252.0" width="14" height="14" fill="#8a5a2b" stroke="#111" stroke-width="2"/>
-<text x="427.0" y="263.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">flt</text>
+<rect x="420.0" y="252.0" width="14" height="14" fill="#999999" stroke="#111" stroke-width="2"/>
+<text x="427.0" y="263.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">com</text>
 <rect x="630.0" y="308.0" width="14" height="14" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
 <text x="637.0" y="319.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
 <rect x="602.0" y="364.0" width="14" height="14" fill="#b5361a" stroke="#111" stroke-width="2"/>
@@ -1504,8 +1514,8 @@
 <text x="651.0" y="179.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
 <rect x="644.0" y="224.0" width="14" height="14" fill="#7a3b1f" stroke="#111" stroke-width="2"/>
 <text x="651.0" y="235.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
-<rect x="686.0" y="252.0" width="14" height="14" fill="#8a5a2b" stroke="#111" stroke-width="2"/>
-<text x="693.0" y="263.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">flt</text>
+<rect x="686.0" y="252.0" width="14" height="14" fill="#999999" stroke="#111" stroke-width="2"/>
+<text x="693.0" y="263.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">com</text>
 <rect x="560.0" y="294.0" width="14" height="14" fill="#b7791f" stroke="#111" stroke-width="2"/>
 <text x="567.0" y="305.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">TSL</text>
 <rect x="560.0" y="378.0" width="14" height="14" fill="#a08a2a" stroke="#111" stroke-width="2"/>
@@ -1536,6 +1546,10 @@
 <text x="637.0" y="529.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
 <rect x="658.0" y="518.0" width="14" height="14" fill="#555555" stroke="#111" stroke-width="2"/>
 <text x="665.0" y="529.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
+<rect x="462.0" y="280.0" width="14" height="14" fill="#555555" stroke="#111" stroke-width="2"/>
+<text x="469.0" y="291.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
+<rect x="644.0" y="280.0" width="14" height="14" fill="#555555" stroke="#111" stroke-width="2"/>
+<text x="651.0" y="291.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
 <rect x="631.0" y="435.0" width="12" height="12" fill="#e8d27a" stroke="#111" stroke-width="2" transform="rotate(45 637.0 441.0)"/>
 <circle cx="77.0" cy="343.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
 <text x="77.0" y="385.0" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift west</text>

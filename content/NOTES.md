@@ -609,8 +609,8 @@ The waves stay at batches of 10 runners, 20 s apart: with 2 fed towers and a woo
 
 ## Walls (6 Nov, decided by shift-game-design, Yassine reviews in the next build)
 
-Play finding: ten runners broke a wooden edge in about 2 s. Now wood 300 and stone 1200 (three times), runner hit stays 5, so the fire takes what it took before and the waves stay. maxAttackersPerEdge is 4 on every wall kind, so ten runners need 6 s without the cap and 15 s with it. Two towers need about 10 s to kill a batch of ten at ring 0. The gate got the key too and stays at 150 health, which now makes it the weak part of a wall line.
+Play finding: ten runners broke a wooden edge in about 2 s. Now wood 300 and stone 1200 (three times), runner hit stays 5, so the fire takes what it took before and the waves stay. maxAttackersPerEdge is 4 on every wall kind, so ten runners need 6 s without the cap and 15 s with it. Two towers need about 10 s to kill a batch of ten at ring 0. The gate has the key too and 300 health, the same as a wooden wall, so it is not the weak part of a wall line.
 
-A full mend never costs more than building the edge: repairPerItem 75 wood, 200 stone, 15 gate. check.py holds this rule. Stone wall moved to ring 0, level 2 unchanged.
+A full mend never costs more than building the edge: repairPerItem 75 wood, 200 stone, 30 gate. check.py holds this rule. Stone wall moved to ring 0, level 2 unchanged.
 
 Monsters walk the shortest way as if walls were not there and break what stands in it, with no going round to the weaker side (seeksWeakSpot, default false, shift-sim). So read a sweep with ten runners on one edge as the expected case, not as one edge failing. The key is there for a later scout kind.

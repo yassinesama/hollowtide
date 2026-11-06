@@ -7,6 +7,7 @@ import base64
 import hashlib
 import html
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -96,6 +97,19 @@ SWEEP_SIZES = [
 ]
 SAFE, HURT = 400, 150  # fire health at dawn: from SAFE up is green, under HURT is red
 
+# Proposal for the wall finding of 6 Nov (play: runners broke a wall super quick). Sums, not in the game. Each option is
+# (name, wall health times, runner damage, what changes, my pick). Mending is scaled with health in every option, so a
+# full mend costs the same wood. The cap is an example until shift-sim settles the number of World.MaxAttackersPerWallEdge.
+WALL_RUNNERS = 10
+WALL_CAP = 4
+WALL_TOWERS = 2
+WALL_OPTIONS = [
+    ("Today", 1, None, "The game as it is.", False),
+    ("A: stronger walls", 3, None, "Only walls change. A runner at the fire hurts it as much as today, so the waves stay the same. My pick.", True),
+    ("B: weaker runners", 1, 2, "Only ring 0 runners change. They also hurt the fire 2 instead of 5, so the nights get much easier and the waves need growing.", False),
+    ("C: a bit of both", 2, 3, "Walls double, runners hit for 3. They hurt the fire less too, so the waves need growing a little.", False),
+]
+
 
 def tip(inner, words, right=False):
     return f'<span class="tip{" right" if right else ""}" tabindex="0">{inner}<span class="pop">{html.escape(words)}</span></span>'
@@ -140,7 +154,7 @@ def play_waves():
 def sweep_block():
     name, waves = play_waves()
     heads = "".join(f"<th>Night {n}</th>" for n in range(1, 7))
-    lines = [f'<h3>Waves on the Play map: {html.escape(name)}</h3>', waves,
+    lines = [wall_block(), f'<h3>Waves on the Play map: {html.escape(name)}</h3>', waves,
              '<h3>Bot sweep: fire health at each dawn</h3>',
              f'<p class="sub">Out of 500, lowest of the runs. {html.escape(SWEEP_WAVES.capitalize())}. A wooden wall across the neck, nobody at the controls. Measured once, it does not recompute.</p>',
              f'<table><tr><th></th>{heads}</tr>{sweep_rows(SWEEP)}</table>',
@@ -148,6 +162,70 @@ def sweep_block():
              '<p class="sub">Seed 1 only. Batch size moves the result far more than the seconds between batches.</p>',
              f'<table><tr><th></th>{heads}</tr>{sweep_rows([(n, r) for n, r in SWEEP_SIZES])}</table>']
     return "\n".join(lines)
+
+
+def wall_cell(seconds, batch_seconds, words, right):
+    """Seconds to break one edge. Green outlasts the time the towers need to kill the whole batch, red is under half of it."""
+    cls = "best" if seconds >= batch_seconds else "warn" if seconds >= batch_seconds / 2 else "dead"
+    return f'<td class="{cls}">{tip(f"<b>{seconds:.1f}</b>", words, right)}</td>'
+
+
+def batch_cell(health, hits, damage, cap_words, right):
+    """What one wooden edge has left once the towers have killed the whole batch."""
+    left = health - hits * damage
+    sum_words = f"{hits:g} hits of {damage:g} is {hits * damage:g} damage, against {health:g} health, {cap_words}."
+    if left <= 0:
+        return f'<td class="dead">{tip("<b>breaks</b>", sum_words + " The edge goes before the batch is dead.", right)}</td>'
+    return f'<td class="best">{tip(f"<b>{left:g}</b><small>left</small>", sum_words + f" The edge lives, {left:g} left.", right)}</td>'
+
+
+def wall_block():
+    """The wall card: seconds for ten runners to break one edge, under each option, from the content's own numbers."""
+    b, ring0 = load("buildings.json"), load("rings.json")["0"]
+    enemies = merge(load("enemies.json"), ring0.get("enemies", {}))
+    feeds = merge(b, ring0.get("buildings", {}))["arrow_tower"]["feeds"]["wood"]
+    runner, wood, stone = enemies["runner"], b["walls"]["palisade"], b["walls"]["stone"]
+    rate = runner["attacksPerSecond"]
+    kill_every = math.ceil(runner["hp"] / feeds["damage"]) / feeds["shotsPerSecond"] / WALL_TOWERS
+    batch_seconds = kill_every * WALL_RUNNERS
+
+    def hits(cap):
+        return sum(min(alive, cap) for alive in range(1, WALL_RUNNERS + 1)) * kill_every * rate
+
+    def time(health, attackers, damage):
+        return health / (attackers * damage * rate)
+
+    rows = []
+    for name, times, damage, what, pick in WALL_OPTIONS:
+        damage = damage or runner["damage"]
+        w, s = wood["hp"] * times, stone["hp"] * times
+        cap_on = f"only {WALL_CAP} of the {WALL_RUNNERS} can hit it at once"
+        cap_off = f"all {WALL_RUNNERS} hit it at once"
+
+        def sum_words(health, attackers):
+            return f"{health:g} health, {attackers} runners hitting for {damage:g} each second, is {time(health, attackers, damage):.1f} seconds."
+
+        label = tip(f'<b>{html.escape(name)}</b><small>wood {w:g}, stone {s:g}, runner hits {damage:g}</small>', what)
+        rows.append(f'<tr{" class=pick" if pick else ""}><th>{label}</th>'
+                    + wall_cell(time(w, WALL_RUNNERS, damage), batch_seconds, sum_words(w, WALL_RUNNERS), False)
+                    + wall_cell(time(w, WALL_CAP, damage), batch_seconds, sum_words(w, WALL_CAP), False)
+                    + wall_cell(time(s, WALL_RUNNERS, damage), batch_seconds, sum_words(s, WALL_RUNNERS), False)
+                    + wall_cell(time(s, WALL_CAP, damage), batch_seconds, sum_words(s, WALL_CAP), True)
+                    + batch_cell(w, hits(WALL_RUNNERS), damage, cap_off, True)
+                    + batch_cell(w, hits(WALL_CAP), damage, cap_on, True) + '</tr>')
+    batch_tip = (f"{WALL_TOWERS} towers kill a ring 0 runner every {kill_every:g} seconds at best, so a batch of {WALL_RUNNERS} is dead in {batch_seconds:g} seconds. "
+                 "This shows what one wooden edge has left by then. Best case: every shot lands, every runner on one edge.")
+    heads = [("Wood", f"Seconds for {WALL_RUNNERS} runners to break one wooden edge. One edge is one tile of wall. They hit the moment they arrive, so a group arriving together can finish up to 1 second sooner.", False),
+             (f"Wood, cap {WALL_CAP}", f"The same, if only {WALL_CAP} runners can hit one edge at once. The cap is shift-sim's new rule, and {WALL_CAP} is an example number.", False),
+             ("Stone", "The same for a stone wall. Stone walls are ring 1, so they cannot be built on the Play map yet.", False),
+             (f"Stone, cap {WALL_CAP}", "The stone edge with the cap.", True),
+             ("Batch", batch_tip, True),
+             (f"Batch, cap {WALL_CAP}", batch_tip, True)]
+    head = "".join(f"<th>{tip(t, words, right)}</th>" for t, words, right in heads)
+    return "\n".join([
+        f'<h3>Walls: seconds for {WALL_RUNNERS} runners to break one edge</h3>',
+        f'<p class="sub">Proposal, sums only, not in the game. Green lasts the {batch_seconds:g} seconds {WALL_TOWERS} towers need to kill the batch. The two Batch columns show what a wooden edge has left by then. Mending stays 10 wood a full edge in every option.</p>',
+        f'<table class="walls"><tr><th></th>{head}</tr>{"".join(rows)}</table>'])
 
 
 def icons():
@@ -194,12 +272,13 @@ th { text-align:left; padding:4px 6px; font-weight:600; } td { background:#2d343
 td .tip { display:flex; flex-direction:column; width:100%; padding:4px 2px; } td b { font-size:17px; } td small { color:#cfd3d8; font-size:11px; }
 td.best { background:#1f9d4d; color:#fff; } td.best small { color:#eafff0; } td.none { background:#0b0d11; color:#6b7480; }
 td.warn { background:#d08e12; color:#14171c; } td.dead { background:#8f2f2f; color:#fff; } table.plain td { padding:4px 2px; }
+table.walls th:first-child { width:24%; } table.walls th .tip { flex-direction:column; align-items:flex-start; }table.walls th small { display:block; color:#aab2bc; font-weight:400; font-size:12px; } tr.pick th { color:#7ee2a1; } td.warn small { color:#14171c; } td.dead small { color:#fff; }
 .inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; }
 .grp { background:#1c2128; border-radius:10px; padding:9px 12px; } .grp h4 { margin:0 0 6px; font-size:14px; color:#aab2bc; }
 .field { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; margin:4px 0; } .field .tip { flex:1; }
 @media (max-width:1000px) {
   .pipe { grid-template-columns:1fr; } .pipe .head { border-radius:9px 9px 0 0; } .box { min-width:96px; }
-  table { font-size:12px; } td b { font-size:14px; } th { padding:3px; }
+  table { font-size:12px; } td b { font-size:14px; } th { padding:3px; } table.walls td b { font-size:13px; }
   .pop, .right > .pop { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; font-size:15px; }
 }
 </style></head><body><main>

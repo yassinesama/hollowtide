@@ -70,7 +70,7 @@ def main():
     if PROJECT not in listed.stdout:
         say("creating the Cloudflare Pages project " + PROJECT)
         made = subprocess.run(["wrangler", "pages", "project", "create", PROJECT, "--production-branch", "main", "--force"], capture_output=True, text=True)
-        if made.returncode != 0:
+        if made.returncode != 0 and "already exists" not in made.stdout + made.stderr:
             say("could not create the project:\n" + made.stdout + made.stderr)
             return 1
     say("uploading")

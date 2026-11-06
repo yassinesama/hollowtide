@@ -158,7 +158,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Phase.Dusk, sim.State.Clock.Phase);
             ev = G.Run(sim, 20 * 1 + 2);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
-            Assert.Contains(ev, e => e.Type == (int)EventType.WaveStarted && e.Other == 8);
+            Assert.Contains(ev, e => e.Type == (int)EventType.WaveStarted && e.Other == 32);
         }
     }
 

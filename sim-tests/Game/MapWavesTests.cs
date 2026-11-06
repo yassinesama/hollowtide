@@ -33,9 +33,9 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Start(Hold());
             Assert.NotSame(sim.Content.Waves, sim.Waves);
             var one = Assert.Single(Night(sim, 1));
-            Assert.Equal(("runner", 20, 2, 20f), (sim.Content.Tables.Enemies[one.Enemy].Name, one.Count, one.Groups, one.SecondsApart));
+            Assert.Equal(("runner", 80, 2, 20f), (sim.Content.Tables.Enemies[one.Enemy].Name, one.Count, one.Groups, one.SecondsApart));
             var six = Assert.Single(Night(sim, 6));
-            Assert.Equal((70, 7), (six.Count, six.Groups));
+            Assert.Equal((480, 6), (six.Count, six.Groups));
         }
 
         [Fact]
@@ -50,7 +50,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_night_past_the_maps_last_grows_from_its_last_row()
         {
             var sim = Start(Hold());
-            Assert.Equal((int)System.Math.Round(70 * sim.Waves.NightlyGrowth), Night(sim, 7)[0].Count);
+            Assert.Equal((int)System.Math.Round(Night(sim, 6)[0].Count * sim.Waves.NightlyGrowth), Night(sim, 7)[0].Count);
         }
 
         [Fact]

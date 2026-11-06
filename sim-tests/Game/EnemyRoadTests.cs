@@ -68,11 +68,11 @@ namespace Hollowtide.Sim.Tests.Game
             var s = sim.State;
             Assert.Equal(1, s.NextNightNumber);
             var line = Assert.Single(s.NextNight);
-            Assert.Equal(("runner", 20, 2, 20f, false), (line.Kind, line.Count, line.Groups, line.SecondsApart, line.Boss));
+            Assert.Equal(("runner", 80, 2, 20f, false), (line.Kind, line.Count, line.Groups, line.SecondsApart, line.Boss));
             for (int i = 0; i < 20 * 5 && s.Clock.Phase != Phase.Night; i++) sim.Tick();
             Assert.Equal(Phase.Night, s.Clock.Phase);
             Assert.Equal(2, s.NextNightNumber);
-            Assert.Equal((30, 3), (s.NextNight[0].Count, s.NextNight[0].Groups));
+            Assert.Equal((120, 3), (s.NextNight[0].Count, s.NextNight[0].Groups));
         }
 
         [Fact]

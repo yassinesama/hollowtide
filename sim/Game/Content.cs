@@ -403,7 +403,7 @@ namespace Hollowtide.Game
         /// <summary>The enemy kind marked guardsRift: one sits on each rift and its death closes that rift. -1 when none at this ring.</summary>
         public int RiftGuardKind = -1;
 
-        /// <summary>The fixed meaning of node kinds in this game. A node kind that is itself an item name gives that item.</summary>
+        /// <summary>The node kinds when nodes.json is missing, and the order they load in. nodes.json may change the item and add kinds.</summary>
         static readonly Dictionary<string, string> NodeKindToItem = new Dictionary<string, string>
         {
             { "woods", "wood" }, { "quarry", "stone" }, { "iron", "iron_ore" }, { "coal", "coal" },
@@ -440,16 +440,18 @@ namespace Hollowtide.Game
                 t.ItemRaw[t.Items.Find(p.Name)] = J.B((JObject)p.Value, "raw", false);
             }
             g.Wood = t.Items.Find("wood");
-            foreach (var kv in NodeKindToItem)
+            void AddNodeKind(string name, string defaultItem)
             {
-                var nodeRow = c.Nodes?[kv.Key] as JObject; // nodes.json may be missing
-                int item = t.Items.Find((nodeRow != null ? J.S(nodeRow, "item") : null) ?? kv.Value);
-                if (item < 0) continue;
-                t.NodeKinds.Add(kv.Key);
-                g.NodeItem[kv.Key] = item;
-                if (nodeRow != null) g.NodeRegrow[kv.Key] = (J.F(nodeRow, "regrowPerSecond", 0), J.F(nodeRow, "maxAmount", 0));
-                if (nodeRow != null && nodeRow["secondsPerItem"] != null) g.NodeSeconds[kv.Key] = J.F(nodeRow, "secondsPerItem", 0);
+                var nodeRow = c.Nodes?[name] as JObject; // nodes.json may be missing
+                int item = t.Items.Find((nodeRow != null ? J.S(nodeRow, "item") : null) ?? defaultItem);
+                if (item < 0) return;
+                t.NodeKinds.Add(name);
+                g.NodeItem[name] = item;
+                if (nodeRow != null) g.NodeRegrow[name] = (J.F(nodeRow, "regrowPerSecond", 0), J.F(nodeRow, "maxAmount", 0));
+                if (nodeRow != null && nodeRow["secondsPerItem"] != null) g.NodeSeconds[name] = J.F(nodeRow, "secondsPerItem", 0);
             }
+            foreach (var kv in NodeKindToItem) AddNodeKind(kv.Key, kv.Value);
+            if (c.Nodes != null) foreach (var row in c.Nodes.Properties()) if (!NodeKindToItem.ContainsKey(row.Name)) AddNodeKind(row.Name, null);   // a kind new in nodes.json
             g.WoodsNodeKind = t.NodeKinds.Find("woods");
             if (g.WoodsNodeKind >= 0) t.BlockingNodeKinds = new[] { g.WoodsNodeKind }; // trees block walkers until cut (4 Nov, second batch)
 

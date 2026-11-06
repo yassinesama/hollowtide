@@ -15,8 +15,10 @@
 
 - The enemy way is now a dirt road worn into the ground, always drawn from the first tick (fog hides the unseen part, the rift stays unknown), replacing the build mode dashes: one mesh for all roads, about a tile wide, earth brown, lit like the ground, under buildings, belts and fog (world 1a009a1, shader unproven until a build). Yassine built the tutorial tower "by the road" with no road to see. The tutorial moves onto the road too: spawn, wall spot and a road side place for the tower pass (content), a road from the tutorial spawn and the belt pointer to the tower actually built (sim), in flight.
 
+- Review build 2 (Mac 09:56 app under make play, phone https://hollowtide-4n8.pages.dev at 17.52 MB compressed): sim 3180fd6 (firm crowd spacing with a scale switch, attackers per edge cap from content, enemies walk straight through walls, gate on a wall, stone over wood, undo of the upgrade, belt piece turns into a merge beside it, tutorial road from the spawn), content walls and tutorial on the road, ui batch, world camera past the edge, dirt road, space= switch. Save check on the deployed copy: resume differs False (a game with no commands; a real played resume is still unproven). Swarm pictures at four spacings: docs/swarm.html, my pick 1.5.
+
 ### Next
-- Review build with the resume key fix, the belt crossing red tile, the camera past the edge, and the swarm spacing pick.
+- Yassine's verdict on build 2, his spacing pick, sound picks, the ring 0 unlock question (nothing new after level 2 on the Play map).
 - Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.
 - Enemy overlap: the sim gets a spacing scale, world shoots the same swarm at four spacings for Yassine to pick.
 

@@ -10,6 +10,8 @@
 
 - Walls (content aab7831, 5c2accf, adbd2c7): wood 300, stone 1200, gate 300, cap of 4 attackers an edge (key maxAttackersPerEdge, read by the sim once its change lands), a full mend never costs more than building the edge (check.py now refuses otherwise), stone wall available on the Play map from level 2. Found on the way: on the Play map (ring 0) nothing unlocks after level 2, every level 3 to 5 row is ring 1 or higher; with Yassine.
 
+- UI (427e4cf, 270 ui-check tests, not built): a quick double click on a belt tile lays one piece instead of showing a false refusal (the same piece on the same tile within 0.4 s is dropped); a gate placed near a wall snaps onto that wall's edge and shows the game's price; the wooden wall tool says when the stone wall opens; the core panel's Next level lists only what this run has.
+
 ### Next
 - Review build with the resume key fix, the belt crossing red tile, the camera past the edge, and the swarm spacing pick.
 - Wall damage: ten runners break a wooden edge in about 2 s; content proposes numbers, the sim caps attackers per edge.

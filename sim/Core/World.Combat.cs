@@ -901,21 +901,31 @@ namespace Hollowtide.Core
             return new Vec2(a.x + ab.x * t, a.y + ab.y * t);
         }
 
-        /// <summary>Enemies push apart so a crowd spreads out instead of piling on one spot. Each looks at a few neighbours in its own square.</summary>
+        /// <summary>Enemies push apart so a crowd spreads out instead of piling on one spot, each against every neighbour close enough to touch.</summary>
         public bool CrowdSpacing = true;
-        const int SpacingNeighbours = 10;
-        const float MaxPushPerTick = 0.15f;
+        /// <summary>Multiplies how far apart two enemies stand: 1 is body against body, more leaves a gap. Goes with the save: change it and a replay plays differently.</summary>
+        public float CrowdSpacingScale = 1f;
+
+        const int SpacingNeighbours = 24;
+        const float MaxPushPerTick = 0.4f;
+        const float SpacingSlop = 0.01f; // aims just past touching, so two bodies finish apart instead of closing on it for ever
+
+        /// <summary>Does not give way in a shove: it cannot move, or it is hitting something. Whoever is walking steps round it.</summary>
+        bool HoldsGround(int s, EnemyKind k) => k.Stationary || (Enemies.effects[s] & (byte)(Effects.Frozen | Effects.Stunned)) != 0 || Enemies.state[s] == (byte)EnemyState.Attacking;
 
         void SpaceOutEnemies()
         {
             var e = Enemies;
+            float widest = 0;
+            for (int i = 0; i < Tables.Enemies.Count; i++) widest = Math.Max(widest, Tables.Enemies[i].Radius);
             for (int s = 0; s < e.High; s++)
             {
                 if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
                 var k = Tables.Enemies[e.kind[s]];
                 if (k.Stationary || (e.effects[s] & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
                 var pos = new Vec2(e.x[s], e.y[s]);
-                int n = enemyBuckets.QueryCell(pos, queryBuffer, SpacingNeighbours);
+                bool holds = HoldsGround(s, k);
+                int n = enemyBuckets.QueryNear(pos, (k.Radius + widest) * CrowdSpacingScale, e.x, e.y, queryBuffer, SpacingNeighbours);
                 float px = 0, py = 0;
                 for (int i = 0; i < n; i++)
                 {
@@ -924,12 +934,14 @@ namespace Hollowtide.Core
                     var ko = Tables.Enemies[e.kind[o]];
                     if (ko.Flies != k.Flies) continue; // flyers pass over walkers
                     float dx = pos.x - e.x[o], dy = pos.y - e.y[o];
-                    float min = k.Radius + ko.Radius;
+                    float min = (k.Radius + ko.Radius) * CrowdSpacingScale;
                     float d2 = dx * dx + dy * dy;
                     if (d2 >= min * min) continue;
                     if (d2 < 1e-6f) { px += o < s ? 0.05f : -0.05f; continue; } // same spot: split by slot order
+                    bool otherHolds = HoldsGround(o, ko);
+                    if (holds && !otherHolds) continue;                         // the other one steps aside
                     float d = (float)Math.Sqrt(d2);
-                    float push = (min - d) / d * 0.5f;
+                    float push = (min + SpacingSlop - d) / d * (otherHolds && !holds ? 1f : 0.5f);
                     px += dx * push; py += dy * push;
                 }
                 float len2 = px * px + py * py;
@@ -1045,6 +1057,19 @@ namespace Hollowtide.Core
             {
                 if (!Walls.TryResolve(blockerId, out int ws)) return;
                 ref Wall w = ref Walls.items[ws];
+                int cap = Tables.Walls[w.Kind].MaxAttackersPerEdge;
+                if (cap > 0)
+                {
+                    if (w.AttackersTick != Tick) { w.AttackersTick = Tick; w.Attackers = 0; }
+                    if (w.Attackers >= cap) // the first ones by slot hold the edge; the rest wait
+                    {
+                        Enemies.state[s] = (byte)EnemyState.Idle;
+                        Enemies.targetId[s] = 0;
+                        Enemies.windup[s] = 0;
+                        return;
+                    }
+                    w.Attackers++;
+                }
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;

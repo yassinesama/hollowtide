@@ -91,7 +91,7 @@ namespace Hollowtide.Sim.Tests.Core
         [Fact]
         public void Flow_field_goes_around_a_U_shaped_wall_when_the_detour_is_cheaper()
         {
-            var w = TinyGame.MakeWorld();
+            var w = TinyGame.MakeWorld(seeksWeakSpot: true);
             // A U opening east, around the west side of the goal (32, 32), long enough that walking around is cheaper than breaking it.
             w.Line(TinyGame.Fence, new Vec2(24, 22), new Vec2(24, 42));
             w.Line(TinyGame.Fence, new Vec2(24, 42), new Vec2(30, 42));
@@ -405,9 +405,10 @@ namespace Hollowtide.Sim.Tests.Core
         }
 
         [Fact]
-        public void A_walker_breaks_the_weakest_side_of_a_box_and_only_that()
+        public void A_walker_that_seeks_a_weak_spot_breaks_the_weakest_side_of_a_box_and_only_that()
         {
             var t = TinyGame.MakeTables();
+            t.Enemies[TinyGame.Walker].SeeksWeakSpot = true;
             t.Walls.Add(new WallKind { Name = "stone", Hp = 400 });
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
             w.Fog.RevealAll();

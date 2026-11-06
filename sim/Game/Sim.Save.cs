@@ -36,7 +36,7 @@ namespace Hollowtide.Game
             if (log.Problems.Count > 0) throw new ContentException("the save cannot be read: " + log.Problems[0]);
             if (Path.GetFileNameWithoutExtension(log.Map) != Path.GetFileName(map.Key)) throw new ContentException($"the save is of {log.Map}, not {map.Key}");
             var o = options ?? new SimOptions();
-            var sim = Create(map, content, log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, Profile = o.Profile, IgnoreFog = o.IgnoreFog, FireCannotGoOut = o.FireCannotGoOut, StartLevel = o.StartLevel });
+            var sim = Create(map, content, log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, Profile = o.Profile, IgnoreFog = o.IgnoreFog, FireCannotGoOut = o.FireCannotGoOut, StartLevel = o.StartLevel, CrowdSpacingScale = o.CrowdSpacingScale });
             foreach (var (tick, cmd) in log.Commands)
             {
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();

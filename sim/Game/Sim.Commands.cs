@@ -219,6 +219,7 @@ namespace Hollowtide.Game
                     }
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case Remove c: return DoRemove(c, apply);
+                case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
                 case SetRally c: return DoSetRally(c, apply);
@@ -366,8 +367,10 @@ namespace Hollowtide.Game
             bool beside = World.BeltEndsBesideBelt(c.Points);
             if (!apply) return new Result(true, null) { Points = c.Points, Reversed = c.Reversed, EndsBesideBelt = beside };
             var ids = World.AddBelt(c.Points);
-            World.PayTiles(tiles, ids[0], c.Points[0]);
-            return new Result(true, null, null, ids[0]) { Points = c.Points, Reversed = c.Reversed, EndsBesideBelt = beside };
+            // Nothing new when an open end only turned into what it was drawn to.
+            int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[World.BeltOn(World.Grid.CellOf(c.Points[0]))].Id;
+            if (ids.Length > 0) World.PayTiles(tiles, id, c.Points[0]);
+            return new Result(true, null, null, id) { Points = c.Points, Reversed = c.Reversed, EndsBesideBelt = beside };
         }
 
         Result DoPlaceSplitter(PlaceSplitter c, bool apply)
@@ -445,12 +448,54 @@ namespace Hollowtide.Game
             foreach (var p in pieces)
             {
                 if (p.Status != WallPieceStatus.Ok) continue; // skipped buildings lay nothing
-                int wid = World.AddWall(p.Kind, p.From, p.To);
-                var pc = World.WallCost(p.Kind, p.From, p.To, out float scale);
-                World.Pay(pc, scale, wid, (p.From + p.To) * 0.5f);
+                int wid = p.ReplacesWall != 0 ? ReplaceWallEdge(p) : LayWall(p);
                 if (first == 0) first = wid;
             }
             return new Result(true, null, null, first) { Plan = pieces, Cost = cost };
+        }
+
+        int LayWall(WallPiece p)
+        {
+            int wid = World.AddWall(p.Kind, p.From, p.To);
+            var pc = World.WallCost(p.Kind, p.From, p.To, out float scale);
+            World.Pay(pc, scale, wid, (p.From + p.To) * 0.5f);
+            return wid;
+        }
+
+        /// <summary>A gate takes the wall's place at the price less the wall's, whole; stronger wall on a weaker one: the full price, the health share kept, and the old kind remembered.</summary>
+        int ReplaceWallEdge(WallPiece p)
+        {
+            var price = new int[Content.Tables.Items.Count];
+            World.AddPieceCost(p, price);
+            World.Walls.TryResolve(p.ReplacesWall, out int old);
+            int oldKind = World.Walls.items[old].Kind;
+            int wid;
+            if (p.Gate) { World.Remove(p.ReplacesWall, false, events); wid = World.AddWall(p.Kind, p.From, p.To); }
+            else
+            {
+                wid = World.SwapWall(p.ReplacesWall, p.Kind);
+                World.Walls.TryResolve(wid, out int made);
+                World.Walls.items[made].UpgradedFrom = oldKind;
+            }
+            for (int i = 0; i < price.Length; i++) if (price[i] > 0) World.AddToPile(i, -price[i], wid, (p.From + p.To) * 0.5f);
+            return wid;
+        }
+
+        Result DoUndoWallUpgrade(UndoWallUpgrade c, bool apply)
+        {
+            if (!World.Walls.TryResolve(c.Id, out int s) || World.Walls.items[s].UpgradedFrom < 0) return Result.Fail(Reasons.NoTarget);
+            if (!apply) return Result.Success;
+            ref readonly Wall w = ref World.Walls.items[s];
+            var paid = World.WallCost(w.Kind, w.From, w.To, out float scale);
+            var at = (w.From + w.To) * 0.5f;
+            var before = World.Pile.ToArray();
+            int id = World.SwapWall(c.Id, w.UpgradedFrom);
+            World.Refund(paid, scale, id, at);
+            var refund = new Dictionary<string, int>();
+            var after = World.Pile;
+            for (int i = 0; i < after.Length; i++)
+                if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            return new Result(true, null, refund, id);
         }
 
         Result DoRemoveBeltRun(RemoveBeltRun c, bool apply)

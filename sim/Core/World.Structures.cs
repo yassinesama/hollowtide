@@ -249,9 +249,23 @@ namespace Hollowtide.Core
             if (!Grid.EdgeAt(from, to, out int cell, out bool north)) throw new InvalidOperationException("a wall piece is one tile edge");
             if (!Walls.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many walls");
             float hp = Tables.Walls[kind].Hp;
-            Walls.items[slot] = new Wall { Id = id, Kind = kind, From = from, To = to, Cell = cell, North = north, Hp = hp, MaxHp = hp };
+            Walls.items[slot] = new Wall { Id = id, Kind = kind, From = from, To = to, Cell = cell, North = north, Hp = hp, MaxHp = hp, UpgradedFrom = -1 };
             StructureChanged();
             return id;
+        }
+
+        /// <summary>A wall of another kind in this one's place, with the same share of its health. Nothing is paid here. Returns the new id.</summary>
+        public int SwapWall(int id, int kind)
+        {
+            Walls.TryResolve(id, out int s);
+            ref readonly Wall old = ref Walls.items[s];
+            float share = old.Hp / old.MaxHp;
+            Vec2 from = old.From, to = old.To;
+            Walls.slots.Free(s);
+            int made = AddWall(kind, from, to);
+            Walls.TryResolve(made, out int m);
+            Walls.items[m].Hp = Walls.items[m].MaxHp * share;
+            return made;
         }
 
         // ----- removing -----

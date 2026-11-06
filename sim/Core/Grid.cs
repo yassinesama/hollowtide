@@ -374,6 +374,8 @@ namespace Hollowtide.Core
         /// <summary>Recomputes the field toward every cell in the goal rectangle. ignoreBlockerId is the goal itself.</summary>
         /// <summary>The path cost added per hit point of a wall or building in the way, for the next Build.</summary>
         public float CostPerHp = 2f;
+        /// <summary>The same for a wall on the way. 0: walls are not there as far as the road goes, the walker just breaks what it meets.</summary>
+        public float WallCostPerHp = 0f;
 
         public void Build(Vec2 goalMin, Vec2 goalMax, int ignoreBlockerId, bool lakesFrozen)
         {
@@ -421,7 +423,7 @@ namespace Hollowtide.Core
                     int step = diagonal ? DiagonalCost : StraightCost;
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
                     if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * CostPerHp);
-                    step += (int)(wallHp * CostPerHp);
+                    step += (int)(wallHp * WallCostPerHp);
                     int nd = cost + step;
                     if (nd < dist[nc])
                     {
@@ -447,7 +449,7 @@ namespace Hollowtide.Core
                         if (dist[nc] == Unreachable) continue;
                         int wallHp = grid.StepWallCost(c, nc, solidMode);
                         if (wallHp < 0) continue;
-                        int via = dist[nc] + (int)(wallHp * CostPerHp); // a wall on the way counts as the time to break it
+                        int via = dist[nc] + (int)(wallHp * WallCostPerHp); // for a kind that weighs walls, one on the way counts as the time to break it
                         if (via >= best) continue;
                         if (Cliff(c, nc)) continue;
                         if ((d & 1) == 1)
@@ -563,13 +565,27 @@ namespace Hollowtide.Core
             }
         }
 
-        /// <summary>Writes into result up to max slots from the one square the point is in (cheap neighbour lookups), returns how many.</summary>
-        public int QueryCell(Vec2 p, int[] result, int max)
+        /// <summary>Writes into result up to max slots really inside the circle, from every square it touches, and returns how many. A pile stops the search early, so it stays cheap.</summary>
+        public int QueryNear(Vec2 centre, float radius, float[] xs, float[] ys, int[] result, int max)
         {
-            int c = Cy(p.y) * w + Cx(p.x);
-            int s = start[c], e = s + count[c];
+            int x0 = Cx(centre.x - radius), x1 = Cx(centre.x + radius);
+            int y0 = Cy(centre.y - radius), y1 = Cy(centre.y + radius);
+            float r2 = radius * radius;
             int n = 0;
-            for (int i = s; i < e && n < max && n < result.Length; i++) result[n++] = sorted[i];
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * w + x;
+                    int s = start[c], e = s + count[c];
+                    for (int i = s; i < e; i++)
+                    {
+                        int slot = sorted[i];
+                        float dx = xs[slot] - centre.x, dy = ys[slot] - centre.y;
+                        if (dx * dx + dy * dy > r2) continue;
+                        result[n++] = slot;
+                        if (n >= max || n >= result.Length) return n;
+                    }
+                }
             return n;
         }
 

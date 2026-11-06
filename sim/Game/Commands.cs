@@ -41,6 +41,8 @@ namespace Hollowtide.Game
     public record StartRealGame() : Command;
     /// <summary>Dismantle: refunds the full cost and anything inside to the pile. On a ruin: refunds half the cost.</summary>
     public record Remove(int Id) : Command;
+    /// <summary>Takes back a wall upgrade (Walls: UpgradedFrom at 0 or more): the old kind stands there again with the same share of its health, and the price paid comes back. no_target for any other wall.</summary>
+    public record UndoWallUpgrade(int Id) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
     public record Rebuild(int Id) : Command;
     /// <summary>Moves a building to a new place and rotation, for free; its hoppers, stock and level stay. Check(MoveBuilding) for the ghost.</summary>

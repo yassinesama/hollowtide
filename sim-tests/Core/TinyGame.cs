@@ -59,9 +59,11 @@ namespace Hollowtide.Sim.Tests.Core
         }
 
         /// <summary>A 64 by 64 metre map, origin at the lower left, all revealed, goal in the middle.</summary>
-        public static World MakeWorld(Limits limits = null, ulong seed = 7)
+        public static World MakeWorld(Limits limits = null, ulong seed = 7, bool seeksWeakSpot = false)
         {
-            var w = new World(MakeTables(limits), new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = seed });
+            var t = MakeTables(limits);
+            t.Enemies[Walker].SeeksWeakSpot = seeksWeakSpot;
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = seed });
             w.Fog.RevealAll();
             int goal = w.AddBuilding(Goal, new Vec2(32, 32), 0, -1);
             w.SetGoal(goal);

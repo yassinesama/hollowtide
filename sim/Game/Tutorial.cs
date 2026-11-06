@@ -249,6 +249,7 @@ namespace Hollowtide.Game
                     tutWaitTicks = (int)(tutorial.DawnSeconds * SimTime.TicksPerSecond);
                     World.MarchTag = 0;
                     if (tutHurtWall) HurtOneWall();                                            // the group fell before it got there
+                    HealOtherEdges();
                     GiveMendingWood();
                     break;
                 case "openRealGame":
@@ -304,6 +305,14 @@ namespace Hollowtide.Game
             tutHurtEdge = edge;
         }
 
+        /// <summary>Dawn: the night's walkers break what stands on their road, so other edges may be hit too. The lesson is one edge to mend.</summary>
+        void HealOtherEdges()
+        {
+            if (tutHurtEdge < 0) return;
+            var w = World.Walls;
+            for (int i = 0; i < w.High; i++) if (w.IsAlive(i) && i != tutHurtEdge) w.items[i].Hp = w.items[i].MaxHp;
+        }
+
         /// <summary>Dawn: the hero gets the wood the wall takes, so the lesson is the mending and not the fetching.</summary>
         void GiveMendingWood()
         {
@@ -351,7 +360,7 @@ namespace Hollowtide.Game
             if (h?.From != null && h.To != null && tutorial.Places.ContainsKey(h.From) && tutorial.Places.ContainsKey(h.To))
             {
                 v.HasSpot = v.IsLine = true;
-                v.From = tutorial.Places[h.From].Pos; v.To = tutorial.Places[h.To].Pos;
+                v.From = PlacePos(h.From); v.To = PlacePos(h.To);
                 v.Spot = (v.From + v.To) * 0.5f;
                 return;
             }
@@ -359,7 +368,42 @@ namespace Hollowtide.Game
             v.HasSpot = name != null && tutorial.Places.ContainsKey(name);
             if (!v.HasSpot) return;
             var p = tutorial.Places[name];
-            v.Spot = p.Pos; v.IsLine = p.IsLine; v.From = p.From; v.To = p.To;
+            v.Spot = PlacePos(name); v.IsLine = p.IsLine; v.From = p.From; v.To = p.To;
+        }
+
+        const string TowerPlace = "towerSpot", TowerKind = "arrow_tower";
+
+        /// <summary>Where a named place is now: towerSpot follows the arrow tower once one stands (the nearest to it), wherever the player put it.</summary>
+        internal Vec2 PlacePos(string name)
+        {
+            var at = tutorial.Places[name].Pos;
+            if (name != TowerPlace) return at;
+            var b = World.Buildings;
+            Vec2 best = at;
+            float bd = float.MaxValue;
+            for (int i = 0; i < b.High; i++)
+            {
+                if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != TowerKind) continue;
+                float d = Vec2.DistSq(b.items[i].Pos, at);
+                if (d < bd) { bd = d; best = b.items[i].Pos; }
+            }
+            return best;
+        }
+
+        /// <summary>In a tutorial with a night: where its enemies come from and their kind, the road the player must see. False otherwise.</summary>
+        internal bool TutorialRoad(out Vec2 start, out int kind)
+        {
+            start = default; kind = -1;
+            if (tutorial == null) return false;
+            for (int i = 0; i < tutorial.Steps.Count; i++)
+            {
+                var s = tutorial.Steps[i];
+                if (s.Do != "night" || s.ThenFrom == null || !tutorial.Places.TryGetValue(s.ThenFrom, out var from)) continue;
+                start = from.Pos;
+                kind = Content.Tables.FindEnemy(s.ThenEnemy);
+                return true;
+            }
+            return false;
         }
     }
 }

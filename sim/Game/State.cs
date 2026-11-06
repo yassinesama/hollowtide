@@ -308,6 +308,19 @@ namespace Hollowtide.Game
 
         void RefreshEnemyRoad()
         {
+            if (sim.TutorialRoad(out var start, out int runner))
+            {
+                // The tutorial's enemies come from its spawn place, not from a rift: that one road is theirs.
+                if (enemyRoad.Count == 0) enemyRoad.Add(new EnemyRoadView());
+                if (enemyRoad.Count > 1) enemyRoad.RemoveRange(1, enemyRoad.Count - 1);
+                var only = enemyRoad[0];
+                only.RiftId = 0; only.Open = sim.phase == Phase.Night; only.Known = true;
+                if (sim.World.FlowVersion == roadVersion && runner == roadKind) return;
+                roadVersion = sim.World.FlowVersion; roadKind = runner;
+                (runner >= 0 ? sim.World.FieldFor(runner) : sim.World.Flow).Trace(start, only.Points);
+                EnemyRoadVersion++;
+                return;
+            }
             var rifts = sim.rifts;
             while (enemyRoad.Count < rifts.Count) enemyRoad.Add(new EnemyRoadView());
             for (int i = 0; i < rifts.Count; i++) { var v = enemyRoad[i]; v.RiftId = rifts[i].Id; v.Open = rifts[i].Open; v.Known = rifts[i].Known; }

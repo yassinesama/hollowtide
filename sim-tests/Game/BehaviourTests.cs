@@ -9,10 +9,11 @@ namespace Hollowtide.Sim.Tests.Game
 {
     public class BehaviourTests
     {
-        static World Make(bool breaker, bool cheapWalls = true)
+        static World Make(bool breaker, bool cheapWalls = true, bool seeks = false)
         {
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].Breaker = breaker;
+            t.Enemies[TinyGame.Walker].SeeksWeakSpot = seeks;
             if (cheapWalls) t.BlockerCostPerHp = 0.05f; // breaking would be much cheaper than walking round
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
             w.Fog.RevealAll();
@@ -34,9 +35,9 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_walker_goes_round_a_short_wall_when_walking_round_is_quicker()
+        public void A_walker_that_seeks_a_weak_spot_goes_round_a_short_wall_when_walking_round_is_quicker()
         {
-            var w = Make(breaker: false, cheapWalls: false);
+            var w = Make(breaker: false, cheapWalls: false, seeks: true);
             w.AddWall(TinyGame.Fence, new Vec2(20, 26), new Vec2(20, 38)); // 12 m long: a few seconds round, 20 s to break
             w.SpawnEnemy(TinyGame.Walker, new Vec2(8, 32));
             TinyGame.Run(w, 20 * 20);

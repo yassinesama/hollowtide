@@ -453,7 +453,7 @@ namespace Hollowtide.Game
                 {
                     Name = p.Name, Hp = J.F(e, "hp", 10), Speed = Len(e, "speed", 3), Damage = J.F(e, "damage", 1),
                     AttacksPerSecond = J.F(e, "attacksPerSecond", 1), Armor = J.F(e, "armor", 0),
-                    Radius = Len(e, "size", 0.8f) * 0.5f, Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false), Climbs = J.B(e, "climbs", false),
+                    Radius = Len(e, "size", 0.8f) * 0.5f, SeeksWeakSpot = J.B(e, "seeksWeakSpot", false), Flies = J.B(e, "flies", false), Ethereal = J.B(e, "ethereal", false), Climbs = J.B(e, "climbs", false),
                     AttackRange = Len(e, "range", Len(e, "attackRange", Len(e, "reach", 1.0f))), // metres beyond its own edge; default contact
                     WindupSeconds = J.F(e, "windupSeconds", 0),
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
@@ -547,7 +547,7 @@ namespace Hollowtide.Game
                         {
                             Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
-                            RepairPerItem = J.F(wo, "repairPerItem", 10),
+                            RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0),
                         });
                         // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                         var wk = t.Walls[t.Walls.Count - 1];

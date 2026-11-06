@@ -359,7 +359,8 @@ namespace Hollowtide.Core
                 }
                 newTiles++;
             }
-            return newTiles > 0 ? null : "bad_shape";
+            bool turnsEnd = walkCells.Count == 2 && TileOut(walkCells[0]) >= 0 && TileOut(walkCells[0]) != walkOuts[0];
+            return newTiles > 0 || turnsEnd ? null : "bad_shape";
         }
 
         /// <summary>Lays the tiles of a checked polyline, without payment. Returns the ids of the new tiles in order.</summary>
@@ -451,6 +452,25 @@ namespace Hollowtide.Core
             if (!Buildable(cell)) return Unbuildable(cell);
             if (buildingAt[cell] > 0 || forkAt[cell] > 0) return "blocked";
             return null;
+        }
+
+        /// <summary>
+        /// The side a new belt tile should give by: this one, or when nothing is ahead of it and a merge beside it takes on that flank, the flank.
+        /// A merge is there to be fed, and laid first it has no open end to turn the way TurnOpenEndsInto does.
+        /// </summary>
+        public int SideIntoMerge(int cell, int outSide)
+        {
+            int ahead = Neighbour(cell, outSide);
+            if (ahead >= 0 && !TileEmpty(ahead)) return outSide;
+            for (int s = 0; s < 4; s++)
+            {
+                if (s == outSide || s == Opposite(outSide)) continue;
+                int n = Neighbour(cell, s);
+                if (n < 0 || buildingAt[n] == 0 || WallBars(cell, n) || Grid.CliffBetween(cell, n)) continue;
+                int b = buildingAt[n] - 1;
+                if (Tables.Buildings[Buildings.items[b].Kind].Role == BuildingRole.Merge && TakesOn(b, Opposite(s))) return s;
+            }
+            return outSide;
         }
 
         /// <summary>Turns an open belt tile to give by another side.</summary>

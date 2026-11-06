@@ -47,6 +47,7 @@ namespace Hollowtide.Core
         /// </summary>
         readonly List<FlowField> classFields = new List<FlowField>();
         readonly List<float> classCostPerHp = new List<float>();
+        readonly List<bool> classSeeksWeakSpot = new List<bool>();
         int[] kindClass;
         public readonly Fog Fog;
         public readonly Rng Rng;
@@ -273,6 +274,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < classFields.Count; i++)
             {
                 classFields[i].CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
+                classFields[i].WallCostPerHp = classSeeksWeakSpot[i] ? classFields[i].CostPerHp : 0f;
                 classFields[i].Build(g.Min, g.Max, g.Id, lakesFrozen);
             }
         }
@@ -294,6 +296,7 @@ namespace Hollowtide.Core
             kindClass = new int[Tables.Enemies.Count];
             classFields.Add(Flow);
             classCostPerHp.Add(Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : 2f);
+            classSeeksWeakSpot.Add(false);
             bool first = true;
             for (int i = 0; i < Tables.Enemies.Count; i++)
             {
@@ -302,11 +305,11 @@ namespace Hollowtide.Core
                 if (k.Ethereal) { kindClass[i] = -1; continue; } // given its own field below
                 float c = CostPerHpFor(k);
                 int found = -1;
-                // Same class: within 10 percent on cost, and the same answer on climbing cliffs.
+                // Same class: within 10 percent on cost, and the same answer on climbing cliffs and on weighing walls.
                 for (int j = 0; j < classCostPerHp.Count; j++)
-                    if (classFields[j].Climbs == k.Climbs && Math.Abs(classCostPerHp[j] - c) <= 0.1f * Math.Max(c, classCostPerHp[j])) { found = j; break; }
-                if (found < 0 && first) { classCostPerHp[0] = c; classFields[0].Climbs = k.Climbs; found = 0; }
-                else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid) { Climbs = k.Climbs }); classCostPerHp.Add(c); }
+                    if (classFields[j].Climbs == k.Climbs && classSeeksWeakSpot[j] == k.SeeksWeakSpot && Math.Abs(classCostPerHp[j] - c) <= 0.1f * Math.Max(c, classCostPerHp[j])) { found = j; break; }
+                if (found < 0 && first) { classCostPerHp[0] = c; classFields[0].Climbs = k.Climbs; classSeeksWeakSpot[0] = k.SeeksWeakSpot; found = 0; }
+                else if (found < 0) { found = classFields.Count; classFields.Add(new FlowField(Grid) { Climbs = k.Climbs }); classCostPerHp.Add(c); classSeeksWeakSpot.Add(k.SeeksWeakSpot); }
                 first = false;
                 kindClass[i] = found;
             }
@@ -315,7 +318,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < kindClass.Length; i++)
             {
                 if (kindClass[i] != -1) continue;
-                if (ghostClass < 0) { ghostClass = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(0f); }
+                if (ghostClass < 0) { ghostClass = classFields.Count; classFields.Add(new FlowField(Grid)); classCostPerHp.Add(0f); classSeeksWeakSpot.Add(false); }
                 kindClass[i] = ghostClass;
             }
         }

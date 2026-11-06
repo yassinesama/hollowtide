@@ -83,6 +83,123 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(Spread(false) < 0.05f);
             Assert.True(Spread(true) > 0.5f);
         }
+
+        static World StillWorld()
+        {
+            var t = TinyGame.MakeTables();
+            t.Enemies[TinyGame.Walker].Speed = 0;
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(50, 50), 0, -1));
+            return w;
+        }
+
+        static float ClosestPair(World w)
+        {
+            var xs = Enumerable.Range(0, w.Enemies.High).Where(w.Enemies.IsAlive).Select(s => new Vec2(w.Enemies.X[s], w.Enemies.Y[s])).ToList();
+            float best = float.MaxValue;
+            for (int i = 0; i < xs.Count; i++)
+                for (int j = i + 1; j < xs.Count; j++)
+                    best = System.Math.Min(best, Vec2.Dist(xs[i], xs[j]));
+            return best;
+        }
+
+        [Theory]
+        [InlineData(1f)]
+        [InlineData(1.5f)]
+        public void Two_standing_enemies_end_at_least_the_spacing_apart_within_a_few_ticks(float scale)
+        {
+            var w = StillWorld();
+            w.CrowdSpacingScale = scale;
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(10.2f, 10));
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(10.5f, 10));
+            TinyGame.Run(w, 5);
+            Assert.True(ClosestPair(w) >= 0.8f * scale);                    // the walker's body is 0.8 across
+        }
+
+        [Fact]
+        public void Two_enemies_either_side_of_a_lookup_square_still_push_apart()
+        {
+            var w = StillWorld();
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(7.9f, 10));              // the squares are 4 m wide
+            w.SpawnEnemy(TinyGame.Walker, new Vec2(8.1f, 10));
+            TinyGame.Run(w, 5);
+            Assert.True(ClosestPair(w) >= 0.8f);
+        }
+
+        [Fact]
+        public void A_big_standing_crowd_ends_with_every_body_clear_of_the_others()
+        {
+            var w = StillWorld();
+            var rows = 6;
+            for (int y = 0; y < rows; y++)
+                for (int x = 0; x < rows; x++)
+                    w.SpawnEnemy(TinyGame.Walker, new Vec2(10 + x * 0.2f, 10 + y * 0.2f));
+            TinyGame.Run(w, 20 * 3);
+            Assert.True(ClosestPair(w) >= 0.8f * 0.98f);
+        }
+
+        [Fact]
+        public void A_walker_stops_body_to_body_behind_one_that_is_hitting_a_wall()
+        {
+            var t = TinyGame.MakeTables();
+            t.Enemies[TinyGame.Walker].Speed = 2;                           // a runner's speed
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
+            w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64));      // sealed, so everyone must break it
+            for (int i = 0; i < 10; i++) w.SpawnEnemy(TinyGame.Walker, new Vec2(14 - (i % 3), 30 + i * 0.7f));
+            TinyGame.Run(w, 20 * 6);
+            Assert.Equal(0, w.Stats.WallsLost);
+            Assert.InRange(ClosestPair(w), 0.8f * 0.85f, 100f);
+        }
+
+        static int TicksToBreakAWall(int cap)
+        {
+            var t = TinyGame.MakeTables();
+            t.Walls[TinyGame.Fence].MaxAttackersPerEdge = cap;
+            var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Fog.RevealAll();
+            w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
+            w.CrowdSpacingScale = 0.25f;                                    // close enough that all ten can reach the same edge
+            w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64));
+            for (int i = 0; i < 10; i++) w.SpawnEnemy(TinyGame.Walker, new Vec2(18, 32.1f + i * 0.2f));
+            int ticks = 0;
+            while (w.Stats.WallsLost == 0 && ticks < 20 * 30) { TinyGame.Run(w, 1); ticks++; }
+            return ticks;
+        }
+
+        [Fact]
+        public void A_kind_with_a_cap_lets_only_that_many_hit_one_edge_and_the_rest_wait()
+        {
+            Assert.InRange(TicksToBreakAWall(0), 1, 20 * 4);                // ten walkers, 5 damage a second each, 100 hit points
+            Assert.InRange(TicksToBreakAWall(2), 20 * 9, 20 * 12);          // two of them: ten seconds
+        }
+
+        [Fact]
+        public void The_cap_comes_from_content_and_a_missing_key_means_no_cap()
+        {
+            var o = JObject.Parse(G.Content().Buildings.ToString());
+            var walls = (JObject)o["walls"];
+            ((JObject)walls["palisade"])["maxAttackersPerEdge"] = 3;
+            ((JObject)walls["gate"]).Remove("maxAttackersPerEdge");
+            var c = G.Content();
+            c.Buildings = o;
+            var t = GameContent.Build(c).Tables;
+            Assert.Equal(3, t.Walls[t.FindWall("palisade")].MaxAttackersPerEdge);
+            Assert.Equal(0, t.Walls[t.FindWall("gate")].MaxAttackersPerEdge);
+        }
+
+        [Fact]
+        public void The_spacing_reaches_the_world_from_the_sim_options_and_survives_a_resume()
+        {
+            var o = new SimOptions { CrowdSpacingScale = 1.2f };
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, o);
+            Assert.Equal(1.2f, sim.World.CrowdSpacingScale);
+            G.Run(sim, 40);
+            var back = Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), sim.SaveText(), o);
+            Assert.Equal(1.2f, back.World.CrowdSpacingScale);
+        }
     }
 
     public class BurningBeltTests
@@ -179,7 +296,7 @@ namespace Hollowtide.Sim.Tests.Game
             // Since content 160e236 the fletcher only makes iron and fire arrows, which ring 0 has not got: it does not load.
             Assert.Equal(new[] { "arrow_tower", "belt_merge", "combiner", "lumber_camp", "mine", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
-            Assert.Equal(new[] { "palisade", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one
+            Assert.Equal(new[] { "palisade", "stone", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one; the stone wall since adbd2c7
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
             Assert.NotNull(tower.FeedByItem[t.Items.Find("wood")]);                  // the arrow tower eats wood at ring 0
             Assert.True(gc.Waves.Nights.All(n => n.PerRift.All(e => t.Enemies[e.Enemy].Name == "runner")));
@@ -207,7 +324,6 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(G.Map(), RingZero(), 1, new SimOptions { MaxRing = 0, StartLevel = 5 });
             Assert.Equal("unknown_kind", sim.Check(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("forge", new Vec2(6, -6), 0)).Reason);
-            Assert.Equal("unknown_kind", sim.Apply(new PlaceWall(new Vec2(5, -8), new Vec2(9, -8), "stone")).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("mine", new Vec2(-3, -17), 0)).Reason); // iron seam: iron ore is above ring 0
             Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);                     // woods are fine
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);

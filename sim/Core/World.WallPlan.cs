@@ -25,6 +25,8 @@ namespace Hollowtide.Core
         public int BuildingId;
         /// <summary>Which leg of a polyline wall it belongs to (0 for a two point wall). Where legs meet, one ends and the next starts: the corner post.</summary>
         public int Leg;
+        /// <summary>The wall now on this edge, which this piece takes the place of (a gate over a wall, stone over wood), 0 for a bare edge. Status Ok: it is paid for.</summary>
+        public int ReplacesWall;
     }
 
     // Walls run along the edges between tiles: a drawn line is one piece per tile edge. Over a belt going across the line it lays a gate
@@ -58,7 +60,8 @@ namespace Hollowtide.Core
         /// <summary>
         /// The pieces a wall drawn from "from" to "to" becomes, one per tile edge, or the reason it cannot. Both ends sit on tile corners and
         /// the line runs north, south, east or west (bad_shape otherwise). gateKind is the gate to lay over belts (-1: none at this ring, a
-        /// crossing belt then says needs_gate). An edge that already has a wall is skipped. A fixed size kind (a gate drawn on its own) is one piece.
+        /// crossing belt then says needs_gate). An edge that already has a wall is skipped, unless this piece takes its place (ReplacesEdge). A fixed size
+        /// kind (a gate drawn on its own) is one piece.
         /// </summary>
         public string PlanWall(int kind, Vec2 from, Vec2 to, int gateKind, List<WallPiece> into)
         {
@@ -90,13 +93,15 @@ namespace Hollowtide.Core
                         into.Add(piece);
                         continue;
                     }
-                    if (Grid.EdgeWall(cell, other) != 0)
+                    int onEdge = Grid.EdgeWall(cell, other);
+                    if (onEdge != 0 && !ReplacesEdge(k, onEdge))
                     {
                         piece.Kind = -1; piece.Status = WallPieceStatus.SkippedBuilding;
                         into.Add(piece);
                         continue;
                     }
-                    if (!k.BeltsCross && BeltCrosses(cell, other))
+                    piece.ReplacesWall = onEdge;
+                    if (onEdge == 0 && !k.BeltsCross && BeltCrosses(cell, other))
                     {
                         if (gateKind >= 0) { piece.Kind = gateKind; piece.Gate = true; }
                         else { piece.Status = WallPieceStatus.Blocked; piece.Reason = "needs_gate"; }
@@ -115,12 +120,31 @@ namespace Hollowtide.Core
             return first;
         }
 
-        /// <summary>Adds what one piece costs to totals (by item). A skipped building costs nothing.</summary>
+        /// <summary>A gate takes any wall's place; a wall takes the place of a weaker wall, never of a gate or a stronger one. A wall that cannot break stays.</summary>
+        bool ReplacesEdge(WallKind k, int wallId)
+        {
+            if (!Walls.TryResolve(wallId, out int s) || Walls.items[s].Unbreakable) return false;
+            var there = Tables.Walls[Walls.items[s].Kind];
+            return !there.BeltsCross && (k.BeltsCross || k.Hp > there.Hp);
+        }
+
+        /// <summary>Adds what one piece costs to totals (by item). A skipped building costs nothing. A gate over a wall counts that wall's price off its own, item by item, down to 0.</summary>
         public void AddPieceCost(WallPiece p, int[] totals)
         {
             if (p.Status == WallPieceStatus.SkippedBuilding) return;
             var c = WallCost(p.Kind, p.From, p.To, out float scale);
-            for (int i = 0; i < c.Items.Length; i++) totals[c.Items[i]] += Need(c.Counts[i], scale);
+            bool countOff = Tables.Walls[p.Kind].BeltsCross && p.ReplacesWall != 0 && Walls.TryResolve(p.ReplacesWall, out _);
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                int need = Need(c.Counts[i], scale);
+                if (countOff)
+                {
+                    Walls.TryResolve(p.ReplacesWall, out int s);
+                    var paid = WallCost(Walls.items[s].Kind, p.From, p.To, out float paidScale);
+                    for (int j = 0; j < paid.Items.Length; j++) if (paid.Items[j] == c.Items[i]) need = Math.Max(0, need - Need(paid.Counts[j], paidScale));
+                }
+                totals[c.Items[i]] += need;
+            }
         }
 
         /// <summary>What the pieces to lay cost together, into totals indexed by item.</summary>
@@ -129,9 +153,7 @@ namespace Hollowtide.Core
             Array.Clear(totals, 0, totals.Length);
             foreach (var p in pieces)
             {
-                if (p.Status != WallPieceStatus.Ok) continue;
-                var c = WallCost(p.Kind, p.From, p.To, out float scale);
-                for (int i = 0; i < c.Items.Length; i++) totals[c.Items[i]] += Need(c.Counts[i], scale);
+                if (p.Status == WallPieceStatus.Ok) AddPieceCost(p, totals);
             }
         }
     }

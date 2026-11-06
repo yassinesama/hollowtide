@@ -19,6 +19,8 @@ namespace Hollowtide.Game
         public int StartLevel = 0;
         /// <summary>Play content/tutorial.json: its pile and pieces on this map, its steps in place of the calendar and the waves.</summary>
         public bool Tutorial = false;
+        /// <summary>World.CrowdSpacingScale from the start of the run. Not stored in a save: give Resume the same value.</summary>
+        public float CrowdSpacingScale = 1f;
     }
 
     /// <summary>A spawn point of the Hollow.</summary>
@@ -84,7 +86,7 @@ namespace Hollowtide.Game
             options = options ?? new SimOptions();
             int ring = options.Tutorial && content.Tutorial["ring"] != null ? (int)content.Tutorial["ring"] : map.MaxRing;
             if (ring >= 0)
-                options = new SimOptions { MaxRing = ring, Profile = options.Profile, IgnoreFog = options.IgnoreFog, FireCannotGoOut = options.FireCannotGoOut, StartLevel = options.StartLevel, Tutorial = options.Tutorial };
+                options = new SimOptions { MaxRing = ring, Profile = options.Profile, IgnoreFog = options.IgnoreFog, FireCannotGoOut = options.FireCannotGoOut, StartLevel = options.StartLevel, Tutorial = options.Tutorial, CrowdSpacingScale = options.CrowdSpacingScale };
             return new Sim(map, GameContent.Build(content, options.MaxRing, options.Profile), seed, options);
         }
 
@@ -110,6 +112,7 @@ namespace Hollowtide.Game
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed,
                 PlaceOnlyInRevealed = !options.IgnoreFog,
             });
+            World.CrowdSpacingScale = options.CrowdSpacingScale;
             events = new EventBuffer(content.Tables.Limits.MaxEvents);
             var t = content.Tables;
 

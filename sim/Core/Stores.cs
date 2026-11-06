@@ -403,6 +403,10 @@ namespace Hollowtide.Core
         public float Hp, MaxHp;
         public float BurnLeft;
         public float BurnDps;
+        /// <summary>How many enemies have hit it on tick AttackersTick. Only ever read in that tick, so it is no part of the game's state.</summary>
+        public int Attackers, AttackersTick;
+        /// <summary>The wall kind it was upgraded from (UndoWallUpgrade brings that one back), -1 when it was built as it is.</summary>
+        public int UpgradedFrom;
         /// <summary>Takes hits but never drops below 1 hit point (a lane wall on a showcase map).</summary>
         public bool Unbreakable;
     }

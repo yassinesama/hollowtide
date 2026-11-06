@@ -94,7 +94,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Until(sim, 6);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
-            var wall = sim.Apply(new PlaceWall(new Vec2(18, -2), new Vec2(18, 4), "palisade"));
+            var wall = sim.Apply(new PlaceWall(new Vec2(18, 8), new Vec2(18, 14), "palisade"));
             Assert.True(wall.Ok, wall.ToString());
             Until(sim, 7);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);

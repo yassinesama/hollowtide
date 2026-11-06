@@ -244,7 +244,7 @@ namespace Hollowtide.Sim.Tests.Game
                 case "heroNear": w.Do(new HeroMove(place.Pos)); break;
                 case "heroCarrying": w.Do(new HeroGather(TutorialTests.NearestTree(sim))); break;
                 case "handedToCore": w.Do(new HeroUnload(sim.State.Hearthfire.Id)); break;
-                case "buildingPlaced": w.Do(new PlaceBuilding(step.Kind, place.Pos, 0)); break;
+                case "buildingPlaced": w.Do(new PlaceBuilding(step.Kind, (step.Helper?.GhostAt != null ? plan.Places[step.Helper.GhostAt] : place).Pos, 0)); break;
                 case "towerFed": w.Do(new PlaceBelt(L(plan.Places[step.Helper.From].Pos, plan.Places[step.Helper.To].Pos))); break;
                 case "wallEdges": w.Do(new PlaceWall(place.From, place.To, step.Kind)); break;
                 case "wallMended":

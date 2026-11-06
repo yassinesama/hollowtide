@@ -74,6 +74,8 @@ namespace Hollowtide.Core
         public string Name;
         public float Hp = 10, Speed = 3, Damage = 1, AttacksPerSecond = 1, Armor = 0;
         public float Radius = 0.4f, AttackRange = 1.0f;
+        /// <summary>Weighs walls on its road and goes for the side that breaks soonest. Without it the walker takes the shortest way and breaks what stands on it.</summary>
+        public bool SeeksWeakSpot;
         /// <summary>Seconds a melee swing is wound up before it lands (0: at once). An AttackWindup event marks the start.</summary>
         public float WindupSeconds;
         public bool Flies, Ethereal;
@@ -269,6 +271,8 @@ namespace Hollowtide.Core
         public Cost CostPerTile = Cost.Free;
         public Cost FixedCost = Cost.Free;
         public float Hp = 100;
+        /// <summary>How many enemies may hit one edge of this kind at once; the rest wait. 0 means no limit.</summary>
+        public int MaxAttackersPerEdge = 0;
         /// <summary>Belts may cross it (a gate).</summary>
         public bool BeltsCross;
         public bool Burns;

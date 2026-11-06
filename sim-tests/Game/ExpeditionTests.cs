@@ -69,6 +69,8 @@ namespace Hollowtide.Sim.Tests.Game
             var east = sim.State.Rifts[1];
             sim.Apply(new DebugGive("wood", 100));
             sim.Apply(new DebugGive("stone", 100));
+            sim.Apply(new DebugGive("plank", 100));
+            sim.Apply(new DebugGive("block", 100));
             var spot = east.Pos + new Vec2(-10, 0);
             Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("outpost", spot, 0)).Reason);
             sim.Apply(new DebugRevealAll(true));
@@ -115,6 +117,8 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New();
             sim.Apply(new DebugGive("wood", 100));
             sim.Apply(new DebugGive("stone", 100));
+            sim.Apply(new DebugGive("plank", 100));
+            sim.Apply(new DebugGive("block", 100));
             var r = sim.Apply(new PlaceBuilding("outpost", new Vec2(-2, -8), 0)); // clear of the south west grove
             Assert.True(r.Ok, r.ToString());
             sim.Apply(new HeroGather(G.NodeId(sim, "woods_n")));

@@ -105,9 +105,8 @@ namespace Hollowtide.Game
                 new PlaceBuilding("forge", V(-3, -13), 0),                    // ore in at the south, iron out at the east
                 new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),
                 new PlaceBelt(L(V(-3, -15), V(-3, -13))));
-            // From ring 1 the iron makes iron arrows for both towers (husks shrug off wood); at ring 0 it goes into the fire's south side.
-            if (IronArrowsAvailable()) PlanIronArrows(V(5, -9), ("iron", 0), ("arrows", 5), ("arrows", 6));
-            else groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-1, -13), V(3, -13), V(3, -7), V(1, -7), V(1, -3))) });
+            // The iron goes into the fire's south side.
+            groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-1, -13), V(3, -13), V(3, -7), V(1, -7), V(1, -3))) });
             G("frost",
                 new PlaceBuilding("frost_tower", V(19, 1), 0),
                 new PlaceBuilding(ExtractorFor("lapis"), V(19, 7), 0),
@@ -174,7 +173,6 @@ namespace Hollowtide.Game
                     AddLumberCamp();
                 }
                 BeltCoalToEastFlame();
-                CoalToFletcherForGhosts();
                 if (lacking != lackingNoted) { lackingNoted = lacking; if (lacking != null) Log.Add($"t={st0.Clock.Tick / 20,4}s waiting for {lacking}"); }
                 if (BossLane) BeltToLaneTower();
                 if (st0.Clock.Phase == Phase.Day) GuardLaneBelts();

@@ -407,8 +407,6 @@ namespace Hollowtide.Core
         public int Attackers, AttackersTick;
         /// <summary>The wall kind it was upgraded from (UndoWallUpgrade brings that one back), -1 when it was built as it is.</summary>
         public int UpgradedFrom;
-        /// <summary>Takes hits but never drops below 1 hit point (a lane wall on a showcase map).</summary>
-        public bool Unbreakable;
     }
 
     /// <summary>A resource node on the map (a wood, a quarry, a seam).</summary>

@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Rich(SimOptions o = null)
         {
             var sim = G.New(o: o ?? new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "iron", "coal", "lapis", "arrow", "iron_arrow", "fire_arrow" }) sim.Apply(new DebugGive(item, 300));
+            foreach (var item in new[] { "wood", "stone", "block", "iron", "coal", "lapis", "arrow", "iron_arrow", "fire_arrow" }) sim.Apply(new DebugGive(item, 300));
             return sim;
         }
 
@@ -176,7 +176,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             int t = TowerAt(sim, new Vec2(6, -6));
-            var f = sim.Apply(new PlaceBuilding("fletcher", new Vec2(-6, -6), 0));
+            var f = sim.Apply(new PlaceBuilding("sawmill", new Vec2(-6, -6), 0));
             G.Run(sim, 2);
             sim.State.Buildings.TryResolve(t, out int ts);
             sim.State.Buildings.TryResolve(f.Id, out int fs);
@@ -339,7 +339,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Rich()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "iron" }) sim.Apply(new DebugGive(item, 500));
+            foreach (var item in new[] { "wood", "stone", "iron", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
             return sim;
         }
 
@@ -347,13 +347,13 @@ namespace Hollowtide.Sim.Tests.Game
         public void Sockets_follow_the_role_defaults_and_turn_with_the_building()
         {
             var sim = Rich();
-            var fl = sim.Apply(new PlaceBuilding("fletcher", new Vec2(9, 7), 0));
+            var fl = sim.Apply(new PlaceBuilding("sawmill", new Vec2(9, 7), 0));
             Assert.True(fl.Ok, fl.ToString());
             var s = sim.Sockets(fl.Id).ToList();
             Assert.Equal(new[] { "north", "south" }, s.Where(x => x.In).Select(x => Sides.Names[x.Side]));
             Assert.Equal(new[] { "east", "west" }, s.Where(x => !x.In).Select(x => Sides.Names[x.Side]));
             Assert.Equal(new Vec2(9, 8), s.First(x => x.In).Pos);
-            var turned = sim.Apply(new PlaceBuilding("fletcher", new Vec2(-8, 4), 90));
+            var turned = sim.Apply(new PlaceBuilding("sawmill", new Vec2(-8, 4), 90));
             Assert.True(turned.Ok, turned.ToString());
             Assert.Equal(new[] { "east", "west" }, sim.Sockets(turned.Id).Where(x => x.In).Select(x => Sides.Names[x.Side]));
             var drill = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
@@ -678,7 +678,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_holy_tower_mends_out_loud_shots_say_where_they_land_and_the_heros_death_is_marked()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
-            foreach (var item in new[] { "wood", "stone", "silver" }) sim.Apply(new DebugGive(item, 300));
+            foreach (var item in new[] { "wood", "stone", "silver", "block", "frost_crystal" }) sim.Apply(new DebugGive(item, 300));
             var holy = sim.Apply(new PlaceBuilding("holy_tower", new Vec2(-27, 3), 0));
             Assert.True(holy.Ok, holy.ToString());
             var wall = sim.Apply(new PlaceWall(new Vec2(-30, 6), new Vec2(-24, 6), "palisade"));

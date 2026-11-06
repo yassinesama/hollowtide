@@ -104,8 +104,7 @@ namespace Hollowtide.Game
                 int forge = Step(g, new PlaceBuilding("forge", forgePos, 0));
                 int iDrill = Step(g, Drill("iron", iron.Value, forgePos));
                 RouteStep(g, iDrill, forge);
-                if (IronArrowsAvailable()) PlanIronArrows(forgePos + (fire - forgePos).Normalized * 5f, StepRef("iron", forge), StepRef("arrows", tower1), StepRef("arrows", tower2));
-                else RouteStep(g, forge, StepRef("wood", store));
+                RouteStep(g, forge, StepRef("wood", store));
             }
 
             // 4. frost: the nearest lapis into a frost tower beside the second lane's arrow tower.
@@ -164,35 +163,6 @@ namespace Hollowtide.Game
         void RouteStep(Group g, int from, (string group, int index) to) => g.Steps.Add(new PlanStep { RouteFrom = (g.Name, from), RouteTo = to });
 
         void RouteStep(Group g, (string group, int index) from, int to) => g.Steps.Add(new PlanStep { RouteFrom = from, RouteTo = (g.Name, to) });
-
-        /// <summary>True when this ring has an arrow maker that turns wood and iron into iron arrows.</summary>
-        bool IronArrowsAvailable()
-        {
-            var t = sim.Content.Tables;
-            int f = t.FindBuilding("fletcher"), ia = t.Items.Find("iron_arrow");
-            if (f < 0 || ia < 0) return false;
-            foreach (var r in t.Buildings[f].Recipes) if (Array.IndexOf(r.Out, ia) >= 0) return true;
-            return false;
-        }
-
-        /// <summary>
-        /// From ring 1: husks shrug off wood arrows, so an arrow maker by the forge takes wood (its own drill) and the forge's iron, and its
-        /// two outputs feed iron arrows to both arrow towers (they shoot iron arrows before wood).
-        /// </summary>
-        void PlanIronArrows(Vec2 near, (string group, int index) forge, (string group, int index) tower1, (string group, int index) tower2)
-        {
-            var fletcherPos = Spot("fletcher", near);
-            var woods = NearestNode("woods", fletcherPos);
-            if (woods == null) return;
-            var g = NewGroup("iron arrows");
-            int fletcher = Step(g, new PlaceBuilding("fletcher", fletcherPos, 0));
-            int drill = Step(g, Drill("woods", woods.Value, fletcherPos));
-            RouteStep(g, drill, fletcher);
-            RouteStep(g, forge, fletcher);
-            RouteStep(g, fletcher, tower1);
-            RouteStep(g, fletcher, tower2);
-            Log.Add($"iron arrows: arrow maker at {fletcherPos}, its wood from {woods.Value}");
-        }
 
         /// <summary>The routed belt's points now, or null and the reason (one end not built yet, or no route).</summary>
         PlaceBelt RoutedBelt(PlanStep step, out string why)

@@ -656,7 +656,7 @@ namespace Hollowtide.Game
                 if (bad.Count > 0) throw new ContentException(string.Join("; ", bad));
                 for (int i = 0; i < p.Walls.Count; i++)
                 {
-                    var (from, to, kind, unbreakable) = p.Walls[i];
+                    var (from, to, kind, hp) = p.Walls[i];
                     int k = t.FindWall(kind);
                     if (k < 0) throw new ContentException($"prebuilt walls[{i}] {kind}: unknown kind at this ring");
                     var plan = new List<WallPiece>();
@@ -667,8 +667,7 @@ namespace Hollowtide.Game
                         if (piece.Status != WallPieceStatus.Ok) continue;
                         if (piece.ReplacesWall != 0) World.Remove(piece.ReplacesWall, false, events); // a gate listed after the line it stands in
                         int id = World.AddWall(k, piece.From, piece.To);
-                        World.Walls.TryResolve(id, out int ws);
-                        World.Walls.items[ws].Unbreakable = unbreakable;
+                        if (hp > 0) World.SetWallHealth(id, hp);
                     }
                 }
             }

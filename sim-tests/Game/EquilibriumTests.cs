@@ -11,7 +11,7 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md section 11c: the equilibrium map. A small one is written here so the rules are tested before content's map lands.
     public class EquilibriumTests
     {
-        /// <summary>The first map plus a prebuilt arrow chain, an unbreakable lane wall, the endless block and a ring override.</summary>
+        /// <summary>The first map plus a prebuilt arrow chain, a very strong lane wall, the endless block and a ring override.</summary>
         static JObject MapJson(int perMinute = 60)
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
                     {""kind"": ""arrow_tower"", ""pos"": [-8, -3]}
                 ],
                 ""belts"": [ [[-8, 10], [-8, 5]], [[-8, 5], [-6, 5], [-6, -3], [-7, -3]] ],
-                ""walls"": [ {""from"": [-30, -16], ""to"": [-30, 10], ""kind"": ""stone"", ""unbreakable"": true} ]
+                ""walls"": [ {""from"": [-30, -16], ""to"": [-30, 10], ""kind"": ""stone"", ""hp"": 100000, ""unbreakable"": true} ]
             }");
             j["endless"] = JObject.Parse($@"{{ ""perMinute"": {perMinute}, ""mix"": {{""runner"": 3, ""husk"": 1}}, ""breakerShare"": 0.25 }}");
             return j;
@@ -81,7 +81,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void An_unbreakable_wall_takes_hits_but_never_falls()
+        public void A_prebuilt_wall_takes_its_own_health_and_there_is_no_unbreakable_wall()
         {
             var sim = Make(MapJson(120));
             sim.Apply(new HeroMove(new Vec2(-60, 60)));
@@ -89,8 +89,8 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 90);
             var w = sim.State.Walls;
             int slot = Enumerable.Range(0, w.High).First(s => w.IsAlive(s));
-            Assert.True(w.Items[slot].Unbreakable);
-            Assert.True(w.Items[slot].Hp >= 1f);
+            Assert.Equal(100000f, w.Items[slot].MaxHp);                  // and the old key is read as nothing
+            Assert.InRange(w.Items[slot].Hp, 1f, 100000f);
             Assert.Equal(0, sim.State.Stats["wallsLost"]);
         }
 
@@ -147,6 +147,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(new[] { 10, 10 }, h.StackCounts);
             Assert.Equal("stack_full", sim.Apply(new HeroLoad(store.Id, "wood")).Reason); // both columns hold other items
 
+            sim.Apply(new DebugGive("block", 20));
+            sim.Apply(new DebugGive("iron", 20));
             var flame = sim.Apply(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0));
             Assert.True(flame.Ok, flame.ToString());
             Assert.True(sim.Apply(new HeroUnload(flame.Id)).Ok);   // a flame tower takes the coal column

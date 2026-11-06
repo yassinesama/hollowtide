@@ -723,8 +723,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("locked_2", sim.Check(new PlaceWall(new Vec2(10, 8), new Vec2(14, 8), "stone")).Reason);
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(6, 6), 0));
             Assert.True(tower.Ok, tower.ToString());
-            Assert.Equal("locked_2", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
-            sim.Apply(new DebugSetCoreLevel(2));
+            Assert.Equal("locked_3", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
+            sim.Apply(new DebugSetCoreLevel(3));
             Assert.True(sim.Check(new UpgradeBuilding(tower.Id)).Ok);
             Assert.NotEqual("locked_2", sim.Check(new PlaceBuilding("mine", T(6, 8), 0)).Reason);
         }
@@ -989,7 +989,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_wrecked_outpost_sees_no_wave_and_a_closed_rift_shows_none()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 300; });
-            sim.Apply(new DebugGive("wood", 900)); sim.Apply(new DebugGive("stone", 900)); sim.Apply(new DebugGive("iron", 900));
+            sim.Apply(new DebugGive("wood", 900)); sim.Apply(new DebugGive("plank", 900)); sim.Apply(new DebugGive("block", 900));
             var rift = sim.State.Rifts[0];
             var outpost = sim.Apply(new PlaceBuilding("outpost", rift.Pos + new Vec2(4, 8), 0));
             Assert.True(outpost.Ok, outpost.ToString());

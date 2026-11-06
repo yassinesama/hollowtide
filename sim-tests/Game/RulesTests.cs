@@ -280,7 +280,7 @@ namespace Hollowtide.Sim.Tests.Game
             var cs = G.Content();
             void Zero(JObject table, params string[] names) { foreach (var n in names) if (table[n] is JObject o) o["ring"] = 0; }
             Zero(cs.Items, "wood", "arrow");
-            Zero(cs.Buildings, "lumber_camp", "mine", "fletcher", "storehouse", "arrow_tower", "hearthfire");
+            Zero(cs.Buildings, "lumber_camp", "mine", "storehouse", "arrow_tower", "hearthfire");
             Zero((JObject)cs.Buildings["walls"], "palisade");
             ((JObject)cs.Buildings["belt"])["ring"] = 0;
             ((JObject)cs.Buildings["splitter"])["ring"] = 0;
@@ -293,7 +293,6 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var gc = GameContent.Build(RingZero(), maxRing: 0);
             var t = gc.Tables;
-            // Since content 160e236 the fletcher only makes iron and fire arrows, which ring 0 has not got: it does not load.
             Assert.Equal(new[] { "arrow_tower", "belt_merge", "combiner", "lumber_camp", "mason", "mine", "sawmill", "storehouse", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
             Assert.Equal(new[] { "palisade", "plank", "stone", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one; the stone wall since adbd2c7
@@ -307,7 +306,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Ring_zero_takes_its_numbers_from_rings_json()
         {
             var t = GameContent.Build(G.Content(), maxRing: 0).Tables;
-            Assert.Equal(-1, t.FindBuilding("fletcher"));            // ring 1 since content 160e236
+            Assert.Equal(-1, t.FindBuilding("fletcher"));            // gone since content 2b52c05
             Assert.Equal(16f, t.Enemies[t.FindEnemy("runner")].Hp);
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];
             var feed = tower.FeedByItem[t.Items.Find("wood")];

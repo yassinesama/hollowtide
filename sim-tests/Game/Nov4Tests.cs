@@ -540,16 +540,15 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_stone_upgrade_doubles_hit_points_once_and_wants_stone()
+        public void The_stone_upgrade_doubles_hit_points_once_and_wants_blocks()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("wood", 100));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0));
             Assert.True(tower.Ok, tower.ToString());
-            int stone = sim.State.Pile["stone"];
-            sim.Apply(new DebugGive("stone", -stone));
-            Assert.Equal("no_stone", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
-            sim.Apply(new DebugGive("stone", 100));
+            sim.Apply(new DebugGive("block", -sim.State.Pile["block"]));
+            Assert.Equal("not_enough_block", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
+            sim.Apply(new DebugGive("block", 100));
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
             float maxHp = sim.State.Buildings.Items[ts].MaxHp;
             sim.World.Buildings.items[ts].Hp = maxHp - 50;
@@ -701,7 +700,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(new[] { (0, true), (1, true), (3, true), (2, false) }, c.Sockets("belt_merge", 0));   // in north, east, west; out south
             Assert.Equal(new[] { (0, true), (1, true), (2, true), (3, false) }, c.Sockets("belt_merge", 90));  // turned: out west
             var at = new Vec2(-28, 3);
-            foreach (var kind in new[] { "arrow_tower", "belt_merge", "storehouse", "forge", "fletcher", "combiner" })
+            foreach (var kind in new[] { "arrow_tower", "belt_merge", "storehouse", "forge", "sawmill", "combiner" })
             {
                 if (c.Tables.FindBuilding(kind) < 0) continue;
                 foreach (int rot in new[] { 0, 90, 180, 270 })

@@ -120,10 +120,10 @@ namespace Hollowtide.Core
             return first;
         }
 
-        /// <summary>A gate takes any wall's place; a wall takes the place of a weaker wall, never of a gate or a stronger one. A wall that cannot break stays.</summary>
+        /// <summary>A gate takes any wall's place; a wall takes the place of a weaker wall, never of a gate or a stronger one.</summary>
         bool ReplacesEdge(WallKind k, int wallId)
         {
-            if (!Walls.TryResolve(wallId, out int s) || Walls.items[s].Unbreakable) return false;
+            if (!Walls.TryResolve(wallId, out int s)) return false;
             var there = Tables.Walls[Walls.items[s].Kind];
             return !there.BeltsCross && (k.BeltsCross || k.Hp > there.Hp);
         }

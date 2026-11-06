@@ -273,6 +273,14 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>A wall with its own full health in place of its kind's (a prebuilt wall).</summary>
+        public void SetWallHealth(int id, float hp)
+        {
+            Walls.TryResolve(id, out int s);
+            Walls.items[s].Hp = Walls.items[s].MaxHp = hp;
+            StructureChanged();
+        }
+
         /// <summary>A wall of another kind in this one's place, with the same share of its health. Nothing is paid here. Returns the new id.</summary>
         public int SwapWall(int id, int kind)
         {

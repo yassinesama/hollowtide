@@ -13,28 +13,23 @@ namespace Hollowtide.Sim.Tests.Game
     public class ReviewTests
     {
         [Fact]
-        public void Two_belts_with_two_items_feed_one_fletcher_and_it_makes_iron_arrows()
+        public void A_combiner_takes_wood_by_belt_and_iron_by_hand_and_makes_iron_arrows()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("wood", 200));
-            sim.Apply(new DebugGive("stone", 200));
-            // A wood drill into the fletcher's north socket; an iron ore drill and a forge whose iron goes into its south socket.
+            sim.Apply(new DebugGive("plank", 200));
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
-            var fletcher = sim.Apply(new PlaceBuilding("fletcher", new Vec2(-8, 4), 0));
-            Assert.True(fletcher.Ok, fletcher.ToString());
+            var combiner = sim.Apply(new PlaceBuilding("combiner", new Vec2(-8, 4), 0));
+            Assert.True(combiner.Ok, combiner.ToString());
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 5) })).Ok);
-            Assert.True(sim.Apply(new PlaceBuilding("mine", new Vec2(-3, -17), 180)).Ok);  // turned round: gives from its north side
-            Assert.True(sim.Apply(new PlaceBuilding("forge", new Vec2(-3, -12), 0)).Ok);    // takes at north and south, gives at east and west
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-3, -16), new Vec2(-3, -13) })).Ok);
-            var ironBelt = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-4, -12), new Vec2(-8, -12), new Vec2(-8, 3) }));
-            Assert.True(ironBelt.Ok, ironBelt.ToString());
-            // Its arrows go into the fire (the base), or the fletcher fills up with plain arrows before the first iron bar arrives.
+            // Its arrows go into the fire (the base), or it fills up and stops.
             var output = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-7, 4), new Vec2(-5, 4), new Vec2(-5, 0), new Vec2(-1.6f, 0) }));
             Assert.True(output.Ok, output.ToString());
+            sim.State.Buildings.TryResolve(combiner.Id, out int cs);
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("iron"), new EventBuffer(64)));
             var ev = G.Run(sim, 20 * 60);
-            sim.State.Buildings.TryResolve(fletcher.Id, out int fs);
             int ironArrow = sim.State.ItemIndex("iron_arrow");
-            Assert.Contains(ev, e => e.Type == (int)EventType.ItemProduced && e.Id == fletcher.Id && e.Kind == ironArrow);
+            Assert.Contains(ev, e => e.Type == (int)EventType.ItemProduced && e.Id == combiner.Id && e.Kind == ironArrow);
         }
 
         [Fact]

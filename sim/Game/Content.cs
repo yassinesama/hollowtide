@@ -102,7 +102,8 @@ namespace Hollowtide.Game
         public readonly List<(string kind, Vec2 pos, int rotation)> Buildings = new List<(string, Vec2, int)>();
         public readonly List<(Vec2 pos, int rotation)> Splitters = new List<(Vec2, int)>();
         public readonly List<List<Vec2>> Belts = new List<List<Vec2>>();
-        public readonly List<(Vec2 from, Vec2 to, string kind, bool unbreakable)> Walls = new List<(Vec2, Vec2, string, bool)>();
+        /// <summary>hp above 0: that wall's full health, in place of its kind's.</summary>
+        public readonly List<(Vec2 from, Vec2 to, string kind, float hp)> Walls = new List<(Vec2, Vec2, string, float)>();
         /// <summary>By index in Buildings: the share of its ammo store a tower starts with.</summary>
         public readonly Dictionary<int, float> Fill = new Dictionary<int, float>();
     }
@@ -260,7 +261,7 @@ namespace Hollowtide.Game
                         if (arr != null) foreach (var pt in arr) pts.Add(V(pt));
                         p.Belts.Add(pts);
                     }
-                if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.B(w, "unbreakable", false)));
+                if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.F(w, "hp", 0f)));
                 m.Prebuilt = p;
             }
             if (j["endless"] is JObject en)

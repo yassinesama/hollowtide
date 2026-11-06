@@ -42,6 +42,7 @@
 
 - Build 5 (Mac 11:33 app, commit 276a85b): sim 34682b2 synced, content 74d0c54, the architecture small fixes in. Yassine left the Mac before playing it and asked for a phone version instead: world runs the real click test (make mac-clicks) then make web-deploy, one grant each. Phone builds are back to on request per build (decision line updated in docs/DESIGN.md).
 - Remote Control switched on for the food-app iTerm session so Yassine sees it from his phone.
+- Phone version of build 5 live at https://hollowtide-4n8.pages.dev (world, 16:17), his phone is its first play. The click test did not run: the Mac screen locked when he left, so the tool found no window. make mac-clicks now waits up to 5 minutes for 65 s idle and stops on a locked screen before taking the grant (world efbf3c4, 6f62b4b).
 
 ### Next
 - Phone builds on request only (6 Nov 13:50, then a phone version asked for build 5 at 14:35).

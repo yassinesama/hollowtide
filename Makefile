@@ -103,6 +103,7 @@ mac: quiet
 
 # Plays the built app with real mouse clicks. Takes over the cursor: a grant, and nobody on the Mac.
 mac-clicks: quiet
+	python3 -I unity/tools/wait_idle.py 65 300
 	$(LOCKED) python3 -I unity/tools/mac_smoke.py --clicks
 
 # One grant, one run: the build and its smoke test go under one lock.

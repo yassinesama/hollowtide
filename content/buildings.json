@@ -49,7 +49,7 @@
   },
   "catapult": {
     "inputs": ["north", "east", "south", "west"], "outputs": [], "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, or pots of fire or ice.", 
-    "kind": "tower", "revealRadius": 24, "level": 2, "ring": 2, "cost": {"wood": 10, "stone": 15}, "stoneUpgradeCost": {"stone": 25}, "hp": 250, "tiles": 1,
+    "kind": "tower", "revealRadius": 24, "level": 2, "ring": 2, "cost": {"plank": 5, "stone": 15}, "stoneUpgradeCost": {"stone": 25}, "hp": 250, "tiles": 1,
     "hopperMax": 10, "range": 16, "minRange": 2.5, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
       "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 1.25},
@@ -69,6 +69,20 @@
     "secondsPerItem": 6.0, "workRadius": 3
   },
 
+  "sawmill": {
+    "inputs": ["north", "south"], "outputs": ["east", "west"], "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks build the better things.",
+    "kind": "refiner", "revealRadius": 4, "level": 1, "ring": 0, "cost": {"wood": 20}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "recipes": [
+      {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
+    ]
+  },
+  "mason": {
+    "inputs": ["north", "south"], "outputs": ["east", "west"], "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things.",
+    "kind": "refiner", "revealRadius": 4, "level": 2, "ring": 0, "cost": {"plank": 10}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "recipes": [
+      {"in": {"stone": 2}, "out": {"block": 1}, "seconds": 2.0}
+    ]
+  },
   "forge": {
     "inputs": ["north", "south"], "outputs": ["east", "west"], "displayName": "Iron forge", "what": "Iron ore in, iron out.", 
     "kind": "refiner", "revealRadius": 4, "level": 3, "ring": 1, "cost": {"stone": 15}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
@@ -102,7 +116,7 @@
 
   "combiner": {
     "inputs": ["north", "south", "west"], "outputs": ["east"], "displayName": "Combiner", "what": "Three belts in, one out. What arrives decides what it makes: wood and stone make stone arrows, wood and iron make iron arrows, and so on.", 
-    "kind": "refiner", "revealRadius": 4, "level": 2, "ring": 0, "cost": {"stone": 15}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 4, "level": 2, "ring": 0, "cost": {"plank": 10}, "stoneUpgradeCost": {"stone": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 3, "stone": 1},  "out": {"stone_arrow": 1},  "seconds": 2.0},
       {"in": {"iron_ore": 1},          "out": {"iron": 1},          "seconds": 2.0},
@@ -134,7 +148,7 @@
     "reinforceLevel": 2,
     "levels": [
       {"level": 1, "woodToReach": 0,   "unitCap": 5,  "healPerSecondByDay": 2.75, "sightTiles": 8, "toNext": [{"item": "wood", "count": 30}]},
-      {"level": 2, "woodToReach": 30,  "unitCap": 10, "healPerSecondByDay": 3.44, "sightTiles": 10, "toNext": [{"item": "wood", "count": 100}, {"item": "stone", "count": 30}]},
+      {"level": 2, "woodToReach": 30,  "unitCap": 10, "healPerSecondByDay": 3.44, "sightTiles": 10, "toNext": [{"item": "plank", "count": 50}, {"item": "block", "count": 15}]},
       {"level": 3, "woodToReach": 60,  "unitCap": 15, "healPerSecondByDay": 4.13, "sightTiles": 12, "toNext": [{"item": "wood", "count": 300}, {"item": "stone", "count": 100}, {"item": "iron", "count": 30}]},
       {"level": 4, "woodToReach": 120, "unitCap": 20, "healPerSecondByDay": 4.81, "sightTiles": 14, "toNext": [{"item": "wood", "count": 1000}, {"item": "stone", "count": 300}, {"item": "iron", "count": 100}, {"item": "frost_crystal", "count": 30}]},
       {"level": 5, "woodToReach": 240, "unitCap": 25, "healPerSecondByDay": 5.5, "sightTiles": 16}
@@ -151,7 +165,8 @@
   "belt_merge": {"inputs": ["north", "east", "west"], "outputs": ["south"], "displayName": "Belt merge", "what": "Three belts in, one out, fair share.", "level": 1, "ring": 0, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
   "walls": {
     "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "costPerTile": {"wood": 4},  "hp": 300, "burns": true,  "repairItem": "wood",  "repairPerItem": 75, "maxAttackersPerEdge": 4},
+    "plank":    {"displayName": "Plank wall", "what": "Twice a wooden wall. Burns. Monsters must break it or walk round. Mend it with planks.", "level": 2, "ring": 0, "costPerTile": {"plank": 2}, "hp": 600, "burns": true, "repairItem": "plank", "repairPerItem": 300, "maxAttackersPerEdge": 4},
     "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with stone.", "level": 2, "ring": 0, "costPerTile": {"stone": 6}, "hp": 1200, "burns": false, "repairItem": "stone", "repairPerItem": 200, "maxAttackersPerEdge": 4},
-    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with wood.", "level": 1, "ring": 0, "cost": {"wood": 10},         "hp": 300, "burns": true, "repairItem": "wood", "repairPerItem": 30, "maxAttackersPerEdge": 4}
+    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with planks.", "level": 1, "ring": 0, "cost": {"plank": 5},         "hp": 300, "burns": true, "repairItem": "plank", "repairPerItem": 60, "maxAttackersPerEdge": 4}
   }
 }

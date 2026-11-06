@@ -36,6 +36,14 @@ namespace Hollowtide.UI.Check
         }
 
         [Theory]
+        [InlineData(false, "plank", "Bring planks to mend it")]
+        [InlineData(false, "block", "Bring blocks to mend it")]
+        [InlineData(false, "wood", "Bring wood to mend it")]
+        [InlineData(true, "plank", "Not damaged")]
+        public void A_wall_that_cannot_be_mended_says_why(bool whole, string item, string words) =>
+            Assert.Equal(words, new ReasonWords(k => k == "plank" ? "planks" : k == "block" ? "blocks" : k).NoMend(whole, item));
+
+        [Theory]
         [InlineData("no_input", "No free input on the core")]
         [InlineData("no_output", "No free output on the mine")]
         [InlineData("no_route", "No way through from the mine to the core")]

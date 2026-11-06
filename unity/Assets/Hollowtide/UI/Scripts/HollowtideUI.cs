@@ -305,7 +305,7 @@ namespace Hollowtide.UI
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
-            hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at));
+            hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at), SayNo);
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
@@ -375,6 +375,8 @@ namespace Hollowtide.UI
         // For the bridge: a short text that rises over a spot on the ground, like a damage number
         // from a BuildingDamaged event. Goes through the fog test like every other sign.
         public void Float(string text, Vector2 simPos, Color color) => overlay?.Float(text, simPos, color);
+        // A no the UI says itself, looking and sounding like a refusal from the game.
+        public void SayNo(string text, Vector2 simPos) { Float(text, simPos, UiKit.Bad); Sound("refused", simPos); }
 
         // Play again: ask the game for a new run, show "Restarting" until it answers, then clear
         // everything the UI remembers about the old run.

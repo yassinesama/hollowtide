@@ -152,6 +152,7 @@ namespace Hollowtide.UI
             float best = float.MaxValue;
             void Offer(float d, string text, System.Action a) { if (d <= ActRange && d < best) { best = d; label = text; actNow = a; } }
             float Edge(Vector2 p, float size) => Mathf.Max(0f, (p - h.pos).magnitude - size / 2f);
+            string MendLabel(UiWall w) { var row = catalog.Row(w.kind); return "Mend " + (row != null ? row.label.ToLower() : "wall"); }
 
             if (!h.dead)
             {
@@ -178,10 +179,9 @@ namespace Hollowtide.UI
                 }
                 foreach (var w in s.walls)
                 {
-                    if (w.hp >= w.maxHp ||h.Count(w.repairItem) <= 0) continue;
-                    float d = Picked.DistToSegment(h.pos, w.from, w.to);
-                    int id = w.id; var row = catalog.Row(w.kind);
-                    Offer(d, "Mend " + (row != null ? row.label.ToLower() : "wall"), () => ui.SendHero(new HeroUnload { targetId = id }));
+                    if (w.hp >= w.maxHp || h.Count(w.repairItem) <= 0) continue;
+                    int id = w.id;
+                    Offer(Picked.DistToSegment(h.pos, w.from, w.to), MendLabel(w), () => ui.SendHero(new HeroUnload { targetId = id }));
                 }
                 foreach (var n in s.nodes)
                 {
@@ -189,6 +189,15 @@ namespace Hollowtide.UI
                     int id = n.id; string kind = n.kind;
                     Offer(d, "Gather " + (kind == "woods" ? "wood" : kind == "quarry" ? "stone" : kind), () => ui.SendHero(new HeroGather { nodeId = id }));
                 }
+                // Nothing else to do here and a damaged wall beside him, without its material:
+                // Act stays lit and says what to bring. Whole walls never take the button.
+                if (actNow == null)
+                    foreach (var w in s.walls)
+                    {
+                        if (w.hp >= w.maxHp) continue;
+                        var mid = (w.from + w.to) / 2f; string words = catalog.Words.NoMend(false, w.repairItem);
+                        Offer(Picked.DistToSegment(h.pos, w.from, w.to), MendLabel(w), () => ui.SayNo(words, mid));
+                    }
             }
             actText.text = label;
             act.interactable = actNow != null;

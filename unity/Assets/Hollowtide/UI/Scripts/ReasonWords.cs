@@ -61,6 +61,9 @@ namespace Hollowtide.UI
             : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
             : Text(reason).ToLower();
 
+        // Why the hero cannot mend the wall he was sent to: it is whole, or he lacks its own material.
+        public string NoMend(bool whole, string repairItem) => whole ? "Not damaged" : "Bring " + itemName(repairItem) + " to mend it";
+
         // Why the game has no road for a hand drawn line.
         public string Road(string reason) => reason == "no_route" ? "No way through, even round the obstacles" : Text(reason);
 

@@ -17,6 +17,7 @@ namespace Hollowtide.UI
         readonly UiCatalog catalog;
         readonly Canvas canvas;
         readonly System.Action<UiCommand, Vector2?> send;
+        readonly System.Action<string, Vector2> sayNo;
         readonly RectTransform panel;
         public RectTransform Panel => panel;
         Text panelHint;
@@ -68,9 +69,9 @@ namespace Hollowtide.UI
         public Vector2 MoveMarker { get; private set; }
         public float MoveMarkerAge { get; private set; } = 99f;
 
-        public HeroControls(Transform parent, Canvas canvas, UiCatalog catalog, float bottom, System.Action<UiCommand, Vector2?> send)
+        public HeroControls(Transform parent, Canvas canvas, UiCatalog catalog, float bottom, System.Action<UiCommand, Vector2?> send, System.Action<string, Vector2> sayNo)
         {
-            this.catalog = catalog; this.canvas = canvas; this.send = send;
+            this.catalog = catalog; this.canvas = canvas; this.send = send; this.sayNo = sayNo;
             var p = UiKit.Framed("HeroPanel", parent, UiKit.Panel);
             p.raycastTarget = true;
             panel = p.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, bottom), new Vector2(330, 148));
@@ -194,9 +195,13 @@ namespace Hollowtide.UI
                     break;
                 case Picked.Kind.Wall:
                 {
-                    // Mending: unload the matching stack into the damaged piece.
+                    // Mending: unload the matching stack into the damaged piece. Anything else says
+                    // why not, and the click still walks him there.
                     var w = s.walls.Find(x => x.id == hit.id);
-                    if (w != null && w.hp < w.maxHp && hero.Count(w.repairItem) > 0) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    if (w == null) break;
+                    bool whole = w.hp >= w.maxHp;
+                    if (!whole && hero.Count(w.repairItem) > 0) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    sayNo(catalog.Words.NoMend(whole, w.repairItem), hit.pos);
                     break;
                 }
                 case Picked.Kind.Building:

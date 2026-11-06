@@ -275,9 +275,9 @@ namespace Hollowtide.UI
             pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true; pal.size = 0.5f;
             var plank = R("Walls", "plank", "Plank wall", "Twice a wooden wall. Burns. Monsters must break it or walk round. Mend it with planks.", "plank", ("plank", 2));
             plank.mode = PlaceMode.Wall; plank.costIsPerMetre = true; plank.size = 0.5f;
-            var stone = R("Walls", "stone", "Stone wall", "Strong. Monsters must break it or walk round. Mend it with stone.", "stone", ("stone", 3));
+            var stone = R("Walls", "stone", "Stone wall", "Strong. Monsters must break it or walk round. Mend it with blocks.", "stone", ("stone", 3));
             stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true; stone.size = 0.6f;
-            var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with wood.", "wood", ("wood", 10));
+            var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with planks.", "wood", ("wood", 10));
             gate.mode = PlaceMode.Gate; gate.size = 3f; gate.height = 2f;
 
             var dis = R("Tools", "dismantle", "Take down", "Removes a building. You get everything it cost back.", "wood");

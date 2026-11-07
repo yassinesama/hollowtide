@@ -19,9 +19,10 @@ namespace Hollowtide.Game
             int ahead = World.Neighbour(cell, side), behind = World.Neighbour(cell, World.Opposite(side));
             bool flip = PieceFlows(ahead, behind);
             int outSide = flip ? World.Opposite(side) : side;
-            int existing = World.TileOut(cell);
+            bool under = World.GoesUnder(cell, side);
+            int existing = under ? -1 : World.TileOut(cell);
             if (existing < 0) outSide = World.SideIntoMerge(cell, outSide);
-            string why = World.Pinned(cell) ? Reasons.NoCross : existing >= 0
+            string why = under ? null : World.Pinned(cell) ? Reasons.NoCross : existing >= 0
                 ? (World.TileHasNext(cell, existing) || existing == outSide ? "belt_crossing" : null) // only an open end may turn
                 : World.CheckBeltTile(cell);
             if (why == null && existing < 0) why = World.MissingForTiles(1f);
@@ -34,7 +35,7 @@ namespace Hollowtide.Game
                 if (existing >= 0) { World.TurnBeltTile(cell, outSide); id = World.BeltPieces.items[World.BeltOn(cell)].Id; }
                 else
                 {
-                    id = World.AddBeltTile(cell, outSide);
+                    id = under ? World.AddBeltUnder(cell, outSide) : World.AddBeltTile(cell, outSide);
                     World.PayTiles(1f, id, at);
                     World.StartFrame(id, events);
                 }

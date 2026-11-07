@@ -608,8 +608,11 @@ namespace Hollowtide.Game
                     foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
                     bk.NodeKinds = kinds.ToArray();
                 }
-                bk.InSides = SidesOf(b["inputs"], p.Name);
-                bk.OutSides = SidesOf(b["outputs"], p.Name);
+                if (kind == "merge") // a merge keeps its shape; for every other building the belts decide
+                {
+                    bk.InSides = SidesOf(b["inputs"], p.Name);
+                    bk.OutSides = SidesOf(b["outputs"], p.Name);
+                }
                 switch (kind)
                 {
                     case "tower":

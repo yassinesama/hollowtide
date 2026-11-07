@@ -176,10 +176,6 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceSplitter(T(7, 6), 0)).Reason);
             Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBuilding("belt_merge", T(7, 6), 0)).Reason);
             Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBeltPiece(T(7, 6), 1)).Reason);
-
-            G.Run(crossed, 1);
-            Assert.True(crossed.Apply(new RemoveBeltRun(Below(crossed, T(7, 5)).Id)).Ok);        // the bridge stands alone now
-            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBelt(L(T(7, 8), T(7, 4)))).Reason);
         }
 
         [Fact]

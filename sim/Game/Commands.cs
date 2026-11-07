@@ -130,7 +130,7 @@ namespace Hollowtide.Game
         public IReadOnlyList<WallPiece> Plan { get; internal set; }
         /// <summary>PlaceWall: what the pieces to lay cost, item name to count; when none can be laid, what the line would have cost. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Cost { get; internal set; }
-        /// <summary>PlaceSplitter and PlaceBuilding of a merge (Check and Apply): the links the piece makes where it goes, for the ghost to light. Reused: copy to keep.</summary>
+        /// <summary>PlaceSplitter and PlaceBuilding (Check and Apply): the links the piece makes where it goes, for the ghost to light; for a building, the belts that connect. Reused: copy to keep.</summary>
         public IReadOnlyList<PieceLink> Links { get; internal set; }
         /// <summary>PlaceBuilding of an extractor working a circle (Check and Apply): the nodes of its kind with something left in its workRadius (the count behind no_node).</summary>
         public int InReach { get; internal set; }

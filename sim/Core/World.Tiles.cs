@@ -98,7 +98,31 @@ namespace Hollowtide.Core
             int n = Neighbour(cell, side);
             if (n < 0) return false;
             if (OutOn(n, Opposite(side)) == Opposite(side)) return true;
-            return buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(side));
+            return buildingAt[n] > 0 && !GivesFreely(buildingAt[n] - 1) && GivesOn(buildingAt[n] - 1, Opposite(side));
+        }
+
+        /// <summary>This building has no fixed giving side: what points away from it decides (a merge and any kind with its sides set do not).</summary>
+        bool GivesFreely(int slot)
+        {
+            var k = Tables.Buildings[Buildings.items[slot].Kind];
+            return k.OutSides < 0 && k.Role != BuildingRole.Merge && GivesOutput(Buildings.items[slot].Kind);
+        }
+
+        /// <summary>An unloader against the store it empties: what it takes from the pile must not go straight back in.</summary>
+        bool UnloadsInto(int giver, int taker)
+        {
+            var into = Tables.Buildings[Buildings.items[taker].Kind].Role;
+            return Tables.Buildings[Buildings.items[giver].Kind].Role == BuildingRole.Unloader && (into == BuildingRole.Storehouse || into == BuildingRole.Sink);
+        }
+
+        /// <summary>
+        /// On this side of the cell stands a building with no fixed giving side. It gives into a belt's first tile: behind that tile, or
+        /// beside it when a line leaves the building and turns on its first tile. A belt that something else feeds runs past it.
+        /// </summary>
+        bool FreeGiverOn(int cell, int side)
+        {
+            int n = Neighbour(cell, side);
+            return n >= 0 && buildingAt[n] > 0 && GivesFreely(buildingAt[n] - 1);
         }
 
         /// <summary>
@@ -115,7 +139,10 @@ namespace Hollowtide.Core
             for (int s = 0; s < 4; s++)
                 if (s != outSide && s != back && FedFrom(cell, s)) { feeders++; only = s; }
             if (feeders == 1) return only;
-            if (feeders > 1) return back;
+            if (feeders > 1 || FreeGiverOn(cell, back)) return back;
+            for (int s = 0; s < 4; s++)
+                if (s != outSide && s != back && FreeGiverOn(cell, s)) { feeders++; only = s; }
+            if (feeders == 1) return only;
             for (int s = 0; s < 4; s++)
             {
                 if (s == outSide || s == back) continue;
@@ -137,9 +164,9 @@ namespace Hollowtide.Core
             if (side == back) return true;
             if (Pinned(cell)) return false;
             int behind = Neighbour(cell, back);
-            if (FedFrom(cell, back) || (behind >= 0 && forkAt[behind] > 0)) return false;
+            if (FedFrom(cell, back) || FreeGiverOn(cell, back) || (behind >= 0 && forkAt[behind] > 0)) return false;
             for (int s = 0; s < 4; s++)
-                if (s != o && s != back && s != side && FedFrom(cell, s)) return false;
+                if (s != o && s != back && s != side && (FedFrom(cell, s) || FreeGiverOn(cell, s))) return false;
             return true;
         }
 
@@ -153,7 +180,7 @@ namespace Hollowtide.Core
             if (n < 0 || beltAt[n] == 0 || WallBars(n, cell) || Pinned(n)) return false;
             int o = TileOut(n);
             if (o == back || TileHasNext(n, o) || InSide(n, o) == back) return false;
-            for (int s = 0; s < 4; s++) if (s != o && s != back && FedFrom(n, s)) return true;
+            for (int s = 0; s < 4; s++) if (s != o && s != back && (FedFrom(n, s) || FreeGiverOn(n, s))) return true;
             return false;
         }
 
@@ -294,7 +321,7 @@ namespace Hollowtide.Core
             {
                 if (s == o) continue;
                 int n = Neighbour(cell, s);
-                if (FedFrom(cell, s) || (n >= 0 && forkAt[n] > 0)) fed = true;
+                if (FedFrom(cell, s) || FreeGiverOn(cell, s) || (n >= 0 && forkAt[n] > 0)) fed = true;
             }
             gives = !hasNext;
             takes = !fed;
@@ -409,6 +436,7 @@ namespace Hollowtide.Core
                         if (Pinned(c) && leaving != walkOuts[0]) return "no_cross";
                         continue;
                     }
+                    if (arriving == walkOuts[i] && GoesUnder(c, arriving)) { newTiles++; continue; }
                     string cross = CrossWhy(c, arriving, walkOuts[i]);
                     if (cross == null && row == MaxBridgesInRow) cross = "no_cross";
                     if (cross != null) { if (cross == "no_cross") CrossRefused = c; return cross; }
@@ -423,13 +451,26 @@ namespace Hollowtide.Core
             return newTiles > 0 || bridgeCells.Count > 0 || turnsEnd ? null : "bad_shape";
         }
 
-        readonly List<int> bridgeCells = new List<int>();
+        readonly List<int> bridgeCells = new List<int>(), underCells = new List<int>();
 
         /// <summary>The tiles of the last CheckBelt that take a bridge, in order along the line. Reused: copy to keep.</summary>
         public IReadOnlyList<int> BridgeCells => bridgeCells;
 
         /// <summary>The tile the last CheckBelt refused with no_cross, -1 for none.</summary>
         public int CrossRefused { get; private set; } = -1;
+
+        /// <summary>A belt running this way across this tile goes under the bridge standing on it alone, and is the belt below from then on.</summary>
+        public bool GoesUnder(int cell, int side) => beltAt[cell] > 0 && bridgeAt[cell] == 0 && BeltPieces.items[beltAt[cell] - 1].Bridge && BeltPieces.items[beltAt[cell] - 1].Out % 2 != side % 2;
+
+        /// <summary>One belt tile under the bridge alone on this cell, without checks or payment.</summary>
+        public int AddBeltUnder(int cell, int outSide)
+        {
+            int bridge = beltAt[cell];
+            beltAt[cell] = 0;
+            int id = AddBeltTile(cell, outSide);
+            bridgeAt[cell] = bridge;
+            return id;
+        }
 
         /// <summary>
         /// Null when a line coming in by arriving and leaving by leaving can ride over the belt on this tile. A line along the belt is
@@ -450,10 +491,13 @@ namespace Hollowtide.Core
             var ids = new List<int>();
             // Which tiles ride over a belt, asked before anything is laid: a tile of this line beside one must not change the answer.
             bridgeCells.Clear();
+            underCells.Clear();
             for (int i = 1; i + 1 < walkCells.Count; i++)
             {
                 int c = walkCells[i];
-                if (beltAt[c] > 0 && buildingAt[c] == 0 && forkAt[c] == 0 && CrossWhy(c, walkOuts[i - 1], walkOuts[i]) == null) bridgeCells.Add(c);
+                if (beltAt[c] == 0 || buildingAt[c] > 0 || forkAt[c] > 0) continue;
+                if (walkOuts[i - 1] == walkOuts[i] && GoesUnder(c, walkOuts[i])) underCells.Add(c);
+                else if (CrossWhy(c, walkOuts[i - 1], walkOuts[i]) == null) bridgeCells.Add(c);
             }
             for (int i = 0; i < walkCells.Count; i++)
             {
@@ -462,6 +506,7 @@ namespace Hollowtide.Core
                 if (beltAt[c] > 0)
                 {
                     if (bridgeCells.Contains(c)) ids.Add(AddBeltTile(c, walkOuts[i], true));
+                    else if (underCells.Contains(c)) ids.Add(AddBeltUnder(c, walkOuts[i]));
                     else if (i == 0 && !Pinned(c)) BeltPieces.items[beltAt[c] - 1].Out = (byte)walkOuts[0]; // the open end it carries on from turns to follow
                     continue;
                 }
@@ -772,7 +817,7 @@ namespace Hollowtide.Core
                                 if (t.Out == back || t.In != back) continue; // it runs into this side, or passes by
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.BeltStart, Slot = touched };
                             }
-                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
+                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && !UnloadsInto(s, buildingAt[n] - 1))
                             {
                                 int into = buildingAt[n] - 1;
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Building, Slot = into };
@@ -929,12 +974,12 @@ namespace Hollowtide.Core
                     clean.Add(Grid.CellCentre(cells[cells.Count - 1]));
                     return clean;
                 }
-                bool bridge = !TileEmpty(n);
-                if (bridge ? !CanRouteOver(n, dir, state, prev) : !Buildable(n) || Grid.tree[n]) continue;
+                bool under = GoesUnder(n, dir), bridge = !under && !TileEmpty(n);
+                if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && (!Buildable(n) || Grid.tree[n])) continue;
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
                 for (int nd = 0; nd < 4; nd++)
                 {
-                    if (nd == Opposite(dir) || (bridge && nd != dir)) continue;
+                    if (nd == Opposite(dir) || ((bridge || under) && nd != dir)) continue;
                     int nstate = n * 4 + nd;
                     int ncost = c + (bridge ? BridgeRouteSteps : 1) + (nd == dir ? 0 : 4);
                     if (ncost < cost[nstate]) { cost[nstate] = ncost; prev[nstate] = state; open.Add((ncost, nstate)); }

@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
-    // The sides of a building that take and give: the catalog's word, turned by the rotation. See World.Tiles.cs for how they link.
+    // The sides of a building that take and give. The belts decide (DESIGN.md, 7 Nov): every side of a kind takes and gives, unless the kind
+    // has its sides set, as a merge does. Rotation turns only those. See World.Tiles.cs for how they link.
     public sealed partial class World
     {
         /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none.</summary>
@@ -18,11 +19,8 @@ namespace Hollowtide.Core
             if (k.InSides >= 0) return k.InSides;
             switch (k.Role)
             {
-                // Front and back in, both flanks out. A recipe of two items (wood and iron) needs two belts, since one mixed belt jams
-                // once one hopper is full; two outputs feed two towers without a splitter.
-                case BuildingRole.Refiner: return Sides.North | Sides.South;
                 case BuildingRole.Extractor: return 0;
-                case BuildingRole.Tower: case BuildingRole.Storehouse: case BuildingRole.Barracks: case BuildingRole.Sink: case BuildingRole.Merge:
+                case BuildingRole.Refiner: case BuildingRole.Tower: case BuildingRole.Storehouse: case BuildingRole.Barracks: case BuildingRole.Sink: case BuildingRole.Merge:
                     return Sides.All; // any side
                 default: return 0;
             }
@@ -32,8 +30,7 @@ namespace Hollowtide.Core
         public static int OutSidesFor(BuildingKind k)
         {
             if (k.OutSides >= 0) return k.OutSides;
-            if (k.Role == BuildingRole.Refiner) return Sides.East | Sides.West;
-            return k.Role == BuildingRole.Extractor ? Sides.South : 0;
+            return k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Unloader ? Sides.All : 0;
         }
 
         /// <summary>The middle of one side (0 north, 1 east, 2 south, 3 west) of a square of this half size.</summary>

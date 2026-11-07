@@ -330,20 +330,21 @@ namespace Hollowtide.Sim.Tests.Game
     public class SocketTests
     {
         [Fact]
-        public void Sockets_follow_the_role_defaults_and_turn_with_the_building()
+        public void Sockets_are_every_side_and_do_not_turn_with_the_building()
         {
             var sim = G.Rich();
+            var every = new[] { "north", "east", "south", "west" };
             var fl = sim.Apply(new PlaceBuilding("sawmill", new Vec2(9, 7), 0));
             Assert.True(fl.Ok, fl.ToString());
             var s = sim.Sockets(fl.Id).ToList();
-            Assert.Equal(new[] { "north", "south" }, s.Where(x => x.In).Select(x => Sides.Names[x.Side]));
-            Assert.Equal(new[] { "east", "west" }, s.Where(x => !x.In).Select(x => Sides.Names[x.Side]));
+            Assert.Equal(every, s.Where(x => x.In).Select(x => Sides.Names[x.Side]));
+            Assert.Equal(every, s.Where(x => !x.In).Select(x => Sides.Names[x.Side]));
             Assert.Equal(new Vec2(9, 8), s.First(x => x.In).Pos);
             var turned = sim.Apply(new PlaceBuilding("sawmill", new Vec2(-8, 4), 90));
             Assert.True(turned.Ok, turned.ToString());
-            Assert.Equal(new[] { "east", "west" }, sim.Sockets(turned.Id).Where(x => x.In).Select(x => Sides.Names[x.Side]));
+            Assert.Equal(every, sim.Sockets(turned.Id).Where(x => x.In).Select(x => Sides.Names[x.Side]));
             var drill = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
-            Assert.Equal(new[] { "south" }, sim.Sockets(drill.Id).Select(x => (x.In ? "in " : "") + Sides.Names[x.Side]));
+            Assert.Equal(every, sim.Sockets(drill.Id).Select(x => (x.In ? "in " : "") + Sides.Names[x.Side]));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-20, 0), 0));
             Assert.Equal(4, sim.Sockets(tower.Id).Count(x => x.In && x.Free));
             Assert.Empty(sim.Sockets(12345));

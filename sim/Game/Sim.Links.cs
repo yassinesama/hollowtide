@@ -4,7 +4,7 @@ using Hollowtide.Core;
 
 namespace Hollowtide.Game
 {
-    /// <summary>One link a fork or merge would make where it is being placed: the other end, which way items go, and on which side.</summary>
+    /// <summary>One link of a fork, merge or building, standing or being placed: the other end, which way items go, and on which side.</summary>
     public struct PieceLink
     {
         /// <summary>The building, fork or belt tile at the other end.</summary>
@@ -17,7 +17,8 @@ namespace Hollowtide.Game
         public byte Side;
     }
 
-    // Check(PlaceSplitter) and Check(PlaceBuilding belt_merge) tell the ghost the links the piece would make, so the screen lights them.
+    // Check(PlaceSplitter) and Check(PlaceBuilding) tell the ghost the links the piece would make, so the screen lights them. BuildingLinks
+    // tells the same of a building that stands.
     public sealed partial class Sim
     {
         readonly List<PieceLink> pieceLinks = new List<PieceLink>();
@@ -77,6 +78,45 @@ namespace Hollowtide.Game
                 }
                 BuildingLink(n, side, isOut, isIn);
             }
+            return pieceLinks;
+        }
+
+        /// <summary>
+        /// The belts connected to a standing building, for the hover's arrows: Out true for a belt taking items away, false for one bringing
+        /// them in. A belt alongside is not listed. Empty for an unknown id. Reused: copy to keep.
+        /// </summary>
+        public IReadOnlyList<PieceLink> BuildingLinks(int buildingId)
+        {
+            pieceLinks.Clear();
+            if (World.Buildings.TryResolve(buildingId, out int s)) BeltLinksAt(World.Buildings.Items[s].Kind, World.Buildings.Items[s].Pos);
+            return pieceLinks;
+        }
+
+        /// <summary>The belts that connect to a building of this kind standing at this snapped place.</summary>
+        IReadOnlyList<PieceLink> BeltLinksAt(int kind, Vec2 at)
+        {
+            pieceLinks.Clear();
+            var g = World.Grid;
+            float half = Content.Tables.Buildings[kind].Size * 0.5f;
+            bool takes = World.InSidesOf(kind) != 0, gives = World.OutSidesOf(kind) != 0;
+            int x0 = g.CellX(at.x - half + 0.01f), x1 = g.CellX(at.x + half - 0.01f), y0 = g.CellY(at.y - half + 0.01f), y1 = g.CellY(at.y + half - 0.01f);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int cell = y * g.Width + x;
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int n = World.Neighbour(cell, side), back = World.Opposite(side);
+                        if (n < 0) continue;
+                        int nx = n % g.Width, ny = n / g.Width;
+                        if (nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1) continue;
+                        int o = World.OutOn(n, back);
+                        if (o < 0) continue;
+                        int id = World.BeltPieces.IdOf(World.PieceTouching(n, back));
+                        if (takes && (o == back || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
+                        else if (gives && World.InSide(n, o) == back) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
+                    }
+                }
             return pieceLinks;
         }
 

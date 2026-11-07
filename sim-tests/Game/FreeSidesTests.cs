@@ -1,0 +1,278 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // DESIGN.md, 7 Nov afternoon: the belts decide a building's sides. T(x, y) is the centre of tile (x, y), on open ground east of the fire.
+    // A sawmill stands on one tile here, at T(7, 6).
+    public class FreeSidesTests
+    {
+        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
+        static readonly Vec2 Mill = T(7, 6);
+        const int Second = 20;
+
+        static Hollowtide.Game.Sim Rich()
+        {
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            return G.Rich(5, map: map);
+        }
+
+        static int Sawmill(Hollowtide.Game.Sim sim, int rotation = 0)
+        {
+            var r = sim.Apply(new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")].Size), rotation));
+            Assert.True(r.Ok, r.ToString());
+            return r.Id;
+        }
+
+        static int Lay(Hollowtide.Game.Sim sim, params Vec2[] points)
+        {
+            var r = sim.Apply(new PlaceBelt(L(points)));
+            Assert.True(r.Ok, r.ToString());
+            return r.Id;
+        }
+
+        static void Wood(Hollowtide.Game.Sim sim, int pieceId, int count)
+        {
+            G.Run(sim, 1);
+            sim.World.BeltPieces.TryResolve(pieceId, out int slot);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < count; i++) { Assert.True(sim.World.AppendItem(slot, wood, 0f)); G.Run(sim, Second); }
+        }
+
+        /// <summary>What has come to rest on this line, its tiles from first to last.</summary>
+        static int Carried(Hollowtide.Game.Sim sim, int item, params Vec2[] tiles)
+        {
+            int n = 0;
+            foreach (var at in tiles)
+            {
+                int s = sim.World.BeltOn(sim.World.Grid.CellOf(at));
+                Assert.True(s >= 0, $"a belt at {at}");
+                for (int it = sim.World.BeltPieces.items[s].Head; it != -1; it = sim.World.BeltItems.next[it])
+                    if (sim.World.BeltItems.item[it] == item) n++;
+            }
+            return n;
+        }
+
+        static ref Building B(Hollowtide.Game.Sim sim, int id) { Assert.True(sim.World.Buildings.TryResolve(id, out int s)); return ref sim.World.Buildings.items[s]; }
+
+        [Fact]
+        public void Wood_in_from_the_west_and_planks_out_to_the_east_in_a_straight_line()
+        {
+            var sim = Rich();
+            int mill = Sawmill(sim);
+            var near = T(6, 6);
+            int feed = Lay(sim, T(3, 6), near);
+            Lay(sim, T(8, 6), T(11, 6));
+            Wood(sim, feed, 6);
+            G.Run(sim, 40 * Second);
+            Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(8, 6), T(9, 6), T(10, 6), T(11, 6)) > 0);
+            Assert.True(B(sim, mill).OutWayCount == 1);
+        }
+
+        [Fact]
+        public void Wood_in_from_the_south_and_planks_out_to_the_north()
+        {
+            var sim = Rich();
+            Sawmill(sim);
+            int feed = Lay(sim, T(7, 2), T(7, 5));
+            Lay(sim, T(7, 7), T(7, 10));
+            Wood(sim, feed, 6);
+            G.Run(sim, 40 * Second);
+            Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(7, 7), T(7, 8), T(7, 9), T(7, 10)) > 0);
+        }
+
+        [Fact]
+        public void Two_belts_going_away_share_the_output()
+        {
+            var sim = Rich();
+            Sawmill(sim);
+            int feed = Lay(sim, T(3, 6), T(6, 6));
+            Lay(sim, T(8, 6), T(11, 6));
+            Lay(sim, T(7, 7), T(7, 10));
+            Wood(sim, feed, 12);
+            G.Run(sim, 60 * Second);
+            int plank = sim.State.ItemIndex("plank");
+            int east = Carried(sim, plank, T(8, 6), T(9, 6), T(10, 6), T(11, 6)), north = Carried(sim, plank, T(7, 7), T(7, 8), T(7, 9), T(7, 10));
+            Assert.True(east > 0 && north > 0, $"east {east}, north {north}");
+            Assert.True(System.Math.Abs(east - north) <= 1, $"east {east}, north {north}");
+        }
+
+        [Fact]
+        public void Two_belts_coming_in_both_feed()
+        {
+            var sim = Rich();
+            int mill = Sawmill(sim);
+            int west = Lay(sim, T(3, 6), T(6, 6));
+            int south = Lay(sim, T(7, 2), T(7, 5));
+            Wood(sim, west, 1);
+            Wood(sim, south, 1);
+            G.Run(sim, 10 * Second);
+            Assert.True(B(sim, mill).OutTotal + B(sim, mill).StockTotal > 0);
+        }
+
+        [Fact]
+        public void A_belt_alongside_carries_nothing_in_or_out()
+        {
+            var sim = Rich();
+            int mill = Sawmill(sim);
+            Lay(sim, T(4, 7), T(10, 7));                                                          // past the north side, from an open start
+            int feed = Lay(sim, T(3, 6), T(6, 6));
+            Wood(sim, feed, 3);
+            G.Run(sim, 30 * Second);
+            Assert.Equal(0, B(sim, mill).OutWayCount);
+            Assert.Equal(0, Carried(sim, sim.State.ItemIndex("plank"), T(4, 7), T(5, 7), T(6, 7), T(7, 7), T(8, 7), T(9, 7), T(10, 7)));
+            Assert.DoesNotContain(sim.BuildingLinks(mill), l => l.Side == 0);
+        }
+
+        [Fact]
+        public void A_line_turning_away_beside_a_building_keeps_its_road()
+        {
+            var sim = Rich();
+            int mill = Sawmill(sim);
+            int feed = Lay(sim, T(4, 7), T(7, 7), T(7, 10));                                      // along the north side, then north, away from it
+            G.Run(sim, 1);
+            Assert.Equal(0, B(sim, mill).OutWayCount);
+            Wood(sim, feed, 1);
+            G.Run(sim, 30 * Second);
+            Assert.Equal(1, Carried(sim, sim.State.ItemIndex("wood"), T(7, 10)));
+        }
+
+        [Fact]
+        public void Rotation_changes_nothing_in_the_flow()
+        {
+            foreach (int rotation in new[] { 0, 90, 180, 270 })
+            {
+                var sim = Rich();
+                Sawmill(sim, rotation);
+                int feed = Lay(sim, T(3, 6), T(6, 6));
+                Lay(sim, T(8, 6), T(11, 6));
+                Wood(sim, feed, 6);
+                G.Run(sim, 40 * Second);
+                Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(8, 6), T(9, 6), T(10, 6), T(11, 6)) > 0, $"rotation {rotation}");
+            }
+        }
+
+        [Fact]
+        public void Links_tell_which_belts_connect_on_the_ghost_and_on_the_building()
+        {
+            var sim = Rich();
+            Lay(sim, T(3, 6), T(6, 6));
+            Lay(sim, T(8, 6), T(11, 6));
+            var kind = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")];
+            var ghost = sim.Check(new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, kind.Size), 0));
+            Assert.True(ghost.Ok, ghost.ToString());
+            Assert.Contains(ghost.Links, l => l.OtherKind == "belt" && !l.Out && l.Side == 3);
+            Assert.Contains(ghost.Links, l => l.OtherKind == "belt" && l.Out && l.Side == 1);
+            int mill = Sawmill(sim);
+            G.Run(sim, 1);
+            Assert.Contains(sim.BuildingLinks(mill), l => !l.Out && l.Side == 3);
+            Assert.Contains(sim.BuildingLinks(mill), l => l.Out && l.Side == 1);
+        }
+
+        [Fact]
+        public void The_side_lists_are_read_only_for_the_merge()
+        {
+            var content = G.Content();
+            foreach (var row in content.Buildings.Properties())
+                if (row.Name != "belt_merge" && row.Value is JObject spec) { spec.Remove("inputs"); spec.Remove("outputs"); }
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var built = GameContent.Build(content, o.MaxRing, o.Profile);
+            var plain = GameContent.Build(G.Content(), o.MaxRing, o.Profile);
+            for (int k = 0; k < built.Tables.Buildings.Count; k++)
+            {
+                Assert.Equal(plain.Tables.Buildings[k].InSides, built.Tables.Buildings[k].InSides);
+                Assert.Equal(plain.Tables.Buildings[k].OutSides, built.Tables.Buildings[k].OutSides);
+            }
+            var merge = built.Tables.Buildings[built.Tables.FindBuilding("belt_merge")];
+            Assert.True(merge.InSides >= 0 && merge.OutSides >= 0);
+        }
+
+        [Fact]
+        public void An_old_log_placing_a_turned_building_replays_the_same()
+        {
+            var log = new Command[] { new PlaceBuilding("sawmill", T(7, 6), 90), new PlaceBelt(L(T(7, 8), T(7, 12))), new PlaceBelt(L(T(3, 6), T(6, 6))) };
+            var one = Rich();
+            var two = Rich();
+            foreach (var c in log) { Assert.True(one.Apply(c).Ok); Assert.True(two.Apply(c).Ok); G.Run(one, 20); G.Run(two, 20); }
+            G.Run(one, 200);
+            G.Run(two, 200);
+            Assert.Equal(one.Hash(), two.Hash());
+        }
+    }
+
+    // A new line under a bridge standing alone (BridgeTests has the rest).
+    public class UnderABridgeTests
+    {
+        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
+
+        static Hollowtide.Game.Sim Lone()
+        {
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var sim = G.Rich(5, map: map);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(7, 9), T(7, 3)))).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(10, 6)))).Ok);
+            G.Run(sim, 1);
+            int cell = sim.World.Grid.CellOf(T(7, 5));
+            Assert.True(sim.Apply(new RemoveBeltRun(sim.World.BeltPieces.items[sim.World.BeltOn(cell)].Id)).Ok);
+            return sim;
+        }
+
+        [Fact]
+        public void A_broken_lower_belt_is_laid_again_under_the_bridge_and_both_flow()
+        {
+            var sim = Lone();
+            var w = sim.World;
+            int cell = w.Grid.CellOf(T(7, 6));
+            int bridge = w.BeltPieces.items[w.BeltOn(cell)].Id;
+            var ghost = sim.Check(new PlaceBelt(L(T(7, 9), T(7, 3))));
+            Assert.True(ghost.Ok, ghost.ToString());
+            Assert.Empty(ghost.Bridges);
+            int wood = sim.World.Pile[sim.State.ItemIndex("wood")];
+            Assert.True(sim.Apply(new PlaceBelt(L(T(7, 9), T(7, 3)))).Ok);
+            Assert.False(w.BeltPieces.items[w.BeltOn(cell)].Bridge);
+            Assert.Equal(bridge, w.BeltPieces.items[w.BridgeOn(cell)].Id);
+            Assert.Equal(wood - 4, sim.World.Pile[sim.State.ItemIndex("wood")]);                  // seven plain tiles, the bridge costs nothing more
+            G.Run(sim, 1);
+            int stone = sim.State.ItemIndex("stone"), item = sim.State.ItemIndex("wood");
+            var starts = new[] { (T(7, 9), stone), (T(4, 6), item) };
+            foreach (var (at, what) in starts)
+            {
+                int slot = w.BeltOn(w.Grid.CellOf(at));
+                Assert.True(w.AppendItem(slot, what, 0f));
+            }
+            G.Run(sim, 30 * 20);
+            Assert.Equal(stone, w.BeltItems.item[w.BeltPieces.items[w.BeltOn(w.Grid.CellOf(T(7, 3)))].Head]);
+            Assert.Equal(item, w.BeltItems.item[w.BeltPieces.items[w.BeltOn(w.Grid.CellOf(T(10, 6)))].Head]);
+        }
+
+        [Fact]
+        public void One_tile_laid_under_it_works_too_and_a_bend_there_is_refused()
+        {
+            var sim = Lone();
+            Assert.Equal(Reasons.NoCross, sim.Check(new PlaceBelt(L(T(7, 8), T(7, 6), T(9, 6)))).Reason);
+            var tile = sim.Apply(new PlaceBeltPiece(T(7, 6), 2));
+            Assert.True(tile.Ok, tile.ToString());
+            int cell = sim.World.Grid.CellOf(T(7, 6));
+            Assert.True(sim.World.BridgeOn(cell) >= 0);
+            Assert.Equal(2, sim.World.BeltPieces.items[sim.World.BeltOn(cell)].Out);
+        }
+
+        [Fact]
+        public void The_router_walks_under_it_at_a_plain_tile()
+        {
+            var sim = Lone();
+            var route = sim.RouteBeltPoints(T(7, 9), T(7, 3));
+            Assert.True(route.Ok, route.Reason);
+            Assert.Equal(2, route.Points.Count);
+            Assert.Empty(sim.Check(new PlaceBelt(route.Points.ToList())).Bridges);
+        }
+    }
+}

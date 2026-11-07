@@ -202,12 +202,12 @@ namespace Hollowtide.Game
                     {
                         int pk = Content.Tables.FindBuilding(c.Kind);
                         bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
-                        var links = merge ? new List<PieceLink>(MergeLinks(pk, c.Pos, Rotation(c.Rotation))) : null; // worked out before it is laid
+                        var links = pk < 0 ? null : new List<PieceLink>(merge ? MergeLinks(pk, c.Pos, Rotation(c.Rotation)) : BeltLinksAt(pk, c.Pos)); // worked out before it is laid
                         int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
                         var r = DoPlaceBuilding(c, apply);
                         if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation) };
-                        if (pk < 0 || Content.Tables.Buildings[pk].WorkRadius <= 0) return r;
-                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { InReach = World.lastInReach }; // the ghost's "7 trees in reach"
+                        if (pk < 0) return r;
+                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0 }; // the ghost's "7 trees in reach"
                     }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);

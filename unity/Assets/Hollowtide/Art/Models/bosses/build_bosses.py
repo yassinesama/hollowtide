@@ -466,6 +466,66 @@ def build_dragon(length):
     return rig, s
 
 
+def build_colossus(name):
+    """Two tiles a side, about 4.4 high. Blender axes here: z up, the front is -y (+z after import)."""
+    parts = []
+    body = Skin()
+    hip_z, top = 2.0, 3.4
+    body.ball(Vector((0, 0, hip_z)), 0.95, "bone_dark", "x", squash=(1.0, 1.0, 0.35), rough=0.04, seed=1)
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        pts = []
+        for k in range(7):
+            t = k / 6
+            r = 0.85 + 0.3 * math.sin(math.pi * t)
+            pts.append((math.cos(a) * r, math.sin(a) * r, hip_z + 0.15 + (top - hip_z - 0.15) * t))
+        body.tube(pts, 0.085, "bone", "x", sides=6)
+    ring = [(math.cos(a) * 0.95, math.sin(a) * 0.95, top) for a in [2 * math.pi * i / 16 for i in range(17)]]
+    body.tube(ring, 0.13, "band", "x", sides=6)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        body.ball(Vector((math.cos(a) * 1.06, math.sin(a) * 1.06, top)), 0.07, "iron", "x")
+    rng = random.Random(12)
+    skulls = [(Vector((0, -0.05, top + 0.75)), 0.5)] + [(Vector((math.cos(a) * 0.68, math.sin(a) * 0.68, top + 0.28 + 0.12 * (i % 2))), 0.3) for i, a in enumerate([2 * math.pi * j / 7 + 0.3 for j in range(7)])]
+    for i, (c, r) in enumerate(skulls):
+        body.ball(c, r, "bone", "x", squash=(0.95, 1.0, 0.9), rough=0.04, seed=30 + i)
+        face = (Vector((c.x, c.y, 0)).normalized() if i else Vector((0, -1, 0)))
+        body.ball(c + face * r * 0.75 + Vector((0, 0, -r * 0.45)), r * 0.42, "bone_dark", "x", squash=(1.0, 1.0, 0.7))
+        side = Vector((-face.y, face.x, 0))
+        for sx in (-1.0, 1.0):
+            e = c + face * r * 0.8 + side * sx * r * 0.36 + Vector((0, 0, r * 0.05))
+            body.ball(e, r * 0.24, "socket", "x", squash=(1.0, 1.0, 0.9))
+            body.ball(e + face * r * 0.08, r * 0.15, "glow", "x")
+    for sx in (-1.0, 1.0):
+        for sy in (-1.0, 1.0):
+            body.ball(Vector((sx * 0.62, sy * 0.62, hip_z - 0.05)), 0.24, "bone", "x", squash=(1.0, 1.0, 0.9))
+    parts.append((name, body, None))
+
+    gem = Skin()                   # the blue crystal in the cage: spin it about local z (y after import)
+    gem.rod(Vector((0, 0, -0.62)), Vector((0, 0, 0.0)), 0.0005, 0.42, "glow", "x", sides=6)
+    gem.rod(Vector((0, 0, 0.0)), Vector((0, 0, 0.62)), 0.42, 0.0005, "glow", "x", sides=6)
+    parts.append((name + "_crystal", gem, Vector((0, 0, 2.7))))
+
+    for label, sx, sy in (("fr", -1.0, -1.0), ("fl", 1.0, -1.0), ("br", -1.0, 1.0), ("bl", 1.0, 1.0)):   # facing -y, the right side is -x
+        leg = Skin()               # hinged at the hip: swing it about local x to step
+        out = Vector((sx, sy, 0)).normalized()
+        knee = out * 0.75 + Vector((0, 0, 0.35))
+        foot = out * 1.0 + Vector((0, 0, -hip_z + 0.12))
+        leg.rod(Vector((0, 0, 0)), knee, 0.16, 0.13, "bone", "x", sides=8)
+        leg.ball(knee, 0.2, "bone", "x")
+        leg.rod(knee, foot, 0.14, 0.11, "bone", "x", sides=8)
+        m = knee.lerp(foot, 0.3)
+        d = (foot - knee).normalized()
+        leg.rod(m - d * 0.12, m + d * 0.12, 0.2, 0.2, "band", "x", sides=8)
+        leg.ball(foot + Vector((0, 0, 0.0)), 0.2, "bone_dark", "x", squash=(1.1, 1.1, 0.6))
+        for k in range(3):
+            a = math.atan2(out.y, out.x) + (k - 1) * 0.55
+            base = foot + Vector((math.cos(a), math.sin(a), 0)) * 0.14 + Vector((0, 0, -0.06))
+            leg.rod(base, base + Vector((math.cos(a), math.sin(a), 0)) * 0.18 + Vector((0, 0, -0.05)), 0.06, 0.0, "claw", "x", sides=5)
+        parts.append((f"{name}_leg_{label}", leg, Vector((sx * 0.62, sy * 0.62, hip_z))))
+    return parts
+
+
 def build_cart(name):
     """The rift ox's cart of skulls: no rig, two wheels as their own objects so world can spin them. Long along y,
     its shafts pointing forward (-y) to where the ox walks; origin on the ground under the axle."""
@@ -560,7 +620,7 @@ def export(name, rig, skin, bone_mat, glow_mat):
     return ob
 
 
-def export_static(name, parts):
+def export_static(name, parts, span=3.2):
     """A model with no rig: one object per part, a moving part placed at its pivot."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bone_mat, glow_mat = palette_material(), glow_material()
@@ -593,7 +653,7 @@ def export_static(name, parts):
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_yup=True,
                               export_animations=False, export_cameras=False, export_lights=False)
     print(f"{name}: {sum(len(sk.f) for _, sk, _ in parts)} faces, {len(parts)} objects")
-    render(name, None, [("rest", None, 0), ("side", None, 0, 90)], span=3.2)
+    render(name, None, [("rest", None, 0), ("side", None, 0, 90)], span=span)
 
 
 ZOOM = {"bone_dragon": 0.85}
@@ -663,6 +723,8 @@ def main():
         render(name, rig, POSES[name])
     if not ONLY or "rift_ox_cart" in ONLY:
         export_static("rift_ox_cart", build_cart("rift_ox_cart"))
+    if not ONLY or "skull_colossus" in ONLY:
+        export_static("skull_colossus", build_colossus("skull_colossus"), span=7.5)
 
 
 main()

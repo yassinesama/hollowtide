@@ -118,8 +118,9 @@ namespace Hollowtide.World
         static void Dry(int node, string item, Vector3 at, int emptiedBy) { if (me != null) me.trees.Dried(node); }
 
         // Extractors have a worker, refiners do not. The old "drill" is a camp on trees, a mine elsewhere.
+        // He comes once the frame has risen; a camp coming down works on, so he stays.
         static bool HasWorker(in FeelHooks.Worksite s) =>
-            !s.Wrecked && (s.Kind == "lumber_camp" || s.Kind == "mine" || (s.Kind == "drill" && s.Node != 0));
+            !s.Wrecked && !s.Rising && (s.Kind == "lumber_camp" || s.Kind == "mine" || (s.Kind == "drill" && s.Node != 0));
 
         static bool Mines(in FeelHooks.Worksite s) => s.Kind == "mine" || (s.Kind == "drill" && FeelHooks.NodeKind(s.Node) != "woods");
 
@@ -158,8 +159,8 @@ namespace Hollowtide.World
             emerge.Show();
         }
 
-        // One hammer per refiner, made once the building is in sight (its size can only be measured
-        // then), and made again if the building was rebuilt.
+        // One hammer per refiner, made once the building is in sight and at full height (its size can
+        // only be measured then: a frame's root is squashed), and made again if it was rebuilt.
         void Shop(in FeelHooks.Worksite site)
         {
             var building = FeelHooks.Building(site.BuildingId);
@@ -168,7 +169,7 @@ namespace Hollowtide.World
             if (shops.TryGetValue(site.BuildingId, out var shop) && shop.Home != building) { shop.Remove(); shops.Remove(site.BuildingId); shop = null; }
             if (shop == null)
             {
-                if (!building.gameObject.activeInHierarchy) return;
+                if (!building.gameObject.activeInHierarchy || building.localScale.y < 1f) return;
                 shop = new Workshop(building);
                 shops[site.BuildingId] = shop;
             }

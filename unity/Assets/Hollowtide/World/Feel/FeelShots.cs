@@ -16,10 +16,12 @@ namespace Hollowtide.World
     // -feelkind arrow_tower or storehouse it saves one store-<what it shows> picture each time what the
     // building shows changes, up to MostStoreShots, then quits. With -feelkind portal it looks at the
     // first portal and, from the moment the first enemies stand in view, saves one portal-<seconds>
-    // picture at each of PortalFrames, then quits.
+    // picture at each of PortalFrames, then quits. With -feelrise <kind> it looks at the first such
+    // building going up, saves rise-half at half height and rise-done WaitAfterRise seconds after it
+    // stands, then quits: the hammer, the crates and the worker must only show in the second.
     public sealed class FeelShots : MonoBehaviour
     {
-        const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f;
+        const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f, WaitAfterRise = 6f;
 
         string folder, kind = "lumber_camp";
         int camp, tree, step;
@@ -35,6 +37,10 @@ namespace Hollowtide.World
         bool lookingAtPortal;
         float firstSeen = -1f;
         int portalShots;
+        string riseKind;
+        Transform rising;
+        int riseStep;
+        float roseAt;
 
         public static void StartIfAsked()
         {
@@ -46,7 +52,11 @@ namespace Hollowtide.World
                 DontDestroyOnLoad(go);
                 var shots = go.AddComponent<FeelShots>();
                 shots.folder = args[i + 1];
-                for (int k = 0; k + 1 < args.Length; k++) if (args[k] == "-feelkind") shots.kind = args[k + 1];
+                for (int k = 0; k + 1 < args.Length; k++)
+                {
+                    if (args[k] == "-feelkind") shots.kind = args[k + 1];
+                    if (args[k] == "-feelrise") shots.riseKind = args[k + 1];
+                }
                 shots.started = Time.realtimeSinceStartup;
                 System.IO.Directory.CreateDirectory(shots.folder);
                 FeelHooks.BuildingProduced += shots.Produced;
@@ -87,6 +97,7 @@ namespace Hollowtide.World
             float now = Time.realtimeSinceStartup;
             if (now - started > GiveUpAfter && quitAt < 0f) { Debug.Log("feelshots: gave up at step " + step); Application.Quit(); }
             if (quitAt >= 0f) { if (now > quitAt) Application.Quit(); return; }
+            if (riseKind != null) { WatchRise(now); return; }
             if (kind == "arrow_tower" || kind == "storehouse") { WatchStore(now); return; }
             if (kind == "portal") { WatchPortal(now); return; }
             if (step == 0 && !refiner) FindTree();
@@ -95,6 +106,38 @@ namespace Hollowtide.World
             if (refiner && sawIn && sawPounding && sawOut) { quitAt = now + WaitToQuit; return; }
             if (step == 4 && now - dryAt > WaitAfterDry) { Save("4-dry"); step = 5; }
             if (step == 5 && now - dryAt > WaitAfterDry + WaitAfterNext) { Save("5-next-tree"); quitAt = now + WaitToQuit; }
+        }
+
+        // The first building of the asked kind seen under full height, at half height and after it stands.
+        void WatchRise(float now)
+        {
+            if (rising == null)
+            {
+                rising = FindRising();
+                if (rising == null) return;
+                WorldGame.LookAt = new Vector2(rising.position.x, rising.position.z);
+                WorldGame.LookDistance = CameraDistance;
+                return;
+            }
+            float high = rising.localScale.y;
+            if (riseStep == 0 && high >= 0.5f && high < 1f) { Save("rise-half"); riseStep = 1; }
+            else if (riseStep <= 1 && high >= 1f) { roseAt = now; riseStep = 2; }
+            else if (riseStep == 2 && now - roseAt > WaitAfterRise) { Save("rise-done"); quitAt = now + WaitToQuit; }
+        }
+
+        Transform FindRising()
+        {
+            var sites = FeelHooks.Worksites;
+            for (int i = 0; i < sites.Count; i++)
+                if (sites[i].Kind == riseKind && sites[i].Rising) return FeelHooks.Building(sites[i].BuildingId);
+            var lines = FeelHooks.Stores;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].Kind != riseKind) continue;
+                var building = FeelHooks.Building(lines[i].BuildingId);
+                if (building != null && building.localScale.y < 1f) return building;
+            }
+            return null;
         }
 
         // The camera on the first portal, then a row of pictures timed from the first enemy in view.

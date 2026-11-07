@@ -82,6 +82,7 @@ namespace Hollowtide.World
                 if (line.Kind != "storehouse" && line.Kind != "arrow_tower") continue;
                 var building = FeelHooks.Building(line.BuildingId);
                 if (building == null || !building.gameObject.activeInHierarchy) continue;
+                if (building.localScale.y < 1f) continue;   // on the clock: crates and tubs wait for the full height
                 var at = building.position;
                 if (!view.Contains(new Vector2(at.x, at.z))) continue;
                 if (line.Kind == "storehouse")

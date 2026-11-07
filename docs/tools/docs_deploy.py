@@ -26,6 +26,7 @@ FOLDERS = ["oak"]
 
 ORDER = [
     ("oak.html", "Oak models", "the golden oak pieces live in 3D, belt running, a chain from camp to storehouse"),
+    ("sound/bosses.html", "Boss sounds", "19 candidates: crash, frost hiss, hound thud, one roar per boss, design picks marked"),
     ("belt-themes.html", "Belt themes", "round four in the game look, pick a T; earlier rounds folded"),
     ("building-lights.html", "Building lights", "green, amber, red lantern on every building, six questions"),
     ("swarm.html", "Swarm spacing", "four pictures of the same ten runners, pick a spacing"),

@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Sound 4ab6ef1: boss sounds choices page docs/sound/bosses.html, 19 CC0 candidates for Smashed, BeltsFrozen, the hound landing and one roar per boss, design picks marked (S2, B3, H0, R1 to R4), nothing in the game yet; online at https://hollowtide-docs.pages.dev/sound/bosses.
 - Content 1d32f34, 112d455: the skull colossus, built from scratch, no rig, 2 tiles a side and 4.4 high, parts skull_colossus_crystal (spin) and four legs at the hips (swing about local x, opposite corners together); render skull_colossus_rest.png in docs/art/oak. All four bosses are now glb in Art/Models/bosses with a README of pivots and animation names; world wires them after build 13.
 - Content ea795a8, 526865c: the bone dragon on the Quaternius stegosaurus rig, 4 long, spiked spine, ribs round a glowing blue core, horned skull with open jaws; animations Attack (the breath), Death, Idle, Jump, Run, Walk; render bone_dragon_walk.png in docs/art/oak. Skull colossus next, content's own build.
 - Content dfa0d3a, 7f00cff: the rift ox on the Quaternius bull rig (42 bones, 3.6 long, horns and blue eye flames, Attack_Headbutt for walls) and its skull cart as a separate towed model with two wheel nodes; renders rift_ox_headbutt.png and rift_ox_cart_rest.png in docs/art/oak. Dragon on the stegosaurus next.

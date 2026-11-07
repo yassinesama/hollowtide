@@ -21,6 +21,10 @@ DST = ROOT / "docs" / "oak"
 def main():
     DST.mkdir(parents=True, exist_ok=True)
     names = []
+    for old in DST.glob("*.glb"):
+        if not (SRC / old.name).exists():
+            old.unlink()
+            print("removed stale " + old.name)
     if SRC.is_dir():
         for glb in sorted(SRC.glob("*.glb")):
             shutil.copy2(glb, DST / glb.name)

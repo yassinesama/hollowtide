@@ -1,7 +1,6 @@
 {
   "models": [
     "arrow_tower",
-    "barracks",
     "belt_bridge",
     "belt_end",
     "belt_fork",
@@ -42,6 +41,6 @@
     "storehouse_rack",
     "unloader"
   ],
-  "written": "2026-11-07 18:11",
+  "written": "2026-11-07 18:20",
   "source": "unity/Assets/Hollowtide/Art/Models/oak"
 }

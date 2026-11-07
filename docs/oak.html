@@ -56,8 +56,8 @@ const PIECES = [
   ['belt_straight', 'Belt', 'One tile of belt, slats over small rollers. Tileable end to end.'],
   ['belt_turn_from_left', 'Turn from left', 'A quarter turn in one tile, bending to one side.'],
   ['belt_turn_from_right', 'Turn from right', 'The same turn bending to the other side.'],
-  ['belt_fork', 'Fork', 'One belt in, two out: straight on and to the side, alternating.'],
-  ['belt_merge', 'Merge', 'Two belts in, one out.'],
+  ['belt_fork', 'Fork', 'The router: one belt in, a round plate with a paddle that swings toward the out it sends to, cream arrows on each out.'],
+  ['belt_merge', 'Merge', 'The merger: three arms funnel into one out, arrows point in on the arms and out on the hub.'],
   ['belt_bridge', 'Bridge', 'A belt tile raised on two posts so another belt passes under it.'],
   ['belt_end', 'End roller', 'The small roller cap drawn only where a run starts or ends.'],
   ['saw_table', 'Sawmill', 'The open saw table: a big blade through a slot, bundles in, planks out. The blade spins fast while a bundle passes.'],
@@ -69,7 +69,6 @@ const PIECES = [
   ['forge', 'Forge', 'An open hearth with fire, an anvil and a hammer that swings.'],
   ['kiln', 'Kiln', 'An open clay oven with a fire mouth facing the camera.'],
   ['combiner', 'Combiner', 'A workbench with a vise: stone and planks in, arrows out.'],
-  ['barracks', 'Barracks', 'A fence square with a straw dummy that swings.'],
   ['unloader', 'Unloader', 'A tilted crate on a frame tipping onto a belt, chute to the south.'],
   ['hearthfire', 'Core', 'The 2 by 2 stone plinth with the standing stone and the blue crystal, an oak fence round it with gaps for belts.'],
   ['catapult', 'Catapult', 'A catapult with a stone bin, the arm cocks and throws.'],
@@ -254,6 +253,7 @@ function animate(o, t, dt) {
   else if (/_bow$/.test(n)) o.rotation.y = Math.sin(t * 0.7) * 0.9;
   else if (/_blade$/.test(n) && !o.userData.inChain) o.rotation.x += 3 * dt;
   else if (/_dummy$/.test(n)) o.rotation.y = 0.5 * Math.sin(t * 2.5);
+  else if (/_paddle$/.test(n)) o.rotation.y = (Math.floor(t / 1.5) % 2 ? 1 : -1) * 0.9;
   else if (/_crate$/.test(n)) o.rotation.x = (o.userData.r0 ??= o.rotation.x) - 0.35 * Math.max(0, Math.sin(t * 1.5));
   else if (/_crystal$/.test(n)) { o.rotation.y += 0.8 * dt; o.position.y = (o.userData.y0 ??= o.position.y) + 0.05 * Math.sin(t * 2); }
   else if (/_arm$/.test(n)) { const c = (t % 3) / 3; const up = c < 0.08 ? c / 0.08 : c < 0.5 ? 1 : c < 0.9 ? 1 - (c - 0.5) / 0.4 : 0; o.rotation.x = (o.userData.r0 ??= o.rotation.x) + 1.2 * up; }

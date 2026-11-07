@@ -326,6 +326,7 @@ namespace Hollowtide.UI
                 else Send(new SetSpeed { speed = speedBeforeMenu });
             });
             top.OnMenu = () => menu.Ask();
+            top.OnRedBadge = NextRed;
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
             tutorial.BarButton = kind => bar.ButtonOnScreen(kind);
@@ -539,7 +540,7 @@ namespace Hollowtide.UI
             if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
 
             string cursorText = null; Color cursorColor = UiKit.Text;
-            hoverBuilding = null; hoverQuiet = null;
+            hoverBuilding = null;
             if (!ended && Placement.Active)
             {
                 Placement.Update(input, ground, Game);
@@ -558,6 +559,7 @@ namespace Hollowtide.UI
             hints.Refresh(s);
             DrawMarks(s);
             top.Refresh(s, phaseLength);
+            CountReds(s);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night || s.tutorial.active ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
@@ -585,6 +587,7 @@ namespace Hollowtide.UI
             banners.Refresh(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
+            if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
             HoverCard(s, input);
@@ -645,10 +648,31 @@ namespace Hollowtide.UI
             if (on) { var c = toast.color; c.a = Mathf.Clamp01((toastUntil - now) / 0.4f); toast.color = c; }
         }
 
+        // ----- the red badge: how many buildings have stopped, a press goes to the next -----
+        readonly System.Collections.Generic.List<int> redIds = new System.Collections.Generic.List<int>();
+        int lastRedId;
+
+        void CountReds(UiState s)
+        {
+            redIds.Clear();
+            foreach (var b in s.buildings) if (b.light == UiLight.Red && !b.wrecked) redIds.Add(b.id);
+            if (s.hearthfire.light == UiLight.Red) redIds.Add(s.hearthfire.id);
+            top.ShowRed(redIds.Count);
+        }
+
+        void NextRed()
+        {
+            var s = Game.State;
+            int id = LightWords.NextRed(redIds, lastRedId);
+            if (id == 0) return;
+            lastRedId = id;
+            var b = s.buildings.Find(x => x.id == id);
+            OnMinimapGo?.Invoke(b != null ? b.pos : s.hearthfire.pos);
+        }
+
         // ----- the building card over the world, socket arrows, edit mode -----
         BuildingCard hoverCard;
         UiBuilding hoverBuilding;
-        string hoverQuiet;
         bool resumeAsked;
         Ghost socketGhost;   // made on first use: a Ghost loads its shader, which a constructor may not
         readonly System.Collections.Generic.List<UiPieceLink> arrowLinks = new System.Collections.Generic.List<UiPieceLink>();
@@ -662,7 +686,8 @@ namespace Hollowtide.UI
             if (b == null || IsTouch || input.overUi || Placement.Active || (b.kind == "splitter" && !facingIds.Contains(b.id))) { hoverCard.Hide(); return; }
             var row = Catalog.Row(b.kind);
             string live = BuildingCard.LiveLine(b, row, Catalog);
-            if (hoverQuiet != null && !b.wrecked) live += "\nQuiet: " + hoverQuiet;
+            var why = LightWords.Text(b.light, b.lightReason, b.kind);
+            if (why != null && !b.wrecked) live += "\n" + why;
             if (facingIds.Contains(b.id)) live += "\nNothing flows: two outputs face each other";
             hoverCard.Show(row, row != null ? row.label : b.kind, null, false, live, b.wrecked ? UiKit.Bad : UiKit.Gold);
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
@@ -809,12 +834,10 @@ namespace Hollowtide.UI
             }
             if (hit.kind == Picked.Kind.Building)
             {
-                var row = Catalog.Row(hit.building.kind);
-                // Any building: say why it is quiet when the sim says it is.
-                var quiet = Catalog.StallText(hit.building.stall);
                 hoverBuilding = hit.building;
-                hoverQuiet = quiet;
             }
+            // The core has no hover card: its lantern's reason goes on the cursor.
+            if (hit.kind == Picked.Kind.Hearthfire) cursorText = LightWords.Text(s.hearthfire.light, s.hearthfire.lightReason) ?? cursorText;
             var heroInput = input;
             if (rallyClick) heroInput.rightDown = false;
             hero.World(heroInput, ground, hit, s, ref cursorText);

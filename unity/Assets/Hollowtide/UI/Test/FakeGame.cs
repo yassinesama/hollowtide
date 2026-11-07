@@ -84,15 +84,17 @@ namespace Hollowtide.UI.Test
             tower.moreHoppers.Add(new UiHopper { item = "fire_arrow", count = 6, max = 10 });
             tower.lastAmmo = "iron_arrow";   // it just shot a husk
             var flame = Building("flame_tower", 9, 14); Hopper(flame, "coal", 0); flame.fedPercent = 0; flame.accepts.Add("coal");
+            flame.light = UiLight.Red; flame.lightReason = "EmptyShots";
             var frost = Building("frost_tower", -6, 13); Hopper(frost, "lapis", 10); frost.fedPercent = 100; frost.targetRule = UiTargetRule.Strongest;
             var store = Building("storehouse", -4, -7);
             store.arriving.Add("coal");   // a coal belt ends here while the flame tower is empty
-            Building("unloader", -1, -7).stall = "nothing_picked";
+            var unloader = Building("unloader", -1, -7); unloader.stall = "nothing_picked";
+            unloader.light = UiLight.Red; unloader.lightReason = "NothingPicked";
             var ruin = Building("arrow_tower", -12, 0); ruin.wrecked = true; ruin.hp = 0; Hopper(ruin, null, 0);
             var barracks = Building("barracks", -13, 11); Hopper(barracks, "iron", 4); barracks.moreHoppers.Add(new UiHopper { item = "wood", count = 9, max = 10 }); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
             frost.hp = 90; // damaged, shows a health bar
             Belt(new Vector2(13, -6), new Vector2(13, -2));
-            mine.stall = "output_full";
+            mine.stall = "output_full"; mine.light = UiLight.Amber; mine.lightReason = "BackingUp";
             // A belt that runs out into the grass.
             Belt(new Vector2(16, -7), new Vector2(20, -7));
             State.belts[State.belts.Count - 1].deadEnd = true;
@@ -531,7 +533,7 @@ namespace Hollowtide.UI.Test
                 {
                     var b = State.buildings.Find(x => x.id == ul.id && x.kind == "unloader");
                     if (b == null) return UiResult.No("no_target");
-                    if (commit) { b.pickedItem = ul.item; b.stall = ul.item == null ? "nothing_picked" : null; }
+                    if (commit) { b.pickedItem = ul.item; b.stall = ul.item == null ? "nothing_picked" : null; b.light = ul.item == null ? UiLight.Red : UiLight.Green; b.lightReason = ul.item == null ? "NothingPicked" : null; }
                     return UiResult.Ok;
                 }
                 case RepairWall mend:

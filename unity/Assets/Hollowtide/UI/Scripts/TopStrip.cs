@@ -22,6 +22,23 @@ namespace Hollowtide.UI
         float rateClock;
         string rateMap;
 
+        // How many buildings have stopped, last in the pile row. A press goes to the next one.
+        readonly RectTransform redBadge;
+        readonly Image redHit;
+        readonly Text redCount;
+        public System.Action OnRedBadge;
+        public bool RedHovered { get; private set; }
+
+        // Zero hides it.
+        public void ShowRed(int count)
+        {
+            bool on = count > 0;
+            if (redBadge.gameObject.activeSelf != on) redBadge.gameObject.SetActive(on);
+            if (!on) { RedHovered = false; return; }
+            var words = count.ToString();
+            if (redCount.text != words) redCount.text = words;
+        }
+
         // The name of the pile item under the mouse, so the cursor label can say "coal".
         public string HoveredItem { get; private set; }
 
@@ -58,6 +75,7 @@ namespace Hollowtide.UI
                 if (child.GetComponent<Button>() != null) child.sizeDelta = new Vector2(child.sizeDelta.x, 48f);
             }
             pileRow.anchoredPosition = new Vector2(0, -26);
+            redHit.rectTransform.sizeDelta = new Vector2(48, 48);   // for a thumb; the dot stays small
             // Full screen matters most on a phone: it takes the far right corner, under the thumb.
             var fullRect = stripRect.Find("fullscreen") as RectTransform;
             var adminRect = stripRect.Find("admin") as RectTransform;
@@ -180,6 +198,26 @@ namespace Hollowtide.UI
                 pile.Add((item, cell.gameObject, n));
                 rates[item] = new PileRate();
             }
+            // In the row itself, so it always sits right after the last item, however many show.
+            redBadge = UiKit.Rect("red badge", pileRow);
+            redBadge.gameObject.AddComponent<LayoutElement>().preferredWidth = 28;
+            var dot = UiKit.Image("dot", redBadge, UiKit.Bad, UiKit.Circle);
+            dot.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28, 28));
+            redCount = UiKit.Label("count", dot.transform, "", 16, Color.white, TextAnchor.MiddleCenter, true);
+            redCount.rectTransform.Fill();
+            redHit = UiKit.Image("hit", redBadge, new Color(0, 0, 0, 0));
+            redHit.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(36, 36));
+            redHit.raycastTarget = true;
+            var redPress = redHit.gameObject.AddComponent<Button>();
+            redPress.targetGraphic = dot;
+            redPress.onClick.AddListener(() => { UiKit.OnAnyClick?.Invoke(); OnRedBadge?.Invoke(); });
+            var redTrig = redHit.gameObject.AddComponent<EventTrigger>();
+            var redEnter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            redEnter.callback.AddListener(_ => RedHovered = true);
+            var redExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            redExit.callback.AddListener(_ => RedHovered = false);
+            redTrig.triggers.Add(redEnter); redTrig.triggers.Add(redExit);
+            redBadge.gameObject.SetActive(false);
             rateLine = UiKit.Label("income", t, "", 12, UiKit.Text, TextAnchor.MiddleCenter, true);
             rateLine.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(700, RateLineH));
             rateLine.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);

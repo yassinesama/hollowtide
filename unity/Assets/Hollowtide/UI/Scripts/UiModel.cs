@@ -70,6 +70,9 @@ namespace Hollowtide.UI
         // Why it is quiet, from the sim: node_empty, waiting_for_input, output_full, frozen, no_recipe,
         // nothing_picked, pile_empty. Null when working.
         public string stall;
+        // The lantern on its roof and why it is amber or red (LightWords has the words).
+        public UiLight light;
+        public string lightReason;
         // An unloader: the item it takes from the pile. Null when nothing is picked, and for any other building.
         public string pickedItem;
         // A tower with several ammos fires, per shot, the one that hurts its target most. This is
@@ -130,6 +133,8 @@ namespace Hollowtide.UI
         public int growWood;             // old: unread, goes when the bridge stops filling it
         public int nextUnitCap;          // unit cap after growing
         public float nextLightRadius;    // light after growing
+        public UiLight light;            // its lantern, as a building's
+        public string lightReason;
     }
 
     // The hero: where he is, his health, his weapon and the stack on his back.

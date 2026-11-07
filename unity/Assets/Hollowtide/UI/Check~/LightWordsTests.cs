@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using Hollowtide.Core;
+using Hollowtide.UI;
+using Xunit;
+
+namespace Hollowtide.UI.Check
+{
+    public class LightWordsTests
+    {
+        [Theory]
+        [InlineData("NoInput", "Nothing coming in")]
+        [InlineData("BackingUp", "Output belt full")]
+        [InlineData("OutputFull", "No way out")]
+        [InlineData("Slow", "Working slowly")]
+        [InlineData("EmptyShots", "Out of shots")]
+        [InlineData("LowShots", "Low on shots")]
+        [InlineData("WrongMix", "Wrong mix")]
+        [InlineData("NoTrees", "No trees left")]
+        [InlineData("FewTrees", "Few trees left")]
+        [InlineData("RockEmpty", "Rock empty")]
+        [InlineData("NothingPicked", "Nothing picked")]
+        [InlineData("PileLow", "Pile low")]
+        [InlineData("PileEmpty", "Pile empty")]
+        [InlineData("NoBelt", "No belt reaches it")]
+        [InlineData("QuietStore", "Nothing arrived for 10 s")]
+        [InlineData("GoalLow", "Core half broken")]
+        [InlineData("GoalGoingOut", "Core almost broken")]
+        [InlineData("Frozen", "Frozen")]
+        public void Every_reason_has_its_words(string reason, string words)
+        {
+            Assert.Equal(words, LightWords.Text(UiLight.Red, reason));
+            Assert.Equal(words, LightWords.Text(UiLight.Amber, reason));
+        }
+
+        [Fact]
+        public void No_reason_of_the_sim_goes_without_words()
+        {
+            foreach (LightReason r in System.Enum.GetValues(typeof(LightReason)))
+            {
+                if (r == LightReason.None || r == LightReason.NotLit || r == LightReason.Grace) continue;
+                Assert.NotNull(LightWords.Text(UiLight.Red, r.ToString()));
+            }
+        }
+
+        [Fact]
+        public void Our_colours_stay_in_step_with_the_sim()
+        {
+            Assert.Equal(new[] { "None", "Green", "Amber", "Red" }, System.Enum.GetNames(typeof(BuildingLight)));
+            Assert.Equal(new[] { "None", "Green", "Amber", "Red" }, System.Enum.GetNames(typeof(UiLight)));
+        }
+
+        [Fact]
+        public void Only_the_arrow_tower_says_arrows()
+        {
+            Assert.Equal("Out of arrows", LightWords.Text(UiLight.Red, "EmptyShots", "arrow_tower"));
+            Assert.Equal("Low on arrows", LightWords.Text(UiLight.Amber, "LowShots", "arrow_tower"));
+            Assert.Equal("Out of shots", LightWords.Text(UiLight.Red, "EmptyShots", "flame_tower"));
+            Assert.Equal("Low on shots", LightWords.Text(UiLight.Amber, "LowShots", "flame_tower"));
+        }
+
+        [Fact]
+        public void A_barracks_at_the_cap_says_so_and_no_other_building_does()
+        {
+            Assert.Equal("Unit cap reached", LightWords.Text(UiLight.Amber, "BackingUp", "barracks"));
+            Assert.Equal("Output belt full", LightWords.Text(UiLight.Amber, "BackingUp", "sawmill"));
+        }
+
+        [Fact]
+        public void Green_and_no_lantern_add_nothing()
+        {
+            Assert.Null(LightWords.Text(UiLight.Green, "BackingUp"));
+            Assert.Null(LightWords.Text(UiLight.None, "BackingUp"));
+            Assert.Null(LightWords.Text(UiLight.Red, null));
+        }
+
+        [Fact]
+        public void The_badge_goes_round_the_stopped_buildings_in_id_order()
+        {
+            var reds = new List<int> { 30, 10, 20 };
+            Assert.Equal(10, LightWords.NextRed(reds, 0));
+            Assert.Equal(20, LightWords.NextRed(reds, 10));
+            Assert.Equal(30, LightWords.NextRed(reds, 20));
+            Assert.Equal(10, LightWords.NextRed(reds, 30));
+        }
+
+        [Fact]
+        public void A_building_gone_from_the_list_does_not_break_the_round()
+        {
+            Assert.Equal(30, LightWords.NextRed(new List<int> { 10, 30 }, 20));
+            Assert.Equal(0, LightWords.NextRed(new List<int>(), 20));
+        }
+    }
+}

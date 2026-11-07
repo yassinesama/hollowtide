@@ -166,14 +166,6 @@ namespace Hollowtide.UI
         public bool IsBoss(string kind) => kind != null && bosses.Contains(kind);
         // One line under an enemy in the dusk preview, for the ones that need a warning.
         public Dictionary<string, string> enemyNotes = new Dictionary<string, string>();
-        // Plain words for the sim's stall reasons.
-        public Dictionary<string, string> stalls = new Dictionary<string, string>
-        {
-            { "node_empty", "the node is empty" }, { "waiting_for_input", "waiting for input" },
-            { "output_full", "its output is full" }, { "frozen", "frozen" },
-            { "no_recipe", "no recipe takes these items" }, { "nothing_picked", "nothing picked" }, { "pile_empty", "none left in the pile" },
-        };
-        public string StallText(string stall) => stall == null ? null : stalls.TryGetValue(stall, out var t) ? t : stall.Replace('_', ' ');
         public int Ring(string kind) => kind != null && rings.TryGetValue(kind, out var r) ? r : 0;
         public bool Open(string kind) => Ring(kind) <= maxRing;
         public bool UnitOpen(string kind) => RunRing.HasUnit(Ring(kind), maxRing, rows.FindAll(r => loaded.Contains(r.kind)).ConvertAll(r => r.ring));

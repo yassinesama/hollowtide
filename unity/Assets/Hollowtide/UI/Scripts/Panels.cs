@@ -190,6 +190,8 @@ namespace Hollowtide.UI
                 var hf = s.hearthfire;
                 title.text = "Core, level " + hf.level;
                 info.text = "Room for " + hf.unitCap + " units, light reaches " + Mathf.RoundToInt(hf.lightRadius / PlacementTool.WorldPerTile) + " tiles";
+                var fireWhy = LightWords.Text(hf.light, hf.lightReason);
+                if (fireWhy != null) info.text += "\n" + fireWhy;
                 hint.text = "";
                 dismantle.SetActive(false);
                 rulesBox.SetActive(false);
@@ -326,8 +328,8 @@ namespace Hollowtide.UI
                     upgrade.gameObject.SetActive(true);
                     upgradeH = 34f;   // the button sits above the bottom row
                 }
-                var stall = catalog.StallText(b.stall);
-                if (stall != null) info.text += "\nQuiet: " + stall;
+                var why = LightWords.Text(b.light, b.lightReason, b.kind);
+                if (why != null) info.text += "\n" + why;
                 // The lines sit under the info, however many lines it has; the long description
                 // stays on the bar's card, so the bottom line is free for the rally hint only.
                 float infoH = Mathf.Max(20f, info.preferredHeight + 2f);

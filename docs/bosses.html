@@ -94,7 +94,8 @@ for (const B of BOSSES) {
   // A bit of wooden wall and a belt strip to hit, in the middle of the square.
   const wall = box(0.5, 1.2, 3, 0xc98a4a); wall.position.set(0, 0.6, 0); scene.add(wall);
   const belt = box(0.9, 0.2, 5, 0xd9a25a); belt.position.set(-2.5, 0.1, 0); scene.add(belt);
-  const cam = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 100); cam.position.set(5.5, 7.5, 8.5);
+  const far = B.key === 'skull_colossus' ? 1.5 : B.key === 'bone_dragon' || B.key === 'rift_ox' ? 1.2 : 1;
+  const cam = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 100); cam.position.set(5.5 * far, 7.5 * far, 8.5 * far);
   const st = { B, scene, cam, bar, mode: 'walk', d: 0, mixer: null, actions: {}, model: null, cart: null, trail: [], timer: 0, reloadLeft: 0, legs: [], crystal: null, dip: 0, ring: null, breath: null, dying: false, jumpT: -1 };
   views.push({ el: view, st });
   card.querySelectorAll('button.b').forEach(b => b.addEventListener('click', () => {
@@ -171,7 +172,7 @@ function step(st, dt) {
     if (st.ring) { st.ring.scale.addScalar(dt * 3); st.ring.material.opacity = Math.max(0, st.ring.material.opacity - dt * 0.8); }
   }
   if (st.crystal) st.crystal.rotation.y += dt;
-  st.cam.lookAt(st.model.position.x * 0.5, 0.8, st.model.position.z * 0.5);
+  st.cam.lookAt(st.model.position.x * 0.5, B.key === 'skull_colossus' ? 2 : 0.8, st.model.position.z * 0.5);
 }
 
 function frame() {

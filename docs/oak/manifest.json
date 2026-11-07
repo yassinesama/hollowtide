@@ -1,6 +1,7 @@
 {
   "models": [
     "arrow_tower",
+    "barracks",
     "belt_bridge",
     "belt_end",
     "belt_fork",
@@ -8,8 +9,13 @@
     "belt_straight",
     "belt_turn_from_left",
     "belt_turn_from_right",
+    "catapult",
     "combiner",
+    "flame_tower",
     "forge",
+    "frost_tower",
+    "gate",
+    "hearthfire",
     "item_arrow",
     "item_block",
     "item_coal",
@@ -31,9 +37,11 @@
     "lumber_camp",
     "mason",
     "mine",
+    "palisade",
     "saw_table",
-    "storehouse_rack"
+    "storehouse_rack",
+    "unloader"
   ],
-  "written": "2026-11-07 18:08",
+  "written": "2026-11-07 18:11",
   "source": "unity/Assets/Hollowtide/Art/Models/oak"
 }

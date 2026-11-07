@@ -89,7 +89,7 @@ namespace Hollowtide.UI
                     return false;
                 default:
                     foreach (var o in s.buildings)
-                        if ((o.pos - a).sqrMagnitude < 0.01f && o.kind == p.name && !o.wrecked) return p.kind != BpKind.Building || o.rotation == p.rotation;
+                        if ((o.pos - a).sqrMagnitude < 0.01f && o.kind == p.Kind && !o.wrecked) return p.kind != BpKind.Building || o.rotation == p.rotation;
                     return false;
             }
         }
@@ -100,7 +100,7 @@ namespace Hollowtide.UI
             switch (p.kind)
             {
                 case BpKind.Belt: return new PlaceBeltPiece { pos = a, toSide = p.outSide };
-                case BpKind.Fork: return new PlaceSplitter { pos = a, rotation = p.rotation };
+                case BpKind.Fork: case BpKind.Merge: return new PlaceBuilding { kind = "belt_junction", pos = a, rotation = 0 };
                 case BpKind.Wall: return WallStep(p, a, b);
                 default: return new PlaceBuilding { kind = p.name, pos = a, rotation = p.rotation };
             }
@@ -115,7 +115,7 @@ namespace Hollowtide.UI
 
         IEnumerable<KeyValuePair<string, float>> PriceOf(BpPiece p)
         {
-            var row = catalog.Row(p.name);
+            var row = catalog.Row(p.Kind);
             if (row == null) yield break;
             foreach (var kv in row.cost) yield return new KeyValuePair<string, float>(kv.Key, row.Rate(kv.Key));
         }
@@ -223,7 +223,7 @@ namespace Hollowtide.UI
             {
                 int x = TileIndex(b.pos.x), y = TileIndex(b.pos.y);
                 if (b.wrecked || !Inside(x, y)) continue;
-                var kind = b.kind == "splitter" ? BpKind.Fork : b.kind == "belt_merge" ? BpKind.Merge : BpKind.Building;
+                var kind = b.kind == "belt_junction" ? BpKind.Fork : BpKind.Building;
                 found.Add(new BpPiece { kind = kind, name = b.kind, x = x, y = y, rotation = b.rotation });   // a reinforced building copies as plain
             }
             foreach (var b in s.belts)
@@ -301,7 +301,6 @@ namespace Hollowtide.UI
         static void Note(UiCommand cmd, UiResult r, UndoEntry entry, List<Vector2> fresh, UiState s)
         {
             if (cmd is PlaceBuilding b) entry.tiles.Add(SnapBuilding(b.pos, Tile));
-            else if (cmd is PlaceSplitter f) entry.tiles.Add(SnapPoint(f.pos));
             else if (cmd is PlaceWall && r.plan != null)
             {
                 foreach (var w in r.plan) if (w.status == "ok") entry.edges.Add((w.from + w.to) / 2f);

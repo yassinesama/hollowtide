@@ -185,15 +185,16 @@ namespace Hollowtide.UI.Test
         static readonly string[] AllSides = { "north", "east", "south", "west" };
 
         // As the sim: makers and gatherers give on every side, makers, towers and stores take on every
-        // side, the merge keeps its own, a fork has none.
+        // side, a junction takes and gives on every side.
         static void SidesOf(BarRow row, out string[] ins, out string[] outs)
         {
             var none = new string[0];
             bool gatherer = row.kind == "lumber_camp" || row.kind == "mine" || row.kind == "unloader";
             bool maker = row.recipes.Count > 0 && row.kind != "barracks";
             bool taker = row.isTower || row.kind == "storehouse" || row.kind == "barracks";
-            ins = row.kind == "belt_merge" ? GhostArrows.MergeIn : maker || taker ? AllSides : none;
-            outs = row.kind == "belt_merge" ? GhostArrows.MergeOut : maker || gatherer ? AllSides : none;
+            bool junction = row.kind == "belt_junction";
+            ins = maker || taker || junction ? AllSides : none;
+            outs = maker || gatherer || junction ? AllSides : none;
         }
 
         // The belts that meet a building: in where one ends beside it, out where one starts.
@@ -312,7 +313,6 @@ namespace Hollowtide.UI.Test
             {
                 case PlaceBuilding b: return "PlaceBuilding " + b.kind + " at " + P(b.pos) + " rotation " + b.rotation;
                 case PlaceBelt b: { var sb = new StringBuilder("PlaceBelt"); foreach (var p in b.points) sb.Append(' ').Append(P(p)); return sb.ToString(); }
-                case PlaceSplitter s: return "PlaceSplitter at " + P(s.pos) + " rotation " + s.rotation;
                 case PlaceBeltPiece bp: return "PlaceBeltPiece at " + P(bp.pos) + " to side " + bp.toSide;
                 case PlaceWall w: return "PlaceWall " + w.kind + " " + P(w.from) + " to " + P(w.to);
                 case Remove r: return "Remove " + r.id;
@@ -407,15 +407,6 @@ namespace Hollowtide.UI.Test
                     nb.hp = nb.maxHp = 200;
                     if (row.showsHopper) Hopper(nb, null, 0);
                     if (row.hasRally) { nb.hasRally = true; nb.rally = b.pos + new Vector2(0, 4); }
-                    return r;
-                }
-                case PlaceSplitter sp:
-                {
-                    var row = catalog.Row("splitter");
-                    var r = Footprint(sp.pos, row.size, false);
-                    if (!r.ok) return r;
-                    r = Pay(row.cost, 1, commit);
-                    if (r.ok && commit) Building("splitter", sp.pos.x, sp.pos.y, sp.rotation);
                     return r;
                 }
                 case PlaceBelt pb:

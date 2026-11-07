@@ -281,21 +281,16 @@ namespace Hollowtide.UI
         }
 
         // Where a point tool lands for this spot on the ground (fills forkOn and the other snap facts
-        // the ghost draws from). Nothing is pulled anywhere: everything lands on the tile under the cursor. A fork or merge
-        // only notes what stands there, for its arrows until the game answers.
+        // the ghost draws from). Nothing is pulled anywhere: everything lands on the tile under the cursor. A junction
+        // only notes the belt under it, for its arrows until the game answers.
         Vector2 PointSpot(Vector2 ground, IUiGame game)
         {
-            forkOn = -1; fitRot = -1; forkSocketSide = -1;
+            forkOn = -1; fitRot = -1;
             if (Row.mode == PlaceMode.Gate) return GateSpot(ground, game.State);
             var q = SnapBuilding(ground, Row.size);
-            if (Row.mode != PlaceMode.Splitter && Row.kind != "belt_merge") return q;
+            if (Row.mode != PlaceMode.Junction) return q;
             forkBelt = BeltOnTile(game.State, q);
-            if (forkBelt != null)
-            {
-                forkOn = forkBelt.id;
-                return q;   // the player's rotation goes as it is: R wins whenever it fits
-            }
-            SideBeside(game, q);
+            if (forkBelt != null) forkOn = forkBelt.id;
             return q;
         }
 
@@ -327,23 +322,11 @@ namespace Hollowtide.UI
             return null;
         }
 
-        // A building's free side touching this tile: fills forkSocketSide and forkSocketFeeds.
-        void SideBeside(IUiGame game, Vector2 q)
-        {
-            foreach (var b in game.State.buildings)
-            {
-                if ((b.pos - q).sqrMagnitude > 25f || b.kind == "splitter") continue;
-                if (!game.TrySockets(b.id, entrySockets)) continue;
-                foreach (var so in entrySockets)
-                    if (so.free && (so.pos + Dir(so.angle) * (Tile / 2f) - q).sqrMagnitude < 0.01f) { forkSocketSide = so.angle; forkSocketFeeds = so.input; return; }
-            }
-        }
-
         // Asks the game about this spot and fills planLinks with the answer.
         UiResult AskSpot(UiCommand cmd, IUiGame game, out bool sure)
         {
             var check = Ask(game, cmd, out sure);
-            linksKnown = sure && check.links != null && (Row.mode == PlaceMode.Splitter || Row.mode == PlaceMode.Point);
+            linksKnown = sure && check.links != null && (Row.mode == PlaceMode.Junction || Row.mode == PlaceMode.Point);
             planLinks.Clear(); planKinds.Clear();
             if (linksKnown) foreach (var l in check.links) { planLinks.Add(new PlanLink(l.side, l.outFlow)); planKinds.Add(l.otherKind); }
             return check;
@@ -360,20 +343,20 @@ namespace Hollowtide.UI
             var check = AskSpot(cmd, game, out bool sure);
             // The player's rotation was sent; the ghost shows the one the game will really use.
             if (check.rotation is int landed && landed >= 0) fitRot = landed;
-            bool linking = Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge";
+            bool linking = Row.mode == PlaceMode.Junction;
             // An answer on its way for this same spot: the last one stays until the new one lands.
             if (linksKnown) { heldAt = p; heldLinks.Clear(); heldLinks.AddRange(planLinks); heldKinds.Clear(); heldKinds.AddRange(planKinds); }
             else if (!sure && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
             DrawPointGhost(p, SpotColor(sure, check.ok));
-            // R turns the model; the belts decide the sides. R does nothing for a fork.
-            bool sided = Row.mode != PlaceMode.Splitter;
+            // R turns the model; the belts decide the sides. R does nothing for a junction.
+            bool sided = Row.mode != PlaceMode.Junction;
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
             if (Row.mode == PlaceMode.Gate && check.ok) CursorText += Priced(sure && check.cost != null ? check.cost : Row.cost);
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
-            // A fork or merge says what it will link, in words; once the game answered, "Links nothing yet" too.
+            // A junction says what it will link, in words; once the game answered, "Links nothing yet" too.
             if (linking && sure && MovingId == 0) CursorText += ". " + GhostArrows.Words(linksKnown ? planLinks : null, planKinds, LinkName);
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
@@ -392,12 +375,11 @@ namespace Hollowtide.UI
         // Same gesture as the belt: press, drag, and nothing is laid before the button lifts. The
         // ghosts show every spot, red where the game refuses it
         // or the pile runs out; those are skipped and the rest are laid. A click with no drag lays one.
-        public bool DrawsRow => Row != null && MovingId == 0 && !ConfirmMode && (Row.mode == PlaceMode.Splitter || (Row.mode == PlaceMode.Point && Row.isTower));
+        public bool DrawsRow => Row != null && MovingId == 0 && !ConfirmMode && (Row.mode == PlaceMode.Junction || (Row.mode == PlaceMode.Point && Row.isTower));
         bool inRow;
         Vector2 rowFrom, rowTo;
         readonly Dictionary<string, int> rowSpent = new Dictionary<string, int>();
         readonly List<(UiCommand cmd, Vector2 p)> rowLay = new List<(UiCommand, Vector2)>();
-        readonly List<PlanLink> rowLinks = new List<PlanLink>();
 
         void RowFrame(UiInput input, Vector2 g, IUiGame game)
         {
@@ -433,12 +415,10 @@ namespace Hollowtide.UI
             var cost = new Dictionary<string, int>(Row.cost);
             var pile = game.State;
             string skipWhy = null; int skipped = 0;
-            Vector2 before = first, lastLaid = first; bool any = false, seen = false, lastFed = false;
+            Vector2 before = first; bool seen = false;
             inRow = true;
-            int spotIndex = -1;
             foreach (var (x, y) in spots)
             {
-                spotIndex++;
                 var q = PointSpot(new Vector2(x, y), game);
                 if (seen && (q - before).sqrMagnitude < 0.01f) continue;   // two spots snapped to one point
                 before = q; seen = true;
@@ -451,20 +431,7 @@ namespace Hollowtide.UI
                     yes = false;
                     skipWhy ??= "not enough " + catalog.ItemName(missing);
                 }
-                if (yes)
-                {
-                    if (linksKnown && Row.mode == PlaceMode.Splitter)
-                    {
-                        // Within the sim's reach of the last fork of this row: the link the game cannot see yet.
-                        bool near = any && (q - lastLaid).magnitude <= Tile + 0.05f;
-                        int side = near ? RowPlan.SideToward(q.x, q.y, lastLaid.x, lastLaid.y) : -1;
-                        rowLinks.Clear(); rowLinks.AddRange(RowPlan.ForkInRow(planLinks, side, lastFed, out lastFed));
-                        // Arrows longer than the gap between forks pile into one spine, so the link along
-                        // the row shows at its last fork only; links to the world show at every fork.
-                        if (spotIndex == spots.Count - 1) { planLinks.Clear(); planLinks.AddRange(rowLinks); }
-                    }
-                    rowLay.Add((cmd, q)); lastLaid = q; any = true;
-                }
+                if (yes) rowLay.Add((cmd, q));
                 else skipped++;
                 DrawPointGhost(q, SpotColor(sure, yes));
             }
@@ -732,7 +699,7 @@ namespace Hollowtide.UI
                 }
             foreach (var b in s.buildings)
             {
-                if ((b.pos - q).sqrMagnitude > 25f || b.kind == "splitter") continue;
+                if ((b.pos - q).sqrMagnitude > 25f || b.kind == "belt_junction") continue;
                 if (!game.TrySockets(b.id, entrySockets)) continue;
                 foreach (var so in entrySockets)
                 {
@@ -896,7 +863,7 @@ namespace Hollowtide.UI
         {
             if (a.color == ArrowColor.Dim) { DrawSocketOn(ghost.Over, p, size, a.angle, false, DimArrow); return; }
             var col = a.inward ? InColor : OutColor;
-            if (a.color == ArrowColor.Link || Row.mode == PlaceMode.Splitter) DrawSocketOn(ghost.Over, p, size, a.angle, a.inward, ArrowEdge, 1f, 0.2f);
+            if (a.color == ArrowColor.Link || Row.mode == PlaceMode.Junction) DrawSocketOn(ghost.Over, p, size, a.angle, a.inward, ArrowEdge, 1f, 0.2f);
             DrawSocketOn(ghost.Over, p, size, a.angle, a.inward, new Color(col.r, col.g, col.b, 1f));
         }
 
@@ -904,13 +871,11 @@ namespace Hollowtide.UI
         {
             string where = side == 0 ? " above" : side == 2 ? " below" : side == 1 ? " to the right" : " to the left";
             if (kind == "belt") return "the belt";
-            if (kind == "fork") return "the fork" + where;
+            if (kind == "belt_junction" || kind == "fork") return "the junction" + where;
             var row = catalog.Row(kind);
-            return "the " + (row != null ? row.label.ToLower() : kind.Replace('_', ' ')) + (kind == "belt_merge" ? where : "");
+            return "the " + (row != null ? row.label.ToLower() : kind.Replace('_', ' '));
         }
 
-        int forkSocketSide = -1;      // the side of the socket the fork sits on, -1 when none
-        bool forkSocketFeeds;         // true when that socket is an entrance (the fork feeds it)
         // ----- the belt fork -----
         int forkOn;          // the belt piece the fork sits on this frame, -1 when none
         UiBelt forkBelt;
@@ -1147,9 +1112,9 @@ namespace Hollowtide.UI
             if (routeFrom == 0 || linePending)
             {
                 // Refused only on the game's answer: before it comes, the route may start. The game
-                // lists no sockets for a fork, yet a route may start from one.
+                // lists no sockets for a junction, yet a route may start from one.
                 bool gives = hit.kind == Picked.Kind.Building;
-                bool fork = gives && hit.building.kind == "splitter";
+                bool fork = gives && hit.building.kind == "belt_junction";
                 if (!fork && game.TrySockets(hit.id, sockets)) { gives = false; foreach (var so in sockets) if (!so.input) gives = true; }
                 if (!gives) { routeNote = "The " + Name(hit).ToLower() + " gives nothing out. Tap one that does"; return; }
                 routeFrom = hit.id; linePending = false; routed = false;
@@ -1218,7 +1183,7 @@ namespace Hollowtide.UI
             if (MovingId != 0) return new MoveBuilding { id = MovingId, pos = p, rotation = Rotation };
             switch (Row.mode)
             {
-                case PlaceMode.Splitter: return new PlaceSplitter { pos = p, rotation = Rot };
+                case PlaceMode.Junction: return new PlaceBuilding { kind = "belt_junction", pos = p, rotation = 0 };
                 case PlaceMode.Gate:
                     var dir = Dir(GateRot + 90) * (Row.size / 2f);
                     return new PlaceWall { from = p - dir, to = p + dir, kind = Row.kind };
@@ -1317,33 +1282,30 @@ namespace Hollowtide.UI
                 ghost.Bar(p - d, p + d, 0.6f, 1.6f, col);
                 return;
             }
-            if (Row.mode == PlaceMode.Splitter)
+            if (Row.mode == PlaceMode.Junction)
             {
-                // The placed fork's own shape, the world's square and low, with a dark outline so it
+                // The placed junction's own shape, the world's square and low, with a dark outline so it
                 // shows on grass. Its arrows stay at the tile's edges, where its arms reach.
                 ghost.Box(Ghost.Ground(p, 0.275f), new Vector3(ForkSize, 0.55f, ForkSize), 0, col);
                 ghost.Over.Square(p, ForkSize, ArrowEdge);
-                // A fork has no sides of its own: it links to whatever meets it. On a building's
-                // socket point, one arrow: blue into an entrance, red out of an exit.
+                // A junction takes and gives on any side the belts meet. Two junctions touching, or
+                // one beside a building, link nothing: only belts link it.
                 int beltDown = -1;
                 if (forkOn >= 0) beltDown = Angle(BeltRun(forkBelt));
                 // With no answer, or an empty one, the planner's own knowledge of the spot stands in.
-                var forkArrows = GhostArrows.ForFork(linksKnown && planLinks.Count > 0 ? planLinks : null, beltDown, forkSocketSide, forkSocketFeeds);
+                var forkArrows = GhostArrows.ForFork(linksKnown && planLinks.Count > 0 ? planLinks : null, beltDown);
                 // One fork on its own shows the sides it could use; along a row they would pile up.
                 foreach (var a in inRow ? forkArrows : GhostArrows.WithFreeSides(forkArrows)) DrawArrow(p, s, a);
                 return;
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
-            float foot = Row.kind == "belt_merge" ? ForkSize : s;
-            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(foot, 0.1f, foot), Rot, col);
-            // Towers are drawn at 70 percent in the world, so their ghost body matches; the belt merge
-            // fills the world's square, wider than the belt under it.
-            float k = Row.isTower ? 0.7f : Row.kind == "belt_merge" ? 1.34f : 1f;
-            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(foot * 0.75f * k, Row.height * 0.6f * k, foot * 0.75f * k), Rot, col);
+            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
+            // Towers are drawn at 70 percent in the world, so their ghost body matches.
+            float k = Row.isTower ? 0.7f : 1f;
+            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);
             // Arrows where belts already meet it: the belts decide its sides, so alone it shows none.
-            // The merge keeps its fixed sides, turned with it.
             var links = linksKnown ? planLinks : null;
-            foreach (var a in Row.kind == "belt_merge" ? GhostArrows.ForBuilding(GhostArrows.MergeIn, GhostArrows.MergeOut, Rot, links) : GhostArrows.ForLinks(links)) DrawArrow(p, s, a);
+            foreach (var a in GhostArrows.ForLinks(links)) DrawArrow(p, s, a);
         }
 
         // A red arrow points in on every side that takes, a blue arrow points out on every side that gives.
@@ -1371,7 +1333,7 @@ namespace Hollowtide.UI
         }
 
         // Take down. On a belt piece it offers this piece or the whole run: every piece joined to it
-        // end to end (a run stops at a building, a splitter or an open end). With a mouse, a click
+        // end to end (a run stops at a building, a junction or an open end). With a mouse, a click
         // takes the piece and Shift click the run; on touch, Place takes the piece and Whole run the run.
         readonly List<UiBelt> run = new List<UiBelt>();
         bool runRequested;

@@ -7,9 +7,9 @@ using Xunit;
 
 namespace Hollowtide.UI.Check
 {
-    // Drag to lay a row: the spots, the pile running out, and every dragged fork against the real
-    // sim. The ghost asks the game about each spot before anything is laid and adds the link to the
-    // row's last fork; laying the forks one by one must then give the arrows the ghost promised.
+    // Drag to lay a row: the spots, the pile running out, and every dragged junction against the real
+    // sim. The ghost asks the game about each spot before anything is laid; junctions touching do not
+    // link, so laying them one by one must give the arrows the ghost showed while dragging.
     public class RowPlanTests
     {
         const float Tile = GameContent.TileSize;
@@ -57,14 +57,12 @@ namespace Hollowtide.UI.Check
         static void Row_matches_the_sim(Hollowtide.Game.Sim sim, IList<(float x, float y)> spots)
         {
             // What the ghost has while dragging: the game's answers with nothing of the row laid.
-            var own = spots.Select(s => ForkGhostSimTests.Plan(sim.Check(new PlaceSplitter(new Vec2(s.x, s.y), 0)))).ToList();
-            bool fed = false;
+            var own = spots.Select(s => ForkGhostSimTests.Plan(sim.Check(new PlaceBuilding("belt_junction", new Vec2(s.x, s.y), 0)))).ToList();
             for (int i = 0; i < spots.Count; i++)
             {
                 var at = new Vec2(spots[i].x, spots[i].y);
-                int side = i == 0 ? -1 : RowPlan.SideToward(at.x, at.y, spots[i - 1].x, spots[i - 1].y);
-                var ghost = RowPlan.ForkInRow(own[i], side, fed, out fed);
-                var cmd = new PlaceSplitter(at, 0);
+                var ghost = own[i];
+                var cmd = new PlaceBuilding("belt_junction", at, 0);
                 var real = sim.Check(cmd);
                 Assert.True(real.Ok, real.ToString());
                 Assert.Equal(ForkGhostSimTests.Marks(GhostArrows.ForFork(ForkGhostSimTests.Plan(real))).Distinct(), ForkGhostSimTests.Marks(GhostArrows.ForFork(ghost)).Distinct());
@@ -82,7 +80,7 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void A_row_on_empty_ground_links_along_itself()
+        public void A_row_on_empty_ground_links_nothing_along_itself()
         {
             Row_matches_the_sim(ForkGhostSimTests.Rich(), RowPlan.Spots(-27, 13, -19, 13, Tile));
         }

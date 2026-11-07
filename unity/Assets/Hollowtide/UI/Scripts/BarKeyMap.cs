@@ -11,7 +11,7 @@ namespace Hollowtide.UI
 
         static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
         {
-            { "belt", "B" }, { "splitter", "F" }, { "belt_merge", "M" },
+            { "belt", "B" }, { "belt_junction", "F" },
             { "lumber_camp", "L" }, { "mine", "I" },
             { "combiner", "O" }, { "forge", "N" }, { "kiln", "P" }, { "pot_maker", "J" },
             { "storehouse", "T" }, { "unloader", "K" }, { "barracks", "U" }, { "outpost", "Z" },

@@ -30,7 +30,8 @@ namespace Hollowtide.UI.Check
         static Dictionary<string, string> Pairs(string list)
         {
             var table = new Dictionary<string, string>();
-            foreach (var entry in list.Split(", "))
+            // A note in brackets may hold commas of its own ("Junction F (7 Nov evening, one piece ...)"): drop notes first.
+            foreach (var entry in Regex.Replace(list, @" \([^)]*\)", "").Split(", "))
             {
                 var pair = Regex.Replace(entry, @" \([^)]*\)$", "");
                 int gap = pair.LastIndexOf(' ');
@@ -68,7 +69,7 @@ namespace Hollowtide.UI.Check
 
         static readonly string[] Towers = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult" };
         static readonly string[] Walls = { "palisade", "plank", "stone", "gate" };
-        static readonly string[] Belts = { "belt", "splitter", "belt_merge" };
+        static readonly string[] Belts = { "belt", "belt_junction" };
 
         // The core level that unlocks a row, from content; rows without one are there from the start.
         static int LevelOf(string kind)
@@ -155,7 +156,7 @@ namespace Hollowtide.UI.Check
         public void A_group_with_no_order_of_its_own_starts_on_its_first_open_row()
         {
             Assert.Equal("belt", BarGroups.Current("Belts", Belts, k => true, null));
-            Assert.Equal("splitter", BarGroups.Current("Belts", Belts, k => k != "belt", null));
+            Assert.Equal("belt_junction", BarGroups.Current("Belts", Belts, k => k != "belt", null));
         }
 
         [Fact]

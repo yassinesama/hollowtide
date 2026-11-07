@@ -436,7 +436,7 @@ namespace Hollowtide.UI
             if (cmd is GrowHearthfire) { overlay.Float("Level up", at, UiKit.Gem); return; }
             if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
             if (cmd is RepairWall) { Sound("place", at); overlay.Float("Mended", at, UiKit.Good); return; }
-            if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall || cmd is PlaceSplitter) Sound("place", at);
+            if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall) Sound("place", at);
             if (cmd is Remove || cmd is RemoveBeltRun)
             {
                 Sound("dismantle", at);
@@ -683,12 +683,11 @@ namespace Hollowtide.UI
         {
             if (hoverCard == null) return;
             var b = hoverBuilding;
-            if (b == null || IsTouch || input.overUi || Placement.Active || (b.kind == "splitter" && !facingIds.Contains(b.id))) { hoverCard.Hide(); return; }
+            if (b == null || IsTouch || input.overUi || Placement.Active) { hoverCard.Hide(); return; }
             var row = Catalog.Row(b.kind);
             string live = BuildingCard.LiveLine(b, row, Catalog);
             var why = LightWords.Text(b.light, b.lightReason, b.kind);
             if (why != null && !b.wrecked) live += "\n" + why;
-            if (facingIds.Contains(b.id)) live += "\nNothing flows: two outputs face each other";
             hoverCard.Show(row, row != null ? row.label : b.kind, null, false, live, b.wrecked ? UiKit.Bad : UiKit.Gold);
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
             var size = hoverCard.Root.sizeDelta;
@@ -709,7 +708,7 @@ namespace Hollowtide.UI
             bool all = Placement.Active || (touch != null && touch.DrawerOpen);
             foreach (var b in s.buildings)
             {
-                if (b.kind == "splitter" || b.wrecked) continue;
+                if (b.wrecked) continue;
                 bool show = all || b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
                 if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
                 var row = Catalog.Row(b.kind);
@@ -717,49 +716,7 @@ namespace Hollowtide.UI
                 if (Game.TryLinks(b.id, arrowLinks))
                     foreach (var l in arrowLinks) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
             }
-            // Two placed pieces whose outputs face each other: nothing can flow. Both blue arrows
-            // flash red, whatever is selected, and the hover card says why.
-            FindFaceOffs(s);
-            var flash = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f ? new Color(1f, 0.15f, 0.1f, 0.95f) : PlacementTool.OutColor;
-            foreach (var (b, angle, size) in faceOffs)
-                if (IsSeen == null || IsSeen(b.pos)) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, angle, false, flash);
             socketGhost.End();
-        }
-
-        // Two merges whose outputs meet head on (the same point, opposite directions): only a merge
-        // still has a fixed output, turned by its rotation.
-        readonly System.Collections.Generic.List<(UiBuilding b, int angle, float size)> faceOffs = new System.Collections.Generic.List<(UiBuilding, int, float)>();
-        readonly System.Collections.Generic.HashSet<int> facingIds = new System.Collections.Generic.HashSet<int>();
-
-        void FindFaceOffs(UiState s)
-        {
-            faceOffs.Clear(); facingIds.Clear();
-            foreach (var a in s.buildings)
-            {
-                if (a.wrecked || a.kind != "belt_merge") continue;   // a fork has no sides of its own
-                var ra = Catalog.Row(a.kind); if (ra == null) continue;
-                float sa = ra.size;
-                foreach (var oa in GhostArrows.MergeOut)
-                {
-                    int angA = SideMath.Turned(oa, a.rotation);
-                    var pa = a.pos + new Vector2(Mathf.Cos(angA * Mathf.Deg2Rad), Mathf.Sin(angA * Mathf.Deg2Rad)) * (sa / 2f);
-                    foreach (var b in s.buildings)
-                    {
-                        if (b == a || b.wrecked || b.kind != "belt_merge" || (b.pos - a.pos).sqrMagnitude > 16f) continue;
-                        var rb = Catalog.Row(b.kind); if (rb == null) continue;
-                        float sb = rb.size;
-                        foreach (var ob in GhostArrows.MergeOut)
-                        {
-                            int angB = SideMath.Turned(ob, b.rotation);
-                            if (((angA - angB) % 360 + 360) % 360 != 180) continue;
-                            var pb = b.pos + new Vector2(Mathf.Cos(angB * Mathf.Deg2Rad), Mathf.Sin(angB * Mathf.Deg2Rad)) * (sb / 2f);
-                            if ((pa - pb).sqrMagnitude > 0.01f) continue;
-                            faceOffs.Add((a, angA, sa)); faceOffs.Add((b, angB, sb));
-                            facingIds.Add(a.id); facingIds.Add(b.id);
-                        }
-                    }
-                }
-            }
         }
 
         // Edit mode: the selected building comes up as a ghost (R turns it), a click drops it with

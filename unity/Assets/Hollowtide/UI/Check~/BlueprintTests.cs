@@ -14,7 +14,7 @@ namespace Hollowtide.UI.Check
         const float Tile = GameContent.TileSize;
 
         static BpPiece Belt(int x, int y, int side) => new BpPiece { kind = BpKind.Belt, name = "belt", x = x, y = y, outSide = side };
-        static BpPiece Fork(int x, int y) => new BpPiece { kind = BpKind.Fork, name = "splitter", x = x, y = y };
+        static BpPiece Fork(int x, int y) => new BpPiece { kind = BpKind.Fork, name = "belt_junction", x = x, y = y };
         static BpPiece Tower(int x, int y) => new BpPiece { kind = BpKind.Building, name = "arrow_tower", x = x, y = y };
         static BpPiece Wall(int x, int y, int x2, int y2) => new BpPiece { kind = BpKind.Wall, name = "palisade", x = x, y = y, x2 = x2, y2 = y2 };
 
@@ -100,7 +100,7 @@ namespace Hollowtide.UI.Check
                 Result r;
                 if (step.points != null) r = sim.Apply(new PlaceBelt(step.points.Select(q => Centre(q.x, q.y)).ToList()));
                 else if (p.kind == BpKind.Belt) r = sim.Apply(new PlaceBeltPiece(Centre(p.x, p.y), p.outSide));
-                else if (p.kind == BpKind.Fork) r = sim.Apply(new PlaceSplitter(Centre(p.x, p.y), 0));
+                else if (p.kind == BpKind.Fork) r = sim.Apply(new PlaceBuilding("belt_junction", Centre(p.x, p.y), 0));
                 else r = sim.Apply(new PlaceBuilding(p.name, Centre(p.x, p.y), p.rotation));
                 Assert.True(r.Ok, p.kind + " " + r);
             }
@@ -138,7 +138,7 @@ namespace Hollowtide.UI.Check
             foreach (var p in b.pieces.Where(q => q.kind == BpKind.Belt))
                 Assert.Equal(p.outSide, sim.World.TileOut(sim.World.Grid.CellOf(new Vec2((ox + p.x + 0.5f) * Tile, (oy + p.y + 0.5f) * Tile))));
             foreach (var p in b.pieces.Where(q => q.kind == BpKind.Fork))
-                Assert.True(sim.World.ForkOn(sim.World.Grid.CellOf(new Vec2((ox + p.x + 0.5f) * Tile, (oy + p.y + 0.5f) * Tile))) >= 0);
+                Assert.True(sim.World.BuildingOn(sim.World.Grid.CellOf(new Vec2((ox + p.x + 0.5f) * Tile, (oy + p.y + 0.5f) * Tile))) >= 0);   // the junction
         }
 
         [Fact]

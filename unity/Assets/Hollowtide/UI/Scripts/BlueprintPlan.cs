@@ -6,7 +6,7 @@ namespace Hollowtide.UI
     // A stamp: built tiles copied as pieces, worked out with no Unity in it so a plain dotnet test can
     // check it against the real sim (make ui-check). Everything counts in tiles from the block's lower
     // left tile. Sides are the sim's: 0 north, 1 east, 2 south, 3 west. A turn is a quarter clockwise, like R.
-    public enum BpKind { Building, Fork, Merge, Belt, Wall }
+    public enum BpKind { Building, Fork, Merge, Belt, Wall }   // Fork is the junction now; Merge only in stamps saved before it
 
     [Serializable]
     public struct BpPiece
@@ -17,6 +17,8 @@ namespace Hollowtide.UI
         public int x2, y2;       // a wall: its second tile corner
         public int rotation;     // a building, 0, 90, 180 or 270
         public int outSide;      // a belt tile: the side its items leave by
+        // What it places: a stamp saved before the junction holds forks ("splitter") and merges, both come back as junctions.
+        public string Kind => kind == BpKind.Fork || kind == BpKind.Merge ? "belt_junction" : name;
     }
 
     // One command of a stamp, still in tiles from the block's corner. points holds a belt run, in order.
@@ -82,11 +84,11 @@ namespace Hollowtide.UI
 
         static (int x, int y) Step((int x, int y) a, int side) { var d = SideMath.Step(side); return (a.x + d.x, a.y + d.y); }
 
-        // How many of each piece, the first half of the bill: "belt" 6, "splitter" 2.
+        // How many of each piece, the first half of the bill: "belt" 6, "belt_junction" 2.
         public Dictionary<string, int> Counts()
         {
             var counts = new Dictionary<string, int>();
-            foreach (var p in pieces) counts[p.name] = (counts.TryGetValue(p.name, out var n) ? n : 0) + 1;
+            foreach (var p in pieces) counts[p.Kind] = (counts.TryGetValue(p.Kind, out var n) ? n : 0) + 1;
             return counts;
         }
 

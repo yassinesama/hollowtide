@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Hollowtide.UI.Check
 {
-    // The fork and merge ghost against the real sim, spot by spot: the arrows planned from the
+    // The junction ghost against the real sim, spot by spot: the arrows planned from the
     // game's Check answer must equal what the placed piece then does. Yassine's bug (4 Nov) was the
     // ghost showing something else than the placed fork, so nothing here uses hand written links.
     public class ForkGhostSimTests
@@ -64,11 +64,11 @@ namespace Hollowtide.UI.Check
             var sim = Rich();
             var p = new Vec2(-27, 1);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(fromX, 1), new Vec2(toX, 1) })).Ok);
-            var check = sim.Check(new PlaceSplitter(p, 0));
+            var check = sim.Check(new PlaceBuilding("belt_junction", p, 0));
             Assert.True(check.Ok, check.ToString());
             var ghost = Marks(GhostArrows.ForFork(Plan(check))).ToList();
             Assert.Equal(2, ghost.Count);
-            Assert.True(sim.Apply(new PlaceSplitter(p, 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", p, 0)).Ok);
             Assert.Equal(BeltsAt(sim, p).OrderBy(x => x), ghost);
             // Before the game answers, the plan from the belt's direction shows the same two.
             Assert.Equal(ghost, Marks(GhostArrows.ForFork(null, toX < fromX ? 180 : 0)));
@@ -79,7 +79,7 @@ namespace Hollowtide.UI.Check
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);   // runs east
-            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceSplitter(new Vec2(-27, 1), 0)))));
+            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-27, 1), 0)))));
             Assert.Equal(new[] { "in 180", "out 0", "out 270", "out 90" }, Marks(arrows));
             Assert.Equal(new[] { 90, 270 }, arrows.Where(a => a.color == ArrowColor.Dim).Select(a => a.angle).OrderBy(x => x));
         }
@@ -88,73 +88,43 @@ namespace Hollowtide.UI.Check
         public void A_dim_side_gives_way_to_what_takes_there()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-31, 1), 0)).Ok);
-            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceSplitter(new Vec2(-29, 1), 0)))));
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-35, 1), new Vec2(-31, 1) })).Ok);   // ends on the tile west of it
+            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-29, 1), 0)))));
             Assert.Equal(ArrowColor.Link, arrows.Single(a => a.angle == 180).color);
             Assert.Equal(3, arrows.Count(a => a.color == ArrowColor.Dim));
         }
 
-        // The merge ghost reads these two: on a running belt R turns back with a word, off a belt nothing.
-        [Fact]
-        public void Merge_on_a_running_belt_says_when_it_turned_the_players_rotation()
+        // Beside a building or a junction: the ghost shows what the game's Check answers, and that must
+        // be what the placed junction then links (sim.BuildingLinks), whatever the rule is.
+        [Theory]
+        [InlineData("arrow_tower")]
+        [InlineData("storehouse")]
+        [InlineData("forge")]
+        [InlineData("belt_junction")]
+        public void Beside_a_building_the_ghost_shows_what_the_placed_junction_links(string kind)
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);   // runs east
-            var fits = new List<int>();
-            foreach (var rot in new[] { 0, 90, 180, 270 })
-            {
-                var r = sim.Check(new PlaceBuilding("belt_merge", new Vec2(-27, 1), rot));
-                Assert.True(r.Ok, r.ToString());
-                Assert.True(r.Rotation >= 0);
-                if (!r.Turned) { Assert.Equal(rot, r.Rotation); fits.Add(rot); }
-                else Assert.NotEqual(rot, r.Rotation);
-            }
-            Assert.Single(fits);
-            Assert.Equal(-1, sim.Check(new PlaceBuilding("belt_merge", new Vec2(-27, 7), 0)).Rotation);
-        }
-
-        [Fact]
-        public void Fork_at_an_entrance_shows_one_arrow_into_the_building()
-        {
-            var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-31, 1), 0)).Ok);
-            var check = sim.Check(new PlaceSplitter(new Vec2(-29, 1), 0));   // the tile touching the tower's east side
+            var other = sim.Apply(new PlaceBuilding(kind, new Vec2(-31, 1), 0));
+            Assert.True(other.Ok, other.ToString());
+            var at = new Vec2(-29, 1);
+            var check = sim.Check(new PlaceBuilding("belt_junction", at, 0));
             Assert.True(check.Ok, check.ToString());
-            Assert.Equal(new[] { "out 180" }, Marks(GhostArrows.ForFork(Plan(check))));
-            Assert.Equal(new[] { "out 180" }, Marks(GhostArrows.ForFork(null, -1, 0, true)));
+            var placed = sim.Apply(new PlaceBuilding("belt_junction", at, 0));
+            Assert.True(placed.Ok, placed.ToString());
+            sim.Tick();
+            var real = sim.BuildingLinks(placed.Id).Select(l => new PlanLink(l.Side, l.Out)).ToList();
+            Assert.Equal(Marks(GhostArrows.ForFork(real)), Marks(GhostArrows.ForFork(Plan(check))));
+            if (kind == "belt_junction") Assert.Empty(real);   // two junctions touching do not link
         }
 
         [Fact]
-        public void Fork_beside_a_maker_shows_both_ways_and_the_planner_one()
+        public void A_junction_on_empty_ground_links_nothing()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("forge", new Vec2(-31, 1), 0)).Ok);   // the belts decide its sides: it takes and gives on all four
-            var check = sim.Check(new PlaceSplitter(new Vec2(-29, 1), 0));
-            Assert.True(check.Ok, check.ToString());
-            Assert.Equal(new[] { "in 180", "out 180" }, Marks(GhostArrows.ForFork(Plan(check))));
-            Assert.Equal(new[] { "in 180" }, Marks(GhostArrows.ForFork(null, -1, 0, false)));
-        }
-
-        [Fact]
-        public void Fork_on_empty_ground_links_nothing()
-        {
-            var sim = Rich();
-            var check = sim.Check(new PlaceSplitter(new Vec2(-27, 7), 0));
+            var check = sim.Check(new PlaceBuilding("belt_junction", new Vec2(-27, 7), 0));
             Assert.True(check.Ok, check.ToString());
             Assert.Empty(GhostArrows.ForFork(Plan(check)));
             Assert.Equal("Links nothing yet", GhostArrows.Words(Plan(check), new List<string>(), (k, s) => k));
-        }
-
-        [Fact]
-        public void Fork_beside_a_fork_shows_one_arrow_toward_it()
-        {
-            var sim = Rich();
-            Assert.True(sim.Apply(new PlaceSplitter(new Vec2(-27, 7), 0)).Ok);
-            var check = sim.Check(new PlaceSplitter(new Vec2(-27, 9), 0));
-            Assert.True(check.Ok, check.ToString());
-            var arrows = GhostArrows.ForFork(Plan(check));
-            Assert.Equal(270, Assert.Single(arrows).angle);          // the other fork is south of it
-            Assert.Equal(ArrowColor.Link, arrows[0].color);
         }
 
         [Fact]
@@ -162,7 +132,7 @@ namespace Hollowtide.UI.Check
         {
             var sim = Rich();
             foreach (var rot in new[] { 0, 90, 180, 270 })
-                Assert.Empty(GhostArrows.ForFork(Plan(sim.Check(new PlaceSplitter(new Vec2(-27, 7), rot)))));
+                Assert.Empty(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-27, 7), rot)))));
         }
 
         [Fact]
@@ -176,19 +146,5 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Bridge 2 wood", new ReasonWords(k => k).Bridges(check.Bridges.Count, check.BridgeCost.ToDictionary(kv => kv.Key, kv => kv.Value)));
         }
 
-        [Fact]
-        public void Merge_on_a_belt_lights_the_two_sides_the_belt_uses()
-        {
-            var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-21, 1), new Vec2(-31, 1) })).Ok);
-            var check = sim.Check(new PlaceBuilding("belt_merge", new Vec2(-27, 1), 0));
-            Assert.True(check.Ok, check.ToString());
-            // The sim turns it so its giving side points downstream, west: rotation 90 at content's sides.
-            var arrows = GhostArrows.ForBuilding(GhostArrows.MergeIn, GhostArrows.MergeOut, 90, Plan(check));
-            Assert.Equal(4, arrows.Count);
-            Assert.Equal(2, arrows.Count(a => a.color == ArrowColor.Link));
-            Assert.Contains(arrows, a => a.color == ArrowColor.Link && a.angle == 180 && !a.inward);
-            Assert.Contains(arrows, a => a.color == ArrowColor.Link && a.angle == 0 && a.inward);
-        }
     }
 }

@@ -38,30 +38,5 @@ namespace Hollowtide.UI
             foreach (var kv in cost) spent[kv.Key] = (spent.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
             return true;
         }
-
-        // The sim's side (0 north, 1 east, 2 south, 3 west) of the neighbour, like its SideToward.
-        public static int SideToward(float fromX, float fromY, float toX, float toY)
-        {
-            float dx = toX - fromX, dy = toY - fromY;
-            return Math.Abs(dx) >= Math.Abs(dy) ? (dx >= 0 ? 1 : 3) : (dy >= 0 ? 0 : 2);
-        }
-
-        // The game checks each spot against the world as it is, so it cannot know about the row's
-        // earlier forks. This adds that one link, by the sim's rule: a fork already fed feeds this
-        // one, otherwise this one feeds it. own is what the game said for the spot alone; fed comes
-        // back for the next spot in the row. neighbourSide is -1 for the first fork of the row.
-        public static List<PlanLink> ForkInRow(IList<PlanLink> own, int neighbourSide, bool neighbourFed, out bool fed)
-        {
-            var list = new List<PlanLink>(own);
-            fed = neighbourSide >= 0 && neighbourFed;
-            bool sideTaken = false;
-            foreach (var l in list)
-            {
-                if (!l.outFlow) fed = true;
-                if (l.side == neighbourSide) sideTaken = true;
-            }
-            if (neighbourSide >= 0 && !sideTaken) list.Add(new PlanLink(neighbourSide, !neighbourFed));
-            return list;
-        }
     }
 }

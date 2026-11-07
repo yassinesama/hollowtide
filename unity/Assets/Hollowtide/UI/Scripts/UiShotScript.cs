@@ -323,10 +323,10 @@ namespace Hollowtide.UI
                         foreach (var dx in new[] { 2f, 4f })
                         {
                             var at2 = PlacementTool.SnapPoint(f0 + new Vector2(dx, 0));
-                            Game.Send(new PlaceSplitter { pos = at2, rotation = 0 }, r => Debug.Log("ui shot: fork at " + at2 + " -> ok " + r.ok + " " + r.reason));
+                            Game.Send(new PlaceBuilding { kind = "belt_junction", pos = at2, rotation = 0 }, r => Debug.Log("ui shot: fork at " + at2 + " -> ok " + r.ok + " " + r.reason));
                             yield return new WaitForSecondsRealtime(0.8f);
                         }
-                        var forks = bs.buildings.FindAll(b => b.kind == "splitter");
+                        var forks = bs.buildings.FindAll(b => b.kind == "belt_junction");
                         forks.Sort((x, y) => x.pos.x.CompareTo(y.pos.x));
                         foreach (var b in forks) Debug.Log("ui shot: fork id " + b.id + " at " + b.pos);
                         var aim = forks.Count == 0 ? f0 : forks[val == "forka" ? 0 : forks.Count - 1].pos;
@@ -451,7 +451,7 @@ namespace Hollowtide.UI
                     var fire = Game.State.hearthfire.pos;
                     Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
                     var spot = PlacementTool.SnapPoint(fire + new Vector2(-10, -6));
-                    string ghostKind = "splitter";
+                    string ghostKind = "belt_junction";
                     if (val == "belt" || val == "row")
                     {
                         var bc = new PlaceBelt(); bc.points.Add(spot + new Vector2(-4, 0)); bc.points.Add(spot + new Vector2(4, 0));
@@ -494,9 +494,9 @@ namespace Hollowtide.UI
                     Game.Send(bc, r => Debug.Log("ui shot: belt for the fork -> ok " + r.ok + " " + r.reason));
                     yield return new WaitForSecondsRealtime(0.8f);
                     var forkAt = PlacementTool.SnapPoint(f0 + new Vector2(4, 0));
-                    Game.Send(new PlaceSplitter { pos = forkAt, rotation = 0 }, r => Debug.Log("ui shot: fork at " + forkAt + " -> ok " + r.ok + " " + r.reason));
+                    Game.Send(new PlaceBuilding { kind = "belt_junction", pos = forkAt, rotation = 0 }, r => Debug.Log("ui shot: fork at " + forkAt + " -> ok " + r.ok + " " + r.reason));
                     yield return new WaitForSecondsRealtime(0.8f);
-                    var fk = Game.State.buildings.Find(x => x.kind == "splitter");
+                    var fk = Game.State.buildings.Find(x => x.kind == "belt_junction");
                     var under = Picked.At(Game.State, forkAt, Catalog, false);
                     Debug.Log("ui shot: fork in state " + (fk != null ? fk.id.ToString() : "none") + "; picked under it: " + under.kind + " id " + under.id);
                     if (fk != null) Game.Send(new Remove { id = fk.id }, r => Debug.Log("ui shot: Remove fork " + fk.id + " -> ok " + r.ok + " " + r.reason + " belts now " + Game.State.belts.Count));

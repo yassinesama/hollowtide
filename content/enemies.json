@@ -46,22 +46,22 @@
     "resist": {}, "immune": [], "weakTo": {}
   },
   "bone_hound": {
-    "behaviour": "walker", "ring": 1, "boss": true, "hp": 450, "speed": 4, "size": 1.2, "damage": 20, "attacksPerSecond": 1.0,
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 450, "speed": 4, "size": 1.2, "damage": 20, "attacksPerSecond": 1.0,
     "flies": false, "ethereal": false, "armor": 0, "targets": "units", "leapsWallLevel": 1, "leapSeconds": 1,
     "resist": {}, "immune": [], "weakTo": {}
   },
   "rift_ox": {
-    "behaviour": "breaker", "ring": 1, "boss": true, "hp": 1200, "speed": 1, "size": 1.8, "damage": 30, "attacksPerSecond": 0.5,
+    "behaviour": "breaker", "ring": 0, "boss": true, "hp": 1200, "speed": 1, "size": 1.8, "damage": 30, "attacksPerSecond": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "wallDamageScale": 3, "onDeath": {"enemy": "runner", "count": 5},
     "resist": {}, "immune": [], "weakTo": {}
   },
   "bone_dragon": {
-    "behaviour": "walker", "ring": 1, "boss": true, "hp": 1800, "speed": 1.5, "size": 2.0, "damage": 25, "attacksPerSecond": 0.5,
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 1800, "speed": 1.5, "size": 2.0, "damage": 25, "attacksPerSecond": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathFreezesBelts": true, "breathEverySeconds": 12, "beltFreezeSeconds": 10,
     "resist": {}, "immune": [], "weakTo": {}
   },
   "skull_colossus": {
-    "behaviour": "walker", "ring": 1, "boss": true, "hp": 3600, "speed": 0.6, "size": 2.0, "damage": 0, "attacksPerSecond": 0.25,
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 3600, "speed": 0.6, "size": 2.0, "damage": 0, "attacksPerSecond": 0.25,
     "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "onlyTowersHurt": true,
     "resist": {}, "immune": [], "weakTo": {}
   }

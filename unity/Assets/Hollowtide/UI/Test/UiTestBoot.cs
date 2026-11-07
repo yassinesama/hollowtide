@@ -222,6 +222,18 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-01c-tools-list.png");
             ui.CloseBarList();
 
+            // 1e. The Belts list (Belt and Junction only) and the junction ghost on the belt at x 13: the
+            // one unit square, in from upstream, out downstream, dim on the two free sides.
+            ui.PickTool("belt_junction");
+            ui.ShowBarList("belt_junction");
+            Mouse(new Vector2(13, -3));
+            yield return Frames(3);
+            Debug.Log("ui shot: junction ghost hint: " + ui.Placement.CursorText + "; Belts list: " + string.Join(", ", ui.Catalog.MemberKinds("Belts")));
+            yield return Shot(dir, "ui-01e-junction.png");
+            ui.Placement.Cancel();
+            ui.CloseBarList();
+            yield return Frames(2);
+
             // 1d. The Towers key twice: the shown member, then the next unlocked, the list open.
             ui.PressBarGroup("Towers");
             yield return Frames(2);

@@ -7,6 +7,7 @@
 - Content: build seconds per building, 1 second to cut a tree, hero build radius 20 tiles (content 87c707f, ebbfaf3); lumber camp and mine assumed at 4, nothing measured yet. Prebuilt things are exempt from the circle and start finished; bots are exempt from the circle but wait for frames like a player.
 - Group bar shipped (ui d05f40d, contract d06efa2): seven group buttons, a row going up with locked members grey, keys 1 to 7 pick a group and step through it; 252 ui tests, shots on Mac and touch. Next: a move with Edit no longer counts as last used, the row lines up over its own button (ui f8e260f, 256 tests, shots clean).
 - Build circle, build time and take down time in the sim (sim 8407181, 397 tests): everything is placed and taken down within buildRadius of the hero (20 tiles, admin DebugBuildRadius) or inside a risen outpost's sight; a belt or wall drawn across the edge lays only the pieces inside; a placed thing is a frame with a tenth of its hit points that blocks and does nothing until buildSeconds pass, price paid at placement, keeps rising with the hero away; take down takes half the build time (trees cutSeconds), the thing works until it goes, the refund comes at the end, a second Take down cancels, a frame goes at once with the whole price back. Events 26 to 30, "too_far" and a new "busy" refusal for things on the clock. Bots and map-placed things have no circle. Not yet: a bot sweep on real build times, the bench, world and ui reading the new events and fields (in progress).
+- Frames and the circle in the world (world UI 1bcbdf7, Bridge c5b837e, World 9a22c8c, two bridge checks 0 errors, proof baseline retaken: 9e012367227c9fd5, 3d3a5da629a9f117, equilibrium unchanged d363e4e7f6498510): buildings and walls rise from the ground and sink when taken down, a grey scaffold with a small bar, gold rising and red coming down; belt tiles turn grey on the clock; trees coming down show the bar only; forks have the data but no look. The UI gets progress on buildings, forks, belts, walls and trees, the build circles in world units, the build time on catalog rows, and what each thing gave back when it finished coming down; admin has a build circle slider, 0 (off) to 200 tiles; placement answers refresh when the hero changes tile, so Too far follows the walk. Not yet seen by eye: scaffold size, bar height and belt grey wait for build 10.
 
 ### Next
 - Yassine's word on build 9: run, phone, or go for the click robot. Music picks D and N. Mountain hold "open it" or not.
@@ -14,6 +15,7 @@
 ### Notes
 - The reach rule is at placement only, like the unloader's no_store check: a hero walking away does not stop a frame.
 - Sim: the existing tests run on content with no circle and instant builds, only the 22 BuildTimeTests read the real numbers; old replay logs in docs/playtest no longer match since they were recorded without frames.
+- World: the refund toast walks events back to the previous TakeDownDone because events carry no tick number, so a rare extra PileAdded from the same frame could join a toast. The proof catalog prints buildSeconds 0; the real value is filled at runtime.
 
 ## 2026-11-06
 

@@ -20,7 +20,7 @@ namespace Hollowtide.Game
             {
                 if (!b.IsAlive(s)) continue;
                 ref readonly Building bd = ref b.items[s];
-                if (bd.Wrecked) continue;
+                if (bd.Wrecked || bd.Rising) continue;
                 float r = bd.Kind == Content.HearthfireKind ? (lit ? HearthfireRevealRadius : 0) : kinds[bd.Kind].RevealRadius;
                 fog.AddSight(bd.Pos, r);
             }

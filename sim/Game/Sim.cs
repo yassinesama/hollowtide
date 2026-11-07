@@ -112,6 +112,7 @@ namespace Hollowtide.Game
             startSeed = seed;
             Waves = map.Raw?["waves"] is JObject mapWaves ? content.ReadMapWaves(mapWaves, map.Name) : content.Waves;
             this.options = options;
+            buildRadius = map.Endless != null ? 0 : content.Hero.BuildRadius; // the equilibrium world builds anywhere
             fireImmortal = options.FireCannotGoOut || (tutorial != null && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
             {
@@ -431,7 +432,7 @@ namespace Hollowtide.Game
             var b = World.Buildings;
             float r2 = Content.OutpostSeesRiftWithin * Content.OutpostSeesRiftWithin;
             for (int s = 0; s < b.High; s++)
-                if (b.IsAlive(s) && !b.items[s].Wrecked && b.items[s].Kind == Content.OutpostKind && Vec2.DistSq(b.items[s].Pos, p) <= r2) return true;
+                if (b.IsAlive(s) && !b.items[s].Wrecked && !b.items[s].Rising && b.items[s].Kind == Content.OutpostKind && Vec2.DistSq(b.items[s].Pos, p) <= r2) return true;
             return false;
         }
 

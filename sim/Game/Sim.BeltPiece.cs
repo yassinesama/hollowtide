@@ -13,6 +13,7 @@ namespace Hollowtide.Game
         {
             if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
             var at = SnapTile(c.Pos);
+            if (!InBuildCircle(at)) return Result.Fail(Reasons.TooFar);
             int cell = World.Grid.CellOf(at);
             int side = ((c.ToSide % 4) + 4) % 4;
             int ahead = World.Neighbour(cell, side), behind = World.Neighbour(cell, World.Opposite(side));
@@ -35,6 +36,7 @@ namespace Hollowtide.Game
                 {
                     id = World.AddBeltTile(cell, outSide);
                     World.PayTiles(1f, id, at);
+                    World.StartFrame(id, events);
                 }
             }
             return new Result(true, null, null, id) { Tiles = tiles, Points = points, Reversed = flip };

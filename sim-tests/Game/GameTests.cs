@@ -10,7 +10,21 @@ namespace Hollowtide.Sim.Tests.Game
 {
     static class G
     {
-        public static ContentSet Content() => ContentSet.FromDirectory(Fixtures.ContentDir);
+        /// <summary>The content as it ships, build circle and build times in force: BuildCircleTests and FrameTests use this.</summary>
+        public static ContentSet RealContent() => ContentSet.FromDirectory(Fixtures.ContentDir);
+
+        /// <summary>The content with no build circle and no build times: a test about a tower or a belt places what it needs and it stands at once, anywhere.</summary>
+        public static ContentSet Content()
+        {
+            var c = RealContent();
+            foreach (var row in c.Buildings.Properties()) Instant(row.Value as Newtonsoft.Json.Linq.JObject);
+            if (c.Buildings["walls"] is Newtonsoft.Json.Linq.JObject walls) foreach (var row in walls.Properties()) Instant(row.Value as Newtonsoft.Json.Linq.JObject);
+            foreach (var row in c.Nodes.Properties()) (row.Value as Newtonsoft.Json.Linq.JObject)?.Remove("cutSeconds");
+            c.Hero.Remove("buildRadius");
+            return c;
+        }
+
+        static void Instant(Newtonsoft.Json.Linq.JObject row) => row?.Remove("buildSeconds");
         public static MapData Map() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
 
         /// <summary>The first map without a tree: for a test about belts, where the groves are not the point and move with every layout.</summary>

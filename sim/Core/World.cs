@@ -76,6 +76,9 @@ namespace Hollowtide.Core
         /// <summary>A building that is there and not a ruin.</summary>
         internal bool Working(int slot) => Buildings.IsAlive(slot) && !Buildings.items[slot].Wrecked;
 
+        /// <summary>A building that is there, not a ruin and not a frame: it does its work.</summary>
+        internal bool Ready(int slot) => Working(slot) && !Buildings.items[slot].Rising;
+
         /// <summary>
         /// Where a belt piece was destroyed: the screen can offer to lay that one segment again (PlaceBelt with From and To), which is
         /// allowed end to end with the pieces on either side and costs only that segment. A gap goes away once a piece covers it.
@@ -240,6 +243,7 @@ namespace Hollowtide.Core
         {
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (clearedNodes.Count > 0) SayClearedNodes(events);
+            if (siteCount > 0) StepSites(events);
             CheckTreesFelled();
             if (Tick % SimTime.TicksPerSecond == 0) StepRegrow(events);
             if (linksDirty) Relink();
@@ -396,6 +400,7 @@ namespace Hollowtide.Core
                 if (!Nodes.IsAlive(s)) continue;
                 h.Add(Nodes.items[s].Remaining);
             }
+            for (int i = 0; i < siteCount; i++) { h.Add(sites[i].Id); h.Add(sites[i].TicksLeft); h.Add(sites[i].Down); }
         }
 
         // ----- the spawner -----

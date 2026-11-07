@@ -56,7 +56,7 @@ namespace Hollowtide.Core
             float dt = SimTime.Dt;
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Working(s)) continue;
+                if (!Ready(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
                 if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt, b.Id, k.WallRepairPerSecond, events);

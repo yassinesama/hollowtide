@@ -88,6 +88,7 @@ namespace Hollowtide.Core
         {
             if (!Splitters.IsAlive(s)) return false;
             ref readonly Splitter sp = ref Splitters.items[s];
+            if (sp.Rising) return false;
             return sp.CrossCount == 0 || (sp.CrossCount < sp.Crossing.Length && sp.Crossing[sp.CrossCount - 1].Dist >= spacing);
         }
 
@@ -171,7 +172,7 @@ namespace Hollowtide.Core
             float step = Tables.Belt.Speed * BeltSpeedScale * dt;
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Working(s)) continue;
+                if (!Ready(s)) continue;
                 ref Building m = ref Buildings.items[s];
                 if (Tables.Buildings[m.Kind].Role != BuildingRole.Merge) continue;
                 for (int i = 0; i < m.CrossCount; i++)

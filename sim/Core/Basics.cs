@@ -252,6 +252,11 @@ namespace Hollowtide.Core
         public const int NodeRegrown = 22;       // Id node, Kind item, Pos node: a bare node has something to give again (a tree grown back)
         public const int NodeRemoved = 24;       // Id node, Kind item, Pos node: a tree is gone from the map (a covered stump, or taken down)
         public const int NodeSprouted = 25;      // Id the new node, Kind item, Pos node: a grove grew a new tree
+        public const int BuildStarted = 26;      // Id the thing, Kind its building or wall kind (-1 belt or fork), Amount seconds, Pos: a frame stands, the price is paid
+        public const int BuildDone = 27;         // Id, Kind, Pos: the frame became the real thing
+        public const int TakeDownStarted = 28;   // Id, Kind, Amount seconds, Pos: it keeps working until TakeDownDone
+        public const int TakeDownDone = 29;      // Id, Kind, Pos: it is gone and its refund is in the pile
+        public const int TakeDownCancelled = 30; // Id, Kind, Pos: a second Take down: it stays
         public const int WallRepaired = 21;      // Id wall, Other who mended it (a building, a unit, or 0), Amount hit points
         public const int Bounced = 18;           // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune or armoured)
     }

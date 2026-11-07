@@ -11,7 +11,7 @@ namespace Hollowtide.Core
             float dt = SimTime.Dt;
             for (int s = 0; s < Buildings.High; s++)
             {
-                if (!Working(s)) continue;
+                if (!Ready(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
                 switch (k.Role)
@@ -143,7 +143,7 @@ namespace Hollowtide.Core
         /// <summary>Can this building take one of this item right now?</summary>
         public bool Accepts(in Building b, int item)
         {
-            if (b.Wrecked) return false;
+            if (b.Wrecked || b.Rising) return false;
             var k = Tables.Buildings[b.Kind];
             switch (k.Role)
             {
@@ -301,6 +301,7 @@ namespace Hollowtide.Core
         {
             if (!BeltPieces.IsAlive(pieceSlot)) return false;
             ref readonly BeltPiece p = ref BeltPieces.items[pieceSlot];
+            if (p.Rising) return false;
             return p.ItemCount == 0 || BeltItems.dist[p.Tail] >= spacing;
         }
 

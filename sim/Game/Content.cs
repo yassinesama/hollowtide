@@ -328,6 +328,8 @@ namespace Hollowtide.Game
         public float SwordDamage = 25, SwordRange = 1.8f, SwordHitsPerSecond = 1.2f;
         public DamageKind SwordDamageKind = DamageKind.Physical;
         public float GatherSecondsPerItem = 1, LoadSecondsPerItem = 0.2f, RevealRadius = 10, RespawnSeconds = 20;
+        /// <summary>How far from the hero things are built and taken down; 0 anywhere.</summary>
+        public float BuildRadius;
     }
 
     public sealed class HearthfireLevel { public int Level; public int WoodToReach; public List<(int item, int count)> ToNext = new List<(int, int)>(); public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }
@@ -355,6 +357,8 @@ namespace Hollowtide.Game
         public readonly Dictionary<string, (float perSecond, float max)> NodeRegrow = new Dictionary<string, (float, float)>();
         /// <summary>Per node kind name: seconds an extractor takes per item there (nodes.json secondsPerItem), overriding the extractor's own.</summary>
         public readonly Dictionary<string, float> NodeSeconds = new Dictionary<string, float>();
+        /// <summary>Seconds Take down needs on a node of this kind (a tree); absent or 0: at once.</summary>
+        public readonly Dictionary<string, float> NodeCutSeconds = new Dictionary<string, float>();
         /// <summary>
         /// The sockets of a building kind turned by a rotation, from the catalog alone (no world needed): each as its side (0 north,
         /// 1 east, 2 south, 3 west) and whether belts go in there; inputs first, then outputs, sides in that order. The very sides
@@ -449,6 +453,7 @@ namespace Hollowtide.Game
                 g.NodeItem[name] = item;
                 if (nodeRow != null) g.NodeRegrow[name] = (J.F(nodeRow, "regrowPerSecond", 0), J.F(nodeRow, "maxAmount", 0));
                 if (nodeRow != null && nodeRow["secondsPerItem"] != null) g.NodeSeconds[name] = J.F(nodeRow, "secondsPerItem", 0);
+                if (nodeRow != null && nodeRow["cutSeconds"] != null) g.NodeCutSeconds[name] = J.F(nodeRow, "cutSeconds", 0);
             }
             foreach (var kv in NodeKindToItem) AddNodeKind(kv.Key, kv.Value);
             if (c.Nodes != null) foreach (var row in c.Nodes.Properties()) if (!NodeKindToItem.ContainsKey(row.Name)) AddNodeKind(row.Name, null);   // a kind new in nodes.json
@@ -540,7 +545,7 @@ namespace Hollowtide.Game
                 SwordDamage = J.F(h, "swordDamage", 25), SwordRange = Len(h, "swordRange", 1.8f), SwordHitsPerSecond = J.F(h, "swordHitsPerSecond", 1.2f),
                 SwordDamageKind = Damage(J.S(h, "swordDamageKind") ?? "physical", "hero"),
                 GatherSecondsPerItem = J.F(h, "gatherSecondsPerItem", 1), LoadSecondsPerItem = J.F(h, "loadSecondsPerItem", 0.2f),
-                RevealRadius = Len(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20),
+                RevealRadius = Len(h, "revealRadius", 10), RespawnSeconds = J.F(h, "respawnSeconds", 20), BuildRadius = Len(h, "buildRadius", 0),
             };
             int arrow = t.Projectiles.Add("arrow");
             g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
@@ -560,9 +565,10 @@ namespace Hollowtide.Game
                     t.Belt.Speed = Len(b, "speed", 1.5f);
                     t.Belt.Spacing = Len(b, "spacing", 0.75f);
                     t.Belt.PieceHp = J.F(b, "hp", 30);
+                    t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
                     continue;
                 }
-                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
+                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
                 if (p.Name == "walls")
                 {
                     foreach (var w in b.Properties())
@@ -574,7 +580,7 @@ namespace Hollowtide.Game
                         {
                             Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
-                            RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0),
+                            RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0), BuildSeconds = J.F(wo, "buildSeconds", 0),
                         });
                         // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                         var wk = t.Walls[t.Walls.Count - 1];
@@ -592,6 +598,7 @@ namespace Hollowtide.Game
                     SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
                 };
                 bk.InputCap = bk.HopperMax;
+                bk.BuildSeconds = J.F(b, "buildSeconds", 0);
                 bk.Level = J.I(b, "level", 1);
                 if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
                 if (b["nodeKinds"] is JArray nkArr)

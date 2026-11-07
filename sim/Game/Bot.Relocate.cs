@@ -125,7 +125,9 @@ namespace Hollowtide.Game
             if (!placed.Ok)
             {
                 Log.Add($"t={st.Clock.Tick / 20,4}s could not place the drill at {spot}: {placed.Reason}");
-                sim.Apply(g.Steps[stepIndex].Command); // put the old one back so nothing is lost
+                // Put the old one back so nothing is lost: still on its clock, a second Take down calls that off.
+                if (sim.World.ComingDown(drill.Id)) { sim.Apply(new Remove(drill.Id)); foreach (int wid in palisades) sim.Apply(new Remove(wid)); }
+                else sim.Apply(g.Steps[stepIndex].Command);
                 moveFailedDay[drill.Id] = st.Clock.Day;
                 return false;
             }

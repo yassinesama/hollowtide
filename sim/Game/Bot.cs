@@ -71,6 +71,7 @@ namespace Hollowtide.Game
             BossLane = bossLane;
             FeedByHand = feedByHand;
             BuildPlan = buildPlan;
+            sim.Apply(new DebugBuildRadius(0)); // a bot has no hand on the map: it places from anywhere, but what it places takes its time. A command, so a save of it replays.
             if (!buildPlan) return;
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
             if (sim.Map.Key != "maps/first") { BuildGenericPlan(); return; }

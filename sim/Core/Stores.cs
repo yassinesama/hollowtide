@@ -297,6 +297,8 @@ namespace Hollowtide.Core
         internal int ArrivedThisTick;
         /// <summary>Destroyed by enemies: a ruin on the spot. It does nothing until rebuilt (Rebuild) or dismantled for the full refund (Remove).</summary>
         public bool Wrecked;
+        /// <summary>A frame: it blocks and can be hit, and does nothing else until it has risen (World.Sites).</summary>
+        public bool Rising;
         /// <summary>Why it is idle: none, node_empty, no_input, output_full, frozen, no_recipe, nothing_picked, pile_empty.</summary>
         public StallReason Stall;
         /// <summary>An unloader: the item it takes from the pile, -1 for nothing picked.</summary>
@@ -355,6 +357,8 @@ namespace Hollowtide.Core
         /// <summary>Seconds left on fire. A burning piece stops moving its items until the fire is out.</summary>
         public float BurnLeft;
         public float Hp, MaxHp;
+        /// <summary>A frame: nothing comes onto it until it has risen.</summary>
+        public bool Rising;
     }
 
     /// <summary>
@@ -395,6 +399,8 @@ namespace Hollowtide.Core
         public int Weight;
         /// <summary>Turn-taking credit per way (smooth weighted turns: belts, then the buildings, then the next forks).</summary>
         public int[] Credit;
+        /// <summary>A frame: nothing comes into it until it has risen.</summary>
+        public bool Rising;
     }
 
     /// <summary>One wall piece: one tile edge, From and To its two corners.</summary>
@@ -413,6 +419,8 @@ namespace Hollowtide.Core
         public int Attackers, AttackersTick;
         /// <summary>The wall kind it was upgraded from (UndoWallUpgrade brings that one back), -1 when it was built as it is.</summary>
         public int UpgradedFrom;
+        /// <summary>A frame: it stands with a tenth of its hit points until it has risen.</summary>
+        public bool Rising;
     }
 
     /// <summary>A resource node on the map (a wood, a quarry, a seam).</summary>

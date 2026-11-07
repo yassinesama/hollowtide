@@ -272,6 +272,7 @@ namespace Hollowtide.Game
             var uk = Content.Tables.Buildings[ub.Kind];
             if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
             if (ub.Wrecked) return Result.Fail("wrecked");
+            if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             if (!LevelReached(Content.ReinforceLevel)) return Result.Fail(Reasons.LockedAt(Content.ReinforceLevel));
             if (ub.Material >= 1) return Result.Fail("already_stone");
             string lack = World.MissingReason(uk.UpgradeCost);
@@ -290,6 +291,8 @@ namespace Hollowtide.Game
         {
             string why = World.CheckMove(c.Id, c.Pos, out int moveNode);
             if (why != null) return Result.Fail(why);
+            if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
+            if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
             if (!apply) return Result.Success;
             int rot = Rotation(c.Rotation);
             World.MoveBuilding(c.Id, c.Pos, rot, moveNode);
@@ -304,6 +307,8 @@ namespace Hollowtide.Game
             string why = World.CheckRebuild(c.Id);
             if (why != null) return Result.Fail(why);
             World.Buildings.TryResolve(c.Id, out int rs);
+            if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
+            if (!InBuildCircle(World.Buildings.items[rs].Pos)) return Result.Fail(Reasons.TooFar);
             var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
             // Rebuilding a ruin on the spot costs half the building's price (rounded up).
             why = World.MissingReason(cost, 0.5f);
@@ -336,6 +341,7 @@ namespace Hollowtide.Game
             if (kind < 0 || kind == Content.HearthfireKind) return Result.Fail(Reasons.UnknownKind);
             var k = t.Buildings[kind];
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
+            if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
             // A merge dropped on a belt point cuts the belt and joins it, like a fork.
             if (k.Role == BuildingRole.Merge)
             {
@@ -349,6 +355,7 @@ namespace Hollowtide.Game
                     int mid = World.AddMergeOnBelt(kind, c.Pos, mergeRot);
                     World.Pay(k.Cost, 1f, mid, c.Pos);
                     events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
+                    World.StartFrame(mid, events);
                     UpdateSight();
                     return Result.Made(mid);
                 }
@@ -363,6 +370,7 @@ namespace Hollowtide.Game
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
             World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
+            World.StartFrame(id, events);
             UpdateSight();
             return Result.Made(id);
         }
@@ -370,22 +378,26 @@ namespace Hollowtide.Game
         Result DoPlaceBelt(PlaceBelt c, bool apply)
         {
             if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
-            string why = World.CheckBelt(c.Points, out float tiles);
+            var points = InsideCircle(c.Points, out bool cut);
+            if (points == null) return Result.Fail(Reasons.TooFar);
+            string why = World.CheckBelt(points, out float tiles);
             if (why != null) return Result.Fail(why);
             why = World.MissingForTiles(tiles);
             if (why != null) return Result.Fail(why);
-            bool beside = World.BeltEndsBesideBelt(c.Points);
-            if (!apply) return new Result(true, null) { Points = c.Points, Reversed = c.Reversed, EndsBesideBelt = beside };
-            var ids = World.AddBelt(c.Points);
+            bool beside = World.BeltEndsBesideBelt(points);
+            if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut };
+            var ids = World.AddBelt(points);
             // Nothing new when an open end only turned into what it was drawn to.
-            int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[World.BeltOn(World.Grid.CellOf(c.Points[0]))].Id;
-            if (ids.Length > 0) World.PayTiles(tiles, id, c.Points[0]);
-            return new Result(true, null, null, id) { Points = c.Points, Reversed = c.Reversed, EndsBesideBelt = beside };
+            int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[World.BeltOn(World.Grid.CellOf(points[0]))].Id;
+            if (ids.Length > 0) World.PayTiles(tiles, id, points[0]);
+            foreach (int tile in ids) World.StartFrame(tile, events);
+            return new Result(true, null, null, id) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut };
         }
 
         Result DoPlaceSplitter(PlaceSplitter c, bool apply)
         {
             if (!Content.SplitterAllowed) return Result.Fail(Reasons.UnknownKind);
+            if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
             string why = World.CheckSplitter(c.Pos);
             if (why != null) return Result.Fail(why);
             why = World.MissingReason(Content.Tables.Belt.SplitterCost);
@@ -393,6 +405,7 @@ namespace Hollowtide.Game
             if (!apply) return Result.Success;
             int sid = World.AddSplitter(c.Pos, Rotation(c.Rotation));
             World.Pay(Content.Tables.Belt.SplitterCost, 1f, sid, c.Pos);
+            World.StartFrame(sid, events);
             return Result.Made(sid);
         }
 
@@ -422,6 +435,16 @@ namespace Hollowtide.Game
                 why = why ?? w;
                 badShape |= w == Reasons.BadShape;
                 foreach (var piece in legPlan) { var q = piece; q.Leg = leg; pieces.Add(q); }
+            }
+            // Drawn across the edge of the build circle: the pieces outside are marked and skipped, like any blocked piece.
+            for (int k = 0; k < pieces.Count; k++)
+            {
+                var piece = pieces[k];
+                if (piece.Status != WallPieceStatus.Ok || InBuildCircle((piece.From + piece.To) * 0.5f)) continue;
+                piece.Status = WallPieceStatus.Blocked;
+                piece.Reason = Reasons.TooFar;
+                pieces[k] = piece;
+                why = Reasons.TooFar;
             }
             var totals = new int[Content.Tables.Items.Count];
             World.PlanCost(pieces, totals);
@@ -459,6 +482,7 @@ namespace Hollowtide.Game
             {
                 if (p.Status != WallPieceStatus.Ok) continue; // skipped buildings lay nothing
                 int wid = p.ReplacesWall != 0 ? ReplaceWallEdge(p) : LayWall(p);
+                World.StartFrame(wid, events);
                 if (first == 0) first = wid;
             }
             return new Result(true, null, null, first) { Plan = pieces, Cost = cost };
@@ -494,6 +518,7 @@ namespace Hollowtide.Game
         Result DoUndoWallUpgrade(UndoWallUpgrade c, bool apply)
         {
             if (!World.Walls.TryResolve(c.Id, out int s) || World.Walls.items[s].UpgradedFrom < 0) return Result.Fail(Reasons.NoTarget);
+            if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             if (!apply) return Result.Success;
             ref readonly Wall w = ref World.Walls.items[s];
             var paid = World.WallCost(w.Kind, w.From, w.To, out float scale);
@@ -511,6 +536,7 @@ namespace Hollowtide.Game
         Result DoRemoveBeltRun(RemoveBeltRun c, bool apply)
         {
             if (Ids.Kind(c.Id) != Ids.KindBelt || !World.BeltPieces.TryResolve(c.Id, out int first)) return Result.Fail(Reasons.NoTarget);
+            if (!InBuildCircle(World.BeltPieces.items[first].Pos)) return Result.Fail(Reasons.TooFar);
             if (!apply) return Result.Success;
             // Walk both ways along tiles that hand on to each other. A fork, a building or a side join ends the run.
             var run = new List<int> { first };
@@ -524,8 +550,16 @@ namespace Hollowtide.Game
             }
             var before = World.Pile.ToArray();
             var ids = new List<int>();
-            foreach (int slot in run) ids.Add(World.BeltPieces.items[slot].Id);
-            foreach (int id in ids) World.Remove(id, true, events);
+            bool allComingDown = true;
+            foreach (int slot in run)
+            {
+                int tile = World.BeltPieces.items[slot].Id;
+                if (!InBuildCircle(World.BeltPieces.items[slot].Pos)) continue; // the run goes on past the circle: that part stays
+                ids.Add(tile);
+                allComingDown &= World.ComingDown(tile);
+            }
+            // A second Take down on the whole run calls it off; on a run partly coming down it takes the rest too.
+            foreach (int id in ids) if (allComingDown || !World.ComingDown(id)) TakeDown(id);
             var refund = new Dictionary<string, int>();
             var after = World.Pile;
             for (int i = 0; i < after.Length; i++)
@@ -536,11 +570,22 @@ namespace Hollowtide.Game
         Result DoRemove(Remove c, bool apply)
         {
             int kind = Ids.Kind(c.Id);
+            if (World.ComingDown(c.Id))
+            {
+                if (apply) World.CancelTakeDown(c.Id, events);
+                return new Result(true, null, new Dictionary<string, int>());
+            }
             if (kind == Ids.KindStatic)
             {
                 if (!World.Nodes.TryResolve(c.Id, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NoTarget);
                 if (!World.Blocks(World.Nodes.items[ns].Kind)) return Result.Fail(Reasons.NotRemovable);
-                if (apply) World.TakeDownNode(ns, events);
+                if (!InBuildCircle(World.Nodes.items[ns].Pos)) return Result.Fail(Reasons.TooFar);
+                if (apply)
+                {
+                    Content.NodeCutSeconds.TryGetValue(Content.Tables.NodeKinds[World.Nodes.items[ns].Kind], out float cut);
+                    if (cut > 0) World.StartTakeDown(c.Id, cut, events);
+                    else World.TakeDownNode(ns, events);
+                }
                 return new Result(true, null, new Dictionary<string, int>());
             }
             bool exists = kind switch
@@ -558,10 +603,10 @@ namespace Hollowtide.Game
                 if (rb.Protected) return Result.Fail(Reasons.NotRemovable);
                 if (rb.LastHitTick > 0 && World.Tick - rb.LastHitTick < 3 * SimTime.TicksPerSecond) return Result.Fail(Reasons.UnderAttack);
             }
+            if (World.PlaceOf(c.Id, out var at) && !InBuildCircle(at)) return Result.Fail(Reasons.TooFar);
             if (!apply) return Result.Success;
             var before = World.Pile.ToArray();
-            string why = World.Remove(c.Id, true, events);
-            if (why != null) return Result.Fail(why);
+            TakeDown(c.Id);
             var refund = new Dictionary<string, int>();
             var after = World.Pile;
             for (int i = 0; i < after.Length; i++)
@@ -592,6 +637,7 @@ namespace Hollowtide.Game
             ref Wall w = ref World.Walls.items[ws];
             var kind = Content.Tables.Walls[w.Kind];
             if (kind.RepairItem < 0) return Result.Fail(Reasons.NoTarget);
+            if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             float missingHp = w.MaxHp - w.Hp;
             if (missingHp <= 0) return Result.Fail(Reasons.NotDamaged);
             int need = (int)Math.Ceiling(missingHp / Math.Max(1f, kind.RepairPerItem));
@@ -661,6 +707,7 @@ namespace Hollowtide.Game
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
             if (!World.Buildings.TryResolve(c.StorehouseId, out int bs) || World.Buildings.items[bs].Wrecked || Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role != BuildingRole.Storehouse)
                 return Result.Fail(Reasons.NotAStorehouse);
+            if (World.Buildings.items[bs].Rising) return Result.Fail(Reasons.Busy);
             int item = Content.Tables.Items.Find(c.Item);
             if (item < 0) return Result.Fail(Reasons.UnknownKind);
             if (!World.ItemOpen(item)) return Result.Fail(Reasons.LockedAt(Content.Tables.ItemLevel[item]));
@@ -686,6 +733,7 @@ namespace Hollowtide.Game
                 // Mending a wall by hand: only its own material, and only while it is damaged.
                 if (Carried <= 0) return Result.Fail(Reasons.StackEmpty);
                 ref readonly Wall w = ref World.Walls.Get(wsl);
+                if (w.Rising) return Result.Fail(Reasons.Busy);
                 if (SlotHolding(Content.Tables.Walls[w.Kind].RepairItem) < 0) return Result.Fail(Reasons.WrongItem);
                 if (w.Hp >= w.MaxHp) return Result.Fail(Reasons.NotDamaged);
                 if (!apply) return Result.Success;
@@ -700,6 +748,7 @@ namespace Hollowtide.Game
             if (!World.Buildings.TryResolve(c.TargetId, out int bs)) return Result.Fail(Reasons.NoTarget);
             if (Carried <= 0) return Result.Fail(Reasons.StackEmpty);
             ref readonly Building b = ref World.Buildings.Get(bs);
+            if (b.Rising) return Result.Fail(Reasons.Busy);
             var role = Content.Tables.Buildings[b.Kind].Role;
             bool takesKind = false, room = false;
             int needsLevel = 0;

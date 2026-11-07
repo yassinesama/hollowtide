@@ -157,6 +157,16 @@ namespace Hollowtide.Game
         public float SpawnRate(string kind) { int k = t.FindEnemy(kind); return k < 0 ? 0 : sim.spawnRates[k]; }
         /// <summary>The admin wave size (DebugWaveMultiplier): 1 is the content's waves.</summary>
         public float WaveMultiplier => sim.waveMultiplier;
+        /// <summary>The build circle around the hero, in tiles (DebugBuildRadius; 0: off). An outpost's sight circle is one too.</summary>
+        public float BuildRadius => sim.buildRadius / GameContent.TileSize;
+        /// <summary>This spot is inside a build circle (always, when the circle is off): the ghost's "Too far".</summary>
+        public bool InBuildCircle(Vec2 p) => sim.InBuildCircle(p);
+        /// <summary>One row per thing rising or coming down. Reading it changes nothing and no row counts as a change to the building list.</summary>
+        public ReadOnlySpan<Site> Sites => sim.World.Sites;
+        /// <summary>0 to 1 for a frame, by id of a building, belt tile, fork or wall; 1 for anything else.</summary>
+        public float BuildProgress(int id) => sim.World.BuildProgress(id);
+        /// <summary>0 to 1 for a thing coming down, a tree too, by id; 0 for anything else.</summary>
+        public float TakeDownProgress(int id) => sim.World.TakeDownProgress(id);
         /// <summary>Stretches of belt the enemies destroyed. Offer PlaceBelt([gap.From, gap.To]) to lay just that piece again.</summary>
         public IReadOnlyList<BeltGap> BeltGaps => sim.World.BeltGaps;
         public IReadOnlyList<Ruin> Ruins => sim.ruins;

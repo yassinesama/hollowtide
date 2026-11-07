@@ -382,6 +382,7 @@ namespace Hollowtide.Core
         {
             ref Building b = ref Buildings.items[slot];
             b.Wrecked = true;
+            b.Rising = false;
             b.Hp = 0;
             Array.Clear(b.Stock, 0, b.Stock.Length);
             Array.Clear(b.Shots, 0, b.Shots.Length);

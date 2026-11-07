@@ -201,6 +201,8 @@ namespace Hollowtide.Core
         public BuildingRole Role;
         public Cost Cost = Cost.Free;
         public float Hp = 100, Size = 2;
+        /// <summary>Seconds a frame of it takes to rise (0: it stands at once). Taking it down takes half.</summary>
+        public float BuildSeconds;
         /// <summary>The unlock level this kind needs (see World.UnlockLevel).</summary>
         public int Level = 1;
         /// <summary>How far it sees: the circle round it that is in sight while it stands (a wreck sees nothing).</summary>
@@ -278,6 +280,7 @@ namespace Hollowtide.Core
         public int Level = 1;
         public Cost CostPerTile = Cost.Free;
         public Cost FixedCost = Cost.Free;
+        public float BuildSeconds;
         public float Hp = 100;
         /// <summary>How many enemies may hit one edge of this kind at once; the rest wait. 0 means no limit.</summary>
         public int MaxAttackersPerEdge = 0;
@@ -297,6 +300,8 @@ namespace Hollowtide.Core
         public float Speed = 2f;
         public float Spacing = 0.6f;
         public float PieceHp = 30f;
+        /// <summary>Seconds a frame takes to rise: a belt tile, a fork.</summary>
+        public float BuildSeconds, SplitterBuildSeconds;
         public float SplitterHp = 60f;
         public Cost SplitterCost = Cost.Free;
     }

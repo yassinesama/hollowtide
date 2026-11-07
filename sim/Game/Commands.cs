@@ -106,6 +106,8 @@ namespace Hollowtide.Game
     public record DebugSetSpawnBatch(float Seconds) : Command;
     /// <summary>Admin wave size on every map: multiplies every night's enemy counts (and the dusk preview) and the live spawn rates. 1 is normal, 0 to 10.</summary>
     public record DebugWaveMultiplier(float Multiplier) : Command;
+    /// <summary>Admin: the build circle around the hero, in tiles, 0 to 200. 0 is off: anything is placed and taken down anywhere.</summary>
+    public record DebugBuildRadius(float Tiles) : Command;
 
     /// <summary>How a tower or unit picks its target. Same numbers as the Core rule.</summary>
     public enum TargetRule : byte { ClosestToHearthfire = 0, Strongest = 1, Weakest = 2 }
@@ -145,6 +147,8 @@ namespace Hollowtide.Game
         public IReadOnlyDictionary<string, int> Missing { get; internal set; }
         /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>
         public bool EndsBesideBelt { get; internal set; }
+        /// <summary>PlaceBelt: the line ran past the build circle: Points is only the stretch inside it, which is all that is laid.</summary>
+        public bool CutAtCircle { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)
         {
@@ -186,6 +190,10 @@ namespace Hollowtide.Game
         public const string UnderAttack = "under_attack";
         public const string NotDamaged = "not_damaged";
         public const string NoStore = "no_store";
+        /// <summary>Outside every build circle: the hero's and those of the outposts.</summary>
+        public const string TooFar = "too_far";
+        /// <summary>A frame still rising, or a thing coming down: it takes no upgrade, move, repair or items.</summary>
+        public const string Busy = "busy";
         /// <summary>A node a drill (lumber camp, mine) already stands on: the hero gathers from free nodes only.</summary>
         public const string Occupied = "occupied";
     }
@@ -236,6 +244,11 @@ namespace Hollowtide.Game
         NodeRegrown = CoreEvents.NodeRegrown, // Id node, Kind item, Pos node: a bare tree has wood again (it blocks the way again)
         NodeRemoved = CoreEvents.NodeRemoved, // Id node, Kind item, Pos node: the tree is gone, take its model away
         NodeSprouted = CoreEvents.NodeSprouted, // Id the new node, Kind item, Pos node: a grove grew a tree, it blocks its tile at once
+        BuildStarted = CoreEvents.BuildStarted, // Id the thing, Kind its building or wall kind (-1 belt or fork), Amount seconds, Pos: a frame stands, read State.BuildProgress(Id)
+        BuildDone = CoreEvents.BuildDone,       // Id, Kind, Pos: the frame became the real thing
+        TakeDownStarted = CoreEvents.TakeDownStarted, // Id (a tree too: Kind its item), Kind, Amount seconds, Pos: it keeps working, read State.TakeDownProgress(Id)
+        TakeDownDone = CoreEvents.TakeDownDone, // Id, Kind, Pos: gone, the refund is in the pile (a frame taken down mid rise: at once, no Started)
+        TakeDownCancelled = CoreEvents.TakeDownCancelled, // Id, Kind, Pos: a second Take down, it stays
         HeroStackFull = 117,       // Id hero unit, Kind item, Other node or 0: that column is full, gathering or loading stops
         BuildingMoved = 118,
         BuildingUpgraded = 119,    // Id building, Kind building kind, Other new Material (1: stone), Pos       // Id building, Kind building kind, Other new rotation, Pos new place

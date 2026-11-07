@@ -164,6 +164,10 @@ namespace Hollowtide.Game
                     waveMultiplier = c.Multiplier;
                     if (phase == Phase.Dusk) PreviewWaves(); // the shown wave follows the slider
                     return Result.Success;
+                case DebugBuildRadius c:
+                    if (c.Tiles < 0 || c.Tiles > 200 || float.IsNaN(c.Tiles)) return Result.Fail(Reasons.BadShape);
+                    if (apply) buildRadius = c.Tiles * GameContent.TileSize;
+                    return Result.Success;
                 case DebugSetSpawnBatch c:
                     if (c.Seconds < 1 || c.Seconds > 60 || float.IsNaN(c.Seconds)) return Result.Fail(Reasons.BadShape);
                     if (apply) batchSeconds = c.Seconds;

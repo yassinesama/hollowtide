@@ -80,6 +80,13 @@ PICKS = [
     ("quaternius", "polypizza/Demon_Mo2ky6vkf8.glb", "bat, red horned (scaled down)"),
 ]
 
+# Models made here, not copied: listed in the table with their sources, never copied by this script.
+# folder | file | what it is, and what it is made from
+OURS = [
+    ("oak", "every .glb", "belts, machines, towers, walls and items, built by oak/build_oak.py, all our own"),
+    ("bosses", "bone_hound.glb", "boss: Quaternius Wolf rig and animations (CC0, https://poly.pizza/m/P1gU3Qkr9r), body replaced by our bone pieces, built by bosses/build_bosses.py"),
+]
+
 
 def main():
     vendor, dst_root = sys.argv[1:3]
@@ -104,7 +111,7 @@ def main():
     lines = [
         "# Model licences",
         "",
-        "Every model in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/): free for any use, credit not required. Credited anyway on the itch page. Written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_models.py, do not edit by hand.",
+        "Every model in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/) or our own work: free for any use, credit not required. Credited anyway on the itch page. Written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_models.py, do not edit by hand.",
         "",
         "Sources:",
         "",
@@ -113,6 +120,7 @@ def main():
         lines.append(f"- {key}/: {who}, {url}")
     lines += ["", "| Folder | File | Used for |", "|---|---|---|"]
     lines += [f"| {p} | {n} | {u} |" for p, n, u in rows]
+    lines += [f"| {p} | {n} | {u} |" for p, n, u in OURS]
     with open(os.path.join(dst_root, "LICENSES.md"), "w") as f:
         f.write("\n".join(lines) + "\n")
     print(f"wrote {os.path.join(dst_root, 'LICENSES.md')} ({len(rows)} models)")

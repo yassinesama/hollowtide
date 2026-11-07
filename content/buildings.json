@@ -155,6 +155,7 @@
   },
 
   "belt":     {"displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.5}, "speed": 0.75, "spacing": 0.375, "hp": 40},
+  "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 2}, "speed": 0.75, "spacing": 0.375, "hp": 60},
   "splitter": {"displayName": "Belt fork", "what": "Splits a belt. A row of touching forks is the pipe that feeds a row of towers.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60},
   "belt_merge": {"inputs": ["north", "east", "west"], "outputs": ["south"], "displayName": "Belt merge", "what": "Three belts in, one out, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
   "walls": {

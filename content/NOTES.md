@@ -242,6 +242,7 @@ Plain names, as Yassine asked ("I understand nothing of the names"). Every row i
 - Lumber camp: Put it on trees. Makes wood.
 - Mine: Put it on rocks. Makes stone, iron, coal, copper, lapis or silver. (Lumber camp and Mine are one building, the drill, listed twice on the bar through `barEntries`; the sim picks the look by the node it stands on.)
 - Belt: Carries things.
+- Belt bridge: Carries a belt over another belt. Laid by itself when you drag across one.
 - Belt fork: One belt in, two out.
 - Arrow maker: Wood in, arrows out. Add iron for iron arrows, coal for fire arrows.
 - Iron forge: Iron ore in, iron out.
@@ -658,3 +659,7 @@ A grove is the trees whose ids differ only by the last number. Its most is its c
 ## Building takes time, around the hero (7 Nov, Yassine through shift-game-design)
 
 Every building row has "buildSeconds", how long the frame takes to become the real thing: belt piece 0.5, fork, merge and wall piece 1, gate 2, storehouse and unloader 3, towers and makers 4, barracks 5, outpost 6. The lumber camp and the mine were not on the list; they sit at 4 with the makers (assumed). The Hearthfire is 0 because no player builds it. Taking down is half of that, in the sim, with no field. A tree takes "cutSeconds" 1 on woods in nodes.json. "buildRadius" 20 in hero.json is in tiles, like "revealRadius"; an outpost's circle is its own "revealRadius". Prebuilt things are exempt from the circle and start finished. Nothing is measured yet.
+
+## Belt bridge (7 Nov afternoon, Yassine through shift-game-design)
+
+"belt_bridge" in buildings.json is one belt tile that rides over another belt: 2 wood a tile against half a wood for a belt tile, 1 second to build, 60 hp, level 1, same speed and spacing as the belt (all assumed). It is never a hand tool: it is laid by itself during a belt drag. Belts carry no burn flag, so the bridge has none either. Like "belt" and "splitter" it has no sides and no bar button of its own, so the sim and the catalog must each skip it by name, or it would load as a free plain building with a button under Tools.

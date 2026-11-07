@@ -572,9 +572,9 @@ def check_view(folder, label, walk_maps):
             if not b.get(field):
                 errors.append(f"{bname}: no {field}")
     # Every building says where belts plug in: "inputs" and "outputs" are lists of sides at rotation 0 (empty allowed).
-    # Belts, the belt fork (a point, not a box) and walls have no sides.
+    # Belts, the belt bridge, the belt fork (a point, not a box) and walls have no sides.
     for bname, b in buildings.items():
-        if bname in ("walls", "belt", "splitter"):
+        if bname in ("walls", "belt", "belt_bridge", "splitter"):
             continue
         for field in ("inputs", "outputs"):
             sides = b.get(field)

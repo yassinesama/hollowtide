@@ -38,7 +38,9 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
     for node in doc["nodes"]:
         if "mesh" not in node:
             continue
-        assert "translation" not in node and "rotation" not in node and "scale" not in node, (name, node)
+        moved = "translation" in node
+        assert not moved or node["name"] in ("saw_table_blade", "arrow_tower_bow"), (name, node)
+        assert "rotation" not in node and "scale" not in node, (name, node)
         for prim in doc["meshes"][node["mesh"]]["primitives"]:
             tris += doc["accessors"][prim["indices"]]["count"] // 3
             a = doc["accessors"][prim["attributes"]["POSITION"]]
@@ -53,13 +55,21 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
                 print(f"    {node['name']}: v {min(vs):.2f} to {max(vs):.2f}")
     size = [h - l for h, l in zip(high, low)]
     print(f"{name}: {tris} triangles, {len(parts)} meshes, x {low[0]:.2f} to {high[0]:.2f}, y {low[1]:.2f} to {high[1]:.2f}, z {low[2]:.2f} to {high[2]:.2f}")
-    if low[1] < -0.001:
+    if low[1] < -0.001 and not any(n in ("saw_table_blade", "arrow_tower_bow") for n in parts):
         errors.append(f"{name}: under the ground")
-    if name.startswith("belt_"):
+    if not name.startswith("item_"):
         if max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2])) > TILE_HALF + 0.001:
             errors.append(f"{name}: leaves its tile")
     elif max(size[0], size[2]) > 0.75:
         errors.append(f"{name}: longer than the 0.75 between two items on a belt")
+
+items = json.load(open(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "content", "items.json")))
+for key in items:
+    if not os.path.exists(os.path.join(HERE, f"item_{key}.glb")):
+        errors.append(f"no model for item {key}")
+for path in glob.glob(os.path.join(HERE, "item_*.glb")):
+    if os.path.basename(path)[5:-4] not in items:
+        errors.append(f"{os.path.basename(path)}: not in items.json")
 
 print("errors:", errors if errors else "none")
 sys.exit(1 if errors else 0)

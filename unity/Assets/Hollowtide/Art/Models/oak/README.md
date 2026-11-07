@@ -31,6 +31,9 @@ Each mesh is named after its file. Frame and tread meshes are apart, so world ca
 - belt_fork: _hub, plus _arm_back (in), _arm_left and _arm_right (out), each with its _tread. The hub is the 1 by 1 square of BeltRenderer.ForkSize. World can leave out an arm, as Arms() does today.
 - belt_merge: same idea at rotation 0, out by south, _arm_back; in by _arm_ahead, _arm_left, _arm_right, as buildings.json has it (three in).
 - belt_end: one small roller at the +z edge of a tile. Same rotation as the tile for the end of a run, turned 180 degrees for the start.
-- item_wood, item_plank, item_stone, item_coal, item_iron_ore, item_arrow, item_crystal: one mesh, standing on y 0, long side along z, 0.6 units long at scale 1, at most 0.42 high so they pass under a bridge. item_arrow points to +z. Draw at scale 1, without BeltRenderer.ItemScale.
+- saw_table: _frame, _blade. The table top is at belt height, so bundles ride straight on. The blade object sits on its axle at y 0.42: spin it about local x.
+- storehouse_rack: _frame, _goods. Goods apart, so a rack can stand empty.
+- arrow_tower: _frame, _bow. The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
+- item_<id>: one file for each key in content/items.json, and check_oak.py fails if one is missing. One mesh, standing on y 0, long side along z, about 0.6 units long at scale 1, at most 0.42 high so it passes under a bridge. Arrows point to +z, and their head and feathers carry the material's colour. Draw at scale 1, without BeltRenderer.ItemScale.
 
-Triangles: straight 288, turn 540, bridge 836, fork 472, merge 520, end 196, items 60 to 524.
+Triangles: straight 288, turn 540, bridge 836, fork 472, merge 520, end 196, saw table 908, tower 1786, rack 4684 (goods included), items 36 to 524.

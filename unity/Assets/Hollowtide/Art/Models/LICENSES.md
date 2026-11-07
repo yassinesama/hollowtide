@@ -1,6 +1,6 @@
 # Model licences
 
-Every model in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/): free for any use, credit not required. Credited anyway on the itch page. Written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_models.py, do not edit by hand.
+Every model in this folder is CC0 1.0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/) or our own work: free for any use, credit not required. Credited anyway on the itch page. Written by /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/import_models.py, do not edit by hand.
 
 Sources:
 
@@ -64,3 +64,5 @@ Sources:
 | kaykit-dungeon | chest.glb | ruin reward (R8) |
 | quaternius | Goleling_71gomWolax.glb | bat, green (scaled down) |
 | quaternius | Demon_Mo2ky6vkf8.glb | bat, red horned (scaled down) |
+| oak | every .glb | belts, machines, towers, walls and items, built by oak/build_oak.py, all our own |
+| bosses | bone_hound.glb | boss: Quaternius Wolf rig and animations (CC0, https://poly.pizza/m/P1gU3Qkr9r), body replaced by our bone pieces, built by bosses/build_bosses.py |

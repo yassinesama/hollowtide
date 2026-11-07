@@ -7,5 +7,5 @@
 {"tick":20,"cmd":"PlaceBelt","args":{"Points":[{"x":9.0,"y":9.0},{"x":9.0,"y":3.0}],"Reversed":false}}
 {"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"lumber_camp","Pos":{"x":13.0,"y":7.0},"Rotation":0}}
 {"tick":20,"cmd":"PlaceBelt","args":{"Points":[{"x":13.0,"y":5.0},{"x":11.0,"y":5.0}],"Reversed":false}}
-{"tick":1220,"cmd":"PlaceBuilding","args":{"Kind":"belt_merge","Pos":{"x":9.0,"y":5.0},"Rotation":0}}
-{"tick":2120,"assertions":["a merge dropped on the trunk's tile takes from the side belt too","wood in 30 seconds: 15 before the merge, 30 after"],"hash":"0d7dca95eec51c35"}
+{"tick":1220,"cmd":"PlaceBuilding","args":{"Kind":"belt_junction","Pos":{"x":9.0,"y":5.0},"Rotation":0}}
+{"tick":2120,"assertions":["a merge dropped on the trunk's tile takes from the side belt too","wood in 30 seconds: 15 before the merge, 30 after"],"hash":"2324610cc5290bed"}

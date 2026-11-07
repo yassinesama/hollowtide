@@ -579,6 +579,7 @@ namespace Hollowtide.Bridge
             s.HearthUnitCap = h.UnitCap; s.HearthWoodToNext = h.WoodToNext; s.HearthReveal = h.RevealRadius;
             s.HearthId = h.Id; s.HearthX = h.Pos.x; s.HearthY = h.Pos.y; s.HearthLevel = h.Level; s.HearthLit = h.Lit;
             s.HearthHp = h.Hp; s.HearthMaxHp = h.MaxHp > 0 ? h.MaxHp : 1f;
+            s.HearthLight = (byte)st.LightOfId(h.Id, out var hearthWhy); s.HearthLightReason = (byte)hearthWhy;
             s.SpawnBatchSeconds = st.SpawnBatchSeconds;
             var tut = st.Tutorial;
             s.TutActive = tut.Active; s.TutDone = tut.Done; s.TutStalled = tut.Stalled; s.TutFinished = tut.Finished; s.TutWantsRealGame = tut.WantsRealGame; s.TutHasSpot = tut.HasSpot; s.TutIsLine = tut.IsLine;
@@ -867,6 +868,7 @@ namespace Hollowtide.Bridge
                     s.BuildingAmmoItem[at] = line.Item; s.BuildingAmmoShots[at] = line.Shots; s.BuildingAmmoMaxShots[at] = line.MaxShots;
                 }
                 s.BuildingStall[bc] = (byte)b.Stall;
+                s.BuildingLight[bc] = (byte)b.Light; s.BuildingLightReason[bc] = (byte)b.LightReason;
                 s.BuildingUnloaderItem[bc] = b.UnloaderItem;
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);

@@ -510,6 +510,7 @@ namespace Hollowtide.Bridge
             h.leadingUnits = s.HeroLeading;
             st.hearthfire.level = s.HearthLevel;
             st.hearthfire.lit = s.HearthLit;
+            st.hearthfire.light = (UiLight)s.HearthLight; st.hearthfire.lightReason = LightReasonName(s.HearthLightReason);
 
             // Buildings, then the forks (splitters) as buildings of kind "splitter" with the sim's
             // splitter id, so the UI can select one and Take down reaches the fork, not the belt under it.
@@ -522,6 +523,7 @@ namespace Hollowtide.Bridge
                 f.id = s.SplitterId[j]; f.kind = "splitter";
                 f.pos = new Vector2(s.SplitterX[j], s.SplitterY[j]); f.rotation = s.SplitterRotation[j];
                 f.maxHp = 1; f.hp = 1; f.hasHopper = false; f.wrecked = false; f.stall = null;
+                f.light = UiLight.None; f.lightReason = nameof(Hollowtide.Core.LightReason.NotLit);
                 f.moreHoppers.Clear(); f.accepts.Clear(); f.arriving.Clear(); f.fedPercent = -1f; f.progress = 0;
                 Site(f.id, out f.rising, out f.buildProgress, out f.takeDownProgress);
             }
@@ -542,6 +544,7 @@ namespace Hollowtide.Bridge
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
                 b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
+                b.light = (UiLight)s.BuildingLight[i]; b.lightReason = LightReasonName(s.BuildingLightReason[i]);
                 b.pickedItem = Name(names, s.BuildingUnloaderItem[i]);
                 b.lastAmmo = Name(names, s.BuildingLastShot[i]);
                 int hn = s.HopperN[i], hb = i * RenderSnapshot.MaxHoppers;
@@ -759,6 +762,22 @@ namespace Hollowtide.Bridge
         static UiTargetRule RuleOf(byte r) => r == 1 ? UiTargetRule.Strongest : r == 2 ? UiTargetRule.Weakest : UiTargetRule.ClosestToHearthfire;
 
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
+
+        // The sim's light reason in words for the UI ("BackingUp"), null for None (a green light). The
+        // names are made once, so a frame allocates nothing.
+        static string[] reasonNames;
+        static string LightReasonName(byte reason)
+        {
+            if (reasonNames == null)
+            {
+                var values = (Hollowtide.Core.LightReason[])Enum.GetValues(typeof(Hollowtide.Core.LightReason));
+                int top = 0;
+                foreach (var v in values) top = Math.Max(top, (int)v);
+                reasonNames = new string[top + 1];
+                foreach (var v in values) reasonNames[(int)v] = v == Hollowtide.Core.LightReason.None ? null : v.ToString();
+            }
+            return reason < reasonNames.Length ? reasonNames[reason] : null;
+        }
 
         // The bar's catalog: shift-ui's names and colours, with costs read from content/buildings.json.
         // The building card's facts, from content: recipes (what goes in, what comes out, or a unit),

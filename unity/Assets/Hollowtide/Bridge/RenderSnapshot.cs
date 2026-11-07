@@ -60,6 +60,8 @@ namespace Hollowtide.Bridge
         public float BuildRadius;             // the build circle round the hero, in tiles; 0 is off (State.BuildRadius)
         public float HearthReveal;
         public bool HearthLit = true;
+        // The core's lantern, as for a building: Hollowtide.Core.BuildingLight and LightReason as bytes.
+        public byte HearthLight, HearthLightReason;
 
         // Hero
         public float HeroX, HeroY, HeroFacing, HeroHp01;
@@ -154,6 +156,11 @@ namespace Hollowtide.Bridge
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
+        // The lantern on the roof: Hollowtide.Core.BuildingLight (None, Green, Amber, Red) and LightReason, as bytes.
+        public readonly byte[] BuildingLight, BuildingLightReason;
+        // The same as bytes for the world, which does not reference the sim.
+        public const byte LightNone = (byte)Hollowtide.Core.BuildingLight.None, LightGreen = (byte)Hollowtide.Core.BuildingLight.Green, LightAmber = (byte)Hollowtide.Core.BuildingLight.Amber, LightRed = (byte)Hollowtide.Core.BuildingLight.Red;
+        public const byte LightGrace = (byte)Hollowtide.Core.LightReason.Grace;
         // The words for a building's stall number; null when it works.
         static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen", "no_recipe", "nothing_picked", "pile_empty" };
         public readonly int[] BuildingUnloaderItem;   // the item an unloader takes, -1 for none and for every other building
@@ -215,6 +222,7 @@ namespace Hollowtide.Bridge
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
             BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
             BuildingRising = new bool[caps.Buildings];
+            BuildingLight = new byte[caps.Buildings]; BuildingLightReason = new byte[caps.Buildings];
             int sites = caps.Buildings + caps.BeltPieces;
             SiteId = new int[sites]; SiteProgress = new float[sites]; SiteX = new float[sites]; SiteY = new float[sites]; SiteDown = new bool[sites]; SiteTree = new bool[sites];
             BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];

@@ -1,5 +1,5 @@
 {
-  "daySeconds": 120, "duskSeconds": 30, "nightSeconds": 120, "nightsPerSeason": 3,
+  "daySeconds": 180, "duskSeconds": 30, "nightSeconds": 120, "nightsPerSeason": 3,
   "order": ["summer", "winter"],
   "seasons": {
     "summer": {"dayScale": 1.0,  "nightScale": 1.0,  "regrowMultiplier": 1, "lakesFrozen": false, "unitSpeedScale": 1.0, "beltSpeedScale": 1.0},

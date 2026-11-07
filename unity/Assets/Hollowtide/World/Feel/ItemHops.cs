@@ -29,7 +29,7 @@ namespace Hollowtide.World
                 float t = (Time.time - h.Born) / h.Seconds;
                 if (t >= 1f) { hops.RemoveAt(i); continue; }
                 var at = Vector3.Lerp(h.From, h.To, t) + Vector3.up * ArcHeight * Mathf.Sin(t * Mathf.PI);
-                var size = h.Look.Scale * Mathf.Lerp(h.ScaleFrom, h.ScaleTo, t);
+                var size = h.Look.Scale * BeltRenderer.ItemScale * Mathf.Lerp(h.ScaleFrom, h.ScaleTo, t);   // same size as on the belt
                 if (SystemInfo.supportsInstancing)
                     Graphics.RenderMesh(new RenderParams(h.Look.Material), h.Look.Mesh, 0, Matrix4x4.TRS(at, h.Look.Turn, size));
             }

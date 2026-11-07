@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Content 77a241d, 3b6dea4: swap brief for world in the oak README (content key to file, every moving node with pivot and axis, PieceLength 2, the core origin, ItemScale, materials); the eight review renders moved out of Art/Models to docs/art/oak so they do not ship in the build; forge hammer swings about local z.
 - Content 9278313: oak barracks, unloader, hearthfire (the core, 4 by 4 with fence gaps for belts), catapult, flame and frost towers, palisade and gate, each moving part its own named node; 41 glb, all on the oak page with their parts moving. Content asked whether tesla and holy towers, pot maker, outpost and the plank and stone walls get oak too: yes, after Yassine's look at the page.
 - Content 1a24c5f: oak lumber camp, mine, mason, forge, kiln, combiner, each with a named moving node (axe, windlass, wheel, hammer, fire, vise); 33 glb on the oak page, the page animates every named part.
 - Content d2313c3: oak saw table with a spinning blade mesh, storehouse rack (goods a separate mesh), arrow tower with a turning bow, and 17 items named after items.json keys, arrows coloured by material on head and feathers, a check that fails if an item has no model. 27 glb in all, on the oak page; content briefed for the camp, mine, mason, forge, kiln, combiner, barracks, unloader, core, catapult, flame and frost towers, wall and gate.

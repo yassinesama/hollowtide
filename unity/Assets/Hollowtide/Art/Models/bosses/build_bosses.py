@@ -320,7 +320,7 @@ def teeth(skin, y0, y1, x, z, size, bone, down=True, count=4):
 
 # ---------------------------------------------------------------- the hound
 
-def build_animal(file, length, bulk=1.0, spikes=True, ears=True, horns=False, ribs_on=(("Torso2", 3), ("Torso", 2)), snout=0.42):
+def build_animal(file, length, bulk=1.0, spikes=True, ears=True, horns=False, ribs_on=(("Torso2", 3), ("Torso", 2)), snout=0.42, collar=True):
     """A skeleton on Quaternius's animal rig (wolf, husky, bull, cow share its bone names)."""
     rig = Rig(os.path.join(VENDOR, file))
     rig.fit(length)
@@ -343,7 +343,8 @@ def build_animal(file, length, bulk=1.0, spikes=True, ears=True, horns=False, ri
     lo, hi = rig.box(necks[0])
     c = Vector((0, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2 + 0.05 * k))
     ring = [c + Vector((math.cos(a) * 0.22 * k, 0, math.sin(a) * 0.22 * k)) for a in [2 * math.pi * i / 10 for i in range(11)]]
-    s.tube(ring, 0.05 * k, "band", necks[0], sides=6)
+    if collar:
+        s.tube(ring, 0.05 * k, "band", necks[0], sides=6)
     tails = [b for b in (f"Tail{i}" for i in range(1, 9)) if rig.has(b)]
     for i, b in enumerate(tails):
         r = (0.12 - i * 0.008) * k
@@ -404,7 +405,7 @@ def build_hound(length):
 
 def build_ox(length):
     return build_animal("Bull_a8PIIYwF7r.glb", length, bulk=1.35, spikes=False, ears=False, horns=True,
-                        ribs_on=(("Torso3", 2), ("Torso2", 2), ("Torso", 2)), snout=0.5)
+                        ribs_on=(("Torso3", 2), ("Torso2", 2), ("Torso", 2)), snout=0.5, collar=False)
 
 
 def build_cart(name):
@@ -424,16 +425,22 @@ def build_cart(name):
         bed.box(Vector((0, y, 0.78)), Vector((1.3, 0.08, 0.38)), "wood", "x", bevel=0.015)
     bed.rod(Vector((-0.5, 0.0, 0.42)), Vector((0.5, 0.0, 0.42)), 0.05, 0.05, "iron", "x", sides=6)
     rng = random.Random(4)
-    for i in range(9):
-        p = Vector((rng.uniform(-0.4, 0.4), rng.uniform(-0.45, 0.65), 0.75 + (i // 4) * 0.2))
+    for i in range(14):
+        layer = 0 if i < 8 else (1 if i < 12 else 2)
+        spread = (0.42, 0.3, 0.15)[layer]
+        p = Vector((rng.uniform(-spread, spread), rng.uniform(-0.4, 0.6) * (1.0 - 0.3 * layer), 0.72 + layer * 0.2))
         bed.ball(p, 0.17, "bone", "x", squash=(0.9, 1.0, 0.85), rough=0.04, seed=i)
         for sx in (-1.0, 1.0):
             bed.ball(p + Vector((sx * 0.06, -0.14, 0.02)), 0.045, "socket", "x")
     bed.rod(Vector((-0.55, 0.75, 0.6)), Vector((-0.55, 0.75, 1.9)), 0.04, 0.035, "wood_dark", "x", sides=6)
     bed.rod(Vector((-0.55, 0.75, 1.85)), Vector((-0.1, 0.55, 1.85)), 0.03, 0.03, "wood_dark", "x", sides=6)
     bed.rod(Vector((-0.1, 0.55, 1.83)), Vector((-0.1, 0.55, 1.62)), 0.012, 0.012, "iron", "x", sides=4)
-    bed.box(Vector((-0.1, 0.55, 1.5)), Vector((0.16, 0.16, 0.22)), "iron", "x", bevel=0.01)
-    bed.ball(Vector((-0.1, 0.55, 1.5)), 0.08, "glow", "x", squash=(1.0, 1.0, 1.3))
+    lamp = Vector((-0.1, 0.55, 1.5))
+    for dx, dy in ((-0.08, -0.08), (0.08, -0.08), (0.08, 0.08), (-0.08, 0.08)):
+        bed.rod(lamp + Vector((dx, dy, -0.12)), lamp + Vector((dx, dy, 0.12)), 0.012, 0.012, "iron", "x", sides=4)
+    bed.rod(lamp + Vector((0, 0, 0.12)), lamp + Vector((0, 0, 0.22)), 0.12, 0.0, "iron", "x", sides=4)
+    bed.box(lamp + Vector((0, 0, -0.13)), Vector((0.2, 0.2, 0.03)), "iron", "x")
+    bed.ball(lamp, 0.09, "glow", "x", squash=(1.0, 1.0, 1.4))
     parts.append((name, bed, None))
     for side, sx in (("l", 1.0), ("r", -1.0)):
         wheel = Skin()
@@ -526,9 +533,10 @@ def export_static(name, parts):
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_yup=True,
                               export_animations=False, export_cameras=False, export_lights=False)
     print(f"{name}: {sum(len(sk.f) for _, sk, _ in parts)} faces, {len(parts)} objects")
+    render(name, None, [("rest", None, 0), ("side", None, 0, 90)], span=3.2)
 
 
-def render(name, rig, frames):
+def render(name, rig, frames, span=None):
     """A picture of the boss at rest and in a few poses, side by side, from the game camera's angle."""
     scene = bpy.context.scene
     world = bpy.data.worlds.new("w")
@@ -551,11 +559,14 @@ def render(name, rig, frames):
     scene.render.engine = "BLENDER_EEVEE"
     scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x, scene.render.resolution_y = 900, 700
-    span = float(max(np.ptp(np.concatenate(list(rig.cluster.values())), axis=0)))
+    if span is None:
+        span = float(max(np.ptp(np.concatenate(list(rig.cluster.values())), axis=0)))
     for entry in frames:
         label, action, frame = entry[:3]
         turn = entry[3] if len(entry) > 3 else 35
-        if action:
+        if rig is None:
+            pass
+        elif action:
             act = next((a for a in bpy.data.actions if a.name.split("|")[-1].endswith(action)), None)
             if act is None:
                 print("no action", action)

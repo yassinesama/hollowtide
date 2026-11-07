@@ -13,5 +13,7 @@ The rigs come from /Users/yassineboujida/workspace/game-jams/game-off-2026/vendo
 Two materials per boss: boss_bone (a small palette texture, point filter) and boss_glow (the eyes and flames, emissive blue). Swap them for the toon material the same way as the oak set, and keep the glow bright. The model is Y up, facing +z, feet on y 0, and already at its game size: its length nose to tail is 2 units per tile of the content "size" (hound 1.2 tiles, so 2.4 long). Animation names are the pack's, with the rig's name in front.
 
 - bone_hound: Quaternius Wolf. Animations: Attack, Death, Eating, Gallop, Gallop_Jump (the leap over a wall), Idle, Idle_2, Idle_2_HeadLow, Idle_HitReact_Left, Idle_HitReact_Right, Jump_ToIdle, Walk, each named AnimalArmature|<name>.
+- rift_ox: Quaternius Bull, 3.6 long, big horns, a blue flame over each eye. Animations: Attack_Headbutt (its hit on walls), Attack_Kick, Death, Eating, Gallop, Gallop_Jump, Idle, Idle_2, Idle_Headlow, Idle_HitReact_Left, Jump_toIdle, Walk as AnimalArmature|<name>, and Idle_HitReact_Right without the prefix, as the pack has it.
+- rift_ox_cart: no rig. rift_ox_cart (bed, skulls, lantern with a blue glow) and rift_ox_cart_wheel_l and _r, each sitting on its axle at y 0.42, x 0.74 and -0.74: spin them about local x. Its shafts point forward, +z after import, toward the ox; origin on the ground under the axle. World tows it behind the ox about 2.4 units back.
 
 Not seen in Unity yet.

@@ -34,6 +34,7 @@ Each mesh is named after its file. Frame and tread meshes are apart, so world ca
 - saw_table: _frame, _blade. The table top is at belt height, so bundles ride straight on. The blade object sits on its axle at y 0.42: spin it about local x.
 - storehouse_rack: _frame, _goods. Goods apart, so a rack can stand empty.
 - arrow_tower: _frame, _bow. The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
+- lumber_camp: _frame, _axe (head in the block, rock about local x). mine: _frame, _windlass (spin about local x). mason: _frame, _wheel (grindstone and crank, spin about local x). forge: _frame, _fire (scale it), _hammer (hangs from the beam, swing about local x). kiln: _frame, _fire. combiner: _frame, _vise (the moving jaw, slide along local x).
 - item_<id>: one file for each key in content/items.json, and check_oak.py fails if one is missing. One mesh, standing on y 0, long side along z, about 0.6 units long at scale 1, at most 0.42 high so it passes under a bridge. Arrows point to +z, and their head and feathers carry the material's colour. Draw at scale 1, without BeltRenderer.ItemScale.
 
 Triangles: straight 288, turn 540, bridge 836, fork 472, merge 520, end 196, saw table 908, tower 1786, rack 4684 (goods included), items 36 to 524.

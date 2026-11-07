@@ -9,7 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE_HALF = 1.0
-PEG_ROOM = 0.1      # pegs stand a little outside the frame, never outside a tile on the sides of a 0.9 belt
+JOBS = ("blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar")
 
 
 def read(path):
@@ -38,14 +38,15 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
     for node in doc["nodes"]:
         if "mesh" not in node:
             continue
-        moved = "translation" in node
-        assert not moved or node["name"] in ("saw_table_blade", "arrow_tower_bow"), (name, node)
+        # A moving part sits at its pivot, and is the only thing with a position.
+        at = node.get("translation", [0.0, 0.0, 0.0])
+        assert "translation" not in node or node["name"].rsplit("_", 1)[1] in JOBS, (name, node)
         assert "rotation" not in node and "scale" not in node, (name, node)
         for prim in doc["meshes"][node["mesh"]]["primitives"]:
             tris += doc["accessors"][prim["indices"]]["count"] // 3
             a = doc["accessors"][prim["attributes"]["POSITION"]]
-            low = [min(x, y) for x, y in zip(low, a["min"])]
-            high = [max(x, y) for x, y in zip(high, a["max"])]
+            low = [min(x, y + t) for x, y, t in zip(low, a["min"], at)]
+            high = [max(x, y + t) for x, y, t in zip(high, a["max"], at)]
             parts.append(node["name"])
             if node["name"].endswith("_tread"):
                 uv = accessor_values(doc, blob, prim["attributes"]["TEXCOORD_0"])
@@ -55,7 +56,7 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
                 print(f"    {node['name']}: v {min(vs):.2f} to {max(vs):.2f}")
     size = [h - l for h, l in zip(high, low)]
     print(f"{name}: {tris} triangles, {len(parts)} meshes, x {low[0]:.2f} to {high[0]:.2f}, y {low[1]:.2f} to {high[1]:.2f}, z {low[2]:.2f} to {high[2]:.2f}")
-    if low[1] < -0.001 and not any(n in ("saw_table_blade", "arrow_tower_bow") for n in parts):
+    if low[1] < -0.001:
         errors.append(f"{name}: under the ground")
     if not name.startswith("item_"):
         if max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2])) > TILE_HALF + 0.001:

@@ -358,7 +358,7 @@ def band(lv):
 
 QUESTIONS = [
     ("One long run?", "Yes", "All 5 levels in 13 nights, about an hour.",
-     "13 nights times 4.5 minutes is about 58 minutes, and today's run is 6 nights. If yes: one map, one base, growing all the way. If no: each level is shorter or starts from a saved base, and we redo the night plan."),
+     "13 nights times 5.5 minutes is about 72 minutes, and today's run is 6 nights. If yes: one map, one base, growing all the way. If no: each level is shorter or starts from a saved base, and we redo the night plan."),
     ("Monsters wait for the core?", "Yes", "A new monster comes only once its answer is open.",
      "Today monsters follow the night count, so a player who grows late meets level 3 monsters at level 2. If yes: a new kind waits for the core level, and only the count follows the night. If no: growing late is punished hard."),
     ("Move fire and ghosts later?", "Yes", "Fire elementals to night 9, ghosts to night 11.",
@@ -366,7 +366,7 @@ QUESTIONS = [
     ("First winter on night 6?", "Yes", "Winter starts with level 3, not inside level 2.",
      "The rule of 3 nights each season puts winter on night 4, in the middle of learning stone. If yes: the 3 and 3 rhythm changes for the first summer. If no: level 2 teaches stone and winter at once, against the one new thing rule."),
     ("Keep the big bills?", "Yes", "Keep them for now, then test in a real play.",
-     "Level 5 costs 1000 wood. One camp makes 30 wood a minute, so 3 camps need 11 minutes, about 2.5 rounds, with nothing spent on arrows. One mine needs 30 minutes for 300 stone. The bills for levels 4 and 5 are a continuation of Yassine's pattern, still to confirm."),
+     "Level 5 costs 1000 wood. One camp makes 30 wood a minute, so 3 camps need 11 minutes, about 2 rounds, with nothing spent on arrows. One mine needs 30 minutes for 300 stone. The bills for levels 4 and 5 are a continuation of Yassine's pattern, still to confirm."),
     ("Win by holding on too?", "Yes", "Close a rift, or hold through night 13.",
      "The design says closing every rift wins. If yes: a player who holds through night 13 also wins, so a player who never mounts an expedition still gets an ending. If no: closing the rifts is the only win, and the run has no fixed length."),
     ("Start level 1 with things built?", "Yes", "A camp, a belt, a tower and a short wall stand on the first map.",

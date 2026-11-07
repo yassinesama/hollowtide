@@ -169,14 +169,36 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-01-day-bar.png");
             ui.ForceTooltip(null);
 
-            // 1b. The towers' list going up from their button: the catapult locked, the pile short for some.
-            ui.Catalog.Row("catapult").level = 9;
+            // 1b. The towers' list going up from their button: the catapult one level away and grey,
+            // the light tower further and absent, the pile short for some.
+            ui.Catalog.Row("catapult").level = 3;
+            ui.Catalog.Row("holy_tower").level = 4;
             yield return Frames(2);   // the button leaves the locked catapult first
             ui.ShowBarList("arrow_tower");
             yield return Frames(2);
             yield return Shot(dir, "ui-01b-group-list.png");
             ui.CloseBarList();
+            Debug.Log("ui shot: list keeps next level, hides further: " + (ui.Catalog.MemberKinds("Towers").Contains("catapult") && !ui.Catalog.MemberKinds("Towers").Contains("holy_tower")));
             ui.Catalog.Row("catapult").level = 1;
+            ui.Catalog.Row("holy_tower").level = 1;
+
+            // 1b2. Walls only one level away: a grey button with its list. Refine further: a grey button, no list.
+            var farWalls = ui.Catalog.rows.FindAll(r => r.group == "Walls");
+            var farRefine = ui.Catalog.rows.FindAll(r => r.group == "Refine");
+            farWalls.ForEach(r => r.level = 3);
+            farRefine.ForEach(r => r.level = 9);
+            ui.Catalog.loadedVersion++;   // the bar is built again, as on a level change
+            yield return Frames(2);
+            ui.PressBarGroup("Refine");
+            ui.PressBarGroup("Walls");
+            yield return Frames(2);
+            Debug.Log("ui shot: grey groups give no tool: " + !ui.Placement.Active);
+            yield return Shot(dir, "ui-01b2-grey-groups.png");
+            ui.CloseBarList();
+            farWalls.ForEach(r => r.level = 1);
+            farRefine.ForEach(r => r.level = 1);
+            ui.Catalog.loadedVersion++;
+            yield return Frames(2);
 
             // 1c. The Tools list: their marks, drawn, not pictures.
             ui.ShowBarList("repair");

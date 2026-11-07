@@ -130,15 +130,24 @@ namespace Hollowtide.UI
         public readonly Dictionary<string, string> groupPick = new Dictionary<string, string>();
         public bool Unlocked(string kind) { var r = Row(kind); return r != null && Shows(r); }
 
-        // What a group's list holds: every member of this run, locked ones too. First Night's steps hide the rest.
-        public List<BarRow> Members(string group) => rows.FindAll(r => r.group == group && InRun(r) && (stepBar == null || Shows(r)));
+        // What a group's list holds: the members unlocked and the next level's, grey. First Night's steps hide the rest.
+        public List<BarRow> Members(string group) => rows.FindAll(r => r.group == group && InRun(r) && (stepBar == null ? BarKeyMap.InList(r.level, coreLevel) : Shows(r)));
         public List<string> MemberKinds(string group) => Members(group).ConvertAll(r => r.kind);
 
-        // What the group's button shows; null when nothing in it is open, and the group stays off the bar.
+        // The unlocked member the group's button shows; null when nothing in it is open.
         public BarRow ShownRow(string group)
         {
             var kind = BarGroups.Current(group, MemberKinds(group), Unlocked, groupPick.TryGetValue(group, out var last) ? last : null);
             return kind != null ? Row(kind) : null;
+        }
+
+        // The same, or a grey member of the next level; null when the group has no member to show at all.
+        public BarRow ButtonRow(string group)
+        {
+            var shown = ShownRow(group);
+            if (shown != null) return shown;
+            var members = Members(group);
+            return members.Count > 0 ? members[0] : null;
         }
 
         // Is this row in this run at all, whatever the core's level?

@@ -43,7 +43,9 @@ namespace Hollowtide.UI
         readonly List<UiWaveEntry> ordered = new List<UiWaveEntry>();
         class Alarm { public RectTransform rect; public Image disc; }
         class Floater { public string text; public Vector3 world; public float age; public Color color; }
-        class FloatLabel { public RectTransform rect; public Text text; }
+        class FloatLabel { public RectTransform rect; public Text text; public Image back; }
+        // The dark backing of the cursor hints, so a floating word reads over any building.
+        static readonly Color FloatBack = new Color(0.08f, 0.06f, 0.05f, 0.88f);
 
         readonly Pool<Counter> counters;
         readonly Pool<Bar> bars;
@@ -126,9 +128,11 @@ namespace Hollowtide.UI
 
         FloatLabel MakeFloatLabel()
         {
-            var t = UiKit.Label("float", layer, "", 17, UiKit.Text, TextAnchor.MiddleCenter, true);
-            t.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 24));
-            return new FloatLabel { rect = t.rectTransform, text = t };
+            var back = UiKit.Image("float", layer, FloatBack);
+            back.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 26));
+            var t = UiKit.Label("text", back.transform, "", 17, UiKit.Text, TextAnchor.MiddleCenter, true);
+            t.rectTransform.Fill();
+            return new FloatLabel { rect = back.rectTransform, text = t, back = back };
         }
 
         FloatLabel MakeWarning()
@@ -366,8 +370,11 @@ namespace Hollowtide.UI
                 var l = floatLabels.Take();
                 l.rect.anchoredPosition = fp;
                 l.text.text = f.text;
+                l.rect.sizeDelta = new Vector2(l.text.preferredWidth + 16f, 26f);
                 var col = f.color; col.a = Mathf.Clamp01(2f - f.age);
                 l.text.color = col;
+                var shade = FloatBack; shade.a *= col.a;
+                l.back.color = shade;
             }
             End();
         }

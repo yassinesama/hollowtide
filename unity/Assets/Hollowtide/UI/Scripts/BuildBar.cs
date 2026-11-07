@@ -7,9 +7,10 @@ using UnityEngine.UI;
 namespace Hollowtide.UI
 {
     // The bottom bar: one button per group, showing the member last used (Yassine, 7 Nov). A click opens
-    // the group's list going up: every member, the locked ones grey with their level, the others picked
-    // with a click, their price or what the pile lacks on the right. Another group swaps the list; the
-    // open group or a pick closes it. On a phone it is the same bar, bigger, inside the Build drawer.
+    // the group's list going up: the unlocked members, picked with a click, their price or what the pile
+    // lacks on the right, and the next level's grey with "Level N". Further levels are hidden. A group with
+    // nothing unlocked keeps its button, greyed. Another group swaps the list; the open group or a pick
+    // closes it. On a phone it is the same bar, bigger, inside the Build drawer.
     public class BuildBar
     {
         const float ButtonW = 74f, ButtonH = 72f, EdgeX = 10f, EdgeY = 7f;
@@ -19,7 +20,8 @@ namespace Hollowtide.UI
         class Slot
         {
             public string group;
-            public BarRow row;            // the member the button shows
+            public BarRow row;            // the member the button shows; null when the group has none to show
+            public bool open;             // that member is unlocked; if not, the button is grey
             public KeyCode keyCode;
             public RectTransform rect;
             public Image frame;
@@ -50,9 +52,9 @@ namespace Hollowtide.UI
             if (touch) { scale = TouchScale; gap = 8f; }
             float stepW = ButtonW * scale + gap;
 
-            // Only the groups with something open; First Night's steps show just what they name.
+            // Every group keeps its button; First Night's steps show just what they name.
             var groups = new List<string>();
-            foreach (var g in catalog.groups) if (catalog.ShownRow(g) != null) groups.Add(g);
+            foreach (var g in catalog.groups) if (catalog.stepBar == null || catalog.ShownRow(g) != null) groups.Add(g);
 
             var bar = UiKit.Framed("BuildBar", canvas, UiKit.Panel);
             bar.raycastTarget = true; // clicks on the bar never reach the world
@@ -64,7 +66,7 @@ namespace Hollowtide.UI
             float x = EdgeX;
             foreach (var g in groups)
             {
-                slots.Add(MakeButton(bar.transform, g, catalog.ShownRow(g), new Vector2(x, -EdgeY)));
+                slots.Add(MakeButton(bar.transform, g, catalog.ButtonRow(g), new Vector2(x, -EdgeY)));
                 x += stepW;
             }
             card = new BuildingCard(canvas, catalog, "Tooltip");
@@ -72,7 +74,7 @@ namespace Hollowtide.UI
 
         Slot MakeButton(Transform parent, string group, BarRow row, Vector2 topLeft)
         {
-            var s = new Slot { group = group, row = row };
+            var s = new Slot { group = group, row = row, open = row != null && catalog.Unlocked(row.kind) };
             var frame = UiKit.Framed(group, parent, UiKit.PanelLight);
             frame.raycastTarget = true;
             s.frame = frame;
@@ -82,17 +84,18 @@ namespace Hollowtide.UI
             button.targetGraphic = frame;
             button.onClick.AddListener(() => ToggleList(s));
 
-            var icon = UiKit.Image("icon", frame.transform, row.icon);
+            var icon = UiKit.Image("icon", frame.transform, row != null ? row.icon : LockedIcon);
             icon.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -5), new Vector2(32, 32));
             var iconEdge = icon.gameObject.AddComponent<Outline>();
             iconEdge.effectColor = new Color(0, 0, 0, 0.8f);
-            if (!IsTool(row)) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
-            DrawToolMark(icon, row);
+            if (row != null && !IsTool(row)) UiIcons.Apply(icon, UiIcons.Group.Buildings, row.kind, row.icon);
+            if (row != null) DrawToolMark(icon, row);
+            if (!s.open) icon.color = LockedIcon;
 
-            var name = UiKit.Label("name", frame.transform, group, 13, UiKit.Text, TextAnchor.MiddleCenter, true);
+            var name = UiKit.Label("name", frame.transform, group, 13, s.open ? UiKit.Text : UiKit.TextDim, TextAnchor.MiddleCenter, true);
             name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(-4, 16));
             // Which member a click on the map would use, in small under the group's name.
-            var member = UiKit.Label("member", frame.transform, row.label, 10, UiKit.TextDim, TextAnchor.MiddleCenter);
+            var member = UiKit.Label("member", frame.transform, s.open ? row.label : row != null ? "Level " + row.level : "", 10, UiKit.TextDim, TextAnchor.MiddleCenter);
             member.horizontalOverflow = HorizontalWrapMode.Wrap;
             member.verticalOverflow = VerticalWrapMode.Truncate;
             member.resizeTextForBestFit = true;
@@ -119,6 +122,8 @@ namespace Hollowtide.UI
             trigger.triggers.Add(enter); trigger.triggers.Add(exit);
             return s;
         }
+
+        static readonly Color LockedIcon = new Color(0.45f, 0.45f, 0.45f, 0.8f);
 
         // Take down, Repair and Copy have no building picture: their mark is drawn on a plain colour.
         static bool IsTool(BarRow row) => row.mode == PlaceMode.Dismantle || row.mode == PlaceMode.Repair || row.mode == PlaceMode.Stamp;
@@ -163,7 +168,7 @@ namespace Hollowtide.UI
         void ToggleList(Slot s)
         {
             if (listFor == s) CloseList();
-            else { OpenList(s); listByKey = false; }
+            else if (s.row != null) { OpenList(s); listByKey = false; }
         }
 
         void OpenList(Slot s)
@@ -249,7 +254,7 @@ namespace Hollowtide.UI
                 e.button.interactable = open;
                 if (IsTool(e.row)) e.icon.color = e.row.icon;
                 else UiIcons.Apply(e.icon, UiIcons.Group.Buildings, e.row.kind, e.row.icon);
-                if (!open) e.icon.color = new Color(0.45f, 0.45f, 0.45f, 0.8f);
+                if (!open) e.icon.color = LockedIcon;
                 e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : UiKit.Text;
                 string miss = open ? Missing(e.row, state, catalog, out _) : null;
                 e.right.color = miss != null ? UiKit.Bad : UiKit.TextDim;
@@ -285,7 +290,7 @@ namespace Hollowtide.UI
         }
 
         // For the screenshot run: the list of the group holding this kind.
-        public void ShowList(string kind) { var s = SlotOf(kind); if (s != null) { OpenList(s); listByKey = false; } }
+        public void ShowList(string kind) { var s = SlotOf(kind); if (s != null && s.row != null) { OpenList(s); listByKey = false; } }
 
         // A button shows the tool in hand while it is in hand, else what its group last placed. Putting a
         // tool down without placing it leaves the group as it was.
@@ -294,13 +299,13 @@ namespace Hollowtide.UI
             if (listByKey && listFor != null && (Active == null || Active.group != listFor.group)) CloseList();
             for (int i = 0; i < slots.Count; i++)
             {
-                var want = Active != null && Active.group == slots[i].group && catalog.Unlocked(Active.kind) ? Active : catalog.ShownRow(slots[i].group);
+                var want = Active != null && Active.group == slots[i].group && catalog.Unlocked(Active.kind) ? Active : catalog.ButtonRow(slots[i].group);
                 if (want != null && want != slots[i].row) Swap(i, want);
             }
         }
 
         // For the screenshot run: what a group's button shows now.
-        public string ShownKind(string group) => slots.Find(x => x.group == group)?.row.kind;
+        public string ShownKind(string group) => slots.Find(x => x.group == group)?.row?.kind;
 
         // A tap anywhere else closes the list; on the map that tap also places what is in hand.
         void WatchList()
@@ -341,8 +346,11 @@ namespace Hollowtide.UI
 
         BarRow PressGroup(Slot s)
         {
+            if (s.row == null) return null;
             OpenList(s);
-            listByKey = true;
+            // A grey group shows its list and gives nothing; with no tool in hand it closes like a clicked one.
+            listByKey = s.open;
+            if (!s.open) return null;
             return catalog.Row(BarGroups.KeyPick(catalog.MemberKinds(s.group), catalog.Unlocked, s.row.kind, Active?.kind));
         }
 
@@ -379,8 +387,8 @@ namespace Hollowtide.UI
             {
                 bool lit = listFor == s || (Active != null && Active.group == s.group);
                 var fill = s.frame.transform.GetChild(0).GetComponent<Image>();
-                fill.color = lit ? new Color(0.45f, 0.34f, 0.14f, 1f) : UiKit.PanelLight;
-                s.frame.color = lit ? Color.white : UiKit.Gold;
+                fill.color = lit ? new Color(0.45f, 0.34f, 0.14f, 1f) : s.open ? UiKit.PanelLight : UiKit.Panel;
+                s.frame.color = lit ? Color.white : s.open ? UiKit.Gold : UiKit.TextDim;
             }
 
             // A closed drawer (phone) takes its tooltip with it.
@@ -394,7 +402,8 @@ namespace Hollowtide.UI
             string builds = ReasonWords.BuildTime(tipRow.buildSeconds);
             if (builds.Length > 0) words.Append(' ').Append(builds).Append('.');
             string m = Missing(tipRow, state, catalog, out int shortBy);
-            card.Show(tipRow, tipRow.label, words.ToString(), true, m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tipRow, m) : null, UiKit.Bad);
+            string live = !catalog.Unlocked(tipRow.kind) ? catalog.ReasonText("locked_" + tipRow.level) : m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tipRow, m) : null;
+            card.Show(tipRow, tipRow.label, words.ToString(), true, live, UiKit.Bad);
             // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
             float k = Root.localScale.x;
             float barLeft = -Root.sizeDelta.x / 2f;

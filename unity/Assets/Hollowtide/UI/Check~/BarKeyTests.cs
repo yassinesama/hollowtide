@@ -213,6 +213,19 @@ namespace Hollowtide.UI.Check
             Assert.True(LevelOf(BarGroups.Current("Towers", Towers, open, null)) <= coreLevel);
         }
 
+        [Theory]
+        [InlineData(1, 1, true)]
+        [InlineData(2, 1, true)]
+        [InlineData(3, 1, false)]
+        [InlineData(1, 2, true)]
+        [InlineData(3, 2, true)]
+        [InlineData(4, 2, false)]
+        [InlineData(5, 2, false)]
+        public void A_list_holds_the_unlocked_and_only_the_very_next_level(int rowLevel, int coreLevel, bool inList)
+        {
+            Assert.Equal(inList, BarKeyMap.InList(rowLevel, coreLevel));
+        }
+
         [Fact]
         public void At_level_one_something_is_locked_and_the_basics_are_there()
         {

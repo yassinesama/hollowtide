@@ -1028,6 +1028,24 @@ namespace Hollowtide.UI
             return known && r.ok && r.cutAtCircle && r.points != null && r.points.Count >= 2 ? r.points : null;
         }
 
+        // The part of a line after the point where it is cut: that point, then the rest of the line.
+        static List<Vector2> Beyond(List<Vector2> line, Vector2 cut)
+        {
+            int after = 1;
+            float best = float.MaxValue;
+            for (int i = 1; i < line.Count; i++)
+            {
+                var a = line[i - 1];
+                var along = line[i] - a;
+                float t = along.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(cut - a, along) / along.sqrMagnitude) : 0f;
+                float off = (a + along * t - cut).sqrMagnitude;
+                if (off < best) { best = off; after = i; }
+            }
+            var rest = new List<Vector2> { cut };
+            for (int i = after; i < line.Count; i++) rest.Add(line[i]);
+            return rest;
+        }
+
         void ShowLine(IUiGame game, string tail)
         {
             if (Row.mode == PlaceMode.Wall && ShowWallPlan(game, tail)) return;
@@ -1038,7 +1056,7 @@ namespace Hollowtide.UI
             var laid = LaidPart(game);
             if (Row.mode == PlaceMode.Belt)
             {
-                if (laid != null) { CurvedPath(ghost, pts, Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
+                if (laid != null) { CurvedPath(ghost, Beyond(pts, laid[laid.Count - 1]), Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
                 else CurvedPath(ghost, pts, Row.size, h, col);
             }
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);

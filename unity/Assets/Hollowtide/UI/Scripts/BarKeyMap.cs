@@ -20,8 +20,11 @@ namespace Hollowtide.UI
         // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and X (units).
         public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "X" };
 
-        // What the core has not unlocked is not on the bar at all, so its key picks nothing.
+        // What the core has not unlocked cannot be picked, so its key picks nothing.
         public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;
+
+        // A group's list holds what is unlocked and the very next level, grey; anything further stays hidden (Yassine, 7 Nov).
+        public static bool InList(int rowLevel, int coreLevel) => rowLevel <= coreLevel + 1;
 
         // During First Night a step names the kinds it wants on the bar; stepBar is null outside it.
         public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || stepBar.Contains(kind);

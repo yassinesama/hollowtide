@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Content ea795a8, 526865c: the bone dragon on the Quaternius stegosaurus rig, 4 long, spiked spine, ribs round a glowing blue core, horned skull with open jaws; animations Attack (the breath), Death, Idle, Jump, Run, Walk; render bone_dragon_walk.png in docs/art/oak. Skull colossus next, content's own build.
 - Content dfa0d3a, 7f00cff: the rift ox on the Quaternius bull rig (42 bones, 3.6 long, horns and blue eye flames, Attack_Headbutt for walls) and its skull cart as a separate towed model with two wheel nodes; renders rift_ox_headbutt.png and rift_ox_cart_rest.png in docs/art/oak. Dragon on the stegosaurus next.
 - Content aa6a280, 9cef774, 5cc2a13: the bone hound, our bone pieces on the Quaternius wolf rig, one skinned mesh, 51 bones, 12 animations (Gallop_Jump for the leap), bone and blue glow materials, 2.4 units long, in Art/Models/bosses with LICENSES.md; renders in docs/art/oak/bone_hound_run.png, _rest, _leap. World wires it after build 13. Ox and skull cart built, dragon next.
 - Ui 8d656f8 (214 tests): junction bar icon (the old fork icon renamed, merge icon deleted) and hint words that count the arrows the ghost draws ("Linked: 1 in, 1 out", named links keep their words, "Links nothing yet" only with no arrows). Unseen until build 13.

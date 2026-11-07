@@ -31,7 +31,7 @@ namespace Hollowtide.UI
 
     public struct UiAmmoLine { public string item; public int shots, maxShots; }
 
-    // A building, a tower, a barracks, a storehouse, a splitter: anything placed with a size.
+    // A building, a tower, a barracks, a storehouse, a junction: anything placed with a size.
     public class UiBuilding
     {
         public int id;
@@ -241,7 +241,6 @@ namespace Hollowtide.UI
     public abstract class UiCommand { }
     public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; }
     public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); }
-    public sealed class PlaceSplitter : UiCommand { public Vector2 pos; public int rotation; }
     // A wall line: points is the whole line with its corners (two or more points, straight
     // north, south, east or west), planned, paid and laid as one; from and to are a gate's ends.
     public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; public List<Vector2> points = new List<Vector2>(); }

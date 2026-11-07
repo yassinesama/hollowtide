@@ -188,8 +188,14 @@ addView(chainEl, chain, ccam, controls);
 const g = ground(40, 30); g.position.set(6 * TILE, -0.01, -0.5 * TILE); chain.add(g);
 
 const R = { E: Math.PI / 2, S: 0, W: -Math.PI / 2, N: Math.PI }; // rotation about Y so local +Z (the belt's forward) points that way
-// Which turn file bends which way is read off the models; swap these two if the chain shows a gap.
-const TURN_LEFT = 'belt_turn_from_left', TURN_RIGHT = 'belt_turn_from_right';
+// A turn file is picked by where items come in: from_left takes them in at local +x, from_right at local -x,
+// and both leave by local +z. So a turn is placed by its EXIT direction and the side the belt arrives on.
+const DIRS = { E: [1, 0], S: [0, 1], W: [-1, 0], N: [0, -1] };
+const LEFT_OF = { E: 'N', S: 'E', W: 'S', N: 'W' }; // where local +x points once local +z points that way
+function turn(tx, tz, fromSide, exitDir) {
+  const file = LEFT_OF[exitDir] === fromSide ? 'belt_turn_from_left' : 'belt_turn_from_right';
+  return put(file, tx, tz, exitDir);
+}
 const belts = [];
 const treadMaps = new Set();
 function put(name, tx, tz, dir, extra) {
@@ -204,26 +210,26 @@ function put(name, tx, tz, dir, extra) {
 // Main line: camp, belt east into a fork that sends north and south (the sim's splitter).
 put('lumber_camp', 0, 0, 'E');
 for (let x = 1; x <= 5; x++) put('belt_straight', x, 0, 'E');
-put('belt_end', 1, 0, 'E', o => { o.position.x -= TILE / 2; });
+put('belt_end', 1, 0, 'W'); // the roller sits at the +z edge, so a run's start is the piece turned round
 put('belt_fork', 6, 0, 'E');
 // North branch: turn east, under the bridge, sawmill, belt, turn south, storehouse.
-put(TURN_RIGHT, 6, -1, 'N');
+turn(6, -1, 'S', 'E');
 put('belt_straight', 7, -1, 'E');
 put('belt_straight', 8, -1, 'E');
 put('belt_bridge', 8, -1, 'N');
 let saw = null; put('saw_table', 9, -1, 'E').then(o => { saw = o; o.traverse(c => { c.userData.inChain = true; }); });
 put('belt_straight', 10, -1, 'E'); put('belt_straight', 11, -1, 'E');
-put(TURN_RIGHT, 12, -1, 'E');
+turn(12, -1, 'W', 'S');
 put('belt_straight', 12, 0, 'S'); put('belt_straight', 12, 1, 'S');
 put('storehouse_rack', 12, 2, 'E');
 // South branch: turn east, turn north, over the bridge to the tower.
 put('belt_straight', 6, 1, 'S');
-put(TURN_LEFT, 6, 2, 'S');
+turn(6, 2, 'N', 'E');
 put('belt_straight', 7, 2, 'E');
-put(TURN_LEFT, 8, 2, 'E');
+turn(8, 2, 'W', 'N');
 put('belt_straight', 8, 1, 'N'); put('belt_straight', 8, 0, 'N');
 put('belt_straight', 8, -2, 'N');
-put('belt_end', 8, -2, 'N', o => { o.position.z -= TILE / 2; });
+put('belt_end', 8, -2, 'N');
 let tower = null; put('arrow_tower', 8, -3, 'S').then(o => { tower = o; });
 
 // Items ride polylines of tile centres. The sawmill swaps wood for planks.
@@ -268,7 +274,7 @@ function frame() {
   if (canvas.width !== w * renderer.getPixelRatio() || canvas.height !== h * renderer.getPixelRatio()) renderer.setSize(w, h, false);
   // Slats scroll: every mesh named slat moves along its parent's +X and wraps one pitch.
   for (const b of belts) b.traverse(o => { if (o.name === 'slat') { o.position.z += SPEED * dt; if (o.position.z > TILE / 2) o.position.z -= TILE; } });
-  for (const t of treadMaps) { t.offset.y -= (SPEED / TILE) * dt; }
+  for (const t of treadMaps) { t.offset.y += (SPEED / TILE) * dt; }
   // Items.
   spawnClock += dt;
   if (woodProto && spawnClock >= SPACING / SPEED) {

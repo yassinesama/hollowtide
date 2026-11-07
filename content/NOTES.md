@@ -654,3 +654,7 @@ Costs 6 planks because it comes after the sawmill. Row only for now: sim gives t
 ## Forests spread from their edge (6 Nov, shift-game-design after measuring circles)
 
 A grove is the trees whose ids differ only by the last number. Its most is its count at load, and a new tree sprouts only on a free tile touching a standing tree of that grove, so a wood spreads from its edge and a grove with no tree left is gone for good. The sim works all of that out at load; maps hold no list of areas. Circles were tried first and dropped: first needed 393 of them, 238 for single trees, because clusters touch. check.py proves each grove is one connected piece, tree to tree in steps of one tile, diagonals included, and clusters.py splits a cluster into separate groves when dropped trees would leave it in pieces.
+
+## Building takes time, around the hero (7 Nov, Yassine through shift-game-design)
+
+Every building row has "buildSeconds", how long the frame takes to become the real thing: belt piece 0.5, fork, merge and wall piece 1, gate 2, storehouse and unloader 3, towers and makers 4, barracks 5, outpost 6. The lumber camp and the mine were not on the list; they sit at 4 with the makers (assumed). The Hearthfire is 0 because no player builds it. Taking down is half of that, in the sim, with no field. A tree takes "cutSeconds" 1 on woods in nodes.json. "buildRadius" 20 in hero.json is in tiles, like "revealRadius"; an outpost's circle is its own "revealRadius". Prebuilt things are exempt from the circle and start finished. Nothing is measured yet.

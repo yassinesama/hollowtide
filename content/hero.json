@@ -15,5 +15,6 @@
   "gatherSecondsPerItem": 1.0,
   "loadSecondsPerItem": 0.2,
   "revealRadius": 10,
+  "buildRadius": 20,
   "respawnSeconds": 20
 }

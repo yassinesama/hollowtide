@@ -479,7 +479,7 @@ def check_view(folder, label, walk_maps):
     units = load(folder, "units.json")
     waves = load(folder, "waves.json")
     load(folder, "seasons.json")
-    load(folder, "hero.json")
+    hero = load(folder, "hero.json")
     load(folder, "limits.json")
     first = load(folder, os.path.join("maps", "first.json"))
     errors = []
@@ -487,6 +487,17 @@ def check_view(folder, label, walk_maps):
     def need_item(name, where):
         if name not in items:
             errors.append(f"{where}: unknown item {name}")
+
+    # Building takes time around the hero (7 Nov): every row says how long its frame takes. Only the Hearthfire is 0: the map
+    # places it and no player ever builds it. Taking down is half of this, worked out by the sim.
+    rows = {k: b for k, b in buildings.items() if k != "walls"}
+    rows.update(buildings["walls"])
+    for bname, b in rows.items():
+        seconds = b.get("buildSeconds")
+        if not isinstance(seconds, (int, float)) or seconds < 0 or (seconds == 0) != (bname == "hearthfire"):
+            errors.append(f"{bname}: buildSeconds must be above 0 (the Hearthfire alone is 0), got {seconds}")
+    if not hero.get("buildRadius", 0) > 0:
+        errors.append("hero: no buildRadius")
 
     # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural
     # and an icon, the icon being a picture shift-world rendered into UI/Resources/Icons/<icon>.png.
@@ -650,6 +661,8 @@ def check_view(folder, label, walk_maps):
     # Clean rates, items per minute.
     print("Rates per minute at normal purity:")
     nodes = load(folder, "nodes.json")
+    if not nodes["woods"].get("cutSeconds", 0) > 0:
+        errors.append("woods: no cutSeconds")
     # Every node kind an extractor names exists in nodes.json and on at least one map, and every node kind on a map is
     # in nodes.json and worked by some extractor (a mine that "finds no rocks" because of a name mismatch, 4 Nov).
     on_maps = set()

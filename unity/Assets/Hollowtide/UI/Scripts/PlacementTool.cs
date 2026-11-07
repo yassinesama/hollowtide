@@ -296,6 +296,9 @@ namespace Hollowtide.UI
 
         static int Angle(Vector2 d) => SideMath.AngleOf(d.x, d.y);
 
+        // The way the belt under a junction runs, -1 when it stands on none.
+        int BeltDown => forkOn >= 0 && forkBelt != null ? Angle(BeltRun(forkBelt)) : -1;
+
         // The way a belt tile's items leave it, a corner tile too.
         static Vector2 BeltRun(UiBelt b) => b.to - SnapPoint((b.from + b.to) / 2f);
 
@@ -357,7 +360,11 @@ namespace Hollowtide.UI
             if (Row.mode == PlaceMode.Gate && check.ok) CursorText += Priced(sure && check.cost != null ? check.cost : Row.cost);
             // The same circles placing and moving: what it works, how far it shoots, what it shows.
             // A junction says what it will link, in words; once the game answered, "Links nothing yet" too.
-            if (linking && sure && MovingId == 0) CursorText += ". " + GhostArrows.Words(linksKnown ? planLinks : null, planKinds, LinkName);
+            // With no links named yet, the words count the arrows the ghost draws, so they never say
+            // "nothing" over an arrow in and an arrow out.
+            if (linking && sure && MovingId == 0)
+                CursorText += ". " + (linksKnown && planLinks.Count > 0 ? GhostArrows.Words(planLinks, planKinds, LinkName)
+                    : GhostArrows.Counted(GhostArrows.ForFork(null, BeltDown)) ?? GhostArrows.Words(null, planKinds, LinkName));
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
@@ -1290,8 +1297,7 @@ namespace Hollowtide.UI
                 ghost.Over.Square(p, ForkSize, ArrowEdge);
                 // A junction takes and gives on any side the belts meet. Two junctions touching, or
                 // one beside a building, link nothing: only belts link it.
-                int beltDown = -1;
-                if (forkOn >= 0) beltDown = Angle(BeltRun(forkBelt));
+                int beltDown = BeltDown;
                 // With no answer, or an empty one, the planner's own knowledge of the spot stands in.
                 var forkArrows = GhostArrows.ForFork(linksKnown && planLinks.Count > 0 ? planLinks : null, beltDown);
                 // One fork on its own shows the sides it could use; along a row they would pile up.

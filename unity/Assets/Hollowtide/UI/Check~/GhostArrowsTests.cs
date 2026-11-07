@@ -89,6 +89,14 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void Before_the_game_answers_the_words_count_the_arrows_drawn()
+        {
+            Assert.Equal("Linked: 1 in, 1 out", GhostArrows.Counted(GhostArrows.WithFreeSides(GhostArrows.ForFork(null, beltDown: 0))));
+            Assert.Null(GhostArrows.Counted(GhostArrows.WithFreeSides(GhostArrows.ForFork(null))));   // dim sides only
+            Assert.Equal("Linked: 2 out", GhostArrows.Counted(GhostArrows.ForLinks(new List<PlanLink> { new PlanLink(0, true), new PlanLink(1, true) })));
+        }
+
+        [Fact]
         public void A_building_shows_only_the_belts_that_meet_it()
         {
             Assert.Empty(GhostArrows.ForLinks(null));

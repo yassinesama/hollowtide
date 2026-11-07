@@ -97,6 +97,19 @@ namespace Hollowtide.UI
             return char.ToUpperInvariant(s[0]) + s.Substring(1);
         }
 
+        // Before the game names the links, the arrows the ghost draws in words: "Linked: 1 in, 1 out".
+        // Null when it draws none (dim arrows are only a side it could use).
+        public static string Counted(IList<GhostArrow> arrows)
+        {
+            int ins = 0, outs = 0;
+            foreach (var a in arrows) { if (a.color == ArrowColor.Dim) continue; if (a.inward) ins++; else outs++; }
+            if (ins == 0 && outs == 0) return null;
+            var parts = new List<string>();
+            if (ins > 0) parts.Add(ins + " in");
+            if (outs > 0) parts.Add(outs + " out");
+            return "Linked: " + string.Join(", ", parts);
+        }
+
         static string JoinAnd(List<string> parts) => parts.Count == 1 ? parts[0] : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " and " + parts[parts.Count - 1];
     }
 }

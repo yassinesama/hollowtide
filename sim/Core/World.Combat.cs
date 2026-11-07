@@ -12,17 +12,20 @@ namespace Hollowtide.Core
 
         // ----- picking a target -----
 
-        /// <summary>The enemy a shooter at pos picks by its rule, or -1. Uses the bucket grid, allocates nothing.</summary>
-        public int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule) => FindTarget(pos, range, minRange, hitsAir, rule, -1);
+        /// <summary>
+        /// The enemy a shooter that is not a tower (a unit, the player's own) picks by its rule, or -1. One only towers hurt is picked only
+        /// when nothing else is in range. Uses the bucket grid, allocates nothing.
+        /// </summary>
+        public int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule) => FindTarget(pos, range, minRange, hitsAir, rule, -1, false);
 
-        /// <summary>The same, but for the tower in this building slot, only enemies its held ammo can hurt (towerSlot -1: any).</summary>
-        int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot)
+        /// <summary>The same for a tower; for the tower in this building slot, only enemies its held ammo can hurt (towerSlot -1: any).</summary>
+        int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot, bool tower = true)
         {
             int n = enemyBuckets.Query(pos, range, queryBuffer);
             float r2 = range * range, min2 = minRange * minRange;
-            int best = -1;
-            float bestScore = 0;
-            int bestId = 0;
+            int best = -1, spare = -1;
+            float bestScore = 0, spareScore = 0;
+            int bestId = 0, spareId = 0;
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
@@ -43,10 +46,16 @@ namespace Hollowtide.Core
                     default: score = Enemies.goalDistance[s]; break;
                 }
                 int id = Enemies.IdOf(s);
+                if (!tower && k.OnlyTowersHurt)
+                {
+                    // Its shots would do nothing: kept only for when nothing else is in range.
+                    if (spare < 0 || score < spareScore || (score == spareScore && id < spareId)) { spare = s; spareScore = score; spareId = id; }
+                    continue;
+                }
                 // Lower score wins; ties go to the lower id so the choice never depends on bucket order.
                 if (best < 0 || score < bestScore || (score == bestScore && id < bestId)) { best = s; bestScore = score; bestId = id; }
             }
-            return best;
+            return best >= 0 ? best : spare;
         }
 
         // ----- towers -----
@@ -71,7 +80,7 @@ namespace Hollowtide.Core
                 int ammo = BestAmmo(b, k);
                 b.Ammo = ammo;
                 if (ammo < 0) { b.TargetId = 0; continue; }
-                int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule);
+                int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, -1);
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
                 if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, s);
                 if (target < 0) { b.TargetId = 0; continue; }

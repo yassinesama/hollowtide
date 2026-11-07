@@ -145,6 +145,19 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_unit_aims_past_the_colossus_unless_nothing_else_is_in_range()
+        {
+            var sim = Sim();
+            int colossus = Spawn(sim, "test_colossus", T(12, 12));
+            G.Run(sim, 1);
+            var at = T(12, 9);
+            Assert.Equal(Slot(sim, colossus), sim.World.FindTarget(at, 12, 0, false, Hollowtide.Core.TargetRule.ClosestToGoal));   // nothing else: it shoots anyway
+            int runner = Spawn(sim, "runner", T(14, 12));
+            G.Run(sim, 1);
+            Assert.Equal(Slot(sim, runner), sim.World.FindTarget(at, 12, 0, false, Hollowtide.Core.TargetRule.ClosestToGoal));     // the runner first
+        }
+
+        [Fact]
         public void Only_towers_hurt_the_colossus()
         {
             var sim = Sim();

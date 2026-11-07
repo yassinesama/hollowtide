@@ -15,5 +15,6 @@ Two materials per boss: boss_bone (a small palette texture, point filter) and bo
 - bone_hound: Quaternius Wolf. Animations: Attack, Death, Eating, Gallop, Gallop_Jump (the leap over a wall), Idle, Idle_2, Idle_2_HeadLow, Idle_HitReact_Left, Idle_HitReact_Right, Jump_ToIdle, Walk, each named AnimalArmature|<name>.
 - rift_ox: Quaternius Bull, 3.6 long, big horns, a blue flame over each eye. Animations: Attack_Headbutt (its hit on walls), Attack_Kick, Death, Eating, Gallop, Gallop_Jump, Idle, Idle_2, Idle_Headlow, Idle_HitReact_Left, Jump_toIdle, Walk as AnimalArmature|<name>, and Idle_HitReact_Right without the prefix, as the pack has it.
 - rift_ox_cart: no rig. rift_ox_cart (bed, skulls, lantern with a blue glow) and rift_ox_cart_wheel_l and _r, each sitting on its axle at y 0.42, x 0.74 and -0.74: spin them about local x. Its shafts point forward, +z after import, toward the ox; origin on the ground under the axle. World tows it behind the ox about 2.4 units back.
+- bone_dragon: Quaternius Stegosaurus, 4 long, spiked spine, ribs round a glowing blue core (part of the mesh, on the Torso bone), a horned skull with open jaws. Animations: Armature|Stegosaurus_Attack (the breath), _Death, _Idle, _Jump, _Run, _Walk.
 
 Not seen in Unity yet.

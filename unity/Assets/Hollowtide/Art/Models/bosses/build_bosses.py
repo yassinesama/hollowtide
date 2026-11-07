@@ -408,6 +408,64 @@ def build_ox(length):
                         ribs_on=(("Torso3", 2), ("Torso2", 2), ("Torso", 2)), snout=0.5, collar=False)
 
 
+def build_dragon(length):
+    rig = Rig(os.path.join(VENDOR, "Stegosaurus_eFcNbOlpvl.glb"))
+    rig.fit(length)
+    s = Skin()
+    lo, hi = rig.box("Torso")
+    u = (hi.x - lo.x) / 2          # half the chest's width: every size below is a share of it
+    H = rig.head
+    # Spine from the hips to the head, then down the tail, a vertebra and a spike every step.
+    chain = [("Hips", "Hips"), ("Torso", "Torso"), ("Shoulders", "Shoulders"), ("Neck", "Neck")]
+    steps = []
+    for (b, j), (_, j2) in zip(chain, chain[1:] + [("Head", "Head")]):
+        for t in (0.0, 0.5):
+            steps.append((b, H[j].lerp(H[j2], t)))
+    tail = ["Back", "Tail1", "Tail2", "Tail3", "Tail4", "Tail5"]
+    for a, b in zip(["Hips"] + tail[1:-1], tail[1:]):
+        for t in (0.0, 0.34, 0.67):
+            steps.append((a if a != "Hips" else "Back", H[a].lerp(H[b], t)))
+    for i, (b, at) in enumerate(steps):
+        r = u * (0.42 if i < 8 else max(0.16, 0.42 - (i - 8) * 0.025))
+        vertebra(s, at, r, b, spike=r * 1.6, seed=40 + i)
+    end = H["Tail5"]
+    s.rod(end, end + (end - H["Tail4"]).normalized() * u * 1.2, u * 0.12, 0.0, "bone", "Tail5", sides=5)
+    for b, n in (("Torso", 3), ("Shoulders", 2)):
+        ribs(s, rig, b, n, spine_z=H[b].z)
+    core = rig.centre("Torso")
+    core.z = (H["Torso"].z + rig.box("Torso")[0].z) / 2
+    s.ball(core, u * 0.42, "glow", "Torso", squash=(0.8, 1.0, 1.0))
+    lo, hi = rig.box("Hips") if rig.has("Hips") else (H["Hips"] - Vector((u, u, u)), H["Hips"] + Vector((u, u, u)))
+    s.ball(H["Hips"] - Vector((0, 0, u * 0.25)), u * 0.6, "bone_dark", "Hips" if rig.has("Hips") else "Back", squash=(1.0, 1.2, 0.5), rough=0.05, seed=5)
+    for side in ("L", "R"):
+        x = "." + side
+        # The rig's hip and shoulder joints sit far out to the side; a short stout bone joins each to the body.
+        for top, body in (("FrontUpLeg" + x, "Shoulders"), ("BackUpLeg" + x, "Hips")):
+            a = H[top]
+            s.rod(Vector((a.x * 0.35, a.y, a.z + u * 0.15)), a, u * 0.3, u * 0.3, "bone_dark", top.replace("Up", ""), sides=8)
+        leg_chain(s, rig, [("FrontUpLeg" + x, "FrontUpLeg" + x, "FrontLowLeg" + x), ("FrontLowLeg" + x, "FrontLowLeg" + x, "FrontFoot" + x)], u * 0.22, band_at="FrontLowLeg" + x)
+        leg_chain(s, rig, [("BackUpLeg" + x, "BackUpLeg" + x, "BackLowLeg" + x), ("BackLowLeg" + x, "BackLowLeg" + x, "BackFoot" + x)], u * 0.26, band_at="BackLowLeg" + x)
+        for b in ("FrontFoot", "BackFoot"):
+            paw(s, rig, b + x, claws=3)
+    # Skull: bigger than the stegosaurus's little head, long jaws open, teeth, two horns swept back, glowing eyes.
+    lo, hi = rig.box("Head")
+    c = (lo + hi) / 2
+    w = u * 0.85
+    back, front = c.y + w * 1.2, c.y - w * 2.4
+    cz = c.z + w * 0.2
+    s.ball(Vector((0, back - w * 0.5, cz + w * 0.25)), w * 0.95, "bone", "Head", squash=(1.0, 1.1, 0.85), rough=0.05, seed=9)
+    s.rod(Vector((0, back - w * 1.0, cz + w * 0.1)), Vector((0, front, cz - w * 0.05)), w * 0.7, w * 0.42, "bone", "Head", sides=6)
+    s.rod(Vector((0, back - w * 0.9, cz - w * 0.5)), Vector((0, front + w * 0.2, cz - w * 1.15)), w * 0.45, w * 0.26, "bone_dark", "Head", sides=6)
+    teeth(s, front + w * 0.25, back - w * 1.1, w * 0.4, cz - w * 0.42, w * 0.38, "Head", count=4)
+    teeth(s, front + w * 0.45, back - w * 1.1, w * 0.3, cz - w * 0.95, w * 0.3, "Head", down=False, count=3)
+    eyes(s, Vector((0, back - w * 1.05, cz + w * 0.5)), w * 0.5, w * 0.2, "Head")
+    for side in (-1.0, 1.0):
+        pts = [Vector((side * w * (0.45 + 0.2 * t), back - w * (0.4 - 1.9 * t), cz + w * (0.7 + 0.9 * t - 0.3 * t * t))) for t in [i / 6 for i in range(7)]]
+        for i in range(6):
+            s.rod(pts[i], pts[i + 1], w * 0.24 * (1 - i / 6) + 0.01, w * 0.24 * (1 - (i + 1) / 6) + 0.005, "bone", "Head", sides=6)
+    return rig, s
+
+
 def build_cart(name):
     """The rift ox's cart of skulls: no rig, two wheels as their own objects so world can spin them. Long along y,
     its shafts pointing forward (-y) to where the ox walks; origin on the ground under the axle."""
@@ -456,10 +514,12 @@ def build_cart(name):
 BOSSES = {
     "bone_hound": (build_hound, 2.4),
     "rift_ox": (build_ox, 3.6),
+    "bone_dragon": (build_dragon, 4.0),
 }
 POSES = {
     "bone_hound": [("rest", None, 0), ("run", "Gallop", 0.3), ("leap", "Gallop_Jump", 0.45)],
     "rift_ox": [("rest", None, 0), ("walk", "Walk", 0.3), ("headbutt", "Attack_Headbutt", 0.5), ("front", None, 0, 0)],
+    "bone_dragon": [("rest", None, 0), ("walk", "Walk", 0.3), ("attack", "Attack", 0.5), ("side", None, 0, 90)],
 }
 
 
@@ -536,6 +596,9 @@ def export_static(name, parts):
     render(name, None, [("rest", None, 0), ("side", None, 0, 90)], span=3.2)
 
 
+ZOOM = {"bone_dragon": 0.85}
+
+
 def render(name, rig, frames, span=None):
     """A picture of the boss at rest and in a few poses, side by side, from the game camera's angle."""
     scene = bpy.context.scene
@@ -560,7 +623,7 @@ def render(name, rig, frames, span=None):
     scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x, scene.render.resolution_y = 900, 700
     if span is None:
-        span = float(max(np.ptp(np.concatenate(list(rig.cluster.values())), axis=0)))
+        span = float(max(np.ptp(np.concatenate(list(rig.cluster.values())), axis=0))) * ZOOM.get(name, 1.0)
     for entry in frames:
         label, action, frame = entry[:3]
         turn = entry[3] if len(entry) > 3 else 35
@@ -579,7 +642,8 @@ def render(name, rig, frames, span=None):
                 rig.arm.animation_data.action = None
             for pb in rig.arm.pose.bones:
                 pb.matrix_basis = Matrix.Identity(4)
-        target = Vector((0, 0, span * 0.25))
+        mid = np.concatenate(list(rig.cluster.values())).mean(axis=0) if rig is not None else (0, 0, 0)
+        target = Vector((0, float(mid[1]), span * 0.25))
         d = Vector((math.sin(math.radians(turn)), -math.cos(math.radians(turn)), 0.65)).normalized() * span * 1.9
         cam.location = target + d
         cam.rotation_mode = "QUATERNION"

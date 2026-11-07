@@ -201,7 +201,7 @@ def equilibrium():
     m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
          "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 5, "startPile": old["startPile"], "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],
-         "prebuilt": {"buildings": hw_buildings, "splitters": [{"pos": centre(FORK), "rotation": 0}], "belts": lines, "walls": walls},
+         "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(FORK), "rotation": 0}], "splitters": [], "belts": lines, "walls": walls},
          "endless": old["endless"]}
     avoid = [(b["pos"][0], b["pos"][1], 1.5) for b in hw_buildings]
     for line in lines:

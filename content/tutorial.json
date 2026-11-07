@@ -17,8 +17,8 @@
     "stallSeconds": 20
   },
   "prebuilt": {
-    "buildings": [{"kind": "lumber_camp", "pos": [4.5, 6.5], "rotation": 0}],
-    "splitters": [{"pos": [4.5, 2.5], "rotation": 0}],
+    "buildings": [{"kind": "lumber_camp", "pos": [4.5, 6.5], "rotation": 0}, {"kind": "belt_junction", "pos": [4.5, 2.5], "rotation": 0}],
+    "splitters": [],
     "belts": [
       [[4.5, 6.5], [4.5, 2.5]],
       [[4.5, 2.5], [0.5, 2.5], [0.5, 0.5]]

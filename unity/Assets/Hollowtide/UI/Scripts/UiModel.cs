@@ -86,6 +86,7 @@ namespace Hollowtide.UI
         public int id; public Vector2 from, to;
         public bool rising; public float buildProgress = 1f, takeDownProgress;
         public bool deadEnd;   // the "to" end touches nothing: items will pile up there
+        public bool bridge;    // rides over another belt on this tile: the tile below has its own row at the same place
     }
     public class UiWall
     {
@@ -323,6 +324,9 @@ namespace Hollowtide.UI
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
         public bool cutAtCircle;                  // for PlaceBelt: it ran past the build circle, points is only the stretch inside
+        public List<Vector2> bridges;             // for PlaceBelt and PlaceBeltPiece: the tile centres that become bridges, in line order, may be null
+        public Dictionary<string, int> bridgeCost; // the same: what those bridge tiles cost, item to count, may be null
+        public Vector2? crossAt;                  // refused "no_cross": the tile that cannot be crossed, for a red mark
         public Dictionary<string, int> missing;   // for GrowHearthfire and RepairWall: item to how many short, may be null
         public int? rotation;                     // for a merge: the rotation it will take on a belt, null or -1 off a belt
         public bool turned;                       // for a merge: the rotation asked for could not fit
@@ -361,6 +365,9 @@ namespace Hollowtide.UI
         bool TryRouteBelt(int fromId, int toId, List<Vector2> into, out string reason) { into.Clear(); reason = "unchecked"; return false; }
         // The sockets of a placed building (sim.Sockets). False when the game cannot answer.
         bool TrySockets(int buildingId, List<UiSocket> into) { into.Clear(); return false; }
+        // The belts connected to a placed building (sim.BuildingLinks): outFlow true for a belt taking
+        // items away (blue), false for one bringing them in (red). False when the game cannot answer.
+        bool TryLinks(int buildingId, List<UiPieceLink> into) { into.Clear(); return false; }
         // Frames a second the game draws at, 30 or 60 (admin row "Frame cap"); a phone runs cooler at 30.
         void SetFrameCap(int fps) { }
         int FrameCap => 60;

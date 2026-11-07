@@ -255,6 +255,45 @@ OPEN = {
     },
 }
 
+# Round four, the picks in the game's own look. Yassine, 7 Nov on round three: sawmill O2 A (the saw
+# table), belt O3 A (slat tread) "but make the two cylinders that turn small, and let's see different
+# textures of them", "the theme should be a little more toony, it should merge with the existing theme,
+# the same way the characters and monsters are made, and buildings". So every sheet here gets the KayKit
+# sheets attached as the look to match, and the six wood textures of round two are laid on the slat belt.
+TOON_REFS = [str(HERE / "sheets" / "factory.png"), str(HERE / "sheets" / "adventurers-contents.png")]
+TOON_STYLE = (
+    "The two attached pictures are the look of the game: KayKit low poly packs, the buildings and the "
+    "characters already in it. Match that look exactly: smooth low poly, flat solid colours with soft "
+    "shading, no outlines, no texture detail, rounded chunky toy like shapes, a small palette. Everything "
+    "you draw must look like it comes from the same pack as those pictures. "
+    "Seen from a high three quarter camera looking down at about 60 degrees, one square picture, plain "
+    "flat green ground, nothing else in the background. Show, spaced out, all in ONE wood look: "
+    "(1) a straight conveyor belt six tiles long and one tile wide: a tread of flat wooden slats running "
+    "over a SMALL roller at each end, the rollers no thicker than a slat is wide, low to the ground on "
+    "short posts, carrying a bundle of three short tree trunks tied with rope; "
+    "(2) the same belt making a quarter turn; (3) a fork where it splits in two; (4) a bridge where one "
+    "belt crosses straight over another on two short posts; "
+    "(5) the sawmill: a long low open table with a big circular saw blade standing up through a slot in "
+    "the middle, belt in with a trunk bundle, belt out with a bundle of flat pale planks; "
+    "(6) the storehouse: an open rack of shelves with crates and bundles on it; "
+    "(7) the arrow tower: an open platform on four poles with a crossbow on top and a rack of arrows. "
+    "No roofs, no walls, no boxes. No text, no labels, no people, no user interface. Wood look: "
+)
+TOON = {
+    "T1": {"name": "Fresh pine", "line": "pale yellow wood, bark edges, rope",
+           "prompt": TOON_STYLE + "pale yellow fresh pine, slats and posts in light wood, a few bark edged half logs as rails, light rope ties."},
+    "T2": {"name": "Golden oak, pegged", "line": "warm oak, darker pegs",
+           "prompt": TOON_STYLE + "warm golden oak, clean planks, round darker wooden pegs at the joints, slats slightly lighter than the frame."},
+    "T3": {"name": "Walnut and birch", "line": "dark frame, cream slats",
+           "prompt": TOON_STYLE + "two tone: dark brown walnut frame and posts, cream white birch slats and rollers, strong contrast."},
+    "T4": {"name": "Weathered grey", "line": "silver grey wood, moss",
+           "prompt": TOON_STYLE + "weathered silver grey wood, slightly crooked posts, a few flat patches of green moss."},
+    "T5": {"name": "Painted folk", "line": "dark red frame, cream slats",
+           "prompt": TOON_STYLE + "painted wood: dark red frame and posts, cream slats with one red stripe, cream pegs, simple flat colours."},
+    "T6": {"name": "Living wood", "line": "bark branches, green vine slats",
+           "prompt": TOON_STYLE + "living wood: bark brown branch rails and posts with a few flat green leaves, green vine slats."},
+}
+
 THEMES = {
     "A": {
         "name": "Lumber camp",
@@ -338,7 +377,7 @@ def newest_png(folder, since, taken):
     return best
 
 
-ALL = {**OPEN, **WOOD, **THEMES}
+ALL = {**TOON, **OPEN, **WOOD, **THEMES}
 
 
 def draw_one(key, effort, timeout):
@@ -346,9 +385,12 @@ def draw_one(key, effort, timeout):
     target = OUT / f"{key}.png"
     last = OUT / f".codex-{key}.last.txt"
     log = OUT / f".codex-{key}.log"
-    prompt = theme["prompt"] if key in OPEN else SCENE + theme["prompt"]
-    cmd = [
-        "codex", "exec", "--skip-git-repo-check", "--ephemeral", "--color", "never",
+    prompt = theme["prompt"] if key in OPEN or key in TOON else SCENE + theme["prompt"]
+    cmd = ["codex", "exec"]
+    if key in TOON:
+        cmd += ["-i"] + TOON_REFS
+    cmd += [
+        "--skip-git-repo-check", "--ephemeral", "--color", "never",
         "-s", "workspace-write", "-C", str(OUT), "-o", str(last),
         "-c", f'model_reasoning_effort="{effort}"', "-",
     ]
@@ -374,11 +416,11 @@ def draw_one(key, effort, timeout):
 
 def cmd_draw(args):
     OUT.mkdir(parents=True, exist_ok=True)
-    keys = args.only or list(OPEN)
+    keys = args.only or list(TOON)
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         results = list(pool.map(lambda k: draw_one(k, args.effort, args.timeout), keys))
     (OUT / "manifest.json").write_text(json.dumps(
-        {k: {"name": ALL[k]["name"], "prompt": ALL[k]["prompt"] if k in OPEN else SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
+        {k: {"name": ALL[k]["name"], "prompt": ALL[k]["prompt"] if k in OPEN or k in TOON else SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
     say(f"{sum(results)}/{len(results)} pictures in {OUT}")
     return 0 if all(results) else 1
 
@@ -428,9 +470,11 @@ def write_page():
         '.plan{background:#1c2128;border-radius:10px;padding:10px 14px;margin:16px 0;font-size:15px}.plan b{color:#d9a441}'
         '@media (max-width:1000px){.pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;font-size:15px}}'
         '</style></head><body><main><h1>Belt themes</h1>'
-        '<p class="sub">Round three, open machines: no roof, no box, the working part and the stuff going through it visible from all four sides, drawn in plain wood until a theme is picked. O2 and O3 are choices, pick a letter inside them. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
-        f'<div class="cards">{cards_for(OPEN)}</div>'
-        '<details><summary>Round two, six wood themes (pick one to skin everything)</summary>'
+        '<p class="sub">Round four, in the game\'s own look (KayKit, like the hero and the monsters): the slat belt with small rollers, the saw table, the open storehouse and the arrow tower, in six wood looks. Pick one T. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
+        f'<div class="cards">{cards_for(TOON)}</div>'
+        '<details><summary>Round three, open machines (decided: O1 yes with stone and planks into the combiner, O2 A, O3 A, O4 yes, O5 yes with the frost crystal on top and a gate that opens, O6 yes minus the loose arrowheads)</summary>'
+        f'<div class="cards" style="margin-top:12px">{cards_for(OPEN)}</div></details>'
+        '<details><summary>Round two, six wood themes</summary>'
         f'<div class="cards" style="margin-top:12px">{cards_for(WOOD)}</div></details>'
         '<details><summary>Round one, mixed materials (for reference)</summary>'
         f'<div class="cards" style="margin-top:12px">{cards_for(THEMES)}</div></details>'

@@ -9,7 +9,8 @@ namespace Hollowtide.UI
     //   bottom left   a virtual stick: shift-world reads StickDirection and walks the hero
     //   bottom right  Act (what a right click does, on the nearest thing within 2 m, named on
     //                 the button) and Bow or Sword
-    //   bottom centre Build opens the bar as a drawer; with a tool in hand it turns into Place and Cancel
+    //   bottom centre Build opens the bar as a drawer, a tap on a group opens its list above it; with a
+    //                 tool in hand it turns into Place and Cancel
     //   world         a long press opens a building's panel; two fingers are the camera's. With a tool
     //                 in hand the target stays at the middle of the screen, one finger slides the map
     //                 under it, and Place builds there, so nothing is ever hidden by a finger.

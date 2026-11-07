@@ -3,22 +3,21 @@ using UnityEngine;
 
 namespace Hollowtide.UI
 {
-    // One key per bar button, Yassine's final table of 4 Nov (docs/CONTRACT.md section 7a), shown in
-    // the icon's corner and, when the name has that letter, highlighted in the name. The camera keeps
-    // W A S D and Q E, so no button takes those, nor R (turn), H (find the hero), Tab, C or X (hero).
-    // The towers share 1 and the walls V: the family's key steps through its variants (BarFamilies).
+    // A member's own letter, from Yassine's table of 4 Nov (docs/CONTRACT.md section 7a), shown on the
+    // icon's corner in its group's list and, when the name has that letter, highlighted in the name. The
+    // camera keeps W A S D and Q E, so no row takes those, nor R (turn), H (find the hero), Tab, C or X
+    // (hero). A row with no letter is reached through its group's number (BarGroups).
     public static class BarKeys
     {
-        // Fills key, keyCode, keyLetter and towerDigit on every row shown.
-        public static void Assign(List<BarRow> shown)
+        // Fills key, keyCode and keyLetter on every row.
+        public static void Assign(List<BarRow> rows)
         {
-            foreach (var r in shown)
+            foreach (var r in rows)
             {
-                r.key = null; r.keyLetter = -1; r.towerDigit = 0; r.keyCode = KeyCode.None;
+                r.key = null; r.keyLetter = -1; r.keyCode = KeyCode.None;
                 if (r.mode == PlaceMode.Dismantle) { r.key = BarKeyMap.TakeDownKey; r.keyCode = KeyCode.Backspace; continue; }
                 string key = BarKeyMap.KeyOf(r.kind);
                 if (key == null) continue;
-                if (BarKeyMap.IsDigit(key)) { r.towerDigit = key[0] - '0'; continue; }
                 char ch = key[0];
                 r.key = key;
                 r.keyCode = KeyCode.A + (ch - 'A');
@@ -33,7 +32,7 @@ namespace Hollowtide.UI
             return r.label.Substring(0, r.keyLetter) + "<color=#ffd34d>" + r.label[r.keyLetter] + "</color>" + r.label.Substring(r.keyLetter + 1);
         }
 
-        // What shows in the icon's corner: the letter, or the tower's number.
-        public static string Corner(BarRow r) => r.towerDigit > 0 ? r.towerDigit.ToString() : r.key ?? "";
+        // What shows in the icon's corner.
+        public static string Corner(BarRow r) => r.key ?? "";
     }
 }

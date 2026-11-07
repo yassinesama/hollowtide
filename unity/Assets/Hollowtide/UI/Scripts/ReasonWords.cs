@@ -38,7 +38,8 @@ namespace Hollowtide.UI
             ["no_node"] = "Nothing to work within reach",
             ["cliff"] = "A cliff edge, build on a ramp or beside it",
             ["no_store"] = "It must touch a storehouse",
-            ["not_enough_item"] = "Not enough in your pile"
+            ["not_enough_item"] = "Not enough in your pile",
+            ["too_far"] = "Too far: walk closer"
         };
 
         readonly Func<string, string> itemName;
@@ -65,6 +66,9 @@ namespace Hollowtide.UI
 
         // Why the hero cannot mend the wall he was sent to: it is whole, or he lacks its own material.
         public string NoMend(bool whole, string repairItem) => whole ? "Not damaged" : "Bring " + itemName(repairItem) + " to mend it";
+
+        // "Builds in 4 s", or nothing while the row has no time.
+        public static string BuildTime(float seconds) => seconds > 0f ? "Builds in " + System.Math.Ceiling(seconds) + " s" : "";
 
         // A price from the game: "3 planks" or "3 planks, 2 wood".
         public string Bill(IDictionary<string, int> cost)

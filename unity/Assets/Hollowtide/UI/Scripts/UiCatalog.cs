@@ -73,13 +73,15 @@ namespace Hollowtide.UI
         public bool takesAnything;
         // A lumber camp or mine works the trees or rocks inside this circle (metres); 0 for the rest.
         public float workRadius;
+        // How long the hero takes to build it, in seconds; 0 says nothing (the bridge fills it once the sim has it).
+        public float buildSeconds;
         // Rings on the ghost: a tower's range (and the catapult's dead zone inside), what it lets
         // you see (revealRadius; shown for the outpost). 0 means no ring.
         public float range, minRange, sight;
-        // Its key (BarKeys): the letter, its KeyCode, where it sits in the name, and a tower's 1 to 6.
+        // Its key (BarKeys): the letter, its KeyCode and where it sits in the name.
         public string key;
         public KeyCode keyCode;
-        public int keyLetter = -1, towerDigit;
+        public int keyLetter = -1;
         // What upgrading it to stone costs (empty: it cannot be upgraded), and short notes after an
         // item it eats, like "1 = 10 arrows".
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
@@ -124,41 +126,21 @@ namespace Hollowtide.UI
         public List<string> stepBar;   // First Night: what this step shows, null outside it
         public bool Shows(BarRow r) => InRun(r) && BarKeyMap.Shown(r.level, coreLevel) && BarKeyMap.OnStep(r.kind, stepBar);
 
-        // The variant each family used last, by its first kind. It outlives the bar, which is rebuilt on a level up.
-        public readonly Dictionary<string, string> familyPick = new Dictionary<string, string>();
+        // The member each group used last. It outlives the bar, which is rebuilt on a level up.
+        public readonly Dictionary<string, string> groupPick = new Dictionary<string, string>();
         public bool Unlocked(string kind) { var r = Row(kind); return r != null && Shows(r); }
-        public BarRow SlotRow(string[] family)
+
+        // What a group's list holds: every member of this run, locked ones too. First Night's steps hide the rest.
+        public List<BarRow> Members(string group) => rows.FindAll(r => r.group == group && InRun(r) && (stepBar == null || Shows(r)));
+        public List<string> MemberKinds(string group) => Members(group).ConvertAll(r => r.kind);
+
+        // What the group's button shows; null when nothing in it is open, and the group stays off the bar.
+        public BarRow ShownRow(string group)
         {
-            var kind = BarFamilies.Current(family, Unlocked, familyPick.TryGetValue(family[0], out var last) ? last : null);
+            var kind = BarGroups.Current(group, MemberKinds(group), Unlocked, groupPick.TryGetValue(group, out var last) ? last : null);
             return kind != null ? Row(kind) : null;
         }
 
-        // A group's buttons in order: one per row, a family's rows folded into one at the first one's place.
-        public List<BarRow> GroupSlots(string group)
-        {
-            var slots = new List<BarRow>();
-            var seen = new HashSet<string>();
-            foreach (var r in rows)
-            {
-                if (r.group != group || !Shows(r)) continue;
-                var family = BarFamilies.Of(r.kind);
-                if (family == null) slots.Add(r);
-                else if (seen.Add(family[0])) slots.Add(SlotRow(family));
-            }
-            return slots;
-        }
-
-        // What a family's list holds: every variant of this run, locked ones too. First Night's steps hide the rest.
-        public List<BarRow> ListRows(string[] family)
-        {
-            var list = new List<BarRow>();
-            foreach (var kind in family)
-            {
-                var r = Row(kind);
-                if (r != null && InRun(r) && (stepBar == null || Shows(r))) list.Add(r);
-            }
-            return list;
-        }
         // Is this row in this run at all, whatever the core's level?
         public bool InRun(BarRow r) => r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));
         public List<string> groups = new List<string>();

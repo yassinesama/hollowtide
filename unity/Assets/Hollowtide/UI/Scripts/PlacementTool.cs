@@ -107,7 +107,7 @@ namespace Hollowtide.UI
 
         public void Pick(BarRow row)
         {
-            if (BarMap<BarRow>.ToolAfter(Row, row) == null) { Cancel(); return; }
+            if (BarKeyMap.ToolAfter(Row, row) == null) { Cancel(); return; }
             Row = row; Dragging = false; pressing = false;
         }
 
@@ -364,6 +364,7 @@ namespace Hollowtide.UI
             bool sided = Row.mode != PlaceMode.Splitter;
             string facing = Row.mode == PlaceMode.Gate || !sided ? "" : ", facing " + Facing(Rot);
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason);
+            if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
             if (Row.mode == PlaceMode.Gate && check.ok) CursorText += Priced(sure && check.cost != null ? check.cost : Row.cost);

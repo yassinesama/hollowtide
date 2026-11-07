@@ -126,7 +126,7 @@ namespace Hollowtide.UI.Test
 
             ui.ShowBarList("arrow_tower");
             yield return Frames(2);
-            yield return Shot(dir, "touch-02b-family-list.png");
+            yield return Shot(dir, "touch-02b-group-list.png");
             ui.CloseBarList();
 
             ui.PickTool("arrow_tower");
@@ -169,14 +169,30 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-01-day-bar.png");
             ui.ForceTooltip(null);
 
-            // 1b. The towers' list going up from their slot: the catapult locked, the pile short for some.
+            // 1b. The towers' list going up from their button: the catapult locked, the pile short for some.
             ui.Catalog.Row("catapult").level = 9;
-            yield return Frames(2);   // the slot leaves the locked catapult first, which would shut an open list
+            yield return Frames(2);   // the button leaves the locked catapult first
             ui.ShowBarList("arrow_tower");
             yield return Frames(2);
-            yield return Shot(dir, "ui-01b-family-list.png");
+            yield return Shot(dir, "ui-01b-group-list.png");
             ui.CloseBarList();
             ui.Catalog.Row("catapult").level = 1;
+
+            // 1c. The Tools list: their marks, drawn, not pictures.
+            ui.ShowBarList("repair");
+            yield return Frames(2);
+            yield return Shot(dir, "ui-01c-tools-list.png");
+            ui.CloseBarList();
+
+            // 1d. The Towers key twice: the shown member, then the next unlocked, the list open.
+            ui.PressBarGroup("Towers");
+            yield return Frames(2);
+            ui.PressBarGroup("Towers");
+            yield return Frames(2);
+            yield return Shot(dir, "ui-01d-group-key.png");
+            ui.Placement.Cancel();
+            ui.CloseBarList();
+            yield return Frames(2);
 
             // 2. A tower ghost where it fits.
             ui.PickTool("arrow_tower");

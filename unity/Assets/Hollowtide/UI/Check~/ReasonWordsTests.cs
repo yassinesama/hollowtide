@@ -63,6 +63,15 @@ namespace Hollowtide.UI.Check
         [InlineData("blocked", "Something is in the way")]
         public void A_planned_belt_names_its_ends(string reason, string words) => Assert.Equal(words, W.Route(reason, "Mine", "Core"));
 
+        [Fact]
+        public void Too_far_says_what_to_do() => Assert.Equal("Too far: walk closer", W.Text("too_far"));
+
+        [Theory]
+        [InlineData(4f, "Builds in 4 s")]
+        [InlineData(3.2f, "Builds in 4 s")]
+        [InlineData(0f, "")]
+        public void A_build_time_rounds_up_and_nothing_says_nothing(float seconds, string words) => Assert.Equal(words, ReasonWords.BuildTime(seconds));
+
         [Theory]
         [InlineData(1.5f, 2)]
         [InlineData(2f, 2)]

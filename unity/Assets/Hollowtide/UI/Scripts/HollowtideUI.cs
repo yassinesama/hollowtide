@@ -370,6 +370,7 @@ namespace Hollowtide.UI
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void ShowBarList(string kind) => bar.ShowList(kind);
         public void CloseBarList() => bar.CloseList();
+        public void PressBarGroup(string group) { var r = bar.PressGroup(group); if (r != null) PickRow(r); }
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();
         public void OpenPickMenu(int unloaderId, Vector2 pos) => hero.OpenPickMenu(unloaderId, pos);
@@ -483,8 +484,8 @@ namespace Hollowtide.UI
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
             var input = ScriptedInput ?? UiInput.FromMouse();
-            // Escape closes an open bar list and does nothing else.
-            if (input.cancel && bar.ListOpen) { bar.CloseList(); input.cancel = false; }
+            // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
+            if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
             bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
             if (touch != null && ScriptedInput == null)
@@ -496,8 +497,9 @@ namespace Hollowtide.UI
             // Space pauses and comes back to the speed before; 1, 2, 3 pick a speed.
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
             if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
-            // 1 to 3 are the speeds, except in build mode, where the numbers pick the towers.
-            if (!ended && input.speedKey > 0 && !BuildMode) Send(new SetSpeed { speed = input.speedKey });
+            // 1 to 3 are the speeds, except in build mode or with a group open, where the numbers pick the groups.
+            bool numbersPickGroups = BuildMode || bar.ListOpen;
+            if (!ended && input.speedKey > 0 && !numbersPickGroups) Send(new SetSpeed { speed = input.speedKey });
             if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
             if (escapeToMenu) menu.Ask();
@@ -505,7 +507,7 @@ namespace Hollowtide.UI
             if (!ended && input.copy) PickTool("stamp");
             if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
-                var keyed = bar.KeyPressed(BuildMode);
+                var keyed = bar.KeyPressed(numbersPickGroups);
                 if (keyed != null) PickRow(keyed);
             }
             if (Input.GetKeyDown(KeyCode.F12)) SaveScreenshot();

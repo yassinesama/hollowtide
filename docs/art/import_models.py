@@ -85,6 +85,8 @@ PICKS = [
 OURS = [
     ("oak", "every .glb", "belts, machines, towers, walls and items, built by oak/build_oak.py, all our own"),
     ("bosses", "bone_hound.glb", "boss: Quaternius Wolf rig and animations (CC0, https://poly.pizza/m/P1gU3Qkr9r), body replaced by our bone pieces, built by bosses/build_bosses.py"),
+    ("bosses", "rift_ox.glb", "boss: Quaternius Bull rig and animations (CC0, https://poly.pizza/m/a8PIIYwF7r), body replaced by our bone pieces, built by bosses/build_bosses.py"),
+    ("bosses", "rift_ox_cart.glb", "the rift ox's cart of skulls, all our own, built by bosses/build_bosses.py"),
 ]
 
 

@@ -18,7 +18,13 @@ SMALL = f"{SCRATCH}/icons-small"
 os.makedirs(SMALL, exist_ok=True)
 
 
+# An icon ui has not drawn yet borrows the nearest one, so the page still builds.
+STAND_IN = {"Buildings/belt_junction": "Buildings/splitter"}
+
+
 def icon_uri(path):
+    if not os.path.exists(f"{ICONS}/{path}.png") and path in STAND_IN:
+        path = STAND_IN[path]
     out = f"{SMALL}/{path.replace('/', '_')}.png"
     if not os.path.exists(out):
         subprocess.run(["sips", "-Z", "64", f"{ICONS}/{path}.png", "--out", out], check=True, capture_output=True)

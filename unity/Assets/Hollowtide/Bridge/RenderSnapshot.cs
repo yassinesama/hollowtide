@@ -161,6 +161,10 @@ namespace Hollowtide.Bridge
         // The same as bytes for the world, which does not reference the sim.
         public const byte LightNone = (byte)Hollowtide.Core.BuildingLight.None, LightGreen = (byte)Hollowtide.Core.BuildingLight.Green, LightAmber = (byte)Hollowtide.Core.BuildingLight.Amber, LightRed = (byte)Hollowtide.Core.BuildingLight.Red;
         public const byte LightGrace = (byte)Hollowtide.Core.LightReason.Grace;
+        // A junction's sides as bits (1 << side, 0 north, 1 east, 2 south, 3 west): a belt brings items in, a belt takes them away. 0 for every other building.
+        public readonly byte[] BuildingInSides, BuildingOutSides;
+        // The side a junction last gave an item on (0 north to 3 west), 255 before the first: its paddle points there.
+        public readonly byte[] BuildingLastOut;
         // The words for a building's stall number; null when it works.
         static readonly string[] StallNames = { null, "node_empty", "waiting_for_input", "output_full", "frozen", "no_recipe", "nothing_picked", "pile_empty" };
         public readonly int[] BuildingUnloaderItem;   // the item an unloader takes, -1 for none and for every other building
@@ -223,6 +227,7 @@ namespace Hollowtide.Bridge
             BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
             BuildingRising = new bool[caps.Buildings];
             BuildingLight = new byte[caps.Buildings]; BuildingLightReason = new byte[caps.Buildings];
+            BuildingInSides = new byte[caps.Buildings]; BuildingOutSides = new byte[caps.Buildings]; BuildingLastOut = new byte[caps.Buildings];
             int sites = caps.Buildings + caps.BeltPieces;
             SiteId = new int[sites]; SiteProgress = new float[sites]; SiteX = new float[sites]; SiteY = new float[sites]; SiteDown = new bool[sites]; SiteTree = new bool[sites];
             BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];

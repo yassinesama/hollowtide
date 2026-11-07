@@ -327,7 +327,6 @@ namespace Hollowtide.Bridge
                 case Command g: return g;
                 case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation);
                 case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts); }
-                case U.PlaceSplitter b: return new G.PlaceSplitter(V(b.pos), b.rotation);
                 // A drawn wall, straight or with corners, is one polyline: one plan, all legs or none.
                 case U.PlaceWall w when w.points != null && w.points.Count >= 2:
                 {
@@ -791,6 +790,9 @@ namespace Hollowtide.Bridge
             s.GapCount = gc;
         }
 
+        int junctionKind = int.MinValue;
+        int JunctionKind() => junctionKind != int.MinValue ? junctionKind : (junctionKind = sim.Content.Tables.FindBuilding(CommandLog.Junction));
+
         void FillPieces(RenderSnapshot s)
         {
             var st = sim.State;
@@ -869,6 +871,12 @@ namespace Hollowtide.Bridge
                 }
                 s.BuildingStall[bc] = (byte)b.Stall;
                 s.BuildingLight[bc] = (byte)b.Light; s.BuildingLightReason[bc] = (byte)b.LightReason;
+                // A junction's sides, from its links: where a belt brings items in, where one takes them away.
+                byte ins = 0, outs = 0;
+                if (b.Kind == JunctionKind())
+                    foreach (var l in sim.BuildingLinks(b.Id)) { if (l.Out) outs |= (byte)(1 << l.Side); else ins |= (byte)(1 << l.Side); }
+                s.BuildingInSides[bc] = ins; s.BuildingOutSides[bc] = outs;
+                s.BuildingLastOut[bc] = (byte)b.LastOutSide;
                 s.BuildingUnloaderItem[bc] = b.UnloaderItem;
                 s.BuildingLastShot[bc] = b.LastShotItem;
                 s.BuildingWorkNode[bc] = st.WorkingNodeId(b);

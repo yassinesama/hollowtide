@@ -223,7 +223,6 @@ namespace Hollowtide.Bridge.Stub
                     for (int i = 0; i < builds.Count; i++)
                         if (builds[i].Id == r.id) { if (buildings[builds[i].Kind] == "hearthfire") { reason = "not_removable"; return false; } builds.RemoveAt(i); buildingVersion++; return true; }
                     reason = "no_target"; return false;
-                case PlaceSplitter _:
                 case PlaceWall _:
                 case SetTargetRule _:
                 case SetRally _:

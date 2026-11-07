@@ -60,7 +60,6 @@ namespace Hollowtide.Bridge
                     if (k < 0)
                     {
                         if (row.kind == "belt") row.buildSeconds = tables.Belt.BuildSeconds;
-                        else if (row.kind == "splitter") row.buildSeconds = tables.Belt.SplitterBuildSeconds;
                         else foreach (var w in tables.Walls) if (w.Name == row.kind) row.buildSeconds = w.BuildSeconds;
                         continue;
                     }
@@ -198,7 +197,6 @@ namespace Hollowtide.Bridge
             switch (c)
             {
                 case PlaceBuilding a when lastKeyed is PlaceBuilding b: return a.kind == b.kind && a.rotation == b.rotation && Close(a.pos, b.pos);
-                case PlaceSplitter a when lastKeyed is PlaceSplitter b: return a.rotation == b.rotation && Close(a.pos, b.pos);
                 case PlaceWall a when lastKeyed is PlaceWall b: return a.kind == b.kind && Close(a.from, b.from) && Close(a.to, b.to) && SamePoints(a.points, b.points);
                 case Remove a when lastKeyed is Remove b: return a.id == b.id;
                 case PlaceBeltPiece a when lastKeyed is PlaceBeltPiece b: return a.toSide == b.toSide && Close(a.pos, b.pos);
@@ -218,7 +216,6 @@ namespace Hollowtide.Bridge
         static object Copy(object c) => c switch
         {
             PlaceBuilding a => new PlaceBuilding { kind = a.kind, pos = a.pos, rotation = a.rotation },
-            PlaceSplitter a => new PlaceSplitter { pos = a.pos, rotation = a.rotation },
             PlaceWall a => new PlaceWall { kind = a.kind, from = a.from, to = a.to, points = a.points != null ? new List<Vector2>(a.points) : null },
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
@@ -512,21 +509,10 @@ namespace Hollowtide.Bridge
             st.hearthfire.lit = s.HearthLit;
             st.hearthfire.light = (UiLight)s.HearthLight; st.hearthfire.lightReason = LightReasonName(s.HearthLightReason);
 
-            // Buildings, then the forks (splitters) as buildings of kind "splitter" with the sim's
-            // splitter id, so the UI can select one and Take down reaches the fork, not the belt under it.
-            int total = s.BuildingCount + s.SplitterCount;
+            // Buildings. Forks are gone (7 Nov): the junction is a building like any other.
+            int total = s.BuildingCount;
             while (st.buildings.Count < total) st.buildings.Add(new UiBuilding());
             if (st.buildings.Count > total) st.buildings.RemoveRange(total, st.buildings.Count - total);
-            for (int j = 0; j < s.SplitterCount; j++)
-            {
-                var f = st.buildings[s.BuildingCount + j];
-                f.id = s.SplitterId[j]; f.kind = "splitter";
-                f.pos = new Vector2(s.SplitterX[j], s.SplitterY[j]); f.rotation = s.SplitterRotation[j];
-                f.maxHp = 1; f.hp = 1; f.hasHopper = false; f.wrecked = false; f.stall = null;
-                f.light = UiLight.None; f.lightReason = nameof(Hollowtide.Core.LightReason.NotLit);
-                f.moreHoppers.Clear(); f.accepts.Clear(); f.arriving.Clear(); f.fedPercent = -1f; f.progress = 0;
-                Site(f.id, out f.rising, out f.buildProgress, out f.takeDownProgress);
-            }
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 var b = st.buildings[i];
@@ -878,11 +864,11 @@ namespace Hollowtide.Bridge
                 CardFields(row, spec);
             }
             // Any building kind in content without a bar button gets one (the outpost had none), so a
-            // new building needs no change here. Not the fire, the belt or the splitter (they have theirs),
+            // new building needs no change here. Not the fire or the belt (they have theirs),
             // nor the bridge: it is never a tool, a dragged belt lays it by itself.
             foreach (var p in b.Properties())
             {
-                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "belt_bridge" || p.Name == "hearthfire" || p.Name == "splitter") continue;
+                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "belt_bridge" || p.Name == "hearthfire") continue;
                 if (c.rows.Exists(r => r.kind == p.Name)) continue;
                 var row = new BarRow { kind = p.Name, label = (string)spec["displayName"] ?? p.Name, hint = (string)spec["what"] ?? "", group = p.Name == "outpost" ? "Store" : "Tools" };
                 if (spec["cost"] is JObject co) foreach (var q in co.Properties()) row.cost[q.Name] = (int)q.Value;

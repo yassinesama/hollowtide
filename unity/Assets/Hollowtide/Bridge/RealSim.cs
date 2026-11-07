@@ -57,6 +57,14 @@ namespace Hollowtide.Bridge
             return list;
         }
 
+        // The belts connected to a standing building, copied out of the sim's reused list. Call on the sim thread.
+        public List<U.UiPieceLink> LinksOf(int buildingId)
+        {
+            var list = new List<U.UiPieceLink>();
+            foreach (var l in sim.BuildingLinks(buildingId)) list.Add(new U.UiPieceLink { otherId = l.OtherId, otherKind = l.OtherKind, outFlow = l.Out, side = l.Side });
+            return list;
+        }
+
         // The belt the sim would lay from one building's output to another's input: (ok, reason, points).
         public (bool ok, string reason, List<UnityEngine.Vector2> points) Route(int fromId, int toId)
         {
@@ -148,7 +156,7 @@ namespace Hollowtide.Bridge
             float dx = first ? centre.x - f.From.x : f.To.x - centre.x, dy = first ? centre.y - f.From.y : f.To.y - centre.y;
             float len = (float)Math.Sqrt(dx * dx + dy * dy);
             s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0;
-            s.ItemKind[ic] = f.Item;
+            s.ItemKind[ic] = f.Item; s.ItemBridge[ic] = false;
             ic++;
             return done ? 0f : speed;
         }
@@ -396,7 +404,7 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
         }
         float outpostSees = 14f;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
@@ -415,6 +423,18 @@ namespace Hollowtide.Bridge
         }
 
         // What a fork or merge would join (Check) or joined (Apply), copied (the sim reuses its list).
+        static List<UnityEngine.Vector2> BridgesOf(G.Result r)
+        {
+            if (r.Bridges == null || r.Bridges.Count == 0) return null;
+            var list = new List<UnityEngine.Vector2>(r.Bridges.Count);
+            foreach (var p in r.Bridges) list.Add(new UnityEngine.Vector2(p.x, p.y));
+            return list;
+        }
+
+        static Dictionary<string, int> BridgeCostOf(G.Result r) => r.BridgeCost == null ? null : new Dictionary<string, int>(r.BridgeCost);
+
+        static UnityEngine.Vector2? CrossAtOf(G.Result r) => r.CrossAt.HasValue ? new UnityEngine.Vector2(r.CrossAt.Value.x, r.CrossAt.Value.y) : (UnityEngine.Vector2?)null;
+
         static List<U.UiPieceLink> LinksOf(G.Result r)
         {
             if (r.Links == null) return null;
@@ -686,7 +706,7 @@ namespace Hollowtide.Bridge
             // Belt pieces and the items on them
             var belts = st.Belts;
             int sig = belts.Count * 7919;
-            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) { ref readonly var bp = ref belts.Get(i); sig = sig * 31 + bp.Id * 5 + (int)bp.NextType + bp.In * 64 + bp.Out * 256; }
+            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) { ref readonly var bp = ref belts.Get(i); sig = sig * 31 + bp.Id * 5 + (int)bp.NextType + bp.In * 64 + bp.Out * 256 + (bp.Bridge ? 4096 : 0); }
             if (sig != beltSig) { beltSig = sig; beltVersion++; }
             if (s.BeltVersion != beltVersion)
             {
@@ -699,7 +719,7 @@ namespace Hollowtide.Bridge
                     var centre = st.Grid.CellCentre(p.Cell);
                     s.BeltPosX[b] = centre.x; s.BeltPosY[b] = centre.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out;
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
-                    s.BeltId[b] = p.Id;
+                    s.BeltId[b] = p.Id; s.BeltBridge[b] = p.Bridge;
                     s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; b++;
                 }
                 s.BeltCount = b; s.BeltVersion = beltVersion;
@@ -740,7 +760,7 @@ namespace Hollowtide.Bridge
                     dx = (1f - t) * (p.Pos.x - p.From.x) + t * ox; dy = (1f - t) * (p.Pos.y - p.From.y) + t * oy;
                 }
                 float len = (float)Math.Sqrt(dx * dx + dy * dy);
-                s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i];
+                s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i]; s.ItemBridge[ic] = p.Bridge;
                 SetPrev(s, ic, beltLastFill[i] == fillCount - 1, beltLastX[i], beltLastY[i], p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * st.BeltSpeedScale);
                 beltLastX[i] = pos.x; beltLastY[i] = pos.y; beltLastFill[i] = fillCount;
                 ic++;

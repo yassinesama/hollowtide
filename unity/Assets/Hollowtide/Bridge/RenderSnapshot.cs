@@ -95,6 +95,7 @@ namespace Hollowtide.Bridge
         public readonly float[] ItemX, ItemY, ItemDirX, ItemDirY;
         public readonly float[] ItemPrevX, ItemPrevY;   // where it was one tick ago: the world draws it between the two, so it is one tick late, like the hero
         public readonly int[] ItemKind;
+        public readonly bool[] ItemBridge;   // on a bridge tile: it rides up over the belt below
 
         // Things that change rarely. Each list has a version that goes up when it changes, so a
         // renderer rebuilds only then.
@@ -108,6 +109,7 @@ namespace Hollowtide.Bridge
         public readonly byte[] BeltIn, BeltOut;
         // DeadEnd: nothing takes what leaves this tile.
         public readonly bool[] BeltDeadEnd;
+        public readonly bool[] BeltBridge;   // rides over another belt: that tile has a second row at the same place
         public readonly bool[] BeltStopped;   // per tile, every tick: backed up or burning, nothing moves on it
         public readonly bool[] BeltGrey;      // per tile, every tick: a frame rising or a tile coming down
         public readonly int[] BeltId;   // the sim's belt piece id (what Remove takes), not the list position
@@ -202,10 +204,10 @@ namespace Hollowtide.Bridge
             ItemX = new float[caps.BeltItems]; ItemY = new float[caps.BeltItems];
             ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
             ItemPrevX = new float[caps.BeltItems]; ItemPrevY = new float[caps.BeltItems];
-            ItemKind = new int[caps.BeltItems];
+            ItemKind = new int[caps.BeltItems]; ItemBridge = new bool[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];

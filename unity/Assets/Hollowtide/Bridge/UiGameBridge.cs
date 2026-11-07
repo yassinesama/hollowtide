@@ -23,6 +23,7 @@ namespace Hollowtide.Bridge
             this.runner = runner;
             checks = new AskedCache<string, UiResult>(runner, 512);
             sockets = new AskedCache<int, List<UiSocket>>(runner, 256);
+            links = new AskedCache<int, List<UiPieceLink>>(runner, 256);
             pointRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)>(runner, 512);
             routes = new AskedCache<long, (bool ok, string reason, List<Vector2> points)>(runner, 256);
             FillStatic();
@@ -122,6 +123,16 @@ namespace Hollowtide.Bridge
             into.AddRange(hit);
             return true;
         }
+        public bool TryLinks(int buildingId, List<UiPieceLink> into)
+        {
+            into.Clear();
+            if (!(runner.Sim is RealSim real)) return false;
+            bool have = links.Get(buildingId, out var hit, out bool askNow);
+            if (askNow) links.Ask<List<UiPieceLink>>(buildingId, () => real.LinksOf(buildingId), list => list);
+            if (!have) return false;
+            into.AddRange(hit);
+            return true;
+        }
 
         // A belt between two free points: asked on the sim thread, cached per pair (to a quarter metre)
         // like the other answers; false with "unchecked" until the first answer.
@@ -158,6 +169,7 @@ namespace Hollowtide.Bridge
 
         readonly AskedCache<string, UiResult> checks;
         readonly AskedCache<int, List<UiSocket>> sockets;
+        readonly AskedCache<int, List<UiPieceLink>> links;
         readonly AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)> pointRoutes;
         readonly AskedCache<long, (bool ok, string reason, List<Vector2> points)> routes;
         // The buildings whose sockets the UI asked for, and when: the world draws their notches.
@@ -588,6 +600,7 @@ namespace Hollowtide.Bridge
                 st.belts[i].from = new Vector2(s.BeltFromX[i], s.BeltFromY[i]);
                 st.belts[i].to = new Vector2(s.BeltToX[i], s.BeltToY[i]);
                 st.belts[i].deadEnd = s.BeltDeadEnd[i];
+                st.belts[i].bridge = s.BeltBridge[i];
                 Site(st.belts[i].id, out st.belts[i].rising, out st.belts[i].buildProgress, out st.belts[i].takeDownProgress);
             }
 
@@ -843,24 +856,20 @@ namespace Hollowtide.Bridge
                 // Plain words from content: the button's name and its one-line "what it does".
                 if (spec["displayName"] != null) row.label = (string)spec["displayName"];
                 if (spec["what"] != null) row.hint = (string)spec["what"];
-                // The sides items come in and go out, at rotation 0 (content "inputs" and "outputs").
-                if (spec["inputs"] is JArray ins) { row.inputs.Clear(); foreach (var x in ins) row.inputs.Add((string)x); }
-                if (spec["outputs"] is JArray outs) { row.outputs.Clear(); foreach (var x in outs) row.outputs.Add((string)x); }
                 CardFields(row, spec);
             }
             // Any building kind in content without a bar button gets one (the outpost had none), so a
-            // new building needs no change here. Not the fire, the belt or the splitter (they have theirs).
+            // new building needs no change here. Not the fire, the belt or the splitter (they have theirs),
+            // nor the bridge: it is never a tool, a dragged belt lays it by itself.
             foreach (var p in b.Properties())
             {
-                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "hearthfire" || p.Name == "splitter") continue;
+                if (!(p.Value is JObject spec) || p.Name == "walls" || p.Name == "belt" || p.Name == "belt_bridge" || p.Name == "hearthfire" || p.Name == "splitter") continue;
                 if (c.rows.Exists(r => r.kind == p.Name)) continue;
                 var row = new BarRow { kind = p.Name, label = (string)spec["displayName"] ?? p.Name, hint = (string)spec["what"] ?? "", group = p.Name == "outpost" ? "Store" : "Tools" };
                 if (spec["cost"] is JObject co) foreach (var q in co.Properties()) row.cost[q.Name] = (int)q.Value;
                 { var tiles = spec["tiles"] != null ? (float)spec["tiles"] : row.kind == "hearthfire" ? 2f : 1f; row.size = tiles * Hollowtide.Game.GameContent.TileSize; }
                 if (spec["ring"] != null) row.ring = (int)spec["ring"];
                 if (spec["level"] != null) row.level = (int)spec["level"];
-                if (spec["inputs"] is JArray ins) foreach (var x in ins) row.inputs.Add((string)x);
-                if (spec["outputs"] is JArray outs) foreach (var x in outs) row.outputs.Add((string)x);
                 int before = c.rows.FindLastIndex(r => r.group == row.group);
                 c.rows.Insert(before < 0 ? c.rows.Count : before + 1, row);
             }

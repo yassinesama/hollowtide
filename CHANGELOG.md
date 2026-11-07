@@ -11,6 +11,8 @@
 - UI reads the frames and the circle (ui 55b4291, 257 tests, shots clean): faint rings over every build circle under any tool, a belt drawn past the circle shows solid inside and faint red beyond, priced on the laid stretch only with "Stops at your build circle", "Too far: walk closer", "Still building", "Coming down. Click to stop it", "Builds in 4 s" on the bar, a held Take down sweep skips what is already coming down, the refund toast when a thing has gone. Known: a whole belt run taken down that holds a frame can show its sum twice; the laid stretch of a cut belt reads yellow and the toast is faint over an orange building (both in the next ui batch).
 - Decisions at midday: a group row shows only the next level grey and hides further levels (ui, next batch); music round one rejected and the three tower levels sounded the same (sound, round two).
 - Feel (a90e584): a worker, a refiner's hammer and storehouse crates wait until a frame has risen, arrow tubs hide while a tower rises or comes down, FeelShots gets a -feelrise mode with a picture at half height and one after the rise. Proof on build 10.
+- Build 10 (world bd07a26, 10:27, 21 s, 0 errors, smoke passed, not opened): group bar, build circle, frames, timed take down, planks, unloader, repair, everything of 6 and 7 Nov. Feel proved the storehouse frame on it (no crates at half height, crates once risen); camp worker and sawmill hammer runs follow.
+- Sound (8b34632): towers page shows only tower cards, T2 keeps towers 15 dB apart, loudness numbers on each card; music round two, six 30 s Kevin MacLeod cuts (CC-BY, one credit line) starting at the tune, picked by a note reading script, not by ear. The music page was never in the deploy list, so round one was never online: added sound/music.html to docs/tools/docs_deploy.py and deployed, live at https://hollowtide-docs.pages.dev/sound/music
 
 ### Next
 - Yassine's word on build 9: run, phone, or go for the click robot. Music picks D and N. Mountain hold "open it" or not.
@@ -19,6 +21,7 @@
 - The reach rule is at placement only, like the unloader's no_store check: a hero walking away does not stop a frame.
 - Sim: the existing tests run on content with no circle and instant builds, only the 22 BuildTimeTests read the real numbers; old replay logs in docs/playtest no longer match since they were recorded without frames.
 - World: the refund toast walks events back to the previous TakeDownDone because events carry no tick number, so a rare extra PileAdded from the same frame could join a toast. The proof catalog prints buildSeconds 0; the real value is filled at runtime.
+- Sound cannot hear: music candidates are chosen by a melody scan, so Yassine's ear is the only real filter. Round one's "none" was given without the page online; check what he actually heard.
 
 ## 2026-11-06
 

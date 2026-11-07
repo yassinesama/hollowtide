@@ -1275,7 +1275,7 @@ namespace Hollowtide.Core
             {
                 if (!BeltPieces.IsAlive(p) || BeltPieces.items[p].Hp > 0) continue;
                 ref BeltPiece piece = ref BeltPieces.items[p];
-                events.Add(CoreEvents.BeltDestroyed, piece.Id, 0, 0, 0, new Vec2((piece.From.x + piece.To.x) * 0.5f, (piece.From.y + piece.To.y) * 0.5f));
+                events.Add(CoreEvents.BeltDestroyed, piece.Id, 0, piece.Bridge ? 1 : 0, 0, new Vec2((piece.From.x + piece.To.x) * 0.5f, (piece.From.y + piece.To.y) * 0.5f));
                 beltGaps.Add(new BeltGap { From = piece.From, To = piece.To, Pos = piece.Pos, Out = piece.Out });
                 FreeBeltTile(p, false, piece.Id, piece.Pos); // the items are lost
             }

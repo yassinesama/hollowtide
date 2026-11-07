@@ -22,7 +22,7 @@ namespace Hollowtide.Core
                 for (int i = 0; i < sp.CrossCount; i++)
                 {
                     ref ForkItem f = ref sp.Crossing[i];
-                    f.Way = -1; f.To = sp.Pos; f.Leg2 = 0; f.Dist = Math.Min(f.Dist, f.Leg1);
+                    f.Way = -1; f.To = sp.Pos; f.Leg2 = 0; f.Dist = Math.Min(f.Dist, f.Leg1); f.Back = false;
                 }
             }
             // Which forks are fed from outside the chain: a belt, a building's exit or a merge.
@@ -107,7 +107,8 @@ namespace Hollowtide.Core
         /// <summary>
         /// A fork's items slide at belt speed. Each one chooses its way at the centre, sharing by weight (smooth weighted turns among the ways
         /// that can take it now): its belts and its building count one each, a fork after it counts its own weight. It waits at the centre
-        /// while no way can. At the far side the lead item leaves; if its way has filled since, it chooses again.
+        /// while no way can. At the far side the lead item leaves; if its way has filled since and another can take it, it slides back to the
+        /// centre and chooses again, so it never lands on another side without passing the centre.
         /// </summary>
         void StepFork(int s, float step, float spacing, EventBuffer events)
         {
@@ -116,6 +117,12 @@ namespace Hollowtide.Core
             for (int i = 0; i < sp.CrossCount; i++)
             {
                 ref ForkItem f = ref sp.Crossing[i];
+                if (f.Back)
+                {
+                    f.Dist = Math.Max(f.Leg1, f.Dist - step);
+                    f.Back = f.Dist > f.Leg1;
+                    if (f.Back) continue;
+                }
                 float stop = f.Way < 0 ? f.Leg1 : f.Leg1 + f.Leg2;
                 if (i > 0) stop = Math.Min(stop, sp.Crossing[i - 1].Dist - spacing);
                 if (f.Dist + step <= stop) f.Dist += step;
@@ -125,7 +132,15 @@ namespace Hollowtide.Core
             ref ForkItem lead = ref sp.Crossing[0];
             if (lead.Way < 0 || lead.Dist < lead.Leg1 + lead.Leg2) return;
             if (LeaveFork(ref sp, ref lead, spacing, events)) DropLead(sp.Crossing, ref sp.CrossCount);
-            else if (lead.Way < sp.OutCount + sp.IntoCount || WayFull(ref sp, lead.Way)) lead.Way = -1;
+            else if ((lead.Way < sp.OutCount + sp.IntoCount || WayFull(ref sp, lead.Way)) && OtherWayTakes(ref sp, lead.Way, lead.Item, spacing)) { lead.Way = -1; lead.Back = true; }
+        }
+
+        bool OtherWayTakes(ref Splitter sp, int way, int item, float spacing)
+        {
+            int ways = sp.OutCount + sp.IntoCount + sp.NextCount;
+            for (int w = 0; w < ways; w++)
+                if (w != way && WayWeight(ref sp, w, item, spacing) > 0) return true;
+            return false;
         }
 
         void ChooseWay(ref Splitter sp, ref ForkItem f, float spacing)
@@ -255,7 +270,7 @@ namespace Hollowtide.Core
                     if (Splitters.IsAlive(fk) && Splitters.items[fk].CrossCount > 0)
                     {
                         ref ForkItem lead = ref Splitters.items[fk].Crossing[0];
-                        if (lead.Way < 0 && lead.Dist >= lead.Leg1) item = lead.Item; // at its centre, with no way of its own
+                        if (lead.Way < 0 && !lead.Back && lead.Dist >= lead.Leg1) item = lead.Item; // at its centre, with no way of its own
                     }
                 }
                 if (item >= 0) { way = idx; return item; }

@@ -21,7 +21,7 @@ namespace Hollowtide.Game
             int outSide = flip ? World.Opposite(side) : side;
             int existing = World.TileOut(cell);
             if (existing < 0) outSide = World.SideIntoMerge(cell, outSide);
-            string why = existing >= 0
+            string why = World.Pinned(cell) ? Reasons.NoCross : existing >= 0
                 ? (World.TileHasNext(cell, existing) || existing == outSide ? "belt_crossing" : null) // only an open end may turn
                 : World.CheckBeltTile(cell);
             if (why == null && existing < 0) why = World.MissingForTiles(1f);

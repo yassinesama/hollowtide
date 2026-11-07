@@ -304,6 +304,10 @@ namespace Hollowtide.Core
         public float BuildSeconds, SplitterBuildSeconds;
         public float SplitterHp = 60f;
         public Cost SplitterCost = Cost.Free;
+        /// <summary>The tile that rides over another belt. Off, a line across a belt is refused.</summary>
+        public bool BridgeAllowed;
+        public Cost BridgeCost = Cost.Free;
+        public float BridgeHp = 60f, BridgeBuildSeconds;
     }
 
     /// <summary>How many of each moving thing may exist at once. Fixed when the World is made.</summary>

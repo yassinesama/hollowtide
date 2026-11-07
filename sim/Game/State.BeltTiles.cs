@@ -21,6 +21,8 @@ namespace Hollowtide.Game
         public bool OpenEnd;
         /// <summary>In a Check(PlaceBeltPiece) answer: a tile the new piece adds (the others listed are existing tiles whose look changes).</summary>
         public bool IsNew;
+        /// <summary>A bridge tile. A crossed tile is listed twice at one Pos: the belt below, then this one.</summary>
+        public bool Bridge;
     }
 
     internal static class BeltShapes
@@ -52,7 +54,12 @@ namespace Hollowtide.Game
                     beltTiles.Clear();
                     var pieces = w.BeltPieces;
                     for (int p = 0; p < pieces.High; p++)
-                        if (pieces.IsAlive(p)) beltTiles.Add(BeltShapes.Look(w, pieces.items[p].Cell, pieces.items[p].Out, pieces.IdOf(p), false));
+                        if (pieces.IsAlive(p))
+                        {
+                            var tile = BeltShapes.Look(w, pieces.items[p].Cell, pieces.items[p].Out, pieces.IdOf(p), false);
+                            tile.Bridge = pieces.items[p].Bridge;
+                            beltTiles.Add(tile);
+                        }
                     beltTilesLayout = w.LayoutVersion; beltTilesLinks = w.LinkVersion;
                 }
                 return beltTiles;

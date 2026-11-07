@@ -54,10 +54,11 @@ namespace Hollowtide.Game
             float seconds = World.TakeDownSeconds(id);
             if (!frame && seconds > 0) { World.StartTakeDown(id, seconds, events); return; }
             World.PlaceOf(id, out var pos);
+            int bridge = World.IsBridge(id) ? 1 : 0;
             int kind = Ids.Kind(id) == Ids.KindBuilding && World.Buildings.TryResolve(id, out int b) ? World.Buildings.items[b].Kind : Ids.Kind(id) == Ids.KindWall && World.Walls.TryResolve(id, out int w) ? World.Walls.items[w].Kind : -1;
             World.DropSite(id);
             World.Remove(id, true, events);
-            if (frame) events.Add((int)EventType.TakeDownDone, id, kind, 0, 0, pos);
+            if (frame) events.Add((int)EventType.TakeDownDone, id, kind, bridge, 0, pos);
         }
     }
 }

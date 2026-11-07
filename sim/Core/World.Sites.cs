@@ -12,6 +12,8 @@ namespace Hollowtide.Core
         public Vec2 Pos;
         /// <summary>Coming down; otherwise a frame rising.</summary>
         public bool Down;
+        /// <summary>A bridge tile. Its events carry Other 1.</summary>
+        public bool Bridge;
         public int TicksLeft, Ticks;
         public float Progress => Ticks > 0 ? 1f - (float)TicksLeft / Ticks : 1f;
         /// <summary>A frame: the hit points it gains when it has risen. Coming down: it was a ruin when asked.</summary>
@@ -48,11 +50,22 @@ namespace Hollowtide.Core
             switch (Ids.Kind(id))
             {
                 case Ids.KindBuilding: return Buildings.TryResolve(id, out int b) ? Tables.Buildings[Buildings.items[b].Kind].BuildSeconds : 0;
-                case Ids.KindBelt: return Tables.Belt.BuildSeconds;
+                case Ids.KindBelt: return IsBridge(id) ? Tables.Belt.BridgeBuildSeconds : Tables.Belt.BuildSeconds;
                 case Ids.KindSplitter: return Tables.Belt.SplitterBuildSeconds;
                 case Ids.KindWall: return Walls.TryResolve(id, out int w) ? Tables.Walls[Walls.items[w].Kind].BuildSeconds : 0;
                 default: return 0;
             }
+        }
+
+        /// <summary>This id is a bridge tile.</summary>
+        public bool IsBridge(int id) => Ids.Kind(id) == Ids.KindBelt && BeltPieces.TryResolve(id, out int p) && BeltPieces.items[p].Bridge;
+
+        /// <summary>The piece Take down reaches on this one's tile: the bridge over a crossed belt, otherwise the piece itself.</summary>
+        public int TopPiece(int id)
+        {
+            if (Ids.Kind(id) != Ids.KindBelt || !BeltPieces.TryResolve(id, out int p)) return id;
+            int up = bridgeAt[BeltPieces.items[p].Cell] - 1;
+            return up >= 0 ? BeltPieces.items[up].Id : id;
         }
 
         /// <summary>Where it stands, a wall's middle for a wall. False when it is gone.</summary>
@@ -96,8 +109,9 @@ namespace Hollowtide.Core
             float seconds = BuildSecondsOf(id);
             if (seconds <= 0 || !PlaceOf(id, out var pos)) return;
             int ticks = ToTicks(seconds), kind = SiteKind(id);
-            AddSite(new Site { Id = id, Kind = kind, Pos = pos, TicksLeft = ticks, Ticks = ticks, Give = MakeFrame(id) });
-            events.Add(CoreEvents.BuildStarted, id, kind, 0, seconds, pos);
+            bool bridge = IsBridge(id);
+            AddSite(new Site { Id = id, Kind = kind, Pos = pos, Bridge = bridge, TicksLeft = ticks, Ticks = ticks, Give = MakeFrame(id) });
+            events.Add(CoreEvents.BuildStarted, id, kind, bridge ? 1 : 0, seconds, pos);
         }
 
         /// <summary>Sets the frame flag and takes its hit points down to a tenth. Returns what it gains back when it has risen.</summary>
@@ -131,8 +145,9 @@ namespace Hollowtide.Core
             PlaceOf(id, out var pos);
             int ticks = ToTicks(seconds), kind = SiteKind(id);
             bool ruin = Ids.Kind(id) == Ids.KindBuilding && Buildings.TryResolve(id, out int s) && Buildings.items[s].Wrecked;
-            AddSite(new Site { Id = id, Kind = kind, Pos = pos, Down = true, TicksLeft = ticks, Ticks = ticks, Ruin = ruin });
-            events.Add(CoreEvents.TakeDownStarted, id, kind, 0, seconds, pos);
+            bool bridge = IsBridge(id);
+            AddSite(new Site { Id = id, Kind = kind, Pos = pos, Down = true, Bridge = bridge, TicksLeft = ticks, Ticks = ticks, Ruin = ruin });
+            events.Add(CoreEvents.TakeDownStarted, id, kind, bridge ? 1 : 0, seconds, pos);
         }
 
         /// <summary>Seconds Take down needs on it: half its build time.</summary>
@@ -141,7 +156,7 @@ namespace Hollowtide.Core
         public void CancelTakeDown(int id, EventBuffer events)
         {
             if (!siteAt.TryGetValue(id, out int i)) return;
-            events.Add(CoreEvents.TakeDownCancelled, id, sites[i].Kind, 0, 0, sites[i].Pos);
+            events.Add(CoreEvents.TakeDownCancelled, id, sites[i].Kind, sites[i].Bridge ? 1 : 0, 0, sites[i].Pos);
             DropSite(id);
         }
 
@@ -188,12 +203,12 @@ namespace Hollowtide.Core
                 if (!site.Down)
                 {
                     FinishFrame(site.Id, site.Give);
-                    events.Add(CoreEvents.BuildDone, site.Id, site.Kind, 0, 0, site.Pos);
+                    events.Add(CoreEvents.BuildDone, site.Id, site.Kind, site.Bridge ? 1 : 0, 0, site.Pos);
                     continue;
                 }
                 if (Ids.Kind(site.Id) == Ids.KindStatic) { Nodes.TryResolve(site.Id, out int n); TakeDownNode(n, events); }
                 else Remove(site.Id, true, events);
-                events.Add(CoreEvents.TakeDownDone, site.Id, site.Kind, 0, 0, site.Pos);
+                events.Add(CoreEvents.TakeDownDone, site.Id, site.Kind, site.Bridge ? 1 : 0, 0, site.Pos);
             }
             siteCount = keep;
         }

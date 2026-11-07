@@ -11,6 +11,18 @@ namespace Hollowtide.Core
         /// <summary>Per cell, the slot plus one of what stands there, 0 for nothing.</summary>
         readonly int[] beltAt, forkAt, buildingAt;
 
+        /// <summary>Per cell, the slot plus one of the bridge riding over the belt on beltAt. A bridge with nothing below stands on beltAt, so this is only ever set over a belt.</summary>
+        readonly int[] bridgeAt;
+
+        /// <summary>A line may run over this many touching belts, a bridge tile each. One more refuses it.</summary>
+        public const int MaxBridgesInRow = 3;
+
+        /// <summary>
+        /// What one bridge tile weighs for the router: four belt tiles, the rule, plus the four turns any way round has to make, because a
+        /// turn weighs four tiles (RouteTiles) and the rule compares tiles walked. So a way round two tiles longer wins, one four longer does not.
+        /// </summary>
+        const int BridgeRouteSteps = 4 + 4 * 4;
+
         /// <summary>While a Check previews belt tiles: cell to out side, seen as if they were laid.</summary>
         readonly Dictionary<int, int> tilePreview = new Dictionary<int, int>();
 
@@ -33,6 +45,27 @@ namespace Hollowtide.Core
 
         public int BeltOn(int cell) => beltAt[cell] - 1;
         public int ForkOn(int cell) => forkAt[cell] - 1;
+
+        /// <summary>The bridge riding over the belt on this cell, -1 for none. A bridge with nothing below is BeltOn.</summary>
+        public int BridgeOn(int cell) => bridgeAt[cell] - 1;
+
+        /// <summary>A crossed tile, or a bridge alone: what stands here runs straight and never turns.</summary>
+        public bool Pinned(int cell) => bridgeAt[cell] > 0 || (beltAt[cell] > 0 && BeltPieces.items[beltAt[cell] - 1].Bridge);
+
+        /// <summary>The belt piece on this cell that reaches this side, -1 for none. On a crossed tile each side belongs to one of the two pieces.</summary>
+        public int PieceTouching(int cell, int side)
+        {
+            int up = bridgeAt[cell] - 1;
+            return up >= 0 && BeltPieces.items[up].Out % 2 == side % 2 ? up : beltAt[cell] - 1;
+        }
+
+        /// <summary>TileOut, seen from one side of the cell: on a crossed tile, the side the piece reaching that side gives by.</summary>
+        public int OutOn(int cell, int side)
+        {
+            if (tilePreview.Count > 0 && tilePreview.TryGetValue(cell, out int o)) return o;
+            int p = PieceTouching(cell, side);
+            return p >= 0 ? BeltPieces.items[p].Out : -1;
+        }
         public int BuildingOn(int cell) => buildingAt[cell] - 1;
 
         /// <summary>Nothing built on this cell: no building, belt or fork.</summary>
@@ -64,7 +97,7 @@ namespace Hollowtide.Core
         {
             int n = Neighbour(cell, side);
             if (n < 0) return false;
-            if (TileOut(n) == Opposite(side)) return true;
+            if (OutOn(n, Opposite(side)) == Opposite(side)) return true;
             return buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(side));
         }
 
@@ -75,6 +108,7 @@ namespace Hollowtide.Core
         public int InSide(int cell, int outSide)
         {
             int back = Opposite(outSide);
+            if (Pinned(cell)) return back;
             int behind = Neighbour(cell, back);
             if (FedFrom(cell, back) || (behind >= 0 && forkAt[behind] > 0)) return back;
             int feeders = 0, only = -1;
@@ -97,10 +131,11 @@ namespace Hollowtide.Core
         /// </summary>
         public bool BeltTakesFrom(int cell, int side)
         {
-            int o = TileOut(cell);
+            int o = OutOn(cell, side);
             if (o < 0 || o == side) return false;
             int back = Opposite(o);
             if (side == back) return true;
+            if (Pinned(cell)) return false;
             int behind = Neighbour(cell, back);
             if (FedFrom(cell, back) || (behind >= 0 && forkAt[behind] > 0)) return false;
             for (int s = 0; s < 4; s++)
@@ -115,7 +150,7 @@ namespace Hollowtide.Core
         public bool EndTurnsInto(int cell, int side)
         {
             int n = Neighbour(cell, side), back = Opposite(side);
-            if (n < 0 || beltAt[n] == 0 || WallBars(n, cell)) return false;
+            if (n < 0 || beltAt[n] == 0 || WallBars(n, cell) || Pinned(n)) return false;
             int o = TileOut(n);
             if (o == back || TileHasNext(n, o) || InSide(n, o) == back) return false;
             for (int s = 0; s < 4; s++) if (s != o && s != back && FedFrom(n, s)) return true;
@@ -152,7 +187,9 @@ namespace Hollowtide.Core
             int arriving = walkOuts[count - 1], n = Neighbour(last, arriving);
             if (TileOut(last) >= 0 && count > 1) { arriving = walkOuts[count - 2]; n = last; }
             else if (!TileEmpty(last)) return false;
-            return n >= 0 && TileOut(n) >= 0 && TileOut(n) != Opposite(arriving) && !BeltTakesFrom(n, Opposite(arriving));
+            if (n < 0) return false;
+            int o = OutOn(n, Opposite(arriving));
+            return o >= 0 && o != Opposite(arriving) && !BeltTakesFrom(n, Opposite(arriving));
         }
 
         /// <summary>Something takes what leaves this belt tile by outSide: a fork, a belt that takes from this side, a building taking on that side.</summary>
@@ -161,7 +198,7 @@ namespace Hollowtide.Core
             int n = Neighbour(cell, outSide);
             if (n < 0 || WallBars(cell, n)) return false;
             if (forkAt[n] > 0) return true;
-            if (TileOut(n) >= 0) return BeltTakesFrom(n, Opposite(outSide));
+            if (OutOn(n, Opposite(outSide)) >= 0) return BeltTakesFrom(n, Opposite(outSide));
             return buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(outSide));
         }
 
@@ -251,6 +288,7 @@ namespace Hollowtide.Core
             if (forkAt[cell] > 0) { gives = ForkFed(forkAt[cell] - 1); return true; }
             int o = TileOut(cell);
             if (o < 0) return false;
+            if (bridgeAt[cell] > 0) return true; // two belts run through it: it says nothing
             bool hasNext = TileHasNext(cell, o), fed = false;
             for (int s = 0; s < 4; s++)
             {
@@ -277,23 +315,24 @@ namespace Hollowtide.Core
                 int n = Neighbour(c, s);
                 if (n < 0) continue;
                 if (buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(s))) return true;
-                if (TileOut(n) == Opposite(s) && BeltFed(n, depth + 1)) return true;
+                if (OutOn(n, Opposite(s)) == Opposite(s) && BeltFed(n, Opposite(s), depth + 1)) return true;
             }
             int up = Splitters.items[fork].Up;
             return up >= 0 && up != fork && Splitters.IsAlive(up) && ForkFed(up, depth + 1);
         }
 
         /// <summary>A belt tile is fed unless, walking back up it, it comes out of a dead fork or runs in a loop.</summary>
-        bool BeltFed(int cell, int depth)
+        bool BeltFed(int cell, int outSide, int depth)
         {
             for (int steps = 0; steps < Grid.CellCount; steps++)
             {
-                int side = InSide(cell, TileOut(cell));
+                int side = InSide(cell, outSide);
                 int n = Neighbour(cell, side);
                 if (n < 0) return true;
                 if (forkAt[n] > 0) return ForkFed(forkAt[n] - 1, depth + 1);
-                if (TileOut(n) != Opposite(side)) return true;
+                if (OutOn(n, Opposite(side)) != Opposite(side)) return true;
                 cell = n;
+                outSide = Opposite(side);
             }
             return false;
         }
@@ -325,16 +364,20 @@ namespace Hollowtide.Core
         /// <summary>
         /// Null when the belt can be laid, otherwise the reason; newTiles is how many tiles it adds. The points are tile centres, legs north,
         /// south, east or west. A first or last tile holding something is not laid over: the belt leaves it or arrives at it. On the way, a
-        /// fork is passed through, a building blocks, another belt is belt_crossing. The first tile may be a belt's open end, which then
-        /// carries on; the last may be any belt tile not facing it.
+        /// fork is passed through, a building blocks, a belt straight across gets a bridge tile (BridgeCells), any other belt is refused.
+        /// The first tile may be a belt's open end, which then carries on; the last may be any belt tile not facing it.
         /// </summary>
         public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles)
         {
             newTiles = 0;
+            bridgeCells.Clear();
+            CrossRefused = -1;
             if (!WalkTiles(points, walkCells, walkOuts)) return "bad_shape";
+            int inRow = 0;
             for (int i = 0; i < walkCells.Count; i++)
             {
-                int c = walkCells[i];
+                int c = walkCells[i], row = inRow;
+                inRow = 0;
                 bool first = i == 0, last = i == walkCells.Count - 1;
                 var p = Grid.CellCentre(c);
                 if (!Grid.InMap(p)) return "blocked";
@@ -345,7 +388,12 @@ namespace Hollowtide.Core
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
                 if (buildingAt[c] > 0)
                 {
-                    if (!first && !last) return "blocked";
+                    if (!first && !last)
+                    {
+                        if (!Tables.Belt.BridgeAllowed) return "blocked";
+                        CrossRefused = c;
+                        return "no_cross";
+                    }
                     if (last && !TakesOn(buildingAt[c] - 1, Opposite(arriving))) return "no_input";
                     continue;
                 }
@@ -353,15 +401,46 @@ namespace Hollowtide.Core
                 int o = TileOut(c);
                 if (o >= 0)
                 {
-                    if (last) { if (o == Opposite(arriving)) return "belt_crossing"; continue; }
-                    if (first && !TileHasNext(c, o)) continue;
-                    return "belt_crossing";
+                    if (last) { if (OutOn(c, Opposite(arriving)) == Opposite(arriving)) return "belt_crossing"; continue; }
+                    if (first)
+                    {
+                        int leaving = OutOn(c, walkOuts[0]);
+                        if (TileHasNext(c, leaving)) return "belt_crossing";
+                        if (Pinned(c) && leaving != walkOuts[0]) return "no_cross";
+                        continue;
+                    }
+                    string cross = CrossWhy(c, arriving, walkOuts[i]);
+                    if (cross == null && row == MaxBridgesInRow) cross = "no_cross";
+                    if (cross != null) { if (cross == "no_cross") CrossRefused = c; return cross; }
+                    bridgeCells.Add(c);
+                    inRow = row + 1;
+                    continue;
                 }
                 if (Grid.tree[c]) return "forest";
                 newTiles++;
             }
             bool turnsEnd = walkCells.Count == 2 && TileOut(walkCells[0]) >= 0 && TileOut(walkCells[0]) != walkOuts[0];
-            return newTiles > 0 || turnsEnd ? null : "bad_shape";
+            return newTiles > 0 || bridgeCells.Count > 0 || turnsEnd ? null : "bad_shape";
+        }
+
+        readonly List<int> bridgeCells = new List<int>();
+
+        /// <summary>The tiles of the last CheckBelt that take a bridge, in order along the line. Reused: copy to keep.</summary>
+        public IReadOnlyList<int> BridgeCells => bridgeCells;
+
+        /// <summary>The tile the last CheckBelt refused with no_cross, -1 for none.</summary>
+        public int CrossRefused { get; private set; } = -1;
+
+        /// <summary>
+        /// Null when a line coming in by arriving and leaving by leaving can ride over the belt on this tile. A line along the belt is
+        /// belt_crossing, as it always was; a bend of either one, or a tile that already has a bridge, is no_cross.
+        /// </summary>
+        string CrossWhy(int cell, int arriving, int leaving)
+        {
+            int o = TileOut(cell);
+            if (!Tables.Belt.BridgeAllowed || o % 2 == arriving % 2) return "belt_crossing";
+            if (arriving != leaving || Pinned(cell) || InSide(cell, o) != Opposite(o)) return "no_cross";
+            return null;
         }
 
         /// <summary>Lays the tiles of a checked polyline, without payment. Returns the ids of the new tiles in order.</summary>
@@ -369,13 +448,21 @@ namespace Hollowtide.Core
         {
             if (!WalkTiles(points, walkCells, walkOuts)) return new int[0];
             var ids = new List<int>();
+            // Which tiles ride over a belt, asked before anything is laid: a tile of this line beside one must not change the answer.
+            bridgeCells.Clear();
+            for (int i = 1; i + 1 < walkCells.Count; i++)
+            {
+                int c = walkCells[i];
+                if (beltAt[c] > 0 && buildingAt[c] == 0 && forkAt[c] == 0 && CrossWhy(c, walkOuts[i - 1], walkOuts[i]) == null) bridgeCells.Add(c);
+            }
             for (int i = 0; i < walkCells.Count; i++)
             {
                 int c = walkCells[i];
                 if (buildingAt[c] > 0 || forkAt[c] > 0) continue;
                 if (beltAt[c] > 0)
                 {
-                    if (i == 0) BeltPieces.items[beltAt[c] - 1].Out = (byte)walkOuts[0]; // the open end it carries on from turns to follow
+                    if (bridgeCells.Contains(c)) ids.Add(AddBeltTile(c, walkOuts[i], true));
+                    else if (i == 0 && !Pinned(c)) BeltPieces.items[beltAt[c] - 1].Out = (byte)walkOuts[0]; // the open end it carries on from turns to follow
                     continue;
                 }
                 ids.Add(AddBeltTile(c, walkOuts[i]));
@@ -385,7 +472,10 @@ namespace Hollowtide.Core
         }
 
         /// <summary>One belt tile, without checks or payment. Its look and links come at the next Relink.</summary>
-        public int AddBeltTile(int cell, int outSide)
+        public int AddBeltTile(int cell, int outSide) => AddBeltTile(cell, outSide, false);
+
+        /// <summary>The same; bridge, for a tile riding over the belt that stands on the cell.</summary>
+        int AddBeltTile(int cell, int outSide, bool bridge)
         {
             if (!BeltPieces.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many belt pieces");
             var pos = Grid.CellCentre(cell);
@@ -393,10 +483,10 @@ namespace Hollowtide.Core
             {
                 Id = id, Cell = cell, Pos = pos, Out = (byte)outSide, In = (byte)Opposite(outSide), Length = Grid.CellSize,
                 Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
-                Hp = Tables.Belt.PieceHp, MaxHp = Tables.Belt.PieceHp,
+                Hp = bridge ? Tables.Belt.BridgeHp : Tables.Belt.PieceHp, MaxHp = bridge ? Tables.Belt.BridgeHp : Tables.Belt.PieceHp, Bridge = bridge,
             };
             SetBeltEnds(ref BeltPieces.items[slot]);
-            beltAt[cell] = slot + 1;
+            if (bridge) bridgeAt[cell] = slot + 1; else beltAt[cell] = slot + 1;
             for (int g = beltGaps.Count - 1; g >= 0; g--) // a tile laid over a gap fills it
                 if (Grid.CellOf((beltGaps[g].From + beltGaps[g].To) * 0.5f) == cell) beltGaps.RemoveAt(g);
             LinksChanged();
@@ -408,12 +498,19 @@ namespace Hollowtide.Core
 
         float[] TilePaidAhead => tilePaidAhead ?? (tilePaidAhead = new float[Tables.Items.Count]);
 
-        /// <summary>The reason these tiles cannot be paid for, or null.</summary>
-        public string MissingForTiles(float tiles)
+        /// <summary>The reason these tiles and bridge tiles cannot be paid for, or null.</summary>
+        public string MissingForTiles(float tiles, int bridges = 0)
         {
             var c = Tables.Belt.CostPerTile;
+            var b = Tables.Belt.BridgeCost;
             for (int i = 0; i < c.Items.Length; i++)
-                if (pile[c.Items[i]] < Cost.Charge(Math.Max(0f, c.Counts[i] * tiles - TilePaidAhead[c.Items[i]]), 1f)) return "not_enough_" + Tables.Items[c.Items[i]];
+            {
+                int at = Array.IndexOf(b.Items, c.Items[i]);
+                int onBridges = at < 0 ? 0 : Cost.Charge(b.Counts[at], bridges);
+                if (pile[c.Items[i]] < Cost.Charge(Math.Max(0f, c.Counts[i] * tiles - TilePaidAhead[c.Items[i]]), 1f) + onBridges) return "not_enough_" + Tables.Items[c.Items[i]];
+            }
+            for (int i = 0; i < b.Items.Length; i++)
+                if (Array.IndexOf(c.Items, b.Items[i]) < 0 && pile[b.Items[i]] < Cost.Charge(b.Counts[i], bridges)) return "not_enough_" + Tables.Items[b.Items[i]];
             return null;
         }
 
@@ -499,7 +596,9 @@ namespace Hollowtide.Core
                 BeltItems.slots.Free(it);
                 it = nx;
             }
-            beltAt[p.Cell] = 0;
+            // A bridge goes and the belt below stays; a belt goes from under a bridge and the bridge stands on the tile alone.
+            if (bridgeAt[p.Cell] == slot + 1) bridgeAt[p.Cell] = 0;
+            else { beltAt[p.Cell] = bridgeAt[p.Cell]; bridgeAt[p.Cell] = 0; }
             BeltPieces.slots.Free(slot);
             LinksChanged();
         }
@@ -513,6 +612,7 @@ namespace Hollowtide.Core
             int c = Grid.CellOf(pos);
             if (!Buildable(c)) return Unbuildable(c);
             if (forkAt[c] > 0 || buildingAt[c] > 0) return "blocked";
+            if (Pinned(c)) return "no_cross";
             return Grid.tree[c] && beltAt[c] == 0 ? "forest" : null;
         }
 
@@ -548,6 +648,7 @@ namespace Hollowtide.Core
             rotation = wantRotation;
             int cell = Grid.CellOf(p);
             if (beltAt[cell] == 0) return "not_on_belt";
+            if (Pinned(cell)) return "no_cross";
             int outSide = BeltPieces.items[beltAt[cell] - 1].Out;
             bool leaves = TileHasNext(cell, outSide); // an open end has no road to keep: the player chooses where it gives
             int Fits(int rot)
@@ -557,7 +658,7 @@ namespace Hollowtide.Core
                 for (int s = 0; s < 4; s++)
                 {
                     int n = Neighbour(cell, s);
-                    if (n >= 0 && TileOut(n) == Opposite(s) && (ins & (1 << s)) == 0) return -1;
+                    if (n >= 0 && OutOn(n, Opposite(s)) == Opposite(s) && (ins & (1 << s)) == 0) return -1;
                 }
                 return rot;
             }
@@ -609,9 +710,10 @@ namespace Hollowtide.Core
                 if (forkAt[n] > 0) { q.NextType = BeltNext.Splitter; q.NextSlot = forkAt[n] - 1; continue; }
                 if (beltAt[n] > 0)
                 {
-                    ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+                    int touched = PieceTouching(n, back);
+                    ref readonly BeltPiece t = ref BeltPieces.items[touched];
                     if (t.Out == back) continue; // head on: both stop
-                    if (t.In == back) { q.NextType = BeltNext.Piece; q.NextSlot = beltAt[n] - 1; } // against a running belt's flank it just stops
+                    if (t.In == back) { q.NextType = BeltNext.Piece; q.NextSlot = touched; } // against a running belt's flank it just stops
                     continue;
                 }
                 if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
@@ -633,8 +735,9 @@ namespace Hollowtide.Core
                     if (n < 0) continue;
                     if (beltAt[n] > 0)
                     {
-                        ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
-                        if (t.In == Opposite(s) && t.Out != Opposite(s)) sp.Outs[sp.OutCount++] = beltAt[n] - 1;
+                        int touched = PieceTouching(n, Opposite(s));
+                        ref readonly BeltPiece t = ref BeltPieces.items[touched];
+                        if (t.In == Opposite(s) && t.Out != Opposite(s)) sp.Outs[sp.OutCount++] = touched;
                     }
                     else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(s)))
                     {
@@ -664,9 +767,10 @@ namespace Hollowtide.Core
                             if (forkAt[n] > 0) b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Fork, Slot = forkAt[n] - 1 };
                             else if (beltAt[n] > 0)
                             {
-                                ref readonly BeltPiece t = ref BeltPieces.items[beltAt[n] - 1];
+                                int touched = PieceTouching(n, back);
+                                ref readonly BeltPiece t = ref BeltPieces.items[touched];
                                 if (t.Out == back || t.In != back) continue; // it runs into this side, or passes by
-                                b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.BeltStart, Slot = beltAt[n] - 1 };
+                                b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.BeltStart, Slot = touched };
                             }
                             else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
                             {
@@ -776,13 +880,14 @@ namespace Hollowtide.Core
         bool CanEnter(int cell, int side)
         {
             if (buildingAt[cell] > 0) return TakesOn(buildingAt[cell] - 1, Opposite(side));
-            int o = TileOut(cell);
+            int o = OutOn(cell, Opposite(side));
             return o < 0 || o != Opposite(side);
         }
 
         /// <summary>
         /// The router underneath: the cheapest walk over free tiles (a turn costs like four tiles) from any start cell to any goal cell, both
-        /// ends included, as tile centres at its ends and corners. Null when there is no way.
+        /// ends included, as tile centres at its ends and corners. It rides over a belt straight across at BridgeRouteSteps, at most
+        /// MaxBridgesInRow in a row. Null when there is no way.
         /// </summary>
         public List<Vec2> RouteTiles(IReadOnlyList<int> starts, IReadOnlyList<int> goals)
         {
@@ -824,17 +929,27 @@ namespace Hollowtide.Core
                     clean.Add(Grid.CellCentre(cells[cells.Count - 1]));
                     return clean;
                 }
-                if (!TileEmpty(n) || !Buildable(n) || Grid.tree[n]) continue;
+                bool bridge = !TileEmpty(n);
+                if (bridge ? !CanRouteOver(n, dir, state, prev) : !Buildable(n) || Grid.tree[n]) continue;
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
                 for (int nd = 0; nd < 4; nd++)
                 {
-                    if (nd == Opposite(dir)) continue;
+                    if (nd == Opposite(dir) || (bridge && nd != dir)) continue;
                     int nstate = n * 4 + nd;
-                    int ncost = c + 1 + (nd == dir ? 0 : 4);
+                    int ncost = c + (bridge ? BridgeRouteSteps : 1) + (nd == dir ? 0 : 4);
                     if (ncost < cost[nstate]) { cost[nstate] = ncost; prev[nstate] = state; open.Add((ncost, nstate)); }
                 }
             }
             return null;
+        }
+
+        /// <summary>The walk can ride straight over the belt on this tile. The tiles it comes from count: a run of bridges has its limit.</summary>
+        bool CanRouteOver(int cell, int dir, int state, int[] prev)
+        {
+            if (beltAt[cell] == 0 || forkAt[cell] > 0 || buildingAt[cell] > 0 || CrossWhy(cell, dir, dir) != null) return false;
+            int row = 1;
+            for (int s = state; prev[s] >= 0 && beltAt[s / 4] > 0; s = prev[s]) row++;
+            return row <= MaxBridgesInRow;
         }
 
         /// <summary>Can a belt step from this tile to the touching one? No cliff, no wall that belts cannot cross.</summary>

@@ -149,6 +149,12 @@ namespace Hollowtide.Game
         public bool EndsBesideBelt { get; internal set; }
         /// <summary>PlaceBelt: the line ran past the build circle: Points is only the stretch inside it, which is all that is laid.</summary>
         public bool CutAtCircle { get; internal set; }
+        /// <summary>PlaceBelt (Check and Apply, also when it is refused for no_cross or the price): the tiles that ride over a belt, in order along the line. Empty otherwise.</summary>
+        public IReadOnlyList<Vec2> Bridges { get; internal set; } = new Vec2[0];
+        /// <summary>PlaceBelt: what all of Bridges cost together, item name to count. Null when there are none.</summary>
+        public IReadOnlyDictionary<string, int> BridgeCost { get; internal set; }
+        /// <summary>PlaceBelt refused with no_cross: the tile that cannot be crossed, for the red mark. Null otherwise.</summary>
+        public Vec2? CrossAt { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)
         {
@@ -194,6 +200,8 @@ namespace Hollowtide.Game
         public const string TooFar = "too_far";
         /// <summary>A frame still rising, or a thing coming down: it takes no upgrade, move, repair or items.</summary>
         public const string Busy = "busy";
+        /// <summary>A belt cannot ride over this: a bend of either belt, a merge, a building, another bridge, or more than three bridge tiles in a row.</summary>
+        public const string NoCross = "no_cross";
         /// <summary>A node a drill (lumber camp, mine) already stands on: the hero gathers from free nodes only.</summary>
         public const string Occupied = "occupied";
     }
@@ -212,7 +220,7 @@ namespace Hollowtide.Game
         WallDestroyed = CoreEvents.WallDestroyed,
         BeltIgnited = CoreEvents.BeltIgnited,  // Id belt piece
         BuildingDamaged = CoreEvents.BuildingDamaged,  // Id building, Amount taken since the last one (at most one per second per building)
-        BeltDestroyed = CoreEvents.BeltDestroyed,      // Id belt piece or splitter, Kind 0 belt piece, 1 splitter; items on it are lost
+        BeltDestroyed = CoreEvents.BeltDestroyed,      // Id belt piece or splitter, Kind 0 belt piece, 1 splitter, Other 1 a bridge tile; items on it are lost
         TowerFrozen = CoreEvents.TowerFrozen,          // Id tower, Amount seconds it stays frozen (it does not shoot)
         SunburnStarted = CoreEvents.LightBurnStarted,  // Id enemy, Kind enemy kind: it dies within 5 s
         PileAdded = CoreEvents.PileAdded,              // Id where the items came from (building, belt piece, splitter, wall, ruin, the hero's unit id, or 0), Kind item, Other count, Pos that place
@@ -244,7 +252,7 @@ namespace Hollowtide.Game
         NodeRegrown = CoreEvents.NodeRegrown, // Id node, Kind item, Pos node: a bare tree has wood again (it blocks the way again)
         NodeRemoved = CoreEvents.NodeRemoved, // Id node, Kind item, Pos node: the tree is gone, take its model away
         NodeSprouted = CoreEvents.NodeSprouted, // Id the new node, Kind item, Pos node: a grove grew a tree, it blocks its tile at once
-        BuildStarted = CoreEvents.BuildStarted, // Id the thing, Kind its building or wall kind (-1 belt or fork), Amount seconds, Pos: a frame stands, read State.BuildProgress(Id)
+        BuildStarted = CoreEvents.BuildStarted, // Id the thing, Kind its building or wall kind (-1 belt or fork), Other 1 a bridge tile (so on every site event), Amount seconds, Pos: a frame stands, read State.BuildProgress(Id)
         BuildDone = CoreEvents.BuildDone,       // Id, Kind, Pos: the frame became the real thing
         TakeDownStarted = CoreEvents.TakeDownStarted, // Id (a tree too: Kind its item), Kind, Amount seconds, Pos: it keeps working, read State.TakeDownProgress(Id)
         TakeDownDone = CoreEvents.TakeDownDone, // Id, Kind, Pos: gone, the refund is in the pile (a frame taken down mid rise: at once, no Started)

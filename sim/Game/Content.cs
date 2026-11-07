@@ -568,6 +568,7 @@ namespace Hollowtide.Game
                     t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
                     continue;
                 }
+                if (p.Name == "belt_bridge") { t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = J.F(b, "hp", 60); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); continue; }
                 if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
                 if (p.Name == "walls")
                 {

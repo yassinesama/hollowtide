@@ -137,7 +137,7 @@ namespace Hollowtide.Core
             Rng = new Rng(options.Seed);
             Grid = new Grid(options.Origin, options.Width, options.Height, options.PathCellSize);
             Flow = new FlowField(Grid);
-            beltAt = new int[Grid.CellCount]; forkAt = new int[Grid.CellCount]; buildingAt = new int[Grid.CellCount];
+            beltAt = new int[Grid.CellCount]; bridgeAt = new int[Grid.CellCount]; forkAt = new int[Grid.CellCount]; buildingAt = new int[Grid.CellCount];
             BuildBreakClasses();
             Fog = new Fog(options.Origin, options.Width, options.Height, options.FogCellSize);
             Enemies = new EnemyStore(lim.MaxEnemies);
@@ -394,7 +394,7 @@ namespace Hollowtide.Core
                 for (int i = 0; i < f.CrossCount; i++) { h.Add(f.Crossing[i].Item); h.Add(f.Crossing[i].Dist); }
             }
             for (int s = 0; s < BeltPieces.High; s++)
-                if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); }
+                if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); if (BeltPieces.items[s].Bridge) h.Add(1); }
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s)) continue;

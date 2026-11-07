@@ -125,16 +125,16 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_belt_never_crosses_another_a_fork_is_passed_and_a_building_stops_it()
+        public void A_belt_rides_over_another_a_fork_is_passed_and_a_building_stops_it()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
-            Assert.Equal("belt_crossing", sim.Check(new PlaceBelt(L(T(7, 8), T(7, 4)))).Reason);
+            Assert.Single(sim.Check(new PlaceBelt(L(T(7, 8), T(7, 4)))).Bridges);
             var beside = sim.Check(new PlaceBelt(L(T(7, 8), T(7, 6))));                       // up to its side: laid, it stops there
             Assert.True(beside.Ok);
             Assert.True(beside.EndsBesideBelt);
             Tower(sim, T(7, 3));
-            Assert.Equal("blocked", sim.Check(new PlaceBelt(L(T(5, 3), T(9, 3)))).Reason);
+            Assert.Equal(Reasons.NoCross, sim.Check(new PlaceBelt(L(T(5, 3), T(9, 3)))).Reason);
             Assert.True(sim.Apply(new PlaceSplitter(T(7, 1), 0)).Ok);
             var over = sim.Apply(new PlaceBelt(L(T(5, 1), T(9, 1))));
             Assert.True(over.Ok, over.ToString());

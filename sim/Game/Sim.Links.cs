@@ -39,10 +39,10 @@ namespace Hollowtide.Game
                     pieceLinks.Add(new PieceLink { OtherId = World.Splitters.IdOf(fork), OtherKind = "fork", Out = !otherFed, Side = (byte)side });
                     continue;
                 }
-                int o = World.TileOut(n);
+                int o = World.OutOn(n, World.Opposite(side));
                 if (o >= 0)
                 {
-                    int id = World.BeltPieces.IdOf(World.BeltOn(n));
+                    int id = World.BeltPieces.IdOf(World.PieceTouching(n, World.Opposite(side)));
                     if (o == World.Opposite(side) || World.EndTurnsInto(cell, side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
                     else if (side == replaced || World.BeltTakesFrom(n, World.Opposite(side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     continue;
@@ -67,10 +67,10 @@ namespace Hollowtide.Game
                 if ((!isIn && !isOut) || n < 0) continue;
                 int fork = World.ForkOn(n);
                 if (fork >= 0) { pieceLinks.Add(new PieceLink { OtherId = World.Splitters.IdOf(fork), OtherKind = "fork", Out = isOut, Side = (byte)side }); continue; }
-                int o = World.TileOut(n);
+                int o = World.OutOn(n, World.Opposite(side));
                 if (o >= 0)
                 {
-                    int id = World.BeltPieces.IdOf(World.BeltOn(n));
+                    int id = World.BeltPieces.IdOf(World.PieceTouching(n, World.Opposite(side)));
                     if (isIn && (o == World.Opposite(side) || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
                     else if (isOut && (side == replaced || World.BeltTakesFrom(n, World.Opposite(side)))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     continue;

@@ -339,6 +339,8 @@ namespace Hollowtide.Core
     public struct BeltPiece
     {
         public int Id;
+        /// <summary>A bridge tile: it runs straight, over the belt below it or over nothing when that belt has gone, and never touches what crosses it.</summary>
+        public bool Bridge;
         /// <summary>Its tile, as a cell and as that tile's centre.</summary>
         public int Cell;
         public Vec2 Pos;
@@ -371,6 +373,8 @@ namespace Hollowtide.Core
         public float Dist, Leg1, Leg2;
         public Vec2 From, To;
         public int Way;
+        /// <summary>Its way filled and another can take it: it is sliding back to the centre to choose again.</summary>
+        public bool Back;
     }
 
     public struct Splitter

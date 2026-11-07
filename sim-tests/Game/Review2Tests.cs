@@ -743,10 +743,10 @@ namespace Hollowtide.Sim.Tests.Game
             var full = G.New(o: new SimOptions { FireCannotGoOut = true });
             Assert.False(full.Map.RiftsAlwaysVisible);
             int previews = 0;
-            for (int t = 0; t < 20 * 200 && full.State.Clock.Day == 1; t++)
+            for (int t = 0; t < 20 * 600 && full.State.Clock.Day == 1; t++)
                 foreach (var e in full.Tick()) if (e.Type == (int)EventType.WavePreview) previews++;
             Assert.Equal(2, previews);                                                        // both rifts
-            G.Run(full, 20 * 200);
+            for (int t = 0; t < 20 * 600 && full.State.Clock.Phase != Phase.Night; t++) full.Tick();
             Assert.All(full.State.Rifts, r => Assert.False(r.Visible));                       // night 2 on: the outpost rule
         }
     }

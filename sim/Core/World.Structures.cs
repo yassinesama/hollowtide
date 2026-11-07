@@ -234,8 +234,8 @@ namespace Hollowtide.Core
             int s = SideToward(a, b);
             bool Over(int from, int to, int side)
             {
-                if (TileOut(from) == side) return true;
-                int o = TileOut(to);
+                if (OutOn(from, side) == side) return true;
+                int o = OutOn(to, Opposite(side));
                 return forkAt[from] > 0 && o >= 0 && InSide(to, o) == Opposite(side);
             }
             return Over(a, b, s) || Over(b, a, Opposite(s));
@@ -344,7 +344,11 @@ namespace Hollowtide.Core
                     {
                         if (!BeltPieces.TryResolve(id, out int s)) return "no_target";
                         var mid = BeltPieces.items[s].Pos;
-                        if (refund) RefundTiles(1, id, mid);
+                        if (refund)
+                        {
+                            if (BeltPieces.items[s].Bridge) Refund(Tables.Belt.BridgeCost, 1f, id, mid);
+                            else RefundTiles(1, id, mid);
+                        }
                         FreeBeltTile(s, refund, id, mid);
                         return null;
                     }

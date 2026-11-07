@@ -381,17 +381,42 @@ namespace Hollowtide.Game
             var points = InsideCircle(c.Points, out bool cut);
             if (points == null) return Result.Fail(Reasons.TooFar);
             string why = World.CheckBelt(points, out float tiles);
-            if (why != null) return Result.Fail(why);
-            why = World.MissingForTiles(tiles);
-            if (why != null) return Result.Fail(why);
+            var bridges = BridgeTiles(out var bridgeCost);
+            if (why != null)
+            {
+                var refused = new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost };
+                if (World.CrossRefused >= 0) refused.CrossAt = World.Grid.CellCentre(World.CrossRefused);
+                return refused;
+            }
+            why = World.MissingForTiles(tiles, bridges.Count);
+            if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost };
             bool beside = World.BeltEndsBesideBelt(points);
-            if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut };
+            if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost };
             var ids = World.AddBelt(points);
             // Nothing new when an open end only turned into what it was drawn to.
             int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[World.BeltOn(World.Grid.CellOf(points[0]))].Id;
             if (ids.Length > 0) World.PayTiles(tiles, id, points[0]);
-            foreach (int tile in ids) World.StartFrame(tile, events);
-            return new Result(true, null, null, id) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut };
+            foreach (int tile in ids)
+            {
+                if (World.IsBridge(tile) && World.PlaceOf(tile, out var over)) World.Pay(Content.Tables.Belt.BridgeCost, 1f, tile, over);
+                World.StartFrame(tile, events);
+            }
+            return new Result(true, null, null, id) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost };
+        }
+
+        /// <summary>The last CheckBelt's bridge tiles as tile centres, and their price together (null for none).</summary>
+        IReadOnlyList<Vec2> BridgeTiles(out IReadOnlyDictionary<string, int> cost)
+        {
+            cost = null;
+            var cells = World.BridgeCells;
+            if (cells.Count == 0) return new Vec2[0];
+            var tiles = new Vec2[cells.Count];
+            for (int i = 0; i < tiles.Length; i++) tiles[i] = World.Grid.CellCentre(cells[i]);
+            var price = Content.Tables.Belt.BridgeCost;
+            var total = new Dictionary<string, int>();
+            for (int i = 0; i < price.Items.Length; i++) total[Content.Tables.Items[price.Items[i]]] = Cost.Charge(price.Counts[i], tiles.Length);
+            cost = total;
+            return tiles;
         }
 
         Result DoPlaceSplitter(PlaceSplitter c, bool apply)
@@ -569,6 +594,7 @@ namespace Hollowtide.Game
 
         Result DoRemove(Remove c, bool apply)
         {
+            c = c with { Id = World.TopPiece(c.Id) }; // on a crossed tile the bridge goes first, the belt below on the next call
             int kind = Ids.Kind(c.Id);
             if (World.ComingDown(c.Id))
             {

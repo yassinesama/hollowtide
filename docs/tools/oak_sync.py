@@ -14,11 +14,18 @@ import shutil
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SRC = ROOT / "unity" / "Assets" / "Hollowtide" / "Art" / "Models" / "oak"
-DST = ROOT / "docs" / "oak"
+MODELS = ROOT / "unity" / "Assets" / "Hollowtide" / "Art" / "Models"
+# (source folder under Art/Models, folder under docs/): the oak pieces and the bosses, same recipe.
+PAIRS = [(MODELS / "oak", ROOT / "docs" / "oak"), (MODELS / "bosses", ROOT / "docs" / "bosses")]
 
 
 def main():
+    for src, dst in PAIRS:
+        sync(src, dst)
+    return 0
+
+
+def sync(SRC, DST):
     DST.mkdir(parents=True, exist_ok=True)
     names = []
     for old in DST.glob("*.glb"):
@@ -35,7 +42,6 @@ def main():
         "source": str(SRC.relative_to(ROOT)),
     }, indent=2))
     print(f"{len(names)} models in {DST}: {', '.join(names) or 'none yet, placeholders only'}")
-    return 0
 
 
 if __name__ == "__main__":

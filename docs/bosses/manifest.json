@@ -1,0 +1,11 @@
+{
+  "models": [
+    "bone_dragon",
+    "bone_hound",
+    "rift_ox",
+    "rift_ox_cart",
+    "skull_colossus"
+  ],
+  "written": "2026-11-07 20:05",
+  "source": "unity/Assets/Hollowtide/Art/Models/bosses"
+}

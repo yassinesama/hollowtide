@@ -22,9 +22,10 @@ PROJECT = "hollowtide-docs"
 
 # (file under docs/, title on the index, one line under it). Order = review order.
 # Folders under docs/ copied whole (model files for the live viewers).
-FOLDERS = ["oak"]
+FOLDERS = ["oak", "bosses"]
 
 ORDER = [
+    ("bosses.html", "Bosses", "the four undead bosses live, walking, biting, special attacks with their reload"),
     ("oak.html", "Oak models", "the golden oak pieces live in 3D, belt running, a chain from camp to storehouse"),
     ("sound/bosses.html", "Boss sounds", "19 candidates: crash, frost hiss, hound thud, one roar per boss, design picks marked"),
     ("belt-themes.html", "Belt themes", "round four in the game look, pick a T; earlier rounds folded"),

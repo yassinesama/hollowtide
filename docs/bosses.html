@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bosses</title>
+<style>
+body { margin:0; background:#14171c; color:#e6e8eb; font:16px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+main { max-width:1180px; margin:0 auto; padding:20px 16px 80px; position:relative; z-index:1; }
+h1 { font-size:28px; margin:0 0 2px; } .sub { color:#aab2bc; margin:0 0 14px; }
+#gl { position:fixed; left:0; top:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:14px; }
+.card { border:1px solid #39414c; border-radius:12px; overflow:hidden; background:transparent; }
+.view { aspect-ratio:4/3; width:100%; background:transparent; }
+.body { background:#1c2128; padding:10px 12px; }
+.name { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:700; font-size:18px; }
+.night { font-size:12px; font-weight:700; padding:2px 9px; border-radius:10px; background:#d9a441; color:#14171c; }
+.btns { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 6px; }
+button.b { border:0; border-radius:12px; padding:5px 12px; font:inherit; font-weight:700; font-size:14px; background:#2d343d; color:#e6e8eb; cursor:pointer; }
+button.b.on { background:#2fa35a; color:#fff; } button.b.sp { background:#3b4c7a; } button.b.sp.on { background:#4b8fc9; color:#0d1620; }
+.reload { height:8px; border-radius:4px; background:#0b0d11; overflow:hidden; margin:4px 0 8px; } .reload i { display:block; height:100%; width:0; background:#4b8fc9; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { background:#2d343d; border-radius:12px; padding:3px 10px; font-size:13px; font-weight:600; }
+.chip.ask { background:#5a4512; color:#f3d58a; }
+.tip { position:relative; display:inline-flex; align-items:center; cursor:help; outline:none; }
+.pop { display:none; position:absolute; z-index:20; left:0; top:calc(100% + 6px); width:260px; background:#000; color:#fff; border:1px solid #6b7480; border-radius:8px; padding:9px 11px; font-size:14px; font-weight:400; line-height:1.4; box-shadow:0 6px 18px #000; }
+.tip:hover > .pop, .tip:focus > .pop { display:block; }
+details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:14px 0; } summary { cursor:pointer; font-weight:700; }
+@media (max-width:1000px) { .pop { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; font-size:15px; } }
+</style></head><body>
+<canvas id="gl"></canvas>
+<main>
+<h1>Bosses</h1>
+<p class="sub">The four undead bosses as they are in the files, moving live. Walk sends one round a square so you see all four directions. Melee is the hit it has today. Special is its own move, the bar under it is the reload. Tap a word for the detail.</p>
+<div class="cards" id="cards"></div>
+<details><summary>What is real and what is a proposal</summary>
+<p>Real: the models, their animation clips (from the free Quaternius rigs), the reload times from the sim (dragon breath every 12 s, colossus smash every 8 s), the hound leap over a wooden wall, the ox triple hit on walls and gates. Today every melee hit is single target. The amber chips are proposals for zone hits, not in the sim. The cart follows the ox 2.4 units behind as the game will tow it.</p>
+</details>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const BOSSES = [
+  { key: 'bone_hound', name: 'Bone hound', night: 3, speed: 4, clips: { walk: 'Gallop', slow: 'Walk', melee: 'Attack', special: 'Gallop_Jump', death: 'Death' },
+    special: 'Leap', reload: 0, meleeNote: 'Bite, single target. It hunts the hero and the units before buildings.',
+    specialNote: 'Leaps a wooden wall in 1 s instead of breaking it. No reload: every wooden wall it meets. A stone wall it breaks.',
+    zone: 'Proposal: no zone, it stays a single target hunter.', lives: 15 },
+  { key: 'rift_ox', name: 'Rift ox', night: 5, speed: 1, clips: { walk: 'Walk', slow: 'Walk', melee: 'Attack_Kick', special: 'Attack_Headbutt', death: 'Death' }, cart: 'rift_ox_cart',
+    special: 'Headbutt', reload: 0, meleeNote: 'Kick, single target.',
+    specialNote: 'Headbutt on walls and gates: three times the damage. No reload, it is its hit on anything built. Its cart drops 5 runners when it dies.',
+    zone: 'Proposal: the headbutt also throws back anything standing in front of it, one tile wide.', lives: 40 },
+  { key: 'bone_dragon', name: 'Bone dragon', night: 7, speed: 1.5, clips: { walk: 'Stegosaurus_Walk', slow: 'Stegosaurus_Walk', melee: 'Stegosaurus_Attack', special: 'Stegosaurus_Attack', death: 'Stegosaurus_Death' },
+    special: 'Frost breath', reload: 12, meleeNote: 'Bite, single target.',
+    specialNote: 'Every 12 s its breath freezes the nearest belt line for 10 s: items stop, what it feeds says Frozen once dry.',
+    zone: 'Proposal: the breath is a cone, 3 tiles long, that also chills units in it for 2 s.', lives: 60 },
+  { key: 'skull_colossus', name: 'Skull colossus', night: 9, speed: 0.6, clips: null,
+    special: 'Stomp', reload: 8, meleeNote: 'No bite. It never stops to fight units; only towers can hurt it.',
+    specialNote: 'Every 8 s it wrecks the building or wall beside it outright, never the core.',
+    zone: 'Proposal: the stomp also shakes a ring one tile round it, knocking units down for 1 s.', lives: 120 },
+];
+const TILE = 2;
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setScissorTest(true);
+const loader = new GLTFLoader();
+const clock = new THREE.Clock();
+const views = [];
+
+function lights(scene) {
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x2e4a2a, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(3, 8, 2); scene.add(sun);
+}
+function box(w, h, d, color) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color })); return m; }
+
+// The square the boss walks: four legs of 8 units, facing its way of travel (the model faces local +z).
+const ROUTE = [new THREE.Vector3(-3, 0, -3), new THREE.Vector3(3, 0, -3), new THREE.Vector3(3, 0, 3), new THREE.Vector3(-3, 0, 3)];
+function routePoint(d) {
+  const L = 24; d = ((d % L) + L) % L; const leg = Math.floor(d / 6), t = (d % 6) / 6;
+  const a = ROUTE[leg], b = ROUTE[(leg + 1) % 4]; return { p: a.clone().lerp(b, t), dir: b.clone().sub(a).normalize() };
+}
+
+for (const B of BOSSES) {
+  const card = document.createElement('div'); card.className = 'card';
+  card.innerHTML = `<div class="view"></div><div class="body">
+    <div class="name">${B.name}<span class="night">night ${B.night}</span><span class="chip">${B.lives} runner lives</span></div>
+    <div class="btns"><button class="b on" data-do="walk">Walk</button><button class="b" data-do="melee">Melee</button><button class="b sp" data-do="special">${B.special}</button><button class="b" data-do="death">Death</button></div>
+    <div class="reload"><i></i></div>
+    <div class="chips"><span class="chip tip" tabindex="0">melee<span class="pop">${B.meleeNote}</span></span><span class="chip tip" tabindex="0">special${B.reload ? ', reload ' + B.reload + ' s' : ', no reload'}<span class="pop">${B.specialNote}</span></span><span class="chip ask tip" tabindex="0">zone?<span class="pop">${B.zone}</span></span></div>
+  </div>`;
+  document.getElementById('cards').appendChild(card);
+  const view = card.querySelector('.view'), bar = card.querySelector('.reload i');
+  const scene = new THREE.Scene(); lights(scene);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshLambertMaterial({ color: 0x3f7a33 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  // A bit of wooden wall and a belt strip to hit, in the middle of the square.
+  const wall = box(0.5, 1.2, 3, 0xc98a4a); wall.position.set(0, 0.6, 0); scene.add(wall);
+  const belt = box(0.9, 0.2, 5, 0xd9a25a); belt.position.set(-2.5, 0.1, 0); scene.add(belt);
+  const cam = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 100); cam.position.set(5.5, 7.5, 8.5);
+  const st = { B, scene, cam, bar, mode: 'walk', d: 0, mixer: null, actions: {}, model: null, cart: null, trail: [], timer: 0, reloadLeft: 0, legs: [], crystal: null, dip: 0, ring: null, breath: null, dying: false, jumpT: -1 };
+  views.push({ el: view, st });
+  card.querySelectorAll('button.b').forEach(b => b.addEventListener('click', () => {
+    card.querySelectorAll('button.b').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    setMode(st, b.dataset.do);
+  }));
+
+  loader.loadAsync('bosses/' + B.key + '.glb').then(g => {
+    st.model = g.scene; scene.add(st.model);
+    if (g.animations.length) {
+      st.mixer = new THREE.AnimationMixer(st.model);
+      for (const clip of g.animations) { const short = clip.name.split('|').pop(); st.actions[short] = st.mixer.clipAction(clip); }
+      play(st, B.clips.walk, true);
+    } else {
+      st.model.traverse(o => { if (/_leg_/.test(o.name)) st.legs.push(o); if (/_crystal$/.test(o.name)) st.crystal = o; });
+    }
+  }).catch(e => console.log('missing ' + B.key, e));
+  if (B.cart) loader.loadAsync('bosses/' + B.cart + '.glb').then(g => { st.cart = g.scene; scene.add(st.cart); st.cart.traverse(o => { if (/wheel/.test(o.name)) (st.wheels ??= []).push(o); }); });
+}
+
+function play(st, name, loop, fade = 0.2) {
+  const a = st.actions[name]; if (!a) return null;
+  for (const k in st.actions) if (st.actions[k] !== a && st.actions[k].isRunning()) st.actions[k].fadeOut(fade);
+  a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; a.fadeIn(fade).play();
+  return a;
+}
+function setMode(st, mode) {
+  st.mode = mode; st.timer = 0; st.dying = false;
+  if (st.ring) { st.scene.remove(st.ring); st.ring = null; } if (st.breath) { st.scene.remove(st.breath); st.breath = null; }
+  const c = st.B.clips;
+  if (mode === 'walk') { if (c) play(st, c.walk, true); }
+  if (mode === 'melee') { if (c) play(st, c.melee, true); }
+  if (mode === 'special') { st.reloadLeft = 0; if (c) play(st, c.special, true); if (st.B.key === 'bone_hound') st.jumpT = 0; }
+  if (mode === 'death') { st.dying = true; if (c) play(st, c.death, false); }
+}
+function ringAt(scene, p) { const r = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.9, 32), new THREE.MeshBasicMaterial({ color: 0xc9b08a, transparent: true, opacity: 0.8, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.copy(p); r.position.y = 0.05; scene.add(r); return r; }
+function breathAt(scene, p, dir) {
+  const g = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+  cone.rotation.x = Math.PI / 2; cone.position.z = 3; g.add(cone); g.position.copy(p); g.position.y = 1; g.lookAt(p.clone().add(dir)); scene.add(g); return g;
+}
+
+function step(st, dt) {
+  const { B } = st; if (!st.model) return;
+  const t = clock.elapsedTime;
+  if (st.mixer) st.mixer.update(dt);
+  const speed = B.speed * TILE * 0.6;
+  if (st.mode === 'walk') {
+    st.d += speed * dt; const { p, dir } = routePoint(st.d);
+    st.model.position.copy(p); st.model.lookAt(p.clone().add(dir));
+    if (!st.mixer) { st.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 4 + (i % 3 === 0 || i === 3 ? 0 : Math.PI)) * 0.35; }); }
+    if (st.cart) { st.trail.push(p.clone()); if (st.trail.length > 400) st.trail.shift(); let back = null; let acc = 0; for (let i = st.trail.length - 1; i > 0; i--) { acc += st.trail[i].distanceTo(st.trail[i - 1]); if (acc >= 2.4) { back = st.trail[i - 1]; break; } } if (back) { st.cart.position.copy(back); st.cart.lookAt(p); } (st.wheels || []).forEach(w => { w.rotation.x += speed * dt / 0.42; }); }
+  } else {
+    // Stand facing the wall or belt in the middle and do the move on a timer.
+    const standAt = new THREE.Vector3(B.key === 'bone_dragon' ? -5 : 2.2, 0, 0), face = new THREE.Vector3(B.key === 'bone_dragon' ? 1 : -1, 0, 0);
+    if (B.key === 'bone_hound' && st.mode === 'special') {
+      st.jumpT += dt; const T = 2.0, u = (st.jumpT % T) / T; // run up 0.3, in the air 0.5, land, pause
+      let x = 3.5, y = 0; if (u < 0.3) x = 3.5 - u / 0.3 * 1.5; else if (u < 0.8) { const v = (u - 0.3) / 0.5; x = 2 - v * 4; y = Math.sin(v * Math.PI) * 1.6; } else x = -2;
+      st.model.position.set(x, y, 0); st.model.lookAt(new THREE.Vector3(x - 1, y, 0));
+      if (u > 0.78 && u < 0.8 && !st.ring) st.ring = ringAt(st.scene, new THREE.Vector3(-2, 0, 0)); if (u < 0.3 && st.ring) { st.scene.remove(st.ring); st.ring = null; }
+      st.bar.style.width = (u * 100) + '%';
+    } else {
+      st.model.position.copy(standAt); st.model.lookAt(standAt.clone().add(face));
+      if (st.cart) { st.cart.position.set(standAt.x + 2.4, 0, 0); st.cart.lookAt(standAt); }
+      st.timer += dt;
+      if (st.mode === 'special' && B.reload) {
+        st.reloadLeft = B.reload - (st.timer % B.reload); st.bar.style.width = ((B.reload - st.reloadLeft) / B.reload * 100) + '%';
+        const fire = (st.timer % B.reload) < 1.2;
+        if (B.key === 'bone_dragon') { if (fire && !st.breath) st.breath = breathAt(st.scene, standAt, face); if (!fire && st.breath) { st.scene.remove(st.breath); st.breath = null; } if (fire && st.actions['Stegosaurus_Attack'] && st.timer % B.reload < 0.05) play(st, 'Stegosaurus_Attack', false); }
+        if (B.key === 'skull_colossus') { st.dip = fire ? 0.5 * Math.sin(Math.min(1, (st.timer % B.reload) / 1.2) * Math.PI) : 0; st.model.position.y = -st.dip; if (fire && !st.ring) st.ring = ringAt(st.scene, standAt); if (!fire && st.ring) { st.scene.remove(st.ring); st.ring = null; } }
+      } else if (st.mode !== 'death') { st.bar.style.width = (st.mode === 'special' ? 100 : 0) + '%'; }
+      if (st.mode === 'melee' && !st.mixer) { st.legs.forEach((l, i) => { l.rotation.x = i < 2 ? Math.max(0, Math.sin(t * 3)) * 0.6 : 0; }); }
+      if (st.mode === 'death' && !st.mixer) { st.model.rotation.z = Math.min(1.3, st.timer * 1.2); st.model.position.y = -Math.min(0.8, st.timer * 0.6); }
+    }
+    if (st.ring) { st.ring.scale.addScalar(dt * 3); st.ring.material.opacity = Math.max(0, st.ring.material.opacity - dt * 0.8); }
+  }
+  if (st.crystal) st.crystal.rotation.y += dt;
+  st.cam.lookAt(st.model.position.x * 0.5, 0.8, st.model.position.z * 0.5);
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const w = window.innerWidth, h = window.innerHeight;
+  if (canvas.width !== w * renderer.getPixelRatio() || canvas.height !== h * renderer.getPixelRatio()) renderer.setSize(w, h, false);
+  renderer.setScissorTest(false); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setScissorTest(true);
+  renderer.setClearColor(0x3f7a33, 1);
+  for (const v of views) {
+    step(v.st, dt);
+    const r = v.el.getBoundingClientRect(); if (r.bottom < 0 || r.top > h) continue;
+    const left = r.left, bottom = h - r.bottom;
+    renderer.setViewport(left, bottom, r.width, r.height); renderer.setScissor(left, bottom, r.width, r.height); renderer.clear();
+    v.st.cam.aspect = r.width / r.height; v.st.cam.updateProjectionMatrix();
+    renderer.render(v.st.scene, v.st.cam);
+  }
+}
+frame();
+</script>
+</body></html>

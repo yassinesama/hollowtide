@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oak models</title>
+<style>
+body { margin:0; background:#14171c; color:#e6e8eb; font:16px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+main { max-width:1180px; margin:0 auto; padding:20px 16px 80px; position:relative; z-index:1; }
+h1 { font-size:28px; margin:0 0 2px; } h3 { font-size:20px; margin:26px 0 10px; } .sub { color:#aab2bc; margin:0 0 14px; }
+#gl { position:fixed; left:0; top:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+.view { position:relative; background:transparent; border-radius:12px; overflow:hidden; }
+.chain { aspect-ratio:16/9; width:100%; min-height:260px; touch-action:none; cursor:grab; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+.card { background:transparent; border:1px solid #39414c; border-radius:12px; overflow:hidden; }
+.card .view { aspect-ratio:1/1; border-radius:0; }
+.card .name { background:#1c2128; padding:8px 10px; font-weight:700; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.tag { font-size:12px; font-weight:600; padding:1px 8px; border-radius:10px; }
+.tag.real { background:#1f9d4d; color:#fff; } .tag.fake { background:#555c66; color:#d6dae0; }
+.tip { position:relative; display:inline-flex; align-items:center; cursor:help; outline:none; }
+.pop { display:none; position:absolute; z-index:20; left:0; top:calc(100% + 6px); width:260px; background:#000; color:#fff; border:1px solid #6b7480; border-radius:8px; padding:9px 11px; font-size:14px; font-weight:400; line-height:1.4; box-shadow:0 6px 18px #000; }
+.tip:hover > .pop, .tip:focus > .pop { display:block; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 0; } .chip { background:#2d343d; border-radius:12px; padding:3px 10px; font-size:13px; font-weight:600; }
+.chip.on { background:#2fa35a; color:#fff; } button.chip { border:0; color:#e6e8eb; cursor:pointer; font:inherit; }
+details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:12px 0; } summary { cursor:pointer; font-weight:700; }
+@media (max-width:1000px) { .pop { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; font-size:15px; } }
+</style></head><body>
+<canvas id="gl"></canvas>
+<main>
+<h1>Oak models</h1>
+<p class="sub">The golden oak pieces content built in Blender, shown live in the browser. Green tag: a real model. Grey tag: not built yet, a flat box stands in. Drag the chain to turn it, pinch or scroll to zoom. <span id="stamp"></span></p>
+
+<h3>The chain</h3>
+<p class="sub">Wood leaves the camp, the fork sends half to the sawmill and half over the bridge to the tower. The saw spins when a bundle goes through and planks come out the other side into the storehouse.</p>
+<div class="view chain" id="chain"></div>
+<div class="chips">
+  <button class="chip on" id="play">Running</button>
+  <span class="chip tip" tabindex="0">Belt 0.75 tiles a second<span class="pop">The speed in content/buildings.json. One bundle every 0.375 tiles, so a new one every half second.</span></span>
+  <span class="chip tip" tabindex="0">Tile is 2 units<span class="pop">Everything is measured against the game tile: a belt frame is 0.9 units of a 2 unit tile.</span></span>
+</div>
+
+<h3>Every piece</h3>
+<div class="cards" id="cards"></div>
+
+<details><summary>How this page works</summary>
+<p>Models come from unity/Assets/Hollowtide/Art/Models/oak, built by build_oak.py there and copied by docs/tools/oak_sync.py into docs/oak with a manifest. The belt tread is its own mesh with the slat strip as a tiny repeating texture, so the page scrolls it by sliding that texture; the saw blade turns on a child named blade; items are the item models riding the tile centres. A belt runs along its local +Z, origin at the tile centre on the ground, Y up.</p>
+</details>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const TILE = 2, SPEED = 0.75 * TILE, SPACING = 0.375 * TILE;
+const OAK = 0xd9a25a, OAK_DARK = 0x8c5a2b, PLANK = 0xf0d9a8;
+const PIECES = [
+  ['belt_straight', 'Belt', 'One tile of belt, slats over small rollers. Tileable end to end.'],
+  ['belt_turn_from_left', 'Turn from left', 'A quarter turn in one tile, bending to one side.'],
+  ['belt_turn_from_right', 'Turn from right', 'The same turn bending to the other side.'],
+  ['belt_fork', 'Fork', 'One belt in, two out: straight on and to the side, alternating.'],
+  ['belt_merge', 'Merge', 'Two belts in, one out.'],
+  ['belt_bridge', 'Bridge', 'A belt tile raised on two posts so another belt passes under it.'],
+  ['belt_end', 'End roller', 'The small roller cap drawn only where a run starts or ends.'],
+  ['saw_table', 'Sawmill', 'The open saw table: a big blade through a slot, bundles in, planks out. The blade spins fast while a bundle passes.'],
+  ['storehouse_rack', 'Storehouse', 'An open rack of shelves with crates and bundles. The goods are a separate mesh so a rack can stand empty.'],
+  ['arrow_tower', 'Arrow tower', 'An open platform on four poles with a crossbow that turns and an arrow rack.'],
+  ['lumber_camp', 'Lumber camp', 'A chopping block with an axe and a stack of bundles. Not built yet.'],
+  ['item_wood', 'Wood', 'Three short trunks tied with rope. Replaces the brown cube.'],
+  ['item_plank', 'Planks', 'Three flat planks tied with rope.'],
+  ['item_block', 'Stone block', 'A cut stone block, from the mason.'],
+  ['item_stone', 'Stone', 'A grey chunk.'],
+  ['item_coal', 'Coal', 'A black lump.'],
+  ['item_iron_ore', 'Iron ore', 'A dark lump with rust.'],
+  ['item_iron', 'Iron', 'A dark iron bar.'],
+  ['item_copper', 'Copper', 'A copper lump.'],
+  ['item_lapis', 'Lapis', 'A deep blue stone.'],
+  ['item_silver', 'Silver', 'A silver bar.'],
+  ['item_frost_crystal', 'Frost crystal', 'A blue crystal.'],
+  ['item_arrow', 'Wood arrows', 'All wood: the colour tells the arrow apart.'],
+  ['item_stone_arrow', 'Stone arrows', 'Grey head and grey feathers.'],
+  ['item_iron_arrow', 'Iron arrows', 'Dark iron head and feathers.'],
+  ['item_fire_arrow', 'Fire arrows', 'Coal black with the fire colour on head and feathers.'],
+  ['item_fire_pot', 'Fire pot', 'A clay pot of fire.'],
+  ['item_ice_pot', 'Ice pot', 'A clay pot of frost.'],
+];
+const BUILDINGS = new Set(['lumber_camp', 'saw_table', 'storehouse_rack', 'arrow_tower']);
+
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setScissorTest(true);
+const loader = new GLTFLoader();
+const manifest = await fetch('oak/manifest.json').then(r => r.ok ? r.json() : { models: [] }).catch(() => ({ models: [] }));
+const have = new Set(manifest.models || []);
+document.getElementById('stamp').textContent = manifest.written ? 'Models copied ' + manifest.written + '.' : 'No models copied yet.';
+
+// A placeholder when the glb is not there yet: a flat oak box the size the real piece will be.
+function placeholder(name) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color: OAK });
+  let mesh;
+  if (name.startsWith('item_')) {
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(0.6 * TILE, 0.3, 0.4 * TILE), new THREE.MeshLambertMaterial({ color: name === 'item_plank' ? PLANK : OAK_DARK }));
+    mesh.position.y = 0.15 + 0.25;
+  } else if (BUILDINGS.has(name)) {
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(0.8 * TILE, 0.5 * TILE, 0.8 * TILE), mat);
+    mesh.position.y = 0.25 * TILE;
+    if (name === 'saw_table') {
+      const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * TILE, 0.35 * TILE, 0.05, 24), new THREE.MeshLambertMaterial({ color: 0xb8bcc4 }));
+      blade.rotation.z = Math.PI / 2; blade.position.y = 0.5 * TILE; blade.name = 'blade'; g.add(blade);
+    }
+  } else {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, TILE), mat); frame.position.y = 0.15; g.add(frame);
+    const slats = new THREE.Group(); slats.name = 'slats';
+    for (let i = 0; i < 8; i++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.18), new THREE.MeshLambertMaterial({ color: PLANK }));
+      s.position.set(0, 0.28, -TILE / 2 + 0.125 + i * 0.25); s.name = 'slat'; slats.add(s);
+    }
+    g.add(slats);
+    if (name === 'belt_bridge') { frame.position.y = 0.8; slats.position.y = 0.65; for (const z of [-0.7, 0.7]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.8, 0.2), mat); p.position.set(0, 0.4, z); g.add(p); } }
+    if (name === 'belt_end') { g.clear(); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 12), new THREE.MeshLambertMaterial({ color: OAK_DARK })); r.rotation.z = Math.PI / 2; r.position.y = 0.25; g.add(r); }
+    if (name.startsWith('belt_turn')) { frame.scale.set(1, 1, 0.6); frame.position.z = -0.4; const f2 = frame.clone(); f2.rotation.y = Math.PI / 2; f2.position.set(name.endsWith('left') ? -0.4 : 0.4, 0.15, 0); g.add(f2); }
+    if (name === 'belt_fork') { const f2 = frame.clone(); f2.rotation.y = Math.PI / 2; f2.scale.set(1, 1, 0.5); f2.position.set(0.5, 0.15, 0); g.add(f2); }
+    if (name === 'belt_merge') { const f2 = frame.clone(); f2.rotation.y = Math.PI / 2; f2.scale.set(1, 1, 0.5); f2.position.set(-0.5, 0.15, 0); g.add(f2); }
+    return g;
+  }
+  g.add(mesh);
+  return g;
+}
+
+const cache = new Map();
+function load(name) {
+  if (!cache.has(name)) {
+    cache.set(name, have.has(name)
+      ? loader.loadAsync('oak/' + name + '.glb').then(g => g.scene).catch(() => placeholder(name))
+      : Promise.resolve(placeholder(name)));
+  }
+  return cache.get(name).then(src => src.clone(true));
+}
+
+function lights(scene) {
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x4f8f3a, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(3, 6, 2); scene.add(sun);
+}
+function ground(w, h) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ color: 0x4f8f3a })); m.rotation.x = -Math.PI / 2; return m; }
+
+// Views: each div gets its own scene and camera, all drawn by the one renderer with scissors.
+const views = [];
+function addView(el, scene, camera, controls) { views.push({ el, scene, camera, controls }); }
+
+// Piece cards.
+const cards = document.getElementById('cards');
+for (const [name, label, why] of PIECES) {
+  const card = document.createElement('div'); card.className = 'card';
+  card.innerHTML = `<div class="view"></div><div class="name"><span class="tip" tabindex="0">${label}<span class="pop">${why}</span></span><span class="tag ${have.has(name) ? 'real' : 'fake'}">${have.has(name) ? 'model' : 'placeholder'}</span></div>`;
+  cards.appendChild(card);
+  const scene = new THREE.Scene(); lights(scene); scene.add(ground(TILE * 1.6, TILE * 1.6));
+  const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50); cam.position.set(2.4, 3.2, 2.8); cam.lookAt(0, 0.4, 0);
+  load(name).then(obj => { scene.add(obj); obj.userData.spin = true; });
+  addView(card.querySelector('.view'), scene, cam, null);
+}
+
+// The chain. Grid in tiles, x east, z south.
+const chainEl = document.getElementById('chain');
+const chain = new THREE.Scene(); lights(chain);
+const ccam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
+ccam.position.set(6 * TILE, 11 * TILE, 8 * TILE);
+const controls = new OrbitControls(ccam, chainEl); controls.target.set(6 * TILE, 0, -0.5 * TILE); controls.maxPolarAngle = Math.PI / 2.2; controls.update();
+addView(chainEl, chain, ccam, controls);
+const g = ground(40, 30); g.position.set(6 * TILE, -0.01, -0.5 * TILE); chain.add(g);
+
+const R = { E: Math.PI / 2, S: 0, W: -Math.PI / 2, N: Math.PI }; // rotation about Y so local +Z (the belt's forward) points that way
+// Which turn file bends which way is read off the models; swap these two if the chain shows a gap.
+const TURN_LEFT = 'belt_turn_from_left', TURN_RIGHT = 'belt_turn_from_right';
+const belts = [];
+const treadMaps = new Set();
+function put(name, tx, tz, dir, extra) {
+  return load(name).then(obj => {
+    obj.position.set(tx * TILE, 0, tz * TILE); obj.rotation.y = R[dir] || 0;
+    if (extra) extra(obj);
+    chain.add(obj);
+    if (name.startsWith('belt')) { belts.push(obj); obj.traverse(o => { if (/tread/i.test(o.name) && o.material && o.material.map) { o.material.map.wrapS = o.material.map.wrapT = THREE.RepeatWrapping; treadMaps.add(o.material.map); } }); }
+    return obj;
+  });
+}
+// Main line: camp, belt east into a fork that sends north and south (the sim's splitter).
+put('lumber_camp', 0, 0, 'E');
+for (let x = 1; x <= 5; x++) put('belt_straight', x, 0, 'E');
+put('belt_end', 1, 0, 'E', o => { o.position.x -= TILE / 2; });
+put('belt_fork', 6, 0, 'E');
+// North branch: turn east, under the bridge, sawmill, belt, turn south, storehouse.
+put(TURN_RIGHT, 6, -1, 'N');
+put('belt_straight', 7, -1, 'E');
+put('belt_straight', 8, -1, 'E');
+put('belt_bridge', 8, -1, 'N');
+let saw = null; put('saw_table', 9, -1, 'E').then(o => { saw = o; });
+put('belt_straight', 10, -1, 'E'); put('belt_straight', 11, -1, 'E');
+put(TURN_RIGHT, 12, -1, 'E');
+put('belt_straight', 12, 0, 'S'); put('belt_straight', 12, 1, 'S');
+put('storehouse_rack', 12, 2, 'E');
+// South branch: turn east, turn north, over the bridge to the tower.
+put('belt_straight', 6, 1, 'S');
+put(TURN_LEFT, 6, 2, 'S');
+put('belt_straight', 7, 2, 'E');
+put(TURN_LEFT, 8, 2, 'E');
+put('belt_straight', 8, 1, 'N'); put('belt_straight', 8, 0, 'N');
+put('belt_straight', 8, -2, 'N');
+put('belt_end', 8, -2, 'N', o => { o.position.z -= TILE / 2; });
+let tower = null; put('arrow_tower', 8, -3, 'S').then(o => { tower = o; });
+
+// Items ride polylines of tile centres. The sawmill swaps wood for planks.
+const P = (pts) => pts.map(([x, z, y]) => new THREE.Vector3(x * TILE, (y || 0), z * TILE));
+const pathMain = P([[0.5, 0], [6, 0], [6, -1], [9, -1], [12, -1], [12, 2]]);
+const pathBranch = P([[0.5, 0], [6, 0], [6, 2], [8, 2], [8, -0.4], [8, -0.4, 0.65], [8, -1.6, 0.65], [8, -1.6], [8, -3]]);
+function lengthOf(path) { let L = 0; for (let i = 1; i < path.length; i++) L += path[i].distanceTo(path[i - 1]); return L; }
+function at(path, d) {
+  for (let i = 1; i < path.length; i++) { const seg = path[i].distanceTo(path[i - 1]); if (d <= seg) return path[i - 1].clone().lerp(path[i], d / seg); d -= seg; }
+  return path[path.length - 1].clone();
+}
+const items = [];
+let woodProto = null, plankProto = null;
+Promise.all([load('item_wood'), load('item_plank')]).then(([w, p]) => { woodProto = w; plankProto = p; });
+let spawnClock = 0, toggle = false, running = true;
+document.getElementById('play').onclick = (e) => { running = !running; e.target.textContent = running ? 'Running' : 'Paused'; e.target.classList.toggle('on', running); };
+
+const clock = new THREE.Clock();
+function size(el) { const r = el.getBoundingClientRect(); return r; }
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = running ? Math.min(clock.getDelta(), 0.05) : (clock.getDelta(), 0);
+  const w = window.innerWidth, h = window.innerHeight;
+  if (canvas.width !== w * renderer.getPixelRatio() || canvas.height !== h * renderer.getPixelRatio()) renderer.setSize(w, h, false);
+  // Slats scroll: every mesh named slat moves along its parent's +X and wraps one pitch.
+  for (const b of belts) b.traverse(o => { if (o.name === 'slat') { o.position.z += SPEED * dt; if (o.position.z > TILE / 2) o.position.z -= TILE; } });
+  for (const t of treadMaps) { t.offset.y -= (SPEED / TILE) * dt; }
+  // Items.
+  spawnClock += dt;
+  if (woodProto && spawnClock >= SPACING / SPEED) {
+    spawnClock = 0; toggle = !toggle;
+    const m = woodProto.clone(true); chain.add(m);
+    items.push({ m, d: 0, path: toggle ? pathMain : pathBranch, planks: false });
+  }
+  let cutting = false;
+  for (const it of items) {
+    it.d += SPEED * dt;
+    const pos = at(it.path, it.d); it.m.position.copy(pos); it.m.position.y += 0.3;
+    if (it.path === pathMain) {
+      const inSaw = Math.abs(pos.x - 9 * TILE) < TILE * 0.5 && Math.abs(pos.z + TILE) < 0.1;
+      if (inSaw) cutting = true;
+      if (!it.planks && plankProto && pos.x > 9 * TILE) { chain.remove(it.m); it.m = plankProto.clone(true); it.m.position.copy(pos); it.m.position.y += 0.3; chain.add(it.m); it.planks = true; }
+    }
+  }
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].d >= lengthOf(items[i].path) - TILE * 0.4) { chain.remove(items[i].m); items.splice(i, 1); }
+  if (saw) saw.traverse(o => { if (/blade/i.test(o.name)) o.rotation.x += (cutting ? 14 : 1.5) * dt; });
+  if (tower) tower.traverse(o => { if (/bow/i.test(o.name)) o.rotation.y = Math.sin(clock.elapsedTime * 0.7) * 0.9; });
+  // Draw every view that is on screen.
+  renderer.setScissorTest(false); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setScissorTest(true);
+  renderer.setClearColor(0x4f8f3a, 1);
+  for (const v of views) {
+    const r = size(v.el);
+    if (r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
+    const left = r.left, bottom = h - r.bottom;
+    renderer.setViewport(left, bottom, r.width, r.height); renderer.setScissor(left, bottom, r.width, r.height);
+    renderer.clear();
+    v.camera.aspect = r.width / r.height; v.camera.updateProjectionMatrix();
+    if (v.controls) v.controls.update();
+    else v.scene.traverse(o => { if (o.userData.spin) o.rotation.y += 0.4 * dt; });
+    renderer.render(v.scene, v.camera);
+  }
+}
+frame();
+</script>
+</body></html>

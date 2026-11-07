@@ -21,7 +21,11 @@ DOCS = ROOT / "docs"
 PROJECT = "hollowtide-docs"
 
 # (file under docs/, title on the index, one line under it). Order = review order.
+# Folders under docs/ copied whole (model files for the live viewers).
+FOLDERS = ["oak"]
+
 ORDER = [
+    ("oak.html", "Oak models", "the golden oak pieces live in 3D, belt running, a chain from camp to storehouse"),
     ("belt-themes.html", "Belt themes", "round four in the game look, pick a T; earlier rounds folded"),
     ("building-lights.html", "Building lights", "green, amber, red lantern on every building, six questions"),
     ("swarm.html", "Swarm spacing", "four pictures of the same ten runners, pick a spacing"),
@@ -57,6 +61,10 @@ def main():
         dst = out / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
+    for folder in FOLDERS:
+        src = DOCS / folder
+        if src.is_dir():
+            shutil.copytree(src, out / folder, dirs_exist_ok=True)
     items = "".join(
         '<li><a href="%s">%s</a><span>%s</span></li>\n' % (rel, title, line) for rel, title, line in ORDER
     )

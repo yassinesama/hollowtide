@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Copy the golden oak models into docs/oak/ so the review page at docs/oak.html can show them.
+
+Plain words: content builds the models as glb files (a 3D file a browser can open) under
+unity/Assets/Hollowtide/Art/Models/oak/. This script copies every glb from there into docs/oak/ and
+writes docs/oak/manifest.json, a list of which models exist, so the page shows a real model where one
+exists and a flat placeholder box where it does not. Run it before make docs-deploy.
+
+  python3 docs/tools/oak_sync.py
+"""
+import json
+import pathlib
+import shutil
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SRC = ROOT / "unity" / "Assets" / "Hollowtide" / "Art" / "Models" / "oak"
+DST = ROOT / "docs" / "oak"
+
+
+def main():
+    DST.mkdir(parents=True, exist_ok=True)
+    names = []
+    if SRC.is_dir():
+        for glb in sorted(SRC.glob("*.glb")):
+            shutil.copy2(glb, DST / glb.name)
+            names.append(glb.stem)
+    (DST / "manifest.json").write_text(json.dumps({
+        "models": names,
+        "written": time.strftime("%Y-%m-%d %H:%M"),
+        "source": str(SRC.relative_to(ROOT)),
+    }, indent=2))
+    print(f"{len(names)} models in {DST}: {', '.join(names) or 'none yet, placeholders only'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

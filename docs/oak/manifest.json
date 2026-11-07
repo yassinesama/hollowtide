@@ -1,0 +1,33 @@
+{
+  "models": [
+    "arrow_tower",
+    "belt_bridge",
+    "belt_end",
+    "belt_fork",
+    "belt_merge",
+    "belt_straight",
+    "belt_turn_from_left",
+    "belt_turn_from_right",
+    "item_arrow",
+    "item_block",
+    "item_coal",
+    "item_copper",
+    "item_fire_arrow",
+    "item_fire_pot",
+    "item_frost_crystal",
+    "item_ice_pot",
+    "item_iron",
+    "item_iron_arrow",
+    "item_iron_ore",
+    "item_lapis",
+    "item_plank",
+    "item_silver",
+    "item_stone",
+    "item_stone_arrow",
+    "item_wood",
+    "saw_table",
+    "storehouse_rack"
+  ],
+  "written": "2026-11-07 18:03",
+  "source": "unity/Assets/Hollowtide/Art/Models/oak"
+}

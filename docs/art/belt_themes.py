@@ -294,6 +294,30 @@ TOON = {
            "prompt": TOON_STYLE + "living wood: bark brown branch rails and posts with a few flat green leaves, green vine slats."},
 }
 
+# Boss ideas. Yassine, 7 Nov evening: "I want a big boss", "here we're talking undead so I let your
+# imagination go and show me what you think". One sheet, four ideas, KayKit skeletons attached as the look.
+BOSS_REFS = [str(HERE / "sheets" / "skeletons-contents.png"), str(HERE / "sheets" / "adventurers-contents.png")]
+BOSS = {
+    "B1": {"name": "Four undead bosses", "line": "bone dragon, bone hound, skull colossus, rift ox",
+           "prompt": (
+        "The two attached pictures are the look of the game: KayKit low poly packs, the skeleton monsters "
+        "and the heroes already in it. Match that look exactly: smooth low poly, flat solid colours with soft "
+        "shading, no outlines, rounded chunky toy like shapes, bone white and dark teal and a glowing blue. "
+        "Concept sheet, one square picture, plain dark grass ground, four big undead boss monsters standing "
+        "in a two by two grid, each one about five times taller than a small skeleton standing beside it for "
+        "scale, each lit by its own glowing blue crystal eyes or heart: "
+        "(1) BONE DRAGON: a wingless skeletal dragon walking on four legs, long neck, long spiked tail, ribs "
+        "open with a blue glow inside, jaw wide; "
+        "(2) BONE HOUND: a huge skeletal wolf, low and fast, blue glowing eyes, bone spikes down its back, a "
+        "torn dark cloth collar; "
+        "(3) SKULL COLOSSUS: a walking tower of stacked skulls and ribs on four long bone legs like a spider, "
+        "a big blue crystal caged in its chest, slow and tall; "
+        "(4) RIFT OX: a giant skeletal ox with huge curved horns, a wooden siege cart of skulls chained behind "
+        "it, blue fire in its eye sockets, head low to ram. "
+        "No text, no letters, no labels, no user interface."
+    )},
+}
+
 THEMES = {
     "A": {
         "name": "Lumber camp",
@@ -377,7 +401,7 @@ def newest_png(folder, since, taken):
     return best
 
 
-ALL = {**TOON, **OPEN, **WOOD, **THEMES}
+ALL = {**BOSS, **TOON, **OPEN, **WOOD, **THEMES}
 
 
 def draw_one(key, effort, timeout):
@@ -385,10 +409,12 @@ def draw_one(key, effort, timeout):
     target = OUT / f"{key}.png"
     last = OUT / f".codex-{key}.last.txt"
     log = OUT / f".codex-{key}.log"
-    prompt = theme["prompt"] if key in OPEN or key in TOON else SCENE + theme["prompt"]
+    prompt = theme["prompt"] if key in OPEN or key in TOON or key in BOSS else SCENE + theme["prompt"]
     cmd = ["codex", "exec"]
     if key in TOON:
         cmd += ["-i"] + TOON_REFS
+    if key in BOSS:
+        cmd += ["-i"] + BOSS_REFS
     cmd += [
         "--skip-git-repo-check", "--ephemeral", "--color", "never",
         "-s", "workspace-write", "-C", str(OUT), "-o", str(last),
@@ -420,7 +446,7 @@ def cmd_draw(args):
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         results = list(pool.map(lambda k: draw_one(k, args.effort, args.timeout), keys))
     (OUT / "manifest.json").write_text(json.dumps(
-        {k: {"name": ALL[k]["name"], "prompt": ALL[k]["prompt"] if k in OPEN or k in TOON else SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
+        {k: {"name": ALL[k]["name"], "prompt": ALL[k]["prompt"] if k in OPEN or k in TOON or k in BOSS else SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
     say(f"{sum(results)}/{len(results)} pictures in {OUT}")
     return 0 if all(results) else 1
 

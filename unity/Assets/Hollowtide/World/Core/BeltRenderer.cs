@@ -7,12 +7,16 @@ namespace Hollowtide.World
     // Belts from the snapshot, one full tile each: a frame, two rails and a striped top that scrolls at
     // the belt speed (so a belt reads as a belt even when empty). A tile that turns draws the turn
     // inside itself, along the very curve the sim moves its items on. All of it is drawn instanced from
-    // three shapes (straight, turning left, turning right), so a long belt costs few draw calls and
-    // nothing is built per tile.
+    // four shapes (straight, turning left, turning right, a bridge), so a long belt costs few draw calls
+    // and nothing is built per tile. A bridge is a straight tile that rides up over the belt below, on
+    // two wooden posts and a plank deck; a crossed tile has two rows, the lower one drawn as usual.
+    // Width, ForkSize and ItemScale are the half mesh try (Yassine, 7 Nov): 1.8, 2 and 1 bring back the full tile.
     public sealed class BeltRenderer : MonoBehaviour
     {
         public float Speed = 2f;            // world units per second, from content/buildings.json belt.speed
-        public float Width = 1.8f;
+        public const float Width = 0.9f;
+        public const float ForkSize = 1f;   // the square of a fork or merge, on the line; arms reach the tile's edges
+        public const float ItemScale = 0.6f;
         public const float Top = 0.24f;
 
         // Per item kind: the mesh and material to draw it with, and its size. Filled by the game layer.
@@ -21,16 +25,17 @@ namespace Hollowtide.World
         // Scale goes in the matrix; Size is how big the item really is, in world units, for stacking.
         public struct ItemLook { public Mesh Mesh; public Material Material; public Vector3 Scale, Size; public float Lift; public Quaternion Turn; }
 
-        const int Straight = 0, FromRight = 1, FromLeft = 2, Shapes = 3;
-        const int Seg = 10;
+        const int Straight = 0, FromRight = 1, FromLeft = 2, Over = 3, Shapes = 4;
+        const int TileSeg = 10, BridgeSeg = 20;
         const float StripesPerUnit = 0.5f;  // one moving seam a tile, so a tile never reads as two
-        const float Rail = 0.14f, Inset = 0.16f;
+        const float Rail = 0.09f, Inset = 0.11f;
+        const float Deck = 0.55f, DeckFlat = 0.55f, Post = 0.62f;   // how high a bridge rides, how far from the centre it stays up, where its posts stand
 
         int version = -1;
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         readonly InstancedBatch[] frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes];
         readonly InstancedBatch[] greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes];
-        InstancedBatch caps;
+        InstancedBatch caps, wood, greyWood;
         Material stripeMat, stillMat;
         Texture2D stripes;
         float stripePhase;
@@ -52,12 +57,13 @@ namespace Hollowtide.World
             if (!anyStill) stillMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
 
             for (int k = 0; k < Shapes; k++) { frames[k].Clear(); rails[k].Clear(); running[k].Clear(); still[k].Clear(); greyFrames[k].Clear(); greyRails[k].Clear(); greyTops[k].Clear(); }
-            caps.Clear();
+            caps.Clear(); wood.Clear(); greyWood.Clear();
             anyStill = false;
             for (int i = 0; i < cur.BeltCount && i < placed.Length; i++)
             {
                 if (!view.Contains(new Vector2(cur.BeltPosX[i], cur.BeltPosY[i]))) continue;
                 int k = shape[i];
+                if (k == Over) (cur.BeltGrey[i] ? greyWood : wood).Add(placed[i]);
                 // A tile rising or coming down is plain grey; the sim moves nothing onto a frame.
                 if (cur.BeltGrey[i]) { greyFrames[k].Add(placed[i]); greyRails[k].Add(placed[i]); greyTops[k].Add(placed[i]); continue; }
                 frames[k].Add(placed[i]); rails[k].Add(placed[i]);
@@ -65,7 +71,7 @@ namespace Hollowtide.World
                 if (cur.BeltDeadEnd[i]) caps.Add(placed[i]);
             }
             for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); greyFrames[k].Draw(); greyRails[k].Draw(); greyTops[k].Draw(); }
-            caps.Draw();
+            caps.Draw(); wood.Draw(); greyWood.Draw();
 
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
             foreach (var b in batches) b.Clear();
@@ -80,8 +86,14 @@ namespace Hollowtide.World
                 if (!FogRenderer.Revealed(cur, x, y)) continue;   // seen before but not in sight: nothing moving
                 var look = Looks[k];
                 var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
+                float height = Top + look.Lift * ItemScale;
+                if (cur.ItemBridge[i])
+                {
+                    float tile = RenderSnapshot.TileSize;
+                    height += Rise((x - (Mathf.Floor(x / tile) + 0.5f) * tile) * dir.x + (y - (Mathf.Floor(y / tile) + 0.5f) * tile) * dir.z);
+                }
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
-                batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, Top + look.Lift), rot, look.Scale));
+                batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, height), rot, look.Scale * ItemScale));
             }
             foreach (var b in batches) b.Draw();
         }
@@ -93,7 +105,7 @@ namespace Hollowtide.World
             for (int i = 0; i < s.BeltCount; i++)
             {
                 int side = s.BeltOut[i], from = s.BeltIn[i];
-                shape[i] = (byte)(from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft);
+                shape[i] = (byte)(s.BeltBridge[i] ? Over : from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft);
                 placed[i] = Matrix4x4.TRS(WorldKit.ToWorld(s.BeltPosX[i], s.BeltPosY[i]), Quaternion.Euler(0, side * 90f, 0), Vector3.one);
             }
         }
@@ -102,10 +114,20 @@ namespace Hollowtide.World
         // in by, past the centre, to the side they leave by. Local to a tile whose items leave by +z.
         static Vector3 Line(int kind, float u, out Vector3 along)
         {
-            var from = kind == Straight ? Vector3.back : kind == FromRight ? Vector3.right : Vector3.left;
+            var from = kind == FromRight ? Vector3.right : kind == FromLeft ? Vector3.left : Vector3.back;
             float w = 1f - u;
             along = (w * -from + u * Vector3.forward).normalized;
-            return w * w * from + u * u * Vector3.forward;
+            var at = w * w * from + u * u * Vector3.forward;
+            if (kind == Over) at.y = Rise(at.z);
+            return at;
+        }
+
+        // How high a bridge rides at this distance from its tile's centre, along the line: level with
+        // the belts at the tile's edges, up on the deck over the belt below.
+        static float Rise(float along)
+        {
+            float t = Mathf.InverseLerp(1f, DeckFlat, Mathf.Abs(along));
+            return Deck * t * t * (3f - 2f * t);
         }
 
         void Make()
@@ -113,6 +135,7 @@ namespace Hollowtide.World
             var frameMat = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
             var railMat = WorldKit.Toon(new Color(0.42f, 0.37f, 0.3f), null, 0f);
             var capMat = WorldKit.Toon(new Color(0.22f, 0.2f, 0.18f), null, 0f);
+            var woodMat = WorldKit.Toon(new Color(0.5f, 0.34f, 0.2f), null, 0f);
             var greyLow = WorldKit.Toon(new Color(0.42f, 0.42f, 0.44f), null, 0f);
             var greyHigh = WorldKit.Toon(new Color(0.58f, 0.58f, 0.6f), null, 0f);
             stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f);
@@ -122,6 +145,7 @@ namespace Hollowtide.World
             {
                 int kind = k;
                 Vector3 Path(float u, out Vector3 along) => Line(kind, u, out along);
+                int Seg = kind == Over ? BridgeSeg : TileSeg;
                 var frame = new Solid(); frame.Bar(Path, Seg, -half, half, 0f, Top - 0.02f);
                 // A dark line across the in edge of every tile, on top of the stripes and not moving:
                 // it shows where one tile ends and the next begins.
@@ -145,6 +169,14 @@ namespace Hollowtide.World
             var cap = new Solid();
             cap.Bar((float u, out Vector3 along) => { along = Vector3.forward; return Vector3.forward * (0.84f + u * 0.14f); }, 1, -half - 0.02f, half + 0.02f, 0f, Top + 0.1f);
             caps = new InstancedBatch(cap.Mesh("belt cap"), capMat, false);
+            // The bridge's plank deck under its belt, and a post each side of the belt below.
+            var timber = new Solid();
+            timber.Bar((float u, out Vector3 along) => Line(Over, u, out along), BridgeSeg, -half - 0.07f, half + 0.07f, -0.07f, 0f);
+            foreach (float z in new[] { -Post, Post })
+                timber.Bar((float u, out Vector3 along) => { along = Vector3.forward; return Vector3.forward * (z - 0.07f + u * 0.14f); }, 1, -half, half, 0f, Rise(Post));
+            var timberMesh = timber.Mesh("belt bridge timber");
+            wood = new InstancedBatch(timberMesh, woodMat, false);
+            greyWood = new InstancedBatch(timberMesh, greyLow, false);
         }
 
         delegate Vector3 PathAt(float u, out Vector3 along);

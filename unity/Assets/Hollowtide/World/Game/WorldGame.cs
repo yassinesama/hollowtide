@@ -632,26 +632,27 @@ namespace Hollowtide.World
                 b.localPosition = local; b.localRotation = rot; b.localScale = size;
             }
             // Low, so the items sliding across it stay in sight; the crate stands in a corner, out of their way.
-            Box(Vector3.up * (top / 2f - 0.02f), Quaternion.identity, new Vector3(2.02f, top - 0.04f, 2.02f), frame);
-            Box(Vector3.up * (top - 0.04f), Quaternion.identity, new Vector3(1.84f, 0.02f, 1.84f), plate);
+            float across = BeltRenderer.ForkSize;
+            Box(Vector3.up * (top / 2f - 0.02f), Quaternion.identity, new Vector3(across + 0.02f, top - 0.04f, across + 0.02f), frame);
+            Box(Vector3.up * (top - 0.04f), Quaternion.identity, new Vector3(across - 0.16f, 0.02f, across - 0.16f), plate);
             var crate = new GameObject("crate").transform;
             crate.SetParent(t, false);
-            crate.localPosition = new Vector3(0.62f, top - 0.03f, 0.62f);
+            crate.localPosition = new Vector3(0.62f, across < RenderSnapshot.TileSize ? 0f : top - 0.03f, 0.62f);
             WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.46f * scale);
             // Chevrons: on a taking side pointing in (red, like a building's input), on the giving side out (blue).
             if (arrows) foreach (var (dir, inward) in new[] { (Vector3.forward, true), (Vector3.right, true), (Vector3.left, true), (Vector3.back, false) })
             {
                 var point = inward ? -dir : dir;
                 var rot = Quaternion.LookRotation(point);
-                var tip = dir * 0.8f + point * 0.12f + Vector3.up * (top + 0.05f);
+                var tip = dir * (across / 2f - 0.2f) + point * 0.12f + Vector3.up * (top + 0.05f);
                 foreach (float sgn in new[] { -1f, 1f })
                     Box(tip - point * 0.16f + rot * Vector3.right * (sgn * 0.16f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.12f, 0.02f, 0.48f), inward ? inArrow : outArrow);
             }
             return go;
         }
 
-        // Forks: a low plate filling its tile (belts stop at its edge, items slide across it), a small
-        // crate in one corner.
+        // Forks: a low plate on the line (items slide across it), an arm to the tile's edge on each side
+        // with a neighbour, so the belts meet it; a small crate in one corner.
         // A small faint arrow on each free side of a fork, pointing out (it could split that way), and on
         // each free taking side of a merge, pointing in. A side with a belt, fork or building beside it
         // has no arrow: the belt itself shows the link (Yassine, 5 Nov).
@@ -702,16 +703,31 @@ namespace Hollowtide.World
             Take(s.HearthX, s.HearthY);
             var sides = new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };   // 0 north, 1 east, 2 south, 3 west
             bool Free(float x, float y, int side) => !taken.Contains(new Vector2Int(Mathf.RoundToInt(x + sides[side].x * tile), Mathf.RoundToInt(y + sides[side].z * tile)));
+            void Arms(float x, float y, Vector3 at, float h)
+            {
+                float size = BeltRenderer.ForkSize, arm = (tile - size) / 2f;
+                if (arm <= 0f) return;
+                for (int k = 0; k < 4; k++)
+                {
+                    if (Free(x, y, k)) continue;
+                    var mid = at + sides[k] * (size + arm) / 2f;
+                    var turn = Quaternion.LookRotation(sides[k]);
+                    WorldKit.Box(splitterRoot, mid + Vector3.up * (h / 2f), turn, new Vector3(BeltRenderer.Width, h, arm), forkFrame);
+                    WorldKit.Box(splitterRoot, mid + Vector3.up * (h + 0.01f), turn, new Vector3(BeltRenderer.Width - 0.2f, 0.02f, arm), forkPlate);
+                }
+            }
             for (int i = 0; i < s.SplitterCount; i++)
             {
                 float sx = s.SplitterX[i], sy = s.SplitterY[i];
                 var at = WorldKit.ToWorld(sx, sy);
                 float h = BeltRenderer.Top - 0.04f;   // low: items slide across it in plain sight
-                WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(2f, h, 2f), forkFrame);
-                WorldKit.Box(splitterRoot, at + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(1.8f, 0.02f, 1.8f), forkPlate);
+                float size = BeltRenderer.ForkSize;
+                WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(size, h, size), forkFrame);
+                WorldKit.Box(splitterRoot, at + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(size - 0.2f, 0.02f, size - 0.2f), forkPlate);
+                Arms(sx, sy, at, h);
                 var crate = new GameObject("splitter").transform;
                 crate.SetParent(splitterRoot, false);
-                crate.position = at + new Vector3(0.62f, h + 0.02f, 0.62f);   // in a corner, out of the items' way
+                crate.position = at + new Vector3(0.62f, size < tile ? 0f : h + 0.02f, 0.62f);   // in a corner, out of the items' way
                 WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.46f);
                 for (int k = 0; k < 4; k++)
                     if (Free(sx, sy, k)) Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), sides[k], false, forkFree);
@@ -724,6 +740,7 @@ namespace Hollowtide.World
                 if (s.BuildingKind[i] != merge || merge < 0) continue;
                 int turn = Mathf.RoundToInt(s.BuildingRotation[i] / 90f);
                 var at = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                Arms(s.BuildingX[i], s.BuildingY[i], at, BeltRenderer.Top - 0.04f);
                 foreach (int local in new[] { 0, 1, 3 })
                 {
                     int side = (local + turn + 4) % 4;
@@ -737,7 +754,7 @@ namespace Hollowtide.World
         {
             var point = inward ? -side : side;
             var rot = Quaternion.LookRotation(point);
-            var tip = centre + side * 0.74f + point * 0.1f;
+            var tip = centre + side * (BeltRenderer.ForkSize / 2f - 0.26f) + point * 0.1f;
             foreach (float sgn in new[] { -1f, 1f })
                 WorldKit.Box(parent, tip - point * 0.12f + rot * Vector3.right * (sgn * 0.12f), rot * Quaternion.Euler(0, sgn * -45f, 0), new Vector3(0.09f, 0.02f, 0.36f), m);
         }

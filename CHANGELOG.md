@@ -4,6 +4,7 @@
 
 ### Shipped
 - Three decisions from Yassine's morning, logged in docs/DESIGN.md and routed: the build bar folds into seven group buttons that open a row going up with locked members grey (ui, replaces the 6 Nov family slots); building only inside a wide circle around the hero, 20 tiles, plus each outpost's sight, the medieval answer to Mindustry's ship (the hero carries an ember of the Hearthfire, frames rise by themselves); building and taking down take time, a grey frame first, buildSeconds per row in content, take down half of it with the refund at the end (content, sim, then world and ui).
+- Content: build seconds per building, 1 second to cut a tree, hero build radius 20 tiles (content 87c707f, ebbfaf3); lumber camp and mine assumed at 4, nothing measured yet. Prebuilt things are exempt from the circle and start finished; bots are exempt from the circle but wait for frames like a player.
 
 ### Next
 - Yassine's word on build 9: run, phone, or go for the click robot. Music picks D and N. Mountain hold "open it" or not.

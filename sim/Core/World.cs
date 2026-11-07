@@ -263,6 +263,7 @@ namespace Hollowtide.Core
             StepProjectiles(events);
             StepWalls();
             SweepDead(events);
+            StepLights();
 
             Tick++;
         }

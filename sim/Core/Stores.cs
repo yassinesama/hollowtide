@@ -237,6 +237,21 @@ namespace Hollowtide.Core
     /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).</summary>
     public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7 }
 
+    /// <summary>The light on a standing building. None: no light at all; its reason says NotLit or Grace.</summary>
+    public enum BuildingLight : byte { None = 0, Green = 1, Amber = 2, Red = 3 }
+
+    /// <summary>
+    /// Why a light shows what it shows. None: green. NotLit: a kind that has no light, a frame or a ruin (World.LightOfId answers it for belts and walls too). Grace: the first 3 seconds of standing.
+    /// NoTrees and RockEmpty: StallReason.NodeEmpty, for an extractor with a FewNodes limit and one without. WrongMix: StallReason.NoRecipe. FewTrees: fewer than the kind's FewNodes left in reach.
+    /// Slow and BackingUp: under half of the last 10 seconds at work, the second because the way out was full. GoalLow and GoalGoingOut: the goal's hit points.
+    /// </summary>
+    public enum LightReason : byte
+    {
+        None = 0, NoTrees = 1, NoInput = 2, OutputFull = 3, Frozen = 4, WrongMix = 5, NothingPicked = 6, PileEmpty = 7,
+        FewTrees = 8, BackingUp = 9, Slow = 10, LowShots = 11, EmptyShots = 12, QuietStore = 13, NoBelt = 14, PileLow = 15, GoalLow = 16, GoalGoingOut = 17,
+        RockEmpty = 18, NotLit = 19, Grace = 20,
+    }
+
     public struct Building
     {
         public int Id;
@@ -301,6 +316,17 @@ namespace Hollowtide.Core
         public bool Rising;
         /// <summary>Why it is idle: none, node_empty, no_input, output_full, frozen, no_recipe, nothing_picked, pile_empty.</summary>
         public StallReason Stall;
+        /// <summary>The light on its roof and why, redone every tick (World.Lights.cs).</summary>
+        public BuildingLight Light;
+        public LightReason LightReason;
+        /// <summary>The tick it last began to stand, and the tick something last arrived in it.</summary>
+        internal int StoodTick, ArrivedTick;
+        /// <summary>One bit per tick of the light's window: did it work. WorkCount counts the bits set, IdleTicks the ticks in a row at nothing.</summary>
+        internal ulong[] WorkBits;
+        internal int WorkCount, IdleTicks;
+        /// <summary>The last reason it waited, for the amber light; belts and buildings giving into it; nodes left in its reach, counted once a second.</summary>
+        internal StallReason LastStall;
+        internal int BeltsIn, NodesInReach;
         /// <summary>An unloader: the item it takes from the pile, -1 for nothing picked.</summary>
         public int UnloaderItem;
         /// <summary>The tick an enemy last hit it (0 never). Dismantling is refused for 3 seconds after.</summary>

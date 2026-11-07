@@ -1,0 +1,272 @@
+using System;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // The light on a standing building (docs/building-lights.html): a 10 second work counter, 3 seconds at nothing is red, 3 seconds of grace.
+    public class BuildingLightTests
+    {
+        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        const int Second = 20;
+
+        static ref Building B(Hollowtide.Game.Sim sim, int id) { Assert.True(sim.World.Buildings.TryResolve(id, out int s)); return ref sim.World.Buildings.items[s]; }
+
+        static Hollowtide.Game.Sim Treeless() => G.Rich(5, map: G.Treeless());
+
+        static int Item(Hollowtide.Game.Sim sim, string name) => sim.State.ItemIndex(name);
+
+        static void Look(Hollowtide.Game.Sim sim, int id, BuildingLight light, LightReason why)
+        {
+            Assert.Equal(light, B(sim, id).Light);
+            Assert.Equal(why, B(sim, id).LightReason);
+        }
+
+        [Fact]
+        public void Grace_three_seconds_of_no_light_after_a_building_stands()
+        {
+            var sim = Treeless();
+            int id = sim.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
+            G.Run(sim, 3 * Second);
+            Look(sim, id, BuildingLight.None, LightReason.Grace);
+            G.Run(sim, 1);
+            Look(sim, id, BuildingLight.Red, LightReason.NoInput); // idle since it stood: red the moment the grace ends
+            Assert.Equal(1, sim.State.RedLights);
+        }
+
+        [Fact]
+        public void A_frame_shows_nothing_and_its_grace_starts_when_it_stands()
+        {
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
+            sim.Apply(new DebugGive("wood", 500));
+            int id = sim.Apply(new PlaceBuilding("sawmill", T(3, 3), 0)).Id;
+            Assert.True(B(sim, id).Rising);
+            int rise = (int)Math.Round(sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")].BuildSeconds * Second);
+            G.Run(sim, rise - 1);
+            Look(sim, id, BuildingLight.None, LightReason.NotLit);
+            var done = G.Run(sim, 1);
+            Assert.False(B(sim, id).Rising);
+            Assert.Contains(done, e => (int)e.Type == (int)EventType.BuildDone);
+            G.Run(sim, 3 * Second - 2);
+            Look(sim, id, BuildingLight.None, LightReason.Grace);
+            G.Run(sim, 2);
+            Assert.Equal(BuildingLight.Red, B(sim, id).Light);
+        }
+
+        [Fact]
+        public void Camp_green_at_work_amber_with_few_trees_red_with_none()
+        {
+            var map = G.Map();
+            float radius = map.Nodes.First(n => n.Kind == "woods").Radius;
+            map.Nodes.RemoveAll(n => n.Kind == "woods");
+            var at = T(6, 6);
+            for (int i = 0; i < 4; i++)
+                map.Nodes.Add(new MapNode { Name = "tree" + i, Kind = "woods", Pos = at + new Vec2(-3 + 2 * i, 4), Amount = 2000, Radius = radius });
+            var sim = G.Rich(5, map: map);
+            var w = sim.World;
+            int id = sim.Apply(new PlaceBuilding("lumber_camp", at, 0)).Id;
+            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(7, 6), T(9, 6) }));
+            sim.Apply(new PlaceBuilding("storehouse", T(10, 6), 0));
+            G.Run(sim, 12 * Second);
+            Look(sim, id, BuildingLight.Green, LightReason.None);
+
+            int cut = 0;
+            for (int s = 0; s < w.Nodes.High && cut < 2; s++)
+                if (w.Nodes.IsAlive(s) && w.Nodes.items[s].Kind == B(sim, id).NodeKind && s != B(sim, id).NodeSlot) { w.Nodes.items[s].Remaining = 0; cut++; }
+            G.Run(sim, 2 * Second);
+            Look(sim, id, BuildingLight.Amber, LightReason.FewTrees);
+
+            for (int s = 0; s < w.Nodes.High; s++) if (w.Nodes.IsAlive(s) && w.Nodes.items[s].Kind == B(sim, id).NodeKind) w.Nodes.items[s].Remaining = 0;
+            G.Run(sim, 5 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.NoTrees);
+        }
+
+        [Fact]
+        public void Sawmill_amber_when_slow_or_its_belt_backs_up_red_with_no_way_out()
+        {
+            var sim = Treeless();
+            int id = sim.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
+            int wood = Item(sim, "wood");
+            G.Run(sim, 4 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.NoInput);
+
+            // Fed well: at work all the time, for the whole window.
+            void Feed(ref Building b) { b.Stock[wood] = 10; b.StockTotal = 10; Array.Clear(b.Out, 0, b.Out.Length); b.OutTotal = 0; }
+            for (int t = 0; t < 12; t++) { Feed(ref B(sim, id)); G.Run(sim, Second); }
+            Look(sim, id, BuildingLight.Green, LightReason.None);
+
+            // Two seconds of work in every four and a half: never 3 seconds at nothing, under half overall.
+            for (int t = 0; t < 4; t++)
+            {
+                B(sim, id).Stock[wood] = 2; B(sim, id).StockTotal = 2; Array.Clear(B(sim, id).Out, 0, B(sim, id).Out.Length); B(sim, id).OutTotal = 0;
+                G.Run(sim, (int)(2.5f * Second) + 2 * Second);
+            }
+            Assert.Equal(BuildingLight.Amber, B(sim, id).Light);
+            Assert.Equal(LightReason.Slow, B(sim, id).LightReason);
+
+            // No way out at all, the output full: stopped.
+            ref Building st = ref B(sim, id);
+            st.Stock[wood] = 10; st.StockTotal = 10; st.OutTotal = sim.Content.Tables.Buildings[st.Kind].OutputCap;
+            G.Run(sim, 4 * Second + 2 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.OutputFull);
+
+            // A belt leaves it, and that belt is full: the line backs up, the light stays amber.
+            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(7, 6), T(9, 6) }));
+            G.Run(sim, 2);
+            Assert.True(B(sim, id).OutWayCount > 0);
+            Look(sim, id, BuildingLight.Amber, LightReason.BackingUp);
+        }
+
+        [Fact]
+        public void Combiner_given_a_mix_no_recipe_takes_is_red_wrong_mix()
+        {
+            var sim = Treeless();
+            int id = sim.Apply(new PlaceBuilding("combiner", T(6, 6), 0)).Id;
+            ref Building b = ref B(sim, id);
+            b.Stock[Item(sim, "stone")] = 2; b.Stock[Item(sim, "iron")] = 2; b.StockTotal = 4;
+            G.Run(sim, 4 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.WrongMix);
+        }
+
+        [Fact]
+        public void Tower_green_above_a_fifth_amber_under_red_when_empty()
+        {
+            var sim = Treeless();
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(6, 6), 0)).Id;
+            int wood = Item(sim, "wood");
+            G.Run(sim, 4 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.EmptyShots);
+            Assert.Equal(1, sim.State.RedLights);
+
+            B(sim, id).Shots[wood] = 40;
+            G.Run(sim, 1);
+            Look(sim, id, BuildingLight.Green, LightReason.None);
+            Assert.Equal(0, sim.State.RedLights);
+
+            B(sim, id).Shots[wood] = 15;
+            G.Run(sim, 1);
+            Look(sim, id, BuildingLight.Amber, LightReason.LowShots);
+        }
+
+        [Fact]
+        public void Storehouse_no_belt_is_amber_then_quiet_then_green_when_something_arrives()
+        {
+            var sim = Treeless();
+            int id = sim.Apply(new PlaceBuilding("storehouse", T(6, 6), 0)).Id;
+            G.Run(sim, 4 * Second);
+            Look(sim, id, BuildingLight.Amber, LightReason.NoBelt);
+            Assert.Equal(0, sim.State.RedLights);
+
+            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(3, 6), T(5, 6) }));
+            G.Run(sim, 2);
+            Look(sim, id, BuildingLight.Amber, LightReason.QuietStore);
+
+            Assert.True(sim.World.BeltPieces.High > 0);
+            int piece = -1;
+            for (int p = 0; p < sim.World.BeltPieces.High; p++) if (sim.World.BeltPieces.IsAlive(p) && sim.World.BeltPieces.items[p].NextType == BeltNext.Building) piece = p;
+            Assert.True(sim.World.SeedBeltItem(sim.World.BeltPieces.items[piece].Id, Item(sim, "wood"), 0f));
+            G.Run(sim, 4 * Second);
+            Look(sim, id, BuildingLight.Green, LightReason.None);
+            G.Run(sim, 11 * Second);
+            Look(sim, id, BuildingLight.Amber, LightReason.QuietStore);
+        }
+
+        [Fact]
+        public void Unloader_red_with_nothing_picked_amber_on_a_low_pile_red_on_an_empty_one()
+        {
+            var sim = Treeless();
+            sim.Apply(new PlaceBuilding("storehouse", T(6, 6), 0));
+            int id = sim.Apply(new PlaceBuilding("unloader", T(7, 6), 0)).Id;
+            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(8, 6), T(14, 6) }));
+            G.Run(sim, 4 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.NothingPicked);
+
+            int block = Item(sim, "block");
+            sim.World.AddToPile(block, 6 - sim.World.PileOf(block));
+            B(sim, id).UnloaderItem = block;
+            G.Run(sim, 1);
+            Look(sim, id, BuildingLight.Amber, LightReason.PileLow);
+            G.Run(sim, 10 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.PileEmpty);
+        }
+
+        [Fact]
+        public void Goal_light_follows_its_hit_points()
+        {
+            var sim = Treeless();
+            G.Run(sim, 4 * Second);
+            int fire = sim.State.Hearthfire.Id;
+            Look(sim, fire, BuildingLight.Green, LightReason.None);
+            ref Building hf = ref B(sim, fire);
+            hf.Hp = hf.MaxHp * 0.4f;
+            G.Run(sim, 1);
+            Look(sim, fire, BuildingLight.Amber, LightReason.GoalLow);
+            hf.Hp = hf.MaxHp * 0.1f;
+            G.Run(sim, 1);
+            Look(sim, fire, BuildingLight.Red, LightReason.GoalGoingOut);
+        }
+
+        [Fact]
+        public void Outposts_and_ruins_show_no_light()
+        {
+            var sim = Treeless();
+            int post = sim.Apply(new PlaceBuilding("outpost", T(6, 6), 0)).Id;
+            int mill = sim.Apply(new PlaceBuilding("sawmill", T(9, 6), 0)).Id;
+            G.Run(sim, 4 * Second);
+            Look(sim, post, BuildingLight.None, LightReason.NotLit);
+            Assert.Equal(BuildingLight.Red, B(sim, mill).Light);
+            B(sim, mill).Wrecked = true;
+            G.Run(sim, 1);
+            Look(sim, mill, BuildingLight.None, LightReason.NotLit);
+            Assert.Equal(0, sim.State.RedLights);
+        }
+
+        [Fact]
+        public void Mine_on_a_spent_rock_is_red_rock_empty()
+        {
+            var map = G.Treeless();
+            map.Nodes.RemoveAll(n => n.Kind == "quarry");
+            map.Nodes.Add(new MapNode { Name = "seam", Kind = "quarry", Pos = T(6, 6), Amount = 2000, Radius = 2 });
+            var sim = G.Rich(5, map: map);
+            int id = sim.Apply(new PlaceBuilding("mine", T(6, 6), 0)).Id;
+            Assert.True(id != 0);
+            sim.World.Nodes.items[B(sim, id).NodeSlot].Remaining = 0;
+            G.Run(sim, 5 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.RockEmpty);
+        }
+
+        [Fact]
+        public void Belts_and_walls_answer_not_lit_by_id()
+        {
+            var sim = Treeless();
+            int belt = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(3, 6), T(5, 6) })).Id;
+            int wall = sim.Apply(new PlaceWall(T(8, 8) + new Vec2(-1, 1), T(8, 8) + new Vec2(1, 1), "palisade")).Id;
+            int mill = sim.Apply(new PlaceBuilding("sawmill", T(9, 6), 0)).Id;
+            G.Run(sim, 4 * Second);
+            foreach (int id in new[] { belt, wall, 0 })
+            {
+                Assert.Equal(BuildingLight.None, sim.State.LightOfId(id, out var why));
+                Assert.Equal(LightReason.NotLit, why);
+            }
+            Assert.Equal(BuildingLight.Red, sim.State.LightOfId(mill, out var mine));
+            Assert.Equal(LightReason.NoInput, mine);
+        }
+
+        [Fact]
+        public void Two_runs_give_the_same_lights()
+        {
+            var a = Treeless();
+            var b = Treeless();
+            int ia = a.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
+            int ib = b.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
+            G.Run(a, 100);
+            G.Run(b, 100);
+            Assert.Equal(a.Hash(), b.Hash());
+            Assert.Equal(B(a, ia).Light, B(b, ib).Light);
+            Assert.Equal(B(a, ia).LightReason, B(b, ib).LightReason);
+        }
+    }
+}

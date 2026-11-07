@@ -1,0 +1,183 @@
+using System;
+
+namespace Hollowtide.Core
+{
+    // The small light on a standing building: what it did over the last 10 seconds, read from its stall reason and its counters.
+    // Only for the screen: nothing in the run reads it, so it stays out of the state hash and a replay stays the same.
+    public sealed partial class World
+    {
+        /// <summary>The work counter's window (10 seconds), the grace after a building stands, and the time at nothing before it counts as stopped (3 seconds each).</summary>
+        public const int LightWindowTicks = 200, LightGraceTicks = 60, LightStoppedTicks = 60;
+        /// <summary>An unloader's pile counts as low under this many of its item.</summary>
+        public const int LightPileLow = 10;
+        /// <summary>The goal's light by its share of hit points: amber under the first, red under the second.</summary>
+        public const float LightGoalLow = 0.5f, LightGoalGoingOut = 0.2f;
+
+        /// <summary>How many buildings show red right now, for the count on the top bar.</summary>
+        public int RedLights { get; private set; }
+
+        /// <summary>Allocates nothing. After everything else in the tick, so it reads this tick's stall reasons.</summary>
+        void StepLights()
+        {
+            int red = 0;
+            for (int s = 0; s < Buildings.High; s++)
+            {
+                if (!Buildings.IsAlive(s)) continue;
+                ref Building b = ref Buildings.items[s];
+                var k = Tables.Buildings[b.Kind];
+                if (b.Wrecked || b.Rising || !(s == goalSlot || IsLit(k))) { b.Light = BuildingLight.None; b.LightReason = LightReason.NotLit; continue; }
+                CountWork(ref b, k, s);
+                if (Tick - b.StoodTick < LightGraceTicks) { b.Light = BuildingLight.None; b.LightReason = LightReason.Grace; continue; }
+                b.Light = s == goalSlot ? GoalLight(b, out b.LightReason) : LightOf(b, k, out b.LightReason);
+                if (b.Light == BuildingLight.Red) red++;
+            }
+            RedLights = red;
+        }
+
+        void CountWork(ref Building b, BuildingKind k, int slot)
+        {
+            bool busy;
+            switch (k.Role)
+            {
+                case BuildingRole.Tower:
+                    busy = InfiniteAmmo || HasShots(b, k);
+                    break;
+                case BuildingRole.Extractor:
+                case BuildingRole.Refiner:
+                case BuildingRole.Barracks:
+                case BuildingRole.Unloader:
+                    busy = b.Stall == StallReason.None;
+                    if (!busy) b.LastStall = b.Stall;
+                    int at = Tick % LightWindowTicks;
+                    ulong bit = 1UL << (at & 63);
+                    if (((b.WorkBits[at >> 6] & bit) != 0) != busy) { b.WorkBits[at >> 6] ^= bit; b.WorkCount += busy ? 1 : -1; }
+                    if (k.FewNodes > 0 && (Tick + slot) % SimTime.TicksPerSecond == 0)
+                    {
+                        int inReach = 0;
+                        if (b.NodeKind >= 0) CircleNode(b.Pos, b.Half, k.WorkRadius, b.NodeKind, out _, out inReach);
+                        b.NodesInReach = inReach;
+                    }
+                    break;
+                default:
+                    return;
+            }
+            b.IdleTicks = busy ? 0 : b.IdleTicks + 1;
+        }
+
+        /// <summary>The light of anything on the map by id, so a screen keeps no list of kinds: a belt, a fork, a wall, a gate or an id gone answers None with NotLit.</summary>
+        public BuildingLight LightOfId(int id, out LightReason why)
+        {
+            why = LightReason.NotLit;
+            if (!Buildings.TryResolve(id, out int s)) return BuildingLight.None;
+            why = Buildings.items[s].LightReason;
+            return Buildings.items[s].Light;
+        }
+
+        static bool IsLit(BuildingKind k)
+        {
+            if (k.NoLight) return false;
+            switch (k.Role)
+            {
+                case BuildingRole.Tower: return k.FeedByItem != null;
+                case BuildingRole.Storehouse:
+                case BuildingRole.Extractor:
+                case BuildingRole.Refiner:
+                case BuildingRole.Barracks:
+                case BuildingRole.Unloader: return true;
+                default: return false;
+            }
+        }
+
+        BuildingLight LightOf(in Building b, BuildingKind k, out LightReason why)
+        {
+            switch (k.Role)
+            {
+                case BuildingRole.Tower: return TowerLight(b, k, out why);
+                case BuildingRole.Storehouse: return StoreLight(b, out why);
+                default: return WorkLight(b, k, out why);
+            }
+        }
+
+        BuildingLight WorkLight(in Building b, BuildingKind k, out LightReason why)
+        {
+            why = LightReason.None;
+            if (b.IdleTicks >= LightStoppedTicks)
+            {
+                // A way out that is full is a line backing up, which clears by itself; so is a barracks at the unit cap. Only no way out at all is stopped.
+                if (b.Stall == StallReason.OutputFull && (b.OutWayCount > 0 || k.Role == BuildingRole.Barracks)) { why = LightReason.BackingUp; return BuildingLight.Amber; }
+                why = b.Stall != StallReason.NodeEmpty ? (LightReason)b.Stall : k.FewNodes > 0 ? LightReason.NoTrees : LightReason.RockEmpty;
+                return BuildingLight.Red;
+            }
+            if (k.Role == BuildingRole.Unloader && b.UnloaderItem >= 0 && pile[b.UnloaderItem] < LightPileLow) { why = LightReason.PileLow; return BuildingLight.Amber; }
+            if (k.FewNodes > 0 && b.NodesInReach < k.FewNodes) { why = LightReason.FewTrees; return BuildingLight.Amber; }
+            int seen = Math.Min(Tick - b.StoodTick + 1, LightWindowTicks); // a young building is judged on the time it has stood
+            if (b.WorkCount * 2 < seen)
+            {
+                why = b.LastStall == StallReason.OutputFull ? LightReason.BackingUp : LightReason.Slow;
+                return BuildingLight.Amber;
+            }
+            return BuildingLight.Green;
+        }
+
+        BuildingLight TowerLight(in Building b, BuildingKind k, out LightReason why)
+        {
+            why = LightReason.None;
+            if (!InfiniteAmmo)
+            {
+                if (b.IdleTicks >= LightStoppedTicks) { why = LightReason.EmptyShots; return BuildingLight.Red; }
+                if (!ShotsAboveFifth(b, k)) { why = LightReason.LowShots; return BuildingLight.Amber; }
+            }
+            if (b.FrozenLeft > 0) { why = LightReason.Frozen; return BuildingLight.Amber; }
+            return BuildingLight.Green;
+        }
+
+        BuildingLight StoreLight(in Building b, out LightReason why)
+        {
+            why = LightReason.None;
+            if (Tick - b.ArrivedTick <= LightWindowTicks) return BuildingLight.Green;
+            why = b.BeltsIn > 0 ? LightReason.QuietStore : LightReason.NoBelt;
+            return BuildingLight.Amber;
+        }
+
+        static BuildingLight GoalLight(in Building b, out LightReason why)
+        {
+            why = LightReason.None;
+            float share = b.MaxHp > 0 ? b.Hp / b.MaxHp : 0;
+            if (share < LightGoalGoingOut) { why = LightReason.GoalGoingOut; return BuildingLight.Red; }
+            if (share < LightGoalLow) { why = LightReason.GoalLow; return BuildingLight.Amber; }
+            return BuildingLight.Green;
+        }
+
+        static bool HasShots(in Building b, BuildingKind k)
+        {
+            if (k.FeedByItem == null) return true;
+            for (int i = 0; i < k.FeedByItem.Length; i++)
+                if (k.FeedByItem[i] != null && (b.Shots[i] > 0 || b.Stock[i] > 0)) return true;
+            return false;
+        }
+
+        /// <summary>Any one ammo it holds fills at least a fifth of what that ammo can hold.</summary>
+        static bool ShotsAboveFifth(in Building b, BuildingKind k)
+        {
+            for (int i = 0; i < k.FeedByItem.Length; i++)
+            {
+                var f = k.FeedByItem[i];
+                if (f == null) continue;
+                int shots = b.Shots[i] + b.Stock[i] * f.ShotsPerItem;
+                int most = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem;
+                if (shots > 0 && shots * 5 >= most) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A building stands from now: its light starts over, in grace.</summary>
+        static void StartLight(ref Building b, int tick)
+        {
+            b.StoodTick = tick;
+            b.IdleTicks = 0;
+            b.WorkCount = 0;
+            b.LastStall = StallReason.None;
+            Array.Clear(b.WorkBits, 0, b.WorkBits.Length);
+        }
+    }
+}

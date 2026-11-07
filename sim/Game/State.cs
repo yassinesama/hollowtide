@@ -246,6 +246,11 @@ namespace Hollowtide.Game
         }
         List<string> loadedBuildings;
 
+        /// <summary>How many buildings show red, for the count on the top bar. Each building's own light is on it: Building.Light and Building.LightReason.</summary>
+        public int RedLights => sim.World.RedLights;
+        /// <summary>The light of anything by id; a belt, a fork, a wall or a gate answers None with NotLit.</summary>
+        public BuildingLight LightOfId(int id, out LightReason why) => sim.World.LightOfId(id, out why);
+
         public bool IsTower(in Building b) => t.Buildings[b.Kind].Role == BuildingRole.Tower;
         /// <summary>An arrow tower's arrows in store (its store feeds' shots), for the arrows bar.</summary>
         public int Arrows(in Building b)

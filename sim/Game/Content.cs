@@ -646,6 +646,7 @@ namespace Hollowtide.Game
                         bk.Role = BuildingRole.Extractor;
                         // With no belt (or a full one) it holds one item and stops: nothing is stockpiled to burst out when a belt comes.
                         bk.OutputCap = J.I(b, "outputCap", 1);
+                        bk.FewNodes = J.I(b, "fewNodes", p.Name == "lumber_camp" ? 3 : 0);
                         break;
                     case "unloader":
                         bk.Role = BuildingRole.Unloader;
@@ -656,6 +657,7 @@ namespace Hollowtide.Game
                     case "storehouse": bk.Role = BuildingRole.Storehouse; break;
                     case "outpost":
                         bk.Role = BuildingRole.Storehouse;
+                        bk.NoLight = true;
                         g.OutpostReveal = Len(b, "revealRadius", 14);
                         bk.RevealRadius = g.OutpostReveal;
                         g.OutpostSeesRiftWithin = Len(b, "seesRiftWithin", 14);

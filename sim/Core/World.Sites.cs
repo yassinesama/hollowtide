@@ -132,7 +132,7 @@ namespace Hollowtide.Core
         {
             switch (Ids.Kind(id))
             {
-                case Ids.KindBuilding: { Buildings.TryResolve(id, out int s); ref Building b = ref Buildings.items[s]; b.Hp = Math.Min(b.MaxHp, b.Hp + give); b.Rising = false; break; }
+                case Ids.KindBuilding: { Buildings.TryResolve(id, out int s); ref Building b = ref Buildings.items[s]; b.Hp = Math.Min(b.MaxHp, b.Hp + give); b.Rising = false; StartLight(ref b, Tick); break; }
                 case Ids.KindBelt: { BeltPieces.TryResolve(id, out int s); ref BeltPiece p = ref BeltPieces.items[s]; p.Hp = Math.Min(p.MaxHp, p.Hp + give); p.Rising = false; break; }
                 case Ids.KindSplitter: { Splitters.TryResolve(id, out int s); ref Splitter f = ref Splitters.items[s]; f.Hp = Math.Min(f.MaxHp, f.Hp + give); f.Rising = false; break; }
                 case Ids.KindWall: { Walls.TryResolve(id, out int s); ref Wall w = ref Walls.items[s]; w.Hp = Math.Min(w.MaxHp, w.Hp + give); w.Rising = false; break; }

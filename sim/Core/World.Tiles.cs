@@ -736,7 +736,7 @@ namespace Hollowtide.Core
             linksDirty = false;
             LinkVersion++;
             for (int s = 0; s < Buildings.High; s++)
-                if (Buildings.IsAlive(s)) { ref Building b = ref Buildings.items[s]; b.OutWayCount = 0; b.InPieceCount = 0; b.InFromCount = 0; b.InForkCount = 0; }
+                if (Buildings.IsAlive(s)) { ref Building b = ref Buildings.items[s]; b.OutWayCount = 0; b.InPieceCount = 0; b.InFromCount = 0; b.InForkCount = 0; b.BeltsIn = 0; }
             for (int p = 0; p < BeltPieces.High; p++)
             {
                 if (!BeltPieces.IsAlive(p)) continue;
@@ -766,6 +766,7 @@ namespace Hollowtide.Core
                     int into = buildingAt[n] - 1;
                     q.NextType = BeltNext.Building; q.NextSlot = into;
                     ref Building b = ref Buildings.items[into];
+                    b.BeltsIn++;
                     if (Tables.Buildings[b.Kind].Role == BuildingRole.Merge && b.InPieceCount < b.InPieces.Length) b.InPieces[b.InPieceCount++] = p;
                 }
             }
@@ -792,6 +793,7 @@ namespace Hollowtide.Core
                         if (once) continue;
                         if (Tables.Buildings[b.Kind].Role == BuildingRole.Merge) { if (b.InForkCount < b.InForks.Length) b.InForks[b.InForkCount++] = f; }
                         else sp.Into[sp.IntoCount++] = buildingAt[n] - 1;
+                        b.BeltsIn++;
                     }
                 }
             }
@@ -822,6 +824,7 @@ namespace Hollowtide.Core
                                 int into = buildingAt[n] - 1;
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Building, Slot = into };
                                 ref Building t = ref Buildings.items[into];
+                                t.BeltsIn++;
                                 if (Tables.Buildings[t.Kind].Role == BuildingRole.Merge && t.InFromCount < t.InFrom.Length) t.InFrom[t.InFromCount++] = s;
                             }
                         }

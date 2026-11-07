@@ -25,7 +25,7 @@ namespace Hollowtide.Core
                                 if (bare && (Tick + s) % SimTime.TicksPerSecond == 0) b.NodeSlot = CircleNode(b.Pos, b.Half, k.WorkRadius, b.NodeKind, out _, out _);
                                 if (b.NodeSlot < 0 || !Nodes.IsAlive(b.NodeSlot)) { b.Stall = StallReason.NodeEmpty; break; }
                             }
-                            if (b.NodeSlot < 0) break;
+                            if (b.NodeSlot < 0) { b.Stall = StallReason.NodeEmpty; break; }
                             ref Node n = ref Nodes.items[b.NodeSlot];
                             b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
                             // Waiting with its item: the next one starts from nothing once that one leaves (a full cycle, its usual spacing).
@@ -94,6 +94,7 @@ namespace Hollowtide.Core
         {
             if (b.Recipe < 0)
             {
+                bool capped = false;
                 // Pick the most advanced recipe whose inputs are all here (they are listed simplest first).
                 for (int r = k.Recipes.Length - 1; r >= 0; r--)
                 {
@@ -101,13 +102,13 @@ namespace Hollowtide.Core
                     bool ok = RecipeOpen(rec);
                     for (int i = 0; i < rec.In.Length; i++) if (b.Stock[rec.In[i]] < rec.InCount[i]) { ok = false; break; }
                     if (!ok) continue;
-                    if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) continue;
+                    if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) { capped = true; continue; }
                     for (int i = 0; i < rec.In.Length; i++) { b.Stock[rec.In[i]] -= rec.InCount[i]; b.StockTotal -= rec.InCount[i]; }
                     b.Recipe = r;
                     b.Progress = 0;
                     break;
                 }
-                if (b.Recipe < 0) { b.Stall = HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
+                if (b.Recipe < 0) { b.Stall = capped ? StallReason.OutputFull : HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
             }
             b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];
@@ -172,6 +173,7 @@ namespace Hollowtide.Core
         public bool Insert(ref Building b, int item, EventBuffer events)
         {
             if (!Accepts(b, item)) return false;
+            b.ArrivedTick = Tick;
             var bk = Tables.Buildings[b.Kind];
             var role = bk.Role;
             if (role == BuildingRole.Tower && bk.FeedByItem[item].StoreMax > 0)

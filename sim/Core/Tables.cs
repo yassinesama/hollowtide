@@ -231,6 +231,10 @@ namespace Hollowtide.Core
         /// <summary>The node kinds this extractor works (a lumber camp: woods; a mine: rock and ores). Null: any kind.</summary>
         public int[] NodeKinds;
         public bool Works(int nodeKind) => NodeKinds == null || Array.IndexOf(NodeKinds, nodeKind) >= 0;
+        /// <summary>Above 0: with fewer nodes than this left in its circle, its light goes amber.</summary>
+        public int FewNodes;
+        /// <summary>Shows no light, whatever its role.</summary>
+        public bool NoLight;
         // Sink
         public int[] Accepts = new int[0];
         public bool Removable = true;

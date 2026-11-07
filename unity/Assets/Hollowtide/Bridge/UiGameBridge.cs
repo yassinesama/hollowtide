@@ -56,9 +56,15 @@ namespace Hollowtide.Bridge
                 foreach (var row in Catalog.rows)
                 {
                     int k = tables.FindBuilding(row.kind);
-                    if (k < 0) continue;
+                    if (k < 0)
+                    {
+                        if (row.kind == "belt") row.buildSeconds = tables.Belt.BuildSeconds;
+                        else if (row.kind == "splitter") row.buildSeconds = tables.Belt.SplitterBuildSeconds;
+                        else foreach (var w in tables.Walls) if (w.Name == row.kind) row.buildSeconds = w.BuildSeconds;
+                        continue;
+                    }
                     var b = tables.Buildings[k];
-                    row.size = b.Size; row.range = b.Range; row.minRange = b.MinRange; row.sight = b.RevealRadius; row.workRadius = b.WorkRadius;
+                    row.size = b.Size; row.range = b.Range; row.minRange = b.MinRange; row.sight = b.RevealRadius; row.workRadius = b.WorkRadius; row.buildSeconds = b.BuildSeconds;
                 }
             }
         }
@@ -336,6 +342,84 @@ namespace Hollowtide.Bridge
                 State.nodes.Add(new UiNode { id = s.NodeId[i], kind = s.NodeKind[i], pos = new Vector2(s.NodeX[i], s.NodeY[i]), radius = s.NodeRadius[i], remaining = s.NodeAmount[i] });
         }
 
+        // Id to row of the snapshot's site rows, this frame.
+        readonly Dictionary<int, int> siteRow = new Dictionary<int, int>();
+        bool nodesOnSite;
+
+        void FillSites(RenderSnapshot s)
+        {
+            var st = State;
+            siteRow.Clear();
+            st.sites.Clear();
+            for (int i = 0; i < s.SiteCount; i++)
+            {
+                siteRow[s.SiteId[i]] = i;
+                st.sites.Add(new UiSite { id = s.SiteId[i], down = s.SiteDown[i], progress = s.SiteProgress[i] });
+            }
+            // The hero walking changes what is in reach, so an old Too far answer must not stand.
+            if (s.BuildRadius > 0f)
+            {
+                var tile = new Vector2Int(Mathf.FloorToInt(s.HeroX), Mathf.FloorToInt(s.HeroY));
+                if (tile != heroSpot) { heroSpot = tile; checks.Clear(); }
+            }
+            // The nodes stay put between changes, so they are walked only while a tree is coming down, and once after.
+            bool nodes = false;
+            for (int i = 0; i < s.SiteCount && !nodes; i++) nodes = s.SiteTree[i];
+            if (nodes || nodesOnSite)
+                foreach (var n in st.nodes) { Site(n.id, out bool rising, out float up, out float down); n.rising = rising; n.buildProgress = up; n.takeDownProgress = down; }
+            nodesOnSite = nodes;
+        }
+        Vector2Int heroSpot = new Vector2Int(int.MinValue, int.MinValue);
+
+        void Site(int id, out bool rising, out float up, out float down)
+        {
+            rising = false; up = 1f; down = 0f;
+            if (!siteRow.TryGetValue(id, out int i)) return;
+            var s = runner.Cur;
+            if (s.SiteDown[i]) down = s.SiteProgress[i];
+            else { rising = true; up = s.SiteProgress[i]; }
+        }
+
+        // The hero's build circle, or the Hearthfire's while he is dead, then each outpost that has risen. Empty when the circle is off.
+        void FillBuildCircles(RenderSnapshot s)
+        {
+            var st = State;
+            st.buildRadiusTiles = s.BuildRadius;
+            st.buildCircles.Clear();
+            if (s.BuildRadius <= 0f) return;
+            bool dead = s.HeroState == RenderSnapshot.HeroDead;
+            st.buildCircles.Add(new UiBuildCircle { pos = dead ? new Vector2(s.HearthX, s.HearthY) : new Vector2(s.HeroX, s.HeroY), radius = s.BuildRadius * Hollowtide.Game.GameContent.TileSize });
+            for (int i = 0; i < s.BuildingCount; i++)
+                if (Name(runner.Sim.BuildingNames, s.BuildingKind[i]) == "outpost" && !s.BuildingWrecked[i] && !s.BuildingRising[i])
+                    st.buildCircles.Add(new UiBuildCircle { pos = new Vector2(s.BuildingX[i], s.BuildingY[i]), radius = s.OutpostReveal });
+        }
+
+        // What finished coming down since the last frame, each with what it gave back: the sim sends one
+        // PileAdded per item with the thing's id just before TakeDownDone. Walking back stops at the
+        // previous TakeDownDone, because several things can finish in one tick.
+        void FillTakenDown(ISimSource sim)
+        {
+            var list = State.takenDown;
+            list.Clear();
+            var events = runner.Events;
+            for (int i = 0; i < events.Count; i++)
+            {
+                var ev = events[i];
+                if (ev.Type != EventTypes.TakeDownDone) continue;
+                var done = new UiTakenDown { id = ev.Id, pos = new Vector2(ev.X, ev.Y), refund = new Dictionary<string, int>() };
+                for (int k = i - 1; k >= 0 && events[k].Type != EventTypes.TakeDownDone; k--)
+                {
+                    var row = events[k];
+                    if (row.Type != EventTypes.PileAdded || row.Id != ev.Id) continue;
+                    string item = Name(sim.ItemNames, row.Kind);
+                    if (item == null) continue;
+                    done.refund.TryGetValue(item, out int have);
+                    done.refund[item] = have + row.Other;
+                }
+                list.Add(done);
+            }
+        }
+
         // Called once per frame by the Main scene, after the runner took its snapshot for the frame.
         public void Refresh()
         {
@@ -344,6 +428,8 @@ namespace Hollowtide.Bridge
             if (s != null && s.NodeSig != 0 && s.NodeSig != nodeSig) FillNodes(s);
             var sim = runner.Sim;
             var st = State;
+            FillTakenDown(sim);
+            FillSites(s);
             // What came in by belt lately, per building (storehouses show it; items, each once).
             foreach (var ev in runner.Events)
                 if (ev.Type == EventTypes.ItemArrived)
@@ -425,6 +511,7 @@ namespace Hollowtide.Bridge
                 f.pos = new Vector2(s.SplitterX[j], s.SplitterY[j]); f.rotation = s.SplitterRotation[j];
                 f.maxHp = 1; f.hp = 1; f.hasHopper = false; f.wrecked = false; f.stall = null;
                 f.moreHoppers.Clear(); f.accepts.Clear(); f.arriving.Clear(); f.fedPercent = -1f; f.progress = 0;
+                Site(f.id, out f.rising, out f.buildProgress, out f.takeDownProgress);
             }
             for (int i = 0; i < s.BuildingCount; i++)
             {
@@ -472,6 +559,7 @@ namespace Hollowtide.Bridge
                 b.upgradeCost.Clear();
                 if (!b.stone && b.kind != null) AddUpgradeCost(b.kind, b.upgradeCost);
                 b.progress = s.BuildingProgress[i];
+                Site(b.id, out b.rising, out b.buildProgress, out b.takeDownProgress);
             }
 
             // Rifts: open, seen and tonight's wave, live; every rift closed is the other way to win.
@@ -490,6 +578,7 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < s.BuildingCount; i++)
                 if (Name(sim.BuildingNames, s.BuildingKind[i]) == "outpost" && !s.BuildingWrecked[i])
                     st.outposts.Add(new UiOutpost { id = s.BuildingId[i], pos = new Vector2(s.BuildingX[i], s.BuildingY[i]), radius = s.OutpostSees });
+            FillBuildCircles(s);
 
             while (st.belts.Count < s.BeltCount) st.belts.Add(new UiBelt());
             if (st.belts.Count > s.BeltCount) st.belts.RemoveRange(s.BeltCount, st.belts.Count - s.BeltCount);
@@ -499,6 +588,7 @@ namespace Hollowtide.Bridge
                 st.belts[i].from = new Vector2(s.BeltFromX[i], s.BeltFromY[i]);
                 st.belts[i].to = new Vector2(s.BeltToX[i], s.BeltToY[i]);
                 st.belts[i].deadEnd = s.BeltDeadEnd[i];
+                Site(st.belts[i].id, out st.belts[i].rising, out st.belts[i].buildProgress, out st.belts[i].takeDownProgress);
             }
 
             // Only what the fog shows reaches the UI, so no health bar, alarm or name can appear over a
@@ -528,6 +618,7 @@ namespace Hollowtide.Bridge
                 w.id = s.WallId[i];
                 w.from = new Vector2(s.WallFromX[i], s.WallFromY[i]); w.to = new Vector2(s.WallToX[i], s.WallToY[i]);
                 w.kind = Name(wallNames, s.WallKind[i]);
+                Site(w.id, out w.rising, out w.buildProgress, out w.takeDownProgress);
                 w.maxHp = s.WallMaxHp[i]; w.hp = s.WallHp01[i] * s.WallMaxHp[i];
                 if (w.kind != null) FillRepair(w);
             }

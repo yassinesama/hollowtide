@@ -56,6 +56,8 @@ namespace Hollowtide.Bridge
         public readonly List<(int enemy, int count)>[] RiftWave = NewWaves();
         static List<(int, int)>[] NewWaves() { var a = new List<(int, int)>[32]; for (int i = 0; i < a.Length; i++) a[i] = new List<(int, int)>(); return a; }
         public float OutpostSees = 14f;
+        public float OutpostReveal = 14f;     // how far an outpost sees: its build circle, world units
+        public float BuildRadius;             // the build circle round the hero, in tiles; 0 is off (State.BuildRadius)
         public float HearthReveal;
         public bool HearthLit = true;
 
@@ -107,6 +109,7 @@ namespace Hollowtide.Bridge
         // DeadEnd: nothing takes what leaves this tile.
         public readonly bool[] BeltDeadEnd;
         public readonly bool[] BeltStopped;   // per tile, every tick: backed up or burning, nothing moves on it
+        public readonly bool[] BeltGrey;      // per tile, every tick: a frame rising or a tile coming down
         public readonly int[] BeltId;   // the sim's belt piece id (what Remove takes), not the list position
         // The season's belt speed (1 normal, 0.8 in winter).
         public float BeltSpeedScale = 1f;
@@ -137,6 +140,13 @@ namespace Hollowtide.Bridge
         public readonly float[] GapFromX = new float[512], GapFromY = new float[512], GapToX = new float[512], GapToY = new float[512];
 
         public int BuildingVersion;
+        public readonly bool[] BuildingRising;   // a frame: it is in the version, its progress is not
+        // One row per thing on the clock, every tick, in no version: a frame rising, or a thing coming
+        // down (a tree too). Progress goes 0 to 1 either way; SiteTree marks a tree.
+        public int SiteCount;
+        public readonly int[] SiteId;
+        public readonly float[] SiteProgress, SiteX, SiteY;
+        public readonly bool[] SiteDown, SiteTree;
         public int BuildingCount;
         public readonly int[] BuildingId, BuildingKind, BuildingRotation, BuildingHopper, BuildingHopperMax, BuildingHopperItem;
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
@@ -194,13 +204,16 @@ namespace Hollowtide.Bridge
             ItemKind = new int[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
             BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
+            BuildingRising = new bool[caps.Buildings];
+            int sites = caps.Buildings + caps.BeltPieces;
+            SiteId = new int[sites]; SiteProgress = new float[sites]; SiteX = new float[sites]; SiteY = new float[sites]; SiteDown = new bool[sites]; SiteTree = new bool[sites];
             BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];
             BuildingAmmoItem = new int[caps.Buildings * MaxAmmo]; BuildingAmmoShots = new int[caps.Buildings * MaxAmmo]; BuildingAmmoMaxShots = new int[caps.Buildings * MaxAmmo];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
@@ -318,5 +331,10 @@ namespace Hollowtide.Bridge
         public const int HeroStackFull = (int)Hollowtide.Game.EventType.HeroStackFull;
         public const int BuildingMoved = (int)Hollowtide.Game.EventType.BuildingMoved;
         public const int BuildingUpgraded = (int)Hollowtide.Game.EventType.BuildingUpgraded;
+        public const int BuildStarted = (int)Hollowtide.Game.EventType.BuildStarted;
+        public const int BuildDone = (int)Hollowtide.Game.EventType.BuildDone;
+        public const int TakeDownStarted = (int)Hollowtide.Game.EventType.TakeDownStarted;
+        public const int TakeDownDone = (int)Hollowtide.Game.EventType.TakeDownDone;
+        public const int TakeDownCancelled = (int)Hollowtide.Game.EventType.TakeDownCancelled;
     }
 }

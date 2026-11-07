@@ -265,6 +265,7 @@ namespace Hollowtide.Bridge
                 // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
+                case U.DebugBuildRadius br: return new G.DebugBuildRadius(br.tiles);
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide);
                 case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
@@ -329,7 +330,7 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
         }
         float outpostSees = 14f;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
@@ -474,6 +475,7 @@ namespace Hollowtide.Bridge
             FillPieces(s);
             FillWalls(s);
             FillBuildings(s);
+            FillSites(s);
             FillFog(s);
         }
 
@@ -551,6 +553,7 @@ namespace Hollowtide.Bridge
             float total = 0f;
             for (int i = 0; i < s.SpawnRates.Length; i++) { float r = i < rates.Length ? rates[i] : 0f; s.SpawnRates[i] = r; total += r; }
             s.EndlessPerMinute = total;
+            s.BuildRadius = st.BuildRadius; s.OutpostReveal = sim.Content.OutpostReveal;
             s.WaveMultiplier = st.WaveMultiplier; s.HeroShooting = hero.Shooting; s.HeroState = (byte)hero.State; s.AuraRadius = hero.AuraRadius; s.HeroRespawnIn = hero.RespawnIn;
         }
 
@@ -638,10 +641,12 @@ namespace Hollowtide.Bridge
             // Which pieces stand still this tick (backed up or on fire), every tick: the stripes stop with them.
             {
                 int b = 0;
+                bool anySite = st.Sites.Length > 0;
                 for (int i = 0; i < belts.High && b < s.BeltStopped.Length; i++)
                 {
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
+                    s.BeltGrey[b] = anySite && (p.Rising || st.TakeDownProgress(p.Id) > 0f);
                     s.BeltStopped[b++] = p.Stopped || p.BurnLeft > 0f;
                 }
             }
@@ -753,7 +758,8 @@ namespace Hollowtide.Bridge
             {
                 if (!bs.IsAlive(i)) continue;
                 ref readonly var b = ref bs.Get(i);
-                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977;   // a move changes it too
+                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977 + (b.Rising ? 3 : 0);   // a move changes it too, a frame finishing too; its progress never does
+                s.BuildingRising[bc] = b.Rising;
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material == 1;
                 // What a tower can shoot, an entry per kind of ammo, in feed order.
@@ -791,6 +797,20 @@ namespace Hollowtide.Bridge
             }
             if (bsig != buildingSig) { buildingSig = bsig; buildingVersion++; }
             s.BuildingCount = bc; s.BuildingVersion = buildingVersion;
+        }
+
+        // What is on the clock, every tick. In no version: progress moves all the time and nothing is remade for it.
+        void FillSites(RenderSnapshot s)
+        {
+            var sites = sim.State.Sites;
+            int n = Math.Min(sites.Length, s.SiteId.Length);
+            for (int i = 0; i < n; i++)
+            {
+                var site = sites[i];
+                s.SiteId[i] = site.Id; s.SiteProgress[i] = site.Progress; s.SiteDown[i] = site.Down;
+                s.SiteX[i] = site.Pos.x; s.SiteY[i] = site.Pos.y; s.SiteTree[i] = Hollowtide.Core.Ids.Kind(site.Id) == Hollowtide.Core.Ids.KindStatic;
+            }
+            s.SiteCount = n;
         }
 
         void FillFog(RenderSnapshot s)

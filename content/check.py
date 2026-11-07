@@ -571,19 +571,20 @@ def check_view(folder, label, walk_maps):
         for field in ("displayName", "what"):
             if not b.get(field):
                 errors.append(f"{bname}: no {field}")
-    # Every building says where belts plug in: "inputs" and "outputs" are lists of sides at rotation 0 (empty allowed).
-    # Belts, the belt bridge, the belt fork (a point, not a box) and walls have no sides.
+    # The belts decide a building's sides (7 Nov): only the belt merge keeps its "inputs" and "outputs", lists of sides at
+    # rotation 0, because its shape is the point. The list on any other row would mean nothing, so it is refused.
     for bname, b in buildings.items():
-        if bname in ("walls", "belt", "belt_bridge", "splitter"):
+        if bname == "walls":
             continue
         for field in ("inputs", "outputs"):
             sides = b.get(field)
-            if not isinstance(sides, list):
+            if bname != "belt_merge":
+                if sides is not None:
+                    errors.append(f"{bname}: {field} means nothing here, belts decide the sides")
+            elif not isinstance(sides, list) or not sides:
                 errors.append(f"{bname}: no {field} list")
             elif any(s not in ("north", "east", "south", "west") for s in sides) or len(set(sides)) != len(sides):
                 errors.append(f"{bname}: {field} must be distinct sides out of north, east, south, west")
-        if b.get("kind") == "tower" and b.get("outputs"):
-            errors.append(f"{bname}: a tower gives nothing out")
         if b.get("kind") == "extractor" and not b.get("nodeKinds"):
             errors.append(f"{bname}: an extractor lists the node kinds it works in nodeKinds")
     # Every status effect carries its own numbers (shift-sim's field names), so nothing rests on a hidden default.

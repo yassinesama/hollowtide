@@ -74,7 +74,7 @@ LEVELS = [
     dict(n=2, name="Stone", col="#7c838c", ink="#fff", goal="Dig stone, stop the husk.", sight=10, cost=[("wood", 30)],
          unlock=[("i", "Items/stone", "Stone", "Arrives 3 times slower than wood."),
                  ("i", "Buildings/mine", "Mine", "Digs the rocks within 3 tiles."),
-                 ("i", "Buildings/combiner", "Combiner", "Three belts in. What arrives decides what it makes. First recipe: wood and stone."),
+                 ("i", "Buildings/combiner", "Combiner", "Any belts in, any out. What arrives decides what it makes. First recipe: wood and stone."),
                  ("d", TIP, "Stone arrows", "3 wood and 1 stone make 1 stone arrow item: 30 shots, each 4 times a wood arrow."),
                  ("d", SHIELD, "Reinforce", "Pay stone to turn a wooden building to stone. Double health."),
                  ("i", "Buildings/stone", "Stone wall", "Strong. Mend it with stone."),

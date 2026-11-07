@@ -663,3 +663,7 @@ Every building row has "buildSeconds", how long the frame takes to become the re
 ## Belt bridge (7 Nov afternoon, Yassine through shift-game-design)
 
 "belt_bridge" in buildings.json is one belt tile that rides over another belt: 2 wood a tile against half a wood for a belt tile, 1 second to build, 60 hp, level 1, same speed and spacing as the belt (all assumed). It is never a hand tool: it is laid by itself during a belt drag. Belts carry no burn flag, so the bridge has none either. Like "belt" and "splitter" it has no sides and no bar button of its own, so the sim and the catalog must each skip it by name, or it would load as a free plain building with a button under Tools.
+
+## The belts decide a building's sides (7 Nov afternoon, Yassine through shift-game-design)
+
+The "inputs" and "outputs" lists are gone from every row but "belt_merge", after shift-sim stopped reading them (b340c11). A belt pointing into a building is an input and a belt pointing away is an output, on any side. The fork and the merge keep their shapes. check.py now refuses the lists on any other row. The section above on sides is history: its measurements (two in, two out for a refiner) no longer bind where a belt plugs in.

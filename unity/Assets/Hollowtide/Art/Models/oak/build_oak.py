@@ -15,6 +15,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Review pictures stay out of Assets: the art table lists every texture under Art/Models, so they would ship in the build.
+RENDERS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "docs", "art", "oak"))
 
 # Sizes in Unity units. One tile is 2 by 2.
 TILE = 2.0
@@ -1169,7 +1171,7 @@ def stage(models, palette_mat):
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
         c.rotation_quaternion = (target - c.location).to_track_quat("-Z", "Y")
-        scene.render.filepath = os.path.join(HERE, name + ".png")
+        scene.render.filepath = os.path.join(RENDERS, name + ".png")
         bpy.ops.render.render(write_still=True)
 
 

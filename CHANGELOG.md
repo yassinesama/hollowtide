@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-07
+
+### Shipped
+- Three decisions from Yassine's morning, logged in docs/DESIGN.md and routed: the build bar folds into seven group buttons that open a row going up with locked members grey (ui, replaces the 6 Nov family slots); building only inside a wide circle around the hero, 20 tiles, plus each outpost's sight, the medieval answer to Mindustry's ship (the hero carries an ember of the Hearthfire, frames rise by themselves); building and taking down take time, a grey frame first, buildSeconds per row in content, take down half of it with the refund at the end (content, sim, then world and ui).
+
+### Next
+- Yassine's word on build 9: run, phone, or go for the click robot. Music picks D and N. Mountain hold "open it" or not.
+
+### Notes
+- The reach rule is at placement only, like the unloader's no_store check: a hero walking away does not stop a frame.
+
 ## 2026-11-06
 
 ### Shipped

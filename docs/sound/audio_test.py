@@ -34,8 +34,18 @@ addEventListener('load', async function () {
         stop();
         return n + (on ? ' lit' : ' NOT LIT');
       };
+      const once = document.querySelector('button[data-card=' + key + '][data-do=one]');
+      let heard = 'no once button';
+      if (once) {
+        await press(once);
+        const a = playing[0];
+        await new Promise(r => setTimeout(r, 400));
+        const ran = a instanceof HTMLAudioElement && a.played.length ? a.played.end(a.played.length - 1) : 0;
+        heard = ran > 0 ? 'audio element played ' + ran.toFixed(2) + ' s' : 'NOT PLAYING';
+        stop();
+      }
       await say(key + ': ' + secs.length + ' steps, ' + Math.min(...secs).toFixed(2) + ' to ' + Math.max(...secs).toFixed(2)
-        + ' s, quietest peak ' + Math.min(...peaks).toFixed(3) + ', walk 1x ' + await count(1) + ', walk 3x ' + await count(3));
+        + ' s, quietest peak ' + Math.min(...peaks).toFixed(3) + ', once ' + heard + ', walk 1x ' + await count(1) + ', walk 3x ' + await count(3));
     }
     speed = 1;
   } catch (e) { await say('ERROR ' + e); }

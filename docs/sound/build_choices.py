@@ -12,6 +12,7 @@ import sys
 import numpy as np
 
 from build_footsteps import loudest_tenth, to_mp3
+from player_js import CORE, CHOICES_PRESS
 from measure_steps import RATE, envelope, load
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -142,63 +143,11 @@ THEN
 <script>
 const DATA = STEPS;
 const RUN = RUNDATA;
-let audio = null, speed = 1, playing = [], timer = null, activeButton = null;
-const buffers = {};
-function bytes(text) { const s = atob(text), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i += 1) b[i] = s.charCodeAt(i); return b.buffer; }
-async function steps(key) {
-  if (!buffers[key]) buffers[key] = await Promise.all(DATA[key].map(t => audio.decodeAudioData(bytes(t))));
-  return buffers[key];
-}
-function stop() {
-  playing.forEach(s => { try { s.stop(); } catch (e) {} });
-  playing = [];
-  clearTimeout(timer);
-  if (activeButton) activeButton.classList.remove('on');
-  activeButton = null;
-}
-function hit(buffer, when, jitter) {
-  const s = audio.createBufferSource(), g = audio.createGain();
-  s.buffer = buffer;
-  s.playbackRate.value = 1 + (Math.random() * 2 - 1) * jitter;
-  g.gain.value = 0.8;
-  s.connect(g); g.connect(audio.destination);
-  s.start(when);
-  playing.push(s);
-}
-function order(count, length) {
-  const list = []; let last = -1;
-  for (let i = 0; i < count; i += 1) {
-    let n = Math.floor(Math.random() * length);
-    if (length > 1 && n === last) n = (n + 1) % length;
-    list.push(n); last = n;
-  }
-  return list;
-}
-async function press(button) {
-  const same = button === activeButton;
-  stop();
-  if (same) return;
-  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-  await audio.resume();
-  const key = button.dataset.card, list = await steps(key);
-  activeButton = button;
-  button.classList.add('on');
-  const start = audio.currentTime + 0.03;
-  let seconds = 0;
-  if (button.dataset.do === 'one') { const b = list[Math.floor(Math.random() * list.length)]; hit(b, start, 0); seconds = b.duration; }
-  else {
-    order(RUN.count, list.length).forEach((n, i) => {
-      const at = i * RUN.gap + Math.random() * RUN.loose;
-      hit(list[n], start + at, RUN.jitter);
-      seconds = Math.max(seconds, at + list[n].duration);
-    });
-  }
-  timer = setTimeout(stop, seconds * 1000 + 100);
-}
-document.querySelectorAll('button[data-do]').forEach(b => b.addEventListener('click', () => press(b)));
+PLAYERJSdocument.querySelectorAll('button[data-do]').forEach(b => b.addEventListener('click', () => press(b)));
 </script>
 </main></body></html>
 """
+PAGE = PAGE.replace("PLAYERJS", CORE + CHOICES_PRESS)   # the player lives in player_js.py, shared by every sound page
 
 
 def build(page, name):

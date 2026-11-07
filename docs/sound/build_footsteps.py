@@ -14,6 +14,7 @@ import sys
 
 import numpy as np
 
+from player_js import CORE, FOOT_PRESS
 from measure_steps import RATE, envelope, load
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -172,58 +173,7 @@ CARDS
 <script>
 const DATA = STEPS;
 const COLOURS = {};
-let audio = null, speed = 1, playing = [], timer = null, activeButton = null;
-const buffers = {};
-function bytes(text) { const s = atob(text), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i += 1) b[i] = s.charCodeAt(i); return b.buffer; }
-async function steps(key) {
-  if (!buffers[key]) buffers[key] = await Promise.all(DATA[key].map(t => audio.decodeAudioData(bytes(t))));
-  return buffers[key];
-}
-function stop() {
-  playing.forEach(s => { try { s.stop(); } catch (e) {} });
-  playing = [];
-  clearTimeout(timer);
-  if (activeButton) activeButton.classList.remove('on');
-  activeButton = null;
-}
-function hit(buffer, when) {
-  const s = audio.createBufferSource(), g = audio.createGain();
-  s.buffer = buffer;
-  s.playbackRate.value = 1 + (Math.random() * 0.16 - 0.08);
-  g.gain.value = 0.8;
-  s.connect(g); g.connect(audio.destination);
-  s.start(when);
-  playing.push(s);
-}
-function order(count, length) {
-  const list = []; let last = -1;
-  for (let i = 0; i < count; i += 1) {
-    let n = Math.floor(Math.random() * length);
-    if (length > 1 && n === last) n = (n + 1) % length;
-    list.push(n); last = n;
-  }
-  return list;
-}
-async function press(button) {
-  const same = button === activeButton;
-  stop();
-  if (same) return;
-  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-  await audio.resume();
-  const key = button.dataset.card, list = await steps(key);
-  activeButton = button;
-  button.classList.add('on');
-  let seconds = 0.3;
-  if (button.dataset.do === 'one') hit(list[Math.floor(Math.random() * list.length)], audio.currentTime + 0.02);
-  else {
-    const gap = key === 'now' ? STEP : STEP / speed;
-    const picks = order(Math.round(4 / gap), list.length);
-    picks.forEach((n, i) => hit(list[n], audio.currentTime + 0.05 + i * gap));
-    seconds = picks.length * gap + 0.1;
-  }
-  timer = setTimeout(stop, seconds * 1000);
-}
-document.querySelectorAll('button[data-do]').forEach(b => b.addEventListener('click', () => press(b)));
+PLAYERJSdocument.querySelectorAll('button[data-do]').forEach(b => b.addEventListener('click', () => press(b)));
 document.querySelectorAll('.speed').forEach(b => b.addEventListener('click', () => {
   speed = Number(b.dataset.speed);
   document.querySelectorAll('.speed').forEach(o => o.classList.toggle('on', o === b));
@@ -231,6 +181,7 @@ document.querySelectorAll('.speed').forEach(b => b.addEventListener('click', () 
 </script>
 </main></body></html>
 """
+PAGE = PAGE.replace("PLAYERJS", CORE + FOOT_PRESS)   # the player lives in player_js.py, shared by every sound page
 
 
 def main():

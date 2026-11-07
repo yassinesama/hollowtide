@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Yassine on the bosses page: bones too thin, the dragon does not look like the sheet. Content does a second round on all four: bones about twice as thick and chunky like the sheet, bigger skulls, the dragon moved to the long necked Apatosaurus rig with horned skull, spikes and a wide ribcage; renders side by side with the sheet panels for his compare.
 - Bosses review page docs/bosses.html at https://hollowtide-docs.pages.dev/bosses (Yassine: "show me them walking all directions, hitting melee, one special attack each, which reloads"): the four glb live in three.js, Walk round a square facing the way, Melee clip, Special (hound leap over a wall, ox headbutt, dragon breath cone every 12 s, colossus stomp every 8 s) with a reload bar, Death; cart towed behind the ox; amber "zone?" chips carry zone proposals, nothing in the sim. Sync script now copies Art/Models/bosses to docs/bosses.
 - Sound 5ba394a, e01ec3b, f02b3a7: boss sounds land, 13 ogg in Art/Audio (four smash, two freeze, three landing, one roar per boss), rows Smashed (0.9, one at a time), BeltsFrozen, EnemyLeapt with a new delay field of 1 s for the landing, WaveStarted.boss.<kind> with the old row as fallback; levels roars -12, smash -14, frozen -14, landing -16 dB; page marked picked and redeployed. World reads the delay field, adds the per kind lookup and rebuilds the art table in its boss pass.
 - Boss sounds picked (Yassine: S2, B4, H3, roars left to me, R1 to R4); sound imports them and world adds the per boss roar lookup in its boss pass.

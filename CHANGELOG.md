@@ -3,6 +3,10 @@
 ## 2026-11-07
 
 ### Shipped
+- Ui 8d656f8 (214 tests): junction bar icon (the old fork icon renamed, merge icon deleted) and hint words that count the arrows the ghost draws ("Linked: 1 in, 1 out", named links keep their words, "Links nothing yet" only with no arrows). Unseen until build 13.
+
+### Next
+- Build 13 with the oak models, the lanterns, the junction and the boss placeholders: world builds it with the belt_look picture run on Yassine's "free", then mac-clicks. Content builds the four boss models on the Poly Pizza rigs (hound first). World draws the new sim events (EnemyLeapt, BeltsFrozen, Smashed) and the frozen belt look. Oak models for tesla and holy towers, pot maker, outpost, plank and stone walls after his look at build 13.
 - Ui b241849: the junction seen on screen in unity/build/ui-shots/ui-01e-junction.png (Belts list with Junction F and Belt B, square ghost with a red in arrow and a blue out arrow and dim free sides); the bar icon is the renamed fork icon; the hint wording for a ghost that already shows links is being fixed.
 - World unity-bridge-check green on the junction pass synced to sim 3a5b3f4, proof baselines retaken: 092727 unchanged dbd0a6913894fe6d, 093124 a7ae9b51aab8c5e9 (9 buildings instead of 8 with the junction linking a touching building, the run ends at tick 4778 instead of 4847 with the core at 0, the hound), equilibrium 7f390611be1a76fd (33 buildings instead of 32). Committed as Bridge fda8921 and World 4d3c9cd: the fork is gone from Bridge and World, the junction draws the oak model with rails, tread and arrow per side as its belts link and its paddle turns to the side it last gave on, the bosses wear the golem at three times its size until their models come. Ui 082aaa2 removes PlaceSplitter. Ui-shots granted.
 - Sim 397d2ee, 33456a5, 3a5b3f4 (450 tests): the seven docs/playtest replays retaken after the junction and the bosses, the fork chain replay gone with its test, units and the hero aim past the skull colossus while anything else is in range. World unity-bridge-check granted for the junction pass with sim synced, proof baselines to retake.

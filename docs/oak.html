@@ -56,8 +56,7 @@ const PIECES = [
   ['belt_straight', 'Belt', 'One tile of belt, slats over small rollers. Tileable end to end.'],
   ['belt_turn_from_left', 'Turn from left', 'A quarter turn in one tile, bending to one side.'],
   ['belt_turn_from_right', 'Turn from right', 'The same turn bending to the other side.'],
-  ['belt_fork', 'Fork', 'The router: one belt in, a round plate with a paddle that swings toward the out it sends to, cream arrows on each out.'],
-  ['belt_merge', 'Merge', 'The merger: three arms funnel into one out, arrows point in on the arms and out on the hub.'],
+  ['belt_junction', 'Junction', 'One piece for fork and merge: belts in on any side feed it, belts out on any side take, fair share. Each side has an in and an out arm; the game shows the one that matches the belt there. The paddle swings toward the out it feeds.'],
   ['belt_bridge', 'Bridge', 'A belt tile raised on two posts so another belt passes under it.'],
   ['belt_end', 'End roller', 'The small roller cap drawn only where a run starts or ends.'],
   ['saw_table', 'Sawmill', 'The open saw table: a big blade through a slot, bundles in, planks out. The blade spins fast while a bundle passes.'],
@@ -211,7 +210,16 @@ function put(name, tx, tz, dir, extra) {
 put('lumber_camp', 0, 0, 'E');
 for (let x = 1; x <= 5; x++) put('belt_straight', x, 0, 'E');
 put('belt_end', 1, 0, 'W'); // the roller sits at the +z edge, so a run's start is the piece turned round
-put('belt_fork', 6, 0, 'E');
+// The junction at rotation 0: in the glb, n is +z (world S at rotation 0), s is -z (N), e is -x (W), w is +x (E).
+const JSIDE = { S: 'n', N: 's', W: 'e', E: 'w' };
+put('belt_junction', 6, 0, 'S', o => {
+  const show = new Set([`arm_${JSIDE.W}_in`, `arrow_${JSIDE.W}_in`, `arm_${JSIDE.N}_out`, `arrow_${JSIDE.N}_out`, `arm_${JSIDE.S}_out`, `arrow_${JSIDE.S}_out`]);
+  const used = new Set([JSIDE.W, JSIDE.N, JSIDE.S]);
+  o.traverse(c => {
+    const m = c.name.match(/^belt_junction_(arm_[nesw]_(?:in|out)|arrow_[nesw]_(?:in|out))$/); if (m) c.visible = show.has(m[1]);
+    const f = c.name.match(/^belt_junction_arm_([nesw])$/); if (f) c.visible = used.has(f[1]);
+  });
+});
 // North branch: turn east, under the bridge, sawmill, belt, turn south, storehouse.
 turn(6, -1, 'S', 'E');
 put('belt_straight', 7, -1, 'E');

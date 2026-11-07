@@ -3,8 +3,7 @@
     "arrow_tower",
     "belt_bridge",
     "belt_end",
-    "belt_fork",
-    "belt_merge",
+    "belt_junction",
     "belt_straight",
     "belt_turn_from_left",
     "belt_turn_from_right",
@@ -41,6 +40,6 @@
     "storehouse_rack",
     "unloader"
   ],
-  "written": "2026-11-07 18:20",
+  "written": "2026-11-07 18:33",
   "source": "unity/Assets/Hollowtide/Art/Models/oak"
 }

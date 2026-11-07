@@ -323,11 +323,13 @@ namespace Hollowtide.Core
             float mult = k.DamageMultiplier[(int)shot.DamageKind];
             float amount = damage * mult;
             if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
+            bool shrugged = ShrugsOff(k, hitSource);
+            if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
             events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, 0, amount, pos);
             if (amount <= 0f && damage > 0f) events.Add(CoreEvents.Bounced, Enemies.IdOf(s), shot.Projectile, hitSource, 0, pos); // the tink: immune or armoured
-            if (mult <= 0f) return amount; // immune: the effect does not stick either
+            if (mult <= 0f || shrugged) return amount; // immune: the effect does not stick either
             float sec = shot.EffectSeconds;
             switch (shot.Effect)
             {
@@ -561,6 +563,10 @@ namespace Hollowtide.Core
 
                 if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
                 var pos = new Vec2(e.x[s], e.y[s]);
+
+                // A leap in the air, a breath, a smash (World.Bosses.cs).
+                if (StepAbilities(s, k, pos, events)) continue;
+                pos = new Vec2(e.x[s], e.y[s]);
 
                 // A broodmother drops more enemies as she walks.
                 if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)
@@ -1092,6 +1098,7 @@ namespace Hollowtide.Core
             if (Ids.Kind(blockerId) == Ids.KindWall)
             {
                 if (!Walls.TryResolve(blockerId, out int ws)) return;
+                if (StartLeap(s, k, blockerId, events)) return; // a low wall: over it, not through it
                 ref Wall w = ref Walls.items[ws];
                 // Melee only reaches what its body touches: it walks on up to the wall, and those behind the first line wait behind it.
                 if (k.AttackRange <= MeleeRange)
@@ -1123,11 +1130,12 @@ namespace Hollowtide.Core
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
-                w.Hp -= k.Damage;
+                float wallHit = k.Damage * k.WallDamageScale;
+                w.Hp -= wallHit;
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
-                events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, mid);
+                events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), wallHit, mid);
             }
             else if (Ids.Kind(blockerId) == Ids.KindUnit)
             {
@@ -1246,6 +1254,7 @@ namespace Hollowtide.Core
                 if (!e.IsAlive(s) || e.hp[s] > 0) continue;
                 Stats.EnemiesKilled++;
                 events.Add(CoreEvents.Died, e.IdOf(s), e.kind[s], 1, 0, new Vec2(e.x[s], e.y[s]));
+                LeaveKin(s, events);
                 OnEnemyDied?.Invoke(e.IdOf(s), e.kind[s], e.tag[s]);
                 e.slots.Free(s);
             }

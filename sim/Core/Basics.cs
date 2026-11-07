@@ -259,6 +259,9 @@ namespace Hollowtide.Core
         public const int TakeDownCancelled = 30; // Id, Kind, Pos: a second Take down: it stays
         public const int WallRepaired = 21;      // Id wall, Other who mended it (a building, a unit, or 0), Amount hit points
         public const int Bounced = 18;           // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune or armoured)
+        public const int EnemyLeapt = 31;        // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
+        public const int BeltsFrozen = 32;       // Id the belt tile nearest the breather, Kind tiles frozen, Other the enemy, Amount seconds, Pos that tile
+        public const int Smashed = 33;           // Id the building or wall wrecked outright, Kind its kind, Other the enemy, Pos it
     }
 
     /// <summary>A fixed size list of events. When it is full, extra events are dropped: they are only for sound and effects.</summary>

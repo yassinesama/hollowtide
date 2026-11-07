@@ -66,7 +66,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void One_in_two_out_alternates()
         {
             var sim = Rich();
-            Junction(sim, T(6, 4));
+            int j = Junction(sim, T(6, 4));
+            Assert.Equal(255, Of(sim, j).LastOutSide);
             int input = Belt(sim, T(2, 4), T(5, 4));
             Belt(sim, T(7, 4), T(11, 4));
             Belt(sim, T(6, 5), T(6, 9));
@@ -76,6 +77,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 40);
             Assert.Equal(3, ItemsOn(sim, T(7, 4), T(11, 4)));
             Assert.Equal(3, ItemsOn(sim, T(6, 5), T(6, 9)));
+            Assert.Contains(Of(sim, j).LastOutSide, new byte[] { 0, 1 });                      // the paddle: east or north, the last way it gave
         }
 
         [Fact]
@@ -144,6 +146,26 @@ namespace Hollowtide.Sim.Tests.Game
                 var links = sim.BuildingLinks(j).ToList();
                 Assert.Contains(links, l => l.Out && l.Side == side);
             }
+        }
+
+        [Fact]
+        public void The_ghost_and_the_hover_show_a_touching_tower_fed_and_a_touching_maker_feeding()
+        {
+            var sim = Rich();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(7, 4), 0));
+            var mill = sim.Apply(new PlaceBuilding("sawmill", T(5, 4), 0));
+            Assert.True(tower.Ok && mill.Ok, $"{tower} {mill}");
+            G.Run(sim, 1);
+            var ghost = sim.Check(new PlaceBuilding("belt_junction", T(6, 4), 0));
+            Assert.Contains(ghost.Links, l => l.OtherId == tower.Id && l.OtherKind == "building" && l.Out && l.Side == 1);
+            Assert.Contains(ghost.Links, l => l.OtherId == mill.Id && l.OtherKind == "building" && !l.Out && l.Side == 3);
+            int j = Junction(sim, T(6, 4));
+            G.Run(sim, 1);
+            var hover = sim.BuildingLinks(j).ToList();
+            Assert.Contains(hover, l => l.OtherId == tower.Id && l.Out);
+            Assert.Contains(hover, l => l.OtherId == mill.Id && !l.Out);
+            Assert.Equal(1, Of(sim, j).OutWayCount);                                           // and the items really go that way
+            Assert.Equal(1, Of(sim, j).InFromCount);
         }
 
         [Fact]

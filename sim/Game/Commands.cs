@@ -227,6 +227,9 @@ namespace Hollowtide.Game
         PileSpent = CoreEvents.PileSpent,              // Id where they went (the new building, belt, wall, the Hearthfire, the hero's unit id, or 0), Kind item, Other count, Pos that place
         NodeDry = CoreEvents.NodeEmptied,              // Id node, Kind item, Other who emptied it (a drill or the hero's unit id), Pos node
         Bounced = CoreEvents.Bounced,
+        EnemyLeapt = CoreEvents.EnemyLeapt,            // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
+        BeltsFrozen = CoreEvents.BeltsFrozen,          // Id the belt tile nearest the breather, Kind tiles frozen, Other the enemy, Amount seconds, Pos that tile
+        Smashed = CoreEvents.Smashed,                  // Id the building or wall wrecked outright, Kind its kind, Other the enemy, Pos it
         ProjectileLanded = CoreEvents.ProjectileLanded,  // Id shooter, Kind projectile kind, Other effect ms (0 none), Amount splash radius, Pos: where it came down, hit or miss (scorch, rime)
         EnemySpawned = CoreEvents.EnemySpawned,          // Id new enemy, Kind its kind, Other the one that dropped it (the rift mother), Pos                  // Id target, Kind projectile kind, Other shooter, Pos: a hit that did no damage (immune or armour)
 

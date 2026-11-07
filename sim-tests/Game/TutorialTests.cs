@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Xunit;
@@ -46,7 +47,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, t.Step);
             Assert.Equal("Move your hero to the trees.", t.Text);
             Assert.Equal(sim.Map.StartPile["wood"], sim.State.Pile["wood"]);
-            Assert.Equal(1, sim.State.Splitters.Count);
+            Assert.Equal(1, Enumerable.Range(0, sim.State.Buildings.High).Count(b => sim.State.Buildings.IsAlive(b) && sim.Content.Tables.Buildings[sim.State.Buildings.Items[b].Kind].Name == "belt_junction")); // the prebuilt fork is a junction since content d76fc8c
             Assert.True(t.HasSpot);
             G.Run(sim, 20 * 400);                                                               // far past a normal day
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);

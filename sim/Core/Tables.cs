@@ -115,6 +115,20 @@ namespace Hollowtide.Core
         /// <summary>One enemy freezes a given tower only once (it remembers the last few towers it froze).</summary>
         public bool FreezeOncePerTower;
         public bool Boss;
+        /// <summary>Leaps any wall piece whose kind is at or below this level instead of breaking it (0: never), taking LeapSeconds in the air.</summary>
+        public int LeapsWallLevel;
+        public float LeapSeconds = 1f;
+        /// <summary>Its hits on walls and gates are multiplied by this.</summary>
+        public float WallDamageScale = 1f;
+        /// <summary>Killed (not by daylight), it leaves this many of that kind on its spot. -1: none.</summary>
+        public int OnDeathKind = -1;
+        public int OnDeathCount;
+        /// <summary>Every BreathEverySeconds the belt run nearest to it stops for BeltFreezeSeconds (0: no breath).</summary>
+        public float BreathEverySeconds, BeltFreezeSeconds;
+        /// <summary>Every SmashEverySeconds it wrecks the building or wall it stands next to outright, never the goal (0: no smash).</summary>
+        public float SmashEverySeconds;
+        /// <summary>Only towers hurt it: shots from units and the player's own character do nothing.</summary>
+        public bool OnlyTowersHurt;
     }
 
     /// <summary>One way of shooting: what flies, how hard it hits, how often.</summary>

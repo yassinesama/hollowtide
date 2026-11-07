@@ -110,7 +110,7 @@ namespace Hollowtide.Core
                 RateScale = 1f, OutWays = new OutWay[8], InPieces = new int[4], NodeSlot = nodeSlot, InFrom = new int[4], InForks = new int[4],
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,
-                LightReason = LightReason.NotLit, StoodTick = Tick, ArrivedTick = Tick - LightWindowTicks - 1, WorkBits = new ulong[(LightWindowTicks + 63) / 64],
+                LightReason = LightReason.NotLit, FrozenFeedTick = -1, LastOutSide = 255, StoodTick = Tick, ArrivedTick = Tick - LightWindowTicks - 1, WorkBits = new ulong[(LightWindowTicks + 63) / 64],
             };
             Buildings.items[slot].NodeKind = -1;
             Buildings.items[slot].UnloaderItem = -1;

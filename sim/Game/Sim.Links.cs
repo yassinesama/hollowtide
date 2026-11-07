@@ -71,6 +71,7 @@ namespace Hollowtide.Game
             var g = World.Grid;
             float half = Content.Tables.Buildings[kind].Size * 0.5f;
             bool takes = World.InSidesOf(kind) != 0, gives = World.OutSidesOf(kind) != 0;
+            bool junction = Content.Tables.Buildings[kind].Role == BuildingRole.Merge;
             int x0 = g.CellX(at.x - half + 0.01f), x1 = g.CellX(at.x + half - 0.01f), y0 = g.CellY(at.y - half + 0.01f), y1 = g.CellY(at.y + half - 0.01f);
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
@@ -83,13 +84,26 @@ namespace Hollowtide.Game
                         int nx = n % g.Width, ny = n / g.Width;
                         if (nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1) continue;
                         int o = World.OutOn(n, back);
-                        if (o < 0) continue;
+                        if (o < 0) { if (junction) JunctionBuildingLink(n, side); continue; }
                         int id = World.BeltPieces.IdOf(World.PieceTouching(n, back));
                         if (takes && (o == back || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
                         else if (gives && (World.InSide(n, o) == back || World.BeltTakesFrom(n, back))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     }
                 }
             return pieceLinks;
+        }
+
+        /// <summary>
+        /// A building touching a junction with no belt between: the junction takes from one that gives and gives into one that only takes
+        /// (World.JunctionBounces). Two junctions touching do not link.
+        /// </summary>
+        void JunctionBuildingLink(int n, int side)
+        {
+            int b = World.BuildingOn(n);
+            if (b < 0 || Content.Tables.Buildings[World.Buildings.Items[b].Kind].Role == BuildingRole.Merge) return;
+            int back = World.Opposite(side), id = World.Buildings.IdOf(b);
+            if (World.GivesOn(b, back)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "building", Out = false, Side = (byte)side });
+            else if (World.TakesOn(b, back)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "building", Out = true, Side = (byte)side });
         }
 
         void BuildingLink(int n, int side, bool mayFeed, bool mayTake)

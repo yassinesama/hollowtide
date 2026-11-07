@@ -493,6 +493,11 @@ namespace Hollowtide.Game
                     Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),
                     BurnPerSecondOnBuildings = J.F(e, "burnPerSecondOnBuildings", 10),
                     FreezeOncePerTower = J.B(e, "freezeOncePerTower", false),
+                    // The four bosses (DESIGN.md, 7 Nov): each key absent means off.
+                    LeapsWallLevel = J.I(e, "leapsWallLevel", 0), LeapSeconds = J.F(e, "leapSeconds", 1),
+                    WallDamageScale = J.F(e, "wallDamageScale", 1),
+                    BreathEverySeconds = J.B(e, "breathFreezesBelts", false) ? J.F(e, "breathEverySeconds", 12) : 0, BeltFreezeSeconds = J.F(e, "beltFreezeSeconds", 10),
+                    SmashEverySeconds = J.F(e, "smashEverySeconds", 0), OnlyTowersHurt = J.B(e, "onlyTowersHurt", false),
                 };
                 if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
@@ -504,7 +509,14 @@ namespace Hollowtide.Game
             foreach (var p in c.Enemies.Properties())
             {
                 int ki = t.FindEnemy(p.Name);
-                if (ki < 0 || !(p.Value["spawns"] is JObject sp)) continue;
+                if (ki < 0) continue;
+                if (p.Value["onDeath"] is JObject od)
+                {
+                    t.Enemies[ki].OnDeathKind = t.FindEnemy(J.S(od, "enemy"));
+                    if (t.Enemies[ki].OnDeathKind < 0) throw new ContentException($"{p.Name}: onDeath names an unknown enemy {J.S(od, "enemy")}");
+                    t.Enemies[ki].OnDeathCount = J.I(od, "count", 1);
+                }
+                if (!(p.Value["spawns"] is JObject sp)) continue;
                 var k = t.Enemies[ki];
                 k.SpawnsKind = t.FindEnemy(J.S(sp, "enemy"));
                 k.SpawnEverySeconds = J.F(sp, "everySeconds", 3);

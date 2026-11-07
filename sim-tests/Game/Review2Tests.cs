@@ -642,13 +642,13 @@ namespace Hollowtide.Sim.Tests.Game
             int mother = sim.Content.Tables.FindEnemy("rift_mother");
             var waves = new List<SimEvent>();
             var spawned = new List<SimEvent>();
-            for (int t = 0; t < 20 * 120 && spawned.Count == 0; t++)
+            for (int t = 0; t < 20 * 260 && spawned.Count == 0; t++)                            // she comes on night 6 since the four bosses (content 7dc2aea)
                 foreach (var e in sim.Tick())
                 {
                     if (e.Type == (int)EventType.WaveStarted) waves.Add(e);
                     if (e.Type == (int)EventType.EnemySpawned) spawned.Add(e);
                 }
-            Assert.Contains(waves, e => e.Kind == mother);                 // night 3: her rift's wave carries her kind
+            Assert.Contains(waves, e => e.Kind == mother);                 // night 6: her rift's wave carries her kind
             Assert.Contains(waves, e => e.Kind == -1);                     // the others carry -1
             Assert.NotEmpty(spawned);
             Assert.Equal(sim.Content.Tables.FindEnemy("runner"), spawned[0].Kind);

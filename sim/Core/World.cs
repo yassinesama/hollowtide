@@ -395,7 +395,7 @@ namespace Hollowtide.Core
                 for (int i = 0; i < f.CrossCount; i++) { h.Add(f.Crossing[i].Item); h.Add(f.Crossing[i].Dist); }
             }
             for (int s = 0; s < BeltPieces.High; s++)
-                if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); if (BeltPieces.items[s].Bridge) h.Add(1); }
+                if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); if (BeltPieces.items[s].Bridge) h.Add(1); if (BeltPieces.items[s].FrozenLeft > 0) h.Add(BeltPieces.items[s].FrozenLeft); }
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s)) continue;
@@ -576,6 +576,8 @@ namespace Hollowtide.Core
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.laneX[s] = 0; e.laneY[s] = 0;
             e.retargetIn[s] = 0;
+            e.abilityIn[s] = k.BreathEverySeconds > 0 ? k.BreathEverySeconds : 0; // a breath comes after its wait; a smash as soon as it touches
+            e.leapLeft[s] = 0;
             return id;
         }
 

@@ -212,6 +212,7 @@ namespace Hollowtide.Core
                     }
                     if (gone)
                     {
+                        m.LastOutSide = (byte)SideToward(m.Pos, WayPoint(m.OutWays[lead.Way]));
                         bool intoBuilding = m.OutWays[lead.Way].Kind == OutWayKind.Building;
                         DropLead(m.Crossing, ref m.CrossCount);
                         if (intoBuilding) m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale);
@@ -253,6 +254,14 @@ namespace Hollowtide.Core
                 if (open) return w;
             }
             return -1;
+        }
+
+        /// <summary>The side of a square at from that faces to: 0 north, 1 east, 2 south, 3 west.</summary>
+        static int SideToward(Vec2 from, Vec2 to)
+        {
+            float dx = to.x - from.x, dy = to.y - from.y;
+            if (Math.Abs(dx) >= Math.Abs(dy)) return dx >= 0 ? 1 : 3;
+            return dy >= 0 ? 0 : 2;
         }
 
         /// <summary>Where a way out lies, for the side an item crosses to.</summary>

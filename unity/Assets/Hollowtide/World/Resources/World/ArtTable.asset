@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: ArtTable
   m_EditorClassIdentifier: Hollowtide.World::Hollowtide.World.ArtTable
   ModelNames:
+  - rift_ox_cart
+  - skull_colossus
   - chest
   - rubble_large
   - arch
@@ -64,7 +66,48 @@ MonoBehaviour:
   - wall_straight_gate
   - waterlily_A
   - waterplant_A
+  - arrow_tower
+  - belt_bridge
+  - belt_end
+  - belt_junction
+  - belt_straight
+  - belt_turn_from_left
+  - belt_turn_from_right
+  - catapult
+  - combiner
+  - flame_tower
+  - forge
+  - frost_tower
+  - gate
+  - hearthfire
+  - item_arrow
+  - item_block
+  - item_coal
+  - item_copper
+  - item_fire_arrow
+  - item_fire_pot
+  - item_frost_crystal
+  - item_ice_pot
+  - item_iron
+  - item_iron_arrow
+  - item_iron_ore
+  - item_lapis
+  - item_plank
+  - item_silver
+  - item_stone
+  - item_stone_arrow
+  - item_wood
+  - kiln
+  - lumber_camp
+  - mason
+  - mine
+  - palisade
+  - saw_table
+  - storehouse_rack
+  - unloader
   Models:
+  - {fileID: 8771091787928289351, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
+  - {fileID: 8771091787928289351, guid: b4b5a53a1269948f7b6ea62c4372e2a9, type: 3}
   - {fileID: -3175522730760737897, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
   - {fileID: -873618719359055413, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
   - {fileID: 269739549682438202, guid: 178172fd6d12143828886c1a912ce60b, type: 3}
@@ -116,19 +159,153 @@ MonoBehaviour:
   - {fileID: 5341411939616423873, guid: ca9357c2cd49143e7aa89fc184485042, type: 3}
   - {fileID: 3477994285578460650, guid: 5d1c81343312e47828ab508ba225b6e5, type: 3}
   - {fileID: 3674941571650558426, guid: 26a65e34ef72444728411191122d69c2, type: 3}
+  - {fileID: 8771091787928289351, guid: 6c47d87a15b3146e89917ab00b53c272, type: 3}
+  - {fileID: 8771091787928289351, guid: 2fd3b2db1b1534fe1a04a5054e0ce774, type: 3}
+  - {fileID: -3997253081920356976, guid: 72ed21b3f1ed94e53bd59d962a97f7b7, type: 3}
+  - {fileID: 8771091787928289351, guid: de681655a133144dda86092170f113b5, type: 3}
+  - {fileID: 8771091787928289351, guid: 6cea2831baf004c79b9a6782615b35fa, type: 3}
+  - {fileID: 8771091787928289351, guid: f1f2df3c3244d4cfbb489ae047af6bd6, type: 3}
+  - {fileID: 8771091787928289351, guid: cb4bf43b4911a453fadf8b5e90ef0f57, type: 3}
+  - {fileID: 8771091787928289351, guid: 79dfc339886ef440c84f513ad596987f, type: 3}
+  - {fileID: 8771091787928289351, guid: 3429152021bc54d39876a97f4a09b652, type: 3}
+  - {fileID: 8771091787928289351, guid: dcf6f104b3e5a4511a2d88cc6329a76d, type: 3}
+  - {fileID: 8771091787928289351, guid: 543ac5d20ded841579ed79a3e508803b, type: 3}
+  - {fileID: 8771091787928289351, guid: 288a2ad22c51f4720b71cd50503afd18, type: 3}
+  - {fileID: 8771091787928289351, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
+  - {fileID: 8771091787928289351, guid: bb2b9d4897a8b4fdab7c9dfe6cb81278, type: 3}
+  - {fileID: 8020578097883722890, guid: 9c2e9b046b49c42cba271c051d668ba2, type: 3}
+  - {fileID: 2895382325629422220, guid: 68b6e31c22ac64498ae8cc47dd33d0ca, type: 3}
+  - {fileID: 7962047841218373592, guid: 03fa1490218a4495d9c2a32877af71fe, type: 3}
+  - {fileID: 6867013483967121167, guid: d472f8ded1124417f8d31aacb56c8af3, type: 3}
+  - {fileID: 8803754553912517921, guid: 4d78be8a8a1e84f6e995a37ab730f4d0, type: 3}
+  - {fileID: -2764347477004339074, guid: b470ee47e601348489a387734ffce6ff, type: 3}
+  - {fileID: -3706923965951068240, guid: a5dd6c0347ece439bbf3c16fad08f1f6, type: 3}
+  - {fileID: 3450021176619854531, guid: 0d5ad682ccbbe4a2980b07927eaf99fb, type: 3}
+  - {fileID: -8593055282151887460, guid: 625e44fceb9d64fd5b7823f251c28d3b, type: 3}
+  - {fileID: -8598325651822370592, guid: e0d02ecafc59d4aefbd21caefe6630bc, type: 3}
+  - {fileID: -6915062453688287961, guid: 35d2fb5cb24674d5e9d17698e3997179, type: 3}
+  - {fileID: -7552794506982211669, guid: 50e6b712bd3e343cbb4554494fefa5fd, type: 3}
+  - {fileID: 5424924601449813263, guid: e91d9dc6bdc874d8d84cb7d9204e0374, type: 3}
+  - {fileID: 2511369231419498979, guid: 69bd86190ee8e4c2aaab4b8e904ba3a7, type: 3}
+  - {fileID: 8107244152562322777, guid: 840f07560eaeb41258206dab6853c315, type: 3}
+  - {fileID: 1079136170828662292, guid: 68329c4e36e134aeb9367671ffac927d, type: 3}
+  - {fileID: 6774391901049562372, guid: 8effde6138cb04131908f82689cd16bc, type: 3}
+  - {fileID: 8771091787928289351, guid: a51e194f88fdc45ada8c0120fdae0c2a, type: 3}
+  - {fileID: 8771091787928289351, guid: 872012510db1b4248afab86264ac2b5e, type: 3}
+  - {fileID: 8771091787928289351, guid: aeb3adbab21b04bc284be1a504bf5425, type: 3}
+  - {fileID: 8771091787928289351, guid: eb93c9f0b1f29454da361e6d01c5d6a0, type: 3}
+  - {fileID: -2879493467237723761, guid: 84659456642a743f3b01f87624dec3d0, type: 3}
+  - {fileID: 8771091787928289351, guid: ee5bce49932b34fa7b0ad0bde3de8008, type: 3}
+  - {fileID: 8771091787928289351, guid: d898bff5ec5af4347906c02651e212a9, type: 3}
+  - {fileID: 8771091787928289351, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   TextureNames:
+  - rift_ox_cart
+  - skull_colossus
   - chest
   - rubble_large
   - halloweenbits_texture
   - hexagons_medieval
+  - arrow_tower
+  - belt_bridge
+  - belt_end
+  - belt_junction
+  - belt_straight
+  - belt_turn_from_left
+  - belt_turn_from_right
+  - catapult
+  - combiner
+  - flame_tower
+  - forge
+  - frost_tower
+  - gate
+  - hearthfire
+  - item_arrow
+  - item_block
+  - item_coal
+  - item_copper
+  - item_fire_arrow
+  - item_fire_pot
+  - item_frost_crystal
+  - item_ice_pot
+  - item_iron
+  - item_iron_arrow
+  - item_iron_ore
+  - item_lapis
+  - item_plank
+  - item_silver
+  - item_stone
+  - item_stone_arrow
+  - item_wood
+  - kiln
+  - lumber_camp
+  - mason
+  - mine
+  - oak_palette
+  - oak_slats
+  - palisade
+  - saw_table
+  - storehouse_rack
+  - unloader
   Textures:
+  - {fileID: -4491038712689858836, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
+  - {fileID: -4491038712689858836, guid: b4b5a53a1269948f7b6ea62c4372e2a9, type: 3}
   - {fileID: -5896859550113696748, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
   - {fileID: -5896859550113696748, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
   - {fileID: 2800000, guid: 66ee8933058754bb99747ef20dd020c2, type: 3}
   - {fileID: 2800000, guid: d03638de7d9534cf2b05bd620bfe5fe3, type: 3}
+  - {fileID: 1889088186296702588, guid: 6c47d87a15b3146e89917ab00b53c272, type: 3}
+  - {fileID: 1889088186296702588, guid: 2fd3b2db1b1534fe1a04a5054e0ce774, type: 3}
+  - {fileID: 1889088186296702588, guid: 72ed21b3f1ed94e53bd59d962a97f7b7, type: 3}
+  - {fileID: 1889088186296702588, guid: de681655a133144dda86092170f113b5, type: 3}
+  - {fileID: 1889088186296702588, guid: 6cea2831baf004c79b9a6782615b35fa, type: 3}
+  - {fileID: 1889088186296702588, guid: f1f2df3c3244d4cfbb489ae047af6bd6, type: 3}
+  - {fileID: 1889088186296702588, guid: cb4bf43b4911a453fadf8b5e90ef0f57, type: 3}
+  - {fileID: 1889088186296702588, guid: 79dfc339886ef440c84f513ad596987f, type: 3}
+  - {fileID: 1889088186296702588, guid: 3429152021bc54d39876a97f4a09b652, type: 3}
+  - {fileID: 1889088186296702588, guid: dcf6f104b3e5a4511a2d88cc6329a76d, type: 3}
+  - {fileID: 1889088186296702588, guid: 543ac5d20ded841579ed79a3e508803b, type: 3}
+  - {fileID: 1889088186296702588, guid: 288a2ad22c51f4720b71cd50503afd18, type: 3}
+  - {fileID: 1889088186296702588, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
+  - {fileID: 1889088186296702588, guid: bb2b9d4897a8b4fdab7c9dfe6cb81278, type: 3}
+  - {fileID: 1889088186296702588, guid: 9c2e9b046b49c42cba271c051d668ba2, type: 3}
+  - {fileID: 1889088186296702588, guid: 68b6e31c22ac64498ae8cc47dd33d0ca, type: 3}
+  - {fileID: 1889088186296702588, guid: 03fa1490218a4495d9c2a32877af71fe, type: 3}
+  - {fileID: 1889088186296702588, guid: d472f8ded1124417f8d31aacb56c8af3, type: 3}
+  - {fileID: 1889088186296702588, guid: 4d78be8a8a1e84f6e995a37ab730f4d0, type: 3}
+  - {fileID: 1889088186296702588, guid: b470ee47e601348489a387734ffce6ff, type: 3}
+  - {fileID: 1889088186296702588, guid: a5dd6c0347ece439bbf3c16fad08f1f6, type: 3}
+  - {fileID: 1889088186296702588, guid: 0d5ad682ccbbe4a2980b07927eaf99fb, type: 3}
+  - {fileID: 1889088186296702588, guid: 625e44fceb9d64fd5b7823f251c28d3b, type: 3}
+  - {fileID: 1889088186296702588, guid: e0d02ecafc59d4aefbd21caefe6630bc, type: 3}
+  - {fileID: 1889088186296702588, guid: 35d2fb5cb24674d5e9d17698e3997179, type: 3}
+  - {fileID: 1889088186296702588, guid: 50e6b712bd3e343cbb4554494fefa5fd, type: 3}
+  - {fileID: 1889088186296702588, guid: e91d9dc6bdc874d8d84cb7d9204e0374, type: 3}
+  - {fileID: 1889088186296702588, guid: 69bd86190ee8e4c2aaab4b8e904ba3a7, type: 3}
+  - {fileID: 1889088186296702588, guid: 840f07560eaeb41258206dab6853c315, type: 3}
+  - {fileID: 1889088186296702588, guid: 68329c4e36e134aeb9367671ffac927d, type: 3}
+  - {fileID: 1889088186296702588, guid: 8effde6138cb04131908f82689cd16bc, type: 3}
+  - {fileID: 1889088186296702588, guid: a51e194f88fdc45ada8c0120fdae0c2a, type: 3}
+  - {fileID: 1889088186296702588, guid: 872012510db1b4248afab86264ac2b5e, type: 3}
+  - {fileID: 1889088186296702588, guid: aeb3adbab21b04bc284be1a504bf5425, type: 3}
+  - {fileID: 1889088186296702588, guid: eb93c9f0b1f29454da361e6d01c5d6a0, type: 3}
+  - {fileID: 2800000, guid: 5e43d6611c6624db0957fb47121a43b3, type: 3}
+  - {fileID: 2800000, guid: 167ec7188f9624157b5e3352ae5b3b17, type: 3}
+  - {fileID: 1889088186296702588, guid: 84659456642a743f3b01f87624dec3d0, type: 3}
+  - {fileID: 1889088186296702588, guid: ee5bce49932b34fa7b0ad0bde3de8008, type: 3}
+  - {fileID: 1889088186296702588, guid: d898bff5ec5af4347906c02651e212a9, type: 3}
+  - {fileID: 1889088186296702588, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   ClipNames:
   - belt_hum.ogg
+  - boss_freeze_belts_1.ogg
+  - boss_freeze_belts_2.ogg
+  - boss_hound_land_1.ogg
+  - boss_hound_land_2.ogg
+  - boss_hound_land_3.ogg
   - boss_roar.ogg
+  - boss_smash_1.ogg
+  - boss_smash_2.ogg
+  - boss_smash_3.ogg
+  - boss_smash_4.ogg
   - building_hit.ogg
   - chop_wood_1.ogg
   - chop_wood_2.ogg
@@ -161,6 +338,10 @@ MonoBehaviour:
   - night_howl.ogg
   - pick_stone.ogg
   - place_building.ogg
+  - roar_bone_dragon.ogg
+  - roar_bone_hound.ogg
+  - roar_rift_ox.ogg
+  - roar_skull_colossus.ogg
   - ruin_loot.ogg
   - shot_arrow.ogg
   - shot_arrow_release.wav
@@ -199,7 +380,16 @@ MonoBehaviour:
   - won.ogg
   Clips:
   - {fileID: 8300000, guid: 0d401d81dc7ef446e93ca43ee7219cad, type: 3}
+  - {fileID: 8300000, guid: d48aea9a89894ba08c489c01bd6c44ca, type: 3}
+  - {fileID: 8300000, guid: a2f47ca6debd40c892fb059845508043, type: 3}
+  - {fileID: 8300000, guid: 5639429abd18480680a16b9920897215, type: 3}
+  - {fileID: 8300000, guid: 29f0b4b6fdb04f79897fa2786e3f7bb4, type: 3}
+  - {fileID: 8300000, guid: 0769b00ce57b4722b7553774412bce94, type: 3}
   - {fileID: 8300000, guid: 3a6d99e5b379d4ba9bb960c95c93873b, type: 3}
+  - {fileID: 8300000, guid: 8f89beebbe514a03b5f3b377d158b4cb, type: 3}
+  - {fileID: 8300000, guid: a4b844f76d80491aa85b01bedb0dd5a1, type: 3}
+  - {fileID: 8300000, guid: 5a54d77ada1a4c29930bf2bfe6286740, type: 3}
+  - {fileID: 8300000, guid: 6d5a269809c34ab496b9599623119721, type: 3}
   - {fileID: 8300000, guid: e8c98003fdb584f61a95f43067efe886, type: 3}
   - {fileID: 8300000, guid: af15b79979a84df4b9622ee3894d8b0f, type: 3}
   - {fileID: 8300000, guid: e4991ac85a6848788d95f3acfb2ff19e, type: 3}
@@ -232,6 +422,10 @@ MonoBehaviour:
   - {fileID: 8300000, guid: b6d59cf0bb49140a9831d82a21fdac19, type: 3}
   - {fileID: 8300000, guid: ff973626a4fd47aaa8ec44234a912f6e, type: 3}
   - {fileID: 8300000, guid: 2f0fe0ad99327423b9a6b8efd741807d, type: 3}
+  - {fileID: 8300000, guid: cb99103c624c4cc2ae4808ba8401cc48, type: 3}
+  - {fileID: 8300000, guid: d5cb44fcf654403f923b56e70dc1d8d2, type: 3}
+  - {fileID: 8300000, guid: 6b3c71c63a15432c847b0a44c1b53574, type: 3}
+  - {fileID: 8300000, guid: 7f919f5dd3b94e28886286deefcd507b, type: 3}
   - {fileID: 8300000, guid: d564e160f3e754a7a8a092f74c08b5c3, type: 3}
   - {fileID: 8300000, guid: 904384e8e59904571ab1c224bd583abf, type: 3}
   - {fileID: 8300000, guid: 2b7a34758bd3342fd8aa2c6fdca1b061, type: 3}

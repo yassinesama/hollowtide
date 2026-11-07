@@ -21,6 +21,7 @@ namespace Hollowtide.World
         int spawnCount;
         float shotAt;
         bool spawned, shot;
+        bool feelBoss;   // -feelboss: the spawn is one boss from the rift nearest the hero, the camera on it
 
         string gatherKind, unitKind;
         int unitCount;
@@ -127,6 +128,9 @@ namespace Hollowtide.World
                 if (a == "-corestage" && int.TryParse(n1, out var stage)) WorldGame.CoreStage = stage;
                 if (a == "-night") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
                 if (a == "-spawn" && int.TryParse(n2, out var count)) { spawnKind = n1; spawnCount = count; }
+                // -feelboss bone_hound: one boss at once from the rift nearest the hero, the camera there,
+                // so feel can take its shot without waiting for night 3.
+                if (a == "-feelboss" && n1 != null) { spawnKind = n1; spawnCount = 1; feelBoss = true; }
                 if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }
             }
         }
@@ -206,7 +210,20 @@ namespace Hollowtide.World
             if (spawnKind != null && !spawned && Time.time > 3f)
             {
                 spawned = true;
-                ui.Send(new DebugSpawnEnemy { kind = spawnKind, riftIndex = -1, count = spawnCount }, r => Debug.Log($"spawn {spawnKind} x{spawnCount}: " + (r.ok ? "ok" : r.reason)));
+                int rift = -1;
+                if (feelBoss && runner.Sim != null)
+                {
+                    float best = float.MaxValue;
+                    var hero = new Vector2(runner.Cur.HeroX, runner.Cur.HeroY);
+                    int index = 0;
+                    foreach (var (_, rx, ry) in runner.Sim.Map.Rifts)
+                    {
+                        float d = (new Vector2(rx, ry) - hero).sqrMagnitude;
+                        if (d < best) { best = d; rift = index; WorldGame.LookAt = new Vector2(rx, ry); WorldGame.LookDistance = 30f; }
+                        index++;
+                    }
+                }
+                ui.Send(new DebugSpawnEnemy { kind = spawnKind, riftIndex = rift, count = spawnCount }, r => Debug.Log($"spawn {spawnKind} x{spawnCount} at rift {rift}: " + (r.ok ? "ok" : r.reason)));
             }
             if (shotPath != null && !shot && Time.time > shotAt)
             {

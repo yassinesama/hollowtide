@@ -55,6 +55,17 @@ namespace Hollowtide.World
         // waiting_for_input, output_full, frozen ("" means working).
         public static event Action<int, string, string> BuildingStallChanged;
 
+        // The bosses. A building or wall wrecked outright by the skull colossus: (building or wall id, its
+        // kind, where). The sim wrecks it in the same tick, so Building(id) already answers with the ruin.
+        public static event Action<int, string, Vector3> Smashed;
+        // The bone dragon's breath froze belt tiles: (the tiles, from the dragon's end outward; seconds frozen).
+        public static event Action<Vector3[], float> BeltsFrozen;
+        // The bone hound leaps a wall: (enemy id, kind, from, where it lands, seconds in the air).
+        public static event Action<int, string, Vector3, Vector3, float> EnemyLeapt;
+        // Shake the camera (0 to 0.6, the most it takes).
+        public static void Shake(float amount) => shake?.Invoke(amount);
+        internal static Action<float> shake;
+
         // Lookups. Null when the thing is not on the map.
         public static Transform Hero => hero?.Invoke();
         public static Transform Building(int id) => building?.Invoke(id);
@@ -261,6 +272,19 @@ namespace Hollowtide.World
                     case EventTypes.EnemySpawned:
                         EnemySpawned?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
                         break;
+                    case EventTypes.Smashed:
+                        Smashed?.Invoke(e.Id, Name(SimIds.IsWall(e.Id) ? sim.WallNames : sim.BuildingNames, e.Kind), at);
+                        break;
+                    case EventTypes.BeltsFrozen:
+                        if (BeltsFrozen != null) BeltsFrozen(FrozenTiles(s, e), e.Amount);
+                        break;
+                    case EventTypes.EnemyLeapt:
+                    {
+                        int slot = SimIds.Slot(e.Id);
+                        var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot]) : at;
+                        EnemyLeapt?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), from, at, e.Amount);
+                        break;
+                    }
                     case EventTypes.ShotFired:
                         TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, TargetAt(s, e.Other, at));
                         break;
@@ -277,6 +301,20 @@ namespace Hollowtide.World
                 stallBefore[id] = now;
             }
 
+        }
+
+        // The frozen belt tiles of one breath: the event's count of them, nearest the dragon first.
+        static Vector3[] FrozenTiles(RenderSnapshot s, WorldEvent e)
+        {
+            int slot = SimIds.Slot(e.Other);
+            var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? new Vector2(s.Enemies.X[slot], s.Enemies.Y[slot]) : new Vector2(e.X, e.Y);
+            var list = new List<Vector2>();
+            for (int i = 0; i < s.BeltCount; i++) if (s.BeltFrozen[i]) list.Add(new Vector2(s.BeltPosX[i], s.BeltPosY[i]));
+            list.Sort((a, b) => (a - from).sqrMagnitude.CompareTo((b - from).sqrMagnitude));
+            int n = Math.Min(list.Count, Math.Max(1, e.Kind));
+            var tiles = new Vector3[n];
+            for (int i = 0; i < n; i++) tiles[i] = WorldKit.ToWorld(list[i].x, list[i].y);
+            return tiles;
         }
 
         // Where a target stands: an enemy's slot from its id, else the event's spot.

@@ -25,6 +25,7 @@ namespace Hollowtide.World
         BoltRenderer bolts;
         TowerMotion towers;
         OakMotion oakMotion;
+        BossLook bossLook;
         BuildingLights lights;
         readonly List<Vector3> chain = new List<Vector3>();
         ProjectileRenderer shots;
@@ -193,6 +194,7 @@ namespace Hollowtide.World
             LiftGates(cur, a);
             belts.Show(cur, a, view2);
             crowd.Show(prev, cur, a, view2);
+            bossLook?.Show(prev, cur, a);
             units.Show(prev, cur, a, view2);
             shots.Show(cur, a, view2);
             bars.Show(prev, cur, a, view2, rig.Cam);
@@ -465,6 +467,11 @@ namespace Hollowtide.World
             if (shots != null) shots.Marks = marks;
             bolts = Add<BoltRenderer>("lightning");
             towers = new TowerMotion(marks, transform);
+            // The bosses with a model of their own are drawn by BossLook, the crowd leaves them alone.
+            bossLook = Add<BossLook>("bosses");
+            bossLook.KindNames = sim.EnemyNames;
+            bossLook.Marks = marks;
+            if (crowd != null) crowd.SkipKinds = bossLook.Kinds();
             oakMotion = new OakMotion();
             lights = Add<BuildingLights>("building lights");
             lights.KindNames = sim.BuildingNames;
@@ -504,6 +511,7 @@ namespace Hollowtide.World
                 if (role is "tower" or "storehouse") FeelHooks.storeKinds.Add(name);
             }
             FeelHooks.towerRoof = id => towers != null ? towers.RoofOf(id) : 0f;
+            FeelHooks.shake = amount => rig?.Shake(amount);
             FeelHooks.itemNames = runner.Sim.ItemNames;
             FeelHooks.itemLooks = belts.Looks;
             FeelHooks.RaiseRunStarted();

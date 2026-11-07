@@ -27,6 +27,11 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 | EnemyAtPortal | slot in the snapshot's enemies, kind, where, the portal (PortalPlane) | a new enemy stands at a rift's portal, any wave or admin spawn: start its walk out here. Within a frame of the sim making it; the rift warden and a rift mother's runner dropped near a portal count too |
 | TowerFired | tower id, projectile kind, items left, target id, target position | a tower shot; items left is the total in its hoppers after the shot; the target is what it aimed at (turn the archers, the nozzle, the arm toward it) |
 | BuildingStallChanged | building id, before, after | why a building is idle changed: "" (working), node_empty, waiting_for_input, output_full, frozen |
+| Smashed | building or wall id, its kind, where | the skull colossus wrecked it outright. The sim wrecks it in the same tick, so Building(id) already answers with the ruin. shift-world draws the stomp and a dust ring |
+| BeltsFrozen | the frozen tiles from the dragon's end outward, seconds frozen | the bone dragon's breath froze a belt run. shift-world plays the breath and draws the tiles pale blue and still |
+| EnemyLeapt | enemy id, kind, from, where it lands, seconds in the air | the bone hound leaps a wall. shift-world plays its jump on an arc over the wall; the landing sound plays after the air time |
+
+FeelHooks.Shake(amount) shakes the camera (0 to 0.6). A look check, -feelboss bone_hound (or rift_ox, bone_dragon, skull_colossus), sends one boss out of the rift nearest the hero three seconds in, with the camera on that rift.
 
 Example: a log flies from the hero into the fire.
 

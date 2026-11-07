@@ -13,7 +13,9 @@ namespace Hollowtide.World
     // A distant howl now and then at night. The UI plays its own clicks.
     public sealed class SoundPlayer : MonoBehaviour
     {
-        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f; public int Max; }
+        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay; public int Max; }
+        // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
+        readonly List<(float at, string key, float volume)> later = new List<(float, string, float)>();
         sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
         sealed class RandomSound { public AudioClip Clip; public float Volume, Pitch, Min, Max, Next; public HashSet<string> In = new HashSet<string>(); }
 
@@ -54,7 +56,7 @@ namespace Hollowtide.World
                 {
                     var clips = Clips(p.Value["clip"]);
                     if (clips.Length == 0) continue;
-                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f };
+                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delay"] ?? 0f };
                 }
             if (t["loops"] is JObject lo)
                 foreach (var p in lo.Properties())
@@ -109,14 +111,18 @@ namespace Hollowtide.World
                 int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? (e.Id == s.HearthId ? -3 : e.Kind)
-                    : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? -4 : -5)
+                    : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
                     : -1;
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
                 bool everywhere = e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted;
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
-                Play(key, everywhere ? 1f : Near(e.X, e.Y));
+                float vol = everywhere ? 1f : Near(e.X, e.Y);
+                if (shots.TryGetValue(key, out var delayed) && delayed.Delay > 0f) later.Add((now + delayed.Delay, key, vol));
+                else Play(key, vol);
             }
+            for (int i = later.Count - 1; i >= 0; i--)
+                if (now >= later[i].at) { Play(later[i].key, later[i].volume); later.RemoveAt(i); }
 
             Footsteps(s);
 
@@ -285,11 +291,18 @@ namespace Hollowtide.World
             }
             else if (type == EventTypes.Hit) { if (detail == -3) return "HearthfireHit"; extra = detail >= 0 && detail < DamageKinds.Names.Length ? DamageKinds.Names[detail] : null; }
             else if (type == EventTypes.PhaseChanged) extra = detail >= 0 && detail < 3 ? Phases[detail] : null;
-            else if (type == EventTypes.WaveStarted) extra = detail == -4 ? "boss" : null;
+            else if (type == EventTypes.WaveStarted && detail >= BossBase)
+            {
+                // The boss's own roar, WaveStarted.boss.<kind>, else the plain boss roar.
+                string boss = Name(sim.EnemyNames, detail - BossBase);
+                if (boss != null && shots.ContainsKey("WaveStarted.boss." + boss)) return "WaveStarted.boss." + boss;
+                extra = "boss";
+            }
             else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);
             return extra != null && shots.ContainsKey(name + "." + extra) ? name + "." + extra : name;
         }
 
+        const int BossBase = 1000;   // a wave's detail: the boss's enemy kind plus this
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
     }
 }

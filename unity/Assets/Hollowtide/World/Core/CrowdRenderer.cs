@@ -40,6 +40,8 @@ namespace Hollowtide.World
         }
 
         public readonly List<KindLook> Looks = new List<KindLook>();
+        // Kinds drawn elsewhere (the bosses with a model of their own, BossLook): not drawn here, no corpse.
+        public HashSet<int> SkipKinds;
         public bool HideInFog = true;
         public bool UseUnits;            // false: draw the snapshot's enemies, true: its units
 
@@ -55,7 +57,7 @@ namespace Hollowtide.World
         readonly List<Corpse> corpses = new List<Corpse>();
         public void AddCorpse(int kind, float x, float y, float face)
         {
-            if (kind < 0 || kind >= Looks.Count) return;
+            if (kind < 0 || kind >= Looks.Count || (SkipKinds != null && SkipKinds.Contains(kind))) return;
             if (corpses.Count > 300) corpses.RemoveAt(0);
             corpses.Add(new Corpse { Kind = kind, X = x, Y = y, Face = face, Born = Time.time });
         }
@@ -251,7 +253,7 @@ namespace Hollowtide.World
             {
                 if (!c.Alive[slot]) continue;
                 int kind = c.Kind[slot];
-                if (kind < 0 || kind >= Looks.Count) continue;
+                if (kind < 0 || kind >= Looks.Count || (SkipKinds != null && SkipKinds.Contains(kind))) continue;
                 float x = c.X[slot], y = c.Y[slot], face = c.Facing[slot];
                 if (slot < p.High && p.Alive[slot] && p.Generation[slot] == c.Generation[slot])
                 {

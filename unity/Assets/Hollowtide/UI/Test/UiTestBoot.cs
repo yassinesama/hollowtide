@@ -193,6 +193,15 @@ namespace Hollowtide.UI.Test
             ui.Placement.Cancel();
             ui.CloseBarList();
             yield return Frames(2);
+            Debug.Log("ui shot: after a tool put down, Towers shows " + ui.BarShows("Towers"));
+
+            // A building in hand for a move changes no group's button.
+            foreach (var b in game.State.buildings)
+                if (b.kind == "arrow_tower") { ui.Placement.PickUp(b); break; }
+            yield return Frames(2);
+            Debug.Log("ui shot: during a move, Towers shows " + ui.BarShows("Towers"));
+            ui.Placement.Cancel();
+            yield return Frames(2);
 
             // 2. A tower ghost where it fits.
             ui.PickTool("arrow_tower");

@@ -177,7 +177,9 @@ namespace Hollowtide.UI
             }
             listFor = s;
             float rowH = touch ? 52f : 34f, w = touch ? 280f : 230f;
-            float x = Mathf.Min(s.rect.anchoredPosition.x, Root.sizeDelta.x - w - 4f);
+            // Above its own button, in the bar's own units: the screen's edges as seen from the bar's left end.
+            float k = Root.localScale.x, centre = Root.sizeDelta.x / 2f, half = ((RectTransform)Root.parent).rect.width / (2f * k);
+            float x = BarGroups.ListLeft(s.rect.anchoredPosition.x + ButtonW * scale / 2f, w, centre - half, centre + half);
             listRoot.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0), new Vector2(x, 6f), new Vector2(w, rows.Count * rowH + 12f));
             for (int i = 0; i < rows.Count; i++)
             {
@@ -230,11 +232,10 @@ namespace Hollowtide.UI
             e.keyBack.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(2, -1), new Vector2(Mathf.Max(12f, e.key.preferredWidth + 4f), 12));
         }
 
-        // A pick closes the list, becomes what the group shows and is the tool in hand.
+        // A pick closes the list and is the tool in hand.
         void PickFromList(BarRow row)
         {
             CloseList();
-            catalog.groupPick[row.group] = row.kind;
             if (Active != row) onPick(row);
         }
 
@@ -286,17 +287,20 @@ namespace Hollowtide.UI
         // For the screenshot run: the list of the group holding this kind.
         public void ShowList(string kind) { var s = SlotOf(kind); if (s != null) { OpenList(s); listByKey = false; } }
 
-        // The tool in hand is its group's last used; a button follows what its group now shows.
+        // A button shows the tool in hand while it is in hand, else what its group last placed. Putting a
+        // tool down without placing it leaves the group as it was.
         void FollowGroups()
         {
-            if (Active != null && catalog.Unlocked(Active.kind)) catalog.groupPick[Active.group] = Active.kind;
             if (listByKey && listFor != null && (Active == null || Active.group != listFor.group)) CloseList();
             for (int i = 0; i < slots.Count; i++)
             {
-                var want = catalog.ShownRow(slots[i].group);
+                var want = Active != null && Active.group == slots[i].group && catalog.Unlocked(Active.kind) ? Active : catalog.ShownRow(slots[i].group);
                 if (want != null && want != slots[i].row) Swap(i, want);
             }
         }
+
+        // For the screenshot run: what a group's button shows now.
+        public string ShownKind(string group) => slots.Find(x => x.group == group)?.row.kind;
 
         // A tap anywhere else closes the list; on the map that tap also places what is in hand.
         void WatchList()

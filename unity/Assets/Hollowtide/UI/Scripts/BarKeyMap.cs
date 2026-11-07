@@ -77,6 +77,15 @@ namespace Hollowtide.UI
             return null;
         }
 
+        // Where a group's list starts: centred over its button, shifted in when it would leave the screen.
+        public static float ListLeft(float buttonCentre, float listWidth, float screenLeft, float screenRight, float margin = 8f)
+        {
+            float left = buttonCentre - listWidth / 2f;
+            if (left + listWidth > screenRight - margin) left = screenRight - margin - listWidth;
+            if (left < screenLeft + margin) left = screenLeft + margin;
+            return left;
+        }
+
         // The group's key: what the button shows, or with this group in hand the next unlocked one, round
         // and round. A group of one gives itself back, so the key puts the tool down like any other.
         public static string KeyPick(IList<string> members, System.Func<string, bool> unlocked, string shown, string inHand)

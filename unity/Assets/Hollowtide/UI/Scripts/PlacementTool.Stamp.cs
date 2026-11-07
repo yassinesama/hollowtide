@@ -263,9 +263,11 @@ namespace Hollowtide.UI
             var fresh = new List<Vector2>();
             NewTilesOf(cmd, game.State, fresh);
             pending.Add(shape);
+            var used = cmd is MoveBuilding ? null : Row;   // a move is not a use: only what really went down counts
             game.Send(cmd, r =>
             {
                 pending.Remove(shape);
+                if (r.ok && used != null) catalog.groupPick[used.group] = used.kind;
                 if (r.ok && !(cmd is Remove)) placedSome = true;
                 if (r.ok && entry != null) Note(cmd, r, entry, fresh, game.State);
                 OnApplied?.Invoke(cmd, r, at);

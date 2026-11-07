@@ -189,6 +189,21 @@ namespace Hollowtide.UI.Check
         }
 
         [Theory]
+        [InlineData(500f, 385f)]    // room both sides: centred over the button
+        [InlineData(20f, 8f)]       // near the left edge: shifted in
+        [InlineData(990f, 762f)]    // near the right edge: shifted in
+        public void A_list_sits_over_its_button_and_stays_on_the_screen(float buttonCentre, float left)
+        {
+            Assert.Equal(left, BarGroups.ListLeft(buttonCentre, 230f, 0f, 1000f));
+        }
+
+        [Fact]
+        public void A_list_wider_than_the_screen_keeps_its_left_side_on_it()
+        {
+            Assert.Equal(8f, BarGroups.ListLeft(50f, 300f, 0f, 200f));
+        }
+
+        [Theory]
         [InlineData(1)]
         [InlineData(2)]
         [InlineData(3)]

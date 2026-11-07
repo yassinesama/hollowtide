@@ -371,6 +371,7 @@ namespace Hollowtide.UI
         public void ShowBarList(string kind) => bar.ShowList(kind);
         public void CloseBarList() => bar.CloseList();
         public void PressBarGroup(string group) { var r = bar.PressGroup(group); if (r != null) PickRow(r); }
+        public string BarShows(string group) => bar.ShownKind(group);
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => hero.OpenLoadMenu(storehouseId, pos);
         public void CloseLoadMenu() => hero.CloseLoadMenu();
         public void OpenPickMenu(int unloaderId, Vector2 pos) => hero.OpenPickMenu(unloaderId, pos);
@@ -525,7 +526,7 @@ namespace Hollowtide.UI
             }
             else if (!ended) WorldClicks(input, ground, s, ref cursorText);
             if (ended && Placement.Active) Placement.Cancel();
-            bar.Active = Placement.Row;
+            bar.Active = Placement.MovingId != 0 ? null : Placement.Row;   // a building in hand for a move is no group's tool
 
             hero.AllowWalkClick = !IsTouch && !BuildMode && Input.touchCount == 0 && !(CameraPanning != null && CameraPanning());
             // Escape leaves build mode: drops the tool, or closes the drawer.

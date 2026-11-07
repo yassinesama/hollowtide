@@ -126,7 +126,7 @@ namespace Hollowtide.UI
         public List<string> stepBar;   // First Night: what this step shows, null outside it
         public bool Shows(BarRow r) => InRun(r) && BarKeyMap.Shown(r.level, coreLevel) && BarKeyMap.OnStep(r.kind, stepBar);
 
-        // The member each group used last. It outlives the bar, which is rebuilt on a level up.
+        // The member each group last really placed (never a move). It outlives the bar, which is rebuilt on a level up.
         public readonly Dictionary<string, string> groupPick = new Dictionary<string, string>();
         public bool Unlocked(string kind) { var r = Row(kind); return r != null && Shows(r); }
 

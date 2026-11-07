@@ -733,7 +733,8 @@ namespace Hollowtide.Bridge
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
                     s.BeltGrey[b] = anySite && (p.Rising || st.TakeDownProgress(p.Id) > 0f);
-                    s.BeltStopped[b++] = p.Stopped || p.BurnLeft > 0f;
+                    s.BeltFrozen[b] = p.FrozenLeft > 0f;
+                    s.BeltStopped[b++] = p.Stopped || p.BurnLeft > 0f || p.FrozenLeft > 0f;
                 }
             }
             var bi = st.BeltItems;

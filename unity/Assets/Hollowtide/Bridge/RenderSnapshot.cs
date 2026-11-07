@@ -113,6 +113,7 @@ namespace Hollowtide.Bridge
         public readonly bool[] BeltDeadEnd;
         public readonly bool[] BeltBridge;   // rides over another belt: that tile has a second row at the same place
         public readonly bool[] BeltStopped;   // per tile, every tick: backed up or burning, nothing moves on it
+        public readonly bool[] BeltFrozen;    // per tile, every tick: frozen by a breath, its items stand still until it thaws
         public readonly bool[] BeltGrey;      // per tile, every tick: a frame rising or a tile coming down
         public readonly int[] BeltId;   // the sim's belt piece id (what Remove takes), not the list position
         // The season's belt speed (1 normal, 0.8 in winter).
@@ -218,7 +219,7 @@ namespace Hollowtide.Bridge
             ItemKind = new int[caps.BeltItems]; ItemBridge = new bool[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces]; BeltFrozen = new bool[caps.BeltPieces];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
@@ -309,6 +310,12 @@ namespace Hollowtide.Bridge
         public const int ShotFired = (int)Hollowtide.Game.EventType.ShotFired;
         public const int Hit = (int)Hollowtide.Game.EventType.Hit;
         public const int Died = (int)Hollowtide.Game.EventType.Died;
+        // The bosses: Id enemy, Kind its kind, Other the wall, Amount seconds in the air, Pos where it lands.
+        public const int EnemyLeapt = (int)Hollowtide.Game.EventType.EnemyLeapt;
+        // Id the belt tile nearest the breather, Kind tiles frozen, Other the enemy, Amount seconds, Pos that tile.
+        public const int BeltsFrozen = (int)Hollowtide.Game.EventType.BeltsFrozen;
+        // Id the building or wall wrecked outright, Kind its kind, Other the enemy, Pos it.
+        public const int Smashed = (int)Hollowtide.Game.EventType.Smashed;
         public const int ItemArrived = (int)Hollowtide.Game.EventType.ItemArrived;
         public const int ItemProduced = (int)Hollowtide.Game.EventType.ItemProduced;
         public const int UnitMade = (int)Hollowtide.Game.EventType.UnitMade;

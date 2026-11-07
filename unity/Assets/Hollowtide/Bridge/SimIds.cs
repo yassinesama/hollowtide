@@ -8,6 +8,7 @@ namespace Hollowtide.Bridge
     {
         public static bool IsEnemy(int id) => Ids.Kind(id) == Ids.KindEnemy;
         public static bool IsUnit(int id) => Ids.Kind(id) == Ids.KindUnit;
+        public static bool IsWall(int id) => Ids.Kind(id) == Ids.KindWall;
         public static int Slot(int id) => Ids.Slot(id);
     }
 }

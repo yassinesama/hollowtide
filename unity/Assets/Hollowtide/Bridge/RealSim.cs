@@ -75,16 +75,82 @@ namespace Hollowtide.Bridge
             return (r.Ok, r.Reason, pts, r.Reversed);
         }
 
+        // Where each item stood one tick ago, so the world draws it between there and here and never
+        // guesses ahead: a guess slides a blocked item forward, then the next tick snaps it back.
+        // Belt items keep their slot from tile to tile. A fork or merge shifts its list when the lead leaves.
+        const float SameItemGap = 0.5f;   // further than this in one tick is another item, or a jump
+        float[] beltLastX = new float[0], beltLastY = new float[0];
+        int[] beltLastFill = new int[0];
+        int fillCount;
+
+        sealed class CrossLast
+        {
+            public readonly float[] X, Y;
+            public readonly int[] Item;
+            public int Count;
+            public CrossLast(int size) { X = new float[size]; Y = new float[size]; Item = new int[size]; }
+        }
+        readonly Dictionary<int, CrossLast> crossLast = new Dictionary<int, CrossLast>();
+
+        static float MostInOneTick(float speed) => Math.Max(SameItemGap, speed * SimTime.Dt * 2f);
+
+        // Row ic's position one tick ago. With nothing remembered the item has just come off another
+        // belt, fork or building: it starts one step behind, in its own direction, so it does not pause there.
+        static void SetPrev(RenderSnapshot s, int ic, bool known, float lastX, float lastY, float speed)
+        {
+            float x = s.ItemX[ic], y = s.ItemY[ic], dx = x - lastX, dy = y - lastY, most = MostInOneTick(speed);
+            if (known && dx * dx + dy * dy <= most * most) { s.ItemPrevX[ic] = lastX; s.ItemPrevY[ic] = lastY; return; }
+            float step = speed * SimTime.Dt;
+            s.ItemPrevX[ic] = x - s.ItemDirX[ic] * step; s.ItemPrevY[ic] = y - s.ItemDirY[ic] * step;
+        }
+
+        // Every item crossing one fork or merge. Items leave at the front and join at the back, so the
+        // old row of today's lead is the nearest old item of its kind; the rest follow from there.
+        void AddCrossings(RenderSnapshot s, ref int ic, int id, Hollowtide.Core.ForkItem[] list, int count, Vec2 centre, float speed)
+        {
+            if (!crossLast.TryGetValue(id, out var last))
+            {
+                if (count == 0) return;
+                crossLast[id] = last = new CrossLast(list.Length);
+            }
+            int shift = last.Count;
+            if (count > 0)
+            {
+                var lead = Hollowtide.Core.World.CrossPoint(list[0], centre);
+                float best = MostInOneTick(speed);
+                best *= best;
+                for (int k = 0; k < last.Count; k++)
+                {
+                    float dx = last.X[k] - lead.x, dy = last.Y[k] - lead.y, d = dx * dx + dy * dy;
+                    if (last.Item[k] == list[0].Item && d <= best) { best = d; shift = k; }
+                }
+            }
+            int kept = 0;
+            for (int k = 0; k < count && ic < s.ItemX.Length; k++)
+            {
+                var pos = Hollowtide.Core.World.CrossPoint(list[k], centre);
+                bool known = k + shift < last.Count;
+                float lastX = known ? last.X[k + shift] : 0f, lastY = known ? last.Y[k + shift] : 0f;
+                float moving = AddCrossing(s, ref ic, list[k], pos, centre, speed);
+                SetPrev(s, ic - 1, known, lastX, lastY, moving);
+                last.X[k] = pos.x; last.Y[k] = pos.y; last.Item[k] = list[k].Item;
+                kept++;
+            }
+            last.Count = kept;
+        }
+
         // One item crossing a tile: in by its side to the centre, then out; waiting at the end, it stays put.
-        static void AddCrossing(RenderSnapshot s, ref int ic, in Hollowtide.Core.ForkItem f, Vec2 pos, Vec2 centre, float speed)
+        // Answers its speed.
+        static float AddCrossing(RenderSnapshot s, ref int ic, in Hollowtide.Core.ForkItem f, Vec2 pos, Vec2 centre, float speed)
         {
             bool first = f.Dist < f.Leg1;
             bool done = f.Dist >= f.Leg1 + f.Leg2 - 0.001f;
             float dx = first ? centre.x - f.From.x : f.To.x - centre.x, dy = first ? centre.y - f.From.y : f.To.y - centre.y;
             float len = (float)Math.Sqrt(dx * dx + dy * dy);
             s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0;
-            s.ItemKind[ic] = f.Item; s.ItemSpeed[ic] = done ? 0f : speed;
+            s.ItemKind[ic] = f.Item;
             ic++;
+            return done ? 0f : speed;
         }
 
         readonly List<G.TowerAmmoLine> ammoLines = new List<G.TowerAmmoLine>();
@@ -653,6 +719,12 @@ namespace Hollowtide.Bridge
             var bi = st.BeltItems;
             int ic = 0;
             var piece = bi.Piece; var item = bi.Item;
+            fillCount++;
+            if (beltLastFill.Length < bi.High)
+            {
+                int size = Math.Max(bi.High, beltLastFill.Length * 2);
+                Array.Resize(ref beltLastX, size); Array.Resize(ref beltLastY, size); Array.Resize(ref beltLastFill, size);
+            }
             for (int i = 0; i < bi.High && ic < s.ItemX.Length; i++)
             {
                 if (!bi.IsAlive(i)) continue;
@@ -669,7 +741,8 @@ namespace Hollowtide.Bridge
                 }
                 float len = (float)Math.Sqrt(dx * dx + dy * dy);
                 s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i];
-                s.ItemSpeed[ic] = p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * st.BeltSpeedScale;
+                SetPrev(s, ic, beltLastFill[i] == fillCount - 1, beltLastX[i], beltLastY[i], p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * st.BeltSpeedScale);
+                beltLastX[i] = pos.x; beltLastY[i] = pos.y; beltLastFill[i] = fillCount;
                 ic++;
             }
             // Items sliding through forks and merges, drawn like the ones on belts. A tile can hold several.
@@ -679,14 +752,14 @@ namespace Hollowtide.Bridge
             {
                 if (!forks.IsAlive(i)) continue;
                 ref readonly var f = ref forks.Get(i);
-                for (int k = 0; k < f.CrossCount && ic < s.ItemX.Length; k++) AddCrossing(s, ref ic, f.Crossing[k], st.ForkItemPos(f, k), f.Pos, crossSpeed);
+                AddCrossings(s, ref ic, f.Id, f.Crossing, f.CrossCount, f.Pos, crossSpeed);
             }
             var hosts = st.Buildings;
             for (int i = 0; i < hosts.High; i++)
             {
                 if (!hosts.IsAlive(i)) continue;
                 ref readonly var m = ref hosts.Get(i);
-                for (int k = 0; k < m.CrossCount && ic < s.ItemX.Length; k++) AddCrossing(s, ref ic, m.Crossing[k], st.MergeItemPos(m, k), m.Pos, crossSpeed);
+                if (m.Crossing != null) AddCrossings(s, ref ic, m.Id, m.Crossing, m.CrossCount, m.Pos, crossSpeed);
             }
             s.BeltItemCount = ic;
 

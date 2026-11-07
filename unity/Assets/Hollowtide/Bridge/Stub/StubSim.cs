@@ -440,7 +440,7 @@ namespace Hollowtide.Bridge.Stub
                 {
                     if (k >= s.ItemX.Length) break;
                     var (x, y) = PointAt(l, d); var (dx, dy) = DirAt(l, d);
-                    s.ItemX[k] = x; s.ItemY[k] = y; s.ItemDirX[k] = dx; s.ItemDirY[k] = dy; s.ItemKind[k] = kind; k++;
+                    s.ItemX[k] = x; s.ItemY[k] = y; s.ItemPrevX[k] = x; s.ItemPrevY[k] = y; s.ItemDirX[k] = dx; s.ItemDirY[k] = dy; s.ItemKind[k] = kind; k++;
                 }
             s.BeltItemCount = k;
 

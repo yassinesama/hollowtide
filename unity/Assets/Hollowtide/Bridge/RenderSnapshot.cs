@@ -93,7 +93,7 @@ namespace Hollowtide.Bridge
 
         public int BeltItemCount;
         public readonly float[] ItemX, ItemY, ItemDirX, ItemDirY;
-        public readonly float[] ItemSpeed;   // metres a second along ItemDir: 0 when the belt is stopped (full output, on fire)
+        public readonly float[] ItemPrevX, ItemPrevY;   // where it was one tick ago: the world draws it between the two, so it is one tick late, like the hero
         public readonly int[] ItemKind;
 
         // Things that change rarely. Each list has a version that goes up when it changes, so a
@@ -200,7 +200,8 @@ namespace Hollowtide.Bridge
             ProjTargetX = new float[caps.Projectiles]; ProjTargetY = new float[caps.Projectiles]; ProjSpeed = new float[caps.Projectiles];
             ProjKind = new int[caps.Projectiles];
             ItemX = new float[caps.BeltItems]; ItemY = new float[caps.BeltItems];
-            ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems]; ItemSpeed = new float[caps.BeltItems];
+            ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
+            ItemPrevX = new float[caps.BeltItems]; ItemPrevY = new float[caps.BeltItems];
             ItemKind = new int[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];

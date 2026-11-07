@@ -74,8 +74,8 @@ namespace Hollowtide.World
                 if (k == "speed" && int.TryParse(v, out var sp)) ui.Send(new SetSpeed { speed = sp }, null);
                 if (k == "opening" && v == "1") opening = new Opening(runner);
                 if (k == "night" && v == "1") ui.Send(new DebugSetPhase { phase = "Night" }, r => Debug.Log("night: " + (r.ok ? "ok" : r.reason)));
-                // splitter=-26_17: give wood and place a splitter there, for a look at one.
-                if (k == "splitter") { var xy = v.Split('_'); if (xy.Length == 2 && float.TryParse(xy[0], out var sx) && float.TryParse(xy[1], out var sy)) { ui.Send(new DebugGive { item = "wood", count = 50 }, null); ui.Send(new PlaceSplitter { pos = new Vector2(sx, sy) }, r => Debug.Log("splitter: " + (r.ok ? "ok" : r.reason))); } }
+                // splitter=-26_17: give wood and place a junction there (forks are gone), for a look at one.
+                if (k == "splitter") { var xy = v.Split('_'); if (xy.Length == 2 && float.TryParse(xy[0], out var sx) && float.TryParse(xy[1], out var sy)) { ui.Send(new DebugGive { item = "wood", count = 50 }, null); ui.Send(new PlaceBuilding { kind = "belt_junction", pos = new Vector2(sx, sy), rotation = 0 }, r => Debug.Log("splitter: " + (r.ok ? "ok" : r.reason))); } }
                 // wall=palisade_-11_8_-5_8: a wall from (-11, 8) to (-5, 8) six seconds in, for a look at a gate.
                 if (k == "wallat" && float.TryParse(v, out var wat)) wallAt = wat;
                 if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallToLay = new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }; }
@@ -100,8 +100,8 @@ namespace Hollowtide.World
                     for (int i = 0; i + 1 < bp.Length; i += 2) if (float.TryParse(bp[i], out var bx) && float.TryParse(bp[i + 1], out var by)) line.points.Add(new Vector2(bx, by));
                     toLay.Add(line);
                 }
-                // fork=7_11: a fork there, in turn with the belt= switches, so it can sit on a belt laid before it.
-                if (k == "fork") { var fp = v.Split('_'); if (fp.Length == 2 && float.TryParse(fp[0], out var fx) && float.TryParse(fp[1], out var fy)) toLay.Add(new PlaceSplitter { pos = new Vector2(fx, fy) }); }
+                // fork=7_11: a junction there (forks are gone), in turn with the belt= switches, so it can sit on a belt laid before it.
+                if (k == "fork") { var fp = v.Split('_'); if (fp.Length == 2 && float.TryParse(fp[0], out var fx) && float.TryParse(fp[1], out var fy)) toLay.Add(new PlaceBuilding { kind = "belt_junction", pos = new Vector2(fx, fy), rotation = 0 }); }
                 // yaw=45: a look check's camera turn.
                 if (k == "yaw" && float.TryParse(v, out var yw)) WorldGame.LookYaw = yw;
                 // camera=x_y_distance: a look check's camera, close in on a spot.

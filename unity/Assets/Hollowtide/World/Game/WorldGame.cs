@@ -179,6 +179,7 @@ namespace Hollowtide.World
             ShowFlashes();
             fog.Show(cur);
             buildings.Show(cur);
+            ShowJunctions(cur);
             siteBars.Show(cur, buildings);
             ShowUnloaderSigns(cur);
             HideUnknownBuildings(cur);
@@ -404,6 +405,9 @@ namespace Hollowtide.World
                 else buildings.Makers[kind] = root => Oak.Make(root, f);
             }
             if (Oak.Has("belt_merge")) buildings.Makers["belt_merge"] = root => OakHub(root, "belt_merge");   // its arms: ShowSplitters
+            // The junction: content's oak model, its arms shown side by side by ShowJunctions.
+            if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => Oak.Make(root, "belt_junction", belts.TreadMaterial);
+            else buildings.Makers["belt_junction"] = root => MergeLook(root, hexTex, 1f, false);
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f);
             buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(2, 1.5f, 2), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
@@ -742,19 +746,10 @@ namespace Hollowtide.World
                     WorldKit.Box(splitterRoot, mid + Vector3.up * (h + 0.01f), turn, new Vector3(BeltRenderer.Width - 0.2f, 0.02f, arm), forkPlate);
                 }
             }
-            // Oak: the hub from content's model, and on each side that meets something an arm, the one
-            // that runs items in where a belt feeds that side (or a merge's taking side), the one that
-            // runs them out elsewhere. Their treads scroll with the belts.
-            bool oakFork = Oak.Has("belt_fork"), oakMerge = Oak.Has("belt_merge");
-            var feeds = new HashSet<(Vector2Int, int)>();   // a tile and the side a belt leaves it by
-            if (oakFork)
-                for (int b = 0; b < s.BeltCount; b++)
-                    feeds.Add((new Vector2Int(Mathf.FloorToInt(s.BeltPosX[b] / tile), Mathf.FloorToInt(s.BeltPosY[b] / tile)), s.BeltOut[b]));
-            bool Fed(float x, float y, int side)
-            {
-                var n = new Vector2Int(Mathf.FloorToInt((x + sides[side].x * tile) / tile), Mathf.FloorToInt((y + sides[side].z * tile) / tile));
-                return feeds.Contains((n, (side + 2) % 4));
-            }
+            // Oak: an arm on each side of a merge or junction where a belt meets it, the one that runs
+            // items in where a belt brings them, the one that runs them out where a belt takes them.
+            // Their treads scroll with the belts. Forks are gone (7 Nov): the junction does both.
+            bool oakMerge = Oak.Has("belt_merge");
             void OakArm(Vector3 at, int side, string file, string arm, Vector3 armDir)
             {
                 var frame = Oak.Mesh(file, arm);
@@ -771,58 +766,87 @@ namespace Hollowtide.World
                 top.gameObject.AddComponent<MeshFilter>().sharedMesh = tread;
                 top.gameObject.AddComponent<MeshRenderer>().sharedMaterial = belts.TreadMaterial;
             }
-            for (int i = 0; i < s.SplitterCount; i++)
-            {
-                float sx = s.SplitterX[i], sy = s.SplitterY[i];
-                var at = WorldKit.ToWorld(sx, sy);
-                if (oakFork)
-                {
-                    var hub = new GameObject("fork").transform;
-                    hub.SetParent(splitterRoot, false);
-                    hub.SetPositionAndRotation(at, Quaternion.Euler(0f, s.SplitterRotation[i], 0f));
-                    OakHub(hub, "belt_fork");
-                    for (int k = 0; k < 4; k++)
-                    {
-                        if (Free(sx, sy, k)) { Chevron(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.02f), sides[k], false, forkFree); continue; }
-                        if (Fed(sx, sy, k)) OakArm(at, k, "belt_fork", "belt_fork_arm_back", Vector3.back);
-                        else OakArm(at, k, "belt_fork", "belt_fork_arm_right", Vector3.right);
-                    }
-                    continue;
-                }
-                float h = BeltRenderer.Top - 0.04f;   // low: items slide across it in plain sight
-                float size = BeltRenderer.ForkSize;
-                WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(size, h, size), forkFrame);
-                WorldKit.Box(splitterRoot, at + Vector3.up * (h + 0.01f), Quaternion.identity, new Vector3(size - 0.2f, 0.02f, size - 0.2f), forkPlate);
-                Arms(sx, sy, at, h);
-                var crate = new GameObject("splitter").transform;
-                crate.SetParent(splitterRoot, false);
-                crate.position = at + new Vector3(0.62f, size < tile ? 0f : h + 0.02f, 0.62f);   // in a corner, out of the items' way
-                WorldKit.Model(crate, "World/Hex/crate_A_small", hexTex, Color.white, 0.46f);
-                for (int k = 0; k < 4; k++)
-                    if (Free(sx, sy, k)) Chevron(splitterRoot, at + Vector3.up * (h + 0.03f), sides[k], false, forkFree);
-            }
-            // A merge at rotation 0 takes on north, east and west; rotation turns it clockwise.
-            int merge = -1;
-            if (buildings.KindNames != null) for (int k = 0; k < buildings.KindNames.Count; k++) if (buildings.KindNames[k] == "belt_merge") merge = k;
+            // A merge at rotation 0 takes on north, east and west; rotation turns it clockwise. A junction
+            // takes and gives on any side, as the sim's links say. A junction with its own model
+            // (belt_junction.glb) shows its arms itself: ShowJunctions.
+            int merge = KindIndex("belt_merge"), junction = KindIndex("belt_junction");
+            bool junctionModel = Oak.Has("belt_junction");
             for (int i = 0; i < s.BuildingCount; i++)
             {
-                if (s.BuildingKind[i] != merge || merge < 0) continue;
+                int kind = s.BuildingKind[i];
+                bool isJunction = kind == junction && junction >= 0;
+                if (!isJunction && (kind != merge || merge < 0)) continue;
+                if (isJunction && junctionModel) continue;
                 int turn = Mathf.RoundToInt(s.BuildingRotation[i] / 90f);
                 var at = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                int ins = s.BuildingInSides[i], outs = s.BuildingOutSides[i];
                 if (oakMerge)
                     for (int k = 0; k < 4; k++)
                     {
                         if (Free(s.BuildingX[i], s.BuildingY[i], k)) continue;
-                        bool giving = (k - turn + 8) % 4 == 2;   // at rotation 0 a merge gives on its south side
+                        bool giving = ins != 0 || outs != 0 ? (outs & (1 << k)) != 0 : (k - turn + 8) % 4 == 2;   // no links yet: a merge gives on its south side at rotation 0
+                        bool taking = ins != 0 || outs != 0 ? (ins & (1 << k)) != 0 : !giving;
                         if (giving) OakArm(at, k, "belt_merge", "belt_merge_arm_back", Vector3.back);
-                        else OakArm(at, k, "belt_merge", "belt_merge_arm_ahead", Vector3.forward);
+                        else if (taking) OakArm(at, k, "belt_merge", "belt_merge_arm_ahead", Vector3.forward);
                     }
                 else Arms(s.BuildingX[i], s.BuildingY[i], at, BeltRenderer.Top - 0.04f);
+                if (isJunction) continue;
                 foreach (int local in new[] { 0, 1, 3 })
                 {
                     int side = (local + turn + 4) % 4;
                     if (Free(s.BuildingX[i], s.BuildingY[i], side)) Chevron(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.01f), sides[side], true, forkFree);
                 }
+            }
+        }
+
+        int KindIndex(string name)
+        {
+            if (buildings.KindNames != null) for (int k = 0; k < buildings.KindNames.Count; k++) if (buildings.KindNames[k] == name) return k;
+            return -1;
+        }
+
+        // The oak junction's own arms and arrow marks, per side n, e, s, w (n is +z): the rails
+        // (belt_junction_arm_<side>) where any belt meets it, the in tread and arrow (_arm_<side>_in,
+        // _arrow_<side>_in) where a belt brings items, the out ones where a belt takes them away, nothing
+        // on a side with no belt. The paddle (lying along +z) swings to the side the junction last gave on. Set again only when a
+        // junction's sides change or its model is made again.
+        readonly Dictionary<int, (Transform root, int ins, int outs)> junctionShown = new Dictionary<int, (Transform, int, int)>();
+        static readonly string[] SideLetters = { "n", "e", "s", "w" };
+        void ShowJunctions(RenderSnapshot s)
+        {
+            int junction = KindIndex("belt_junction");
+            if (junction < 0 || !Oak.Has("belt_junction")) return;
+            float dt = Time.deltaTime;
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                if (s.BuildingKind[i] != junction || s.BuildingWrecked[i]) continue;
+                var root = buildings.Find(s.BuildingId[i]);
+                if (root == null) continue;
+                int last = s.BuildingLastOut[i];
+                if (last < 4)
+                {
+                    var paddle = Oak.Find(root, "belt_junction_paddle");
+                    if (paddle != null)
+                    {
+                        var want = Quaternion.Euler(0f, ((last - Mathf.RoundToInt(s.BuildingRotation[i] / 90f)) % 4 + 4) % 4 * 90f, 0f);
+                        paddle.localRotation = Quaternion.RotateTowards(paddle.localRotation, want, 720f * dt);
+                    }
+                }
+                int ins = s.BuildingInSides[i], outs = s.BuildingOutSides[i];
+                if (junctionShown.TryGetValue(s.BuildingId[i], out var was) && was.root == root && was.ins == ins && was.outs == outs) continue;
+                junctionShown[s.BuildingId[i]] = (root, ins, outs);
+                int turn = Mathf.RoundToInt(s.BuildingRotation[i] / 90f);
+                for (int local = 0; local < 4; local++)
+                {
+                    int side = (local + turn + 4) % 4;
+                    bool isIn = (ins & (1 << side)) != 0, isOut = (outs & (1 << side)) != 0;
+                    string l = SideLetters[local];
+                    Show("belt_junction_arm_" + l, isIn || isOut);
+                    Show("belt_junction_arm_" + l + "_in", isIn); Show("belt_junction_arrow_" + l + "_in", isIn);
+                    Show("belt_junction_arm_" + l + "_out", isOut); Show("belt_junction_arrow_" + l + "_out", isOut);
+                }
+
+                void Show(string node, bool on) { var n = Oak.Find(root, node); if (n != null && n.gameObject.activeSelf != on) n.gameObject.SetActive(on); }
             }
         }
 
@@ -1253,6 +1277,8 @@ namespace Hollowtide.World
                 "bat" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, atk, die, s * 0.6f, 2.2f),
                 "golem" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, Clips.WalkSkeleton, atk, die, s * 1.8f),
                 "rift_mother" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.75f, 0.35f, 0.75f), new Color(0.2f, 0.02f, 0.2f), Clips.WalkSkeleton, atk, die, s * 2.3f),
+                // The bosses, until content's models come: the golem three times as big.
+                "bone_hound" or "rift_ox" or "bone_dragon" or "skull_colossus" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, Clips.WalkSkeleton, atk, die, s * 1.8f * 3f),
                 _ => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, Clips.WalkA, atk, die, s),
             };
         }

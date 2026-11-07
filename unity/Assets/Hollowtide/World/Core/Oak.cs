@@ -46,7 +46,7 @@ namespace Hollowtide.World
         }
 
         // An oak model under parent, at the parent's place and turn, every mesh in the palette material
-        // (a mesh whose name ends in _tread takes tread, when given). Null when the file is missing.
+        // (a tread mesh takes tread, when given). Null when the file is missing.
         public static GameObject Make(Transform parent, string file, Material tread = null)
         {
             var prefab = ArtTable.Model(file);
@@ -58,7 +58,8 @@ namespace Hollowtide.World
             var mat = Palette();
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
-                bool isTread = tread != null && r.name.EndsWith("_tread");
+                // A tread: named _tread, or made in content's tread material (the junction's _in and _out arms).
+                bool isTread = tread != null && (r.name.EndsWith("_tread") || (r.name.Contains("_arm_") && (r.name.EndsWith("_in") || r.name.EndsWith("_out"))) || (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("oak_tread")));
                 var mats = new Material[r.sharedMaterials.Length];
                 for (int i = 0; i < mats.Length; i++) mats[i] = isTread ? tread : mat;
                 r.sharedMaterials = mats;

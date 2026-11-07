@@ -667,3 +667,7 @@ Every building row has "buildSeconds", how long the frame takes to become the re
 ## The belts decide a building's sides (7 Nov afternoon, Yassine through shift-game-design)
 
 The "inputs" and "outputs" lists are gone from every row but "belt_merge", after shift-sim stopped reading them (b340c11). A belt pointing into a building is an input and a belt pointing away is an output, on any side. The fork and the merge keep their shapes. check.py now refuses the lists on any other row. The section above on sides is history: its measurements (two in, two out for a refiner) no longer bind where a belt plugs in.
+
+## One junction for the fork and the merge (7 Nov evening, Yassine through shift-game-design)
+
+"belt_junction" replaces the rows "splitter" (Belt fork) and "belt_merge": belts in on any side, belts out on any side, fair share, 1 wood, 60 hp, 1 second, level 1. It has no "inputs" or "outputs": the free sides rule decides, and check.py now refuses those lists on every row. Prebuilt "splitters" in the maps and the tutorial are left as they are until shift-sim says what they become.

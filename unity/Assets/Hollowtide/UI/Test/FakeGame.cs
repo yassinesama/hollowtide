@@ -383,6 +383,14 @@ namespace Hollowtide.UI.Test
                     if (pb.points.Count < 2) return UiResult.No("bad_shape");
                     var r = Line(pb.points, true);
                     if (!r.ok) return r;
+                    // Past the build circle only the stretch inside is laid, as the sim says for a check.
+                    if (!commit && State.buildCircles.Count > 0)
+                    {
+                        var ring = State.buildCircles[0];
+                        var inside = new List<Vector2>();
+                        foreach (var q in pb.points) { if ((q - ring.pos).magnitude > ring.radius) break; inside.Add(q); }
+                        if (inside.Count >= 2 && inside.Count < pb.points.Count) return new UiResult { ok = true, points = inside, cutAtCircle = true };
+                    }
                     var beltRow = catalog.Row("belt");
                     float metres = Length(pb.points);
                     foreach (var kv in beltRow.cost) if (State.Pile(kv.Key) < beltRow.LineCost(kv.Key, metres)) return UiResult.No("not_enough_" + kv.Key);

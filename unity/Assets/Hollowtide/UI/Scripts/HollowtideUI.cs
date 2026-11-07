@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -430,7 +431,7 @@ namespace Hollowtide.UI
 
         void Applied(UiCommand cmd, UiResult r, Vector2 at)
         {
-            if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason), at, UiKit.Bad); Sound("refused", at); return; }
+            if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd)), at, UiKit.Bad); Sound("refused", at); return; }
             if (cmd is GrowHearthfire) { overlay.Float("Level up", at, UiKit.Gem); return; }
             if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
             if (cmd is RepairWall) { Sound("place", at); overlay.Float("Mended", at, UiKit.Good); return; }
@@ -438,12 +439,32 @@ namespace Hollowtide.UI
             if (cmd is Remove || cmd is RemoveBeltRun)
             {
                 Sound("dismantle", at);
-                var sb = new StringBuilder();
-                if (r.refund != null) foreach (var kv in r.refund) { if (sb.Length > 0) sb.Append("  "); sb.Append('+').Append(kv.Value).Append(' ').Append(Catalog.ItemName(kv.Key)); }
-                overlay.Float(sb.Length > 0 ? sb.ToString() : "taken down", at, UiKit.Good);
+                // A timed take down has only started: its refund floats when it ends (WatchTakenDown).
+                if (!(cmd is Remove once) || refundShown.Add(once.id)) FloatRefund(r.refund, at);
                 if (selection.SelectedId != 0 && cmd is Remove rm && rm.id == selection.SelectedId) selection.Clear();
             }
         }
+
+        // A frame taken down gives its refund both in the answer and as finished, so each thing floats once.
+        readonly HashSet<int> refundShown = new HashSet<int>();
+
+        void FloatRefund(Dictionary<string, int> refund, Vector2 at)
+        {
+            if (refund == null || refund.Count == 0) return;
+            var sb = new StringBuilder();
+            foreach (var kv in refund) { if (sb.Length > 0) sb.Append("  "); sb.Append('+').Append(kv.Value).Append(' ').Append(Catalog.ItemName(kv.Key)); }
+            overlay.Float(sb.ToString(), at, UiKit.Good);
+        }
+
+        // What finished coming down this frame: the list is replaced every frame, so it is read once here.
+        void WatchTakenDown(UiState s)
+        {
+            foreach (var d in s.takenDown)
+                if (d.refund != null && d.refund.Count > 0 && refundShown.Add(d.id)) FloatRefund(d.refund, d.pos);
+        }
+
+        // The thing a refused command was about, for the words of a "busy".
+        static int TargetOf(UiCommand cmd) => cmd is UpgradeBuilding u ? u.id : cmd is MoveBuilding m ? m.id : cmd is Rebuild b ? b.id : cmd is RepairWall w ? w.id : 0;
 
         Camera Cam => worldCamera != null ? worldCamera : Camera.main;
 
@@ -532,6 +553,7 @@ namespace Hollowtide.UI
             // Escape leaves build mode: drops the tool, or closes the drawer.
             if (input.cancel && touch != null && touch.DrawerOpen && !Placement.Active) touch.Close();
             WatchUnload(s);
+            WatchTakenDown(s);
             WatchHoppers(s);
             hints.Refresh(s);
             DrawMarks(s);

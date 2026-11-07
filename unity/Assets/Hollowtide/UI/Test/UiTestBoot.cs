@@ -222,6 +222,12 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             for (int i = 1; i <= 8; i++) { Mouse(Vector2.Lerp(new Vector2(-2.5f, -5.5f), new Vector2(-12f, 5f), i / 8f), held: true); yield return null; }
             yield return Shot(dir, "ui-04-belt-drag.png");
+
+            // 4b. The faint build circle, and the same belt stopping at it.
+            game.State.buildCircles.Add(new UiBuildCircle { pos = new Vector2(-2.5f, -5.5f), radius = 12f });
+            yield return Frames(2);
+            yield return Shot(dir, "ui-04b-belt-cut.png");
+            game.State.buildCircles.Clear();
             Mouse(new Vector2(-12f, 5f), up: true);
             yield return Frames(2);
             Mouse(new Vector2(-12f, 5f));
@@ -249,6 +255,22 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(13, -1));
             yield return new WaitForSeconds(0.4f);
             yield return Shot(dir, "ui-06-dismantle.png");
+
+            // 6a. A thing coming down: its words, a sweep passes over it, and its refund floats when it ends.
+            var going = game.State.buildings.Find(x => x.kind == "arrow_tower");
+            game.State.sites.Add(new UiSite { id = going.id, down = true, progress = 0.4f });
+            Mouse(going.pos + new Vector2(0, -6), down: true, held: true);
+            yield return Frames(2);
+            Mouse(going.pos, held: true);
+            yield return Frames(3);
+            Debug.Log("ui shot: sweep left the one coming down: " + game.State.buildings.Contains(going));
+            Mouse(going.pos);
+            game.State.takenDown.Add(new UiTakenDown { id = going.id, pos = going.pos, refund = new System.Collections.Generic.Dictionary<string, int> { { "wood", 5 } } });
+            yield return null;
+            game.State.takenDown.Clear();
+            yield return Frames(2);
+            yield return Shot(dir, "ui-06a-coming-down.png");
+            game.State.sites.Clear();
 
             // 6b. Take down on a tree says it gives no wood.
             var woods = game.State.nodes.Find(x => x.kind == "woods");

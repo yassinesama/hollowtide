@@ -66,6 +66,14 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void Too_far_says_what_to_do() => Assert.Equal("Too far: walk closer", W.Text("too_far"));
 
+        [Fact]
+        public void Busy_says_which_way_it_is_going()
+        {
+            Assert.Equal("Still building", W.Text("busy"));
+            Assert.Equal("Still building", ReasonWords.Busy(false));
+            Assert.Equal("Coming down", ReasonWords.Busy(true));
+        }
+
         [Theory]
         [InlineData(4f, "Builds in 4 s")]
         [InlineData(3.2f, "Builds in 4 s")]

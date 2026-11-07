@@ -190,6 +190,10 @@ namespace Hollowtide.UI
 
         // Turns a sim reason like not_enough_wood into words a player reads.
         public string ReasonText(string reason) => Words.Text(reason);
+
+        // The same for a refusal about this thing: "busy" says which way it is going.
+        public string ReasonText(string reason, UiState s, int id) => reason == "busy" ? ReasonWords.Busy(ComingDown(s, id)) : Words.Text(reason);
+        public static bool ComingDown(UiState s, int id) => s.sites.Exists(x => x.id == id && x.down);
     }
 
     // This game's bar contents and colours. Placeholder costs, shift-content owns the real ones.

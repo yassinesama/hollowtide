@@ -39,7 +39,8 @@ namespace Hollowtide.UI
             ["cliff"] = "A cliff edge, build on a ramp or beside it",
             ["no_store"] = "It must touch a storehouse",
             ["not_enough_item"] = "Not enough in your pile",
-            ["too_far"] = "Too far: walk closer"
+            ["too_far"] = "Too far: walk closer",
+            ["busy"] = "Still building"
         };
 
         readonly Func<string, string> itemName;
@@ -66,6 +67,9 @@ namespace Hollowtide.UI
 
         // Why the hero cannot mend the wall he was sent to: it is whole, or he lacks its own material.
         public string NoMend(bool whole, string repairItem) => whole ? "Not damaged" : "Bring " + itemName(repairItem) + " to mend it";
+
+        // The game says "busy" for both: a frame still rising, or a thing on its way down.
+        public static string Busy(bool comingDown) => comingDown ? "Coming down" : "Still building";
 
         // "Builds in 4 s", or nothing while the row has no time.
         public static string BuildTime(float seconds) => seconds > 0f ? "Builds in " + System.Math.Ceiling(seconds) + " s" : "";

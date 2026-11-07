@@ -241,6 +241,7 @@ namespace Hollowtide.UI
             if (input.rightDown && Dragging && Row.mode == PlaceMode.Belt && ground != null) { AddWaypoint(ground.Value); input.rightDown = false; }
             if (input.cancel || (input.rightDown && !input.overUi)) { Cancel(); return; }
             if (input.rotate) Rotate();
+            DrawBuildCircles(game.State);
             if (ground == null) { ghost.End(); return; }
             var p = Row.mode == PlaceMode.Wall ? SnapWall(ground.Value) : SnapPoint(ground.Value);
             var state = game.State;
@@ -363,7 +364,7 @@ namespace Hollowtide.UI
             // A fork has no sides, so it faces nothing and R does nothing for it.
             bool sided = Row.mode != PlaceMode.Splitter;
             string facing = Row.mode == PlaceMode.Gate || !sided ? "" : ", facing " + Facing(Rot);
-            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason);
+            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
@@ -833,6 +834,14 @@ namespace Hollowtide.UI
             CursorColor = check.ok || !sure ? UiKit.Text : UiKit.Bad;
         }
 
+        static readonly Color BuildCircleColor = new Color(1f, 1f, 1f, 0.25f);
+
+        // Where things can be built: faint, the hero's first, then each outpost's. None when the circle is off.
+        void DrawBuildCircles(UiState s)
+        {
+            foreach (var c in s.buildCircles) Ring(c.pos, c.radius, BuildCircleColor);
+        }
+
         // A thin ring on the ground.
         void Ring(Vector2 p, float r, Color col)
         {
@@ -1009,15 +1018,32 @@ namespace Hollowtide.UI
             ghost.Over.Box(Ghost.Ground(new Vector2(tiles[at].x, tiles[at].y), 0.3f), new Vector3(Tile, 0.25f, Tile), 0f, CrossingGhost);
         }
 
+        static readonly Color CutGhost = new Color(1f, 0.25f, 0.2f, 0.3f);
+
+        // The stretch the game would lay when the line runs past the build circle; null when it lays it all.
+        List<Vector2> LaidPart(IUiGame game)
+        {
+            if (Row.mode != PlaceMode.Belt || cmds.Count == 0) return null;
+            var r = Ask(game, cmds[0], out bool known);
+            return known && r.ok && r.cutAtCircle && r.points != null && r.points.Count >= 2 ? r.points : null;
+        }
+
         void ShowLine(IUiGame game, string tail)
         {
             if (Row.mode == PlaceMode.Wall && ShowWallPlan(game, tail)) return;
             var res = CheckAll(game, out bool known);
             var col = !known ? PlainGhost : res.ok ? GreenGhost : RedGhost;
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
-            if (Row.mode == PlaceMode.Belt) CurvedPath(ghost, pts, Row.size, h, col);
+            // Past the build circle only the stretch inside is laid: that is what shows solid, and what is priced.
+            var laid = LaidPart(game);
+            if (Row.mode == PlaceMode.Belt)
+            {
+                if (laid != null) { CurvedPath(ghost, pts, Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
+                else CurvedPath(ghost, pts, Row.size, h, col);
+            }
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
-            CursorText = res.ok ? DrawnCost(game) + tail : catalog.ReasonText(res.reason);
+            CursorText = res.ok ? DrawnCost(game, laid) + tail : catalog.ReasonText(res.reason);
+            if (res.ok && laid != null) CursorText += ". Stops at your build circle";
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
             if (!res.ok && res.reason == "belt_crossing") MarkCrossing(game);
             if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && pts.Count >= 2)
@@ -1136,11 +1162,12 @@ namespace Hollowtide.UI
 
         // The line drawn now, in words. A belt counts the tiles it will lay, without an end that already
         // holds something; a wall counts its edges, until the game's own plan arrives (ShowWallPlan).
-        string DrawnCost(IUiGame game)
+        string DrawnCost(IUiGame game, List<Vector2> line = null)
         {
-            float len = Length(pts);
-            if (Row.mode != PlaceMode.Belt || pts.Count < 2) return LineCostText(len / Tile, len / Tile);
-            int n = TilePlan.NewTiles(len / Tile, Taken(pts[0], game), Taken(pts[pts.Count - 1], game));
+            line ??= pts;
+            float len = Length(line);
+            if (Row.mode != PlaceMode.Belt || line.Count < 2) return LineCostText(len / Tile, len / Tile);
+            int n = TilePlan.NewTiles(len / Tile, Taken(line[0], game), Taken(line[line.Count - 1], game));
             return LineCostText(n, n);
         }
 
@@ -1399,7 +1426,9 @@ namespace Hollowtide.UI
             var check = Ask(game, new Remove { id = hit.id }, out _);
             string unit = "tile";
             string name = hit.kind == Picked.Kind.Building ? (catalog.Row(hit.building.kind)?.label ?? hit.building.kind) : isBelt ? "belt " + unit : "wall";
-            if (!check.ok) { CursorText = catalog.ReasonText(check.reason); CursorColor = UiKit.Bad; }
+            bool comingDown = UiCatalog.ComingDown(state, hit.id);
+            if (!check.ok) { CursorText = catalog.ReasonText(check.reason, state, hit.id); CursorColor = UiKit.Bad; }
+            else if (comingDown) { CursorText = ConfirmMode ? "Coming down. Take down again stops it" : "Coming down. Click to stop it"; CursorColor = UiKit.Text; }
             else if (TargetIsBelt)
             {
                 CursorText = ConfirmMode
@@ -1412,8 +1441,9 @@ namespace Hollowtide.UI
 
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             bool whole = TargetIsBelt && (ConfirmMode ? wantRun : shift);
-            // A hold takes each new thing it passes, one piece at a time, and skips what the game refuses.
-            if (sweep && check.ok && !sweepDone.Contains(hit.id)) take = true;
+            // A hold takes each new thing it passes, one piece at a time, and skips what the game refuses
+            // and what is already coming down: a second Take down would stop that one.
+            if (sweep && check.ok && !comingDown && !sweepDone.Contains(hit.id)) take = true;
             if (!take) return;
             sweepDone.Add(hit.id);
             if (whole)
@@ -1442,7 +1472,7 @@ namespace Hollowtide.UI
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             CursorText = check.ok ? "Mend: " + catalog.Words.Bill(check.cost)
                 : check.missing != null && check.missing.Count > 0 ? "Mend: " + catalog.Words.Short(check.missing)
-                : catalog.ReasonText(check.reason);
+                : catalog.ReasonText(check.reason, game.State, hit.id);
             if (mend || (sweep && check.ok && !sweepDone.Contains(hit.id)))
             {
                 sweepDone.Add(hit.id);

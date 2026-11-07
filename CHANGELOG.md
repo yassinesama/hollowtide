@@ -5,12 +5,15 @@
 ### Shipped
 - Three decisions from Yassine's morning, logged in docs/DESIGN.md and routed: the build bar folds into seven group buttons that open a row going up with locked members grey (ui, replaces the 6 Nov family slots); building only inside a wide circle around the hero, 20 tiles, plus each outpost's sight, the medieval answer to Mindustry's ship (the hero carries an ember of the Hearthfire, frames rise by themselves); building and taking down take time, a grey frame first, buildSeconds per row in content, take down half of it with the refund at the end (content, sim, then world and ui).
 - Content: build seconds per building, 1 second to cut a tree, hero build radius 20 tiles (content 87c707f, ebbfaf3); lumber camp and mine assumed at 4, nothing measured yet. Prebuilt things are exempt from the circle and start finished; bots are exempt from the circle but wait for frames like a player.
+- Group bar shipped (ui d05f40d, contract d06efa2): seven group buttons, a row going up with locked members grey, keys 1 to 7 pick a group and step through it; 252 ui tests, shots on Mac and touch. Next: a move with Edit no longer counts as last used, the row lines up over its own button (saved, compiling).
+- Build circle, build time and take down time in the sim (sim 8407181, 397 tests): everything is placed and taken down within buildRadius of the hero (20 tiles, admin DebugBuildRadius) or inside a risen outpost's sight; a belt or wall drawn across the edge lays only the pieces inside; a placed thing is a frame with a tenth of its hit points that blocks and does nothing until buildSeconds pass, price paid at placement, keeps rising with the hero away; take down takes half the build time (trees cutSeconds), the thing works until it goes, the refund comes at the end, a second Take down cancels, a frame goes at once with the whole price back. Events 26 to 30, "too_far" and a new "busy" refusal for things on the clock. Bots and map-placed things have no circle. Not yet: a bot sweep on real build times, the bench, world and ui reading the new events and fields (in progress).
 
 ### Next
 - Yassine's word on build 9: run, phone, or go for the click robot. Music picks D and N. Mountain hold "open it" or not.
 
 ### Notes
 - The reach rule is at placement only, like the unloader's no_store check: a hero walking away does not stop a frame.
+- Sim: the existing tests run on content with no circle and instant builds, only the 22 BuildTimeTests read the real numbers; old replay logs in docs/playtest no longer match since they were recorded without frames.
 
 ## 2026-11-06
 

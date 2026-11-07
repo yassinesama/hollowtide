@@ -50,6 +50,83 @@ SCENE = (
     "Material theme: "
 )
 
+# Round two, all wood. Yassine, 7 Nov after round one: "I want wood variation of them. Because we build
+# with wood." Buildings are built in wood first (design section, Reinforce turns them to stone later),
+# so the belt and the sawmill must read as wood; only the core plinth stays stone.
+WOOD = {
+    "W1": {
+        "name": "Fresh pine",
+        "line": "pale split pine, bark edges, rope",
+        "prompt": (
+            "FRESH SPLIT PINE. Everything is pale new pine, freshly cut: the belt rails are half logs with "
+            "bark on the outside and bright yellow sawn faces, the posts are peeled poles, the moving band is "
+            "a row of thin pine slats like a wooden tank tread, tied with light hemp rope at the ends. The "
+            "bridge is two peeled poles with a plank deck. The sawmill is a bright new pine shed with a wooden "
+            "saw wheel. The core plinth is grey stone with a pine frame round it. Pale yellow wood, white "
+            "rope, nothing metal anywhere."
+        ),
+    },
+    "W2": {
+        "name": "Carpenter's oak, pegged",
+        "line": "planed oak, wooden pegs, wicker band",
+        "prompt": (
+            "PLANED OAK WITH WOODEN PEGS. The belt rails are clean planed golden oak planks joined with round "
+            "wooden dowels and dovetail joints, no metal at all, the moving band is woven willow wicker in a "
+            "warm tan, the rollers are turned oak drums. The bridge is a small oak footbridge with pegged "
+            "braces. The sawmill is a timber frame workshop of golden oak beams with oak plank walls and a "
+            "wooden shingle roof. The core plinth is grey stone with an oak frame round it. Golden oak, tan "
+            "wicker, darker oak pegs."
+        ),
+    },
+    "W3": {
+        "name": "Walnut and birch",
+        "line": "dark rails, pale slats, two tone",
+        "prompt": (
+            "DARK WALNUT AND PALE BIRCH, TWO TONE. The belt rails and posts are dark brown walnut, the moving "
+            "band is a tread of pale birch slats with the bark stripes showing, the rollers are pale birch "
+            "rounds, a few birch pegs in the walnut. The bridge is dark walnut posts with a pale birch deck. "
+            "The sawmill is a dark walnut frame with pale birch plank walls and a dark roof. The core plinth "
+            "is grey stone with a walnut frame. Strong contrast, dark brown against cream white wood, no metal."
+        ),
+    },
+    "W4": {
+        "name": "Weathered driftwood",
+        "line": "grey old wood, moss, rope",
+        "prompt": (
+            "WEATHERED GREY DRIFTWOOD. Old sun bleached wood, silver grey with cracks and knots, the belt "
+            "rails are rough grey planks on crooked posts, the moving band is old rope net over grey slats, "
+            "green moss and a few small mushrooms in the corners. The bridge is a sagging grey plank bridge "
+            "on two crooked stumps. The sawmill is a leaning grey wooden shed with a mossy shingle roof and "
+            "a grey wooden saw wheel. The core plinth is mossy grey stone. Silver grey wood, faded rope, "
+            "moss green, no metal."
+        ),
+    },
+    "W5": {
+        "name": "Carved and painted",
+        "line": "folk carving, red and cream paint on wood",
+        "prompt": (
+            "CARVED AND PAINTED FOLK WOOD. Everything is wood with carved patterns and old paint: the belt "
+            "rails are carved with simple folk flower and chevron patterns, painted dark red and cream with "
+            "the wood showing through where it wore off, the moving band is cream painted slats with a red "
+            "stripe, wooden pegs painted cream. The bridge has carved posts with painted finials. The "
+            "sawmill is a carved wooden house with painted shutters and a wooden shingle roof. The core "
+            "plinth is grey stone with a carved painted wooden frame. Dark red, cream, warm wood, no metal."
+        ),
+    },
+    "W6": {
+        "name": "Living wood",
+        "line": "branches, vines, leaves",
+        "prompt": (
+            "LIVING WOOD. The belt is made of living branches grown into shape: twisting rails of bark "
+            "covered branches with small green leaves sprouting, the posts are rooted stumps, the moving "
+            "band is woven green vines, the rollers are knotted burls. The bridge is an arch of two bent "
+            "living branches with a leafy deck. The sawmill is a hollow tree trunk house with a leafy roof "
+            "and a wooden saw wheel. The core plinth is grey stone with roots growing over it. Brown bark, "
+            "fresh green leaves, no metal."
+        ),
+    },
+}
+
 THEMES = {
     "A": {
         "name": "Lumber camp",
@@ -133,8 +210,11 @@ def newest_png(folder, since, taken):
     return best
 
 
+ALL = {**WOOD, **THEMES}
+
+
 def draw_one(key, effort, timeout):
-    theme = THEMES[key]
+    theme = ALL[key]
     target = OUT / f"{key}.png"
     last = OUT / f".codex-{key}.last.txt"
     log = OUT / f".codex-{key}.log"
@@ -166,11 +246,11 @@ def draw_one(key, effort, timeout):
 
 def cmd_draw(args):
     OUT.mkdir(parents=True, exist_ok=True)
-    keys = args.only or list(THEMES)
+    keys = args.only or list(WOOD)
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         results = list(pool.map(lambda k: draw_one(k, args.effort, args.timeout), keys))
     (OUT / "manifest.json").write_text(json.dumps(
-        {k: {"name": THEMES[k]["name"], "prompt": SCENE + THEMES[k]["prompt"], "file": f"{k}.png"} for k in THEMES}, indent=2))
+        {k: {"name": ALL[k]["name"], "prompt": SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
     say(f"{sum(results)}/{len(results)} pictures in {OUT}")
     return 0 if all(results) else 1
 
@@ -183,8 +263,12 @@ def jpeg_data(png):
 
 
 def cmd_page(_args):
+    return write_page()
+
+
+def cards_for(themes):
     cards = []
-    for key, theme in THEMES.items():
+    for key, theme in themes.items():
         png = OUT / f"{key}.png"
         if not png.exists():
             say(f"missing {png}, card says so")
@@ -196,6 +280,10 @@ def cmd_page(_args):
             f'<span class="tip" tabindex="0"><b>{theme["name"]}</b><span class="pop">{theme["prompt"]}</span></span>'
             f'<span class="line">{theme["line"]}</span></div>{picture}</section>'
         )
+    return "".join(cards)
+
+
+def write_page():
     html = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Belt themes</title><style>'
@@ -208,11 +296,14 @@ def cmd_page(_args):
         '.line{color:#aab2bc;font-size:14px}.card img{display:block;width:100%;height:auto}.missing{padding:60px;text-align:center;color:#6b7480}'
         '.tip{position:relative;display:inline-flex;cursor:help;outline:none}.pop{display:none;position:absolute;z-index:20;left:0;top:calc(100% + 6px);width:300px;background:#000;color:#fff;border:1px solid #6b7480;border-radius:8px;padding:9px 11px;font-size:14px;font-weight:400;line-height:1.4;box-shadow:0 6px 18px #000}'
         '.tip:hover > .pop,.tip:focus > .pop{display:block}'
+        'details{background:#1c2128;border-radius:10px;padding:10px 14px;margin:16px 0}summary{cursor:pointer;font-weight:700}'
         '.plan{background:#1c2128;border-radius:10px;padding:10px 14px;margin:16px 0;font-size:15px}.plan b{color:#d9a441}'
         '@media (max-width:1000px){.pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;font-size:15px}}'
         '</style></head><body><main><h1>Belt themes</h1>'
-        '<p class="sub">Five material themes, same six pieces in each: straight belt, turn, fork, bridge, sawmill, core. Pick one letter, or say which parts of two. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
-        f'<div class="cards">{"".join(cards)}</div>'
+        '<p class="sub">Round two, all wood, since we build in wood: six wood themes, same six pieces in each (straight belt, turn, fork, bridge, sawmill, core), the core plinth stays stone. Pick one, or say which parts of two. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
+        f'<div class="cards">{cards_for(WOOD)}</div>'
+        '<details><summary>Round one, mixed materials (for reference)</summary>'
+        f'<div class="cards" style="margin-top:12px">{cards_for(THEMES)}</div></details>'
         '<div class="plan"><b>After the pick:</b> content builds the belt as a repeating 1 m module in Blender by script (rails, posts, band, slats, turn, fork, bridge pieces) in that theme, world swaps it into the belt drawing, then the buildings follow the same theme one by one.</div>'
         f'<p class="sub">Written {time.strftime("%d %b %H:%M")}.</p></main></body></html>'
     )

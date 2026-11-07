@@ -19,6 +19,7 @@ namespace Hollowtide.World
         readonly ItemHops hops = new ItemHops();
         readonly StoreLooks stores = new StoreLooks();
         readonly Emerge emerge = new Emerge();
+        BossFeel bosses;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -27,6 +28,13 @@ namespace Hollowtide.World
             var go = new GameObject("feel: work");
             DontDestroyOnLoad(go);
             me = go.AddComponent<WorkLayer>();
+            me.bosses = new BossFeel(go.transform);
+            FeelHooks.Smashed -= Smashed;
+            FeelHooks.Smashed += Smashed;
+            FeelHooks.BeltsFrozen -= Frozen;
+            FeelHooks.BeltsFrozen += Frozen;
+            FeelHooks.EnemyLeapt -= Leapt;
+            FeelHooks.EnemyLeapt += Leapt;
             FeelHooks.BuildingProduced -= Produced;
             FeelHooks.BuildingProduced += Produced;
             FeelHooks.HeroGatherTick -= HeroSwing;
@@ -52,7 +60,12 @@ namespace Hollowtide.World
             me.rocks.Clear();
             me.hops.Clear();
             me.emerge.Clear();
+            me.bosses.Clear();
         }
+
+        static void Smashed(int building, string kind, Vector3 at) { if (me != null) me.bosses.Smashed(building, kind, at); }
+        static void Frozen(Vector3[] tiles, float seconds) { if (me != null) me.bosses.Frozen(tiles, seconds); }
+        static void Leapt(int enemy, string kind, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.Leapt(enemy, kind, from, to, seconds); }
 
         // An item reached a refiner or a storehouse by belt: it hops in. A storehouse's side is not
         // known, so it hops from the usual camera's side, where it can be seen.
@@ -157,6 +170,7 @@ namespace Hollowtide.World
             stores.Show(view);
             hops.Show();
             emerge.Show();
+            bosses.Tick();
         }
 
         // One hammer per refiner, made once the building is in sight and at full height (its size can

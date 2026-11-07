@@ -18,7 +18,9 @@ namespace Hollowtide.World
     // first portal and, from the moment the first enemies stand in view, saves one portal-<seconds>
     // picture at each of PortalFrames, then quits. With -feelrise <kind> it looks at the first such
     // building going up, saves rise-half at half height and rise-done WaitAfterRise seconds after it
-    // stands, then quits: the hammer, the crates and the worker must only show in the second.
+    // stands, then quits: the hammer, the crates and the worker must only show in the second. With
+    // world's -feelboss <kind> it saves a boss-<blow> picture just after each of the first MostBlows
+    // smashes, freezes or landings, then quits.
     public sealed class FeelShots : MonoBehaviour
     {
         const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f, WaitAfterRise = 6f;
@@ -41,6 +43,32 @@ namespace Hollowtide.World
         Transform rising;
         int riseStep;
         float roseAt;
+        const float BlowLate = 0.12f;
+        const int MostBlows = 4;
+        bool boss;
+        int blows;
+        readonly List<(string Name, float At)> blowShots = new List<(string, float)>();
+
+        // A boss blow: a picture just after it lands (the puff and the shake at their biggest). The
+        // hound's landing is the air time later, in game seconds.
+        void Blow(string name, float later = 0f)
+        {
+            if (!boss || blows >= MostBlows) return;
+            blows++;
+            float speed = Mathf.Max(1, FeelHooks.GameSpeed);
+            blowShots.Add((name + "-" + blows, Time.realtimeSinceStartup + later / speed + BlowLate));
+        }
+
+        void WatchBoss(float now)
+        {
+            for (int i = blowShots.Count - 1; i >= 0; i--)
+            {
+                if (now < blowShots[i].At) continue;
+                Save("boss-" + blowShots[i].Name);
+                blowShots.RemoveAt(i);
+            }
+            if (blows >= MostBlows && blowShots.Count == 0) quitAt = now + WaitToQuit;
+        }
 
         public static void StartIfAsked()
         {
@@ -56,7 +84,11 @@ namespace Hollowtide.World
                 {
                     if (args[k] == "-feelkind") shots.kind = args[k + 1];
                     if (args[k] == "-feelrise") shots.riseKind = args[k + 1];
+                    if (args[k] == "-feelboss") shots.boss = true;
                 }
+                FeelHooks.Smashed += (id, what, at) => shots.Blow("smashed");
+                FeelHooks.BeltsFrozen += (tiles, seconds) => shots.Blow("frozen");
+                FeelHooks.EnemyLeapt += (id, what, from, to, seconds) => shots.Blow("landed", seconds);
                 shots.started = Time.realtimeSinceStartup;
                 System.IO.Directory.CreateDirectory(shots.folder);
                 FeelHooks.BuildingProduced += shots.Produced;
@@ -97,6 +129,7 @@ namespace Hollowtide.World
             float now = Time.realtimeSinceStartup;
             if (now - started > GiveUpAfter && quitAt < 0f) { Debug.Log("feelshots: gave up at step " + step); Application.Quit(); }
             if (quitAt >= 0f) { if (now > quitAt) Application.Quit(); return; }
+            if (boss) { WatchBoss(now); return; }
             if (riseKind != null) { WatchRise(now); return; }
             if (kind == "arrow_tower" || kind == "storehouse") { WatchStore(now); return; }
             if (kind == "portal") { WatchPortal(now); return; }

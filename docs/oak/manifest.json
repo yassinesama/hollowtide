@@ -8,6 +8,8 @@
     "belt_straight",
     "belt_turn_from_left",
     "belt_turn_from_right",
+    "combiner",
+    "forge",
     "item_arrow",
     "item_block",
     "item_coal",
@@ -25,9 +27,13 @@
     "item_stone",
     "item_stone_arrow",
     "item_wood",
+    "kiln",
+    "lumber_camp",
+    "mason",
+    "mine",
     "saw_table",
     "storehouse_rack"
   ],
-  "written": "2026-11-07 18:03",
+  "written": "2026-11-07 18:08",
   "source": "unity/Assets/Hollowtide/Art/Models/oak"
 }

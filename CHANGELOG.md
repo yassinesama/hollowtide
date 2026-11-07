@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Content aa6a280, 9cef774, 5cc2a13: the bone hound, our bone pieces on the Quaternius wolf rig, one skinned mesh, 51 bones, 12 animations (Gallop_Jump for the leap), bone and blue glow materials, 2.4 units long, in Art/Models/bosses with LICENSES.md; renders in docs/art/oak/bone_hound_run.png, _rest, _leap. World wires it after build 13. Ox and skull cart built, dragon next.
 - Ui 8d656f8 (214 tests): junction bar icon (the old fork icon renamed, merge icon deleted) and hint words that count the arrows the ghost draws ("Linked: 1 in, 1 out", named links keep their words, "Links nothing yet" only with no arrows). Unseen until build 13.
 
 ### Next

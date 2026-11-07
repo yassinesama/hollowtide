@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Yassine on the oak page: fork and merge must read as a router and a merger with arrows, the chain joins on the page were wrong, and the pieces are to be attached by the game engine. Logged in docs/DESIGN.md; content redoes fork and merge with arrow marks and a switching part, world swaps all 41 oak models into the game now (hold on World and Bridge lifted), the belt picture then comes from the game.
 - Content 77a241d, 3b6dea4: swap brief for world in the oak README (content key to file, every moving node with pivot and axis, PieceLength 2, the core origin, ItemScale, materials); the eight review renders moved out of Art/Models to docs/art/oak so they do not ship in the build; forge hammer swings about local z.
 - Content 9278313: oak barracks, unloader, hearthfire (the core, 4 by 4 with fence gaps for belts), catapult, flame and frost towers, palisade and gate, each moving part its own named node; 41 glb, all on the oak page with their parts moving. Content asked whether tesla and holy towers, pot maker, outpost and the plank and stone walls get oak too: yes, after Yassine's look at the page.
 - Content 1a24c5f: oak lumber camp, mine, mason, forge, kiln, combiner, each with a named moving node (axe, windlass, wheel, hammer, fire, vise); 33 glb on the oak page, the page animates every named part.

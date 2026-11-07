@@ -33,6 +33,7 @@ namespace Hollowtide.UI
         readonly List<Rate> rates = new List<Rate>();
         Slider waveSlider; Text waveLabel; float wavePending = -1f, waveSent, waveTouched;
         Slider batchSlider; Text batchLabel; float batchPending = -1f, batchSent, batchTouched;
+        Slider radiusSlider; Text radiusLabel; float radiusPending = -1f, radiusSent, radiusTouched;
         RectTransform mapBox;
         System.Action<string> restartOn;
         readonly List<(string id, Image frame, Text text, string label)> mapButtons = new List<(string, Image, Text, string)>();
@@ -155,6 +156,15 @@ namespace Hollowtide.UI
                 waveSlider = UiKit.Slider(row, 0f, 10f, v => { wavePending = Mathf.Round(v * 4f) / 4f; waveTouched = Time.unscaledTime; });
                 waveSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
             }
+            // Build circle round the hero, in tiles; 0 turns it off.
+            {
+                var row = UiKit.Rect("build circle", content);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
+                radiusLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
+                radiusLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
+                radiusSlider = UiKit.Slider(row, 0f, 200f, v => { radiusPending = Mathf.Round(v); radiusTouched = Time.unscaledTime; });
+                radiusSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
+            }
             Wide("Stop all spawning", () =>
             {
                 foreach (var r in rates) { r.pending = -1f; r.slider.SetValueWithoutNotify(0); r.lastTouched = Time.unscaledTime; send(new DebugSetSpawnRate { kind = r.kind, perMinute = 0 }); }
@@ -233,7 +243,7 @@ namespace Hollowtide.UI
             { "DebugSpawnEnemy", "Spawn enemy" }, { "DebugSpawnUnit", "Spawn unit" }, { "DebugGive", "Give" },
             { "DebugSetPhase", "Jump the clock" }, { "DebugSetSeason", "Change the season" }, { "DebugSkipNight", "Skip the night" },
             { "DebugFireImmortal", "Core cannot fall" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
-            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugSetSpawnRate", "Spawn rate" },
+            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugBuildRadius", "Build circle" }, { "DebugSetSpawnRate", "Spawn rate" },
         };
 
         void Header(string text)
@@ -329,6 +339,16 @@ namespace Hollowtide.UI
                 bool touchingBatch = Time.unscaledTime - batchTouched < 1f;
                 if (!touchingBatch) batchSlider.SetValueWithoutNotify(s.spawnBatchSeconds);
                 batchLabel.text = "Batch every " + (touchingBatch ? Mathf.RoundToInt(batchSlider.value) : s.spawnBatchSeconds) + " s";
+
+                if (radiusPending >= 0 && Time.unscaledTime - radiusSent > 0.25f)
+                {
+                    send(new DebugBuildRadius { tiles = radiusPending });
+                    radiusSent = Time.unscaledTime; radiusPending = -1f;
+                }
+                bool touchingRadius = Time.unscaledTime - radiusTouched < 1f;
+                if (!touchingRadius) radiusSlider.SetValueWithoutNotify(s.buildRadiusTiles);
+                int tiles = Mathf.RoundToInt(touchingRadius ? radiusSlider.value : s.buildRadiusTiles);
+                radiusLabel.text = tiles == 0 ? "Build circle: off" : "Build circle: " + tiles + " tiles";
             }
             foreach (var r in rates)
             {

@@ -35,6 +35,8 @@ namespace Hollowtide.UI
     public class UiBuilding
     {
         public int id;
+        // A frame rising (buildProgress 0 to 1, 1 once it stands) or a thing coming down (takeDownProgress 0 to 1, 0 otherwise).
+        public bool rising; public float buildProgress = 1f, takeDownProgress;
         public string kind;
         public Vector2 pos;
         public int rotation;
@@ -82,16 +84,24 @@ namespace Hollowtide.UI
     public class UiBelt
     {
         public int id; public Vector2 from, to;
+        public bool rising; public float buildProgress = 1f, takeDownProgress;
         public bool deadEnd;   // the "to" end touches nothing: items will pile up there
     }
     public class UiWall
     {
         public int id; public Vector2 from, to; public string kind; public float hp, maxHp;
+        public bool rising; public float buildProgress = 1f, takeDownProgress;
         // Walls only mend by hand: the hero unloads this item into the piece (HeroUnload with the wall id).
         public string repairItem = "wood";
         public float hpPerItem = 10f;
     }
-    public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; }
+    public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; public bool rising; public float buildProgress = 1f, takeDownProgress; }
+    // One thing on the clock, any kind: a frame rising, or coming down when down is true.
+    public struct UiSite { public int id; public bool down; public float progress; }
+    // A circle things can be built in. radius is in world units, like a tower's range.
+    public struct UiBuildCircle { public Vector2 pos; public float radius; }
+    // A thing that finished coming down, and what it gave back (empty: nothing, so no toast).
+    public class UiTakenDown { public int id; public Vector2 pos; public Dictionary<string, int> refund; }
     public struct UiWaveEntry { public string enemyKind; public int count; }
     public class UiRift { public int id; public Vector2 pos; public bool open = true; public bool visible; public List<UiWaveEntry> nextWave = new List<UiWaveEntry>(); }
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
@@ -210,6 +220,12 @@ namespace Hollowtide.UI
         public Dictionary<string, float> spawnRates = new Dictionary<string, float>();
         public float waveMultiplier = 1f;   // every night's wave size times this (admin slider, DebugWaveMultiplier)
         public int spawnBatchSeconds = 10;  // keep-spawning monsters come out as a batch this often (DebugSetSpawnBatch)
+        public float buildRadiusTiles;      // the build circle round the hero in tiles, 0 is off (admin slider, DebugBuildRadius)
+        // Where things can be built now: the hero first (the Hearthfire while he is dead), then each
+        // risen outpost. Empty when the circle is off.
+        public List<UiBuildCircle> buildCircles = new List<UiBuildCircle>();
+        public List<UiSite> sites = new List<UiSite>();           // everything on the clock this frame
+        public List<UiTakenDown> takenDown = new List<UiTakenDown>();   // finished coming down since the last frame; replaced every frame
 
         public int Pile(string item) => item != null && pile.TryGetValue(item, out var n) ? n : 0;
     }
@@ -257,6 +273,7 @@ namespace Hollowtide.UI
     public sealed class DebugSetCoreLevel : UiCommand { public int level; }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
     public sealed class DebugWaveMultiplier : UiCommand { public float multiplier; }
+    public sealed class DebugBuildRadius : UiCommand { public float tiles; }   // 0 (off) to 200
     public sealed class DebugSetSpawnBatch : UiCommand { public int seconds; }   // 1 to 60
     // One belt tile: 1 m from pos toward toSide (0 north, 1 east, 2 south, 3 west); joins an open
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
@@ -305,6 +322,7 @@ namespace Hollowtide.UI
         public List<Vector2> points;              // for PlaceBelt and PlaceBeltPiece: the belt as it will be laid, first to last the way items flow; null when refused
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
+        public bool cutAtCircle;                  // for PlaceBelt: it ran past the build circle, points is only the stretch inside
         public Dictionary<string, int> missing;   // for GrowHearthfire and RepairWall: item to how many short, may be null
         public int? rotation;                     // for a merge: the rotation it will take on a belt, null or -1 off a belt
         public bool turned;                       // for a merge: the rotation asked for could not fit

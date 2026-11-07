@@ -39,7 +39,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(20f, sim.State.BuildRadius);
             foreach (var b in sim.Content.Tables.Buildings) if (b.Name != "hearthfire") Assert.True(b.BuildSeconds > 0, b.Name);
             foreach (var w in sim.Content.Tables.Walls) Assert.True(w.BuildSeconds > 0, w.Name);
-            Assert.True(sim.Content.Tables.Belt.BuildSeconds > 0 && sim.Content.Tables.Belt.SplitterBuildSeconds > 0);
+            Assert.True(sim.Content.Tables.Belt.BuildSeconds > 0);
             Assert.True(sim.Content.NodeCutSeconds["woods"] > 0);
         }
 
@@ -51,7 +51,7 @@ namespace Hollowtide.Sim.Tests.Game
             var far = T(10, 3);
             Assert.False(sim.State.InBuildCircle(far));
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBuilding("arrow_tower", far, 0)).Reason);
-            Assert.Equal(Reasons.TooFar, sim.Check(new PlaceSplitter(far, 0)).Reason);
+            Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBuilding("belt_junction", far, 0)).Reason);
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBeltPiece(far, 1)).Reason);
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBelt(L(T(10, 3), T(14, 3)))).Reason);
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", T(3, 3), 0)).Ok);
@@ -215,23 +215,23 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Belts_forks_and_walls_rise_too_and_a_frame_of_belt_carries_nothing()
+        public void Belts_junctions_and_walls_rise_too_and_a_frame_of_belt_carries_nothing()
         {
             var sim = Real();
             var belt = sim.Apply(new PlaceBelt(L(T(1, 3), T(4, 3))));
-            var fork = sim.Apply(new PlaceSplitter(T(1, 6), 0));
+            var junction = sim.Apply(new PlaceBuilding("belt_junction", T(1, 6), 0));
             var wall = sim.Apply(new PlaceWall(new Vec2(2, 18), new Vec2(4, 18), "palisade"));
-            Assert.True(belt.Ok && fork.Ok && wall.Ok);
+            Assert.True(belt.Ok && junction.Ok && wall.Ok);
             var w = sim.World;
             Assert.True(w.BeltPieces.TryResolve(belt.Id, out int bs) && w.BeltPieces.items[bs].Rising);
-            Assert.True(w.Splitters.TryResolve(fork.Id, out int fs) && w.Splitters.items[fs].Rising);
+            Assert.True(w.Buildings.TryResolve(junction.Id, out int js) && w.Buildings.items[js].Rising);
             Assert.True(w.Walls.TryResolve(wall.Id, out int ws) && w.Walls.items[ws].Rising);
             Assert.Equal(w.Walls.items[ws].MaxHp * 0.1f, w.Walls.items[ws].Hp, 3);
             Assert.Equal(Reasons.Busy, sim.Check(new RepairWall(wall.Id)).Reason);
             Assert.True(sim.State.Sites.Length >= 6);
             G.Run(sim, Ticks(w.Tables.Walls[w.Walls.items[ws].Kind].BuildSeconds) + Ticks(1f));
             Assert.False(w.BeltPieces.items[bs].Rising);
-            Assert.False(w.Splitters.items[fs].Rising);
+            Assert.False(w.Buildings.items[js].Rising);
             Assert.False(w.Walls.items[ws].Rising);
             Assert.Equal(w.Walls.items[ws].MaxHp, w.Walls.items[ws].Hp);
             Assert.Equal(0, sim.State.Sites.Length);

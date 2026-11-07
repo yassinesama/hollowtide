@@ -69,6 +69,23 @@ namespace Hollowtide.Game
             public readonly List<string> Problems = new List<string>();
         }
 
+        /// <summary>The junction kind's key (7 Nov): one piece in place of the fork and the merge.</summary>
+        public const string Junction = "belt_junction";
+
+        /// <summary>
+        /// A command from before the junction, as it reads now: a fork or a merge is placed as a junction where it stood. Anything else is
+        /// returned as it is. Read does this for saved games; a stamp kept on the screen side passes its commands through it too.
+        /// </summary>
+        public static Command Upgrade(Command c)
+        {
+            switch (c)
+            {
+                case PlaceSplitter sp: return new PlaceBuilding(Junction, sp.Pos, 0);
+                case PlaceBuilding pb when pb.Kind == "belt_merge": return pb with { Kind = Junction, Rotation = 0 };
+                default: return c;
+            }
+        }
+
         public static Log Read(IEnumerable<string> lines)
         {
             var log = new Log();
@@ -103,7 +120,7 @@ namespace Hollowtide.Game
                     var type = typeof(Command).Assembly.GetType("Hollowtide.Game." + name);
                     if (type == null || !typeof(Command).IsAssignableFrom(type)) { log.Problems.Add($"line {n}: unknown command {name}"); continue; }
                     var cmd = (Command)((JObject)o["args"] ?? new JObject()).ToObject(type, Json);
-                    log.Commands.Add(((int)o["tick"], cmd));
+                    log.Commands.Add(((int)o["tick"], Upgrade(cmd)));
                 }
                 catch (Exception e) { log.Problems.Add($"line {n}: {e.Message}"); }
             }

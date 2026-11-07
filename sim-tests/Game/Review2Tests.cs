@@ -369,7 +369,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.Rich();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
-            var fork = sim.Apply(new PlaceSplitter(new Vec2(-8, 6), 0));
+            var fork = sim.Apply(new PlaceBuilding("belt_junction", new Vec2(-8, 6), 0));
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 6) })).Ok);
             // Out of the fork from a grid point 1 m east of it, into a storehouse's west socket from 1 m off its middle.
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-0.5f, 7.5f), 0));       // west socket (-2, 7.5)
@@ -545,12 +545,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
             sim.Apply(new DebugGive("wood", 100));
-            Assert.True(sim.Check(new PlaceSplitter(new Vec2(-20, 10), 0)).Ok);   // belts can be drawn into and out of it later
-            Assert.Equal("blocked", sim.Check(new PlaceSplitter(new Vec2(0, 0), 0)).Reason); // on the fire
-            sim.Apply(new PlaceSplitter(new Vec2(-20, 10), 0));
-            Assert.Equal("blocked", sim.Check(new PlaceSplitter(new Vec2(-20, 10), 0)).Reason); // already one there
+            Assert.True(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-20, 10), 0)).Ok);   // belts can be drawn into and out of it later
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("belt_junction", new Vec2(0, 0), 0)).Reason); // on the fire
+            sim.Apply(new PlaceBuilding("belt_junction", new Vec2(-20, 10), 0));
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("belt_junction", new Vec2(-20, 10), 0)).Reason); // already one there
             sim.Apply(new DebugGive("wood", -1000));
-            Assert.Equal("not_enough_wood", sim.Check(new PlaceSplitter(new Vec2(-24, 10), 0)).Reason);
+            Assert.Equal("not_enough_wood", sim.Check(new PlaceBuilding("belt_junction", new Vec2(-24, 10), 0)).Reason);
         }
     }
 }
@@ -771,7 +771,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(9, 12), new Vec2(9, 8), new Vec2(2, 8) })).Ok);   // the trunk
             var side = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 5), new Vec2(7, 5), new Vec2(7, 8) })); // up to its side
             Assert.True(side.Ok, side.ToString());
-            var merge = sim.Apply(new PlaceBuilding("belt_merge", new Vec2(7, 8), 0));                          // the only join
+            var merge = sim.Apply(new PlaceBuilding("belt_junction", new Vec2(7, 8), 0));                          // the only join
             Assert.True(merge.Ok, merge.ToString());
             G.Run(sim, 20 * 40);
             int before = sim.State.Pile["wood"];

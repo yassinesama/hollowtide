@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // The junction (DESIGN.md, 7 Nov): one tile, belts in on any side, belts out on any side, outputs taken in turn. 1 in 2 out is a fork,
+    // 3 in 1 out a merge. T(x, y) is the centre of tile (x, y), as in TileTests.
+    public class JunctionTests
+    {
+        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
+        static readonly (int x, int y)[] Dir = { (0, 1), (1, 0), (0, -1), (-1, 0) }; // north, east, south, west
+
+        static Hollowtide.Game.Sim Rich()
+        {
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            return G.Rich(5, map: map);
+        }
+
+        static int Junction(Hollowtide.Game.Sim sim, Vec2 at)
+        {
+            var r = sim.Apply(new PlaceBuilding("belt_junction", at, 0));
+            Assert.True(r.Ok, r.ToString());
+            return r.Id;
+        }
+
+        static int Belt(Hollowtide.Game.Sim sim, params Vec2[] points)
+        {
+            var r = sim.Apply(new PlaceBelt(L(points)));
+            Assert.True(r.Ok, $"{r} {string.Join(" ", points)}");
+            return r.Id;
+        }
+
+        static Building Of(Hollowtide.Game.Sim sim, int id)
+        {
+            Assert.True(sim.World.Buildings.TryResolve(id, out int s));
+            return sim.World.Buildings.Items[s];
+        }
+
+        /// <summary>Items on the belt tiles from a to b (a straight run).</summary>
+        static int ItemsOn(Hollowtide.Game.Sim sim, Vec2 a, Vec2 b)
+        {
+            int n = 0;
+            var g = sim.World.Grid;
+            int x0 = g.CellX(System.Math.Min(a.x, b.x)), x1 = g.CellX(System.Math.Max(a.x, b.x)), y0 = g.CellY(System.Math.Min(a.y, b.y)), y1 = g.CellY(System.Math.Max(a.y, b.y));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int s = sim.World.BeltOn(y * g.Width + x);
+                    if (s >= 0) n += sim.World.BeltPieces.Items[s].ItemCount;
+                }
+            return n;
+        }
+
+        static void Put(Hollowtide.Game.Sim sim, int pieceId, int item)
+        {
+            Assert.True(sim.World.BeltPieces.TryResolve(pieceId, out int p));
+            sim.World.AppendItem(p, item, 0f);
+        }
+
+        [Fact]
+        public void One_in_two_out_alternates()
+        {
+            var sim = Rich();
+            Junction(sim, T(6, 4));
+            int input = Belt(sim, T(2, 4), T(5, 4));
+            Belt(sim, T(7, 4), T(11, 4));
+            Belt(sim, T(6, 5), T(6, 9));
+            G.Run(sim, 1);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 6; i++) { Put(sim, input, wood); G.Run(sim, 20); }
+            G.Run(sim, 20 * 40);
+            Assert.Equal(3, ItemsOn(sim, T(7, 4), T(11, 4)));
+            Assert.Equal(3, ItemsOn(sim, T(6, 5), T(6, 9)));
+        }
+
+        [Fact]
+        public void Three_in_one_out_shares()
+        {
+            var sim = Rich();
+            Junction(sim, T(8, 10));
+            Belt(sim, T(9, 10), T(16, 10));
+            var ins = new[] { Belt(sim, T(4, 10), T(7, 10)), Belt(sim, T(8, 14), T(8, 11)), Belt(sim, T(8, 6), T(8, 9)) };
+            G.Run(sim, 1);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 4; i++) { foreach (int p in ins) Put(sim, p, wood); G.Run(sim, 20); }
+            for (int t = 0; t < 20 * 60 && ItemsOn(sim, T(9, 10), T(16, 10)) < 6; t++) G.Run(sim, 1);
+            Assert.Equal(6, ItemsOn(sim, T(9, 10), T(16, 10)));
+            var left = new[] { ItemsOn(sim, T(4, 10), T(7, 10)), ItemsOn(sim, T(8, 11), T(8, 14)), ItemsOn(sim, T(8, 6), T(8, 9)) };
+            Assert.True(left.Max() - left.Min() <= 1, string.Join(",", left)); // each gave its turn
+            G.Run(sim, 20 * 60);
+            Assert.Equal(12, ItemsOn(sim, T(9, 10), T(16, 10)));
+        }
+
+        [Fact]
+        public void A_junction_with_no_way_out_holds_the_items_on_their_belt()
+        {
+            var sim = Rich();
+            int j = Junction(sim, T(6, 4));
+            int input = Belt(sim, T(2, 4), T(5, 4));
+            G.Run(sim, 1);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 3; i++) { Put(sim, input, wood); G.Run(sim, 20); }
+            G.Run(sim, 20 * 20);
+            Assert.Equal(3, ItemsOn(sim, T(2, 4), T(5, 4)));
+            Assert.Equal(0, Of(sim, j).CrossCount);
+            Assert.Equal(1, Of(sim, j).InPieceCount);
+        }
+
+        [Fact]
+        public void A_belt_dragged_into_any_side_feeds_it()
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                var sim = Rich();
+                int j = Junction(sim, T(6, 4));
+                var (dx, dy) = Dir[side];
+                Belt(sim, T(6 + 4 * dx, 4 + 4 * dy), T(6 + dx, 4 + dy));
+                G.Run(sim, 1);
+                Assert.True(Of(sim, j).InPieceCount == 1, $"side {side}");
+                Assert.Equal(0, Of(sim, j).OutWayCount);
+                var links = sim.BuildingLinks(j).ToList();
+                Assert.Contains(links, l => !l.Out && l.Side == side);
+            }
+        }
+
+        [Fact]
+        public void A_belt_dragged_away_from_any_side_takes_from_it()
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                var sim = Rich();
+                int j = Junction(sim, T(6, 4));
+                var (dx, dy) = Dir[side];
+                Belt(sim, T(6 + dx, 4 + dy), T(6 + 4 * dx, 4 + 4 * dy));
+                G.Run(sim, 1);
+                Assert.True(Of(sim, j).OutWayCount == 1, $"side {side}");
+                Assert.Equal(OutWayKind.BeltStart, Of(sim, j).OutWays[0].Kind);
+                Assert.Equal(0, Of(sim, j).InPieceCount);
+                var links = sim.BuildingLinks(j).ToList();
+                Assert.Contains(links, l => l.Out && l.Side == side);
+            }
+        }
+
+        [Fact]
+        public void Two_junctions_touching_do_not_link()
+        {
+            var sim = Rich();
+            int a = Junction(sim, T(6, 4)), b = Junction(sim, T(7, 4));
+            G.Run(sim, 1);
+            Assert.Equal(0, Of(sim, a).OutWayCount + Of(sim, a).InFromCount);
+            Assert.Equal(0, Of(sim, b).OutWayCount + Of(sim, b).InFromCount);
+        }
+
+        [Fact]
+        public void A_fork_is_refused_and_an_old_save_places_junctions()
+        {
+            var sim = Rich();
+            Assert.Equal("unknown_kind", sim.Check(new PlaceSplitter(T(6, 4), 0)).Reason);
+            var log = CommandLog.Read(new[]
+            {
+                "{\"seed\": 1, \"map\": \"first.json\", \"ring\": 0}",
+                "{\"tick\": 5, \"cmd\": \"PlaceSplitter\", \"args\": {\"Pos\": {\"x\": 13, \"y\": 9}, \"Rotation\": 90}}",
+                "{\"tick\": 6, \"cmd\": \"PlaceBuilding\", \"args\": {\"Kind\": \"belt_merge\", \"Pos\": {\"x\": 13, \"y\": 13}, \"Rotation\": 180}}",
+            });
+            Assert.Empty(log.Problems);
+            Assert.Equal(new PlaceBuilding("belt_junction", new Vec2(13, 9), 0), log.Commands[0].cmd);
+            Assert.Equal(new PlaceBuilding("belt_junction", new Vec2(13, 13), 0), log.Commands[1].cmd);
+            Assert.True(sim.Apply(log.Commands[0].cmd).Ok);
+        }
+    }
+}

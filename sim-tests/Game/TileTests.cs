@@ -62,9 +62,9 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(st.Ok, st.ToString());
             sim.State.Buildings.TryResolve(st.Id, out int ss);
             Assert.Equal(1f, sim.State.Buildings.Items[ss].Half);                             // a storehouse is one tile too
-            var fork = sim.Apply(new PlaceSplitter(T(5, -3) + new Vec2(0.4f, 0.8f), 0));
-            sim.State.Splitters.TryResolve(fork.Id, out int fs);
-            Assert.Equal(T(5, -3), sim.State.Splitters.Items[fs].Pos);
+            var junction = sim.Apply(new PlaceBuilding("belt_junction", T(5, -3) + new Vec2(0.4f, 0.8f), 0));
+            sim.State.Buildings.TryResolve(junction.Id, out int js);
+            Assert.Equal(T(5, -3), sim.State.Buildings.Items[js].Pos);
             sim.State.Buildings.TryResolve(sim.State.Hearthfire.Id, out int hs);
             Assert.Equal(2f, sim.State.Buildings.Items[hs].Half);                             // the fire is 2 by 2 tiles
             Assert.Equal(Vec2.Zero, sim.State.Buildings.Items[hs].Pos);
@@ -125,7 +125,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_belt_rides_over_another_a_fork_is_passed_and_a_building_stops_it()
+        public void A_belt_rides_over_another_and_a_building_stops_it()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
@@ -135,12 +135,12 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(beside.EndsBesideBelt);
             Tower(sim, T(7, 3));
             Assert.Equal(Reasons.NoCross, sim.Check(new PlaceBelt(L(T(5, 3), T(9, 3)))).Reason);
-            Assert.True(sim.Apply(new PlaceSplitter(T(7, 1), 0)).Ok);
-            var over = sim.Apply(new PlaceBelt(L(T(5, 1), T(9, 1))));
-            Assert.True(over.Ok, over.ToString());
-            Assert.Equal(1, sim.State.Splitters.Count);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(7, 1), 0)).Ok);
+            Assert.False(sim.Check(new PlaceBelt(L(T(5, 1), T(9, 1)))).Ok);                    // a junction is a building: a belt goes into it and out of it
+            Assert.True(sim.Apply(new PlaceBelt(L(T(5, 1), T(6, 1)))).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 1), T(9, 1)))).Ok);
             G.Run(sim, 1);
-            Assert.Equal(BeltNext.Splitter, Tile(sim, T(6, 1)).NextType);                     // it runs into the fork and on out of it
+            Assert.Equal(BeltNext.Building, Tile(sim, T(6, 1)).NextType);                     // it runs into the junction and on out of it
             sim.World.BeltPieces.TryResolve(Tile(sim, T(5, 1)).Id, out int fp);
             sim.World.AppendItem(fp, sim.State.ItemIndex("wood"), 0f);
             G.Run(sim, 20 * 12);
@@ -148,13 +148,12 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Nothing_built_on_a_belt_but_a_fork_or_a_merge()
+        public void Nothing_built_on_a_belt_but_a_junction()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
             Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", T(6, 6), 0)).Reason);
-            Assert.True(sim.Check(new PlaceSplitter(T(6, 6), 0)).Ok);
-            Assert.True(sim.Check(new PlaceBuilding("belt_merge", T(6, 6), 0)).Ok);
+            Assert.True(sim.Check(new PlaceBuilding("belt_junction", T(6, 6), 0)).Ok);
         }
 
         [Fact]
@@ -219,11 +218,11 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_belt_to_a_fed_fork_flows_out_of_the_fork()
+        public void A_belt_to_a_fed_junction_flows_out_of_it()
         {
             var sim = Rich();
             int tower = Tower(sim, T(9, 0));
-            Assert.True(sim.Apply(new PlaceSplitter(T(6, 0), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(6, 0), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBelt(L(T(6, 4), T(6, 1)))).Ok);
             G.Run(sim, 1);
             var belt = sim.Apply(new PlaceBelt(L(T(9, 0), T(6, 0))));
@@ -307,25 +306,27 @@ namespace Hollowtide.Sim.Tests.Game
             Feed(sim, laid.Id, 2);
             Assert.Equal(0, Arrows(sim, tower));                                                // nothing crossed over
             Assert.True(Tile(sim, T(6, -6)).ItemCount > 0);                                     // they wait on the last tile
-            var merge = sim.Apply(new PlaceBuilding("belt_merge", T(6, -7), 0));
+            var merge = sim.Apply(new PlaceBuilding("belt_junction", T(6, -7), 0));
             Assert.True(merge.Ok, merge.ToString());
             G.Run(sim, 20 * 15);
             Assert.True(Arrows(sim, tower) > 0);
         }
 
         [Fact]
-        public void A_belt_into_a_merges_taking_side_feeds_it_and_a_fork_starts_a_belt_on_its_flank()
+        public void A_belt_into_a_junction_feeds_it_and_a_belt_starting_on_its_flank_takes_from_it()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("belt_merge", T(6, 8), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(6, 8), 0)).Ok);
             var into = sim.Check(new PlaceBelt(L(T(2, 8), T(5, 8))));
             Assert.True(into.Ok, into.ToString());
             Assert.False(into.EndsBesideBelt);
-            Assert.True(sim.Apply(new PlaceSplitter(T(6, 12), 0)).Ok);
-            var from = sim.Apply(new PlaceBelt(L(T(7, 12), T(7, 15))));                          // leaves the fork east, then north
+            var j = sim.Apply(new PlaceBuilding("belt_junction", T(6, 12), 0));
+            Assert.True(j.Ok);
+            var from = sim.Apply(new PlaceBelt(L(T(7, 12), T(7, 15))));                          // leaves the junction east, then north
             Assert.True(from.Ok, from.ToString());
             G.Run(sim, 1);
-            Assert.Equal(1, sim.State.Splitters.Items[0].OutCount);
+            sim.State.Buildings.TryResolve(j.Id, out int js);
+            Assert.Equal(1, sim.State.Buildings.Items[js].OutWayCount);
         }
 
         [Fact]
@@ -368,26 +369,11 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_fork_row_touching_towers_shares_with_no_belt_between()
-        {
-            var sim = Rich();
-            var towers = new List<int>();
-            for (int y = 0; y < 5; y++) towers.Add(Tower(sim, T(9, y)));
-            for (int y = 0; y < 5; y++) Assert.True(sim.Apply(new PlaceSplitter(T(8, y), 90)).Ok);
-            var belt = sim.Apply(new PlaceBelt(L(T(8, 8), T(8, 5))));
-            Assert.True(belt.Ok, belt.ToString());
-            Feed(sim, belt.Id, 25);
-            var arrows = towers.Select(id => Arrows(sim, id)).ToList();
-            Assert.Equal(250, arrows.Sum());
-            Assert.All(arrows, a => Assert.InRange(a, 30, 70));                                // a fifth each, 50 arrows
-        }
-
-        [Fact]
-        public void A_fork_touching_two_towers_feeds_both()
+        public void A_junction_touching_two_towers_feeds_both()
         {
             var sim = Rich();
             int a = Tower(sim, T(7, 3)), b = Tower(sim, T(9, 3));
-            Assert.True(sim.Apply(new PlaceSplitter(T(8, 3), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(8, 3), 0)).Ok);
             var belt = sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 4))));
             Feed(sim, belt.Id, 10);
             Assert.InRange(Arrows(sim, a), 40, 60);
@@ -395,7 +381,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_fork_dropped_on_a_running_belt_takes_the_tile_and_feeds_a_new_belt_in_turn()
+        public void A_junction_dropped_on_a_running_belt_takes_the_tile_and_feeds_a_new_belt_in_turn()
         {
             var sim = Rich();
             int a = Tower(sim, T(8, 0)), b = Tower(sim, T(12, 4));
@@ -403,9 +389,9 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(belt.Ok, belt.ToString());
             int laid = sim.State.Belts.Count;
             int wood = sim.State.Pile["wood"];
-            var check = sim.Check(new PlaceSplitter(T(8, 4), 0));
+            var check = sim.Check(new PlaceBuilding("belt_junction", T(8, 4), 0));
             Assert.True(check.Ok);
-            var fork = sim.Apply(new PlaceSplitter(T(8, 4), 0));
+            var fork = sim.Apply(new PlaceBuilding("belt_junction", T(8, 4), 0));
             Assert.True(fork.Ok, fork.ToString());
             Assert.Equal(laid - 1, sim.State.Belts.Count);
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 4), T(11, 4)))).Ok);
@@ -415,19 +401,18 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(Arrows(sim, a) > 50 && Arrows(sim, b) > 50, $"{Arrows(sim, a)} {Arrows(sim, b)}");
             var off = sim.Apply(new Remove(fork.Id));
             Assert.True(off.Ok, off.ToString());
-            Assert.Equal(0, sim.State.Splitters.Count);
             G.Run(sim, 20 * 3);
         }
 
         [Fact]
-        public void A_merge_dropped_on_a_belt_turns_to_fit_and_items_keep_flowing()
+        public void A_junction_dropped_on_a_belt_at_any_rotation_keeps_items_flowing()
         {
             foreach (int want in new[] { 0, 90, 180, 270 })
             {
                 var sim = Rich();
                 int tower = Tower(sim, T(8, 0));
                 var belt = sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 1))));
-                var merge = sim.Apply(new PlaceBuilding("belt_merge", T(8, 4), want));
+                var merge = sim.Apply(new PlaceBuilding("belt_junction", T(8, 4), want));
                 Assert.True(merge.Ok, merge.ToString());
                 Feed(sim, belt.Id, 3);
                 Assert.Equal(30, Arrows(sim, tower));
@@ -435,7 +420,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_merge_fits_where_three_belts_arrive_at_a_tile()
+        public void A_junction_fits_where_three_belts_arrive_at_a_tile()
         {
             var sim = Rich();
             // Two belts arriving opposite each other, the tile between giving on: a merge gives south at rotation 0 and takes the three others.
@@ -443,11 +428,11 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(L(T(5, 4), T(7, 4)))).Ok);
             Assert.True(sim.Apply(new PlaceBelt(L(T(11, 4), T(9, 4)))).Ok);
             G.Run(sim, 1);
-            Assert.True(sim.Check(new PlaceBuilding("belt_merge", T(8, 4), 0)).Ok);            // it fits: north, east and west in, south out
+            Assert.True(sim.Check(new PlaceBuilding("belt_junction", T(8, 4), 0)).Ok);            // north, east and west in, south out
         }
 
         [Fact]
-        public void A_merge_with_belts_arriving_on_all_four_sides_says_no_fit()
+        public void A_junction_where_four_belts_arrive_takes_them_all_and_holds()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 4)))).Ok);                     // flows south, its last tile at (8, 4)
@@ -455,24 +440,23 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(L(T(5, 4), T(7, 4)))).Ok);                     // and one from each flank: no side is left to give by
             Assert.True(sim.Apply(new PlaceBelt(L(T(11, 4), T(9, 4)))).Ok);
             G.Run(sim, 1);
-            int tiles = sim.State.Belts.Count;
-            Assert.Equal("no_fit", sim.Check(new PlaceBuilding("belt_merge", T(8, 4), 0)).Reason);
-            Assert.Equal("no_fit", sim.Apply(new PlaceBuilding("belt_merge", T(8, 4), 0)).Reason);
-            Assert.Equal(tiles, sim.State.Belts.Count);
-            Assert.Equal(0, sim.State.Buildings.Items[0].CrossCount);
+            var j = sim.Apply(new PlaceBuilding("belt_junction", T(8, 4), 0));                // no way out: it takes nothing, the belts wait
+            Assert.True(j.Ok, j.ToString());
+            G.Run(sim, 1);
+            sim.State.Buildings.TryResolve(j.Id, out int js);
+            Assert.Equal(4, sim.State.Buildings.Items[js].InPieceCount);
+            Assert.Equal(0, sim.State.Buildings.Items[js].OutWayCount);
         }
 
         [Fact]
-        public void A_merge_takes_three_belts_and_a_fork_gives_into_it_and_it_gives_into_a_fork()
+        public void A_junction_takes_three_belts_into_one()
         {
             var sim = Rich();
             int tower = Tower(sim, T(8, -4));
-            var merge = sim.Apply(new PlaceBuilding("belt_merge", T(8, 2), 0));
+            var merge = sim.Apply(new PlaceBuilding("belt_junction", T(8, 2), 0));
             Assert.True(merge.Ok, merge.ToString());
-            Assert.True(sim.Apply(new PlaceSplitter(T(8, 1), 0)).Ok);                          // on its giving side
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 1), T(8, -3)))).Ok);
-            Assert.True(sim.Apply(new PlaceSplitter(T(7, 2), 0)).Ok);                          // on a taking side
-            var west = sim.Apply(new PlaceBelt(L(T(3, 2), T(6, 2))));
+            var west = sim.Apply(new PlaceBelt(L(T(3, 2), T(7, 2))));
             var east = sim.Apply(new PlaceBelt(L(T(12, 2), T(9, 2))));
             var north = sim.Apply(new PlaceBelt(L(T(8, 6), T(8, 3))));
             Assert.True(west.Ok && east.Ok && north.Ok, $"{west} {east} {north}");
@@ -483,11 +467,11 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_merge_beside_a_tower_turns_its_giving_side_to_it()
+        public void A_junction_beside_a_tower_gives_into_it()
         {
             var sim = Rich();
             int tower = Tower(sim, T(9, 4));
-            var merge = sim.Apply(new PlaceBuilding("belt_merge", T(8, 4), 0));                // east of it stands the tower
+            var merge = sim.Apply(new PlaceBuilding("belt_junction", T(8, 4), 0));                // east of it stands the tower
             Assert.True(merge.Ok, merge.ToString());
             sim.State.Buildings.TryResolve(merge.Id, out int ms);
             Assert.True(sim.World.GivesOn(ms, 1));
@@ -497,12 +481,12 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Belts_forks_and_merges_are_walked_over_and_a_tower_is_not()
+        public void Belts_and_junctions_are_walked_over_and_a_tower_is_not()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
-            Assert.True(sim.Apply(new PlaceSplitter(T(6, 8), 0)).Ok);
-            var merge = sim.Apply(new PlaceBuilding("belt_merge", T(8, 8), 0));
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(6, 8), 0)).Ok);
+            var merge = sim.Apply(new PlaceBuilding("belt_junction", T(8, 8), 0));
             int tower = Tower(sim, T(10, 8));
             G.Run(sim, 2);
             var g = sim.World.Grid;
@@ -513,19 +497,16 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Check_tells_the_ghost_the_links_of_a_fork_and_of_a_merge()
+        public void Check_tells_the_ghost_the_belts_of_a_junction()
         {
             var sim = Rich();
-            int tower = Tower(sim, T(8, 3));
-            Assert.True(sim.Apply(new PlaceSplitter(T(9, 2), 0)).Ok);
-            Assert.True(sim.Apply(new PlaceBelt(L(T(9, -3), T(9, 1)))).Ok);                    // feeds that fork
+            Assert.True(sim.Apply(new PlaceBelt(L(T(9, -3), T(9, 1)))).Ok);                    // will feed it from the south
+            Assert.True(sim.Apply(new PlaceBelt(L(T(10, 2), T(13, 2)))).Ok);                   // will take from it on the east
             G.Run(sim, 1);
-            var fork = sim.Check(new PlaceSplitter(T(9, 3), 0));
-            Assert.Contains(fork.Links, l => l.OtherId == tower && l.Out && l.Side == 3);
-            Assert.Contains(fork.Links, l => l.OtherKind == "fork" && !l.Out && l.Side == 2);
-            var merge = sim.Check(new PlaceBuilding("belt_merge", T(8, 2), 0));
-            Assert.Contains(merge.Links, l => l.OtherKind == "fork" && !l.Out == false || l.OtherKind == "fork");
-            Assert.Empty(sim.Check(new PlaceSplitter(T(12, 12), 0)).Links);
+            var ghost = sim.Check(new PlaceBuilding("belt_junction", T(9, 2), 0));
+            Assert.Contains(ghost.Links, l => l.OtherKind == "belt" && !l.Out && l.Side == 2);
+            Assert.Contains(ghost.Links, l => l.OtherKind == "belt" && l.Out && l.Side == 1);
+            Assert.Empty(sim.Check(new PlaceBuilding("belt_junction", T(12, 12), 0)).Links);
         }
 
         [Fact]
@@ -826,7 +807,7 @@ namespace Hollowtide.Sim.Tests.Game
             var shifted = new PlaceBelt(L(new Vec2(8, 9), new Vec2(14, 9)));                     // one unit up: the same tiles
             Assert.Equal("belt_crossing", sim.Check(shifted).Reason);
             Assert.Equal("belt_crossing", sim.Apply(shifted).Reason);
-            Assert.True(sim.Apply(new PlaceSplitter(new Vec2(10, 8), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", new Vec2(10, 8), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(6, 2), 1)).Ok);
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(8, 12), 0));
             Assert.True(tower.Ok, tower.ToString());
@@ -834,25 +815,23 @@ namespace Hollowtide.Sim.Tests.Game
             bool Centre(Vec2 p) => System.Math.Abs(p.x % 2) == 1 && System.Math.Abs(p.y % 2) == 1;
             var belts = sim.State.Belts;
             for (int s = 0; s < belts.High; s++) if (belts.IsAlive(s)) Assert.True(Centre(belts.Items[s].Pos), belts.Items[s].Pos.ToString());
-            var forks = sim.State.Splitters;
-            for (int s = 0; s < forks.High; s++) if (forks.IsAlive(s)) Assert.True(Centre(forks.Items[s].Pos), forks.Items[s].Pos.ToString());
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
             Assert.True(Centre(sim.State.Buildings.Items[ts].Pos));
         }
 
         [Fact]
-        public void An_item_crossing_a_fork_takes_one_tiles_time_and_slides_from_the_in_side_to_the_out_side()
+        public void An_item_crossing_a_junction_takes_one_tiles_time_and_slides_from_the_in_side_to_the_out_side()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(3, 4), T(9, 4)))).Ok);
-            Assert.True(sim.Apply(new PlaceSplitter(T(6, 4), 0)).Ok);
+            var junction = sim.Apply(new PlaceBuilding("belt_junction", T(6, 4), 0));
+            Assert.True(junction.Ok);
             int feeder = -1;
             for (int s = 0; s < sim.State.Belts.High; s++)
                 if (sim.State.Belts.IsAlive(s) && sim.State.Belts.Items[s].Pos.Equals(T(5, 4))) feeder = sim.State.Belts.IdOf(s);
             Assert.True(sim.World.SeedBeltItem(feeder, sim.State.ItemIndex("wood"), 1.9f));
-            var forks = sim.State.Splitters;
-            int fork = 0;
-            while (!forks.IsAlive(fork)) fork++;
+            var forks = sim.State.Buildings;
+            Assert.True(forks.TryResolve(junction.Id, out int fork));
             var tile = forks.Items[fork].Pos;
             float last = float.MinValue, first = 0;
             int ticks = 0;
@@ -860,7 +839,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 sim.Tick();
                 if (forks.Items[fork].CrossCount == 0) continue;
-                var at = sim.State.ForkItemPos(forks.Items[fork], 0);
+                var at = sim.State.MergeItemPos(forks.Items[fork], 0);
                 Assert.Equal(tile.y, at.y);                                                     // a straight way through
                 Assert.True(at.x >= last, $"{at.x} after {last}");
                 if (ticks == 0) first = at.x;
@@ -875,7 +854,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_full_belt_keeps_its_rate_through_a_fork()
+        public void A_full_belt_keeps_its_rate_through_a_junction()
         {
             int Delivered(bool fork)
             {
@@ -883,7 +862,7 @@ namespace Hollowtide.Sim.Tests.Game
                 var belt = sim.Apply(new PlaceBelt(L(T(3, 4), T(9, 4))));
                 Assert.True(belt.Ok, belt.ToString());
                 int tower = Tower(sim, T(10, 4));
-                if (fork) Assert.True(sim.Apply(new PlaceSplitter(T(6, 4), 0)).Ok);
+                if (fork) Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(6, 4), 0)).Ok);
                 int start = -1;
                 for (int s = 0; s < sim.State.Belts.High; s++)
                     if (sim.State.Belts.IsAlive(s) && sim.State.Belts.Items[s].Pos.Equals(T(3, 4))) start = sim.State.Belts.IdOf(s);
@@ -955,20 +934,22 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_fork_links_a_belt_starting_beside_it_in_the_check_and_after_it_stands()
+        public void A_junction_links_a_belt_starting_beside_it_in_the_check_and_after_it_stands()
         {
             foreach (bool corner in new[] { true, false })
             {
                 var sim = Rich();
                 Assert.True(sim.Apply(corner ? new PlaceBelt(L(T(6, 12), T(6, 8), T(10, 8))) : new PlaceBelt(L(T(6, 12), T(6, 4)))).Ok);
-                var other = sim.Apply(new PlaceBelt(L(corner ? T(6, 7) : T(7, 8), corner ? T(2, 7) : T(11, 8)))); // its first tile touches the fork's tile on a free side
+                var other = sim.Apply(new PlaceBelt(L(corner ? T(6, 7) : T(7, 8), corner ? T(2, 7) : T(11, 8)))); // its first tile touches the junction's tile on a free side
                 Assert.True(other.Ok, other.ToString());
-                var check = sim.Check(new PlaceSplitter(T(6, 8), 0));
+                var check = sim.Check(new PlaceBuilding("belt_junction", T(6, 8), 0));
                 Assert.True(check.Ok, check.ToString());
                 Assert.Contains(check.Links, l => l.OtherId == other.Id && l.Out);
-                Assert.True(sim.Apply(new PlaceSplitter(T(6, 8), 0)).Ok);
+                var j = sim.Apply(new PlaceBuilding("belt_junction", T(6, 8), 0));
+                Assert.True(j.Ok);
                 G.Run(sim, 1);
-                Assert.Equal(2, sim.State.Splitters.Items[0].OutCount);
+                sim.State.Buildings.TryResolve(j.Id, out int js);
+                Assert.Equal(2, sim.State.Buildings.Items[js].OutWayCount);
             }
         }
 
@@ -1045,29 +1026,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void On_a_belt_a_merge_keeps_the_rotation_asked_whenever_it_fits()
-        {
-            var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 3)))).Ok);                     // flows south
-            G.Run(sim, 1);
-            foreach (int rot in new[] { 0, 90, 180, 270 })
-            {
-                var mid = sim.Check(new PlaceBuilding("belt_merge", T(8, 5), rot));             // the belt goes on: only south gives
-                Assert.True(mid.Ok, mid.ToString());
-                Assert.Equal(0, mid.Rotation);
-                Assert.Equal(rot != 0, mid.Turned);
-                var end = sim.Check(new PlaceBuilding("belt_merge", T(8, 3), rot));             // its open end: anywhere but back at the belt
-                Assert.True(end.Ok, end.ToString());
-                Assert.Equal(rot != 180, end.Rotation == rot);
-                Assert.Equal(rot == 180, end.Turned);
-            }
-            var placed = sim.Apply(new PlaceBuilding("belt_merge", T(8, 3), 270));
-            Assert.True(placed.Ok, placed.ToString());
-            sim.State.Buildings.TryResolve(placed.Id, out int s);
-            Assert.Equal(270, sim.State.Buildings.Items[s].Rotation);
-        }
-
-        [Fact]
         public void The_heros_arrows_fly_as_fast_as_a_towers()
         {
             var gc = GameContent.Build(G.Content(), 3);
@@ -1080,7 +1038,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void An_open_end_beside_what_goes_up_turns_to_feed_it()
         {
-            foreach (string what in new[] { "belt_merge", "splitter", "arrow_tower" })
+            foreach (string what in new[] { "belt_junction", "arrow_tower" })
             {
                 var sim = Rich();
                 var belt = sim.Apply(new PlaceBelt(L(T(4, 8), T(8, 8))));                       // flows east, its open end at (8, 8)
@@ -1088,16 +1046,9 @@ namespace Hollowtide.Sim.Tests.Game
                 G.Run(sim, 1);
                 var spot = T(8, 7);                                                             // south of the open end, the belt not aimed at it
                 int tower;
-                if (what == "splitter")
+                if (what == "belt_junction")
                 {
-                    var check = sim.Check(new PlaceSplitter(spot, 0));
-                    Assert.Contains(check.Links, l => !l.Out && l.Side == 0);
-                    Assert.True(sim.Apply(new PlaceSplitter(spot, 0)).Ok);
-                    tower = Tower(sim, T(8, 6));
-                }
-                else if (what == "belt_merge")
-                {
-                    var check = sim.Check(new PlaceBuilding(what, spot, 0));                    // takes north, east and west, gives south
+                    var check = sim.Check(new PlaceBuilding(what, spot, 0));
                     Assert.Contains(check.Links, l => !l.Out && l.Side == 0);
                     Assert.True(sim.Apply(new PlaceBuilding(what, spot, 0)).Ok);
                     tower = Tower(sim, T(8, 6));

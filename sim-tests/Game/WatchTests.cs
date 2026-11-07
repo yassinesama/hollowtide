@@ -139,7 +139,7 @@ namespace Hollowtide.Sim.Tests.Game
             int before = w.Wood;
             w.Seconds(30);
             int alone = w.Wood - before;
-            w.Do(new PlaceBuilding("belt_merge", V(9, 5), 0));
+            w.Do(new PlaceBuilding("belt_junction", V(9, 5), 0));
             w.Seconds(15);
             before = w.Wood;
             w.Seconds(30);
@@ -147,27 +147,6 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(joined > alone * 1.4f, $"{joined} against {alone}");
             w.Say("a merge dropped on the trunk's tile takes from the side belt too");
             w.Say($"wood in 30 seconds: {alone} before the merge, {joined} after");
-            w.Finish();
-        }
-
-        [Fact]
-        public void Fork_chain_column_shares_between_four_towers()
-        {
-            var w = new Scene();
-            w.Do(new PlaceBuilding(Camp, V(9, 11), 0));
-            w.Do(new PlaceBelt(L(V(9, 9), V(9, 7))));
-            var towers = new List<int>();
-            foreach (float y in new float[] { 5, 3, 1, -1 })
-            {
-                w.Do(new PlaceSplitter(V(9, y), 0));
-                towers.Add(w.Do(new PlaceBuilding("arrow_tower", V(7, y), 0)).Id);
-            }
-            w.Seconds(70);
-            var arrows = towers.Select(w.Arrows).ToList();
-            Assert.All(arrows, a => Assert.True(a > 0, string.Join(", ", arrows)));
-            Assert.True(arrows.Max() - arrows.Min() <= 20, string.Join(", ", arrows));
-            w.Say("four forks in a column, touching, no belt between them");
-            w.Say($"each tower in the column gets its share: {string.Join(", ", arrows)} arrows");
             w.Finish();
         }
 

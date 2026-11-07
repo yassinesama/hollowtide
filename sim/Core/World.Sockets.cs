@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Hollowtide.Core
 {
     // The sides of a building that take and give. The belts decide (DESIGN.md, 7 Nov): every side of a kind takes and gives, unless the kind
-    // has its sides set, as a merge does. Rotation turns only those. See World.Tiles.cs for how they link.
+    // has its sides set. Rotation turns only those. A junction (role Merge) takes and gives on all four. See World.Tiles.cs for how they link.
     public sealed partial class World
     {
         /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none.</summary>
@@ -16,11 +16,12 @@ namespace Hollowtide.Core
         /// <summary>The input sides of a kind at rotation 0, with the role's default when content gives none. Pure: the row alone.</summary>
         public static int InSidesFor(BuildingKind k)
         {
+            if (k.Role == BuildingRole.Merge) return Sides.All;
             if (k.InSides >= 0) return k.InSides;
             switch (k.Role)
             {
                 case BuildingRole.Extractor: return 0;
-                case BuildingRole.Refiner: case BuildingRole.Tower: case BuildingRole.Storehouse: case BuildingRole.Barracks: case BuildingRole.Sink: case BuildingRole.Merge:
+                case BuildingRole.Refiner: case BuildingRole.Tower: case BuildingRole.Storehouse: case BuildingRole.Barracks: case BuildingRole.Sink:
                     return Sides.All; // any side
                 default: return 0;
             }
@@ -29,6 +30,7 @@ namespace Hollowtide.Core
         /// <summary>The output sides of a kind at rotation 0, with the role's default when content gives none. Pure: the row alone.</summary>
         public static int OutSidesFor(BuildingKind k)
         {
+            if (k.Role == BuildingRole.Merge) return Sides.All;
             if (k.OutSides >= 0) return k.OutSides;
             return k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Unloader ? Sides.All : 0;
         }

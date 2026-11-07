@@ -176,21 +176,21 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_side_lists_are_read_only_for_the_merge()
+        public void The_side_lists_are_never_read_and_the_junction_takes_and_gives_on_all_sides()
         {
             var content = G.Content();
             foreach (var row in content.Buildings.Properties())
-                if (row.Name != "belt_merge" && row.Value is JObject spec) { spec.Remove("inputs"); spec.Remove("outputs"); }
+                if (row.Value is JObject spec && spec["cost"] != null) { spec["inputs"] = new JArray("north"); spec["outputs"] = new JArray("south"); }
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
             var built = GameContent.Build(content, o.MaxRing, o.Profile);
-            var plain = GameContent.Build(G.Content(), o.MaxRing, o.Profile);
             for (int k = 0; k < built.Tables.Buildings.Count; k++)
             {
-                Assert.Equal(plain.Tables.Buildings[k].InSides, built.Tables.Buildings[k].InSides);
-                Assert.Equal(plain.Tables.Buildings[k].OutSides, built.Tables.Buildings[k].OutSides);
+                Assert.Equal(-1, built.Tables.Buildings[k].InSides);
+                Assert.Equal(-1, built.Tables.Buildings[k].OutSides);
             }
-            var merge = built.Tables.Buildings[built.Tables.FindBuilding("belt_merge")];
-            Assert.True(merge.InSides >= 0 && merge.OutSides >= 0);
+            var junction = built.Tables.Buildings[built.Tables.FindBuilding("belt_junction")];
+            Assert.Equal(Sides.All, World.InSidesFor(junction));
+            Assert.Equal(Sides.All, World.OutSidesFor(junction));
         }
 
         [Fact]

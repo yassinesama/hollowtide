@@ -193,7 +193,7 @@ namespace Hollowtide.Game
             {
                 if (!step.Done) return; // the group is not finished yet
                 if (step.Command is PlaceBuilding pb && pb.Kind == "flame_tower" && pb.Pos.x > 0) towerId = step.Id;
-                if (step.Command is PlaceSplitter) splitterUp = true;
+                if (step.Command is PlaceBuilding j && j.Kind == CommandLog.Junction && j.Pos.x < 0) splitterUp = true;
             }
             if (towerId == 0 || !splitterUp) return;
             eastCoalTried = true;

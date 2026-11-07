@@ -124,10 +124,6 @@ namespace Hollowtide.Game
                         int k = Content.Tables.FindBuilding(b.Kind);
                         if (k < 0) return c;
                         var at = SnapBuilding(b.Pos, Content.Tables.Buildings[k].Size);
-                        // A merge not on a belt, its giving side not on a taker but another turn's is: it turns to feed it.
-                        if (Content.Tables.Buildings[k].Role == BuildingRole.Merge && World.BeltOn(World.Grid.CellOf(at)) < 0 && !MergeFeedsAt(k, at, Rotation(b.Rotation)))
-                            for (int r = 0; r < 360; r += 90)
-                                if (MergeFeedsAt(k, at, r)) return b with { Pos = at, Rotation = r };
                         return b with { Pos = at };
                     }
                 case PlaceBelt b:
@@ -155,17 +151,6 @@ namespace Hollowtide.Game
                     }
                 default: return c;
             }
-        }
-
-        bool MergeFeedsAt(int kind, Vec2 at, int rotation)
-        {
-            int cell = World.Grid.CellOf(at), outs = Sides.Rotate(World.OutSidesOf(kind), rotation);
-            for (int s = 0; s < 4; s++)
-            {
-                int n = World.Neighbour(cell, s);
-                if ((outs & (1 << s)) != 0 && n >= 0 && World.BuildingOn(n) >= 0 && World.TakesOn(World.BuildingOn(n), World.Opposite(s))) return true;
-            }
-            return false;
         }
 
         /// <summary>A belt ending on an empty tile beside a free taking side or a fork, not aimed at it: its last tile turns to feed it.</summary>
@@ -202,7 +187,7 @@ namespace Hollowtide.Game
                     {
                         int pk = Content.Tables.FindBuilding(c.Kind);
                         bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
-                        var links = pk < 0 ? null : new List<PieceLink>(merge ? MergeLinks(pk, c.Pos, Rotation(c.Rotation)) : BeltLinksAt(pk, c.Pos)); // worked out before it is laid
+                        var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos)); // worked out before it is laid
                         int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
                         var r = DoPlaceBuilding(c, apply);
                         if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation) };
@@ -342,7 +327,7 @@ namespace Hollowtide.Game
             var k = t.Buildings[kind];
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
             if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
-            // A merge dropped on a belt point cuts the belt and joins it, like a fork.
+            // A junction dropped on a belt tile takes that tile's place: the belt in feeds it, the belt on takes from it.
             if (k.Role == BuildingRole.Merge)
             {
                 string onBelt = World.CheckMergeOnBelt(kind, c.Pos, Rotation(c.Rotation), out int mergeRot);

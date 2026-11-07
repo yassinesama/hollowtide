@@ -251,7 +251,7 @@ namespace Hollowtide.Sim.Tests.Game
             Vec2 first = new Vec2(-39, -41), piece = new Vec2(-39, -39);
             Assert.True(sim.Apply(Belt(first, first + new Vec2(14, 0))).Ok);
             G.Run(sim, 2);
-            var merge = sim.Apply(new PlaceBuilding("belt_merge", first, 270));
+            var merge = sim.Apply(new PlaceBuilding("belt_junction", first, 270));
             Assert.True(merge.Ok, merge.Reason);
             G.Run(sim, 2);
             var r = sim.Apply(new PlaceBeltPiece(piece, 1));                     // east, as the screen sends it
@@ -278,7 +278,7 @@ namespace Hollowtide.Sim.Tests.Game
             var w = sim.World;
             Vec2 first = new Vec2(-39, -41), piece = new Vec2(-39, -39);
             Assert.True(sim.Apply(Belt(first, first + new Vec2(14, 0))).Ok);
-            Assert.True(sim.Apply(new PlaceBuilding("belt_merge", first, 270)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", first, 270)).Ok);
             Assert.True(sim.Apply(Belt(piece + new Vec2(2, 0), piece + new Vec2(14, 0))).Ok);
             Assert.True(sim.Apply(new PlaceBeltPiece(piece, 1)).Ok);
             Assert.Equal(1, w.TileOut(w.Grid.CellOf(piece)));
@@ -291,7 +291,7 @@ namespace Hollowtide.Sim.Tests.Game
             var w = sim.World;
             Vec2 mid = new Vec2(-37, -41), end = new Vec2(-37, -39);
             Assert.True(sim.Apply(Belt(mid + new Vec2(-4, 0), mid + new Vec2(14, 0))).Ok);
-            var merge = sim.Apply(new PlaceBuilding("belt_merge", mid, 90));
+            var merge = sim.Apply(new PlaceBuilding("belt_junction", mid, 90));
             Assert.True(merge.Ok, merge.Reason);
             Assert.True(sim.Apply(Belt(end + new Vec2(-4, 0), end + new Vec2(2, 0))).Ok); // runs east along the row above, past the merge
             Assert.True(sim.Apply(new Remove(w.BeltPieces.items[w.BeltOn(w.Grid.CellOf(end + new Vec2(2, 0)))].Id)).Ok); // now it stops over it, aimed east

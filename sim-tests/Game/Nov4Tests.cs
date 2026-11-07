@@ -653,7 +653,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 (0, new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)),
                 (20, new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4) })),
-                (40, new PlaceSplitter(new Vec2(-8, 6), 0)),
+                (40, new PlaceBuilding("belt_junction", new Vec2(-8, 6), 0)),
                 (60, new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0)),
                 (80, new HeroMove(new Vec2(4, 4))),
                 (100, new PlaceBeltPiece(new Vec2(-8, 4), 1)),
@@ -690,10 +690,11 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.Rich();
             var c = sim.Content;
             Assert.Empty(c.Sockets("splitter", 0));
-            Assert.Equal(new[] { (0, true), (1, true), (3, true), (2, false) }, c.Sockets("belt_merge", 0));   // in north, east, west; out south
-            Assert.Equal(new[] { (0, true), (1, true), (2, true), (3, false) }, c.Sockets("belt_merge", 90));  // turned: out west
+            var all = new[] { (0, true), (1, true), (2, true), (3, true), (0, false), (1, false), (2, false), (3, false) };
+            Assert.Equal(all, c.Sockets("belt_junction", 0));                                   // the junction: in and out on every side
+            Assert.Equal(all, c.Sockets("belt_junction", 90));                                  // turning it changes nothing
             var at = new Vec2(-28, 3);
-            foreach (var kind in new[] { "arrow_tower", "belt_merge", "storehouse", "forge", "sawmill", "combiner" })
+            foreach (var kind in new[] { "arrow_tower", "belt_junction", "storehouse", "forge", "sawmill", "combiner" })
             {
                 if (c.Tables.FindBuilding(kind) < 0) continue;
                 foreach (int rot in new[] { 0, 90, 180, 270 })
@@ -828,7 +829,7 @@ namespace Hollowtide.Sim.Tests.Game
             var forks = new List<int>();
             foreach (var y in new[] { 6, 4, -2, 0, 2 })
             {
-                var f = sim.Apply(new PlaceSplitter(new Vec2(8, y), 90));
+                var f = sim.Apply(new PlaceBuilding("belt_junction", new Vec2(8, y), 0));
                 Assert.True(f.Ok, f.ToString());
                 forks.Add(f.Id);
             }

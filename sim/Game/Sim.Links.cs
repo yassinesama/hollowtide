@@ -9,7 +9,7 @@ namespace Hollowtide.Game
     {
         /// <summary>The building, fork or belt tile at the other end.</summary>
         public int OtherId;
-        /// <summary>"belt", "fork", or the building's kind name (arrow_tower, belt_merge...).</summary>
+        /// <summary>"belt", "fork", or the building's kind name (arrow_tower, belt_junction...).</summary>
         public string OtherKind;
         /// <summary>True when this piece feeds the other, false when the other feeds this piece.</summary>
         public bool Out;
@@ -53,34 +53,6 @@ namespace Hollowtide.Game
             return pieceLinks;
         }
 
-        /// <summary>The links a merge of this kind on this tile, turned by rotation, would make.</summary>
-        IReadOnlyList<PieceLink> MergeLinks(int kind, Vec2 c, int rotation)
-        {
-            pieceLinks.Clear();
-            if (World.CheckMergeOnBelt(kind, c, rotation, out int onBeltRot) == null) rotation = onBeltRot; // dropped on a belt it turns to fit
-            int cell = World.Grid.CellOf(c);
-            int ins = Sides.Rotate(World.InSidesOf(kind), rotation), outs = Sides.Rotate(World.OutSidesOf(kind), rotation);
-            int replaced = World.TileOut(cell); // a belt tile it would take the place of leaves its road to the merge
-            for (int side = 0; side < 4; side++)
-            {
-                bool isIn = (ins & (1 << side)) != 0, isOut = (outs & (1 << side)) != 0;
-                int n = World.Neighbour(cell, side);
-                if ((!isIn && !isOut) || n < 0) continue;
-                int fork = World.ForkOn(n);
-                if (fork >= 0) { pieceLinks.Add(new PieceLink { OtherId = World.Splitters.IdOf(fork), OtherKind = "fork", Out = isOut, Side = (byte)side }); continue; }
-                int o = World.OutOn(n, World.Opposite(side));
-                if (o >= 0)
-                {
-                    int id = World.BeltPieces.IdOf(World.PieceTouching(n, World.Opposite(side)));
-                    if (isIn && (o == World.Opposite(side) || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
-                    else if (isOut && (side == replaced || World.BeltTakesFrom(n, World.Opposite(side)))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
-                    continue;
-                }
-                BuildingLink(n, side, isOut, isIn);
-            }
-            return pieceLinks;
-        }
-
         /// <summary>
         /// The belts connected to a standing building, for the hover's arrows: Out true for a belt taking items away, false for one bringing
         /// them in. A belt alongside is not listed. Empty for an unknown id. Reused: copy to keep.
@@ -114,7 +86,7 @@ namespace Hollowtide.Game
                         if (o < 0) continue;
                         int id = World.BeltPieces.IdOf(World.PieceTouching(n, back));
                         if (takes && (o == back || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
-                        else if (gives && World.InSide(n, o) == back) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
+                        else if (gives && (World.InSide(n, o) == back || World.BeltTakesFrom(n, back))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
                     }
                 }
             return pieceLinks;

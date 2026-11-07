@@ -27,12 +27,12 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_standing_tree_takes_no_belt_and_no_fork_and_a_route_goes_round_it()
+        public void A_standing_tree_takes_no_belt_and_no_junction_and_a_route_goes_round_it()
         {
             var (sim, _) = OneTree();
             Assert.Equal("forest", sim.Check(new PlaceBelt(L(T(1, 3), T(7, 3)))).Reason);
             Assert.Equal("forest", sim.Check(new PlaceBeltPiece(T(4, 3), 1)).Reason);
-            Assert.Equal("forest", sim.Check(new PlaceSplitter(T(4, 3), 0)).Reason);
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("belt_junction", T(4, 3), 0)).Reason); // a junction is a building: a tree stands in its way
             Assert.Equal("forest", sim.RouteBeltPoints(T(1, 3), T(4, 3)).Reason);
             var round = sim.RouteBeltPoints(T(1, 3), T(7, 3));
             Assert.True(round.Ok, round.Reason);

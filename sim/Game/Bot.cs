@@ -84,7 +84,7 @@ namespace Hollowtide.Game
             G("arrows",
                 new PlaceBuilding(ExtractorFor("woods"), V(9, 11), 0),
                 new PlaceBelt(L(V(9, 9), V(9, 7))),
-                new PlaceSplitter(V(9, 5), 0),                                 // the arrow tower eats wood: one camp, a fork, two towers
+                new PlaceBuilding(CommandLog.Junction, V(9, 5), 0),            // the arrow tower eats wood: one camp, a junction, two towers
                 new PlaceBuilding("arrow_tower", V(-3, -1), 0),                // before its belt: an end with no taker ahead turns into the core beside it
                 new PlaceBelt(L(V(7, 5), V(-3, 5), V(-3, 1))),
                 new PlaceBuilding("arrow_tower", V(11, 1), 0),
@@ -116,10 +116,10 @@ namespace Hollowtide.Game
                 new PlaceBuilding("flame_tower", V(-11, -3), 0),
                 new PlaceBuilding(ExtractorFor("coal"), V(-15, 13), 0),
                 new PlaceBelt(L(V(-15, 11), V(-15, 7))),
-                new PlaceSplitter(V(-15, 5), 0),
+                new PlaceBuilding(CommandLog.Junction, V(-15, 5), 0),
                 new PlaceBelt(L(V(-15, 3), V(-15, -3), V(-13, -3))),         // coal to the west flame tower
-                new PlaceBelt(L(V(-13, 5), V(-7, 5))),                       // coal onto the wood belt's last tile needs a merge: see below
-                new PlaceBuilding("belt_merge", V(-7, 5), 0),
+                new PlaceBelt(L(V(-13, 5), V(-7, 5))),                       // coal onto the wood belt's last tile needs a junction: see below
+                new PlaceBuilding(CommandLog.Junction, V(-7, 5), 0),
                 new PlaceBuilding("flame_tower", V(15, 3), 0));               // east lane, fed by hand from the pile
         }
 

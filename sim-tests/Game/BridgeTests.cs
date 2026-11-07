@@ -167,14 +167,14 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             Lay(sim, T(4, 6), T(9, 6));
-            Assert.True(sim.Apply(new PlaceBuilding("belt_merge", T(7, 6), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(7, 6), 0)).Ok);
             Assert.Equal(Reasons.NoCross, sim.Check(new PlaceBelt(L(T(7, 8), T(7, 4)))).Reason);
 
             var crossed = Rich();
             Lay(crossed, T(7, 9), T(7, 3));
             Lay(crossed, T(4, 6), T(10, 6));
-            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceSplitter(T(7, 6), 0)).Reason);
-            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBuilding("belt_merge", T(7, 6), 0)).Reason);
+            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBuilding("belt_junction", T(7, 6), 0)).Reason);
+            Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBuilding("belt_junction", T(7, 6), 0)).Reason);
             Assert.Equal(Reasons.NoCross, crossed.Check(new PlaceBeltPiece(T(7, 6), 1)).Reason);
         }
 

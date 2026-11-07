@@ -17,7 +17,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var sim = G.Rich(5, map: map);
             var w = sim.World;
-            int fork = sim.Apply(new PlaceSplitter(T(7, 6), 0)).Id;
+            int fork = w.AddSplitter(T(7, 6), 0); // forks are no longer placed (7 Nov, the junction); old worlds may hold one
             int north = sim.Apply(new PlaceBelt(new List<Vec2> { T(7, 7), T(7, 9) })).Id;
             int south = sim.Apply(new PlaceBelt(new List<Vec2> { T(7, 5), T(7, 3) })).Id;
             G.Run(sim, 1);

@@ -2,8 +2,8 @@ using System;
 
 namespace Hollowtide.Core
 {
-    // Forks and merges touching, no belts between: a fork passes items to the fork beside it, a fork touching a merge's taking side feeds
-    // the merge, a merge's giving side on a fork feeds the fork, a merge on a merge feeds it. A chain of forks shares by what lies behind
+    // Forks and junctions touching, no belts between: a fork passes items to the fork beside it, a fork touching a junction feeds it, a
+    // junction gives into a fork beside it. Since 7 Nov forks are no longer placed (the junction does both); their code stays for old worlds. A chain of forks shares by what lies behind
     // each way, so a column of four forks beside four towers gives each tower a quarter.
     public sealed partial class World
     {
@@ -177,10 +177,10 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// A merge's items slide at belt speed from where they came in, through the centre, to its giving side. The lead item leaves when
-        /// that way has room; a merge whose way out is another merge waits to be pulled. A merge takes the waiting item of its next feeder in
-        /// turn, one spacing after the last: a belt's front item, a pressed building's output, a fork's waiting item, what a merge pressed
-        /// into it gives.
+        /// A junction's items slide at belt speed from where they came in, through the centre, to the side of the way they leave by. It takes
+        /// the waiting item of its next feeder in turn, one spacing after the last (a belt's front item, a pressed building's output, a fork's
+        /// waiting item), and gives it to its next way out in turn that has room now: 1 in 2 out is a fork, 3 in 1 out a merge. With no way
+        /// out, or none open, it takes nothing and the items wait on their belts.
         /// </summary>
         void StepMerges(float spacing, float dt, EventBuffer events)
         {
@@ -199,30 +199,70 @@ namespace Hollowtide.Core
                     else if (stop > f.Dist) f.Dist = stop;
                 }
                 if (m.OutWayCount == 0) continue;
-                var way = m.OutWays[0]; // one giving side, one way
                 if (MergeLeadWaiting(ref m))
                 {
-                    int leaving = m.Crossing[0].Item;
-                    if (GiveOut(way, leaving, spacing, m.Pos, events))
+                    ref ForkItem lead = ref m.Crossing[0];
+                    if (lead.Way < 0 || lead.Way >= m.OutWayCount) lead.Way = OpenWay(ref m, lead.Item, spacing, true); // the ways changed under it
+                    bool gone = lead.Way >= 0 && GiveOut(m.OutWays[lead.Way], lead.Item, spacing, m.Pos, events);
+                    if (!gone)
                     {
+                        // Its way filled while it crossed: another way with room now takes it, so one full belt never stops the others.
+                        int other = OpenWay(ref m, lead.Item, spacing, true);
+                        if (other >= 0 && other != lead.Way && GiveOut(m.OutWays[other], lead.Item, spacing, m.Pos, events)) { lead.Way = other; gone = true; }
+                    }
+                    if (gone)
+                    {
+                        bool intoBuilding = m.OutWays[lead.Way].Kind == OutWayKind.Building;
                         DropLead(m.Crossing, ref m.CrossCount);
-                        if (way.Kind == OutWayKind.Building) m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale);
+                        if (intoBuilding) m.Cooldown = spacing / Math.Max(0.01f, Tables.Belt.Speed * BeltSpeedScale);
                     }
                 }
                 if (m.Cooldown > 0) { m.Cooldown -= dt; continue; }
                 if (m.CrossCount == m.Crossing.Length) continue;
                 int item = MergePeek(s, out int feeder);
                 if (item < 0) continue;
-                // A building at the end chooses what it takes: nothing it refuses enters the merge.
-                if (way.Kind == OutWayKind.Building && Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role != BuildingRole.Merge && !Accepts(Buildings.items[way.Slot], item)) continue;
+                int way = OpenWay(ref m, item, spacing);
+                if (way < 0) continue;
                 var from = MergeFeederPoint(ref m, feeder);
-                int outs = Sides.Rotate(OutSidesOf(m.Kind), m.Rotation), side = 0;
-                while (side < 3 && (outs & (1 << side)) == 0) side++;
-                var to = SidePoint(m.Pos, m.Half, side);
-                var next = new ForkItem { Item = item, From = from, To = to, Way = 0, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to) };
+                var to = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[way]));
+                var next = new ForkItem { Item = item, From = from, To = to, Way = way, Leg1 = Vec2.Dist(from, m.Pos), Leg2 = Vec2.Dist(m.Pos, to) };
                 if (m.CrossCount > 0 && CrossLeft(m.Crossing[m.CrossCount - 1]) + spacing > next.Leg1 + next.Leg2) continue;
                 MergeTake(s, feeder);
+                m.OutRoundRobin = way + 1;
                 m.Crossing[m.CrossCount++] = next;
+            }
+        }
+
+        /// <summary>
+        /// A junction's next way out in turn that can take this item (a belt with room or still moving, a fork with room, a building that
+        /// wants it), or -1. Now: only a belt with room at its start this tick counts.
+        /// </summary>
+        int OpenWay(ref Building m, int item, float spacing, bool now = false)
+        {
+            for (int tries = 0; tries < m.OutWayCount; tries++)
+            {
+                int w = (m.OutRoundRobin + tries) % m.OutWayCount;
+                var way = m.OutWays[w];
+                bool open;
+                switch (way.Kind)
+                {
+                    case OutWayKind.BeltStart: open = CanAppend(way.Slot, spacing) || (!now && BeltPieces.IsAlive(way.Slot) && !BeltPieces.items[way.Slot].Rising && !BeltPieces.items[way.Slot].Stopped); break;
+                    case OutWayKind.Fork: open = Splitters.IsAlive(way.Slot) && ForkRoom(way.Slot, spacing); break;
+                    default: open = Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role != BuildingRole.Merge && Accepts(Buildings.items[way.Slot], item); break;
+                }
+                if (open) return w;
+            }
+            return -1;
+        }
+
+        /// <summary>Where a way out lies, for the side an item crosses to.</summary>
+        Vec2 WayPoint(OutWay way)
+        {
+            switch (way.Kind)
+            {
+                case OutWayKind.BeltStart: return BeltPieces.items[way.Slot].Pos;
+                case OutWayKind.Fork: return Splitters.items[way.Slot].Pos;
+                default: return Buildings.items[way.Slot].Pos;
             }
         }
 

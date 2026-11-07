@@ -283,7 +283,6 @@ namespace Hollowtide.Sim.Tests.Game
             Zero(cs.Buildings, "lumber_camp", "mine", "storehouse", "arrow_tower", "hearthfire");
             Zero((JObject)cs.Buildings["walls"], "palisade");
             ((JObject)cs.Buildings["belt"])["ring"] = 0;
-            ((JObject)cs.Buildings["splitter"])["ring"] = 0;
             Zero(cs.Enemies, "runner");
             return cs;
         }
@@ -293,7 +292,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var gc = GameContent.Build(RingZero(), maxRing: 0);
             var t = gc.Tables;
-            Assert.Equal(new[] { "arrow_tower", "belt_merge", "combiner", "lumber_camp", "mason", "mine", "sawmill", "storehouse", "unloader", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
+            Assert.Equal(new[] { "arrow_tower", "belt_junction", "combiner", "lumber_camp", "mason", "mine", "sawmill", "storehouse", "unloader", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).OrderBy(x => x)); // the merge is ring 0 (content 8913a9f)
             Assert.Equal(new[] { "runner" }, t.Enemies.Select(e => e.Name));
             Assert.Equal(new[] { "palisade", "plank", "stone", "gate" }, t.Walls.Select(w => w.Name)); // the gate is ring 0 since content 40d6dd3: a wall across a belt lays one; the stone wall since adbd2c7
             var tower = t.Buildings[t.FindBuilding("arrow_tower")];

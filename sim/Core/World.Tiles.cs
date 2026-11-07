@@ -101,11 +101,30 @@ namespace Hollowtide.Core
             return buildingAt[n] > 0 && !GivesFreely(buildingAt[n] - 1) && GivesOn(buildingAt[n] - 1, Opposite(side));
         }
 
-        /// <summary>This building has no fixed giving side: what points away from it decides (a merge and any kind with its sides set do not).</summary>
+        /// <summary>This building has no fixed giving side: what points away from it decides (a junction gives freely too; a kind with its sides set does not).</summary>
         bool GivesFreely(int slot)
         {
             var k = Tables.Buildings[Buildings.items[slot].Kind];
-            return k.OutSides < 0 && k.Role != BuildingRole.Merge && GivesOutput(Buildings.items[slot].Kind);
+            return (k.OutSides < 0 || k.Role == BuildingRole.Merge) && GivesOutput(Buildings.items[slot].Kind);
+        }
+
+        bool IsJunction(int slot) => Tables.Buildings[Buildings.items[slot].Kind].Role == BuildingRole.Merge;
+
+        /// <summary>Something feeds this junction: a belt pointing in, a building giving into it, a fork (as of the last links).</summary>
+        bool JunctionFed(int slot)
+        {
+            ref readonly Building b = ref Buildings.items[slot];
+            return b.InPieceCount + b.InFromCount + b.InForkCount > 0;
+        }
+
+        /// <summary>
+        /// A junction touching a building with no belt between gives only into one that takes and does not give (a tower, a store), and two
+        /// junctions touching do not link: items would go back and forth. It takes from a building that gives as any taker does.
+        /// </summary>
+        bool JunctionBounces(int giver, int taker)
+        {
+            if (!IsJunction(giver)) return false;
+            return IsJunction(taker) || GivesOutput(Buildings.items[taker].Kind);
         }
 
         /// <summary>An unloader against the store it empties: what it takes from the pile must not go straight back in.</summary>
@@ -297,8 +316,11 @@ namespace Hollowtide.Core
                 if (n < 0) continue;
                 if (forkAt[n] > 0 && ForkFed(forkAt[n] - 1)) gives = true;
                 if (buildingAt[n] == 0) continue;
-                gives |= GivesOn(buildingAt[n] - 1, Opposite(s)) && SideFree(buildingAt[n] - 1, Opposite(s));
-                takes |= TakesOn(buildingAt[n] - 1, Opposite(s)) && SideFree(buildingAt[n] - 1, Opposite(s));
+                int b = buildingAt[n] - 1;
+                bool free = SideFree(b, Opposite(s));
+                if (IsJunction(b)) { gives |= free; takes |= free && !JunctionFed(b); continue; }
+                gives |= GivesOn(b, Opposite(s)) && free;
+                takes |= TakesOn(b, Opposite(s)) && free;
             }
         }
 
@@ -308,8 +330,9 @@ namespace Hollowtide.Core
             gives = takes = false;
             if (buildingAt[cell] > 0)
             {
-                int k = Buildings.items[buildingAt[cell] - 1].Kind;
+                int b = buildingAt[cell] - 1, k = Buildings.items[b].Kind;
                 gives = GivesOutput(k); takes = TakesInput(k);
+                if (IsJunction(b)) takes = !JunctionFed(b); // fed, a belt flows out of it like out of a fed fork; not yet, the way it was drawn
                 return true;
             }
             if (forkAt[cell] > 0) { gives = ForkFed(forkAt[cell] - 1); return true; }
@@ -736,7 +759,11 @@ namespace Hollowtide.Core
             linksDirty = false;
             LinkVersion++;
             for (int s = 0; s < Buildings.High; s++)
-                if (Buildings.IsAlive(s)) { ref Building b = ref Buildings.items[s]; b.OutWayCount = 0; b.InPieceCount = 0; b.InFromCount = 0; b.InForkCount = 0; b.BeltsIn = 0; }
+                if (Buildings.IsAlive(s))
+                {
+                    ref Building b = ref Buildings.items[s]; b.OutWayCount = 0; b.InPieceCount = 0; b.InFromCount = 0; b.InForkCount = 0; b.BeltsIn = 0;
+                    for (int i = 0; i < b.CrossCount; i++) b.Crossing[i].Way = -1; // a junction's items choose their way out again
+                }
             for (int p = 0; p < BeltPieces.High; p++)
             {
                 if (!BeltPieces.IsAlive(p)) continue;
@@ -819,7 +846,7 @@ namespace Hollowtide.Core
                                 if (t.Out == back || t.In != back) continue; // it runs into this side, or passes by
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.BeltStart, Slot = touched };
                             }
-                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && !UnloadsInto(s, buildingAt[n] - 1))
+                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && !UnloadsInto(s, buildingAt[n] - 1) && !JunctionBounces(s, buildingAt[n] - 1))
                             {
                                 int into = buildingAt[n] - 1;
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Building, Slot = into };

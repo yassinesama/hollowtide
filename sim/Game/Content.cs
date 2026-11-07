@@ -396,7 +396,7 @@ namespace Hollowtide.Game
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
         /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
-        public bool BeltAllowed = true, SplitterAllowed = true;
+        public bool BeltAllowed = true, SplitterAllowed; // the fork is gone from the build bar (7 Nov, the junction): only a content "splitter" row brings it back
         /// <summary>Per item: true when its ring is inside this build. Items above it exist by name only.</summary>
         public bool[] ItemAllowed;
         public int MaxRing = 3;
@@ -590,7 +590,7 @@ namespace Hollowtide.Game
                     continue;
                 }
                 if (J.I(b, "ring", 1) > maxRing) continue;
-                string kind = J.S(b, "kind") ?? (p.Name == "belt_merge" ? "merge" : null);
+                string kind = J.S(b, "kind") ?? (p.Name == "belt_junction" || p.Name == "belt_merge" ? "merge" : null); // the junction: one tile, belts in and out on any side
                 var bk = new BuildingKind
                 {
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", p.Name == "hearthfire" ? 2 : 1) * TileSize,
@@ -607,11 +607,6 @@ namespace Hollowtide.Game
                     var kinds = new List<int>();
                     foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
                     bk.NodeKinds = kinds.ToArray();
-                }
-                if (kind == "merge") // a merge keeps its shape; for every other building the belts decide
-                {
-                    bk.InSides = SidesOf(b["inputs"], p.Name);
-                    bk.OutSides = SidesOf(b["outputs"], p.Name);
                 }
                 switch (kind)
                 {
@@ -883,20 +878,6 @@ namespace Hollowtide.Game
         }
 
         /// <summary>A price, whole numbers or decimals (decimals make sense per metre).</summary>
-        /// <summary>"inputs" or "outputs": a list of north, east, south, west at rotation 0. Missing means the role's default (-1).</summary>
-        static int SidesOf(JToken token, string owner)
-        {
-            if (!(token is JArray list)) return -1;
-            int bits = 0;
-            foreach (var x in list)
-            {
-                int b = Sides.Parse((string)x);
-                if (b == 0) throw new ContentException($"{owner}: unknown side {(string)x} (north, east, south or west)");
-                bits |= b;
-            }
-            return bits;
-        }
-
         static Cost CostOf(Tables t, JToken token)
         {
             if (!(token is JObject o)) return Cost.Free;

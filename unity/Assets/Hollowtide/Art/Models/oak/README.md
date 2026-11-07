@@ -30,7 +30,7 @@ File for each content key, where the two differ:
 - sawmill: saw_table
 - storehouse: storehouse_rack
 - belt: belt_straight, belt_turn_from_right, belt_turn_from_left, belt_end
-- splitter: belt_fork
+- belt_junction: belt_junction (it replaced the fork and the merge, 7 Nov evening)
 - walls.palisade: palisade
 - walls.gate: gate
 - barracks: none, it stays the KayKit model (Yassine, 7 Nov).
@@ -40,7 +40,7 @@ Still KayKit, oak versions to come: tesla_tower, holy_tower, pot_maker, outpost,
 
 Moving parts. Each is its own object sitting at its pivot, the only objects with a position. Each pivot is the object's local position inside its model. Name is <file>_<job>.
 
-- belt_fork_paddle: pivot 0, 0.24, -0.3, at the in side of the plate. Lies along +z, straight ahead. Swing about local y toward the out it sends to (about 30 degrees either way).
+- belt_junction_paddle: pivot 0, 0.24, 0, the middle of the plate. Lies along +z. Turn about local y to point at the out it sends to.
 - saw_table_blade: pivot 0, 0.42, 0. Spin about local x, fast while a bundle goes through.
 - mason_wheel: pivot 0, 0.42, 0. Spin about local x. The crank is part of it.
 - lumber_camp_axe: pivot -0.3, 0.46, 0.3. Rock about local x. The head stays in the block.
@@ -77,8 +77,7 @@ Each mesh is named after its file. Frame and tread meshes are apart, so world ca
 - belt_straight: _frame, _tread. Joins end to end.
 - belt_turn_from_right, belt_turn_from_left: _frame, _tread. Two files because the band runs the other way. The names match BeltRenderer's FromRight and FromLeft: items come in from that side and leave by +z.
 - belt_bridge: _frame, _tread. Level with belts at the tile's edges, deck underside at 0.67 over the belt below, four short posts at z 0.62 and -0.62 clear of a belt 0.9 wide.
-- belt_fork: a router. _hub (round plate), _paddle, plus _arm_back (in), _arm_left and _arm_right (out), each with its _tread and a cream arrow pointing out. The hub is the 1 by 1 square of BeltRenderer.ForkSize. World can leave out an arm, as Arms() does today.
-- belt_merge: a funnel, at rotation 0 out by south, _arm_back, with boards leaning out from its rails and a big cream arrow; in by _arm_ahead, _arm_left, _arm_right, as buildings.json has it (three in), each with a cream arrow pointing in. Three dark arrows on the hub point to the out.
+- belt_junction: belts in or out on any side. _hub (a round plate on the 1 by 1 square of BeltRenderer.ForkSize) and _paddle, then for each side n, e, s, w (n is +z, e is +x): _arm_<side> (the rails, 0.5 long, out to the tile edge), _arm_<side>_in and _arm_<side>_out (the tread, its v running toward the hub or away from it, so the slats scroll the right way with the same offset as every belt), _arrow_<side>_in and _arrow_<side>_out (a cream arrow pointing in or out). Per side: a belt coming in shows the arm, _in and _arrow_in; a belt going out shows the arm, _out and _arrow_out; no belt hides all four.
 - Every straight, turn and bridge tile has a small dark arrow in the middle, still while the slats move under it.
 - belt_end: one small roller at the +z edge of a tile. Same rotation as the tile for the end of a run, turned 180 degrees for the start.
 - saw_table: _frame, _blade. The table top is at belt height, so bundles ride straight on. The blade object sits on its axle at y 0.42: spin it about local x.

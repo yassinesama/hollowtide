@@ -465,52 +465,38 @@ def arm_path(direction, coming_in):
 SIDES = {"ahead": (0.0, 1.0), "right": (1.0, 0.0), "back": (0.0, -1.0), "left": (-1.0, 0.0)}
 
 
-def flare(s, sign, low, high):
-    """A board leaning out from the rail of the merge's out arm: from above, the out arm opens like a funnel."""
-    base = WIDTH / 2
-    a = Vector((sign * base, low, -FORK / 2))
-    b = Vector((sign * base, low, -HALF))
-    c = Vector((sign * (base + 0.08), high - 0.03, -HALF))
-    d = Vector((sign * (base + 0.24), high, -FORK / 2))
-    out = Vector((sign * 0.03, -0.012, 0.0))
-    verts = [tuple(v) for v in (a, b, c, d)] + [tuple(v + out) for v in (a, b, c, d)]
-    s.add(verts, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], "table")
+JUNCTION_SIDES = {"n": (0.0, 1.0), "e": (1.0, 0.0), "s": (0.0, -1.0), "w": (-1.0, 0.0)}
 
 
-def build_hub(name, arms, router=False):
-    """A low plate with corner posts, one frame and tread per arm so world can leave an arm out, and arrows painted on.
-    The fork is a router: a round plate and a paddle in the middle that world swings toward the out it sends to.
-    The merge is a funnel: its out arm opens wide toward the hub and narrows to the belt, and every arm is marked."""
+def build_junction(name):
+    """Belts in or out on any of the four sides. World does not know which until belts touch it, so each side has its arm
+    frame and two of everything else: a tread and an arrow for in, a tread and an arrow for out. World shows the set that
+    matches each connected side and hides the rest (and the arm of a side with no belt)."""
     hub = Shape(name + "_hub")
     low = RAIL_LOW
     hub.box((0.0, (low + TOP - 0.01) / 2, 0.0), (FORK, TOP - 0.01 - low, FORK), "frame")
-    if router:
-        hub.lathe((0.0, TOP - 0.04, 0.0), (0.0, TOP, 0.0), [(0, FORK / 2 - 0.06), (1, FORK / 2 - 0.06)], "slat", sides=16, smooth=False)
-    else:
-        hub.box((0.0, TOP - 0.02, 0.0), (FORK - 0.16, 0.04, FORK - 0.16), "slat", chamfer=0.008)
-        arrow_mark(hub, 0.0, 0.0, 0.0, -1.0, 0.28, 0.26, TOP + 0.002, "seam")
+    hub.lathe((0.0, TOP - 0.04, 0.0), (0.0, TOP, 0.0), [(0, FORK / 2 - 0.06), (1, FORK / 2 - 0.06)], "slat", sides=16, smooth=False)
     corner = FORK / 2 - 0.08
     for x in (-corner, corner):
         for z in (-corner, corner):
             hub.cyl((x, 0.0, z), (x, low + 0.03, z), LEG_R, "frame")
     shapes = [hub]
-    for side, coming_in in arms:
-        path = arm_path(SIDES[side], coming_in)
+    for side, direction in JUNCTION_SIDES.items():
         frame = Shape(f"{name}_arm_{side}")
-        rails(frame, path, 1)
-        p, along = path(0.5)
-        big = not router and not coming_in
-        arrow_mark(frame, p[0], p[2], along[0], along[2], 0.34 if big else 0.26, 0.4 if big else 0.24, TOP + 0.002, "plank")
-        if big:
-            for sign in (-1.0, 1.0):
-                flare(frame, sign, TOP + RAIL_UP, TOP + 0.22)
-        v0, v1 = (0.0, 0.25) if coming_in else (0.75, 1.0)
-        shapes += [frame, tread(f"{name}_arm_{side}_tread", path, 1, v0, v1)]
-    if router:
-        paddle = Shape(name + "_paddle")   # hinged at the in side of the plate, lying along +z: swing it about local y
-        paddle.cyl((0.0, 0.0, 0.0), (0.0, 0.17, 0.0), 0.05, "peg", sides=8, chamfer=0.012)
-        paddle.box((0.0, 0.07, 0.26), (0.05, 0.13, 0.48), "peg", chamfer=0.01)
-        shapes.append(paddle)
+        rails(frame, arm_path(direction, True), 1)
+        shapes.append(frame)
+        for way, coming_in in (("in", True), ("out", False)):
+            path = arm_path(direction, coming_in)
+            v0, v1 = (0.0, 0.25) if coming_in else (0.75, 1.0)
+            shapes.append(tread(f"{name}_arm_{side}_{way}", path, 1, v0, v1))
+            mark = Shape(f"{name}_arrow_{side}_{way}")
+            p, along = path(0.5)
+            arrow_mark(mark, p[0], p[2], along[0], along[2], 0.26, 0.24, TOP + 0.002, "plank")
+            shapes.append(mark)
+    paddle = Shape(name + "_paddle")       # stands in the middle of the plate, lying along +z: turn it about local y to point at the out it sends to
+    paddle.cyl((0.0, 0.0, 0.0), (0.0, 0.17, 0.0), 0.05, "peg", sides=8, chamfer=0.012)
+    paddle.box((0.0, 0.07, 0.22), (0.05, 0.13, 0.4), "peg", chamfer=0.01)
+    shapes.append(paddle)
     return shapes
 
 
@@ -654,7 +640,7 @@ BLADE_Y = BLADE_R          # the rim just clears the ground
 DECK_Y = 1.55              # the tower's floor
 FLAME_DECK = 1.3
 PIVOTS = {
-    "belt_fork_paddle": (0.0, TOP, -0.3),
+    "belt_junction_paddle": (0.0, TOP, 0.0),
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
     "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05),
@@ -1107,15 +1093,19 @@ def stage(models, palette_mat):
     ground.materials.append(grass)
     scene.collection.objects.link(g)
 
-    def place(name, x, z, yaw=0.0, y=0.0):
+    def place(name, x, z, yaw=0.0, y=0.0, show=None):
         for ob in models[name]:
+            if show is not None and not show(ob.name):
+                continue
             copy = ob.copy()
             copy.matrix_basis = Matrix.Translation((-x, -z, y)) @ Matrix.Rotation(-math.radians(yaw), 4, "Z") @ ob.matrix_basis
             scene.collection.objects.link(copy)
 
     # Every piece on its own, back row.
-    for i, name in enumerate(("belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_fork", "belt_merge", "belt_end")):
+    for i, name in enumerate(("belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_end")):
         place(name, -9.0 + i * 3.0, 6.5)
+    place("belt_junction", 6.0, 6.5, show=lambda n: not n.startswith("belt_junction_arm") and not n.startswith("belt_junction_arrow") or any(n in (f"belt_junction_arm_{k}", f"belt_junction_arm_{k}_{w}", f"belt_junction_arrow_{k}_{w}") for k, w in [('s', 'in'), ('e', 'out'), ('w', 'out'), ('n', 'out')]))       # one in, three out
+    place("belt_junction", 9.0, 6.5, show=lambda n: not n.startswith("belt_junction_arm") and not n.startswith("belt_junction_arrow") or any(n in (f"belt_junction_arm_{k}", f"belt_junction_arm_{k}_{w}", f"belt_junction_arrow_{k}_{w}") for k, w in [('n', 'in'), ('e', 'in'), ('w', 'in'), ('s', 'out')]))       # three in, one out
     # A joined run: four tiles to the right, over a crossing belt, round a turn, with an end roller at each end.
     for x in (-8, -6, -2):
         place("belt_straight", x, 0, 90)
@@ -1133,8 +1123,8 @@ def stage(models, palette_mat):
     place("item_arrow", -4, 0, 90, TOP + DECK)
     place("item_coal", -4, -1.2, 0, TOP)
     place("item_iron_ore", -2.2, 0, 90, TOP)
-    # A fork with two belts, right of the run.
-    place("belt_fork", 6, 0)
+    # A junction with three belts, right of the run: in from the south, out east and west, nothing north.
+    place("belt_junction", 6, 0, show=lambda n: not n.startswith("belt_junction_arm") and not n.startswith("belt_junction_arrow") or any(n in (f"belt_junction_arm_{k}", f"belt_junction_arm_{k}_{w}", f"belt_junction_arrow_{k}_{w}") for k, w in [('s', 'in'), ('e', 'out'), ('w', 'out')]))
     place("belt_straight", 6, -2)
     place("belt_end", 6, -2, 180)
     place("belt_straight", 8, 0, 90)
@@ -1194,7 +1184,7 @@ def stage(models, palette_mat):
     scene.render.engine = "BLENDER_EEVEE"
     cam.lens = 50
     # File, spot looked at (Blender x, y), distance, pitch. The camera's pitch goes from 34 close up to 68 far out.
-    for name, x, y, far, degrees in (("oak_family", 0.0, 0.2, 37.0, 46.0), ("oak_close", 3.6, 0.0, 15.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -44.0, 0.0, 15.0, 38.0), ("oak_makers", -67.5, 0.3, 24.0, 40.0), ("oak_defence", -111.5, 0.3, 44.0, 40.0), ("oak_catapult", -113.0, 0.0, 9.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -4.5, -6.3, 8.0, 52.0)):
+    for name, x, y, far, degrees in (("oak_family", 0.0, 0.2, 37.0, 46.0), ("oak_close", 3.6, 0.0, 15.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -44.0, 0.0, 15.0, 38.0), ("oak_makers", -67.5, 0.3, 24.0, 40.0), ("oak_defence", -111.5, 0.3, 44.0, 40.0), ("oak_catapult", -113.0, 0.0, 9.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -7.5, -6.3, 8.0, 52.0)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
@@ -1213,8 +1203,7 @@ def main():
         "belt_turn_from_right": build_turn("belt_turn_from_right", "right"),
         "belt_turn_from_left": build_turn("belt_turn_from_left", "left"),
         "belt_bridge": build_bridge("belt_bridge"),
-        "belt_fork": build_hub("belt_fork", [("back", True), ("left", False), ("right", False)], router=True),
-        "belt_merge": build_hub("belt_merge", [("ahead", True), ("left", True), ("right", True), ("back", False)]),
+        "belt_junction": build_junction("belt_junction"),
         "belt_end": build_end("belt_end"),
         "saw_table": build_saw_table("saw_table"),
         "storehouse_rack": build_rack("storehouse_rack"),

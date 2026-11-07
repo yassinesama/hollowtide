@@ -2,6 +2,7 @@
 Fails if a belt piece leaves its tile by more than the pegs, an item goes under the ground, or a tread has no uv along the belt.
 Run: python3 check_oak.py"""
 import glob
+import re
 import json
 import os
 import struct
@@ -48,7 +49,7 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
             low = [min(x, y + t) for x, y, t in zip(low, a["min"], at)]
             high = [max(x, y + t) for x, y, t in zip(high, a["max"], at)]
             parts.append(node["name"])
-            if node["name"].endswith("_tread"):
+            if node["name"].endswith("_tread") or re.search(r"_arm_[nesw]_(in|out)$", node["name"]):
                 uv = accessor_values(doc, blob, prim["attributes"]["TEXCOORD_0"])
                 vs = uv[1::2]
                 if max(vs) - min(vs) < 0.2:

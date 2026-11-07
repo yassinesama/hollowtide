@@ -61,7 +61,17 @@ Dawn and dusk:
 Belt, page towers.html (CC0, read on the page on 6 Nov 2026). Yassine picked Rolling, "rolling but slow", on 6 Nov 2026: rolling.ogg played at 0.7 speed by build_belt.py, in the game as belt_hum.ogg.
 - rubberduck, 30 CC0 SFX loops: https://opengameart.org/content/30-cc0-sfx-loops
 
-Music, page music.html (candidates, licences read on each page on 6 Nov 2026; a CC-BY pick needs a credit line in the game and on the itch page):
+Music round two, page music.html (candidates, licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
+- Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
+- Thatched Villagers: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720
+- Pippin the Hunchback: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400005
+- Enchanted Journey: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100799
+- Morning: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003
+- Frost Waltz: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100516
+
+Tried and dropped for round two, 7 Nov 2026: FreePD (site closed). Soundimage and Scott Buckley (their sites refused the script, so never read). alkakrab (no stated licence, the author only says free). Claim_Beats, svquintero, asupnico, ELV Games, romanmcgee, Eoin Blunnie and Lufus (no CC0 or CC-BY stated on the page). Victor Yankevich, hapatonic, chepick and Music Menace (paid). Tom Feldmann Wild Music Pack (CC0, but mostly piano). kmontesdev Fantasy Game Music Tracks (CC0) and SprinkleTracks Fantasy RPG Jams (CC-BY): allowed, but the download could not be scripted, so never scanned. HZSMITH: its licence never read. Pixabay (its own licence, not CC0 or CC-BY).
+
+Music round one, Yassine liked none of them on 7 Nov 2026 (licences read on each page on 6 Nov 2026; a CC-BY pick needs a credit line in the game and on the itch page):
 - Yubatake, Northern Isles, CC-BY 4.0, credit must name Yubatake and OpenGameArt: https://opengameart.org/content/northern-isles
 - DST, GrassLands theme, CC0: https://opengameart.org/content/grasslands-theme
 - Écrivain, Meadow Thoughts, CC0: https://opengameart.org/content/meadow-thoughts

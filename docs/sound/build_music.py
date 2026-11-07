@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build docs/sound/music.html: the page where Yassine picks new day and night music.
+"""Build docs/sound/music.html: round two of the page where Yassine picks day and night music.
 
 Usage: build_music.py <folder with the downloaded tracks>
-Each card plays the first PREVIEW seconds in stereo, all at the same loudness, stored inside the page. The card shows
-the length of the whole track. Tracks are not kept in the repo, their pages are linked on the cards.
+Each card plays 30 s starting where melody_scan.py finds the tune, in stereo, all at the same loudness, stored inside
+the page. Nobody heard these: melody_scan.py reads the notes, and the card says what it read. Tracks are not kept in
+the repo, their pages are linked on the cards. Round one is in git history.
 """
 import base64
 import html
@@ -11,33 +12,26 @@ import pathlib
 import subprocess
 import sys
 
-from build_choices import AUDIO, COLOURS, PAGE, drawing
+from build_choices import COLOURS, PAGE, drawing
 from measure_steps import RATE, load
+from melody_scan import scan
 
 HERE = pathlib.Path(__file__).resolve().parent
-PREVIEW = 60
+PREVIEW = 30
 BITRATE = "80k"
-OGA = "https://opengameart.org/content/"
-BY3 = "CC-BY 3.0"
-BY4 = "CC-BY 4.0"
-CC0 = "CC0"
-LICENCE = {CC0: "CC0: free, no credit needed.", BY3: "CC-BY 3.0: free, but the game and the itch page must name the author and link the source.", BY4: "CC-BY 4.0: free, but the game and the itch page must name the author and link the source."}
-# file, name, feel in five words, author, licence, page, note
+FIRST_KEY = 6       # round one used 0 to 5, so a number always means one track
+PAGE_OF = "https://incompetech.com/music/royalty-free/index.html?isrc="
+LICENCE = "CC-BY 4.0: free, but the game and the itch page must name the author and link the source."
+# file, name, what plays, track code on incompetech, words from the composer's own page, note
 DAY = [
-    (AUDIO / "music_day_loop.wav", "Today", "The loop in game today", "RandomMind", CC0, "medieval-the-old-tower-inn", "A 50 s lute loop, to compare."),
-    ("northern_isles.ogg", "Northern Isles", "Woodwind and strings, slightly Celtic", "Yubatake", BY4, "northern-isles", "The credit must name the username Yubatake and OpenGameArt."),
-    ("grasslands.mp3", "GrassLands", "Mild medieval open world music", "DST", CC0, "grasslands-theme", ""),
-    ("meadow_thoughts.ogg", "Meadow Thoughts", "Solo harp, nothing else playing", "Écrivain", CC0, "meadow-thoughts", ""),
-    ("bards_tale.mp3", "The Bard's Tale", "Medieval fantasy tune, same composer", "RandomMind", CC0, "medieval-the-bards-tale", "Same composer as today's music, so it may feel close to it. A ready loop version exists."),
-    ("orchestral_adventure.mp3", "Orchestral Adventure", "Short orchestral loop, epic feeling", "CodeManu", BY3, "orchestral-adventure", "Only 51 s, so it repeats often, like today's loop."),
+    ("Village_Consort.mp3", "Village Consort", "Recorders over guitar and drums, 95 beats a minute", "USUAN1700007", "Bright and bouncy, a pixel medieval village", "Best score of the 23 tracks the script read: a line that runs up and down the scale and comes back."),
+    ("Thatched_Villagers.mp3", "Thatched Villagers", "Recorder, guitar, dulcimer, drums, 95 beats a minute", "USUAN1100720", "Jovial, solid pace, flutes and pipes", "The steadiest walking pulse of the three. The composer says it loops."),
+    ("Pippin_the_Hunchback.mp3", "Pippin the Hunchback", "Flute, lute, guitar, drums, 150 beats a minute", "USUAN1400005", "Understated medieval piece", "The tune comes back less often than on the other two. The composer says it loops."),
 ]
 NIGHT = [
-    ("cavern_of_wonders.ogg", "The Cavern of Wonders", "Dark, wondrous, in awe, guarded", "Hitctrl", BY3, "rpg-the-cavern-of-wonders", "Made to loop. Credit: HitCtrl."),
-    ("caves_of_sorrow.ogg", "Caves of Sorrow", "Title only: caves and sorrow", "Alexandr Zhelanov", BY3, "caves-of-sorrow", "The page has no description. Credit: Alexandr Zhelanov, https://soundcloud.com/alexandr-zhelanov"),
-    ("forgotten_place.ogg", "Forgotten Place", "Sad, melancholic, a forgotten place", "Alexandr Zhelanov", BY3, "forgotten-place", "Credit: Alexandr Zhelanov, https://soundcloud.com/alexandr-zhelanov"),
-    ("rising_moon.mp3", "Rising Moon", "Fantasy track for windy night", "RandomMind", CC0, "fantasy-rising-moon", ""),
-    ("fantasy_night.mp3", "Fantasy Night", "Sweet relaxing town at night", "Amacnaughton", BY4, "fantasy-music-night-town", "Sold as calm, so it may not feel tense. Credit: Angus Macnaughton 2014."),
-    ("harp_loop.ogg", "Soft Mysterious Harp", "Soft, mysterious harp, short loop", "VWolfdog", BY3, "soft-mysterious-harp-loop", "Only 55 s, so it repeats often."),
+    ("Enchanted_Journey.mp3", "Enchanted Journey", "Solo harp, 62 beats a minute", "USUAN1100799", "Calm, mystical, uplifting", "Harp only, no chimes. The best night score from the script."),
+    ("Morning.mp3", "Morning", "Harp, classical guitar, flutes, 60 beats a minute", "USUAN2300003", "Bright, calming, relaxed", "The only night card with a flute. The name says morning, but it is the calmest flute and harp piece found."),
+    ("Frost_Waltz.mp3", "Frost Waltz", "Celesta and glockenspiel over soft strings, 99 beats a minute", "USUAN1100516", "Calm but mysterious", "The only one with chimes, but its tune is the weakest: a short figure that repeats."),
 ]
 STYLE = """<style>
 .btns button { flex:1; border:0; border-radius:8px; padding:12px 6px; background:#2d343d; color:#e6e8eb; font:700 16px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; cursor:pointer; }
@@ -63,11 +57,11 @@ document.querySelectorAll('.btns button').forEach(b => b.addEventListener('click
 </script>"""
 
 
-def preview(path):
-    """First minute, stereo, same loudness for all, short fade at the end."""
+def preview(path, start):
+    """30 s from the tune, stereo, same loudness for all, short fades so it starts and ends clean."""
     made = subprocess.run(
-        ["ffmpeg", "-v", "error", "-t", str(PREVIEW), "-i", str(path), "-af", f"loudnorm=I=-18:TP=-1.5,afade=t=out:st={PREVIEW - 2}:d=2",
-         "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", BITRATE, "-f", "mp3", "-"],
+        ["ffmpeg", "-v", "error", "-ss", str(start), "-t", str(PREVIEW), "-i", str(path), "-af", f"loudnorm=I=-18:TP=-1.5,afade=t=in:d=0.03,afade=t=out:st={PREVIEW - 2}:d=2",
+         "-map_metadata", "-1", "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", BITRATE, "-f", "mp3", "-"],   # no source tags: they carry the whole track's length
         capture_output=True, check=True).stdout
     return "data:audio/mpeg;base64," + base64.b64encode(made).decode()
 
@@ -77,40 +71,41 @@ def minutes(seconds):
 
 
 def card(group, i, track, folder):
-    file, name, feel, author, licence, page, note = track
+    file, name, plays, code, feel, note = track
     path = folder / file
+    read = scan(path)
     x = load(path)
+    start = read["start"]
     colour = COLOURS[i % len(COLOURS)]
-    key = f"{group}{i}"
-    full = len(x) / RATE
-    detail = html.escape(f"By {author}. {LICENCE[licence]} {note}".strip())
-    label = "&#9654; Play first minute" if full > PREVIEW else "&#9654; Play"
+    key = f"{group}{i + FIRST_KEY}"
+    detail = html.escape(f"By Kevin MacLeod, incompetech.com. {LICENCE} {feel}. {note} Script reading of this cut: one clear note stands out {read['lead'] * 100:.0f}% of the time, and {read['steps'] * 100:.0f}% of its moves are small steps.")
+    print(f"{key} {name} from {start:.0f} s, lead {read['lead']:.2f}, steps {read['steps']:.2f}", flush=True)
     return f'''<section class="card" style="border-color:{colour}">
   <div class="top"><span class="num" style="background:{colour}">{key}</span><span class="tip nm" tabindex="0">{html.escape(name)}<span class="pop">{detail}</span></span></div>
-  <p class="ln">{html.escape(feel)}</p>
-  <div class="btns"><button data-track="t{key}" data-label="{label.replace('&#9654;', chr(9654))}">{label}</button></div>
-  {drawing(x[: PREVIEW * RATE], colour, min(full, PREVIEW))}
+  <p class="ln">{html.escape(plays)}</p>
+  <div class="btns"><button data-track="t{key}" data-label="{chr(9654)} Play 30 s">&#9654; Play 30 s</button></div>
+  {drawing(x[int(start * RATE): int((start + PREVIEW) * RATE)], colour, PREVIEW)}
   <div class="bar"><i></i></div>
-  <div class="chips"><span class="chip">{minutes(full)}</span><span class="chip">{licence}</span><a class="src" href="{OGA}{page}" target="_blank" rel="noopener">Source page</a></div>
-  <script type="text/plain" id="t{key}">{preview(path)}</script>
+  <div class="chips"><span class="chip">{minutes(len(x) / RATE)} whole track</span><span class="chip">from {minutes(start)}</span><span class="chip">CC-BY 4.0</span><a class="src" href="{PAGE_OF}{code}" target="_blank" rel="noopener">Source page</a></div>
+  <script type="text/plain" id="t{key}">{preview(path, start)}</script>
 </section>'''
 
 
 def main():
     folder = pathlib.Path(sys.argv[1])
     sections = []
-    for group, title, tracks in (("D", "Day: hopeful adventure", DAY), ("N", "Night: tense but melodic", NIGHT)):
+    for group, title, tracks in (("D", "Day: a walking tune", DAY), ("N", "Night: calm and melodic", NIGHT)):
         cards = "\n".join(card(group, i, t, folder) for i, t in enumerate(tracks))
         sections.append(f'<h3>{title}</h3>\n<div class="cards">\n{cards}\n</div>')
     notes = [
-        ("Nobody has listened yet", "The five words on each card come from the author's own page, not from an ear. Trust your ear over them."),
-        ("Each card is a first minute", "To keep the page light, each card plays the first minute at one shared loudness. The grey number is the whole track, and the source page plays all of it."),
+        ("Not heard by anyone", "I cannot hear sound. A script read the notes of 23 tracks and kept the ones with one clear tune that moves in small steps. It cannot tell if a tune is good, or if you would hum it. Your ear decides."),
+        ("One composer", "All six are by Kevin MacLeod, from incompetech.com. Other libraries were closed, or were not free, or could not be downloaded here."),
+        ("Credit line", "All six need one credit line in the game and on the itch page, with the track name, Kevin MacLeod, incompetech.com and the licence link."),
         ("Night has no music today", "Day music fades out at dusk and the night has only crickets. An N pick adds music at night, and the crickets can stay under it. If you want the night to stay as it is, pick no N."),
-        ("Credits", "A CC-BY pick adds one credit line to the game and the itch page. CC0 needs none."),
     ]
     then = '<h3>Comes with your pick</h3>\n<div class="then">\n' + "\n".join(f'<div class="t"><span class="tip" tabindex="0">{a}<span class="pop">{b}</span></span></div>' for a, b in notes) + "\n</div>"
-    sub = "Pick one D for the day and one N for the night. Nothing here is in the game yet. Hover or tap a name for the author and the licence."
-    head = PAGE.split("<script>")[0].replace("TITLE", "Game music").replace("SUB", sub).replace("THEN", then).replace("</head>", STYLE + "</head>").replace("BODY", "\n".join(sections))   # the audio goes in last: its text can hold a word like THEN by chance
+    sub = "Round two. Pick one D for the day and one N for the night, or none. Each card plays 30 s from where the tune starts, not from the intro. Nobody has heard these yet, and nothing here is in the game. Hover or tap a name for the author and the licence."
+    head = PAGE.split("<script>")[0].replace("TITLE", "Game music, round two").replace("SUB", sub).replace("THEN", then).replace("</head>", STYLE + "</head>").replace("BODY", "\n".join(sections))   # the audio goes in last: its text can hold a word like THEN by chance
     out = HERE / "music.html"
     out.write_text(head + SCRIPT + "\n</main></body></html>\n")
     print(f"wrote {out} {out.stat().st_size // 1024} KB")

@@ -61,6 +61,19 @@ Dawn and dusk:
 Belt, page towers.html (CC0, read on the page on 6 Nov 2026). Yassine picked Rolling, "rolling but slow", on 6 Nov 2026: rolling.ogg played at 0.7 speed by build_belt.py, in the game as belt_hum.ogg.
 - rubberduck, 30 CC0 SFX loops: https://opengameart.org/content/30-cc0-sfx-loops
 
+Boss sounds, page bosses.html (all CC0, read on each pack page on 7 Nov 2026), built by build_bosses.py from these packs:
+- Independent.nu, 35 wooden cracks, hits and destructions: https://opengameart.org/content/35-wooden-crackshitsdestructions
+- rubberduck, 75 CC0 breaking, falling and hit sfx: https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- AntumDeluge, Bones 2: https://opengameart.org/content/bones-2
+- congusbongus, Bones rattle: https://opengameart.org/content/bones-rattle
+- rubberduck, 80 CC0 creature SFX: https://opengameart.org/content/80-cc0-creature-sfx
+- rubberduck, 80 CC0 creature SFX 2: https://opengameart.org/content/80-cc0-creture-sfx-2
+- artisticdude, Freeze spell: https://opengameart.org/content/freeze-spell-0
+- bart, Ice spells: https://opengameart.org/content/ice-spells
+- qubodup, Crash collision: https://opengameart.org/content/crash-collision
+- qubodup, Impact: https://opengameart.org/content/impact
+- qubodup, Ghost monster voice: https://opengameart.org/content/ghost-monster-voice-moaning-growling
+
 Music round two, page music.html (candidates, licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 - Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
 - Thatched Villagers: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720

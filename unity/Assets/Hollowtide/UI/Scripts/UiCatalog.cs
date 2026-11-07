@@ -48,7 +48,7 @@ namespace Hollowtide.UI
         // belt or wall has its own width, whatever the bridge sets for the row.
         public float size
         {
-            get => mode == PlaceMode.Belt ? 0.6f * PlacementTool.Tile : mode == PlaceMode.Wall ? 0.5f : PlacementTool.Tile;
+            get => mode == PlaceMode.Belt ? PlacementTool.BeltWidth : mode == PlaceMode.Wall ? 0.5f : PlacementTool.Tile;
             set { }
         }
         public PlaceMode mode = PlaceMode.Point;
@@ -61,9 +61,6 @@ namespace Hollowtide.UI
         public float height = 2f;    // where the world counters sit above it
         public int level = 1;        // the core level that unlocks it (content "level", the bridge sets it)
         public int ring;             // the build ring it belongs to; rows above the catalog's maxRing are not shown at all
-        // Sides where items go in and come out, at rotation 0: "north", "east", "south", "west".
-        // Rotating the building turns them. From content's "inputs" and "outputs".
-        public List<string> inputs = new List<string>(), outputs = new List<string>();
         // For the building card: its recipes (what goes in, what comes out, or a unit), what a
         // tower eats and how many shots one item gives, what an extractor makes, and whether it
         // takes anything (storehouse, Hearthfire). The bridge fills them from content.
@@ -94,8 +91,6 @@ namespace Hollowtide.UI
             r.ringHints = new List<(int ring, string line)>(ringHints);
             r.cost = new Dictionary<string, int>(cost);
             r.perMetre = new Dictionary<string, float>(perMetre);
-            r.inputs = new List<string>(inputs);
-            r.outputs = new List<string>(outputs);
             r.recipes = new List<UiRecipe>(recipes);
             r.eats = new List<string>(eats);
             r.makes = new List<string>(makes);
@@ -104,9 +99,6 @@ namespace Hollowtide.UI
             r.feedNote = new Dictionary<string, string>(feedNote);
             return r;
         }
-
-        public bool Gives => outputs.Count > 0;
-        public bool Takes => inputs.Count > 0;
     }
 
     // Everything the UI needs to know about names and colours. The bridge can fill costs from
@@ -320,25 +312,6 @@ namespace Hollowtide.UI
             mend.mode = PlaceMode.Repair; mend.icon = Hex("#2f8f4e");
             var copy = R("Tools", "stamp", "Copy", "Drag a box over what you built, then stamp it somewhere else. Saved stamps stay for your next game.", "wood");
             copy.mode = PlaceMode.Stamp; copy.icon = Hex("#2f5fd0");
-
-            // Placeholder sides, the sim's defaults (the bridge sets the real ones from content):
-            // refiners take north and south and give east and west, camps and mines give south, towers,
-            // storehouses and barracks take all four.
-            string[] all = { "north", "east", "south", "west" };
-            foreach (var row in c.rows)
-            {
-                switch (row.kind)
-                {
-                    case "lumber_camp": case "mine": case "unloader": row.outputs.Add("south"); break;
-                    case "combiner": row.inputs.Add("north"); row.inputs.Add("south"); row.inputs.Add("west"); row.outputs.Add("east"); break;
-                    case "forge": case "kiln": case "pot_maker": case "sawmill": case "mason":
-                        row.inputs.Add("north"); row.inputs.Add("south"); row.outputs.Add("east"); row.outputs.Add("west"); break;
-                    case "storehouse": case "barracks": row.inputs.AddRange(all); break;
-                    case "belt_merge": row.inputs.Add("north"); row.inputs.Add("east"); row.inputs.Add("west"); row.outputs.Add("south"); break;
-                    case "splitter": row.inputs.Add("west"); row.outputs.Add("north"); row.outputs.Add("south"); break;
-                    default: if (row.isTower) row.inputs.AddRange(all); break;
-                }
-            }
 
             // Placeholder card facts, as content had them on 4 Nov (the bridge reads the real ones).
             UiRecipe Rc() => new UiRecipe();

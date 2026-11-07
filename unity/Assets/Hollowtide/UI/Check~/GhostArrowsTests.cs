@@ -5,17 +5,13 @@ using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Hollowtide.UI;
-using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace Hollowtide.UI.Check
 {
-    // Every building's ghost arrows, checked against the sim. For each building the run loads (from
-    // the same content folder the sim reads) and each of the four turns: one red arrow pointing in
-    // per taking side, one blue arrow pointing out per giving side, never two on a side, and exactly
-    // the sides the sim's own socket rules give for that kind and turn. Then the fixed cases: the
-    // fork (no fixed sides, one green arrow per link, the two halves on a belt), the merge, the
-    // combiner, the arrow tower.
+    // The ghost's arrows. The belts decide a building's sides, so a building shows one arrow per link
+    // the game names. The merge keeps fixed sides, checked against the sim at all four turns. Then
+    // the fixed cases of the fork (one green arrow per link, the two halves on a belt) and the merge.
     public class GhostArrowsTests
     {
         static string Repo
@@ -34,38 +30,18 @@ namespace Hollowtide.UI.Check
         static readonly Lazy<Hollowtide.Game.Sim> TheSim = new Lazy<Hollowtide.Game.Sim>(() =>
             Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(ContentDir, "maps", "first.json")), ContentSet.FromDirectory(ContentDir), 1, new SimOptions { MaxRing = 3 }));
 
-        static readonly Lazy<JObject> Buildings = new Lazy<JObject>(() => JObject.Parse(File.ReadAllText(Path.Combine(ContentDir, "buildings.json"))));
-
-        // The sides the UI reads for a kind: content's "inputs" and "outputs", as the bridge copies them onto the bar row.
-        static List<string> Sides(string kind, string field) =>
-            Buildings.Value[kind]?[field] is JArray a ? a.Select(x => (string)x).ToList() : new List<string>();
-
-
-        public static IEnumerable<object[]> LoadedKindsAndTurns()
-        {
-            var sim = TheSim.Value;
-            foreach (var name in sim.State.LoadedBuildings)
-                foreach (var rot in new[] { 0, 90, 180, 270 })
-                    yield return new object[] { name, rot };
-        }
-
         [Theory]
-        [MemberData(nameof(LoadedKindsAndTurns))]
-        public void Every_building_matches_the_sim(string kind, int rotation)
+        [InlineData(0)]
+        [InlineData(90)]
+        [InlineData(180)]
+        [InlineData(270)]
+        public void The_merge_matches_the_sim(int rotation)
         {
-            var sim = TheSim.Value;
-            int k = sim.State.BuildingKindIndex(kind);
-            Assert.True(k >= 0, kind + " is not a loaded kind");
-            var ins = Sides(kind, "inputs"); var outs = Sides(kind, "outputs");
-            var arrows = GhostArrows.ForBuilding(ins, outs, rotation);
-
-            Assert.Equal(ins.Count + outs.Count, arrows.Count);
+            var arrows = GhostArrows.ForBuilding(GhostArrows.MergeIn, GhostArrows.MergeOut, rotation);
             Assert.Equal(arrows.Count, arrows.Select(a => a.angle).Distinct().Count());   // no side has two arrows
-            Assert.All(arrows.Where(a => a.inward), a => Assert.Equal(ArrowColor.In, a.color));
-            Assert.All(arrows.Where(a => !a.inward), a => Assert.Equal(ArrowColor.Out, a.color));
 
             // The sim's own answer (GameContent.Sockets, the sides placement and Check link to).
-            var socks = sim.Content.Sockets(kind, rotation);
+            var socks = TheSim.Value.Content.Sockets("belt_merge", rotation);
             var simIn = new HashSet<int>(socks.Where(x => x.input).Select(x => SideMath.SimToAngle(x.side)));
             var simOut = new HashSet<int>(socks.Where(x => !x.input).Select(x => SideMath.SimToAngle(x.side)));
             Assert.Equal(simIn.OrderBy(x => x), arrows.Where(a => a.inward).Select(a => a.angle).OrderBy(x => x));
@@ -105,6 +81,20 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_side_that_goes_both_ways_reads_linked_and_not_as_a_loop()
+        {
+            string Name(string k, int s) => "the " + k;
+            var forge = new List<PlanLink> { new PlanLink(3, true), new PlanLink(3, false) };
+            Assert.Equal("Linked to the forge", GhostArrows.Words(forge, new List<string> { "forge", "forge" }, Name));
+            // Beside a belt going on through: each side keeps its own words.
+            var mixed = new List<PlanLink> { new PlanLink(3, true), new PlanLink(3, false), new PlanLink(1, true), new PlanLink(0, false) };
+            Assert.Equal("Feeds the belt, fed by the tower, linked to the forge", GhostArrows.Words(mixed, new List<string> { "forge", "forge", "belt", "tower" }, Name));
+            // Fed by a belt and feeding a belt, on two sides, is no loop.
+            var through = new List<PlanLink> { new PlanLink(3, false), new PlanLink(1, true) };
+            Assert.Equal("Feeds the belt, fed by the belt", GhostArrows.Words(through, new List<string> { "belt", "belt" }, Name));
+        }
+
+        [Fact]
         public void Fork_on_a_belt_shows_both_halves()
         {
             // The sim's links for a fork on a belt running east: fed from the west, giving to the east.
@@ -138,12 +128,21 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void Combiner_three_in_one_out_and_arrow_tower_four_in()
+        public void A_building_shows_only_the_belts_that_meet_it()
         {
-            var comb = GhostArrows.ForBuilding(Sides("combiner", "inputs"), Sides("combiner", "outputs"), 0);
-            Assert.Equal(3, comb.Count(a => a.inward)); Assert.Equal(1, comb.Count(a => !a.inward));
-            var tower = GhostArrows.ForBuilding(Sides("arrow_tower", "inputs"), Sides("arrow_tower", "outputs"), 0);
-            Assert.Equal(4, tower.Count(a => a.inward)); Assert.Equal(0, tower.Count(a => !a.inward));
+            Assert.Empty(GhostArrows.ForLinks(null));
+            Assert.Empty(GhostArrows.ForLinks(new List<PlanLink>()));
+            // Fed from the north, feeding to the east: red in, blue out, whatever way it is turned.
+            Same(new[] { A(90, true, ArrowColor.In), A(0, false, ArrowColor.Out) }, GhostArrows.ForLinks(new List<PlanLink> { new PlanLink(0, false), new PlanLink(1, true) }));
+        }
+
+        static float Apart((float r, float g, float b, float a) x, (float r, float g, float b, float a) y) => Math.Abs(x.r - y.r) + Math.Abs(x.g - y.g) + Math.Abs(x.b - y.b);
+
+        [Fact]
+        public void A_bridge_tile_is_neither_the_red_nor_the_green_of_a_belt()
+        {
+            Assert.True(Apart(GhostTint.Bridge, GhostTint.Belt) > 0.5f);
+            Assert.True(Apart(GhostTint.Bridge, GhostTint.Refused) > 0.4f);
         }
     }
 }

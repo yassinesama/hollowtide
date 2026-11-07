@@ -34,6 +34,7 @@ namespace Hollowtide.UI
             ["no_stone"] = "Not enough stone",
             ["no_fit"] = "Nothing fits here: turn it (R) or move it",
             ["belt_crossing"] = "Crosses your belt, use a merge",
+            ["no_cross"] = "Cannot cross here",
             ["already_stone"] = "Already stone",
             ["no_node"] = "Nothing to work within reach",
             ["cliff"] = "A cliff edge, build on a ramp or beside it",
@@ -84,6 +85,13 @@ namespace Hollowtide.UI
 
         // What the pile lacks, the core bill's words: "2 planks short".
         public string Short(IDictionary<string, int> missing) => Bill(missing) + " short";
+
+        // What the bridges of a belt add to its price: "Bridge 2 wood", "2 bridges 4 wood"; nothing with none.
+        public string Bridges(int count, IDictionary<string, int> cost)
+        {
+            if (count <= 0) return "";
+            return ((count == 1 ? "Bridge " : count + " bridges ") + Bill(cost)).TrimEnd();
+        }
 
         // Why the game has no road for a hand drawn line.
         public string Road(string reason) => reason == "no_route" ? "No way through, even round the obstacles" : Text(reason);

@@ -53,7 +53,8 @@ namespace Hollowtide.UI.Check
             var rows = new List<(string, string)>();
             foreach (var p in b.Properties())
             {
-                if (p.Name == "hearthfire" || !(p.Value is JObject o) || o["displayName"] == null) continue;
+                // The bridge is never a bar row: a dragged belt lays it by itself (the bridge skips it too).
+                if (p.Name == "hearthfire" || p.Name == "belt_bridge" || !(p.Value is JObject o) || o["displayName"] == null) continue;
                 rows.Add((p.Name, (string)o["displayName"]));
             }
             foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null) rows.Add((p.Name, (string)o["displayName"]));

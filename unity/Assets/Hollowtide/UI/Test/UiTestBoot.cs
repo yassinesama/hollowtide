@@ -129,6 +129,22 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "touch-02b-group-list.png");
             ui.CloseBarList();
 
+            // Grey groups in the drawer: Walls a level away with its list, Refine further with nothing to show.
+            var farWalls = ui.Catalog.rows.FindAll(r => r.group == "Walls");
+            var farRefine = ui.Catalog.rows.FindAll(r => r.group == "Refine");
+            farWalls.ForEach(r => r.level = 3);
+            farRefine.ForEach(r => r.level = 9);
+            ui.Catalog.loadedVersion++;
+            yield return Frames(2);
+            ui.ShowBarList("stone");
+            yield return Frames(2);
+            yield return Shot(dir, "touch-02c-grey-groups.png");
+            ui.CloseBarList();
+            farWalls.ForEach(r => r.level = 1);
+            farRefine.ForEach(r => r.level = 1);
+            ui.Catalog.loadedVersion++;
+            yield return Frames(2);
+
             ui.PickTool("arrow_tower");
             ui.ScriptedInput = new UiInput { mouse = new Vector2(Screen.width / 2f, Screen.height / 2f) };
             yield return Frames(3);
@@ -250,6 +266,20 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             yield return Shot(dir, "ui-04b-belt-cut.png");
             game.State.buildCircles.Clear();
+
+            // 4c. The same belt crossing another: its tile shows as a bridge, the price in the hint.
+            game.BridgesOnLine = new System.Collections.Generic.List<Vector2> { new Vector2(-7f, -5.5f) };
+            yield return Frames(2);
+            Debug.Log("ui shot: bridge hint: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-04c-bridge.png");
+            game.BridgesOnLine = null;
+
+            // 4d. A crossing the game refuses: its words and the red tile.
+            game.CrossRefused = new Vector2(-7f, -5.5f);
+            yield return Frames(2);
+            Debug.Log("ui shot: refused crossing hint: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-04d-no-cross.png");
+            game.CrossRefused = null;
             Mouse(new Vector2(-12f, 5f), up: true);
             yield return Frames(2);
             Mouse(new Vector2(-12f, 5f));
@@ -293,6 +323,19 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             yield return Shot(dir, "ui-06a-coming-down.png");
             game.State.sites.Clear();
+
+            // 6b. A crossed tile: two belts at one place, Take down names the bridge first.
+            var crossing = new Vector2(9f, 1f);   // a tile centre on open ground; belts run edge to edge of a tile, as the sim's do
+            var underBelt = new UiBelt { id = 9900, from = crossing + Vector2.left, to = crossing + Vector2.right };
+            var overBelt = new UiBelt { id = 9901, from = crossing + Vector2.down, to = crossing + Vector2.up, bridge = true };
+            game.State.belts.Add(underBelt);
+            game.State.belts.Add(overBelt);
+            Mouse(crossing);
+            yield return Frames(3);
+            Debug.Log("ui shot: crossed tile hint: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-06b-bridge-first.png");
+            game.State.belts.Remove(overBelt);
+            game.State.belts.Remove(underBelt);
 
             // 6b. Take down on a tree says it gives no wood.
             var woods = game.State.nodes.Find(x => x.kind == "woods");

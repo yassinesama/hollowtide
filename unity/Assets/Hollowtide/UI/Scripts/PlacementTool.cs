@@ -47,7 +47,8 @@ namespace Hollowtide.UI
             {
                 // A belt tile is picked anywhere on its tile, corners too.
                 float d = PlacementTool.OnTile(b, tile) ? 0f : 1f;
-                if (d < bestD) { bestD = d; best = new Picked { kind = Kind.Belt, id = b.id, from = b.from, to = b.to, pos = (b.from + b.to) / 2f }; }
+                // A crossed tile holds two belts: the bridge is the one on top.
+                if (d < bestD || (d == 0f && b.bridge)) { bestD = d; best = new Picked { kind = Kind.Belt, id = b.id, from = b.from, to = b.to, pos = (b.from + b.to) / 2f }; }
             }
             if (best.kind != Kind.None) return best;
             foreach (var n in s.nodes)
@@ -73,8 +74,12 @@ namespace Hollowtide.UI
         // One tile in world units, the sim's GameContent.TileSize.
         public const float Tile = 2f;
         public const float WorldPerTile = 2f;   // for distances in words: one tile is two world units
-        static readonly Color GreenGhost = new Color(0.35f, 0.95f, 0.35f, 0.45f);
-        static readonly Color RedGhost = new Color(1f, 0.2f, 0.15f, 0.5f);
+        public const float BeltWidth = 0.9f;    // as the world draws a belt
+        public const float ForkSize = 1f;       // the square of a fork or merge, the world's BeltRenderer.ForkSize
+        static Color Tint((float r, float g, float b, float a) t) => new Color(t.r, t.g, t.b, t.a);
+        static readonly Color GreenGhost = Tint(GhostTint.Belt);
+        static readonly Color RedGhost = Tint(GhostTint.Refused);
+        static readonly Color BridgeGhost = Tint(GhostTint.Bridge);
         static readonly Color PlainGhost = new Color(0.95f, 0.95f, 0.85f, 0.4f);
         static readonly Color PendingGhost = new Color(1f, 0.85f, 0.3f, 0.35f);
 
@@ -338,7 +343,7 @@ namespace Hollowtide.UI
         UiResult AskSpot(UiCommand cmd, IUiGame game, out bool sure)
         {
             var check = Ask(game, cmd, out sure);
-            linksKnown = sure && check.links != null && (Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge");
+            linksKnown = sure && check.links != null && (Row.mode == PlaceMode.Splitter || Row.mode == PlaceMode.Point);
             planLinks.Clear(); planKinds.Clear();
             if (linksKnown) foreach (var l in check.links) { planLinks.Add(new PlanLink(l.side, l.outFlow)); planKinds.Add(l.otherKind); }
             return check;
@@ -358,13 +363,11 @@ namespace Hollowtide.UI
             bool linking = Row.mode == PlaceMode.Splitter || Row.kind == "belt_merge";
             // An answer on its way for this same spot: the last one stays until the new one lands.
             if (linksKnown) { heldAt = p; heldLinks.Clear(); heldLinks.AddRange(planLinks); heldKinds.Clear(); heldKinds.AddRange(planKinds); }
-            else if (!sure && linking && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
+            else if (!sure && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
             DrawPointGhost(p, SpotColor(sure, check.ok));
-            // Say which way it faces, so a turn shows even on a building that looks the same all round.
-            // A fork has no sides, so it faces nothing and R does nothing for it.
+            // R turns the model; the belts decide the sides. R does nothing for a fork.
             bool sided = Row.mode != PlaceMode.Splitter;
-            string facing = Row.mode == PlaceMode.Gate || !sided ? "" : ", facing " + Facing(Rot);
-            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + facing + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason, game.State, MovingId);
+            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
@@ -557,12 +560,6 @@ namespace Hollowtide.UI
 
             // The building picked first: outlined, its free output sockets glowing.
             if (routeAskTo != 0) { AskRoute(game); if (routeAskTo != 0) return; }
-            // Hovering a building with the belt: ask for its sockets, the world draws them.
-            if (Row.mode == PlaceMode.Belt && !Dragging)
-            {
-                var over = Picked.At(state, groundRaw, catalog, false);
-                if (over.kind == Picked.Kind.Building) game.TrySockets(over.id, sockets);
-            }
             if (routeFrom != 0)
             {
                 var from = state.buildings.Find(x => x.id == routeFrom);
@@ -572,10 +569,6 @@ namespace Hollowtide.UI
                     var fr = catalog.Row(from.kind);
                     float sz = fr != null ? fr.size : 2f;
                     ghost.Square(from.pos, sz + 0.5f, OutColor);
-                    // When the game answers, the world draws the real sockets (it shows them for a moment
-                    // after each ask); otherwise the catalog's sides are drawn here.
-                    if (game.TrySockets(from.id, sockets)) { }
-                    else if (fr != null) foreach (var side in fr.outputs) DrawSocketOn(ghost, from.pos, sz, SideMath.Turned(side, from.rotation), false);
                     CursorText = "Now tap where it should go";
                     CursorColor = UiKit.Text;
                 }
@@ -792,9 +785,32 @@ namespace Hollowtide.UI
             var head = new UiTile { pos = piece.pos, toSide = piece.toSide };
             if (known && r.tiles != null) foreach (var tile in r.tiles) if (tile.isNew) head = tile;
             FlowHead(head.pos + SideVec(head.toSide) * (Tile / 2f), head.pos);
-            CursorText = r.ok ? LineCostText(1f, 1f) : catalog.ReasonText(r.reason);
+            CursorText = r.ok ? LineCostText(1f, 1f) + BridgeWords(r) : catalog.ReasonText(r.reason);
             CursorColor = r.ok ? UiKit.Text : UiKit.Bad;
+            if (r.ok) DrawBridges(r);
+            else MarkNoCross(r);
         }
+
+        // The tiles the game will lay as bridges, over the line and the belt they cross.
+        void DrawBridges(UiResult r)
+        {
+            if (r.bridges == null) return;
+            foreach (var c in r.bridges) ghost.Over.Box(Ghost.Ground(c, 0.3f), new Vector3(Tile * 0.7f, 0.25f, Tile * 0.7f), 0f, BridgeGhost);
+        }
+
+        string BridgeWords(UiResult r)
+        {
+            string words = catalog.Words.Bridges(r.bridges != null ? r.bridges.Count : 0, r.bridgeCost);
+            return words.Length > 0 ? ". " + words : "";
+        }
+
+        // The tile the game refused to cross, in red over everything.
+        void MarkNoCross(UiResult r)
+        {
+            if (r.reason == "no_cross" && r.crossAt is Vector2 at) MarkTile(at);
+        }
+
+        void MarkTile(Vector2 q) => ghost.Over.Box(Ghost.Ground(q, 0.3f), new Vector3(Tile, 0.25f, Tile), 0f, CrossingGhost);
 
         // A tile centred on its point: from the middle of the side items come in to the middle of
         // the side they leave by, a quarter circle when those sides are not opposite, a half tile
@@ -1015,7 +1031,7 @@ namespace Hollowtide.UI
             var belts = game.State.belts;
             int at = TilePlan.Crossing(tiles.Count, i => { var q = new Vector2(tiles[i].x, tiles[i].y); return belts.Exists(b => OnTile(b, q)); });
             if (at < 0) return;
-            ghost.Over.Box(Ghost.Ground(new Vector2(tiles[at].x, tiles[at].y), 0.3f), new Vector3(Tile, 0.25f, Tile), 0f, CrossingGhost);
+            MarkTile(new Vector2(tiles[at].x, tiles[at].y));
         }
 
         static readonly Color CutGhost = new Color(1f, 0.25f, 0.2f, 0.3f);
@@ -1060,10 +1076,13 @@ namespace Hollowtide.UI
                 else CurvedPath(ghost, pts, Row.size, h, col);
             }
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
-            CursorText = res.ok ? DrawnCost(game, laid) + tail : catalog.ReasonText(res.reason);
+            var plan = Row.mode == PlaceMode.Belt && cmds.Count > 0 ? Ask(game, cmds[0], out _) : default;
+            if (res.ok) DrawBridges(plan);
+            CursorText = res.ok ? DrawnCost(game, laid) + BridgeWords(plan) + tail : catalog.ReasonText(res.reason);
             if (res.ok && laid != null) CursorText += ". Stops at your build circle";
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
             if (!res.ok && res.reason == "belt_crossing") MarkCrossing(game);
+            MarkNoCross(res);
             if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && pts.Count >= 2)
             {
                 // The way items will flow: the game's answer once it has one, the road's until then.
@@ -1127,12 +1146,11 @@ namespace Hollowtide.UI
             string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Core" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
             if (routeFrom == 0 || linePending)
             {
-                var row = hit.kind == Picked.Kind.Building ? catalog.Row(hit.building.kind) : null;
-                bool gives = row != null && row.Gives;
-                // The game lists no sockets for a fork, yet a route may start from one.
-                bool fork = hit.kind == Picked.Kind.Building && hit.building.kind == "splitter";
-                if (fork) gives = true;
-                else if (game.TrySockets(hit.id, sockets)) { gives = false; foreach (var so in sockets) if (!so.input) gives = true; }
+                // Refused only on the game's answer: before it comes, the route may start. The game
+                // lists no sockets for a fork, yet a route may start from one.
+                bool gives = hit.kind == Picked.Kind.Building;
+                bool fork = gives && hit.building.kind == "splitter";
+                if (!fork && game.TrySockets(hit.id, sockets)) { gives = false; foreach (var so in sockets) if (!so.input) gives = true; }
                 if (!gives) { routeNote = "The " + Name(hit).ToLower() + " gives nothing out. Tap one that does"; return; }
                 routeFrom = hit.id; linePending = false; routed = false;
                 return;
@@ -1288,9 +1306,6 @@ namespace Hollowtide.UI
             }
         }
 
-        // Rotation 0 faces north and turns clockwise, as in the sim.
-        public static string Facing(int rotation) => ((rotation % 360) + 360) % 360 == 90 ? "east" : rotation % 360 == 180 ? "south" : rotation % 360 == 270 ? "west" : "north";
-
         static Vector2 Dir(int deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
 
         void DrawPointGhost(Vector2 p, Color col)
@@ -1304,10 +1319,10 @@ namespace Hollowtide.UI
             }
             if (Row.mode == PlaceMode.Splitter)
             {
-                // The placed fork's own shape, a whole tile across and low, with a dark outline so it
-                // shows on grass.
-                ghost.Box(Ghost.Ground(p, 0.275f), new Vector3(s, 0.55f, s), 0, col);
-                ghost.Over.Square(p, s, ArrowEdge);
+                // The placed fork's own shape, the world's square and low, with a dark outline so it
+                // shows on grass. Its arrows stay at the tile's edges, where its arms reach.
+                ghost.Box(Ghost.Ground(p, 0.275f), new Vector3(ForkSize, 0.55f, ForkSize), 0, col);
+                ghost.Over.Square(p, ForkSize, ArrowEdge);
                 // A fork has no sides of its own: it links to whatever meets it. On a building's
                 // socket point, one arrow: blue into an entrance, red out of an exit.
                 int beltDown = -1;
@@ -1319,20 +1334,16 @@ namespace Hollowtide.UI
                 return;
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.
-            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
+            float foot = Row.kind == "belt_merge" ? ForkSize : s;
+            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(foot, 0.1f, foot), Rot, col);
             // Towers are drawn at 70 percent in the world, so their ghost body matches; the belt merge
-            // is a full tile so it always covers the belt under it.
+            // fills the world's square, wider than the belt under it.
             float k = Row.isTower ? 0.7f : Row.kind == "belt_merge" ? 1.34f : 1f;
-            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);
-            // Sockets: a green notch with an arrow going in where items enter, an orange notch with an
-            // arrow going out where they leave, turned with the building. Without sides, a white
-            // arrow shows which way it faces.
-            foreach (var a in GhostArrows.ForBuilding(Row.inputs, Row.outputs, Rot, linksKnown ? planLinks : null)) DrawArrow(p, s, a);
-            if (Row.inputs.Count == 0 && Row.outputs.Count == 0)
-            {
-                var f = Dir(Rot);
-                ghost.Bar(p + f * (s * 0.5f), p + f * (s * 0.5f + 0.8f), 0.25f, 0.12f, new Color(1f, 1f, 1f, 0.8f));
-            }
+            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(foot * 0.75f * k, Row.height * 0.6f * k, foot * 0.75f * k), Rot, col);
+            // Arrows where belts already meet it: the belts decide its sides, so alone it shows none.
+            // The merge keeps its fixed sides, turned with it.
+            var links = linksKnown ? planLinks : null;
+            foreach (var a in Row.kind == "belt_merge" ? GhostArrows.ForBuilding(GhostArrows.MergeIn, GhostArrows.MergeOut, Rot, links) : GhostArrows.ForLinks(links)) DrawArrow(p, s, a);
         }
 
         // A red arrow points in on every side that takes, a blue arrow points out on every side that gives.
@@ -1388,6 +1399,7 @@ namespace Hollowtide.UI
         // Take down and Repair act on a press, and while it is held on everything passed over. With a
         // mouse that is the left button; on touch the Place button, the map sliding under the cross.
         readonly HashSet<int> sweepDone = new HashSet<int>();
+        readonly HashSet<Vector2> bridgesTaken = new HashSet<Vector2>();
         bool sweeping, heldLast, actedThisHold;
         public bool PlaceHeld { get; set; }
 
@@ -1410,7 +1422,7 @@ namespace Hollowtide.UI
                 sweep = !press && sweeping && input.leftHeld;
                 sweeping = press || (sweeping && input.leftHeld);
             }
-            if (press) sweepDone.Clear();
+            if (press) { sweepDone.Clear(); bridgesTaken.Clear(); }
             return press;
         }
 
@@ -1430,10 +1442,12 @@ namespace Hollowtide.UI
             }
             var red = new Color(1f, 0.25f, 0.2f, 0.55f);
             var pale = new Color(1f, 0.45f, 0.35f, 0.3f);
-            bool isBelt = hit.kind == Picked.Kind.Belt;
+            bool isBelt = hit.kind == Picked.Kind.Belt, crossed = false;
+            var heldTile = SnapPoint(g);
             if (isBelt)
             {
                 var piece = state.belts.Find(b => b.id == hit.id);
+                crossed = piece != null && piece.bridge && state.belts.Exists(b => b != piece && OnTile(b, heldTile));
                 if (piece != null) FindRun(state, piece); else run.Clear();
                 TargetIsBelt = run.Count > 1;
                 foreach (var b in run) if (b != piece) BeltBars(ghost, b, 0.7f, 0.4f, pale);
@@ -1456,14 +1470,17 @@ namespace Hollowtide.UI
             }
             else if (tree) { CursorText = "Take down the tree (no wood)"; CursorColor = UiKit.Text; }
             else { CursorText = "Take down the " + name.ToLower(); CursorColor = UiKit.Text; }
+            if (crossed && check.ok && !comingDown) CursorText += ". Takes the bridge first";
 
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             bool whole = TargetIsBelt && (ConfirmMode ? wantRun : shift);
             // A hold takes each new thing it passes, one piece at a time, and skips what the game refuses
-            // and what is already coming down: a second Take down would stop that one.
-            if (sweep && check.ok && !comingDown && !sweepDone.Contains(hit.id)) take = true;
+            // and what is already coming down: a second Take down would stop that one. The belt under a
+            // bridge the hold just took stays: it needs its own click.
+            if (sweep && check.ok && !comingDown && !sweepDone.Contains(hit.id) && !bridgesTaken.Contains(heldTile)) take = true;
             if (!take) return;
             sweepDone.Add(hit.id);
+            if (crossed) bridgesTaken.Add(heldTile);
             if (whole)
             {
                 var shape = new Pending { line = true, size = 0.8f, height = 0.1f };

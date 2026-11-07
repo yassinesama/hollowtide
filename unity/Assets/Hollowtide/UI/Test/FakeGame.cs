@@ -176,21 +176,59 @@ namespace Hollowtide.UI.Test
 
         // ----- the door -----
 
-        // Sockets from the catalog's sides, turned by the building's rotation; all free here.
+        // Set by the test run: the tiles a belt check says become bridges, and the tile it refuses.
+        public List<Vector2> BridgesOnLine;
+        public Vector2? CrossRefused;
+
+        static readonly string[] AllSides = { "north", "east", "south", "west" };
+
+        // As the sim: makers and gatherers give on every side, makers, towers and stores take on every
+        // side, the merge keeps its own, a fork has none.
+        static void SidesOf(BarRow row, out string[] ins, out string[] outs)
+        {
+            var none = new string[0];
+            bool gatherer = row.kind == "lumber_camp" || row.kind == "mine" || row.kind == "unloader";
+            bool maker = row.recipes.Count > 0 && row.kind != "barracks";
+            bool taker = row.isTower || row.kind == "storehouse" || row.kind == "barracks";
+            ins = row.kind == "belt_merge" ? GhostArrows.MergeIn : maker || taker ? AllSides : none;
+            outs = row.kind == "belt_merge" ? GhostArrows.MergeOut : maker || gatherer ? AllSides : none;
+        }
+
+        // The belts that meet a building: in where one ends beside it, out where one starts.
+        public bool TryLinks(int id, List<UiPieceLink> into)
+        {
+            into.Clear();
+            var b = State.buildings.Find(x => x.id == id);
+            var row = b != null ? catalog.Row(b.kind) : null;
+            if (row == null) return false;
+            for (int side = 0; side < 4; side++)
+            {
+                var edge = b.pos + new Vector2(side == 1 ? 1 : side == 3 ? -1 : 0, side == 0 ? 1 : side == 2 ? -1 : 0) * (row.size / 2f);
+                foreach (var bl in State.belts)
+                {
+                    if ((bl.to - edge).magnitude < 1.1f) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = false, side = side });
+                    else if ((bl.from - edge).magnitude < 1.1f) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = true, side = side });
+                }
+            }
+            return true;
+        }
+
+        // Every side the kind can use, turned by the building's rotation; all free here.
         public bool TrySockets(int id, List<UiSocket> into)
         {
             into.Clear();
             var b = State.buildings.Find(x => x.id == id);
             var row = b != null ? catalog.Row(b.kind) : null;
             if (row == null) return false;
+            SidesOf(row, out var inSides, out var outSides);
             void Add(string side, bool input)
             {
                 int a = SideMath.Turned(side, b.rotation);
                 var d = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
                 into.Add(new UiSocket { pos = b.pos + d * (row.size / 2f), angle = a, input = input, free = true });
             }
-            foreach (var s in row.inputs) Add(s, true);
-            foreach (var s in row.outputs) Add(s, false);
+            foreach (var s in inSides) Add(s, true);
+            foreach (var s in outSides) Add(s, false);
             return true;
         }
 
@@ -383,6 +421,8 @@ namespace Hollowtide.UI.Test
                     if (pb.points.Count < 2) return UiResult.No("bad_shape");
                     var r = Line(pb.points, true);
                     if (!r.ok) return r;
+                    if (!commit && CrossRefused.HasValue) return new UiResult { reason = "no_cross", crossAt = CrossRefused };
+                    if (!commit && BridgesOnLine != null) return new UiResult { ok = true, points = new List<Vector2>(pb.points), bridges = BridgesOnLine, bridgeCost = new Dictionary<string, int> { { "wood", 2 * BridgesOnLine.Count } } };
                     // Past the build circle only the stretch inside is laid, as the sim says for a check.
                     if (!commit && State.buildCircles.Count > 0)
                     {

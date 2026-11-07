@@ -19,6 +19,8 @@ namespace Hollowtide.UI.Check
         [InlineData("locked_2", "Needs level 2")]
         [InlineData("not_enough_iron", "Not enough iron ore")]
         [InlineData("max_level", "Max level")]
+        [InlineData("no_cross", "Cannot cross here")]
+        [InlineData("belt_crossing", "Crosses your belt, use a merge")]
         public void One_refusal_reads_as_words(string reason, string words) => Assert.Equal(words, W.Text(reason));
 
         [Theory]
@@ -62,6 +64,13 @@ namespace Hollowtide.UI.Check
         [InlineData("unchecked", "The game cannot plan a belt here yet. Draw it by hand")]
         [InlineData("blocked", "Something is in the way")]
         public void A_planned_belt_names_its_ends(string reason, string words) => Assert.Equal(words, W.Route(reason, "Mine", "Core"));
+
+        [Theory]
+        [InlineData(0, 0, "")]
+        [InlineData(1, 2, "Bridge 2 wood")]
+        [InlineData(3, 6, "3 bridges 6 wood")]
+        public void A_bridge_says_its_price_and_the_count_past_one(int count, int wood, string words) =>
+            Assert.Equal(words, W.Bridges(count, new System.Collections.Generic.Dictionary<string, int> { ["wood"] = wood }));
 
         [Fact]
         public void Too_far_says_what_to_do() => Assert.Equal("Too far: walk closer", W.Text("too_far"));

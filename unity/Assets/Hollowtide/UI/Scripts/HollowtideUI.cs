@@ -651,7 +651,7 @@ namespace Hollowtide.UI
         string hoverQuiet;
         bool resumeAsked;
         Ghost socketGhost;   // made on first use: a Ghost loads its shader, which a constructor may not
-        readonly System.Collections.Generic.List<UiSocket> arrowSockets = new System.Collections.Generic.List<UiSocket>();
+        readonly System.Collections.Generic.List<UiPieceLink> arrowLinks = new System.Collections.Generic.List<UiPieceLink>();
 
         // Hovering a placed building with the mouse: the same card as the bar's, with the live line
         // (health, what it eats now and how many shots are left). A finger does not hover.
@@ -674,9 +674,9 @@ namespace Hollowtide.UI
             hoverCard.Root.anchoredPosition = at;
         }
 
-        // A red arrow pointing in on every side that takes, a blue arrow pointing out on every side
-        // that gives: on the hovered and the selected building, and on every building while the
-        // build bar has a tool in hand or the phone's drawer is open.
+        // A red arrow pointing in where a belt feeds it, a blue arrow pointing out where it feeds a
+        // belt: on the hovered and the selected building, and on every building while the build bar
+        // has a tool in hand or the phone's drawer is open. The belts decide the sides.
         void SocketArrows(UiState s)
         {
             socketGhost ??= new Ghost("SocketArrows");
@@ -689,13 +689,8 @@ namespace Hollowtide.UI
                 if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
                 var row = Catalog.Row(b.kind);
                 float size = row != null ? row.size : 2f;
-                if (Game.TrySockets(b.id, arrowSockets))
-                    foreach (var so in arrowSockets) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, so.angle, so.input);
-                else if (row != null)
-                {
-                    foreach (var side in row.inputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.Turned(side, b.rotation), true);
-                    foreach (var side in row.outputs) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.Turned(side, b.rotation), false);
-                }
+                if (Game.TryLinks(b.id, arrowLinks))
+                    foreach (var l in arrowLinks) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
             }
             // Two placed pieces whose outputs face each other: nothing can flow. Both blue arrows
             // flash red, whatever is selected, and the hover card says why.
@@ -706,8 +701,8 @@ namespace Hollowtide.UI
             socketGhost.End();
         }
 
-        // Outputs of a fork or merge that meet another building's output head on (the same point,
-        // opposite directions), from the catalog's sides turned by each building's rotation.
+        // Two merges whose outputs meet head on (the same point, opposite directions): only a merge
+        // still has a fixed output, turned by its rotation.
         readonly System.Collections.Generic.List<(UiBuilding b, int angle, float size)> faceOffs = new System.Collections.Generic.List<(UiBuilding, int, float)>();
         readonly System.Collections.Generic.HashSet<int> facingIds = new System.Collections.Generic.HashSet<int>();
 
@@ -719,16 +714,16 @@ namespace Hollowtide.UI
                 if (a.wrecked || a.kind != "belt_merge") continue;   // a fork has no sides of its own
                 var ra = Catalog.Row(a.kind); if (ra == null) continue;
                 float sa = ra.size;
-                foreach (var oa in ra.outputs)
+                foreach (var oa in GhostArrows.MergeOut)
                 {
                     int angA = SideMath.Turned(oa, a.rotation);
                     var pa = a.pos + new Vector2(Mathf.Cos(angA * Mathf.Deg2Rad), Mathf.Sin(angA * Mathf.Deg2Rad)) * (sa / 2f);
                     foreach (var b in s.buildings)
                     {
-                        if (b == a || b.wrecked || b.kind == "splitter" || (b.pos - a.pos).sqrMagnitude > 16f) continue;
+                        if (b == a || b.wrecked || b.kind != "belt_merge" || (b.pos - a.pos).sqrMagnitude > 16f) continue;
                         var rb = Catalog.Row(b.kind); if (rb == null) continue;
                         float sb = rb.size;
-                        foreach (var ob in rb.outputs)
+                        foreach (var ob in GhostArrows.MergeOut)
                         {
                             int angB = SideMath.Turned(ob, b.rotation);
                             if (((angA - angB) % 360 + 360) % 360 != 180) continue;

@@ -125,13 +125,13 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void Fork_at_an_exit_shows_one_arrow_out_of_the_building()
+        public void Fork_beside_a_maker_shows_both_ways_and_the_planner_one()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("forge", new Vec2(-31, 1), 0)).Ok);   // gives east and west
+            Assert.True(sim.Apply(new PlaceBuilding("forge", new Vec2(-31, 1), 0)).Ok);   // the belts decide its sides: it takes and gives on all four
             var check = sim.Check(new PlaceSplitter(new Vec2(-29, 1), 0));
             Assert.True(check.Ok, check.ToString());
-            Assert.Equal(new[] { "in 180" }, Marks(GhostArrows.ForFork(Plan(check))));
+            Assert.Equal(new[] { "in 180", "out 180" }, Marks(GhostArrows.ForFork(Plan(check))));
             Assert.Equal(new[] { "in 180" }, Marks(GhostArrows.ForFork(null, -1, 0, false)));
         }
 
@@ -166,6 +166,17 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_belt_straight_across_another_names_its_bridge_and_price()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-21, 1), new Vec2(-31, 1) })).Ok);
+            var check = sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-27, -3), new Vec2(-27, 5) }));
+            Assert.True(check.Ok, check.ToString());
+            Assert.Equal(new Vec2(-27, 1), Assert.Single(check.Bridges));
+            Assert.Equal("Bridge 2 wood", new ReasonWords(k => k).Bridges(check.Bridges.Count, check.BridgeCost.ToDictionary(kv => kv.Key, kv => kv.Value)));
+        }
+
+        [Fact]
         public void Merge_on_a_belt_lights_the_two_sides_the_belt_uses()
         {
             var sim = Rich();
@@ -173,7 +184,7 @@ namespace Hollowtide.UI.Check
             var check = sim.Check(new PlaceBuilding("belt_merge", new Vec2(-27, 1), 0));
             Assert.True(check.Ok, check.ToString());
             // The sim turns it so its giving side points downstream, west: rotation 90 at content's sides.
-            var arrows = GhostArrows.ForBuilding(new[] { "north", "east", "west" }, new[] { "south" }, 90, Plan(check));
+            var arrows = GhostArrows.ForBuilding(GhostArrows.MergeIn, GhostArrows.MergeOut, 90, Plan(check));
             Assert.Equal(4, arrows.Count);
             Assert.Equal(2, arrows.Count(a => a.color == ArrowColor.Link));
             Assert.Contains(arrows, a => a.color == ArrowColor.Link && a.angle == 180 && !a.inward);

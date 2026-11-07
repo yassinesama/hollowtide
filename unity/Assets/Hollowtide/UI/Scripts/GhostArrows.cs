@@ -24,11 +24,31 @@ namespace Hollowtide.UI
         public PlanLink(int side, bool outFlow) { this.side = side; this.outFlow = outFlow; }
     }
 
+    // The colours of a belt ghost, kept here so a plain dotnet test can hold them apart.
+    public static class GhostTint
+    {
+        public static readonly (float r, float g, float b, float a) Belt = (0.35f, 0.95f, 0.35f, 0.45f);
+        public static readonly (float r, float g, float b, float a) Refused = (1f, 0.2f, 0.15f, 0.5f);
+        public static readonly (float r, float g, float b, float a) Bridge = (0.8f, 0.5f, 0.1f, 0.9f);
+    }
+
     public static class GhostArrows
     {
-        // A building, the merge included: one red arrow pointing in on each taking side and one blue
-        // arrow pointing out on each giving side, turned with the building. A side the game says
-        // links (a merge's Check answer) turns green, same direction.
+        // The belts decide every building's sides; only the merge keeps fixed ones (content's "belt_merge").
+        public static readonly string[] MergeIn = { "north", "east", "west" }, MergeOut = { "south" };
+
+        // Any other building: one arrow per belt the game says meets it, red pointing in where it is
+        // fed, blue pointing out where it feeds. No belts, no arrows.
+        public static List<GhostArrow> ForLinks(IList<PlanLink> links)
+        {
+            var list = new List<GhostArrow>();
+            if (links != null)
+                foreach (var l in links) list.Add(new GhostArrow { angle = SideMath.SimToAngle(l.side), inward = !l.outFlow, color = l.outFlow ? ArrowColor.Out : ArrowColor.In });
+            return list;
+        }
+
+        // The merge: one red arrow pointing in on each taking side and one blue arrow pointing out on
+        // its giving side, turned with it. A side the game says links turns green, same direction.
         public static List<GhostArrow> ForBuilding(IList<string> inputs, IList<string> outputs, int rotation, IList<PlanLink> links = null)
         {
             var list = new List<GhostArrow>();
@@ -78,16 +98,25 @@ namespace Hollowtide.UI
             return list;
         }
 
-        // "feeds the arrow tower and the fork above, fed by the belt": the links in words. Names come
-        // from nameOf(kind, simSide).
+        // "feeds the arrow tower and the fork above, fed by the belt": the links in words. A side that
+        // goes both ways, a fork touching a maker, reads "linked to the forge" and not as a loop. Names
+        // come from nameOf(kind, simSide).
         public static string Words(IList<PlanLink> links, IList<string> kinds, System.Func<string, int, string> nameOf)
         {
             if (links == null || links.Count == 0) return "Links nothing yet";
-            var feeds = new List<string>(); var fedBy = new List<string>();
-            for (int i = 0; i < links.Count; i++) (links[i].outFlow ? feeds : fedBy).Add(nameOf(kinds[i], links[i].side));
-            string s = "";
-            if (feeds.Count > 0) s = "feeds " + JoinAnd(feeds);
-            if (fedBy.Count > 0) s += (s.Length > 0 ? ", fed by " : "fed by ") + JoinAnd(fedBy);
+            var feeds = new List<string>(); var fedBy = new List<string>(); var linked = new List<string>();
+            for (int i = 0; i < links.Count; i++)
+            {
+                bool bothWays = false;
+                foreach (var other in links) if (other.side == links[i].side && other.outFlow != links[i].outFlow) bothWays = true;
+                if (!bothWays) (links[i].outFlow ? feeds : fedBy).Add(nameOf(kinds[i], links[i].side));
+                else if (links[i].outFlow) linked.Add(nameOf(kinds[i], links[i].side));
+            }
+            var parts = new List<string>();
+            if (feeds.Count > 0) parts.Add("feeds " + JoinAnd(feeds));
+            if (fedBy.Count > 0) parts.Add("fed by " + JoinAnd(fedBy));
+            if (linked.Count > 0) parts.Add("linked to " + JoinAnd(linked));
+            string s = string.Join(", ", parts);
             return char.ToUpperInvariant(s[0]) + s.Substring(1);
         }
 

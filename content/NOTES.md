@@ -671,3 +671,8 @@ The "inputs" and "outputs" lists are gone from every row but "belt_merge", after
 ## One junction for the fork and the merge (7 Nov evening, Yassine through shift-game-design)
 
 "belt_junction" replaces the rows "splitter" (Belt fork) and "belt_merge": belts in on any side, belts out on any side, fair share, 1 wood, 60 hp, 1 second, level 1. It has no "inputs" or "outputs": the free sides rule decides, and check.py now refuses those lists on every row. Prebuilt "splitters" in the maps and the tutorial are left as they are until shift-sim says what they become.
+
+## Four undead bosses (7 Nov evening, Yassine through shift-game-design, keys from shift-sim)
+
+New rows in enemies.json, all "boss": true, ring 1 like the rift mother: bone_hound (450 hp, speed 4, damage 20, hunts units, leaps level 1 walls in 1 s), rift_ox (1200 hp, speed 1, damage 30, breaker, walls take 3 times its hits, 5 runners when it dies), bone_dragon (1800 hp, speed 1.5, damage 25, its breath stops the nearest belt run for 10 s every 12 s), skull_colossus (3600 hp, speed 0.6, no damage of its own, wrecks the building beside it every 8 s, never the core, only towers hurt it). Sizes 1.2, 1.8, 2 and 2 tiles are my guesses. Waves: bone_hound on night 3 (the rift mother moved off it), rift_ox on night 5, the rift mother stays on night 6, bone_dragon on 7, skull_colossus on 9. Nights 7, 8 and 9 are night 6 grown by 1.2 a night: the sim fills a missing night from the last listed one, so a row 9 with no row 8 would have made night 8 as big as night 9. Nothing played or swept.
+

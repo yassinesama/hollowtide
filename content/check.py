@@ -581,6 +581,16 @@ def check_view(folder, label, walk_maps):
                 errors.append(f"{bname}: {field} means nothing here, belts decide the sides")
         if b.get("kind") == "extractor" and not b.get("nodeKinds"):
             errors.append(f"{bname}: an extractor lists the node kinds it works in nodeKinds")
+    # The boss keys shift-sim reads (7 Nov): each needs its partner, and what a boss leaves behind must exist.
+    for ename, e in enemies.items():
+        if "leapsWallLevel" in e and not e.get("leapSeconds", 0) > 0:
+            errors.append(f"{ename}: leapsWallLevel needs leapSeconds above 0")
+        if e.get("breathFreezesBelts") and not (e.get("breathEverySeconds", 0) > 0 and e.get("beltFreezeSeconds", 0) > 0):
+            errors.append(f"{ename}: breathFreezesBelts needs breathEverySeconds and beltFreezeSeconds above 0")
+        if "onDeath" in e and (e["onDeath"].get("enemy") not in enemies or not e["onDeath"].get("count", 0) > 0):
+            errors.append(f"{ename}: onDeath must name an enemy and a count above 0")
+        if "smashEverySeconds" in e and not e["smashEverySeconds"] > 0:
+            errors.append(f"{ename}: smashEverySeconds must be above 0")
     # Every status effect carries its own numbers (shift-sim's field names), so nothing rests on a hidden default.
     need = {"burn": ["burnDamagePerSecond", "burnSeconds"], "slow": ["slowFactor", "slowSeconds"],
             "freeze": ["freezeSeconds"], "stun": ["stunSeconds"]}

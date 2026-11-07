@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Draw the belt theme sheets with Codex's picture tool, then build the review page.
+
+Plain words: Codex (the OpenAI command line tool, logged in with the ChatGPT account) can draw a
+picture from a text prompt for free. This script asks it for one picture per theme, every picture
+showing the same six things (straight belt, turn, fork, bridge, sawmill, core) in one material
+style, so Yassine can pick the theme on his phone before anybody opens Blender.
+
+  python3 docs/art/belt_themes.py draw [--only A B] [--concurrency 2]   pictures into docs/art/belt-themes/
+  python3 docs/art/belt_themes.py page                                   writes docs/belt-themes.html
+
+Pictures land in docs/art/belt-themes/<key>.png with a .codex-<key>.log beside each. The page
+embeds a 900 pixel JPEG copy of each picture so it is one file and loads on a phone.
+"""
+import argparse
+import base64
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = pathlib.Path(__file__).resolve().parent
+DOCS = HERE.parent
+OUT = HERE / "belt-themes"
+PAGE = DOCS / "belt-themes.html"
+
+# What every picture shows, whatever the theme. The camera and the six pieces never change, so the
+# five sheets differ only in material, which is the one thing being chosen.
+SCENE = (
+    "Concept art sheet for a top-down medieval factory and tower defence video game. Low poly chunky "
+    "game art in the style of Warcraft 3: big simple shapes, saturated colours, a thick dark outline "
+    "on every object, soft flat lighting, seen from a high three quarter camera looking down at about "
+    "60 degrees. One square picture, plain flat green grass ground, nothing else in the background. "
+    "Show these six things laid out clearly with space between them, ALL built from the SAME material "
+    "theme described below, so they read as one family: "
+    "(1) a straight run of conveyor belt six tiles long carrying three wooden logs on it; "
+    "(2) the same belt making one quarter turn; "
+    "(3) a belt fork where one belt splits into two belts; "
+    "(4) a belt bridge: one belt crossing straight over another belt, raised on two short posts, the "
+    "lower belt running under it untouched; "
+    "(5) a sawmill building beside the belt, two tiles square, a belt entering one side with logs and "
+    "a belt leaving the other side with planks; "
+    "(6) the core: a two by two stone plinth with a tall standing stone and a glowing blue crystal set "
+    "in its top. "
+    "The belt is one tile wide and the band that carries the items moves along the middle of it. "
+    "No text, no letters, no labels, no people, no user interface, no watermark. "
+    "Material theme: "
+)
+
+THEMES = {
+    "A": {
+        "name": "Lumber camp",
+        "line": "raw logs, bark, rope",
+        "prompt": (
+            "RAW TIMBER AND ROPE. The belt rails are split logs with the bark still on the outside, "
+            "held by rough sawn posts and wooden pegs, the moving band is braided hemp rope and bark "
+            "strips, the rollers are peeled log rounds. The bridge posts are two thick stumps. The "
+            "sawmill is a log cabin with a big wooden saw wheel on its side. The core plinth is rough "
+            "grey fieldstone. Warm browns, tan rope, nothing metal anywhere."
+        ),
+    },
+    "B": {
+        "name": "Carpenter's oak",
+        "line": "planed oak, iron bands, leather band",
+        "prompt": (
+            "CARPENTER'S OAK AND IRON. The belt rails are clean planed golden oak planks with black "
+            "iron bands and rivets at every joint, the moving band is dark brown stitched leather, "
+            "the rollers are black iron drums at each end. The bridge is a small oak footbridge with "
+            "iron brackets. The sawmill is a timber frame workshop, dark oak beams with cream plaster "
+            "between them and a slate roof. The core plinth is cut grey stone blocks. Golden wood, "
+            "black iron, dark leather."
+        ),
+    },
+    "C": {
+        "name": "Stone and timber",
+        "line": "cobble trough, wooden rollers, canvas",
+        "prompt": (
+            "STONE TROUGH AND TIMBER. The belt runs inside a shallow trough of grey cobblestone, with "
+            "wooden rollers inside and a pale canvas band running over them, a little green moss at "
+            "the stone edges. The bridge is a small stone arch with a wooden deck. The sawmill has a "
+            "cobblestone ground floor and a wooden upper floor with a wooden water wheel. The core "
+            "plinth is the same grey cobblestone with moss. Grey stone, pale canvas, weathered wood."
+        ),
+    },
+    "D": {
+        "name": "Painted festival",
+        "line": "bright paint, striped bands, big bolts",
+        "prompt": (
+            "PAINTED FESTIVAL WOOD. Every piece is painted wood like a fairground: bright yellow "
+            "rails with red trim, the moving band striped red and cream, big round brass bolts at "
+            "the joints, small pennant flags on the bridge posts. The sawmill is painted bright with "
+            "a red and white striped roof. The core plinth is painted stone with gold trim. Very "
+            "saturated, toy like, cheerful."
+        ),
+    },
+    "E": {
+        "name": "Iron and brass",
+        "line": "dark iron frame, brass cogs, studded leather",
+        "prompt": (
+            "DARK IRON AND BRASS. The belt frame is dark riveted iron, with a brass cog wheel visible "
+            "at every roller, the moving band is black leather with brass studs along its edges. The "
+            "bridge is an iron truss with brass caps. The sawmill is a stone and iron workshop with a "
+            "short iron chimney and brass fittings. The core plinth is dark stone with brass rings set "
+            "in it. Gunmetal grey, warm brass, black leather, a little rust."
+        ),
+    },
+}
+
+
+def say(text):
+    print(time.strftime("%H:%M:%S") + " " + text, flush=True)
+
+
+def codex_text(prompt, target):
+    return (
+        "You have an image generation tool. Call it exactly once with the prompt below, passed "
+        "verbatim, square format, and save the resulting picture as a PNG at this exact path: "
+        f"{target}\nDo not edit any other file, do not run anything else, do not rewrite the prompt. "
+        "When the file exists, reply with only its absolute path.\n\nPROMPT:\n" + prompt
+    )
+
+
+def newest_png(folder, since, taken):
+    best, best_time = None, since
+    for root, _dirs, files in os.walk(folder):
+        for name in files:
+            path = os.path.join(root, name)
+            if name.lower().endswith(".png") and path not in taken and os.path.getmtime(path) > best_time:
+                best, best_time = path, os.path.getmtime(path)
+    return best
+
+
+def draw_one(key, effort, timeout):
+    theme = THEMES[key]
+    target = OUT / f"{key}.png"
+    last = OUT / f".codex-{key}.last.txt"
+    log = OUT / f".codex-{key}.log"
+    prompt = SCENE + theme["prompt"]
+    cmd = [
+        "codex", "exec", "--skip-git-repo-check", "--ephemeral", "--color", "never",
+        "-s", "workspace-write", "-C", str(OUT), "-o", str(last),
+        "-c", f'model_reasoning_effort="{effort}"', "-",
+    ]
+    existing = {os.path.join(r, f) for r, _d, fs in os.walk(OUT) for f in fs}
+    generated = os.path.expanduser("~/.codex/generated_images")
+    existing |= {os.path.join(r, f) for r, _d, fs in os.walk(generated) for f in fs} if os.path.isdir(generated) else set()
+    started = time.time()
+    say(f"{key} {theme['name']}: codex started")
+    try:
+        proc = subprocess.run(cmd, input=codex_text(prompt, target), capture_output=True, text=True, timeout=timeout)
+        rc, out, err = proc.returncode, proc.stdout, proc.stderr
+    except subprocess.TimeoutExpired:
+        rc, out, err = -1, "", f"timeout after {timeout}s"
+    log.write_text(f"# rc {rc}\n# prompt\n{prompt}\n# stdout\n{out}\n# stderr\n{err}\n")
+    if not target.exists():
+        found = newest_png(OUT, started - 1, existing) or (newest_png(generated, started - 1, existing) if os.path.isdir(generated) else None)
+        if found:
+            os.replace(found, target)
+    ok = target.exists() and target.stat().st_size > 10_000
+    say(f"{key}: {'ok' if ok else 'FAILED'} in {round(time.time() - started)} s, rc {rc}, {target.stat().st_size // 1024 if ok else 0} KB")
+    return ok
+
+
+def cmd_draw(args):
+    OUT.mkdir(parents=True, exist_ok=True)
+    keys = args.only or list(THEMES)
+    with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+        results = list(pool.map(lambda k: draw_one(k, args.effort, args.timeout), keys))
+    (OUT / "manifest.json").write_text(json.dumps(
+        {k: {"name": THEMES[k]["name"], "prompt": SCENE + THEMES[k]["prompt"], "file": f"{k}.png"} for k in THEMES}, indent=2))
+    say(f"{sum(results)}/{len(results)} pictures in {OUT}")
+    return 0 if all(results) else 1
+
+
+def jpeg_data(png):
+    small = OUT / f".{png.stem}-900.jpg"
+    subprocess.run(["sips", "-Z", "900", "-s", "format", "jpeg", "-s", "formatOptions", "72", str(png), "--out", str(small)],
+                   capture_output=True, check=True)
+    return "data:image/jpeg;base64," + base64.b64encode(small.read_bytes()).decode()
+
+
+def cmd_page(_args):
+    cards = []
+    for key, theme in THEMES.items():
+        png = OUT / f"{key}.png"
+        if not png.exists():
+            say(f"missing {png}, card says so")
+            picture = '<div class="missing">not drawn</div>'
+        else:
+            picture = f'<img src="{jpeg_data(png)}" alt="{theme["name"]}">'
+        cards.append(
+            f'<section class="card"><div class="head"><span class="key">{key}</span>'
+            f'<span class="tip" tabindex="0"><b>{theme["name"]}</b><span class="pop">{theme["prompt"]}</span></span>'
+            f'<span class="line">{theme["line"]}</span></div>{picture}</section>'
+        )
+    html = (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Belt themes</title><style>'
+        'body{margin:0;background:#14171c;color:#e6e8eb;font:16px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}'
+        'main{max-width:1180px;margin:0 auto;padding:20px 16px 80px}h1{font-size:28px;margin:0 0 2px}.sub{color:#aab2bc;margin:0 0 14px}'
+        '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}'
+        '.card{background:#1c2128;border:1px solid #39414c;border-radius:12px;overflow:hidden}'
+        '.head{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap}'
+        '.key{display:inline-block;background:#d9a441;color:#14171c;font-weight:800;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%}'
+        '.line{color:#aab2bc;font-size:14px}.card img{display:block;width:100%;height:auto}.missing{padding:60px;text-align:center;color:#6b7480}'
+        '.tip{position:relative;display:inline-flex;cursor:help;outline:none}.pop{display:none;position:absolute;z-index:20;left:0;top:calc(100% + 6px);width:300px;background:#000;color:#fff;border:1px solid #6b7480;border-radius:8px;padding:9px 11px;font-size:14px;font-weight:400;line-height:1.4;box-shadow:0 6px 18px #000}'
+        '.tip:hover > .pop,.tip:focus > .pop{display:block}'
+        '.plan{background:#1c2128;border-radius:10px;padding:10px 14px;margin:16px 0;font-size:15px}.plan b{color:#d9a441}'
+        '@media (max-width:1000px){.pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;font-size:15px}}'
+        '</style></head><body><main><h1>Belt themes</h1>'
+        '<p class="sub">Five material themes, same six pieces in each: straight belt, turn, fork, bridge, sawmill, core. Pick one letter, or say which parts of two. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
+        f'<div class="cards">{"".join(cards)}</div>'
+        '<div class="plan"><b>After the pick:</b> content builds the belt as a repeating 1 m module in Blender by script (rails, posts, band, slats, turn, fork, bridge pieces) in that theme, world swaps it into the belt drawing, then the buildings follow the same theme one by one.</div>'
+        f'<p class="sub">Written {time.strftime("%d %b %H:%M")}.</p></main></body></html>'
+    )
+    PAGE.write_text(html)
+    say(f"page {PAGE} ({PAGE.stat().st_size // 1024} KB)")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("draw")
+    d.add_argument("--only", nargs="*")
+    d.add_argument("--concurrency", type=int, default=2)
+    d.add_argument("--effort", default="low")
+    d.add_argument("--timeout", type=int, default=600)
+    d.set_defaults(run=cmd_draw)
+    p = sub.add_parser("page")
+    p.set_defaults(run=cmd_page)
+    args = ap.parse_args()
+    return args.run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

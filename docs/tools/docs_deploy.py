@@ -22,6 +22,7 @@ PROJECT = "hollowtide-docs"
 
 # (file under docs/, title on the index, one line under it). Order = review order.
 ORDER = [
+    ("belt-themes.html", "Belt themes", "five material sheets, belt and buildings together, pick one"),
     ("building-lights.html", "Building lights", "green, amber, red lantern on every building, six questions"),
     ("swarm.html", "Swarm spacing", "four pictures of the same ten runners, pick a spacing"),
     ("sound/footsteps.html", "Footsteps", "five step sounds, pick one"),

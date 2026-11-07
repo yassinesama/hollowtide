@@ -14,7 +14,7 @@ from measure_steps import RATE, load
 
 P = pathlib.Path(sys.argv[1])
 AUDIO = bc.AUDIO
-PICK = " (design pick)"
+PICK = " (picked)"
 CC0 = bc.CC0
 WOOD = P / "woodcrack/wood_impact"
 RATTLE = sorted((P / "bonesrattle").rglob("*.ogg"))
@@ -128,10 +128,10 @@ def page():
         dict(name="Bone dragon", line="A deep roar, bones shaking", made=[mix([(speed(load(c2 / "roar_06.ogg"), 0.85), 0, 1), (BONES, 0.15, 0.45)], 1.2, 0.3)], source=f"{creature}, played a bit slower; {bones}", licence=CC0),
         dict(name="Skull colossus", line="The deepest: a moan and a roar", made=[mix([(moan, 0, 0.8), (speed(load(c1 / "roar_02.ogg"), 0.8), 0.1, 1), (BONES, 0.25, 0.5)], 1.6, 0.4)], source=f"qubodup, Ghost monster voice; {creature}; {bones}", licence=CC0, note="Mostly under 250 Hz, so a phone speaker keeps only the bones and the top of the roar."),
     ]
-    for cards, keys in ((smashed, (2,)), (breath, (3,)), (landing, (0,)), (roars, (1, 2, 3, 4))):
+    for cards, keys in ((smashed, (2,)), (breath, (4,)), (landing, (3,)), (roars, (1, 2, 3, 4))):
         for k in keys:
             cards[k]["line"] += PICK
-    sub = "Pick one number per row for the bosses. The design session suggests S2, B3, H0 and one roar per boss, R1 to R4, marked design pick; you decide. Nobody has listened, I cannot hear: the words come from the pack names and from measuring each sound. Hover or tap a name for the source. Nothing here is in the game."
+    sub = "Picked on 7 Nov 2026: S2, B4 and H3 by Yassine, the roars R1 to R4 one per boss by the design session, marked picked. They are cut into game clips by build_boss_picks.py and named in the sound table; the game plays them once the player code reads the new rows. The words on the cards come from the pack names and from measuring each sound. Hover or tap a name for the source."
     then = [
         ("All CC0", "Every pack here is CC0, free with no credit line. Read on each pack page on 7 Nov 2026."),
         ("Smashed every 8 s", "The colossus breaks a building every 8 s, so the crash cards stay under 1.5 s and the game should play one at a time."),

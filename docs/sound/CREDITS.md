@@ -61,7 +61,7 @@ Dawn and dusk:
 Belt, page towers.html (CC0, read on the page on 6 Nov 2026). Yassine picked Rolling, "rolling but slow", on 6 Nov 2026: rolling.ogg played at 0.7 speed by build_belt.py, in the game as belt_hum.ogg.
 - rubberduck, 30 CC0 SFX loops: https://opengameart.org/content/30-cc0-sfx-loops
 
-Boss sounds, page bosses.html (all CC0, read on each pack page on 7 Nov 2026), built by build_bosses.py from these packs:
+Boss sounds, page bosses.html (all CC0, read on each pack page on 7 Nov 2026), built by build_bosses.py from these packs. Picked on 7 Nov 2026: S2, B4 and H3 by Yassine, roars R1 to R4 by the design session; cut by build_boss_picks.py into boss_smash, boss_freeze_belts, boss_hound_land and roar_<boss kind> in the Audio folder, listed in its LICENSES.md.
 - Independent.nu, 35 wooden cracks, hits and destructions: https://opengameart.org/content/35-wooden-crackshitsdestructions
 - rubberduck, 75 CC0 breaking, falling and hit sfx: https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
 - AntumDeluge, Bones 2: https://opengameart.org/content/bones-2

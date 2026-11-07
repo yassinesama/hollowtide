@@ -12,7 +12,11 @@ namespace Hollowtide.World
     {
         // How thick a wall is drawn, metres: the same as the sim blocks (DESIGN.md, 2026-11-04).
         public const float Thickness = 0.5f;
-        public sealed class Look { public Func<Transform, GameObject> Piece; public float PieceLength = 1f; }
+        // Exact: the piece is made to the wall's measures (the oak palisade and gate), so it is put on the
+        // line as it is, not turned, squeezed or moved.
+        public sealed class Look { public Func<Transform, GameObject> Piece; public float PieceLength = 1f; public bool Exact; }
+        // The oak gates' bars, each with the middle of its gate, for the game layer to lift.
+        public readonly List<(Transform bar, Vector3 at, Quaternion rest)> GateBars = new List<(Transform, Vector3, Quaternion)>();
         public readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>();
         public IReadOnlyList<string> KindNames;
         int version = -1;
@@ -47,6 +51,7 @@ namespace Hollowtide.World
         {
             version = s.WallVersion;
             holders.Clear();
+            GateBars.Clear();
             if (root != null) Destroy(root.gameObject);
             root = new GameObject("walls").transform;
             root.SetParent(transform, false);
@@ -70,6 +75,9 @@ namespace Hollowtide.World
                     spot.position = mid;
                     spot.rotation = Quaternion.LookRotation(dir);
                     look.Piece(spot);
+                    var bar = Oak.Find(spot, "gate_bar");
+                    if (bar != null) GateBars.Add((bar, mid, bar.localRotation));
+                    if (look.Exact) continue;
                     // The art's pieces lie along different axes and some sit off their own centre
                     // (the KayKit fence is long along z and 1 m to the side): measure, turn it to lie
                     // along the line if it lies across, then put its middle on the line.

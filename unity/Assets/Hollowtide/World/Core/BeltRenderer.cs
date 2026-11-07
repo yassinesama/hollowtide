@@ -10,13 +10,16 @@ namespace Hollowtide.World
     // four shapes (straight, turning left, turning right, a bridge), so a long belt costs few draw calls
     // and nothing is built per tile. A bridge is a straight tile that rides up over the belt below, on
     // two wooden posts and a plank deck; a crossed tile has two rows, the lower one drawn as usual.
-    // Width, ForkSize and ItemScale are the half mesh try (Yassine, 7 Nov): 1.8, 2 and 1 bring back the full tile.
+    // Width and ForkSize are the half mesh try (Yassine, 7 Nov): 1.8 and 2 bring back the full tile.
+    // With the golden oak models in the art table (Art/Models/oak) the shapes are content's meshes, frame
+    // and tread apart, and a small roller closes a run where it starts or ends; without them, the code
+    // built strips below.
     public sealed class BeltRenderer : MonoBehaviour
     {
         public float Speed = 2f;            // world units per second, from content/buildings.json belt.speed
         public const float Width = 0.9f;
         public const float ForkSize = 1f;   // the square of a fork or merge, on the line; arms reach the tile's edges
-        public const float ItemScale = 0.6f;
+        public const float ItemScale = 1f;   // the oak items are made at belt size (0.6 long); was 0.6 for the old ones
         public const float Top = 0.24f;
 
         // Per item kind: the mesh and material to draw it with, and its size. Filled by the game layer.
@@ -36,6 +39,14 @@ namespace Hollowtide.World
         readonly InstancedBatch[] frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes];
         readonly InstancedBatch[] greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes];
         InstancedBatch caps, wood, greyWood;
+        bool oak;
+        // Worked out with the layout: the roller at the start of each run, where nothing feeds the tile.
+        Matrix4x4[] startCap = new Matrix4x4[0];
+        bool[] starts = new bool[0];
+        int startBuildings = int.MinValue, startSplitters = int.MinValue;
+
+        // The scrolling tread, for the fork and merge arms the game layer builds.
+        public Material TreadMaterial { get { if (caps == null) Make(); return stripeMat; } }
         Material stripeMat, stillMat;
         Texture2D stripes;
         float stripePhase;
@@ -47,7 +58,7 @@ namespace Hollowtide.World
         public void Show(RenderSnapshot cur, float alpha, Rect view)
         {
             if (caps == null) Make();
-            if (cur.BeltVersion != version) Rebuild(cur);
+            if (cur.BeltVersion != version || (oak && (cur.BuildingVersion != startBuildings || cur.SplitterVersion != startSplitters))) Rebuild(cur);
             // The stripes move at the sim's belt speed for the season (slower in winter); the phase
             // adds up so a speed change does not make them jump.
             stripePhase = Mathf.Repeat(stripePhase - Time.deltaTime * Speed * cur.BeltSpeedScale * StripesPerUnit, 1f);
@@ -69,6 +80,7 @@ namespace Hollowtide.World
                 frames[k].Add(placed[i]); rails[k].Add(placed[i]);
                 if (cur.BeltStopped[i]) { still[k].Add(placed[i]); anyStill = true; } else running[k].Add(placed[i]);
                 if (cur.BeltDeadEnd[i]) caps.Add(placed[i]);
+                if (oak && starts[i]) caps.Add(startCap[i]);
             }
             for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); greyFrames[k].Draw(); greyRails[k].Draw(); greyTops[k].Draw(); }
             caps.Draw(); wood.Draw(); greyWood.Draw();
@@ -101,12 +113,49 @@ namespace Hollowtide.World
         void Rebuild(RenderSnapshot s)
         {
             version = s.BeltVersion;
-            if (placed.Length < s.BeltCount) { placed = new Matrix4x4[s.BeltCount + 256]; shape = new byte[s.BeltCount + 256]; }
+            startBuildings = s.BuildingVersion; startSplitters = s.SplitterVersion;
+            if (placed.Length < s.BeltCount) { int n = s.BeltCount + 256; placed = new Matrix4x4[n]; shape = new byte[n]; startCap = new Matrix4x4[n]; starts = new bool[n]; }
             for (int i = 0; i < s.BeltCount; i++)
             {
                 int side = s.BeltOut[i], from = s.BeltIn[i];
                 shape[i] = (byte)(s.BeltBridge[i] ? Over : from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft);
-                placed[i] = Matrix4x4.TRS(WorldKit.ToWorld(s.BeltPosX[i], s.BeltPosY[i]), Quaternion.Euler(0, side * 90f, 0), Vector3.one);
+                var at = WorldKit.ToWorld(s.BeltPosX[i], s.BeltPosY[i]);
+                placed[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, side * 90f, 0), Vector3.one);
+                startCap[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, from * 90f, 0), Vector3.one);   // the roller on the side items come in by
+            }
+            if (oak) FindStarts(s);
+        }
+
+        // A run starts where the tile on a belt's in side holds nothing: no belt leaving toward it, no
+        // fork, no building (a building feeding a belt is its start, the roller would sit against its wall).
+        readonly Dictionary<Vector2Int, int> outsAt = new Dictionary<Vector2Int, int>();
+        readonly HashSet<Vector2Int> held = new HashSet<Vector2Int>();
+        static readonly Vector2Int[] Step = { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(0, -1), new Vector2Int(-1, 0) };   // 0 north, 1 east, 2 south, 3 west
+
+        static Vector2Int Cell(float x, float y) { float tile = RenderSnapshot.TileSize; return new Vector2Int(Mathf.FloorToInt(x / tile), Mathf.FloorToInt(y / tile)); }
+
+        void FindStarts(RenderSnapshot s)
+        {
+            outsAt.Clear(); held.Clear();
+            for (int i = 0; i < s.BeltCount; i++)
+            {
+                var c = Cell(s.BeltPosX[i], s.BeltPosY[i]);
+                outsAt.TryGetValue(c, out int mask);
+                outsAt[c] = mask | (1 << s.BeltOut[i]);
+            }
+            for (int i = 0; i < s.SplitterCount; i++) held.Add(Cell(s.SplitterX[i], s.SplitterY[i]));
+            float tile = RenderSnapshot.TileSize, half = tile / 2f;
+            // A building covers every tile its centre touches within a tile's reach: a 2 by 2 sits on even numbers.
+            for (int i = 0; i < s.BuildingCount; i++)
+                for (int dx = -1; dx <= 1; dx += 2)
+                    for (int dy = -1; dy <= 1; dy += 2)
+                        held.Add(Cell(s.BuildingX[i] + dx * (half - 0.05f), s.BuildingY[i] + dy * (half - 0.05f)));
+            for (int i = 0; i < s.BeltCount; i++)
+            {
+                int from = s.BeltIn[i];
+                var n = Cell(s.BeltPosX[i], s.BeltPosY[i]) + Step[from];
+                bool fed = outsAt.TryGetValue(n, out int mask) && (mask & (1 << ((from + 2) % 4))) != 0;
+                starts[i] = !fed && !held.Contains(n) && !outsAt.ContainsKey(n);
             }
         }
 
@@ -141,6 +190,7 @@ namespace Hollowtide.World
             stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f);
             stillMat = WorldKit.Toon(Color.white, Stripes(), 0f);
             float half = Width / 2f, surface = half - Inset;
+            if (MakeOak(greyLow, greyHigh)) return;
             for (int k = 0; k < Shapes; k++)
             {
                 int kind = k;
@@ -177,6 +227,39 @@ namespace Hollowtide.World
             var timberMesh = timber.Mesh("belt bridge timber");
             wood = new InstancedBatch(timberMesh, woodMat, false);
             greyWood = new InstancedBatch(timberMesh, greyLow, false);
+        }
+
+        // The oak shapes, when content's models are in the art table: false (and nothing made) when one is missing.
+        bool MakeOak(Material greyLow, Material greyHigh)
+        {
+            string[] files = { "belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge" };
+            var frameMeshes = new Mesh[Shapes]; var treadMeshes = new Mesh[Shapes];
+            for (int k = 0; k < Shapes; k++)
+            {
+                frameMeshes[k] = Oak.Mesh(files[k], files[k] + "_frame");
+                treadMeshes[k] = Oak.Mesh(files[k], files[k] + "_tread");
+                if (frameMeshes[k] == null || treadMeshes[k] == null) return false;
+            }
+            var end = Oak.Mesh("belt_end", "belt_end");
+            if (end == null) return false;
+            oak = true;
+            var palette = Oak.Palette();
+            stripeMat = Oak.Tread();
+            stillMat = Oak.Tread();
+            for (int k = 0; k < Shapes; k++)
+            {
+                frames[k] = new InstancedBatch(frameMeshes[k], palette, false);
+                rails[k] = new InstancedBatch(null, palette, false);   // the oak frame has its rails
+                running[k] = new InstancedBatch(treadMeshes[k], stripeMat, false);
+                still[k] = new InstancedBatch(treadMeshes[k], stillMat, false);
+                greyFrames[k] = new InstancedBatch(frameMeshes[k], greyLow, false);
+                greyRails[k] = new InstancedBatch(null, greyHigh, false);
+                greyTops[k] = new InstancedBatch(treadMeshes[k], greyHigh, false);
+            }
+            caps = new InstancedBatch(end, palette, false);
+            wood = new InstancedBatch(null, palette, false);   // the oak bridge has its posts and deck
+            greyWood = new InstancedBatch(null, greyLow, false);
+            return true;
         }
 
         delegate Vector3 PathAt(float u, out Vector3 along);

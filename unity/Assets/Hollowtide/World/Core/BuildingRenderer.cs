@@ -29,7 +29,7 @@ namespace Hollowtide.World
         public Func<Transform, GameObject> Wreck;
         public IReadOnlyList<string> KindNames;
 
-        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; }
+        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; }
         // Set while a maker runs: the building being made is stone (level 2), not the wooden level 1.
         public bool MakingStone;
         // Called when a standing building turns from wood to stone (the upgrade): where it stands.
@@ -44,6 +44,25 @@ namespace Hollowtide.World
 
         // How high the scaffold round this building reaches, or 0 when it has none.
         public float FrameTop(int id) => byId.TryGetValue(id, out var e) && e.Frame != null ? e.FrameTop : 0f;
+
+        // Where a standing building's roof is, for its lantern: the middle and top of its solid parts,
+        // measured the first time it is asked once the building stands, so smoke and sparks do not lift
+        // it. False for a ruin, a frame, a building coming down or an unknown id.
+        public bool Roof(int id, out Vector3 mid, out float top, out Quaternion turn)
+        {
+            mid = default; top = 0f; turn = Quaternion.identity;
+            if (!byId.TryGetValue(id, out var e) || e.Wrecked || e.OnSite || e.Root == null) return false;
+            if (!e.Measured)
+            {
+                var rs = e.Root.GetComponentsInChildren<MeshRenderer>();
+                if (rs.Length == 0) return false;
+                var b = rs[0].bounds;
+                foreach (var r in rs) b.Encapsulate(r.bounds);
+                e.Mid = b.center; e.Top = b.max.y; e.Measured = true;
+            }
+            mid = e.Mid; top = e.Top; turn = e.Root.rotation;
+            return true;
+        }
 
         // A short shake, for a hit.
         public void Shake(int id) { if (byId.TryGetValue(id, out var e) && !e.Wrecked) e.Shake = 0.35f; }

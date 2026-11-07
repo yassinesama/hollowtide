@@ -24,6 +24,8 @@ namespace Hollowtide.World
         CrowdRenderer crowd, units;
         BoltRenderer bolts;
         TowerMotion towers;
+        OakMotion oakMotion;
+        BuildingLights lights;
         readonly List<Vector3> chain = new List<Vector3>();
         ProjectileRenderer shots;
         BarLayer bars;
@@ -184,7 +186,10 @@ namespace Hollowtide.World
             // before the hero (his carry flyers start from these events).
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
             towers?.Show(cur, buildings, runner.Sim.BuildingNames);
+            oakMotion?.Show(cur, buildings, runner.Sim.BuildingNames);
+            lights?.Show(cur, buildings, rig.Cam);
             walls.Show(cur);
+            LiftGates(cur, a);
             belts.Show(cur, a, view2);
             crowd.Show(prev, cur, a, view2);
             units.Show(prev, cur, a, view2);
@@ -330,7 +335,11 @@ namespace Hollowtide.World
             var b = content.TryGetValue("buildings", out var bt) ? JObject.Parse(bt) : new JObject();
             if (b["belt"]?["speed"] != null) belts.Speed = (float)b["belt"]["speed"];
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
-            foreach (var name in sim.ItemNames) belts.Looks.Add(ItemLook(name, Hex((string)colors[name]?["color"], Color.grey), hexTex));
+            foreach (var name in sim.ItemNames)
+            {
+                var c = Hex((string)colors[name]?["color"], Color.grey);
+                belts.Looks.Add(OakItem(name, c) ?? ItemLook(name, c, hexTex));
+            }
 
             // Buildings
             buildings = Add<BuildingRenderer>("buildings");
@@ -385,6 +394,16 @@ namespace Hollowtide.World
             buildings.Makers["mason"] = root => WorkBenches.Mason(root, SizeOr("mason", "mason"));
             buildings.Makers["unloader"] = root => WorkBenches.Unloader(root, SizeOr("unloader", "unloader"));
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
+            // The golden oak models win where content has made one (Art/Models/oak). One look for wood and
+            // stone: the level shows in the hit points, not the model, until stone versions exist.
+            foreach (var (kind, file) in OakBuildings)
+            {
+                if (!Oak.Has(file)) continue;
+                string f = file;
+                if (kind == "unloader") buildings.Makers[kind] = OakUnloader;
+                else buildings.Makers[kind] = root => Oak.Make(root, f);
+            }
+            if (Oak.Has("belt_merge")) buildings.Makers["belt_merge"] = root => OakHub(root, "belt_merge");   // its arms: ShowSplitters
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f);
             buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(2, 1.5f, 2), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
@@ -399,6 +418,10 @@ namespace Hollowtide.World
             }
 
             walls.Looks["plank"] = new WallRenderer.Look { Piece = WorkBenches.PlankPiece, PieceLength = WorkBenches.PlankLength };
+            // Oak: one palisade piece is one tile, 2 long. The gate piece is 2 long too, stretched to the
+            // sim's 3 m gate so it closes the gap.
+            if (Oak.Has("palisade")) walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => Oak.Make(r, "palisade"), PieceLength = 2f, Exact = true };
+            if (Oak.Has("gate")) walls.Looks["gate"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "gate"); g.transform.localScale = new Vector3(1f, 1f, GateLength / 2f); return g; }, PieceLength = GateLength, Exact = true };
 
             // Any building or wall kind with no model is a bug: say so at start, then show a plain block.
             foreach (var kind in sim.BuildingNames)
@@ -438,6 +461,9 @@ namespace Hollowtide.World
             if (shots != null) shots.Marks = marks;
             bolts = Add<BoltRenderer>("lightning");
             towers = new TowerMotion(marks, transform);
+            oakMotion = new OakMotion();
+            lights = Add<BuildingLights>("building lights");
+            lights.KindNames = sim.BuildingNames;
             booms = Add<HitEffects>("fire bursts");
             booms.Color = new Color(1f, 0.55f, 0.12f, 0.9f); booms.Size = 0.4f; booms.Reach = 1.6f; booms.Life = 0.4f;
             frosts = Add<HitEffects>("frost bursts");
@@ -716,10 +742,53 @@ namespace Hollowtide.World
                     WorldKit.Box(splitterRoot, mid + Vector3.up * (h + 0.01f), turn, new Vector3(BeltRenderer.Width - 0.2f, 0.02f, arm), forkPlate);
                 }
             }
+            // Oak: the hub from content's model, and on each side that meets something an arm, the one
+            // that runs items in where a belt feeds that side (or a merge's taking side), the one that
+            // runs them out elsewhere. Their treads scroll with the belts.
+            bool oakFork = Oak.Has("belt_fork"), oakMerge = Oak.Has("belt_merge");
+            var feeds = new HashSet<(Vector2Int, int)>();   // a tile and the side a belt leaves it by
+            if (oakFork)
+                for (int b = 0; b < s.BeltCount; b++)
+                    feeds.Add((new Vector2Int(Mathf.FloorToInt(s.BeltPosX[b] / tile), Mathf.FloorToInt(s.BeltPosY[b] / tile)), s.BeltOut[b]));
+            bool Fed(float x, float y, int side)
+            {
+                var n = new Vector2Int(Mathf.FloorToInt((x + sides[side].x * tile) / tile), Mathf.FloorToInt((y + sides[side].z * tile) / tile));
+                return feeds.Contains((n, (side + 2) % 4));
+            }
+            void OakArm(Vector3 at, int side, string file, string arm, Vector3 armDir)
+            {
+                var frame = Oak.Mesh(file, arm);
+                if (frame == null) return;
+                var go = new GameObject(arm).transform;
+                go.SetParent(splitterRoot, false);
+                go.SetPositionAndRotation(at, Quaternion.LookRotation(sides[side]) * Quaternion.Inverse(Quaternion.LookRotation(armDir)));
+                go.gameObject.AddComponent<MeshFilter>().sharedMesh = frame;
+                go.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Oak.Palette();
+                var tread = Oak.Mesh(file, arm + "_tread");
+                if (tread == null) return;
+                var top = new GameObject(arm + "_tread").transform;
+                top.SetParent(go, false);
+                top.gameObject.AddComponent<MeshFilter>().sharedMesh = tread;
+                top.gameObject.AddComponent<MeshRenderer>().sharedMaterial = belts.TreadMaterial;
+            }
             for (int i = 0; i < s.SplitterCount; i++)
             {
                 float sx = s.SplitterX[i], sy = s.SplitterY[i];
                 var at = WorldKit.ToWorld(sx, sy);
+                if (oakFork)
+                {
+                    var hub = new GameObject("fork").transform;
+                    hub.SetParent(splitterRoot, false);
+                    hub.SetPositionAndRotation(at, Quaternion.Euler(0f, s.SplitterRotation[i], 0f));
+                    OakHub(hub, "belt_fork");
+                    for (int k = 0; k < 4; k++)
+                    {
+                        if (Free(sx, sy, k)) { Chevron(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.02f), sides[k], false, forkFree); continue; }
+                        if (Fed(sx, sy, k)) OakArm(at, k, "belt_fork", "belt_fork_arm_back", Vector3.back);
+                        else OakArm(at, k, "belt_fork", "belt_fork_arm_right", Vector3.right);
+                    }
+                    continue;
+                }
                 float h = BeltRenderer.Top - 0.04f;   // low: items slide across it in plain sight
                 float size = BeltRenderer.ForkSize;
                 WorldKit.Box(splitterRoot, at + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(size, h, size), forkFrame);
@@ -740,7 +809,15 @@ namespace Hollowtide.World
                 if (s.BuildingKind[i] != merge || merge < 0) continue;
                 int turn = Mathf.RoundToInt(s.BuildingRotation[i] / 90f);
                 var at = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-                Arms(s.BuildingX[i], s.BuildingY[i], at, BeltRenderer.Top - 0.04f);
+                if (oakMerge)
+                    for (int k = 0; k < 4; k++)
+                    {
+                        if (Free(s.BuildingX[i], s.BuildingY[i], k)) continue;
+                        bool giving = (k - turn + 8) % 4 == 2;   // at rotation 0 a merge gives on its south side
+                        if (giving) OakArm(at, k, "belt_merge", "belt_merge_arm_back", Vector3.back);
+                        else OakArm(at, k, "belt_merge", "belt_merge_arm_ahead", Vector3.forward);
+                    }
+                else Arms(s.BuildingX[i], s.BuildingY[i], at, BeltRenderer.Top - 0.04f);
                 foreach (int local in new[] { 0, 1, 3 })
                 {
                     int side = (local + turn + 4) % 4;
@@ -1038,6 +1115,79 @@ namespace Hollowtide.World
             ("gate", "fence_wood_straight_gate", 3f),      // the sim lays a 3 m gate where a wall crosses a belt
         };
 
+        // The buildings the golden oak set has, by content key, and the file each one is in.
+        static readonly (string kind, string file)[] OakBuildings =
+        {
+            ("lumber_camp", "lumber_camp"), ("mine", "mine"), ("sawmill", "saw_table"), ("mason", "mason"), ("forge", "forge"), ("kiln", "kiln"),
+            ("combiner", "combiner"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
+            ("arrow_tower", "arrow_tower"), ("flame_tower", "flame_tower"), ("frost_tower", "frost_tower"), ("catapult", "catapult"),
+        };
+        const float GateLength = 3f;   // the sim's gate, where a wall crosses a belt
+
+        // An oak item: made at belt size, standing on y 0, long along z. Arrows and pots take the item's
+        // colour (their head and feathers, their glaze); the rest keep the palette's own. Null when missing.
+        static BeltRenderer.ItemLook? OakItem(string name, Color c)
+        {
+            string file = "item_" + name;
+            var mesh = Oak.Mesh(file, file);
+            if (mesh == null) return null;
+            bool tint = name.Contains("arrow") || name.EndsWith("_pot");
+            var b = mesh.bounds;
+            return new BeltRenderer.ItemLook { Mesh = mesh, Material = Oak.Palette(tint ? c : Color.white), Scale = Vector3.one, Size = b.size, Lift = -b.min.y, Turn = Quaternion.identity };
+        }
+
+        // A fork or merge's middle square without its arms: ShowSplitters lays an arm on each side that meets something.
+        static GameObject OakHub(Transform root, string file)
+        {
+            var go = Oak.Make(root, file);
+            if (go == null) return null;
+            foreach (var tr in go.GetComponentsInChildren<Transform>(true))
+                if (tr.name.StartsWith(file + "_arm_")) tr.gameObject.SetActive(false);
+            return go;
+        }
+
+        // The oak unloader, and a small board on a post behind its crate for UnloaderSign to show the
+        // picked item on. The board keeps facing the camera however the building is turned.
+        static GameObject OakUnloader(Transform root)
+        {
+            var go = Oak.Make(root, "unloader");
+            if (go == null) return null;
+            var wood = WorldKit.Toon(WorkBenches.Planed, null, 2f);
+            var post = WorldKit.Box(go.transform, Vector3.zero, Quaternion.identity, Vector3.one, wood).transform;
+            post.localPosition = new Vector3(0f, 1.0f, 0.72f); post.localScale = new Vector3(0.08f, 0.7f, 0.08f);
+            var sign = new GameObject("sign").transform;
+            sign.SetParent(go.transform, false);
+            sign.SetPositionAndRotation(go.transform.TransformPoint(new Vector3(0f, 1.42f, 0.72f)), Quaternion.Euler(-35f, 0f, 0f));
+            WorldKit.Box(sign, sign.position, sign.rotation, new Vector3(0.9f, 0.06f, 0.76f), wood);
+            var board = sign.gameObject.AddComponent<UnloaderSign>();
+            board.Reach = 0.66f;
+            board.Top = 0.03f;
+            return go;
+        }
+
+        // An oak gate's bar swings up while something is about to pass through: a belt item, the hero or
+        // one of our units within 2 units of the gate's middle; it drops again after.
+        readonly Dictionary<Transform, float> gateLift = new Dictionary<Transform, float>();
+        void LiftGates(RenderSnapshot s, float alpha)
+        {
+            if (walls == null) return;
+            const float Near = 2f * 2f;
+            float dt = Time.deltaTime;
+            foreach (var (bar, at, rest) in walls.GateBars)
+            {
+                if (bar == null) continue;
+                bool open = Close(s.HeroX, s.HeroY);
+                for (int i = 0; i < s.BeltItemCount && !open; i++) open = Close(s.ItemX[i], s.ItemY[i]);
+                for (int i = 0; i < s.Units.High && !open; i++) open = s.Units.Alive[i] && Close(s.Units.X[i], s.Units.Y[i]);
+                gateLift.TryGetValue(bar, out float lift);
+                lift = Mathf.MoveTowards(lift, open ? 1f : 0f, dt * 3f);
+                gateLift[bar] = lift;
+                bar.localRotation = rest * Quaternion.AngleAxis(-80f * lift * lift * (3f - 2f * lift), Vector3.right);
+
+                bool Close(float x, float y) { float dx = x - at.x, dy = y - at.z; return dx * dx + dy * dy < Near; }
+            }
+        }
+
         // Small models from the sets we have, the same ones as the item icons; one mesh each, so belts,
         // piles and the hero's back draw them instanced. tex is the hexagon set's texture.
         public static BeltRenderer.ItemLook ItemLook(string name, Color c, Texture tex = null, bool plain = false)
@@ -1318,10 +1468,36 @@ namespace Hollowtide.World
             readonly Light light;
             readonly Texture hexTex;
 
+            // The oak core (Art/Models/oak/hearthfire.glb): its fence and its crystal on top, which turns.
+            readonly bool oak;
+            readonly Vector3 gemHome;
+
+            Light MakeLight(Vector3 at)
+            {
+                var lg = new GameObject("light").transform;
+                lg.SetParent(root, false);
+                lg.position = at;
+                var l = lg.gameObject.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = new Color(0.55f, 0.82f, 1f);
+                return l;
+            }
+
             public HearthLook(Transform root, Texture hexTex)
             {
                 this.root = root;
                 this.hexTex = hexTex;
+                var oakModel = Oak.Make(root, "hearthfire");
+                var oakGem = oakModel != null ? Oak.Find(oakModel.transform, "hearthfire_crystal") : null;
+                if (oakGem != null)
+                {
+                    oak = true;
+                    gem = oakGem;
+                    gemHome = gem.localPosition;
+                    light = MakeLight(gem.position);
+                    return;
+                }
+                if (oakModel != null) UnityEngine.Object.Destroy(oakModel);
                 for (int i = 0; i < 9; i++)
                 {
                     float a = i * Mathf.PI * 2 / 9;
@@ -1360,12 +1536,7 @@ namespace Hollowtide.World
                 WorldKit.Box(root, c0 + Vector3.up * 1.2f, Quaternion.identity, new Vector3(0.95f, 1.4f, 0.95f), stone);
                 WorldKit.Box(root, c0 + Vector3.up * 2.4f, Quaternion.identity, new Vector3(0.72f, 1.0f, 0.72f), dark);
                 gem = WorldKit.Box(root, c0 + Vector3.up * GemHeight, Quaternion.identity, new Vector3(0.5f, 0.8f, 0.5f), WorldKit.Flat(new Color(0.45f, 0.9f, 1f, 1f))).transform;
-                var lg = new GameObject("light").transform;
-                lg.SetParent(root, false);
-                lg.position = c0 + Vector3.up * GemHeight;
-                light = lg.gameObject.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(0.55f, 0.82f, 1f);
+                light = MakeLight(c0 + Vector3.up * GemHeight);
             }
 
             // What each level adds; index is the level.
@@ -1385,8 +1556,16 @@ namespace Hollowtide.World
                 float t = Time.time;
                 // The crystal turns and breathes while the core lives; out, it is gone.
                 gem.gameObject.SetActive(s.HearthLit);
-                gem.position = root.position + Vector3.up * (GemHeight + Mathf.Sin(t * 1.4f) * 0.06f);
-                gem.rotation = Quaternion.Euler(0, t * 25f, 0) * Quaternion.Euler(35f, 0, 35f);
+                if (oak)
+                {
+                    gem.localPosition = gemHome + Vector3.up * (Mathf.Sin(t * 1.4f) * 0.06f);
+                    gem.localRotation = Quaternion.Euler(0, t * 25f, 0);
+                }
+                else
+                {
+                    gem.position = root.position + Vector3.up * (GemHeight + Mathf.Sin(t * 1.4f) * 0.06f);
+                    gem.rotation = Quaternion.Euler(0, t * 25f, 0) * Quaternion.Euler(35f, 0, 35f);
+                }
                 light.intensity = s.HearthLit ? 2f + s.HearthLevel * 0.5f + Mathf.Sin(t * 1.4f) * 0.2f : 0f;
                 light.range = 7f + s.HearthLevel * 2f;
             }

@@ -18,6 +18,12 @@ namespace Hollowtide.World
             public string Kind;
             public float Roof, LastShot = -9f, Reload = 1f, HomeY;
             public Vector3 Aim = Vector3.forward;
+            // A golden oak tower brings its own moving parts (Art/Models/oak): the bow, the catapult's arm,
+            // the flame tower's fire and bellows, the frost tower's crystal. Then nothing is added on top.
+            public bool Oak;
+            public Transform Bow, Arm, Fire, Bellows, Crystal;
+            public Quaternion ArmRot, CrystalRot;
+            public Vector3 FireScale, BellowsScale, CrystalScale;
         }
         readonly Dictionary<int, Part> parts = new Dictionary<int, Part>();
         readonly List<int> gone = new List<int>();
@@ -67,7 +73,7 @@ namespace Hollowtide.World
             foreach (var id in gone) { var p = parts[id]; if (p.Turn != null) Object.Destroy(p.Turn.gameObject); parts.Remove(id); }
         }
 
-        static bool IsTower(string k) => k == "arrow_tower" || k == "flame_tower" || k == "frost_tower" || k == "tesla_tower" || k == "holy_tower" || k == "catapult";
+        public static bool IsTower(string k) => k == "arrow_tower" || k == "flame_tower" || k == "frost_tower" || k == "tesla_tower" || k == "holy_tower" || k == "catapult";
 
         // The roof of a tower that has been shown, 0 for anything else.
         public float RoofOf(int id) => parts.TryGetValue(id, out var p) ? p.Roof : 0f;
@@ -93,6 +99,7 @@ namespace Hollowtide.World
             p.Turn = turn;
             p.HomeY = turn.position.y;
             var at = turn.position;
+            if (FindOak(p, root, kind)) return p;
             switch (kind)
             {
                 case "arrow_tower":
@@ -153,8 +160,59 @@ namespace Hollowtide.World
             return p;
         }
 
+        static bool FindOak(Part p, Transform root, string kind)
+        {
+            p.Bow = Oak.Find(root, kind + "_bow");
+            p.Arm = Oak.Find(root, kind + "_arm");
+            p.Fire = Oak.Find(root, kind + "_fire");
+            p.Bellows = Oak.Find(root, kind + "_bellows");
+            p.Crystal = Oak.Find(root, kind + "_crystal");
+            p.Oak = p.Bow != null || p.Arm != null || p.Fire != null || p.Bellows != null || p.Crystal != null;
+            if (p.Arm != null) p.ArmRot = p.Arm.localRotation;
+            if (p.Fire != null) p.FireScale = p.Fire.localScale;
+            if (p.Bellows != null) p.BellowsScale = p.Bellows.localScale;
+            if (p.Crystal != null) { p.CrystalRot = p.Crystal.localRotation; p.CrystalScale = p.Crystal.localScale; }
+            if (p.Kind == "catapult") p.Reload = 2f; else if (p.Kind == "frost_tower") p.Reload = 1f;
+            return p.Oak;
+        }
+
+        // The oak parts: the bow turns to the target; the catapult's arm throws up to the top beam on the
+        // shot and is wound back down over the reload (resting low, cocked); the fire breathes and flares
+        // on a shot while the bellows press; the frost crystal turns and swells as it charges.
+        void AnimateOak(Part p, float t, float dt, bool fed)
+        {
+            float since = t - p.LastShot;
+            if (p.Bow != null) p.Bow.rotation = Quaternion.Slerp(p.Bow.rotation, Quaternion.LookRotation(p.Aim), 1f - Mathf.Exp(-12f * dt));
+            if (p.Arm != null)
+            {
+                const float Throw = 0.12f, Top = 100f;
+                float up = since < Throw ? since / Throw : 1f - Mathf.Clamp01((since - Throw) / Mathf.Max(0.1f, p.Reload * 0.7f));
+                p.Arm.localRotation = p.ArmRot * Quaternion.AngleAxis(Top * up, Vector3.right);
+            }
+            if (p.Fire != null)
+            {
+                float flare = since < 0.4f ? 1f - since / 0.4f : 0f;
+                float size = (fed ? 0.85f : 0.45f) + 0.1f * Mathf.Sin(t * 9f) + 0.05f * Mathf.Sin(t * 23f) + 0.5f * flare;
+                p.Fire.localScale = p.FireScale * size;
+                if (fed && since > 0.6f && Random.value < dt * 1.2f) marks.Spawn(GroundMarks.Kind.Smoke, p.Fire.position + Vector3.up * 0.3f, 0.3f, 0.9f, 1.4f, 1.4f, 0.8f, default, 0.9f);
+            }
+            if (p.Bellows != null)
+            {
+                float press = since < 0.3f ? Mathf.Sin(since / 0.3f * Mathf.PI) : 0f;
+                p.Bellows.localScale = Vector3.Scale(p.BellowsScale, new Vector3(1f, 1f - 0.45f * press, 1f));
+            }
+            if (p.Crystal != null)
+            {
+                float charge = fed ? Mathf.Clamp01(since / p.Reload) : 0f;
+                p.Crystal.localRotation = p.CrystalRot * Quaternion.Euler(0f, t * 40f, 0f);
+                p.Crystal.localScale = p.CrystalScale * (0.85f + 0.3f * charge * charge);
+                if (Random.value < dt * 0.8f) marks.Spawn(GroundMarks.Kind.Mist, p.Crystal.position, 0.4f, 0.9f, 1.2f, 1.2f, 0.7f, default, -0.2f);
+            }
+        }
+
         void Animate(Part p, float t, float dt, bool night, bool fed)
         {
+            if (p.Oak) { AnimateOak(p, t, dt, fed); return; }
             float since = t - p.LastShot;
             // Turn toward the last target (the arm and the nozzle point where the shot went).
             if (p.Kind != "frost_tower" && p.Kind != "tesla_tower" && p.Kind != "holy_tower")

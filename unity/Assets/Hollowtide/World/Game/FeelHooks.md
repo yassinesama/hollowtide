@@ -52,7 +52,7 @@ A character animation reaches a build only if it is listed in `World/Core/Clips.
 
 ## Worksites
 
-FeelHooks.Worksites is one line per extractor and refiner, rebuilt every frame just before the events, so read it from Update. Each line has BuildingId, Kind (lumber_camp, forge...), Node (the sim id of the node it works now, 0 for none), Progress (0 to 1 toward its next item), Stall ("" means working, else node_empty, waiting_for_input, output_full, frozen) and Wrecked.
+FeelHooks.Worksites is one line per extractor and refiner, rebuilt every frame just before the events, so read it from Update. Each line has BuildingId, Kind (lumber_camp, forge...), Node (the sim id of the node it works now, 0 for none), Progress (0 to 1 toward its next item), Stall ("" means working, else node_empty, waiting_for_input, output_full, frozen), Wrecked and Rising (a frame still going up, no work yet; a thing coming down keeps working and stays false).
 
 ## Stores
 

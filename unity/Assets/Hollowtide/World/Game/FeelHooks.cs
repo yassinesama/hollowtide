@@ -86,6 +86,7 @@ namespace Hollowtide.World
             public float Progress;   // 0 to 1 toward its next item
             public string Stall;     // "" working, or node_empty, waiting_for_input, output_full, frozen
             public bool Wrecked;
+            public bool Rising;      // a frame still going up: no work yet. A thing coming down keeps working, so this stays false for it
         }
         public static IReadOnlyList<Worksite> Worksites => worksites;
 
@@ -177,7 +178,7 @@ namespace Hollowtide.World
                 buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
                 string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
                 if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
-                    worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i] });
+                    worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i], Rising = s.BuildingRising[i] });
                 if (kind != null && storeKinds != null && storeKinds.Contains(kind))
                 {
                     if (stores.Count == storePool.Count) storePool.Add(new Store());

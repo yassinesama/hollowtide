@@ -59,7 +59,7 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
     if low[1] < -0.001:
         errors.append(f"{name}: under the ground")
     if not name.startswith("item_"):
-        if max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2])) > TILE_HALF + 0.001:
+        if max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2])) > (2.0 if name == "hearthfire" else TILE_HALF) + 0.001:
             errors.append(f"{name}: leaves its tile")
     elif max(size[0], size[2]) > 0.75:
         errors.append(f"{name}: longer than the 0.75 between two items on a belt")

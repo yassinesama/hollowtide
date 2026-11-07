@@ -68,6 +68,7 @@ COLOURS = {
     "flame_light": (0.98, 0.72, 0.20),
     "clay": (0.72, 0.42, 0.28),
     "clay_dark": (0.52, 0.28, 0.19),
+    "straw": (0.90, 0.78, 0.40),
 }
 CELL = 16
 GRID = 8
@@ -277,6 +278,18 @@ class Shape:
         verts = [(x, y, z0) for x, y in outline] + [(x, y, z1) for x, y in outline]
         faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
         self.add(verts, faces, colour)
+
+    def ramp(self, z0, y0, z1, y1, wide, thick, colour, x=0.0):
+        """A plank sloping from one end to the other, level across x."""
+        a, b = x - wide / 2, x + wide / 2
+        verts = [(a, y0, z0), (b, y0, z0), (b, y1, z1), (a, y1, z1), (a, y0 - thick, z0), (b, y0 - thick, z0), (b, y1 - thick, z1), (a, y1 - thick, z1)]
+        self.add(verts, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], colour)
+
+    def tip(self, degrees):
+        """Turns the whole shape about local x: a point behind the pivot rises."""
+        a = math.radians(degrees)
+        c, n = math.cos(a), math.sin(a)
+        self.v = [(x, y * c - z * n, y * n + z * c) for x, y, z in self.v]
 
     def merge(self, other, at, turned=False):
         """Copies another shape in at this spot, a quarter turn if asked."""
@@ -587,9 +600,13 @@ TABLE_WIDE = 1.3
 BLADE_R = 0.42
 BLADE_Y = BLADE_R          # the rim just clears the ground
 DECK_Y = 1.55              # the tower's floor
+FLAME_DECK = 1.3
 PIVOTS = {
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
+    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05),
+    "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows": (-0.52, FLAME_DECK + 0.03, -0.3),
+    "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -0.84),
     "forge_hammer": (0.5, 1.72, 0.0), "forge_fire": (-0.3, 0.47, 0.0), "kiln_fire": (0.0, 0.17, -0.72), "combiner_vise": (0.17, 0.74, 0.0),
 }
 
@@ -672,24 +689,30 @@ def build_rack(name):
     return [r, g]
 
 
-def build_tower(name):
+def tower_base(name, deck, top):
+    """The wooden tower: four round posts, X braces, a plank floor at this height, posts up to top."""
     t = Shape(name + "_frame")
     p = 0.68
     posts = [(-p, -p), (p, -p), (p, p), (-p, p)]
     for x, z in posts:
-        t.cyl((x, 0.0, z), (x, DECK_Y + 0.42, z), 0.11, "frame", sides=10, chamfer=0.03)
+        t.cyl((x, 0.0, z), (x, top, z), 0.11, "frame", sides=10, chamfer=0.03)
     for a, b in zip(posts, posts[1:] + posts[:1]):
-        t.beam((a[0], 0.3, a[1]), (b[0], 1.25, b[1]), 0.07, "frame")
-        t.beam((b[0], 0.3, b[1]), (a[0], 1.25, a[1]), 0.07, "frame")
-        t.beam((a[0], 0.78, a[1]), (b[0], 0.78, b[1]), 0.07, "frame")
-    t.box((0.0, DECK_Y - 0.13, 0.0), (1.7, 0.18, 1.7), "frame", chamfer=0.015)
+        t.beam((a[0], 0.3, a[1]), (b[0], deck - 0.3, b[1]), 0.07, "frame")
+        t.beam((b[0], 0.3, b[1]), (a[0], deck - 0.3, a[1]), 0.07, "frame")
+        t.beam((a[0], deck / 2, a[1]), (b[0], deck / 2, b[1]), 0.07, "frame")
+    t.box((0.0, deck - 0.13, 0.0), (1.7, 0.18, 1.7), "frame", chamfer=0.015)
     for k in (-1, 0, 1):
-        t.box((k * 0.46, DECK_Y - 0.02, 0.0), (0.44, 0.05, 1.62), "table", chamfer=0.008)
+        t.box((k * 0.46, deck - 0.02, 0.0), (0.44, 0.05, 1.62), "table", chamfer=0.008)
     for x, z in posts:
         for dx, dz in ((1.0 if x > 0 else -1.0, 0.0), (0.0, 1.0 if z > 0 else -1.0)):
-            a = (x + dx * 0.1, DECK_Y - 0.13, z + dz * 0.1)
-            b = (x + dx * 0.15, DECK_Y - 0.13, z + dz * 0.15)
+            a = (x + dx * 0.1, deck - 0.13, z + dz * 0.1)
+            b = (x + dx * 0.15, deck - 0.13, z + dz * 0.15)
             t.cyl(a, b, PEG_R + 0.015, "peg", chamfer=0.01)
+    return t
+
+
+def build_tower(name):
+    t = tower_base(name, DECK_Y, DECK_Y + 0.42)
     cx, cz = 0.42, -0.42
     t.crate(cx, DECK_Y, cz, 0.34, 0.34, 0.2)
     for dx, dz in ((-0.08, -0.08), (0.08, -0.08), (-0.08, 0.08), (0.08, 0.08)):
@@ -870,6 +893,170 @@ def build_combiner(name):
     return [s, v]
 
 
+def fence(s, a, b, high=0.72):
+    """A fence from point a to point b, (x, z): a post at each end and two rails."""
+    for x, z in (a, b):
+        s.cyl((x, 0.0, z), (x, high + 0.08, z), 0.08, "frame", sides=8, chamfer=0.02)
+    for y in (high * 0.45, high * 0.9):
+        s.beam((a[0], y, a[1]), (b[0], y, b[1]), 0.05, "table")
+
+
+def build_barracks(name):
+    s = Shape(name + "_frame")
+    c = 0.88
+    gap = 0.42                     # the way in, on the south side
+    fence(s, (-c, c), (c, c))
+    fence(s, (-c, -c), (-c, c))
+    fence(s, (c, -c), (c, c))
+    fence(s, (-c, -c), (-gap, -c))
+    fence(s, (gap, -c), (c, -c))
+
+    d = Shape(name + "_dummy")     # at the middle of the square: turn it about local y when struck
+    d.cyl((0.0, 0.0, 0.0), (0.0, 1.05, 0.0), 0.05, "frame", sides=6, chamfer=0.0)
+    d.cyl((-0.46, 0.92, 0.0), (0.46, 0.92, 0.0), 0.04, "frame", sides=6, chamfer=0.0)
+    d.lathe((0.0, 0.42, 0.0), (0.0, 1.02, 0.0), [(0, 0.2), (0.45, 0.27), (1, 0.15)], "straw", sides=8)
+    d.lathe((0.0, 1.02, 0.0), (0.0, 1.34, 0.0), [(0, 0.06), (0.5, 0.17), (1, 0.04)], "straw", sides=8)
+    outline = [(math.cos(k * math.pi / 4) * 0.25, math.sin(k * math.pi / 4) * 0.25) for k in range(8)]
+    tie = Shape("tie")
+    tie.band(outline, 0.0, 0.04, 0.012, "rope")
+    tie.v = [(x, z + 0.74, y) for x, y, z in tie.v]
+    d.merge(tie, (0.0, 0.0, 0.0))
+    return [s, d]
+
+
+def build_unloader(name):
+    s = Shape(name + "_frame")
+    for x in (-0.42, 0.42):
+        for z in (-0.82, -0.08):
+            s.cyl((x, 0.0, z), (x, 0.66, z), 0.08, "frame", chamfer=0.02)
+        s.box((x, 0.6, -0.45), (0.08, 0.09, 0.82), "frame", chamfer=0.012)
+        s.cyl((x * 1.14, 0.6, -0.08), (x * 1.26, 0.6, -0.08), PEG_R + 0.01, "peg", chamfer=0.01)
+    s.ramp(-0.02, 0.58, 0.96, 0.27, 0.66, 0.05, "table")
+    for x in (-0.36, 0.36):
+        s.ramp(-0.02, 0.63, 0.96, 0.32, 0.06, 0.1, "frame", x=x)
+        s.cyl((x, 0.0, 0.72), (x, 0.3, 0.72), 0.06, "frame", chamfer=0.0)
+
+    c = Shape(name + "_crate")     # hinged at its front low edge: rock it about local x to tip it out
+    c.crate(0.0, 0.03, -0.38, 0.72, 0.68, 0.34)
+    c.merge(build_plank("x")[0], (0.0, 0.09, -0.38))
+    c.tip(26.0)
+    for shape in (s, c):           # all of it was drawn chute north: turn it to face south, the side the camera sees
+        shape.v = [(x, y, -z) for x, y, z in shape.v]
+    return [s, c]
+
+
+def build_hearthfire(name):
+    """Two tiles a side, 4 units: origin in the middle, where four tiles meet."""
+    s = Shape(name + "_frame")
+    s.box((0.0, 0.18, 0.0), (3.1, 0.36, 3.1), "stone", chamfer=0.03)
+    s.box((0.0, 0.47, 0.0), (2.3, 0.22, 2.3), "block", chamfer=0.03)
+    s.lathe((0.0, 0.58, 0.0), (0.0, 2.9, 0.0), [(0, 0.66), (0.6, 0.48), (1, 0.17)], "stone_dark", sides=5, smooth=False)
+    c, gap = 1.82, 0.62            # a gap in the middle of each side, for belts
+    for sx in (-1.0, 1.0):
+        for sz in (-1.0, 1.0):
+            fence(s, (sx * c, sz * c), (sx * gap, sz * c))
+            fence(s, (sx * c, sz * c), (sx * c, sz * gap))
+
+    g = Shape(name + "_crystal")   # floats over the stone: spin it about local y
+    g.lathe((0.0, -0.62, 0.0), (0.0, 0.8, 0.0), [(0, 0), (0.36, 0.4), (0.68, 0.33), (1, 0)], "crystal", sides=6, smooth=False)
+    return [s, g]
+
+
+def build_catapult(name):
+    s = Shape(name + "_frame")
+    for x in (-0.42, 0.42):
+        s.box((x, 0.27, 0.0), (0.13, 0.15, 1.78), "frame", chamfer=0.015)
+        for z in (-0.62, 0.62):
+            sign = 1.0 if x > 0 else -1.0
+            s.cyl((sign * 0.5, 0.22, z), (sign * 0.62, 0.22, z), 0.22, "frame", sides=10, chamfer=0.02)
+            s.cyl((sign * 0.61, 0.22, z), (sign * 0.66, 0.22, z), PEG_R + 0.02, "peg", chamfer=0.01)
+        s.beam((x * 0.76, 0.3, 0.05), (x * 0.76, 1.0, 0.05), 0.08, "frame")
+        s.beam((x, 0.33, 0.7), (x * 0.76, 0.9, 0.05), 0.06, "frame")
+    for z in (-0.72, 0.72):
+        s.box((0.0, 0.3, z), (0.8, 0.1, 0.12), "frame", chamfer=0.012)
+    s.box((0.0, 1.02, 0.05), (0.8, 0.12, 0.13), "frame", chamfer=0.015)
+    s.cyl((-0.34, 0.52, 0.05), (0.34, 0.52, 0.05), 0.045, "peg", sides=6, chamfer=0.0)
+    s.crate(0.79, 0.0, -0.2, 0.34, 0.6, 0.3)
+    rng = random.Random(29)
+    for z in (-0.36, -0.1):
+        s.lump((0.79, 0.24, z), 0.12, (1.0, 0.9, 1.0), "stone", rng)
+
+    a = Shape(name + "_arm")       # lies back, spoon to the south: swing it about local x, up and over the beam
+    a.beam((0.0, 0.0, 0.14), (0.0, -0.2, -0.84), 0.07, "table")
+    a.cyl((-0.06, 0.0, 0.0), (0.06, 0.0, 0.0), 0.1, "peg", sides=8, chamfer=0.01)
+    a.lathe((0.0, -0.27, -0.86), (0.0, -0.14, -0.86), [(0, 0.08), (1, 0.19)], "peg", sides=8)
+    a.lump((0.0, -0.08, -0.86), 0.13, (1.0, 0.9, 1.0), "stone", random.Random(31))
+    return [s, a]
+
+
+def build_flame_tower(name):
+    t = tower_base(name, FLAME_DECK, FLAME_DECK + 0.42)
+    y = FLAME_DECK
+    for x, z in ((-0.2, -0.2), (0.2, -0.2), (0.0, 0.26)):
+        t.beam((x, y, z), (0.0, y + 0.34, 0.0), 0.04, "iron_dark")
+    t.lathe((0.0, y + 0.3, 0.0), (0.0, y + 0.56, 0.0), [(0, 0.1), (1, 0.34)], "iron_dark", sides=10)
+    t.lathe((0.0, y + 0.55, 0.0), (0.0, y + 0.555, 0.0), [(0, 0.3), (1, 0.3)], "coal", sides=10, smooth=False)
+
+    f = Shape(name + "_fire")      # scale it to make it breathe
+    flames(f, [(-0.13, 0.0, 0.03, 0.14, 0.42), (0.03, 0.0, -0.07, 0.18, 0.6), (0.14, 0.0, 0.09, 0.12, 0.36)])
+
+    b = Shape(name + "_bellows")   # press it by scaling local y, its nose toward the brazier
+    b.prism([(-0.28, 0.0), (0.2, 0.0), (0.2, 0.03), (-0.28, 0.03)], -0.16, 0.16, "frame")
+    b.prism([(-0.25, 0.03), (0.2, 0.03), (0.2, 0.06), (-0.25, 0.21)], -0.14, 0.14, "clay_dark")
+    b.prism([(-0.28, 0.21), (0.2, 0.05), (0.2, 0.08), (-0.28, 0.24)], -0.16, 0.16, "frame")
+    b.cyl((0.18, 0.05, 0.0), (0.34, 0.08, 0.0), 0.035, "iron_dark", sides=6, chamfer=0.0)
+    return [t, f, b]
+
+
+def build_frost_tower(name):
+    p = 0.68
+    t = tower_base(name, 1.0, 2.95)
+    posts = [(-p, -p), (p, -p), (p, p), (-p, p)]
+    for y in (1.92, 2.84):
+        for a, b in zip(posts, posts[1:] + posts[:1]):
+            t.beam((a[0], y, a[1]), (b[0], y, b[1]), 0.07, "frame")
+    t.beam((-p, 1.92, -p), (p, 1.92, p), 0.06, "frame")
+    t.beam((p, 1.92, -p), (-p, 1.92, p), 0.06, "frame")
+
+    c = Shape(name + "_crystal")   # at the top of the cage: spin it about local y
+    c.lathe((0.0, -0.46, 0.0), (0.0, 0.64, 0.0), [(0, 0), (0.34, 0.32), (0.7, 0.26), (1, 0)], "crystal", sides=6, smooth=False)
+    c.lathe((0.0, -0.3, 0.0), (0.22, 0.2, -0.14), [(0, 0), (0.4, 0.12), (1, 0)], "crystal_light", sides=5, smooth=False)
+    return [t, c]
+
+
+def build_palisade(name):
+    """One tile of wall, long along z as WallRenderer lays it, 0.5 thick, waist high."""
+    s = Shape(name)
+    logs = 7
+    r = 0.14
+    high = 0.92
+    for k in range(logs):
+        z = -HALF + TILE * (k + 0.5) / logs
+        top = high + (0.05 if k % 2 else 0.0)
+        s.lathe((0.03, 0.0, z), (0.03, top, z), [(0, r), (0.8, r), (1, 0.03)], "frame" if k % 3 else "table", sides=6)
+    for y in (0.3, 0.64):
+        s.box((-0.15, y, 0.0), (0.07, 0.1, TILE), "peg", chamfer=0.012)
+        for z in (-0.7, 0.7):
+            s.cyl((-0.18, y, z), (-0.22, y, z), PEG_R, "frame", sides=6, chamfer=0.0)
+    return [s]
+
+
+def build_gate(name):
+    """One tile of wall that opens, long along z like the wall."""
+    s = Shape(name + "_frame")
+    for z, high in ((-0.84, 1.2), (0.84, 0.88)):
+        s.cyl((0.0, 0.0, z), (0.0, high, z), 0.12, "frame", sides=10, chamfer=0.03)
+    s.cyl((-0.1, 0.95, -0.84), (0.1, 0.95, -0.84), 0.04, "peg", sides=6, chamfer=0.0)
+    for x in (-0.09, 0.09):
+        s.box((x, 0.98, 0.84), (0.04, 0.2, 0.1), "frame", chamfer=0.0)   # the fork the bar rests in
+
+    b = Shape(name + "_bar")       # on the hinge at the tall post, lying along +z: swing it up about local x
+    b.box((0.0, 0.0, 0.84), (0.1, 0.16, 1.86), "table", chamfer=0.015)
+    for z in (0.32, 0.84, 1.36):
+        b.box((0.0, 0.0, z), (0.12, 0.18, 0.1), "peg", chamfer=0.01)
+    return [s, b]
+
+
 def export(path, objects):
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objects:
@@ -943,6 +1130,12 @@ def stage(models, palette_mat):
     for i, name in enumerate(("lumber_camp", "mine", "mason", "forge", "kiln", "combiner")):
         place(name, 60.0 + i * 3.0, 0)
 
+    for name, x in (("barracks", 100), ("unloader", 103), ("hearthfire", 108), ("catapult", 113), ("flame_tower", 116), ("frost_tower", 119)):
+        place(name, float(x), 0)
+    for z in (-3, -1, 1):
+        place("palisade", 122.0, float(z))
+    place("gate", 122.0, 3.0)
+
     for obs in models.values():
         for ob in obs:
             ob.hide_render = True
@@ -971,7 +1164,7 @@ def stage(models, palette_mat):
     scene.render.engine = "BLENDER_EEVEE"
     cam.lens = 50
     # File, spot looked at (Blender x, y), distance, pitch. The camera's pitch goes from 34 close up to 68 far out.
-    for name, x, y, far, degrees in (("oak_family", 0.0, 0.2, 37.0, 46.0), ("oak_close", 3.6, 0.0, 15.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -44.0, 0.0, 15.0, 38.0), ("oak_makers", -67.5, 0.3, 24.0, 40.0)):
+    for name, x, y, far, degrees in (("oak_family", 0.0, 0.2, 37.0, 46.0), ("oak_close", 3.6, 0.0, 15.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -44.0, 0.0, 15.0, 38.0), ("oak_makers", -67.5, 0.3, 24.0, 40.0), ("oak_defence", -111.5, 0.3, 44.0, 40.0), ("oak_catapult", -113.0, 0.0, 9.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
@@ -1002,6 +1195,14 @@ def main():
         "forge": build_forge("forge"),
         "kiln": build_kiln("kiln"),
         "combiner": build_combiner("combiner"),
+        "barracks": build_barracks("barracks"),
+        "unloader": build_unloader("unloader"),
+        "hearthfire": build_hearthfire("hearthfire"),
+        "catapult": build_catapult("catapult"),
+        "flame_tower": build_flame_tower("flame_tower"),
+        "frost_tower": build_frost_tower("frost_tower"),
+        "palisade": build_palisade("palisade"),
+        "gate": build_gate("gate"),
         "item_wood": build_wood("item_wood"),
         "item_plank": build_plank("item_plank"),
         "item_stone": build_stone("item_stone"),

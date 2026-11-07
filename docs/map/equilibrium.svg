@@ -1516,7 +1516,8 @@
 <text x="469.0" y="291.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
 <rect x="644.0" y="280.0" width="14" height="14" fill="#555555" stroke="#111" stroke-width="2"/>
 <text x="651.0" y="291.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
-<rect x="631.0" y="435.0" width="12" height="12" fill="#e8d27a" stroke="#111" stroke-width="2" transform="rotate(45 637.0 441.0)"/>
+<rect x="630.0" y="434.0" width="14" height="14" fill="#999999" stroke="#111" stroke-width="2"/>
+<text x="637.0" y="445.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">bel</text>
 <circle cx="77.0" cy="343.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
 <text x="77.0" y="385.0" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift west</text>
 <circle cx="1043.0" cy="343.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>

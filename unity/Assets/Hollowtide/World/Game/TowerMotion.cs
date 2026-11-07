@@ -48,7 +48,7 @@ namespace Hollowtide.World
             {
                 int k = s.BuildingKind[i];
                 string kind = k >= 0 && k < kindNames.Count ? kindNames[k] : null;
-                if (kind == null || !IsTower(kind) || s.BuildingWrecked[i]) continue;
+                if (kind == null || !IsTower(kind) || s.BuildingWrecked[i] || s.BuildingRising[i]) continue;   // a frame has no roof to measure yet
                 int id = s.BuildingId[i];
                 var root = buildings.Find(id);
                 if (root == null) continue;

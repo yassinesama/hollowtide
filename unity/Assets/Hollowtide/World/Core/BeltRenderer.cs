@@ -29,6 +29,7 @@ namespace Hollowtide.World
         int version = -1;
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         readonly InstancedBatch[] frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes];
+        readonly InstancedBatch[] greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes];
         InstancedBatch caps;
         Material stripeMat, stillMat;
         Texture2D stripes;
@@ -50,18 +51,20 @@ namespace Hollowtide.World
             // keeps the offset it had when the first tile stopped.
             if (!anyStill) stillMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
 
-            for (int k = 0; k < Shapes; k++) { frames[k].Clear(); rails[k].Clear(); running[k].Clear(); still[k].Clear(); }
+            for (int k = 0; k < Shapes; k++) { frames[k].Clear(); rails[k].Clear(); running[k].Clear(); still[k].Clear(); greyFrames[k].Clear(); greyRails[k].Clear(); greyTops[k].Clear(); }
             caps.Clear();
             anyStill = false;
             for (int i = 0; i < cur.BeltCount && i < placed.Length; i++)
             {
                 if (!view.Contains(new Vector2(cur.BeltPosX[i], cur.BeltPosY[i]))) continue;
                 int k = shape[i];
+                // A tile rising or coming down is plain grey; the sim moves nothing onto a frame.
+                if (cur.BeltGrey[i]) { greyFrames[k].Add(placed[i]); greyRails[k].Add(placed[i]); greyTops[k].Add(placed[i]); continue; }
                 frames[k].Add(placed[i]); rails[k].Add(placed[i]);
                 if (cur.BeltStopped[i]) { still[k].Add(placed[i]); anyStill = true; } else running[k].Add(placed[i]);
                 if (cur.BeltDeadEnd[i]) caps.Add(placed[i]);
             }
-            for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); }
+            for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); greyFrames[k].Draw(); greyRails[k].Draw(); greyTops[k].Draw(); }
             caps.Draw();
 
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
@@ -110,6 +113,8 @@ namespace Hollowtide.World
             var frameMat = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f), null, 0f);
             var railMat = WorldKit.Toon(new Color(0.42f, 0.37f, 0.3f), null, 0f);
             var capMat = WorldKit.Toon(new Color(0.22f, 0.2f, 0.18f), null, 0f);
+            var greyLow = WorldKit.Toon(new Color(0.42f, 0.42f, 0.44f), null, 0f);
+            var greyHigh = WorldKit.Toon(new Color(0.58f, 0.58f, 0.6f), null, 0f);
             stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f);
             stillMat = WorldKit.Toon(Color.white, Stripes(), 0f);
             float half = Width / 2f, surface = half - Inset;
@@ -125,11 +130,16 @@ namespace Hollowtide.World
                 rail.Bar(Path, Seg, -half, -half + Rail, Top - 0.02f, Top + 0.08f);
                 rail.Bar(Path, Seg, half - Rail, half, Top - 0.02f, Top + 0.08f);
                 var top = new Solid(); top.Strip(Path, Seg, -surface, surface, Top + 0.005f, 2f * StripesPerUnit);
-                frames[k] = new InstancedBatch(frame.Mesh("belt frame"), frameMat, false);
-                rails[k] = new InstancedBatch(rail.Mesh("belt rails"), railMat, false);
+                var frameMesh = frame.Mesh("belt frame");
+                var railMesh = rail.Mesh("belt rails");
+                frames[k] = new InstancedBatch(frameMesh, frameMat, false);
+                rails[k] = new InstancedBatch(railMesh, railMat, false);
                 var surfaceMesh = top.Mesh("belt top");
                 running[k] = new InstancedBatch(surfaceMesh, stripeMat, false);
                 still[k] = new InstancedBatch(surfaceMesh, stillMat, false);
+                greyFrames[k] = new InstancedBatch(frameMesh, greyLow, false);
+                greyRails[k] = new InstancedBatch(railMesh, greyHigh, false);
+                greyTops[k] = new InstancedBatch(surfaceMesh, greyHigh, false);
             }
             // An open end (a belt that leads nowhere, where its items stop): a low wall across its far side.
             var cap = new Solid();

@@ -30,6 +30,7 @@ namespace Hollowtide.World
         public static SoundPlayer Sounds;
         HitEffects hits, planks, burns, tinks, booms, frosts, dusts;
         GroundMarks marks;
+        SiteBars siteBars;
 
         // Two flash lights for landings (the shots in the air hold six more: eight in all, the cap).
         Light[] flashes;
@@ -176,6 +177,7 @@ namespace Hollowtide.World
             ShowFlashes();
             fog.Show(cur);
             buildings.Show(cur);
+            siteBars.Show(cur, buildings);
             ShowUnloaderSigns(cur);
             HideUnknownBuildings(cur);
             // After the buildings took this snapshot (a hook may look up a building placed this frame),
@@ -431,6 +433,7 @@ namespace Hollowtide.World
             planks = Add<HitEffects>("plank bits");
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
             marks = Add<GroundMarks>("ground marks");
+            siteBars = Add<SiteBars>("site bars");
             if (crowd != null) crowd.Marks = marks;
             if (shots != null) shots.Marks = marks;
             bolts = Add<BoltRenderer>("lightning");

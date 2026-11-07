@@ -20,8 +20,33 @@ namespace Hollowtide.World
 
         public void Show(RenderSnapshot s)
         {
-            if (s.WallVersion == version) return;
+            if (s.WallVersion != version) Rebuild(s);
+            ShowSites(s);
+        }
+
+        // One holder per wall on the ground, so a wall rises and comes down by its holder's height alone.
+        readonly Dictionary<int, Transform> holders = new Dictionary<int, Transform>();
+        HashSet<int> scaled = new HashSet<int>(), scaledBefore = new HashSet<int>();
+
+        void ShowSites(RenderSnapshot s)
+        {
+            (scaled, scaledBefore) = (scaledBefore, scaled);
+            scaled.Clear();
+            for (int i = 0; i < s.SiteCount; i++)
+            {
+                if (!holders.TryGetValue(s.SiteId[i], out var holder)) continue;
+                float high = s.SiteDown[i] ? 1f - s.SiteProgress[i] : s.SiteProgress[i];
+                holder.localScale = new Vector3(1f, Mathf.Max(0.05f, high), 1f);
+                scaled.Add(s.SiteId[i]);
+            }
+            foreach (int id in scaledBefore)
+                if (!scaled.Contains(id) && holders.TryGetValue(id, out var holder)) holder.localScale = Vector3.one;
+        }
+
+        void Rebuild(RenderSnapshot s)
+        {
             version = s.WallVersion;
+            holders.Clear();
             if (root != null) Destroy(root.gameObject);
             root = new GameObject("walls").transform;
             root.SetParent(transform, false);
@@ -34,10 +59,13 @@ namespace Hollowtide.World
                 float len = Vector3.Distance(a, b);
                 var dir = len > 0.001f ? (b - a) / len : Vector3.right;
                 int n = Mathf.Max(1, Mathf.RoundToInt(len / look.PieceLength));
+                var holder = new GameObject("wall").transform;
+                holder.SetParent(root, false);
+                holders[s.WallId[i]] = holder;
                 for (int k = 0; k < n; k++)
                 {
                     var spot = new GameObject("piece").transform;
-                    spot.SetParent(root, false);
+                    spot.SetParent(holder, false);
                     var mid = a + dir * (len * (k + 0.5f) / n);
                     spot.position = mid;
                     spot.rotation = Quaternion.LookRotation(dir);

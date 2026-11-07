@@ -29,7 +29,7 @@ namespace Hollowtide.World
         public Func<Transform, GameObject> Wreck;
         public IReadOnlyList<string> KindNames;
 
-        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; }
+        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; }
         // Set while a maker runs: the building being made is stone (level 2), not the wooden level 1.
         public bool MakingStone;
         // Called when a standing building turns from wood to stone (the upgrade): where it stands.
@@ -41,6 +41,9 @@ namespace Hollowtide.World
 
         // The model root of a building id, or null. The game layer uses it for effects on top.
         public Transform Find(int id) => byId.TryGetValue(id, out var e) ? e.Root : null;
+
+        // How high the scaffold round this building reaches, or 0 when it has none.
+        public float FrameTop(int id) => byId.TryGetValue(id, out var e) && e.Frame != null ? e.FrameTop : 0f;
 
         // A short shake, for a hit.
         public void Shake(int id) { if (byId.TryGetValue(id, out var e) && !e.Wrecked) e.Shake = 0.35f; }
@@ -84,6 +87,7 @@ namespace Hollowtide.World
                 foreach (var id in gone) { Destroy(byId[id].Root.gameObject); byId.Remove(id); }
             }
 
+            ShowSites(s);
             float dt = Time.deltaTime;
             foreach (var e in byId.Values)
             {
@@ -93,6 +97,61 @@ namespace Hollowtide.World
                 e.Model.localPosition = e.Home + new Vector3(Mathf.Sin(Time.time * 70f) * 0.12f * k, 0, Mathf.Cos(Time.time * 55f) * 0.08f * k);
                 if (e.Shake == 0f) e.Model.localPosition = e.Home;
             }
+        }
+
+        // On the clock: the whole building, its roof parts and signs too, stands as high as the progress
+        // says inside a grey scaffold; coming down runs the same backwards. Nothing is remade for it.
+        readonly List<Entry> onSite = new List<Entry>();
+        int siteStamp;
+        Material frameMat, frameFloorMat;
+
+        void ShowSites(RenderSnapshot s)
+        {
+            siteStamp++;
+            for (int i = 0; i < s.SiteCount; i++)
+            {
+                if (!byId.TryGetValue(s.SiteId[i], out var e)) continue;
+                if (e.Frame == null) MakeFrame(e);
+                e.SiteStamp = siteStamp;
+                if (!e.OnSite) { e.OnSite = true; onSite.Add(e); }
+                float high = s.SiteDown[i] ? 1f - s.SiteProgress[i] : s.SiteProgress[i];
+                e.Root.localScale = new Vector3(1f, Mathf.Max(0.03f, high), 1f);
+            }
+            for (int i = onSite.Count - 1; i >= 0; i--)
+            {
+                var e = onSite[i];
+                if (e.SiteStamp == siteStamp) continue;
+                if (e.Frame != null) Destroy(e.Frame);
+                e.Frame = null; e.OnSite = false;
+                if (e.Root != null) e.Root.localScale = Vector3.one;
+                onSite.RemoveAt(i);
+            }
+        }
+
+        // Measured from the model at full height: four poles, two rings of rails and a grey floor, beside
+        // the building's root and not in it, so it does not shrink with the building.
+        void MakeFrame(Entry e)
+        {
+            frameMat ??= WorldKit.Toon(new Color(0.58f, 0.58f, 0.6f), null, 0f);
+            frameFloorMat ??= WorldKit.Toon(new Color(0.42f, 0.42f, 0.44f), null, 0f);
+            var bb = WorldKit.Bounds(e.Root);
+            float halfX = Mathf.Max(bb.size.x, 1.6f) / 2f + 0.1f, halfZ = Mathf.Max(bb.size.z, 1.6f) / 2f + 0.1f;
+            float high = Mathf.Clamp(bb.size.y, 1.2f, 6f) + 0.2f, ground = e.Root.position.y;
+            var mid = new Vector3(bb.center.x, ground, bb.center.z);
+            var root = new GameObject("frame").transform;
+            root.SetParent(transform, false);
+            void Bar(Vector3 at, Vector3 size, Material m) => WorldKit.Box(root, mid + at, Quaternion.identity, size, m);
+            Bar(Vector3.up * 0.04f, new Vector3(halfX * 2f, 0.08f, halfZ * 2f), frameFloorMat);
+            foreach (float x in new[] { -halfX, halfX })
+                foreach (float z in new[] { -halfZ, halfZ })
+                    Bar(new Vector3(x, high / 2f, z), new Vector3(0.14f, high, 0.14f), frameMat);
+            foreach (float y in new[] { high * 0.5f, high })
+            {
+                foreach (float z in new[] { -halfZ, halfZ }) Bar(new Vector3(0f, y, z), new Vector3(halfX * 2f, 0.1f, 0.1f), frameMat);
+                foreach (float x in new[] { -halfX, halfX }) Bar(new Vector3(x, y, 0f), new Vector3(0.1f, 0.1f, halfZ * 2f), frameMat);
+            }
+            e.Frame = root.gameObject;
+            e.FrameTop = ground + high;
         }
     }
 }

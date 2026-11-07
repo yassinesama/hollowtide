@@ -69,13 +69,13 @@ namespace Hollowtide.World
 
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
             foreach (var b in batches) b.Clear();
-            // Items glide on between ticks at their own speed; a stopped belt's items stay put.
+            // Each item slides from where it was one tick ago to where it is, one tick late like the hero.
+            // Never ahead of the sim: a guess slides a blocked item forward, then the next tick snaps it back.
             for (int i = 0; i < cur.BeltItemCount; i++)
             {
                 int k = cur.ItemKind[i];
                 if (k < 0 || k >= batches.Count) continue;
-                float ahead = cur.ItemSpeed[i] * alpha * 0.05f;
-                float x = cur.ItemX[i] + cur.ItemDirX[i] * ahead, y = cur.ItemY[i] + cur.ItemDirY[i] * ahead;
+                float x = Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), y = Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha);
                 if (!view.Contains(new Vector2(x, y))) continue;
                 if (!FogRenderer.Revealed(cur, x, y)) continue;   // seen before but not in sight: nothing moving
                 var look = Looks[k];

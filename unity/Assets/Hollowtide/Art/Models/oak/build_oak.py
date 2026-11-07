@@ -399,10 +399,28 @@ def leg_pair(s, p, along, height=None, y=0.0):
         s.cyl(a, b, PEG_R, "peg", sides=8, chamfer=0.01)
 
 
+def arrow_mark(s, x, z, dx, dz, long, wide, y, colour):
+    """A flat painted arrowhead lying on a deck, pointing along (dx, dz). Thin, so it reads as paint."""
+    d = math.hypot(dx, dz)
+    fx, fz = dx / d, dz / d
+    sx, sz = fz, -fx                 # right of the arrow
+    notch = long * 0.35
+    shape = [(0.0, long / 2), (wide / 2, -long / 2), (0.0, -long / 2 + notch), (-wide / 2, -long / 2)]
+    pts = [(x + fx * a + sx * b, z + fz * a + sz * b) for b, a in shape]
+    verts = [(px, y, pz) for px, pz in pts] + [(px, y + 0.008, pz) for px, pz in pts]
+    faces = [(0, 1, 2, 3), (4, 5, 6, 7)] + [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)]
+    s.add(verts, faces, colour)
+
+
+MARK = "seam"        # the small direction mark on every belt tile: darker oak, subtle
+MARK_LONG, MARK_WIDE = 0.3, 0.26
+
+
 def build_straight(name):
     frame = Shape(name + "_frame")
     rails(frame, straight(), 1)
     leg_pair(frame, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    arrow_mark(frame, 0.0, 0.25, 0.0, 1.0, MARK_LONG, MARK_WIDE, TOP + 0.002, MARK)
     return [frame, tread(name + "_tread", straight(), 1)]
 
 
@@ -412,6 +430,8 @@ def build_turn(name, kind):
     rails(frame, path, SEG_TURN)
     p, along = path(0.5)
     leg_pair(frame, p, along)
+    p, along = path(0.62)
+    arrow_mark(frame, p[0], p[2], along[0], along[2], MARK_LONG, MARK_WIDE, TOP + 0.002, MARK)
     return [frame, tread(name + "_tread", path, SEG_TURN)]
 
 
@@ -426,6 +446,7 @@ def build_bridge(name):
             a = (sign * (WIDTH / 2 - 0.02), lift + RAIL_LOW + 0.075, z)
             b = (sign * (WIDTH / 2 + 0.035), lift + RAIL_LOW + 0.075, z)
             frame.cyl(a, b, PEG_R, "peg", sides=8, chamfer=0.01)
+    arrow_mark(frame, 0.0, 0.0, 0.0, 1.0, MARK_LONG, MARK_WIDE, TOP + DECK + 0.002, MARK)
     return [frame, tread(name + "_tread", over, SEG_BRIDGE)]
 
 
@@ -444,12 +465,30 @@ def arm_path(direction, coming_in):
 SIDES = {"ahead": (0.0, 1.0), "right": (1.0, 0.0), "back": (0.0, -1.0), "left": (-1.0, 0.0)}
 
 
-def build_hub(name, arms):
-    """A low plate with corner posts, and one frame and tread per arm so world can leave an arm out."""
+def flare(s, sign, low, high):
+    """A board leaning out from the rail of the merge's out arm: from above, the out arm opens like a funnel."""
+    base = WIDTH / 2
+    a = Vector((sign * base, low, -FORK / 2))
+    b = Vector((sign * base, low, -HALF))
+    c = Vector((sign * (base + 0.08), high - 0.03, -HALF))
+    d = Vector((sign * (base + 0.24), high, -FORK / 2))
+    out = Vector((sign * 0.03, -0.012, 0.0))
+    verts = [tuple(v) for v in (a, b, c, d)] + [tuple(v + out) for v in (a, b, c, d)]
+    s.add(verts, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], "table")
+
+
+def build_hub(name, arms, router=False):
+    """A low plate with corner posts, one frame and tread per arm so world can leave an arm out, and arrows painted on.
+    The fork is a router: a round plate and a paddle in the middle that world swings toward the out it sends to.
+    The merge is a funnel: its out arm opens wide toward the hub and narrows to the belt, and every arm is marked."""
     hub = Shape(name + "_hub")
     low = RAIL_LOW
     hub.box((0.0, (low + TOP - 0.01) / 2, 0.0), (FORK, TOP - 0.01 - low, FORK), "frame")
-    hub.box((0.0, TOP - 0.02, 0.0), (FORK - 0.16, 0.04, FORK - 0.16), "slat", chamfer=0.008)
+    if router:
+        hub.lathe((0.0, TOP - 0.04, 0.0), (0.0, TOP, 0.0), [(0, FORK / 2 - 0.06), (1, FORK / 2 - 0.06)], "slat", sides=16, smooth=False)
+    else:
+        hub.box((0.0, TOP - 0.02, 0.0), (FORK - 0.16, 0.04, FORK - 0.16), "slat", chamfer=0.008)
+        arrow_mark(hub, 0.0, 0.0, 0.0, -1.0, 0.28, 0.26, TOP + 0.002, "seam")
     corner = FORK / 2 - 0.08
     for x in (-corner, corner):
         for z in (-corner, corner):
@@ -459,8 +498,19 @@ def build_hub(name, arms):
         path = arm_path(SIDES[side], coming_in)
         frame = Shape(f"{name}_arm_{side}")
         rails(frame, path, 1)
+        p, along = path(0.5)
+        big = not router and not coming_in
+        arrow_mark(frame, p[0], p[2], along[0], along[2], 0.34 if big else 0.26, 0.4 if big else 0.24, TOP + 0.002, "plank")
+        if big:
+            for sign in (-1.0, 1.0):
+                flare(frame, sign, TOP + RAIL_UP, TOP + 0.22)
         v0, v1 = (0.0, 0.25) if coming_in else (0.75, 1.0)
         shapes += [frame, tread(f"{name}_arm_{side}_tread", path, 1, v0, v1)]
+    if router:
+        paddle = Shape(name + "_paddle")   # hinged at the in side of the plate, lying along +z: swing it about local y
+        paddle.cyl((0.0, 0.0, 0.0), (0.0, 0.17, 0.0), 0.05, "peg", sides=8, chamfer=0.012)
+        paddle.box((0.0, 0.07, 0.26), (0.05, 0.13, 0.48), "peg", chamfer=0.01)
+        shapes.append(paddle)
     return shapes
 
 
@@ -546,9 +596,9 @@ def build_ingots(name):
 
 def build_blocks(name):
     s = Shape(name)
-    for z in (-0.15, 0.15):
-        s.box((0.0, 0.14, z), (0.38, 0.27, 0.285), "block", chamfer=0.018)
-    s.box((0.03, 0.34, 0.02), (0.3, 0.13, 0.285), "stone", chamfer=0.018)
+    size = (0.36, 0.19, 0.285)      # three blocks, all the same: two side by side, one on top
+    for y, z in ((0.095, -0.15), (0.095, 0.15), (0.29, 0.0)):
+        s.box((0.0, y, z), size, "block", chamfer=0.018)
     return [s]
 
 
@@ -604,6 +654,7 @@ BLADE_Y = BLADE_R          # the rim just clears the ground
 DECK_Y = 1.55              # the tower's floor
 FLAME_DECK = 1.3
 PIVOTS = {
+    "belt_fork_paddle": (0.0, TOP, -0.3),
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
     "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05),
@@ -903,29 +954,6 @@ def fence(s, a, b, high=0.72):
         s.beam((a[0], y, a[1]), (b[0], y, b[1]), 0.05, "table")
 
 
-def build_barracks(name):
-    s = Shape(name + "_frame")
-    c = 0.88
-    gap = 0.42                     # the way in, on the south side
-    fence(s, (-c, c), (c, c))
-    fence(s, (-c, -c), (-c, c))
-    fence(s, (c, -c), (c, c))
-    fence(s, (-c, -c), (-gap, -c))
-    fence(s, (gap, -c), (c, -c))
-
-    d = Shape(name + "_dummy")     # at the middle of the square: turn it about local y when struck
-    d.cyl((0.0, 0.0, 0.0), (0.0, 1.05, 0.0), 0.05, "frame", sides=6, chamfer=0.0)
-    d.cyl((-0.46, 0.92, 0.0), (0.46, 0.92, 0.0), 0.04, "frame", sides=6, chamfer=0.0)
-    d.lathe((0.0, 0.42, 0.0), (0.0, 1.02, 0.0), [(0, 0.2), (0.45, 0.27), (1, 0.15)], "straw", sides=8)
-    d.lathe((0.0, 1.02, 0.0), (0.0, 1.34, 0.0), [(0, 0.06), (0.5, 0.17), (1, 0.04)], "straw", sides=8)
-    outline = [(math.cos(k * math.pi / 4) * 0.25, math.sin(k * math.pi / 4) * 0.25) for k in range(8)]
-    tie = Shape("tie")
-    tie.band(outline, 0.0, 0.04, 0.012, "rope")
-    tie.v = [(x, z + 0.74, y) for x, y, z in tie.v]
-    d.merge(tie, (0.0, 0.0, 0.0))
-    return [s, d]
-
-
 def build_unloader(name):
     s = Shape(name + "_frame")
     for x in (-0.42, 0.42):
@@ -983,11 +1011,11 @@ def build_catapult(name):
     for z in (-0.36, -0.1):
         s.lump((0.79, 0.24, z), 0.12, (1.0, 0.9, 1.0), "stone", rng)
 
-    a = Shape(name + "_arm")       # lies back, spoon to the south: swing it about local x, up and over the beam
-    a.beam((0.0, 0.0, 0.14), (0.0, -0.2, -0.84), 0.07, "table")
+    a = Shape(name + "_arm")       # at rest level and cocked, spoon to the south: the throw swings it up about local x, then back to level
+    a.beam((0.0, 0.0, 0.14), (0.0, 0.0, -0.8), 0.07, "table")
     a.cyl((-0.06, 0.0, 0.0), (0.06, 0.0, 0.0), 0.1, "peg", sides=8, chamfer=0.01)
-    a.lathe((0.0, -0.27, -0.86), (0.0, -0.14, -0.86), [(0, 0.08), (1, 0.19)], "peg", sides=8)
-    a.lump((0.0, -0.08, -0.86), 0.13, (1.0, 0.9, 1.0), "stone", random.Random(31))
+    a.lathe((0.0, -0.02, -0.84), (0.0, 0.11, -0.84), [(0, 0.08), (1, 0.19)], "peg", sides=8)
+    a.lump((0.0, 0.17, -0.84), 0.13, (1.0, 0.9, 1.0), "stone", random.Random(31))
     return [s, a]
 
 
@@ -1132,7 +1160,7 @@ def stage(models, palette_mat):
     for i, name in enumerate(("lumber_camp", "mine", "mason", "forge", "kiln", "combiner")):
         place(name, 60.0 + i * 3.0, 0)
 
-    for name, x in (("barracks", 100), ("unloader", 103), ("hearthfire", 108), ("catapult", 113), ("flame_tower", 116), ("frost_tower", 119)):
+    for name, x in (("unloader", 103), ("hearthfire", 108), ("catapult", 113), ("flame_tower", 116), ("frost_tower", 119)):
         place(name, float(x), 0)
     for z in (-3, -1, 1):
         place("palisade", 122.0, float(z))
@@ -1166,7 +1194,7 @@ def stage(models, palette_mat):
     scene.render.engine = "BLENDER_EEVEE"
     cam.lens = 50
     # File, spot looked at (Blender x, y), distance, pitch. The camera's pitch goes from 34 close up to 68 far out.
-    for name, x, y, far, degrees in (("oak_family", 0.0, 0.2, 37.0, 46.0), ("oak_close", 3.6, 0.0, 15.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -44.0, 0.0, 15.0, 38.0), ("oak_makers", -67.5, 0.3, 24.0, 40.0), ("oak_defence", -111.5, 0.3, 44.0, 40.0), ("oak_catapult", -113.0, 0.0, 9.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0)):
+    for name, x, y, far, degrees in (("oak_family", 0.0, 0.2, 37.0, 46.0), ("oak_close", 3.6, 0.0, 15.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -44.0, 0.0, 15.0, 38.0), ("oak_makers", -67.5, 0.3, 24.0, 40.0), ("oak_defence", -111.5, 0.3, 44.0, 40.0), ("oak_catapult", -113.0, 0.0, 9.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -4.5, -6.3, 8.0, 52.0)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
@@ -1185,7 +1213,7 @@ def main():
         "belt_turn_from_right": build_turn("belt_turn_from_right", "right"),
         "belt_turn_from_left": build_turn("belt_turn_from_left", "left"),
         "belt_bridge": build_bridge("belt_bridge"),
-        "belt_fork": build_hub("belt_fork", [("back", True), ("left", False), ("right", False)]),
+        "belt_fork": build_hub("belt_fork", [("back", True), ("left", False), ("right", False)], router=True),
         "belt_merge": build_hub("belt_merge", [("ahead", True), ("left", True), ("right", True), ("back", False)]),
         "belt_end": build_end("belt_end"),
         "saw_table": build_saw_table("saw_table"),
@@ -1197,7 +1225,6 @@ def main():
         "forge": build_forge("forge"),
         "kiln": build_kiln("kiln"),
         "combiner": build_combiner("combiner"),
-        "barracks": build_barracks("barracks"),
         "unloader": build_unloader("unloader"),
         "hearthfire": build_hearthfire("hearthfire"),
         "catapult": build_catapult("catapult"),

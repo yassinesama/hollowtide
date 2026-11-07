@@ -9,7 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE_HALF = 1.0
-JOBS = ("blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar")
+JOBS = ("paddle", "blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar")
 
 
 def read(path):
@@ -63,6 +63,32 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
             errors.append(f"{name}: leaves its tile")
     elif max(size[0], size[2]) > 0.75:
         errors.append(f"{name}: longer than the 0.75 between two items on a belt")
+
+# Turn ends must meet straight ends exactly: the same rail and tread outline, across and up, at every edge a belt enters or leaves by.
+def edge(path, axis, at):
+    doc, blob = read(path)
+    pts = set()
+    for node in doc["nodes"]:
+        for prim in doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else []:
+            a = doc["accessors"][prim["attributes"]["POSITION"]]
+            view = doc["bufferViews"][a["bufferView"]]
+            vals = struct.unpack_from(f"<{a['count'] * 3}f", blob, view.get("byteOffset", 0) + a.get("byteOffset", 0))
+            for i in range(0, len(vals), 3):
+                x, y, z = vals[i:i + 3]
+                if abs((x, y, z)[axis] - at) < 1e-4:
+                    across = z if axis == 0 else x
+                    if abs(across) <= 0.46 and y < 0.3:
+                        pts.add((round(abs(across), 3), round(y, 3)))
+    return pts
+
+
+straight_end = edge(os.path.join(HERE, "belt_straight.glb"), 2, 1.0)
+for turn, side in (("belt_turn_from_right", -1.0), ("belt_turn_from_left", 1.0)):
+    path = os.path.join(HERE, turn + ".glb")
+    for label, pts in (("leaves", edge(path, 2, 1.0)), ("enters", edge(path, 0, side))):
+        if pts != straight_end:
+            errors.append(f"{turn}: where it {label}, its outline is not the straight tile's ({len(pts)} points against {len(straight_end)})")
+print(f"turn ends checked against the straight tile: {len(straight_end)} outline points each")
 
 items = json.load(open(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "content", "items.json")))
 for key in items:

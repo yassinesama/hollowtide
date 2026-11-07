@@ -13,6 +13,7 @@
 - Feel (a90e584): a worker, a refiner's hammer and storehouse crates wait until a frame has risen, arrow tubs hide while a tower rises or comes down, FeelShots gets a -feelrise mode with a picture at half height and one after the rise. Proof on build 10.
 - Build 10 (world bd07a26, 10:27, 21 s, 0 errors, smoke passed, not opened): group bar, build circle, frames, timed take down, planks, unloader, repair, everything of 6 and 7 Nov. Feel proved the storehouse frame on it (no crates at half height, crates once risen); camp worker and sawmill hammer runs follow.
 - Sound (8b34632): towers page shows only tower cards, T2 keeps towers 15 dB apart, loudness numbers on each card; music round two, six 30 s Kevin MacLeod cuts (CC-BY, one credit line) starting at the tune, picked by a note reading script, not by ear. The music page was never in the deploy list, so round one was never online: added sound/music.html to docs/tools/docs_deploy.py and deployed, live at https://hollowtide-docs.pages.dev/sound/music
+- Level rows (ui a142740, 264 tests, shots clean): a group row shows the next level grey with "Level N" and hides further levels, a grey group keeps its button and its key opens nothing, the laid stretch of a cut belt stays green with faint red only beyond, the refund toast sits on a dark backing. Phone drawer not proven for grey rows (the touch test never passes level 2), same bar code as desktop. Build 11 on it.
 
 ### Next
 - Yassine's word on build 9: run, phone, or go for the click robot. Music picks D and N. Mountain hold "open it" or not.

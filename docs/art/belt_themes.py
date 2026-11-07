@@ -29,11 +29,15 @@ PAGE = DOCS / "belt-themes.html"
 
 # What every picture shows, whatever the theme. The camera and the six pieces never change, so the
 # five sheets differ only in material, which is the one thing being chosen.
-SCENE = (
+STYLE = (
     "Concept art sheet for a top-down medieval factory and tower defence video game. Low poly chunky "
     "game art in the style of Warcraft 3: big simple shapes, saturated colours, a thick dark outline "
     "on every object, soft flat lighting, seen from a high three quarter camera looking down at about "
     "60 degrees. One square picture, plain flat green grass ground, nothing else in the background. "
+)
+
+SCENE = (
+    STYLE +
     "Show these six things laid out clearly with space between them, ALL built from the SAME material "
     "theme described below, so they read as one family: "
     "(1) a straight run of conveyor belt six tiles long carrying three wooden logs on it; "
@@ -127,6 +131,130 @@ WOOD = {
     },
 }
 
+# Round three, open machines. Yassine, 7 Nov after the wood round: "I want the building to be integrated
+# and once you see it you know what it does. The one that cuts wood into planks should be a table with
+# the big thing that cuts, when something comes in it turns fast and the wood goes through it, wood
+# should be 3 trunks packed together, and it goes out as planks. I don't want it to be covered. From 4
+# directions you fully understand what it does. Minimalist, you get directly what they do, they follow
+# the theme. Give me more choices and imagine smart ways the belt and other buildings could be made."
+# No theme is picked yet, so these are drawn in plain honest wood; the picked theme skins them after.
+OPEN_RULES = (
+    "RULES FOR EVERY MACHINE: no roof, no walls, no box; each machine is an open wooden bench or frame "
+    "standing on the grass, so that from any of the four sides you see the thing that does the work and "
+    "the stuff going through it. A belt comes in on one side carrying the raw material and a belt goes "
+    "out the other side carrying the product, and the product is visibly different. Minimal: one bench, "
+    "one working part, nothing decorative. Plain honest wood everywhere: planed oak planks and peeled "
+    "pine poles joined with wooden pegs; metal only where a blade or a tool head needs it. The wood item "
+    "on the belts is always a bundle of three short tree trunks tied together with rope. "
+    "No text, no letters, no labels, no people, no user interface. "
+)
+
+OPEN = {
+    "O1": {
+        "name": "Refiners as open benches",
+        "line": "sawmill, mason, forge, kiln, combiner, barracks",
+        "prompt": OPEN_RULES + (
+            "Show six open machines spaced on the grass, each with its belt in and belt out: "
+            "(1) SAWMILL: a long low wooden table with a big circular saw blade standing up through a slot "
+            "in the middle, a three trunk bundle entering on the belt from one side, and flat pale planks "
+            "leaving on the belt on the other side; "
+            "(2) MASON: a heavy wooden bench with a big round grindstone wheel turned by a crank, rough grey "
+            "stone chunks coming in, sharp triangular stone arrowheads going out; "
+            "(3) FORGE: an open stone hearth on a wooden frame with a glowing fire, a big anvil beside it and "
+            "a hanging hammer, dark iron ore lumps coming in, bright iron arrowheads going out; "
+            "(4) KILN: an open round clay oven with a visible fire mouth and a short chimney on a wooden "
+            "platform, blue raw crystal coming in, glowing cut blue crystals going out; "
+            "(5) COMBINER: a wooden workbench with a vise and a rack, two belts in, one with planks and one "
+            "with stone arrowheads, and finished arrows in bundles going out on one belt; "
+            "(6) BARRACKS: a square of wooden fence with a straw training dummy in the middle, a belt bringing "
+            "in weapon bundles, a small soldier figure made of wood blocks standing at the gate."
+        ),
+    },
+    "O2": {
+        "name": "Sawmill, four ways to cut",
+        "line": "circular blade, frame saw, water saw, pit saw",
+        "prompt": OPEN_RULES + (
+            "Show the SAME sawmill four different ways, four open wooden benches spaced on the grass, each "
+            "with a belt in carrying a three trunk bundle and a belt out carrying pale planks: "
+            "(A) a big circular saw blade standing upright through a slot in a long table, the bundle "
+            "pushed into it lengthwise; "
+            "(B) a tall wooden frame saw, a vertical blade in a square wooden frame that slides up and down "
+            "over the trunks on a sled; "
+            "(C) a wooden water wheel beside the bench turning the blade by a wooden axle, a small flume "
+            "of water feeding the wheel; "
+            "(D) a trestle pit saw: the bundle lies on two high trestles and a long two handled blade hangs "
+            "down through it, with a plank already half cut free. "
+            "Each one must read as cutting trunks into planks at a glance from any side."
+        ),
+    },
+    "O3": {
+        "name": "Belt, six ways to move",
+        "line": "slat tread, rollers, wicker, rope sled, pegged trough, flume",
+        "prompt": OPEN_RULES + (
+            "Show SIX short straight conveyor belt pieces, each four tiles long and one tile wide, spaced "
+            "on the grass, each carrying one three trunk bundle, each a different honest wooden way of "
+            "moving things, all built of planed oak and peeled pine with wooden pegs: "
+            "(A) a tread of flat wooden slats like a wooden tank track running over end rollers; "
+            "(B) a bed of many turning wooden rollers side by side, the bundle rolling on top of them; "
+            "(C) a woven wicker band stretched between two turned wooden drums; "
+            "(D) a wooden sled on two rails pulled along by a rope wound on a crank drum at the end; "
+            "(E) a shallow wooden trough with rows of pegs inside that walk the bundle forward; "
+            "(F) a wooden water flume, a sloped trough with flowing water carrying the bundle. "
+            "Each piece shows clearly, from above, what moves and in which direction."
+        ),
+    },
+    "O4": {
+        "name": "Gathering and storing, open",
+        "line": "lumber camp, mine, storehouse, unloader, core",
+        "prompt": OPEN_RULES + (
+            "Show five open structures spaced on the grass: "
+            "(1) LUMBER CAMP: a big chopping block stump with an axe stuck in it, a stack of three trunk "
+            "bundles beside it, a belt out carrying one bundle away, a cut tree stump at its side; "
+            "(2) MINE: a wooden windlass frame, two posts and a crank drum with a rope and bucket, standing "
+            "over a dark hole in a grey rock, a pick leaning on it, a belt out carrying grey stone chunks; "
+            "(3) STOREHOUSE: an open wooden rack of shelves, three high, with crates and bundles visibly "
+            "stacked on it, a belt in bringing crates; "
+            "(4) UNLOADER: a tilted wooden crate on a frame beside the storehouse rack, tipping bundles out "
+            "onto a belt that leads away; "
+            "(5) CORE: a two by two grey stone plinth with a tall standing stone and a glowing blue crystal, "
+            "with a low wooden fence of pegged oak round it and a belt in bringing bundles to its foot."
+        ),
+    },
+    "O5": {
+        "name": "Towers and walls, open",
+        "line": "arrow, catapult, flame, frost, wall, gate",
+        "prompt": OPEN_RULES + (
+            "Show six open defensive structures spaced on the grass, all of pegged oak and pine poles: "
+            "(1) ARROW TOWER: a tall open wooden platform on four poles with a ladder, a big crossbow on a "
+            "swivel on top, a quiver rack of arrows visible, a belt in bringing arrow bundles to its foot "
+            "where a rope hoist lifts them; "
+            "(2) CATAPULT: a wooden catapult on a square frame, arm cocked, a pile of grey stones in a "
+            "wooden bin beside it, a belt in bringing stones; "
+            "(3) FLAME TOWER: an open wooden frame holding a big iron brazier with fire and a bellows, a "
+            "belt in bringing black coal lumps; "
+            "(4) FROST TOWER: an open wooden frame holding a blue glowing crystal in a cage of poles, frost "
+            "on the wood round it, a belt in bringing blue crystals; "
+            "(5) WOODEN WALL: a short run of sharpened log palisade, waist high so the camera sees over it; "
+            "(6) GATE: a gap in the palisade with a lifting wooden bar on two posts and a belt running through "
+            "the gap under the bar."
+        ),
+    },
+    "O6": {
+        "name": "The items on the belts",
+        "line": "trunks, planks, stone, ore, coal, crystal, arrows",
+        "prompt": OPEN_RULES + (
+            "Show a grid of the ITEMS that ride on the belts, each item drawn large and alone on the grass "
+            "with plenty of space, each one shape readable at a tiny size: "
+            "a bundle of three short tree trunks tied with rope; a bundle of three pale planks tied with "
+            "rope; a rough grey stone chunk; three stone arrowheads tied together; a black lump of coal; a "
+            "dark iron ore lump with rust streaks; a bright iron arrowhead bundle; a blue raw crystal; a "
+            "cut glowing blue crystal; a bundle of finished arrows with feathers; a clay pot; a silver "
+            "ingot. Below them, one straight wooden slat belt four tiles long carrying four of these items "
+            "in a row to show their size on the belt, the belt one tile wide and each item about half a tile."
+        ),
+    },
+}
+
 THEMES = {
     "A": {
         "name": "Lumber camp",
@@ -210,7 +338,7 @@ def newest_png(folder, since, taken):
     return best
 
 
-ALL = {**WOOD, **THEMES}
+ALL = {**OPEN, **WOOD, **THEMES}
 
 
 def draw_one(key, effort, timeout):
@@ -218,7 +346,7 @@ def draw_one(key, effort, timeout):
     target = OUT / f"{key}.png"
     last = OUT / f".codex-{key}.last.txt"
     log = OUT / f".codex-{key}.log"
-    prompt = SCENE + theme["prompt"]
+    prompt = theme["prompt"] if key in OPEN else SCENE + theme["prompt"]
     cmd = [
         "codex", "exec", "--skip-git-repo-check", "--ephemeral", "--color", "never",
         "-s", "workspace-write", "-C", str(OUT), "-o", str(last),
@@ -246,11 +374,11 @@ def draw_one(key, effort, timeout):
 
 def cmd_draw(args):
     OUT.mkdir(parents=True, exist_ok=True)
-    keys = args.only or list(WOOD)
+    keys = args.only or list(OPEN)
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         results = list(pool.map(lambda k: draw_one(k, args.effort, args.timeout), keys))
     (OUT / "manifest.json").write_text(json.dumps(
-        {k: {"name": ALL[k]["name"], "prompt": SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
+        {k: {"name": ALL[k]["name"], "prompt": ALL[k]["prompt"] if k in OPEN else SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
     say(f"{sum(results)}/{len(results)} pictures in {OUT}")
     return 0 if all(results) else 1
 
@@ -300,8 +428,10 @@ def write_page():
         '.plan{background:#1c2128;border-radius:10px;padding:10px 14px;margin:16px 0;font-size:15px}.plan b{color:#d9a441}'
         '@media (max-width:1000px){.pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;font-size:15px}}'
         '</style></head><body><main><h1>Belt themes</h1>'
-        '<p class="sub">Round two, all wood, since we build in wood: six wood themes, same six pieces in each (straight belt, turn, fork, bridge, sawmill, core), the core plinth stays stone. Pick one, or say which parts of two. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
-        f'<div class="cards">{cards_for(WOOD)}</div>'
+        '<p class="sub">Round three, open machines: no roof, no box, the working part and the stuff going through it visible from all four sides, drawn in plain wood until a theme is picked. O2 and O3 are choices, pick a letter inside them. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
+        f'<div class="cards">{cards_for(OPEN)}</div>'
+        '<details><summary>Round two, six wood themes (pick one to skin everything)</summary>'
+        f'<div class="cards" style="margin-top:12px">{cards_for(WOOD)}</div></details>'
         '<details><summary>Round one, mixed materials (for reference)</summary>'
         f'<div class="cards" style="margin-top:12px">{cards_for(THEMES)}</div></details>'
         '<div class="plan"><b>After the pick:</b> content builds the belt as a repeating 1 m module in Blender by script (rails, posts, band, slats, turn, fork, bridge pieces) in that theme, world swaps it into the belt drawing, then the buildings follow the same theme one by one.</div>'

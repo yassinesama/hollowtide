@@ -52,10 +52,32 @@ namespace Hollowtide.UI.Test
             ui.Bind(game, catalog);
             ui.OnPlayAgain = () => Debug.Log("[fake game] play again pressed");
             ui.OnMinimapGo = p => focus = new Vector3(p.x, 0, p.y);   // a minimap tap (or a shot step) moves the camera
+            ui.MakeWallLook = FakeWallLook;   // the real game hands WorldGame.MakeWallLook
 
             bool touchRun = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-touch") >= 0;
             foreach (var arg in System.Environment.GetCommandLineArgs())
                 if (arg == "-uishots") StartCoroutine(touchRun ? TouchShots() : Shots());
+        }
+
+        // A stand in for the world's wall pieces: one post a metre, brown for wood, grey for stone, a
+        // dark arch for a gate, so the shots show the ghost laying real pieces under its tint.
+        static GameObject FakeWallLook(string kind, Vector3 a, Vector3 b, Transform parent)
+        {
+            var holder = new GameObject("fake wall " + kind).transform;
+            holder.SetParent(parent, false);
+            bool gate = kind.StartsWith("gate");
+            var col = kind.Contains("stone") ? new Color(0.6f, 0.6f, 0.62f) : gate ? new Color(0.3f, 0.2f, 0.12f) : new Color(0.55f, 0.36f, 0.2f);
+            float len = Vector3.Distance(a, b);
+            int n = Mathf.Max(1, Mathf.RoundToInt(len));
+            for (int i = 0; i < n; i++)
+            {
+                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                p.transform.SetParent(holder, false);
+                p.transform.position = Vector3.Lerp(a, b, (i + 0.5f) / n) + Vector3.up * 0.5f;
+                p.transform.localScale = new Vector3(0.6f, gate ? 1.4f : 1f, 0.6f);
+                p.GetComponent<Renderer>().material.color = col;
+            }
+            return holder.gameObject;
         }
 
         void PlaceCamera()

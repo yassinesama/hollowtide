@@ -77,6 +77,10 @@ namespace Hollowtide.UI
         // shift-world's look maker (WorldGame.MakeLook): the building's real model under a parent,
         // in its stone look when asked. The reinforced ghost uses it; null keeps the plain box.
         public System.Func<string, bool, Transform, GameObject> MakeBuildingLook;
+        // shift-world's wall look maker (WorldGame.MakeWallLook): the real pieces for one wall line of a
+        // kind from a to b (world points) under a parent. The wall ghost and the upgrade preview lay them
+        // under their tint; null keeps the plain bars.
+        public System.Func<string, Vector3, Vector3, Transform, GameObject> MakeWallLook;
         Minimap minimap;
 
         // One audio hook (shift-world plays the sounds): "click" for any UI button, "place" when a
@@ -546,6 +550,7 @@ namespace Hollowtide.UI
             hoverBuilding = null;
             if (!ended && Placement.Active)
             {
+                Placement.WallLooks.Make = MakeWallLook;
                 Placement.Update(input, ground, Game);
                 cursorText = Placement.CursorText; cursorColor = Placement.CursorColor;
             }

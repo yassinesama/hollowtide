@@ -96,6 +96,8 @@ namespace Hollowtide.UI
 
         readonly UiCatalog catalog;
         readonly Ghost ghost = new Ghost("PlacementGhost");
+        // The real wall pieces under the wall ghost and the upgrade preview (HollowtideUI.MakeWallLook).
+        public readonly WallLooks WallLooks = new WallLooks();
         public BarRow Row { get; private set; }
         public int Rotation { get; private set; }
         // The rotation the ghost shows and sends: the player's, except a merge on a belt, which the
@@ -132,7 +134,7 @@ namespace Hollowtide.UI
             Row = row; Rotation = b.rotation; MovingId = b.id;
         }
 
-        public void Cancel() { Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); DrawPending(); ghost.End(); }
+        public void Cancel() { Stamp = null; boxing = false; MovingId = 0; waypoints.Clear(); Row = null; Dragging = false; linePending = false; confirmRequested = false; routeFrom = 0; routeAskTo = 0; routed = false; routeNote = null; usingRoad = false; roadReason = null; pressing = false; placedSome = false; CursorText = null; sweeping = false; PlaceHeld = false; heldLast = false; actedThisHold = false; ghost.Begin(); WallLooks.Begin(); DrawPending(); ghost.End(); WallLooks.End(); }
 
         // The Rotate button (R with a keyboard): a building turns a quarter, a line swaps its corner.
         public void Rotate()
@@ -248,32 +250,32 @@ namespace Hollowtide.UI
         public void Update(UiInput input, Vector2? ground, IUiGame game)
         {
             lastState = game.State;
-            ghost.Begin();
+            ghost.Begin(); WallLooks.Begin();
             DrawPending();
             CursorText = null;
-            if (Row == null) { ghost.End(); return; }
+            if (Row == null) { ghost.End(); WallLooks.End(); return; }
             if (input.rightDown && Dragging && Row.mode == PlaceMode.Belt && ground != null) { AddWaypoint(ground.Value); input.rightDown = false; }
             if (input.cancel || (input.rightDown && !input.overUi)) { Cancel(); return; }
             if (input.rotate) Rotate();
             DrawBuildCircles(game.State);
-            if (ground == null) { ghost.End(); return; }
+            if (ground == null) { ghost.End(); WallLooks.End(); return; }
             var p = Row.mode == PlaceMode.Wall ? SnapWall(ground.Value) : SnapPoint(ground.Value);
             var state = game.State;
 
-            if (Row.mode == PlaceMode.Dismantle) { DismantleFrame(input, ground.Value, game); ghost.End(); return; }
-            if (Row.mode == PlaceMode.Repair) { RepairFrame(input, ground.Value, game); ghost.End(); return; }
-            if (Row.mode == PlaceMode.Stamp) { StampFrame(input, ground.Value, game); ghost.End(); return; }
+            if (Row.mode == PlaceMode.Dismantle) { DismantleFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
+            if (Row.mode == PlaceMode.Repair) { RepairFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
+            if (Row.mode == PlaceMode.Stamp) { StampFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
 
             bool isLine = Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall;
             if (isLine)
             {
                 LineFrame(input, ground.Value, p, game);
-                ghost.End();
+                ghost.End(); WallLooks.End();
                 return;
             }
 
             // Forks and towers: a click lays one, a drag lays a row, both on release.
-            if (DrawsRow) { RowFrame(input, ground.Value, game); ghost.End(); return; }
+            if (DrawsRow) { RowFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
 
             p = PointSpot(ground.Value, game);
             UiCommand cmd = PointCommand(p);
@@ -286,7 +288,7 @@ namespace Hollowtide.UI
                 else SendNow(game, cmd, p, new Pending { a = p, size = Row.size, height = Row.height * 0.6f });
                 if (MovingId != 0) Cancel();   // one move, then hands free
             }
-            ghost.End();
+            ghost.End(); WallLooks.End();
         }
 
         // Where a point tool lands for this spot on the ground (fills forkOn and the other snap facts
@@ -993,9 +995,9 @@ namespace Hollowtide.UI
                         for (int i = 0; i < n; i += 2) ghost.Bar(w.from + d * (i / (float)n), w.from + d * (Mathf.Min(i + 1, n) / (float)n), 0.25f, 0.08f, SkipGhost);
                     }
                     // A weaker wall where it stands turns into this one, in place (8 Nov, Yassine).
-                    else if (w.status == "upgrade") { upgradeEdges += Mathf.Max(1, Mathf.RoundToInt((w.to - w.from).magnitude / Tile)); ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost); }
+                    else if (w.status == "upgrade") { upgradeEdges += Mathf.Max(1, Mathf.RoundToInt((w.to - w.from).magnitude / Tile)); WallPiece(w); }
                     else if (w.status == "blocked") { skipped++; firstReason ??= w.reason; ghost.Bar(w.from, w.to, Row.size, 1.3f, RedGhost); }
-                    else { laid++; ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost); }
+                    else { laid++; WallPiece(w); }
                 }
                 // The game's own count when it gives one, else the edges the plan marks.
                 upgraded += r.upgraded > 0 ? r.upgraded : upgradeEdges;
@@ -1021,6 +1023,14 @@ namespace Hollowtide.UI
             CursorText = sb + StoneSoon() + tail;
             CursorColor = UiKit.Text;
             return true;
+        }
+
+        // One piece that will stand (new or upgraded): the world's real pieces for it when the world
+        // gives a maker, with the green (blue for a gate) see through tint over them either way.
+        void WallPiece(UiWallPiece w)
+        {
+            WallLooks.Line(w.gate ? WallLooks.GateOf(Row.kind) : Row.kind, w.from, w.to);
+            ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost);
         }
 
         // A level 1 core has no stone wall button at all, so the wooden wall tool says when it comes.

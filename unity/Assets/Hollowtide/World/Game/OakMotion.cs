@@ -99,10 +99,12 @@ namespace Hollowtide.World
             return e;
         }
 
-        // Only an oak model's own parts: the model's root object carries the file name (Oak.Make).
+        // Only an oak model's own parts: the model's root object carries the file name (Oak.Make). A stone
+        // model (<file>_stone) keeps the oak part names under its own root, so that root counts too.
         static bool UnderFile(Transform tr, string file)
         {
-            for (var up = tr.parent; up != null; up = up.parent) if (up.name == file) return true;
+            string stone = file + "_stone";
+            for (var up = tr.parent; up != null; up = up.parent) if (up.name == file || up.name == stone) return true;
             return false;
         }
 

@@ -32,7 +32,13 @@ namespace Hollowtide.World
                 if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) bossLook?.Hit(SimIds.Slot(e.Id));
                 // The bosses: the hound's leap, the dragon's fire breath, the ox's charge, the colossus's crush.
                 if (e.Type == EventTypes.EnemyLeapt) bossLook?.Leapt(SimIds.Slot(e.Id), e.Amount);
-                if (e.Type == EventTypes.FireBreath) bossLook?.Breathed(SimIds.Slot(e.Id), 1.5f);
+                if (e.Type == EventTypes.FireBreath) bossLook?.Breathed(SimIds.Slot(e.Id), e.Kind, e.Other, e.Amount);
+                if (e.Type == EventTypes.ChargeHit)
+                {
+                    bossLook?.ChargeLanded(SimIds.Slot(e.Id), WorldKit.ToWorld(e.X, e.Y), e.Kind == 1);
+                    // The wall piece bursts: planks thrown from its whole height.
+                    if (e.Kind == 1) { planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 1.4f)); planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.9f)); planks.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.5f)); }
+                }
                 if (e.Type == EventTypes.ChargeStarted) bossLook?.Charged(SimIds.Slot(e.Id), e.Amount);
                 if (e.Type == EventTypes.GroundCrushed) bossLook?.Stomped(SimIds.Slot(e.Id), e.Amount);
                 if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), e.Kind == DamageKinds.Fire || e.Kind == DamageKinds.Holy || e.Kind == DamageKinds.Rock);

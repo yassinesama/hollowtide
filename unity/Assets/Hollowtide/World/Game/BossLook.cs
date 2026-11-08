@@ -27,6 +27,11 @@ namespace Hollowtide.World
             public string Special;
             public Vector3 LastPos;
             public bool HasPos;
+            // The dragon's fire breath: until when, which way (radians, world x and z), the cone, the head it comes from.
+            public float BreathUntil = -9f, BreathAngle, BreathHalf, BreathLength, NextFlame;
+            public Transform Head;
+            // The ox's charge: until when, the next hoof dust.
+            public float ChargeUntil = -9f, NextDust;
             // The colossus.
             public Transform Crystal, LegFl, LegFr, LegBl, LegBr;
             public Quaternion LegFl0, LegFr0, LegBl0, LegBr0;
@@ -91,9 +96,9 @@ namespace Hollowtide.World
                 // The hound's leap: up on an arc over the wall for its seconds in the air.
                 float flown = (t - b.LeapStart) / Mathf.Max(0.1f, b.LeapSeconds);
                 if (flown >= 0f && flown <= 1f) at.y += 4f * 1.6f * flown * (1f - flown);
-                // The colossus's stomp: the body drops 0.15 and comes back over half a second.
+                // The colossus's crush: the body drops StompSink and comes back over half a second.
                 float stomp = t - b.StompAt;
-                if (stomp >= 0f && stomp < 0.5f) at.y -= 0.15f * Mathf.Sin(stomp / 0.5f * Mathf.PI);
+                if (stomp >= 0f && stomp < 0.5f) at.y -= StompSink * Mathf.Sin(stomp / 0.5f * Mathf.PI);
                 float moved = b.HasPos ? new Vector2(at.x - b.LastPos.x, at.z - b.LastPos.z).magnitude : 0f;
                 b.LastPos = at; b.HasPos = true;
                 b.Walked += moved;
@@ -101,6 +106,13 @@ namespace Hollowtide.World
                 Tint(b, t, c.Effects[s]);
                 Animate(b, c.State[s], moved / dt, t, dt);
                 if (b.Cart != null) Tow(b, at);
+                if (seen && t < b.BreathUntil) Breath(b, t);
+                // The charge: dust kicked up behind the hooves every 0.15 s of the run.
+                if (seen && t < b.ChargeUntil && t >= b.NextDust)
+                {
+                    b.NextDust = t + 0.15f;
+                    Marks?.Spawn(GroundMarks.Kind.DustRing, at - b.Go.transform.forward * 1.2f, 0.6f, 2.2f, 0.5f, 0.5f, 0.4f);
+                }
             }
 
             for (int i = dying.Count - 1; i >= 0; i--)
@@ -124,6 +136,7 @@ namespace Hollowtide.World
         {
             if (b.Anim == null || clip == null || clip == b.Playing) return;
             b.Playing = clip;
+            b.Anim[clip].speed = 1f;   // a charge doubles it; every new clip starts at its own pace
             b.Anim[clip].wrapMode = once ? WrapMode.ClampForever : WrapMode.Loop;
             b.Anim.CrossFade(clip, 0.15f);
         }
@@ -141,10 +154,28 @@ namespace Hollowtide.World
             Play(b, clip);
         }
 
-        // Diagonal pairs swing together, one stride every 1.6 units walked; the crystal turns.
+        // The fire cone: flames thrown from the head along the breath's facing, spread over its half angle,
+        // flying out to its length, a burst every 0.05 s while the breath lasts.
+        void Breath(Boss b, float t)
+        {
+            if (Marks == null || t < b.NextFlame) return;
+            b.NextFlame = t + 0.05f;
+            var mouth = b.Head != null ? b.Head.position + b.Go.transform.forward * 0.6f : b.Go.transform.position + Vector3.up * 2.2f + b.Go.transform.forward * 2f;
+            for (int i = 0; i < 3; i++)
+            {
+                float a = b.BreathAngle + Random.Range(-b.BreathHalf, b.BreathHalf), len = b.BreathLength * Random.Range(0.8f, 1.05f);
+                const float life = 0.45f;
+                var fly = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (len / life) + Vector3.down * (mouth.y / life * 0.8f);
+                Marks.Spawn(GroundMarks.Kind.Flame, mouth, 0.4f, 1.6f + len * 0.15f, life, 0.4f, 0.25f, fly);
+            }
+        }
+
+        // Diagonal pairs swing together, one stride every StrideMetres walked; the crystal turns.
+        // Tuned for the size 6 model (Art 4d989e3): three times the first model's stride.
+        const float StrideMetres = 4.8f, StompSink = 0.45f;
         void Colossus(Boss b, float t, float dt)
         {
-            float swing = 20f * Mathf.Sin(b.Walked / 1.6f * Mathf.PI);
+            float swing = 20f * Mathf.Sin(b.Walked / StrideMetres * Mathf.PI);
             if (b.LegFl != null) b.LegFl.localRotation = b.LegFl0 * Quaternion.AngleAxis(swing, Vector3.right);
             if (b.LegBr != null) b.LegBr.localRotation = b.LegBr0 * Quaternion.AngleAxis(swing, Vector3.right);
             if (b.LegFr != null) b.LegFr.localRotation = b.LegFr0 * Quaternion.AngleAxis(-swing, Vector3.right);
@@ -199,7 +230,7 @@ namespace Hollowtide.World
         void Die(Boss b)
         {
             b.DiedAt = Time.time;
-            if (b.Name == "skull_colossus") { Marks?.Spawn(GroundMarks.Kind.DustRing, b.Go.transform.position, 1f, 6f, 0.8f, 0.6f, 0.4f); return; }
+            if (b.Name == "skull_colossus") { Marks?.Spawn(GroundMarks.Kind.DustRing, b.Go.transform.position, 1f, 9f, 0.8f, 0.6f, 0.4f); return; }
             Play(b, Clip(b.Anim, "Death"), true);
         }
 
@@ -210,9 +241,24 @@ namespace Hollowtide.World
             Special(b, Clip(b.Anim, "Gallop_Jump", "Jump"), seconds);
         }
 
-        public void Breathed(int slot, float seconds)
+        // The dragon breathes fire: (facing in the sim's degrees, half angle in degrees, length in metres).
+        // The sim's facing is counter-clockwise from east, the same as world x and z, so it maps straight to radians.
+        public const float BreathSeconds = 1.5f;
+        public void Breathed(int slot, float facingDeg, float halfDeg, float length)
         {
-            if (bySlot.TryGetValue(slot, out var b)) Special(b, Clip(b.Anim, "Attack"), Mathf.Max(1f, Mathf.Min(seconds, 2.5f)));
+            if (!bySlot.TryGetValue(slot, out var b)) return;
+            Special(b, Clip(b.Anim, "Attack"), BreathSeconds);
+            b.BreathUntil = Time.time + BreathSeconds;
+            b.BreathAngle = facingDeg * Mathf.Deg2Rad;
+            b.BreathHalf = Mathf.Max(5f, halfDeg) * Mathf.Deg2Rad;
+            b.BreathLength = Mathf.Max(2f, length);
+        }
+
+        // The charge lands: a wide dust burst where it hit, wider when the piece broke.
+        public void ChargeLanded(int slot, Vector3 at, bool broke)
+        {
+            if (bySlot.TryGetValue(slot, out var b)) b.ChargeUntil = Time.time;
+            Marks?.Spawn(GroundMarks.Kind.DustRing, at, 0.8f, broke ? 5f : 3f, 0.8f, 0.6f, 0.4f);
         }
 
         // The colossus crushes the ground: a dust ring out to its full reach (metres).
@@ -223,10 +269,14 @@ namespace Hollowtide.World
             Marks?.Spawn(GroundMarks.Kind.DustRing, b.Go.transform.position, 1f, Mathf.Max(1f, reach), 0.7f, 0.5f, 0.35f);
         }
 
-        // The ox charges a wall: it gallops for the run's seconds.
+        // The ox charges a wall: it gallops at twice the clip's pace for the run's seconds, dust at its hooves.
         public void Charged(int slot, float seconds)
         {
-            if (bySlot.TryGetValue(slot, out var b)) Special(b, Clip(b.Anim, "Gallop"), Mathf.Max(0.3f, seconds));
+            if (!bySlot.TryGetValue(slot, out var b)) return;
+            string clip = Clip(b.Anim, "Gallop");
+            Special(b, clip, Mathf.Max(0.3f, seconds));
+            if (clip != null) b.Anim[clip].speed = 2f;
+            b.ChargeUntil = Time.time + Mathf.Max(0.3f, seconds);
         }
 
         // Where a boss stands now, for the feel hooks; false when it is not one of these.
@@ -281,6 +331,13 @@ namespace Hollowtide.World
                 if (b.LegFr != null) b.LegFr0 = b.LegFr.localRotation;
                 if (b.LegBl != null) b.LegBl0 = b.LegBl.localRotation;
                 if (b.LegBr != null) b.LegBr0 = b.LegBr.localRotation;
+            }
+            // The dragon's fire comes from its head bone.
+            if (file == "bone_dragon")
+            {
+                foreach (var tr in b.Go.GetComponentsInChildren<Transform>(true))
+                    if (tr.name.Contains("Head") && !tr.name.Contains("end")) { b.Head = tr; break; }
+                Debug.Log("boss look: bone_dragon head " + (b.Head != null ? b.Head.name : "not found, fire from the body"));
             }
             if (file == "rift_ox" && ArtTable.Model("rift_ox_cart") is GameObject cart)
             {

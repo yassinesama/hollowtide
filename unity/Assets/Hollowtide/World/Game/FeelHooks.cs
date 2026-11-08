@@ -67,9 +67,6 @@ namespace Hollowtide.World
         public static event Action<int, Vector3, float, Vector3[]> GroundCrushed;
         // A building or wall piece died: (id, kind, where, true when it burnt down).
         public static event Action<int, string, Vector3, bool> Destroyed;
-        // Gone with the 8 Nov rules and never raised; kept until feel moves off them, then deleted.
-        public static event Action<int, string, Vector3> Smashed;
-        public static event Action<Vector3[], float> BeltsFrozen;
         // The bone hound leaps a wall: (enemy id, kind, from, where it lands, seconds in the air).
         public static event Action<int, string, Vector3, Vector3, float> EnemyLeapt;
         // Shake the camera (0 to 0.6, the most it takes).

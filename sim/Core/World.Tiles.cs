@@ -749,6 +749,53 @@ namespace Hollowtide.Core
         /// <summary>While checking a merge on a belt: the tile it replaces (its belt does not stand in the way).</summary>
         int onBeltTile = -1;
 
+        /// <summary>While checking a building over belts (DESIGN.md, 8 Nov): belt tiles under its footprint give way.</summary>
+        bool beltsGiveWay;
+
+        /// <summary>
+        /// A building placed over belts (DESIGN.md, 8 Nov, "A building placed over belts takes their place"): CheckBuilding with the belt tiles
+        /// under the footprint giving way (walls, buildings, trees, rocks, forks still block), and how many belt pieces it would replace.
+        /// </summary>
+        public string CheckBuildingOverBelts(int kind, Vec2 pos, out int nodeSlot, out int replaced)
+        {
+            beltsGiveWay = true;
+            string why;
+            try { why = CheckBuilding(kind, pos, out nodeSlot); }
+            finally { beltsGiveWay = false; }
+            replaced = 0;
+            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * Grid.Width + x;
+                    if (beltAt[c] > 0) replaced++;
+                    if (bridgeAt[c] > 0) replaced++;
+                }
+            return why;
+        }
+
+        /// <summary>Takes up every belt piece under this footprint at once: full refund, the items on them to the pile, as Remove does. Returns how many.</summary>
+        public int ClearBeltsUnder(int kind, Vec2 pos, EventBuffer events)
+        {
+            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            int n = 0;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * Grid.Width + x;
+                    if (bridgeAt[c] > 0 && Remove(BeltPieces.items[bridgeAt[c] - 1].Id, true, events) == null) n++;
+                    if (beltAt[c] > 0 && Remove(BeltPieces.items[beltAt[c] - 1].Id, true, events) == null) n++;
+                }
+            return n;
+        }
+
+        void FootprintCells(int kind, Vec2 pos, out int x0, out int y0, out int x1, out int y1)
+        {
+            float half = Tables.Buildings[kind].Size * 0.5f;
+            x0 = Grid.CellX(pos.x - half + 0.01f); x1 = Grid.CellX(pos.x + half - 0.01f);
+            y0 = Grid.CellY(pos.y - half + 0.01f); y1 = Grid.CellY(pos.y + half - 0.01f);
+        }
+
         static Vec2 Step(int side) => side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
 
         // ----- links -----

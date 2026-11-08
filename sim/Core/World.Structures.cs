@@ -75,12 +75,20 @@ namespace Hollowtide.Core
                     if (!Buildable(c)) return Unbuildable(c);
                     if (Grid.level[c] != footLevel) return "cliff"; // astride a cliff edge
                 }
+            // A wall across the footprint (an edge between two of its tiles) stands in the way; one along its rim does not.
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * Grid.Width + x;
+                    if (x < x1 && Grid.WallBetween(c, c + 1) != 0) return "blocked";
+                    if (y < y1 && Grid.WallBetween(c, c + Grid.Width) != 0) return "blocked";
+                }
             // Belts and forks hold their tiles.
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile)) return "blocked";
+                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile && !beltsGiveWay)) return "blocked";
                 }
             if (k.Role == BuildingRole.Unloader && !TouchesStore(x0, x1, y0, y1)) return "no_store";
             return null;

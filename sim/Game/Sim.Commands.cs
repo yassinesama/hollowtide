@@ -218,7 +218,7 @@ namespace Hollowtide.Game
                         var r = DoPlaceBuilding(c, apply);
                         if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation) };
                         if (pk < 0) return r;
-                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0 }; // the ghost's "7 trees in reach"
+                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0 }; // the ghost's "7 trees in reach"
                     }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
@@ -371,19 +371,30 @@ namespace Hollowtide.Game
                     return Result.Made(mid);
                 }
             }
-            string why = World.CheckBuilding(kind, c.Pos, out int nodeSlot);
+            // Over belts: the pieces under the footprint give way (DESIGN.md, 8 Nov).
+            string why = World.CheckBuildingOverBelts(kind, c.Pos, out int nodeSlot, out int replaced);
             if (why != null) return Result.Fail(why);
             // A drill on a node whose item belongs to a later ring is refused, as if the drill did not know that rock.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail(Reasons.UnknownKind);
             why = World.MissingReason(k.Cost);
             if (why != null) return Result.Fail(why);
-            if (!apply) return Result.Success;
+            if (!apply) return new Result(true, null) { Replaced = replaced };
+            Dictionary<string, int> refund = null;
+            if (replaced > 0)
+            {
+                var before = World.Pile.ToArray();
+                World.ClearBeltsUnder(kind, c.Pos, events);
+                refund = new Dictionary<string, int>();
+                var after = World.Pile;
+                for (int i = 0; i < after.Length; i++)
+                    if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            }
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
             World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             World.StartFrame(id, events);
             UpdateSight();
-            return Result.Made(id);
+            return new Result(true, null, refund, id) { Replaced = replaced };
         }
 
         Result DoPlaceBelt(PlaceBelt c, bool apply)

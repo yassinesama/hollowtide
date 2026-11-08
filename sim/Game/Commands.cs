@@ -143,6 +143,8 @@ namespace Hollowtide.Game
         /// <summary>PlaceBuilding of a merge on a belt: the rotation it takes, -1 off a belt. Turned: not the one asked, which could not fit.</summary>
         public int Rotation { get; internal set; } = -1;
         public bool Turned { get; internal set; }
+        /// <summary>PlaceBuilding (Check and Apply): the belt pieces under the footprint it takes the place of (Apply refunds them in Refund). 0 otherwise.</summary>
+        public int Replaced { get; internal set; }
         /// <summary>GrowHearthfire refused: what the pile lacks of the bill, item name to count. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Missing { get; internal set; }
         /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>

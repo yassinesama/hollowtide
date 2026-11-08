@@ -694,8 +694,8 @@ EMPTIES = {"arrow_tower_nock": "arrow_tower", "pot_maker_chimney": "pot_maker"}
 
 
 def table_frame(name, slot, across=False):
-    """The long table on the maker axis, items riding along z. Its slot runs along z, or across x for the saw (8 Nov:
-    the blade stands across the items' path, so the cut faces the camera)."""
+    """The long table on the maker axis, items riding along z. Its slot runs along z (the saw since 8 Nov evening: the
+    blade stands along the path and the log runs into it lengthwise), or across x."""
     t = Shape(name + "_frame")
     half = TABLE_WIDE / 2
     top_y, thick = TOP - 0.06, 0.12
@@ -719,9 +719,9 @@ def table_frame(name, slot, across=False):
 
 
 def build_saw_table(name, stone=False):
-    t = table_frame(name, 0.05, across=True)
+    t = table_frame(name, 0.05)
     maker_deck(t, stone)
-    b = Shape(name + "_blade")     # across the items' path, round its own axle along z: spin it about local z
+    b = Shape(name + "_blade")     # along the items' path (8 Nov evening), round its axle across it: spin it about local x, positive turns the top teeth toward the incoming log (+z)
     teeth = 12
     ring = []
     for k in range(teeth):
@@ -729,11 +729,11 @@ def build_saw_table(name, stone=False):
         step = 2 * math.pi / teeth
         ring += [(a, BLADE_R), (a + step * 0.12, BLADE_R * 0.84), (a + step * 0.88, BLADE_R * 0.84)]
     half_t = 0.022
-    verts = [(math.cos(a) * r, math.sin(a) * r, sign * half_t) for sign in (-1.0, 1.0) for a, r in ring]
+    verts = [(sign * half_t, math.sin(a) * r, math.cos(a) * r) for sign in (-1.0, 1.0) for a, r in ring]
     m = len(ring)
     faces = [tuple(range(m)), tuple(range(m, 2 * m))] + [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)]
     b.add(verts, faces, "iron")
-    b.cyl((0.0, 0.0, -0.05), (0.0, 0.0, 0.05), 0.11, "peg", sides=10, chamfer=0.012)
+    b.cyl((-0.05, 0.0, 0.0), (0.05, 0.0, 0.0), 0.11, "peg", sides=10, chamfer=0.012)
     return [t, b]
 
 
@@ -1810,7 +1810,7 @@ STRIPS = [
     ("motion_holy_tower", "holy_tower", [{"holy_tower_light": [("scale", 0.0)]}, {"holy_tower_light": [("scale", 0.6)]},
                                          {"holy_tower_light": [("scale", 1.6)]}], 2.4, 1.8, 7.5, 28.0),
     ("motion_forge", "forge", [{}, {"forge_hammer": [("rz", -40.0)]}, {"forge_hammer": [("rz", 8.0)]}], 3.4, 1.0, 12.0, 28.0),
-    ("motion_saw_and_mason", "saw_table", [{}, {"saw_table_blade": [("rz", 15.0)]}, {"saw_table_blade": [("rz", 30.0)]}], 3.4, 0.4, 11.0, 40.0),
+    ("motion_saw_and_mason", "saw_table", [{}, {"saw_table_blade": [("rx", 15.0)]}, {"saw_table_blade": [("rx", 30.0)]}], 3.4, 0.4, 11.0, 40.0),
     ("motion_mine", "mine", [{}, {"mine_windlass": [("rx", 140.0)], "mine_rope": [("sy", (MINE_ROPE - 0.24) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.24, 0.0))]},
                              {"mine_windlass": [("rx", 260.0)], "mine_rope": [("sy", (MINE_ROPE - 0.44) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.44, 0.0))]}], 2.4, 0.6, 8.0, 30.0),
     ("motion_gate", "gate", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
@@ -2048,6 +2048,11 @@ def stage(models, palette_mat):
         place("saw_table", x, 3.5)
 
     place("outpost", 290.0, 0.0)
+    # The saw blade along the path (8 Nov evening): rest, and a log half through the blade, from the front and the side.
+    for x, yaw in ((340.0, 0.0), (350.0, 90.0)):
+        place("saw_table", x, 0.0, yaw)
+        place("saw_table", x + 3.6, 0.0, yaw)
+        place("item_wood", x + 3.6, 0.0, yaw, TOP)
     # The second wave towers, the pier at a strip of water (its +z half over it).
     place("ballista_mast", 300.0, 0.0)
     place("harpoon_pier", 303.5, 0.0)
@@ -2103,7 +2108,8 @@ def stage(models, palette_mat):
                                      ("stone_towers", -161.0, -0.8, 34.0, 36.0), ("stone_makers", -163.0, 5.0, 36.0, 42.0),
                                      ("stone_walls_60", -201.5, -1.8, 34.0, 60.0), ("stone_walls_close", -204.0, -1.0, 14.0, 60.0),
                                      ("axis_makers", -(AXIS_X + AXIS_GAP * 2.5), 0.0, 46.0, 60.0),
-                                     ("oak_outpost", -291.25, -0.6, 11.0, 42.0), ("wave2_towers", -301.75, -1.2, 15.0, 36.0)) + tuple(
+                                     ("oak_outpost", -291.25, -0.6, 11.0, 42.0), ("wave2_towers", -301.75, -1.2, 15.0, 36.0),
+                                     ("saw_blade_front", -341.8, 0.0, 9.5, 30.0), ("saw_blade_side", -351.8, 0.0, 9.5, 30.0)) + tuple(
                                      ("axis_" + m, -(AXIS_X + AXIS_GAP * k), 0.0, 12.0, 60.0) for k, (m, *_) in enumerate(AXIS)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)

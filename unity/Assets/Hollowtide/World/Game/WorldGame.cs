@@ -511,7 +511,7 @@ namespace Hollowtide.World
             // The second wave's creatures: anchors here, every part inside them moved by feel (CreatureMotion).
             creatures = Add<CreatureLook>("creatures");
             creatures.KindNames = sim.EnemyNames;
-            creatures.Water = sim.Map.Water;
+            creatures.Flying = sim.EnemyFlying;
             FeelHooks.creatures = creatures;
             if (crowd != null) { var skip = bossLook.Kinds(); skip.UnionWith(creatures.Kinds()); crowd.SkipKinds = skip; }
             oakMotion = new OakMotion();

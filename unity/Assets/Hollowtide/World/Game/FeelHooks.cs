@@ -68,6 +68,16 @@ namespace Hollowtide.World
         // A boss of size 4 or more trod a tree down: (the tree's node id, where it stood, on the ground).
         // Raised in the sim's order, so before that tree's NodeRemoved; its look may already be gone.
         public static event Action<int, Vector3> TreeTrampled;
+        // The second wave (sim f482eba). A swing or dive winds up: (enemy id, kind, its target's position, seconds
+        // until the hit lands). The kite's dive, the eel's bite, the drowned's grab, the husk's mace.
+        public static event Action<int, string, Vector3, float> AttackWindup;
+        // A ranged enemy shot a building over the walls: (enemy id, kind, the building's id, from: the enemy at
+        // bow height, to: the building, damage). The bone archer's loose.
+        public static event Action<int, string, int, Vector3, Vector3, float> EnemyShot;
+        // An enemy took an item: (enemy id, item, the belt piece or building it came from, where). The kite's grab.
+        public static event Action<int, string, int, Vector3> ItemLost;
+        // A swimmer came up out of the water onto land: (enemy id, kind, where).
+        public static event Action<int, string, Vector3> Surfaced;
         // A building or wall piece died: (id, kind, where, true when it burnt down).
         public static event Action<int, string, Vector3, bool> Destroyed;
         // The bone hound leaps a wall: (enemy id, kind, from, where it lands, seconds in the air).
@@ -208,6 +218,26 @@ namespace Hollowtide.World
         internal static Func<string, int, float> secondsPerShot;
         public static float SecondsPerShot(string towerKind, int item = -1) => secondsPerShot != null ? secondsPerShot(towerKind, item) : 0f;
         static readonly Dictionary<int, int> towerAmmo = new Dictionary<int, int>();
+        static readonly Dictionary<int, float> towerReload = new Dictionary<int, float>();
+        static readonly Dictionary<int, int> towerTarget = new Dictionary<int, int>();
+        // A tower's reload this frame, 0 just shot to 1 ready (1 for anything else or unknown).
+        public static float Reload(int buildingId) => towerReload.TryGetValue(buildingId, out var r) ? r : 1f;
+        // What a tower aims at now (an enemy id; 0 none), and where that is (false when nothing or not found).
+        public static int TowerTarget(int buildingId) => towerTarget.TryGetValue(buildingId, out var t) ? t : 0;
+        public static bool TowerTargetAt(int buildingId, out Vector3 at)
+        {
+            at = default;
+            int t = TowerTarget(buildingId);
+            if (t == 0 || lastSnap == null) return false;
+            at = TargetAt(lastSnap, t, default);
+            return at != default;
+        }
+        // Every live shot this tick: who shot it (a tower's or an enemy's id, 0 unknown), its kind, where it is and
+        // where it is headed, in the sim's tick (not drawn between ticks). The harpoon's line ends on its own harpoon.
+        public struct LiveShot { public int SourceId; public string Kind; public Vector3 Pos, Target; }
+        static readonly List<LiveShot> shots = new List<LiveShot>();
+        public static IReadOnlyList<LiveShot> Shots => shots;
+        static RenderSnapshot lastSnap;
         static string StallName(byte stall) => RenderSnapshot.StallName(stall) ?? "";
         static readonly List<Worksite> worksites = new List<Worksite>();
         static readonly List<Store> stores = new List<Store>();
@@ -244,6 +274,8 @@ namespace Hollowtide.World
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
         {
             NewEnemies(s, sim);
+            lastSnap = s;
+            towerReload.Clear(); towerTarget.Clear();
             buildingAt.Clear();
             buildingHalf.Clear();
             buildingTurn.Clear();
@@ -284,7 +316,12 @@ namespace Hollowtide.World
                 int hn = s.HopperN[i], left = 0;
                 for (int h = 0; h < hn; h++) left += s.HopperCount[i * RenderSnapshot.MaxHoppers + h];
                 towerAmmo[s.BuildingId[i]] = left;
+                towerReload[s.BuildingId[i]] = s.BuildingReload[i];
+                towerTarget[s.BuildingId[i]] = s.BuildingTarget[i];
             }
+            shots.Clear();
+            for (int i = 0; i < s.ProjectileCount; i++)
+                shots.Add(new LiveShot { SourceId = s.ProjSource[i], Kind = Name(sim.ProjectileNames, s.ProjKind[i]), Pos = WorldKit.ToWorld(s.ProjX[i], s.ProjY[i]), Target = WorldKit.ToWorld(s.ProjTargetX[i], s.ProjTargetY[i]) });
             burning.Clear();
             for (int i = 0; i < s.BurnCount; i++)
                 burning.Add(new Burn { Id = s.BurnId[i], Thing = s.BurnThing[i], Pos = WorldKit.ToWorld(s.BurnX[i], s.BurnY[i]), HalfWidth = s.BurnHalf[i], SecondsLeft = s.BurnLeft[i] });
@@ -385,6 +422,18 @@ namespace Hollowtide.World
                         EnemyLeapt?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), from, at, e.Amount);
                         break;
                     }
+                    case EventTypes.AttackWindup:
+                        AttackWindup?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), WorldKit.ToWorld(e.X, e.Y, 1f), e.Amount);
+                        break;
+                    case EventTypes.EnemyShot:
+                        EnemyShot?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), e.Other, WorldKit.ToWorld(e.X, e.Y, 1.2f), buildingAt.TryGetValue(e.Other, out var shotAt) ? shotAt + Vector3.up * 1.5f : at, e.Amount);
+                        break;
+                    case EventTypes.ItemLost:
+                        ItemLost?.Invoke(e.Other, Name(sim.ItemNames, e.Kind), e.Id, WorldKit.ToWorld(e.X, e.Y, 0.3f));
+                        break;
+                    case EventTypes.Surfaced:
+                        Surfaced?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at);
+                        break;
                     case EventTypes.ShotFired:
                         TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, TargetAt(s, e.Other, at));
                         break;

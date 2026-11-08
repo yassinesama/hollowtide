@@ -7,7 +7,7 @@ namespace Hollowtide.World
     // The second wave's five creatures (Art/Models/creatures, README there): carrion_kite, mire_eel, drowned,
     // bone_archer, shield_husk. One live model each, like the bosses, since they are built from parts with no
     // rig. This class owns the anchor only: one GameObject per live creature, put every frame where the sim
-    // says (on the ground, or on the water's surface for one in water), turned to its facing, hidden in the
+    // says (on the ground, on the water's surface for a swimmer in water (the sim's InWater), FlyHeight up for a flyer), turned to its facing, hidden in the
     // fog, its toon material tinted for a hit or a freeze. Every part inside the anchor (flying height, wing
     // flaps, walks, the archer's draw, the eel's wave) is feel's Feel/CreatureMotion, which reads
     // FeelHooks.Creatures after this has run. A dead one keeps its anchor DeathSeconds with the state Dying,
@@ -25,13 +25,17 @@ namespace Hollowtide.World
             public string Name;
             public Transform Anchor;
             public byte State, Effects;
-            public bool InWater;
+            public bool InWater, Flies;
+            public int Target, Carry = -1;   // what it attacks now (0 none), the item it carries off (-1 none)
             public float HitAt = -9f, DiedAt = -1f;
             public Renderer[] Renderers;
         }
 
         public IReadOnlyList<string> KindNames;
-        public List<WaterView> Water;
+        // Per enemy kind: flies (the sim's EnemyFlying). A flyer's anchor is FlyHeight up until feel takes the
+        // height over (feel sets FlyHeight to 0 and lifts the parts itself).
+        public IReadOnlyList<bool> Flying;
+        public static float FlyHeight = 3.6f;
         readonly Dictionary<int, string> files = new Dictionary<int, string>();
         readonly Dictionary<int, Creature> bySlot = new Dictionary<int, Creature>();
         readonly List<Creature> dying = new List<Creature>();
@@ -80,8 +84,10 @@ namespace Hollowtide.World
                 }
                 bool seen = FogRenderer.Revealed(cur, x, y);
                 if (b.Anchor.gameObject.activeSelf != seen) b.Anchor.gameObject.SetActive(seen);
-                b.InWater = InWater(x, y);
+                b.InWater = c.InWater[s];
+                b.Target = c.Target[s]; b.Carry = c.Carry[s];
                 var at = b.InWater ? new Vector3(x, WaterTop, y) : WorldKit.ToWorld(x, y);
+                if (b.Flies) at.y += FlyHeight;
                 b.Anchor.SetPositionAndRotation(at, WorldKit.Facing(face));
                 b.State = c.State[s]; b.Effects = c.Effects[s];
                 Tint(b, t);
@@ -102,14 +108,6 @@ namespace Hollowtide.World
             block ??= new MaterialPropertyBlock();
             block.SetColor("_BaseColor", tint);
             foreach (var r in b.Renderers) r.SetPropertyBlock(block);
-        }
-
-        // Is this map point on water (a lake or river polygon, fords included: the walker wades)?
-        bool InWater(float x, float y)
-        {
-            if (Water == null) return false;
-            foreach (var w in Water) if (w.Polygon.Count > 2 && MapView.Inside(w.Polygon, x, y)) return true;
-            return false;
         }
 
         public void Hit(int slot)
@@ -150,7 +148,8 @@ namespace Hollowtide.World
                 if (!isGlow) tinted.Add(r);
             }
             var renderers = tinted.ToArray();
-            return new Creature { Id = SimIds.Enemy(slot, generation), Slot = slot, Kind = kind, Generation = generation, Name = file, Anchor = anchor, Renderers = renderers };
+            bool flies = Flying != null && kind >= 0 && kind < Flying.Count && Flying[kind];
+            return new Creature { Id = SimIds.Enemy(slot, generation), Slot = slot, Kind = kind, Generation = generation, Name = file, Anchor = anchor, Renderers = renderers, Flies = flies };
         }
 
         // A new run: every creature goes.

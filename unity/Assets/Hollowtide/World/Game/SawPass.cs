@@ -36,7 +36,7 @@ namespace Hollowtide.World
         string shotFolder;
         Bundle watched;
         int shotsTaken;
-        float nextStallLog;
+        float nextStallLog, nextSawLog;
         void Shot(string name)
         {
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(shotFolder, name + ".png"));
@@ -102,8 +102,28 @@ namespace Hollowtide.World
                 }
                 seen.Add(id);
                 if (Time.time - saw.LineAt > 1f) { saw.LineAt = Time.time; Line(saw, snap); }
+                // Test runs, every 2 s with the stall line: where the table is, the bundles it draws, and the sim's
+                // own belt items within 3 m, each as its distance from the centre along the in line (minus is inside).
+                if (shotFolder != null && Time.time >= nextSawLog)
+                {
+                    var c = new Vector2(snap.BuildingX[i], snap.BuildingY[i]);
+                    var inWay = new Vector2(saw.InDir.x, saw.InDir.z);
+                    var sb = new System.Text.StringBuilder();
+                    sb.Append($"saw look: {id} centre ({c.x:F2}, {c.y:F2}) half {saw.Half:F2} in ({inWay.x:F0}, {inWay.y:F0}), bundles");
+                    foreach (var b in saw.Bundles) sb.Append(b.Split ? $" split@{b.Along:F2}" : $" whole@{b.Along:F2}");
+                    sb.Append(", belt items within 3 m (along the in line, across):");
+                    for (int t = 0; t < snap.BeltItemCount; t++)
+                    {
+                        var d = new Vector2(snap.ItemX[t], snap.ItemY[t]) - c;
+                        if (d.sqrMagnitude > 9f) continue;
+                        float along = Vector2.Dot(d, inWay), across = Mathf.Abs(d.x * inWay.y - d.y * inWay.x);
+                        sb.Append($" {along - saw.Half:F2}/{across:F2}");
+                    }
+                    Debug.Log(sb.ToString());
+                }
                 Step(saw, speed, dt);
             }
+            if (shotFolder != null && Time.time >= nextSawLog) nextSawLog = Time.time + 2f;
             gone.Clear();
             foreach (var id in saws.Keys) if (!seen.Contains(id)) gone.Add(id);
             foreach (var id in gone) { foreach (var b in saws[id].Bundles) Drop(b); saws.Remove(id); }

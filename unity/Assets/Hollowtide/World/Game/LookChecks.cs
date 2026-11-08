@@ -178,7 +178,7 @@ namespace Hollowtide.World
             looksDone = true;
             var st = ui.State;
             if (coreLevel > 0) ui.Send(new DebugSetCoreLevel { level = coreLevel }, r => Debug.Log($"core level {coreLevel}: " + (r.ok ? "ok" : r.reason)));
-            if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
+            if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal", "plank", "block" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
             foreach (var (item, count) in toStock) ui.Send(new DebugGive { item = item, count = count }, r => Debug.Log($"stock {item} {count}: " + (r.ok ? "ok" : r.reason)));
             foreach (var line in toLay) ui.Send(line, r => Debug.Log($"lay {line.GetType().Name}: {(r.ok ? "ok" : r.reason)}, {r.bridges?.Count ?? 0} bridges"));
@@ -251,6 +251,7 @@ namespace Hollowtide.World
                 ui.Send(new DebugGive { item = "wood", count = 100 * wallsToLay.Count }, null);
                 ui.Send(new DebugGive { item = "stone", count = 100 * wallsToLay.Count }, null);
                 ui.Send(new DebugGive { item = "plank", count = 100 * wallsToLay.Count }, null);
+                ui.Send(new DebugGive { item = "block", count = 100 * wallsToLay.Count }, null);
             }
             foreach (var w in wallsToLay)
             {

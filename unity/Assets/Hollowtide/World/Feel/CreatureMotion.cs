@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hollowtide.Bridge;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -65,7 +66,7 @@ namespace Hollowtide.World
             public byte State, Effects;
             public bool InWater, WasInWater, HasLast;
             public Vector3 LastAt;
-            public float LastYaw, YawRate, Phase, Walk, Wade, Height = -1f, Seed;
+            public float LastYaw, YawRate, Phase, Walk, Wade, Height = -1f, Seed, Born;
             public float WindStart = -99f, WindSeconds = 1f, ShotAt = -99f, BlockAt = -99f, GrabAt = -99f, GrabHeight, DiedAt = -1f;
             public Vector3 WindTarget;
             public Transform Carry;
@@ -92,11 +93,60 @@ namespace Hollowtide.World
         readonly HitEffects splash, sparks;
         float now;
 
+        // Test runs with -creatureshots <folder> <kind> (a creature or a launcher): the camera on the first of that
+        // kind, and a picture at each of its moments, once each: <kind>-walk-a and -walk-b 0.3 s apart (fly or swim
+        // for the kite and the eel), -attack-up at the end of the wind-up (full draw, full dive, mace up), -attack-hit
+        // just after, -loosed, -carry, -wade, -rise, -block, -surfaced, -dying; for a launcher -drawn, -loosed and
+        // -line-out. One picture a frame, in the order they fall due.
+        readonly string shotFolder, shotKind;
+        readonly HashSet<string> taken = new HashSet<string>();
+        readonly List<(float at, string name)> due = new List<(float, string)>();
+        int followId;
+
+        void Snap(Rig r, string name, float delay = 0f)
+        {
+            if (shotFolder == null || r.Kind != shotKind || r.Id != followId || !taken.Add(name)) return;
+            due.Add((Time.time + delay, name));
+        }
+
+        void Snap(Launcher l, string name, float delay = 0f)
+        {
+            if (shotFolder == null || l.Kind != shotKind || l.Id != followId || !taken.Add(name)) return;
+            due.Add((Time.time + delay, name));
+        }
+
+        void TakeDue()
+        {
+            int first = -1;
+            for (int i = 0; i < due.Count; i++) if (Time.time >= due[i].at && (first < 0 || due[i].at < due[first].at)) first = i;
+            if (first < 0) return;
+            string file = shotKind + "-" + due[first].name;
+            due.RemoveAt(first);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(shotFolder, file + ".png"));
+            Debug.Log("creature shot: " + file + " at " + Time.time.ToString("F2"));
+        }
+
+        // The camera centred on a point in the air: up close the camera looks down at 34 degrees (CameraRig), so it
+        // aims at the ground where its middle ray, through the point, comes down: height / tan 34 further on.
+        void Follow(Vector3 at, float distance)
+        {
+            float beyond = Mathf.Max(0f, at.y) / Mathf.Tan(34f * Mathf.Deg2Rad);
+            var ahead = Quaternion.Euler(0f, WorldGame.LookYaw, 0f) * Vector3.forward;
+            WorldGame.LookAt = new Vector2(at.x + ahead.x * beyond, at.z + ahead.z * beyond);
+            WorldGame.LookDistance = distance;
+        }
+
         public CreatureMotion(Transform parent)
         {
             this.parent = parent;
             splash = Puffs("feel: splash", new Color(0.85f, 0.93f, 1f, 0.85f), 0.14f, 0.55f, 1.2f, 0.6f);
             sparks = Puffs("feel: shield sparks", new Color(1.4f, 1.2f, 0.8f, 1f), 0.07f, 0.5f, 0.6f, 0.25f);
+            if (TestRun.Muted)
+            {
+                var args = System.Environment.GetCommandLineArgs();
+                int at = System.Array.IndexOf(args, "-creatureshots");
+                if (at >= 0 && at + 2 < args.Length) { shotFolder = args[at + 1]; shotKind = args[at + 2]; System.IO.Directory.CreateDirectory(shotFolder); }
+            }
             // The kite's height is this layer's (it dives and climbs): world's anchor stays on the ground under it.
             CreatureLook.FlyHeight = 0f;
             FeelHooks.AttackWindup += Windup;
@@ -141,11 +191,14 @@ namespace Hollowtide.World
         {
             if (!rigs.TryGetValue(id, out var r)) return;
             r.WindStart = now; r.WindSeconds = Mathf.Max(0.1f, seconds); r.WindTarget = target;
+            float real = r.WindSeconds / Mathf.Max(1, FeelHooks.GameSpeed);   // pictures go by real seconds
+            Snap(r, "attack-up", real - 0.05f);
+            Snap(r, "attack-hit", real + 0.25f);
         }
 
         void Loosed(int id, string kind, int building, Vector3 from, Vector3 to, float damage)
         {
-            if (rigs.TryGetValue(id, out var r) && now - r.ShotAt > 0.3f) r.ShotAt = now;
+            if (rigs.TryGetValue(id, out var r) && now - r.ShotAt > 0.3f) { r.ShotAt = now; Snap(r, "loosed", 0.05f); }
         }
 
         // A swimmer came up onto land: the splash where it broke the surface.
@@ -153,12 +206,14 @@ namespace Hollowtide.World
         {
             at.y = Mathf.Max(at.y, 0.1f);
             if (FeelHooks.InSight(at.x, at.z)) { splash.Spawn(at); splash.Spawn(at + Vector3.up * 0.2f); }
+            if (rigs.TryGetValue(id, out var r)) Snap(r, "surfaced", 0.1f);
         }
 
         void Grabbed(int enemy, string item, int from, Vector3 at)
         {
             if (!rigs.TryGetValue(enemy, out var r) || r.Kind != "carrion_kite") return;
             r.GrabAt = now; r.GrabHeight = r.Height;
+            Snap(r, "carry", 0.6f);
             DropCarry(r);
             var look = FeelHooks.Item(item);
             if (!look.HasValue || look.Value.Mesh == null || !r.P.TryGetValue("talons", out var talons)) return;
@@ -183,6 +238,7 @@ namespace Hollowtide.World
             if (!rigs.TryGetValue(target, out var r) || r.Kind != "shield_husk") return;
             r.BlockAt = now;
             if (FeelHooks.InSight(at.x, at.z)) sparks.Spawn(at);
+            Snap(r, "block", 0.17f);
         }
 
         void Fired(int tower, string projectile, int left, int targetId, Vector3 target)
@@ -192,6 +248,8 @@ namespace Hollowtide.World
             // A harpoon trails its line; the powder barrel (the torpedo) does not.
             l.Rope = l.Kind == "harpoon_pier" && projectile != null && projectile.Contains("harpoon");
             if (l.Shot != null) Show(l.Shot.T, false);
+            Snap(l, "loosed", 0.1f);
+            if (l.Rope) Snap(l, "line-out", 0.45f);
         }
 
         // ---- every frame
@@ -228,22 +286,56 @@ namespace Hollowtide.World
                 if (Walkers.TryGetValue(r.Kind, out var g)) Walk(r, g, step, moved, dt);
                 else if (r.Kind == "carrion_kite") Kite(r, step);
                 else if (r.Kind == "mire_eel") Eel(r, step, moved, dt);
+                if (shotFolder != null) Moments(r, moved);
             }
+            TakeDue();
             gone.Clear();
             foreach (var id in rigs.Keys) if (!seen.Contains(id)) gone.Add(id);
             foreach (var id in gone) { DropCarry(rigs[id]); rigs.Remove(id); }
             Launchers(dt);
         }
 
+        // The pictures of a creature's own moments (see -creatureshots), with the camera on it.
+        void Moments(Rig r, float moved)
+        {
+            if (followId == 0 && r.Kind == shotKind && r.DiedAt < 0f) followId = r.Id;
+            if (r.Id != followId) return;
+            // Close enough to read a pose: on the kite's body wherever it flies, on a walker's or the eel's middle.
+            var middle = r.Kind == "carrion_kite" && r.P.TryGetValue("body", out var kb) ? kb.T.position : r.Anchor.position + Vector3.up * (r.Kind == "mire_eel" ? 0.2f : 0.8f);
+            Follow(middle, r.Kind == "carrion_kite" ? 8f : 6f);
+            if (now - r.Born < 5f) return;   // clear of the rift's rock first
+            if (Walkers.ContainsKey(r.Kind) && r.Walk >= 0.99f) { Snap(r, "walk-a"); Snap(r, "walk-b", 0.3f); }
+            if (r.Kind == "carrion_kite" && r.Height >= Cruise - 0.05f && r.DiedAt < 0f && moved > 0f) { Snap(r, "fly-a"); Snap(r, "fly-b", 0.3f); }
+            if (r.Kind == "mire_eel" && moved > 0f && r.DiedAt < 0f) { Snap(r, "swim-a"); Snap(r, "swim-b", 0.3f); }
+            if (r.Kind == "drowned" && r.Wade >= 0.99f) Snap(r, "wade");
+            if (r.Kind == "drowned" && !r.InWater && r.Wade > 0.4f && r.Wade < 0.6f) Snap(r, "rise");
+            if (r.DiedAt >= 0f) Snap(r, "dying", 0.45f);
+        }
+
         Rig Bind(int id, string kind, Transform anchor)
         {
             string[] names = Walkers.ContainsKey(kind) ? WalkerParts : kind == "carrion_kite" ? KiteParts : kind == "mire_eel" ? EelParts : null;
             if (names == null) return null;
-            var r = new Rig { Id = id, Kind = kind, Anchor = anchor, Seed = (unchecked((uint)id * 2654435761u) % 1000u) / 1000f };
+            var r = new Rig { Id = id, Kind = kind, Anchor = anchor, Born = now, Seed = (unchecked((uint)id * 2654435761u) % 1000u) / 1000f };
             foreach (var n in names)
             {
                 var t = Oak.Find(anchor, kind + "_" + n);
                 if (t != null) r.P[n] = new Part { T = t, R0 = t.localRotation, P0 = t.localPosition, S0 = t.localScale };
+            }
+            // The model's top node is its root part (the kite's body, the eel's head, a walker's hips), and Oak.Make
+            // names it after the file and sets it to the anchor's own place: its joint, up at hip height, is lost.
+            // So find it by the file's name and take its rest pose from the model as content built it.
+            string rootPart = kind == "carrion_kite" ? "body" : kind == "mire_eel" ? "head" : "hips";
+            var model = ArtTable.Model(kind);
+            if (!r.P.ContainsKey(rootPart) && model != null)
+            {
+                var t = Oak.Find(anchor, kind);
+                if (t != null)
+                {
+                    var m = model.transform;
+                    r.P[rootPart] = new Part { T = t, R0 = m.localRotation, P0 = m.localPosition, S0 = m.localScale };
+                    t.localPosition = m.localPosition; t.localRotation = m.localRotation;
+                }
             }
             if (kind == "bone_archer")
             {
@@ -524,6 +616,13 @@ namespace Hollowtide.World
                 }
                 seen.Add(st.BuildingId);
                 Launch(l, dt);
+                if (shotFolder != null && followId == 0 && st.Kind == shotKind) followId = st.BuildingId;
+                if (shotFolder != null && l.Id == followId)
+                {
+                    // Framed on the weapon itself: the ballista up in its nest, the harpoon gun on its post.
+                    Follow(l.Tilt != null ? l.Tilt.T.position : root.position, 6f);
+                    if (l.HasTarget && l.ShotAt > -50f && FeelHooks.Reload(l.Id) >= 0.99f) Snap(l, "drawn");
+                }
             }
             gone.Clear();
             foreach (var id in launchers.Keys) if (!seen.Contains(id)) gone.Add(id);

@@ -73,6 +73,12 @@
 - 7c82b8a Bridge: the HUD clock speed is the runner's pace, so a pause shows at once and Space unpauses.
 - ae7c8c2 World: the paused frame cap follows the runner's pace.
 - Decision: every maker has one axis, belts in at the back and out at the front, turned with R before placing; the ghost arrows show it (sim, content, feel; ui hint words).
+- 8f98848 Content: makers take belts only at the back (north) and give only at the front (south), turned with R; rows carry in and out sides, check.py enforces them on refiners and refuses a prebuilt belt on the wrong side.
+- 38423f8, 2386db4 Content: equilibrium re-laid so every maker is fed from its back through one fork (kiln and pot maker turned 180, forge coal mines moved north); no other map or the tutorial feeds a maker.
+- 019ec80 Sound: build sounds page (wall upgrades, building over belts, stone hit and broken, catapult, banner light, pause) at https://hollowtide-docs.pages.dev/sound/build-sounds.html for Yassine's letters.
+- a07dd8c Sim (471 tests): makers take belts only at their back and give only at their front; the junction feeds a maker's back; the scripted bot's mason and forge turned to match (the mason was NoInput all game before, now blocks and iron both flow). Baselines: six night bc578ac01ff889b9, equilibrium a93548d615ab966f; short, 093124, 092727 and the bench unchanged.
+- dcf8867 World: status banner on a tall pole at each building's top right corner (red, green, amber read at distance 40), look-check switches stone=, repeatable wall=, herogo= and lightshow=, ArtTable with the stone models; BuildingLights.Sway hook for feel.
+- acf59cb World: saw look diagnostic in -sawshots runs; look-check placements and walls are given planks and blocks. Pictures in docs/playtest/2026-11-08-stone: oak and stone arrow towers side by side with banners, palisade, plank and stone walls each with its gate (stone wall to the hero's head), stone saw table clean and jammed. The bundle column on a jammed saw is three bundles plus two belt items foreshortened, no bug. Found: the stone catapult draws nothing but its banner pole (the ammo node and the model file share the name catapult_stone; TowerMotion hides the whole model), fix in world.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

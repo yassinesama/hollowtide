@@ -27,7 +27,8 @@ FOLDERS = ["oak", "bosses"]
 FILES = ["review.css", "review.js"]
 
 ORDER = [
-    ("belt-themes.html", "Stone looks and belt themes", "round five STONE on top: six sheets S1 to S6, four ways to stone each family, pick a letter per sheet or one for all; earlier rounds folded"),
+    ("sound/build-sounds.html", "Build sounds", "8 rows: wall upgrades, building over belts, stone hit and broken, catapult, banner light, pause; today's sound first where one exists, pick a letter per row"),
+    ("belt-themes.html", "Stone looks and belt themes", "round five STONE on top: S7 the flame and frost spire sheet, S1 to S6 picked; earlier rounds folded"),
     ("sound/night.html", "Night sounds", "no music at night: two whole nights in 45 s, five beds, five sounds, pick one M or a bed plus sounds"),
     ("sound/boss-breaks.html", "Boss breaks sounds", "26 candidates: dragon fire breath, wood burning, burnt collapse, ox charge, wall burst, bigger crush, today's sound first in each row"),
     ("bosses.html", "Bosses", "the four undead bosses live, walking, biting, special attacks with their reload"),

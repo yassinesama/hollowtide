@@ -140,6 +140,7 @@
 - The sawmill blade stands along the belt's path, so the log runs into it lengthwise and splits in two, oak and stone (content aa5a1eb, docs 189ea46); world's OakMotion and feel's MakerPass spin it about x again.
 - The ember tree data: content/tech.json holds twelve technologies in three columns (towers, hero, works), each with an effect key and an oak style icon under Art/Icons/Tech (content 868e243, icons 7b6538e, sheet 2d64c1b at docs/art/tech_icons.png).
 - Yassine, playing on: the catapult loses its wheels and turns on a turntable toward its target (content model, world motion); a water belt on piles over river and lake water at a plank and a stone a tile (content, sim, ui, world); Mountain hold starts with 40 stone and bigger quarry rocks; planks pay for wood one for one in every cost and repair (sim, ui, content texts).
+- Water belt row (level 2, since stone opens at level 2), Mountain hold starts with 40 stone and its quarry rocks hold 300 each, the wooden wall mends with wood or planks, the card and itch page say planks pay for wood (content 3e33bbf, 495f869).
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

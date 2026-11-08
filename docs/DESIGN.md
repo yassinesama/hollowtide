@@ -485,3 +485,7 @@ The rift ox charge throws back every unit standing in its line. The bone dragon'
 ### Pause menu, end screen, how-to-play card, itch page (8 Nov 2026, Yassine)
 
 Ui builds a pause menu with music and effects sliders and Restart, and an end screen for a won or lost run. Content writes a one screen how-to-play card (pictures first) and updates the itch.io page with today's looks.
+
+### The combiner takes planks (8 Nov 2026, Yassine, playing the 14:51 build)
+
+Every combiner recipe takes one plank, not wood: plank and stone make a stone arrow, plank and iron make two iron arrows, plank and coal make a fire arrow. A combiner is fed from a sawmill, so arrows cost a refining step like everything else built after the first day.

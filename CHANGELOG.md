@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-08
+
+### Shipped
+- Yassine approved the four bosses from the round two compares and asked to see them in the game. Round two bosses in Art (content c0cbe53, b190af8, docs 2af09e1): chunkier bone pieces, each rigged boss split into <boss> and <boss>_glow skinned meshes so glTFast 6.14.1 imports them, dragon on the Apatosaurus rig, Legacy animation player on the three rigged bosses (animationMethod 1 in the metas) so BossLook plays clips by name. The colossus is now about 5.3 high. Review page with walk, melee, special and reload: https://hollowtide-docs.pages.dev/bosses.html
+
+### Next
+- World: bridge check on the real bosses (in flight), then the Mac build on Yassine's "free" (make mac, belt_look picture, mac-clicks) with the bosses in it; then feel's -feelboss picture runs, colossus, dragon, hound, one grant each.
+- The zone hit proposals on the bosses page (amber chips) still wait on his yes or no.
+
+### Notes
+- World caught before the run that the boss metas imported as Mecanim (animationMethod 2); the clip player BossLook uses only exists with Legacy import. Switched in content's commit, not after.
+
 ## 2026-11-07
 
 ### Shipped

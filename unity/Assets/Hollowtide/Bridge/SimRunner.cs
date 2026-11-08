@@ -132,6 +132,7 @@ namespace Hollowtide.Bridge
             Debug.Log($"sim started: {(IsThreaded ? "own thread" : "main thread")}, map {MapName}, seed {Seed}, caps {Caps.Enemies} enemies, {Caps.Projectiles} projectiles, {Caps.BeltItems} belt items");
             if (IsThreaded)
             {
+                stepAt = Now; stallLogged = false;
                 running = true;
                 thread = new Thread(ThreadLoop) { IsBackground = true, Name = "Hollowtide sim" };
                 thread.Start();
@@ -254,6 +255,7 @@ namespace Hollowtide.Bridge
                 double now = Now;
                 acc += (now - last) * speed;
                 last = now;
+                loopAt = now; loopAcc = acc;
                 int steps = 0;
                 while (acc >= dt && steps < Caps.TicksPerFrame)
                 {
@@ -261,16 +263,54 @@ namespace Hollowtide.Bridge
                     catch (Exception e) { Debug.LogException(e); running = false; break; }
                     acc -= dt;
                     steps++;
+                    stepAt = Now;
                 }
                 if (steps == Caps.TicksPerFrame) acc = Math.Min(acc, dt);  // fell behind: slow down, never spiral
+                loopPhase = 1;
                 AnswerChecks();
+                loopPhase = 2;
                 Thread.Sleep(1);
+                loopPhase = 0;
             }
+        }
+
+        // The stall watchdog (8 Nov, a 43 s stall in Yassine's game with the clock showing 1x): the sim
+        // thread notes when it last looped and last stepped; the main thread logs one line when no step
+        // has come for 2 s while the runner's speed is above 0, and one when steps come back. The line
+        // tells a loop that runs without stepping (speed, acc) from a thread that does not come round
+        // (loop age, where it was, which locks are taken).
+        volatile float stepAtF, loopAtF;
+        double stepAt { get => stepAtF; set => stepAtF = (float)value; }
+        double loopAt { get => loopAtF; set => loopAtF = (float)value; }
+        volatile float loopAccF;
+        double loopAcc { set => loopAccF = (float)value; }
+        volatile int loopPhase;   // 0 stepping or timing, 1 answering checks, 2 sleeping
+        bool stallLogged;
+        double stallFrom;
+
+        void Watchdog()
+        {
+            if (!IsThreaded || !running) return;
+            double now = Now, since = now - stepAtF;
+            if (stepAtF <= 0f) { stepAt = now; return; }
+            if (stallLogged)
+            {
+                if (since < 0.5) { stallLogged = false; Debug.Log($"sim watchdog: stepping again after {now - stallFrom:F1} s, ticksDone {ticksDone}"); }
+                return;
+            }
+            if (since < 2.0 || speed <= 0f) return;
+            stallLogged = true; stallFrom = stepAtF;
+            // Never wait here: a lock the sim thread keeps is reported TAKEN, not waited for.
+            string Q(object o, Func<int> count) { if (!Monitor.TryEnter(o)) return "TAKEN"; try { return count().ToString(); } finally { Monitor.Exit(o); } }
+            string gateNow = Monitor.TryEnter(gate) ? "free" : "TAKEN";
+            if (gateNow == "free") Monitor.Exit(gate);
+            Debug.Log($"sim watchdog: no step for {since:F1} s at runner speed {speed} (sim speed {(buffers != null ? Cur.Speed : -1)}), acc {loopAccF:F3}, loop last ran {now - loopAtF:F2} s ago in phase {loopPhase} (0 step 1 checks 2 sleep), ticksDone {ticksDone}, queues commands {Q(commands, () => commands.Count)} results {Q(results, () => results.Count)} checks {Q(checks, () => checks.Count)} questions {Q(questions, () => questions.Count)} answers {Q(answers, () => answers.Count)}, gate {gateNow}, thread {(thread != null ? thread.ThreadState.ToString() : "none")}");
         }
 
         void Update()
         {
             if (Sim == null) return;
+            Watchdog();
             if (!IsThreaded)
             {
                 accumulator += Time.unscaledDeltaTime * speed;

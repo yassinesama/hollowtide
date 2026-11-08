@@ -408,3 +408,7 @@ Yassine's rule: thrown at a basic defence (wooden palisade, two arrow towers wit
 - Bone dragon (night 7): breathes fire in a cone. Wooden things it touches (walls, towers, buildings, belts) catch fire and burn for seconds, taking damage per second until a wooden wall dies in a few seconds; stone barely burns. Flames show on burning things. The frost tower does heavy extra damage to the dragon. Its breath is the pack's attack clip.
 - Skull colossus (night 9): bigger than the round two model. Every 8 s it crushes the ground: every unit within its reach dies, walls and towers in reach take heavy damage, wood destroyed and stone left at about half.
 - Numbers belong to content's enemies.json and the sim's boss bench, which runs each boss against both defences headless and reports time to the core broken or the boss dead. Targets: basic base broken by the colossus in about a minute, by the others within two; late base holds every boss or stretches the fight three times over.
+
+### Boss breaks sound picks (8 Nov 2026, Yassine)
+
+From https://hollowtide-docs.pages.dev/sound/boss-breaks: dragon fire breath D1, wood burning F3, burnt thing falls C3, ox charge hoof thunder O2, ox bursts a wall W2, bigger colossus crush S1. Burning plays once per thing catching fire plus a quiet 3D loop near burning things, like the belt hum. The belt freeze sound goes with the rule.

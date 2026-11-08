@@ -8,12 +8,13 @@ namespace Hollowtide.World
     // so they stop when the fire does), embers when a burning thing collapses. The breath itself is
     // world's fire stream alone (8 Nov: one fire, not two). Ox: a dust trail behind its charge, a burst of splinters and dust plus a shake on
     // the hit, bigger when the wall piece breaks. Colossus: a shake, a ring of dust at the full reach of
-    // its crush, a puff where each unit fell. Hound: dust and a thud where it lands. World draws the
+    // its crush, a puff where each unit fell. Hound: dust and a thud where it lands. A big boss treading
+    // down a tree: a needle puff, wood chips and the smallest shake. World draws the
     // breath, the charge, the crush ring and the bosses; this only adds the puffs and the shake. Nothing
     // shows or shakes out of sight. Delays run on game time, so they wait on pause and hurry at 2x.
     public sealed class BossFeel
     {
-        const float LandShake = 0.25f, ChargeShake = 0.35f, BrokeShake = 0.5f, CrushShake = 0.6f;
+        const float TrampleShake = 0.08f, LandShake = 0.25f, ChargeShake = 0.35f, BrokeShake = 0.5f, CrushShake = 0.6f;
         const float LickEvery = 0.2f, TrailEvery = 0.08f;
         const int RingPuffs = 18, MostLicks = 24;
 
@@ -22,7 +23,7 @@ namespace Hollowtide.World
 
         readonly List<Later> waiting = new List<Later>();
         readonly List<Charge> charges = new List<Charge>();
-        readonly HitEffects dust, lick, ember, splinter;
+        readonly HitEffects dust, lick, ember, splinter, needles;
         float clock, nextLick;
 
         public BossFeel(Transform parent)
@@ -33,6 +34,7 @@ namespace Hollowtide.World
             lick = Make(parent, "feel: flames", new Color(1f, 0.75f, 0.25f, 0.85f), 0.07f, 0.12f, -2.4f, 0.3f);
             ember = Make(parent, "feel: embers", new Color(1f, 0.4f, 0.08f, 1f), 0.08f, 1.6f, -0.6f, 1.1f);
             splinter = Make(parent, "feel: splinters", new Color(0.6f, 0.42f, 0.24f, 1f), 0.12f, 3.2f, 2.5f, 0.6f);
+            needles = Make(parent, "feel: needles", new Color(0.12f, 0.38f, 0.22f, 0.95f), 0.1f, 1.4f, 1.2f, 0.6f);
         }
 
         static HitEffects Make(Transform parent, string name, Color color, float size, float reach, float fall, float life)
@@ -47,6 +49,23 @@ namespace Hollowtide.World
         public void Clear() { waiting.Clear(); charges.Clear(); }
 
         static bool Seen(Vector3 p) => FeelHooks.InSight(p.x, p.z);
+
+        // A big boss walked through a tree: a puff of needles at crown height and a smaller one lower, a
+        // few pale wood chips on the ground (world's sound gives the crack), and the smallest of shakes.
+        public void Trampled(int node, Vector3 at)
+        {
+            if (!Seen(at)) return;
+            needles.Spawn(at + Vector3.up * 1.6f);
+            Wait(0.08f, at + Vector3.up * 1.0f, needles, 0f);
+            FeelHooks.Shake(TrampleShake);
+            var marks = FeelHooks.Marks;
+            if (marks == null) return;
+            for (int k = 0; k < 4; k++)
+            {
+                float a = Random.Range(0f, Mathf.PI * 2f);
+                marks.Spawn(GroundMarks.Kind.Bone, at + Vector3.up * 0.5f, 0.15f, 0.15f, 0.6f, 0f, 0.3f, new Vector3(Mathf.Cos(a), 1f, Mathf.Sin(a)) * 1.8f);
+            }
+        }
 
         // Anything destroyed: if it burnt down, embers fly up.
         public void Destroyed(int id, string kind, Vector3 at, bool burnt)

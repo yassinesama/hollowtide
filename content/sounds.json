@@ -64,7 +64,8 @@
     "ChargeStarted":           {"clip": ["boss_charge_1.ogg", "boss_charge_2.ogg", "boss_charge_3.ogg"], "volume": 1.0, "maxAtOnce": 1, "note": "the rift ox starts its charge: hooves speeding up"},
     "ChargeHit":               {"clip": ["boss_charge_hit_1.ogg", "boss_charge_hit_2.ogg", "boss_charge_hit_3.ogg"], "volume": 1.0, "maxAtOnce": 1, "note": "the ox hits the wall piece; WallDestroyed also plays when it breaks"},
     "EnemyLeapt":              {"clip": ["boss_hound_land_1.ogg", "boss_hound_land_2.ogg", "boss_hound_land_3.ogg"], "volume": 1.0, "delay": 1.0, "maxAtOnce": 1, "note": "the bone hound lands after a leap over a wall; delay is its air time, enemies.json leapSeconds, played after the leap starts"},
-    "RiftClosed":              {"clip": "won.ogg", "volume": 0.8},
+    "TreeTrampled":            {"clip": "tree_trampled.ogg", "volume": 0.9, "maxAtOnce": 2, "note": "a boss of size 4 or more treads a tree down; NodeRemoved fires the same tick"},
+    "RiftClosed":             {"clip": "won.ogg", "volume": 0.8},
 
     "BuildingDamaged":         {"clip": "building_hit.ogg", "volume": 0.45, "pitchJitter": 0.15, "maxAtOnce": 2},
     "BeltDestroyed":           {"clip": "crack.ogg", "volume": 0.5, "pitch": 1.2},

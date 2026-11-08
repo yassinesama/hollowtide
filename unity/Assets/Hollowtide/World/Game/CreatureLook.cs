@@ -131,8 +131,12 @@ namespace Hollowtide.World
             if (ArtTable.Model(file) == null) return null;
             var anchor = new GameObject(file + " " + SimIds.Enemy(slot, generation)).transform;
             anchor.SetParent(transform, false);
-            var go = Oak.Make(anchor, file);
-            if (go == null) { Object.Destroy(anchor.gameObject); return null; }
+            // Not Oak.Make: that renames the top node to the file and zeroes its pose, right for a building, but a
+            // creature's top node is a moving part at its joint (<walker>_hips at hip height, carrion_kite_body,
+            // mire_eel_head; feel, 8 Nov). Kept as built: its own name and its local pose from the glb.
+            var prefab = ArtTable.Model(file);
+            var go = Object.Instantiate(prefab, anchor, false);
+            go.name = prefab.name;
             // Content's one "creature" material over its palette picture, in our toon look (point filter, as the oak set).
             skin ??= WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
             // A part named ..._glow (the eyes, the husk's visor slit) takes the bright glow instead and no tint.

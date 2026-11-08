@@ -104,7 +104,7 @@ namespace Hollowtide.World
             ui = new UiGameBridge(runner);
             // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
             gameObject.AddComponent<FrameCap>();
-            FrameCap.Paused = () => runner.Cur != null && runner.Cur.Speed == 0;
+            FrameCap.Paused = () => runner.Speed == 0;   // the runner's pace: the snapshot's speed cannot change while paused
             var hud = FindAnyObjectByType<HollowtideUI>();
             if (hud != null)
             {

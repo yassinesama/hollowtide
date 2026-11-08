@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Sim 4517365, d766c3e (450 tests, same hash twice, bench p99 0.88 ms on 1 m tiles): the grid is halved in the sim, footprints from content, 3 tile gates centred on the crossed belt, drags from inside a big building trimmed to its edge tile, trees hold 4 tiles with sprouts a tree's width away, bot plan and tests redone, replays retaken. Seen, not fixed: about 215 KB allocated over 1200 ticks (43 KB before), the headless bot waits on planks for the forge all game. World unity-bridge-check granted on it with ui's grid files.
 - Content 203f660, 06bff9c: oak towers carry named parts for the full firing loop (bow cord with the bolt riding on it, catapult winch, fireball, frost shard, tesla coil and sparks, holy light); the tesla and holy towers are now oak; render oak_towers.png. The oak page shows all six with a two second loop (draw, shoot, recover).
 - Decided late night, logged in docs/DESIGN.md: every tower plays a full firing loop paced by its attack time (load, draw, shoot from the muzzle, recover), with the bow cord, bolt, catapult stone, fireball, frost shard, tesla sparks and holy light as moving parts; content models the parts (tesla and holy in oak too), world drives the loop from the last shot and the interval.
 - Content 3af6304, a728161: the oak arrow tower and catapult carry their loaded bolt and stone as child nodes of the bow and the arm (arrow_tower_bolt, catapult_stone), for world to hide on the shot.

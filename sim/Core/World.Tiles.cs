@@ -789,6 +789,33 @@ namespace Hollowtide.Core
             return n;
         }
 
+        /// <summary>
+        /// What ClearBeltsUnder would give back, without doing it: per item, added into the array (its length the item count). The same
+        /// sums as Remove: a plain tile's share of the belt price (with the fraction carried), a bridge's price, the items riding on them.
+        /// </summary>
+        public void BeltsUnderRefund(int kind, Vec2 pos, int[] into)
+        {
+            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            int plain = 0;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * Grid.Width + x;
+                    for (int layer = 0; layer < 2; layer++)
+                    {
+                        int at = layer == 0 ? bridgeAt[c] : beltAt[c];
+                        if (at <= 0) continue;
+                        ref readonly BeltPiece p = ref BeltPieces.items[at - 1];
+                        if (p.Bridge) { var bc = Tables.Belt.BridgeCost; for (int i = 0; i < bc.Items.Length; i++) into[bc.Items[i]] += Need(bc.Counts[i], 1f); }
+                        else plain++;
+                        for (int it = p.Head; it != -1; it = BeltItems.next[it]) into[BeltItems.item[it]]++;
+                    }
+                }
+            var tc = Tables.Belt.CostPerTile;
+            for (int i = 0; i < tc.Items.Length; i++)
+                into[tc.Items[i]] += (int)Math.Floor(TilePaidAhead[tc.Items[i]] + tc.Counts[i] * plain + 1e-4f); // as RefundTiles, one tile at a time, sums to this
+        }
+
         void FootprintCells(int kind, Vec2 pos, out int x0, out int y0, out int x1, out int y1)
         {
             float half = Tables.Buildings[kind].Size * 0.5f;

@@ -378,7 +378,15 @@ namespace Hollowtide.Game
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail(Reasons.UnknownKind);
             why = World.MissingReason(k.Cost);
             if (why != null) return Result.Fail(why);
-            if (!apply) return new Result(true, null) { Replaced = replaced };
+            if (!apply)
+            {
+                if (replaced == 0) return new Result(true, null);
+                var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
+                World.BeltsUnderRefund(kind, c.Pos, back);
+                var preview = new Dictionary<string, int>();
+                for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
+                return new Result(true, null, preview) { Replaced = replaced };
+            }
             Dictionary<string, int> refund = null;
             if (replaced > 0)
             {

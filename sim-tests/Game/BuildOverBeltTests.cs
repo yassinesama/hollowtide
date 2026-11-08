@@ -48,10 +48,12 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(check.Ok, check.ToString());
             Assert.Equal(3, check.Replaced);                                                   // the ghost says how many it replaces
             int wood = sim.State.Pile.TryGetValue("wood", out int wv) ? wv : 0;
+            Assert.NotNull(check.Refund);                                                       // and what comes back, before it is placed
             var r = sim.Apply(Sawmill(sim));
             Assert.True(r.Ok, r.ToString());
             Assert.Equal(3, r.Replaced);
             Assert.True(r.Refund != null && r.Refund.ContainsKey("wood"), "the pieces' wood comes back");
+            Assert.Equal(check.Refund.OrderBy(kv => kv.Key), r.Refund.OrderBy(kv => kv.Key));         // Check said it right
             G.Run(sim, 2);
             var w = sim.World;
             for (int x = 6; x <= 8; x++) Assert.False(Links(sim).ContainsKey(w.Grid.CellOf(T(x, 6))), $"no belt left under the mill at tile {x}");

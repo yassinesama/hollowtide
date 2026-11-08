@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // The world showing its work (shift-feel). It starts by itself with the game, reads the sim's
-    // worksites every frame, keeps one worker per lumber camp or mine, one hammer per refiner, and draws
-    // the cut trees and rocks. Nothing here keeps its own clock: every motion comes from the sim's
+    // worksites every frame, keeps one worker per lumber camp or mine, the item hops on a refiner no pass
+    // draws through, and draws the cut trees and rocks. Nothing here keeps its own clock: every motion comes from the sim's
     // numbers and events.
     public sealed class WorkLayer : MonoBehaviour
     {
@@ -54,6 +54,7 @@ namespace Hollowtide.World
             FeelHooks.BeltItemArrived += Arrived;
             FeelHooks.RunStarted -= NewRun;
             FeelHooks.RunStarted += NewRun;
+            BuildingLights.Sway = BannerSway.Angle;
             FeelShots.StartIfAsked();
         }
 
@@ -188,6 +189,7 @@ namespace Hollowtide.World
             emerge.Show();
             bosses.Tick();
             flashes.Show();
+            BannerSway.Tick();
         }
 
         // One hammer per refiner, made once the building is in sight and at full height (its size can
@@ -204,7 +206,6 @@ namespace Hollowtide.World
                 shop = new Workshop(building, FeelHooks.BuildingHalf(site.BuildingId), site.Kind);
                 shops[site.BuildingId] = shop;
             }
-            shop.Tick(site);
         }
     }
 }

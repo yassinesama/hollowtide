@@ -391,6 +391,26 @@ STONE = {
                "stone with merlons like a small castle wall, the gate two stone pillars with an oak bar; (C) a "
                "cobble wall with an oak plank cap, the gate two round stone towers with an iron banded oak bar. "
                "Every wall waist high so the camera sees over it.")},
+    # 8 Nov, DESIGN.md "Flame and frost towers are Sauron towers": a new shape, not a stoned old one.
+    "S7": {"name": "Flame and frost spires", "line": "three spire shapes, wood and stone, a ball of fire or frost on top", "refs": ["oak_towers.png"],
+           "prompt": STONE_STYLE.replace(
+               "The building is upgraded from wood to stone: keep its exact shape, size and working part from the third "
+               "picture, and turn its base, its legs or piers and its bands to stone, keeping golden oak only where wood "
+               "makes sense (a deck, a rail, a frame that moves, the machine itself). From high above it must read at a "
+               "glance as the STONE one standing next to the wooden one. ", "") + (
+               "This is a NEW tower shape, not the one in the third picture (that picture only gives the golden oak "
+               "colours and the size: a tower stands on a two by two tile square and is a little taller than the "
+               "towers there). Each tower is a tall slim SPIRE that narrows as it rises and ends in TWO curved PRONGS "
+               "like a tuning fork or two horns, and between the prongs floats a BALL, not touching them, held in the "
+               "gap like an eye: on the FLAME tower a bright orange ball of fire with small flames licking off it, on "
+               "the FROST tower a pale blue ball of frost with ice shards and a cold glow. No frame or cage round the "
+               "ball. Three spire shapes, one per row: row 1 a smooth tapering square spire with a wide foot; row 2 a "
+               "stepped spire in three tiers getting narrower, each tier with a small ledge; row 3 a twisted spire "
+               "of four slim columns that wind round each other and open into the two prongs. In each row four "
+               "towers side by side: flame tower in golden oak, flame tower in cut stone, frost tower in golden oak, "
+               "frost tower in cut stone. The wooden ones are golden oak planks and posts with dark pegs and iron "
+               "bands; the stone ones are the same shape in light warm grey cut blocks, the prongs stone too. Same "
+               "size in every cell, the ball always clearly visible from above.")},
 }
 
 THEMES = {

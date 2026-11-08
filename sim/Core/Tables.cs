@@ -35,6 +35,7 @@ namespace Hollowtide.Core
         Units = 2,        // the nearest unit (the player's own character included)
         AnyBuilding = 3,  // the nearest building of any kind
         Nothing = 4,      // attacks nothing (a guard that only has to be killed)
+        TowerOrRefiner = 5, // the nearest tower or maker (the bone archer, the second wave)
     }
 
     /// <summary>How a tower or a unit picks between enemies in range.</summary>
@@ -127,6 +128,10 @@ namespace Hollowtide.Core
         /// takes BreathStoneScale of that at once. 0 length: no breath.
         /// </summary>
         public float BreathEverySeconds, BreathLength, BreathHalfAngle, BreathBurnSeconds, BreathBurnPerSecond, BreathStoneScale;
+        /// <summary>Units caught in the cone burn too (Yassine, 8 Nov): BreathUnitBurnPerSecond for BreathUnitBurnSeconds. 0 a second: fire does nothing to units.</summary>
+        public float BreathUnitBurnSeconds, BreathUnitBurnPerSecond;
+        /// <summary>The charge's line hit (Yassine, 8 Nov): every unit its body runs over is thrown ChargeThrow metres clear of its line, sideways. 0: the run goes through them.</summary>
+        public float ChargeThrow;
         /// <summary>The crush: every SmashEverySeconds, once something is within SmashRadius metres of its centre, every unit there dies (SmashKillsUnits) and every wall piece and building there takes SmashDamage. 0: none.</summary>
         public float SmashEverySeconds, SmashRadius, SmashDamage;
         public bool SmashKillsUnits;

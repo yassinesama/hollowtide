@@ -1088,7 +1088,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 1);
             sim.State.Buildings.TryResolve(combiner.Id, out int cs);
             var ev = new EventBuffer(64);
-            for (int i = 0; i < 3; i++) Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("wood"), ev));
+            Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("plank"), ev));          // 8 Nov: one plank, not wood
             Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("stone"), ev));
             G.Run(sim, 20 * 4);
             Assert.Equal(30, Arrows(sim, tower));

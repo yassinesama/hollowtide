@@ -83,6 +83,35 @@ namespace Hollowtide.Core
         /// <summary>A walker of size 4 tiles or more treads trees down: only rock, water and the map's edge stop its wide road.</summary>
         bool Tramples(EnemyKind k) => !k.Flies && !k.Ethereal && k.Radius * 2f >= 4f * Grid.CellSize - 0.01f;
 
+        /// <summary>A big boss that has not moved this far in StallSeconds is stalled.</summary>
+        const float StallMove = 0.3f, StallSeconds = 3f;
+
+        /// <summary>
+        /// The stall guard (Yassine, 8 Nov, "a big boss always has a way"): a big boss that has not moved in 3 s goes for the nearest building
+        /// toward the core (ahead of it, the core's side of a line through it), or the core itself when there is none. It walks straight at it and
+        /// breaks what stands between. It keeps to that until the building is down, then takes the road again; the core, it keeps to.
+        /// </summary>
+        void GuardStall(int s, Vec2 pos)
+        {
+            var e = Enemies;
+            if (Vec2.Dist(pos, new Vec2(e.stillX[s], e.stillY[s])) > StallMove) { e.stillX[s] = pos.x; e.stillY[s] = pos.y; e.stillFor[s] = 0; return; }
+            e.stillFor[s] += SimTime.Dt;
+            if (e.stillFor[s] < StallSeconds) return;
+            e.stillFor[s] = 0;
+            var toCore = GoalPos - pos;
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int b = 0; b < Buildings.High; b++)
+            {
+                if (!Working(b) || b == goalSlot) continue;
+                var d = Buildings.items[b].Pos - pos;
+                if (d.x * toCore.x + d.y * toCore.y <= 0) continue;
+                float gap = RectGap(pos, Buildings.items[b]);
+                if (gap < bestD) { bestD = gap; best = b; }
+            }
+            e.chaseId[s] = best >= 0 ? Buildings.items[best].Id : GoalId; // nothing ahead: the straight line to the core
+        }
+
         /// <summary>Every standing tree under its body goes: TreeTrampled and NodeRemoved, no wood. Allocates nothing.</summary>
         void Trample(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
@@ -240,6 +269,7 @@ namespace Hollowtide.Core
             var at = ClosestOnSegment(pos, w.From, w.To);
             if (Vec2.Dist(pos, at) - k.Radius <= WallTouchMargin + 0.1f)
             {
+                ThrowUnitsInLine(s, k, pos, pos, Facing(s), events);
                 w.Hp -= k.ChargeDamage;
                 bool broke = w.Hp <= 0;
                 WideHit(k, at, k.ChargeDamage, w.Id);
@@ -255,7 +285,57 @@ namespace Hollowtide.Core
             float step = k.Speed * k.ChargeSpeedScale * SimTime.Dt;
             var before = pos;
             MoveEnemy(s, k, pos, dir, step, events);
+            ThrowUnitsInLine(s, k, before, new Vec2(e.x[s], e.y[s]), dir, events);
             if (e.x[s] == before.x && e.y[s] == before.y) e.chargeLeft[s] = Math.Min(e.chargeLeft[s], SimTime.Dt); // held short by rock or water: the charge ends
+        }
+
+        /// <summary>A unit's half width for the line hit: what the body of a running ox must come within to throw it.</summary>
+        const float UnitHalf = 0.5f;
+        const float ThrowStep = 0.25f;
+
+        /// <summary>
+        /// The charge's line hit (Yassine, 8 Nov): every unit the running body sweeps over this tick (from to to, as wide as the body) is thrown
+        /// sideways, away from the line, until it stands ChargeThrow metres clear of the body's edge. Rock, water, a cliff or a wall stops the
+        /// flight early; with no room on its own side it goes to the other.
+        /// </summary>
+        void ThrowUnitsInLine(int s, EnemyKind k, Vec2 from, Vec2 to, Vec2 dir, EventBuffer events)
+        {
+            if (k.ChargeThrow <= 0) return;
+            var u = Units;
+            float reach = k.Radius + UnitHalf;
+            var side = new Vec2(-dir.y, dir.x);
+            for (int i = 0; i < u.High; i++)
+            {
+                if (!u.IsAlive(i) || u.hp[i] <= 0) continue;
+                var at = new Vec2(u.x[i], u.y[i]);
+                if (DistPointSegment(at, from, to) > reach) continue;
+                var near = ClosestOnSegment(at, from, to);
+                float off = (at.x - near.x) * side.x + (at.y - near.y) * side.y;
+                float want = k.Radius + k.ChargeThrow - Math.Abs(off);
+                if (want <= 0) continue;
+                var away = off >= 0 ? side : side * -1f;
+                var land = Fly(at, away, want);
+                if (land.x == at.x && land.y == at.y) land = Fly(at, away * -1f, k.Radius + k.ChargeThrow + Math.Abs(off));
+                float flew = Vec2.Dist(at, land);
+                if (flew <= 0) continue;
+                u.x[i] = land.x; u.y[i] = land.y;
+                events.Add(CoreEvents.UnitThrown, u.IdOf(i), u.kind[i], Enemies.IdOf(s), flew, land);
+            }
+        }
+
+        /// <summary>Where a thrown unit lands: up to far metres along way, a quarter metre at a time, never into what stops our people.</summary>
+        Vec2 Fly(Vec2 at, Vec2 way, float far)
+        {
+            var p = at;
+            for (float gone = 0; gone < far; gone += ThrowStep)
+            {
+                float step = Math.Min(ThrowStep, far - gone);
+                var next = new Vec2(p.x + way.x * step, p.y + way.y * step);
+                int here = Grid.CellOf(p), there = Grid.CellOf(next);
+                if (there != here && (StopsUnits(there) || Grid.CliffBetween(here, there) || Grid.WallStopsUnits(here, there))) break;
+                p = next;
+            }
+            return p;
         }
 
         // ----- the fire breath (the dragon) -----
@@ -287,7 +367,7 @@ namespace Hollowtide.Core
                 if (Working(b) && b != goalSlot && InCone(mouth, dir, len, cosHalf, Buildings.items[b].Pos, Buildings.items[b].Half)) any = true;
             for (int p = 0; p < BeltPieces.High && !any; p++)
                 if (BeltPieces.IsAlive(p) && InCone(mouth, dir, len, cosHalf, BeltPieces.items[p].Pos, 0.5f)) any = true;
-            // The core and units in the cone call the breath too (it shows), though fire does nothing to them.
+            // The core and units in the cone call the breath too (it shows). Units burn when the kind says so; the core never does.
             if (!any && goalSlot >= 0 && InCone(mouth, dir, len, cosHalf, Buildings.items[goalSlot].Pos, Buildings.items[goalSlot].Half)) any = true;
             for (int u = 0; u < Units.High && !any; u++)
                 if (Units.IsAlive(u) && InCone(mouth, dir, len, cosHalf, new Vec2(Units.x[u], Units.y[u]), 0.5f)) any = true;
@@ -326,7 +406,34 @@ namespace Hollowtide.Core
                 q.BurnLeft = Math.Max(q.BurnLeft, secs);
                 q.BurnDps = Math.Max(q.BurnDps, dps);
             }
+            if (k.BreathUnitBurnPerSecond > 0 && k.BreathUnitBurnSeconds > 0)
+            {
+                var u = Units;
+                for (int i = 0; i < u.High; i++)
+                {
+                    if (!u.IsAlive(i) || u.hp[i] <= 0 || u.invulnerable[i]) continue;
+                    var at = new Vec2(u.x[i], u.y[i]);
+                    if (!InCone(mouth, dir, len, cosHalf, at, 0.5f)) continue;
+                    if (u.burnLeft[i] <= 0) events.Add(CoreEvents.CaughtFire, u.IdOf(i), 3, id, k.BreathUnitBurnSeconds, at);
+                    u.burnLeft[i] = Math.Max(u.burnLeft[i], k.BreathUnitBurnSeconds);
+                    u.burnDps[i] = Math.Max(u.burnDps[i], k.BreathUnitBurnPerSecond);
+                }
+            }
             return true;
+        }
+
+        /// <summary>Units on fire lose hit points each tick until it is out (SweepDead takes the ones it kills).</summary>
+        void StepUnitFires()
+        {
+            float dt = SimTime.Dt;
+            var u = Units;
+            for (int i = 0; i < u.High; i++)
+            {
+                if (!u.IsAlive(i) || u.burnLeft[i] <= 0) continue;
+                u.burnLeft[i] -= dt;
+                if (!u.invulnerable[i]) u.hp[i] -= u.burnDps[i] * dt;
+                if (u.burnLeft[i] <= 0) { u.burnLeft[i] = 0; u.burnDps[i] = 0; }
+            }
         }
 
         /// <summary>Wood buildings on fire lose hit points each tick until the fire is out (walls in StepWalls, belt tiles in the belt step).</summary>
@@ -338,6 +445,7 @@ namespace Hollowtide.Core
                 if (!Working(b)) continue;
                 ref Building tb = ref Buildings.items[b];
                 if (tb.BurnLeft <= 0) continue;
+                if (tb.Material != 0) { tb.BurnLeft = 0; tb.BurnDps = 0; continue; } // stone never burns
                 tb.BurnLeft -= dt;
                 HurtBuilding(ref tb, tb.BurnDps * dt);
                 if (tb.BurnLeft <= 0) { tb.BurnLeft = 0; tb.BurnDps = 0; }
@@ -361,6 +469,10 @@ namespace Hollowtide.Core
                 if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) any = true;
             for (int b = 0; b < Buildings.High && !any; b++)
                 if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) any = true;
+            for (int p = 0; p < BeltPieces.High && !any; p++)
+                if (BeltPieces.IsAlive(p) && DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To) <= reach) any = true;
+            for (int p = 0; p < Splitters.High && !any; p++)
+                if (Splitters.IsAlive(p) && Vec2.Dist(pos, Splitters.items[p].Pos) <= reach) any = true;
             if (!any) return false;
 
             int killed = 0;
@@ -378,6 +490,11 @@ namespace Hollowtide.Core
                     if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) Walls.items[w].Hp -= k.SmashDamage;
                 for (int b = 0; b < Buildings.High; b++)
                     if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], k.SmashDamage, Enemies.kind[s]);
+                // Belts and forks under it too: a colossus with no bite would otherwise stand at a belt for ever (the sweep, 8 Nov).
+                for (int p = 0; p < BeltPieces.High; p++)
+                    if (BeltPieces.IsAlive(p) && DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To) <= reach) BeltPieces.items[p].Hp -= k.SmashDamage;
+                for (int p = 0; p < Splitters.High; p++)
+                    if (Splitters.IsAlive(p) && Vec2.Dist(pos, Splitters.items[p].Pos) <= reach) Splitters.items[p].Hp -= k.SmashDamage;
             }
             events.Add(CoreEvents.GroundCrushed, Enemies.IdOf(s), killed, 0, reach, pos);
             return true;

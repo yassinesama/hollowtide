@@ -7,7 +7,7 @@ namespace Hollowtide.Sim.Tests.Core
     /// <summary>A walker wider than a tile keeps its whole body on ground, and falls back to the point road when no wide road exists.</summary>
     public class WideBodyTests
     {
-        const float BodyRadius = 2f; // a size 4 boss, like the colossus
+        const float BodyRadius = 1.9f; // a boss just under size 4: from 4 up it tramples and walks the one tile road (Yassine, 8 Nov, "a big boss always has a way")
 
         static (World w, int big, int small) MakeWorld()
         {

@@ -328,6 +328,7 @@ namespace Hollowtide.Core
                 if (k.Flies || k.Stationary) continue;
                 float r = k.Radius / Grid.CellSize;
                 if (r < 1f) continue;
+                if (Tramples(k)) r = 0f; // a big boss always has a way (Yassine, 8 Nov): it paths as a one tile walker, treading trees down, and breaks what it meets
                 int point = kindClass[i], found = -1;
                 for (int j = 0; j < classFields.Count; j++)
                     if (classFields[j].Fallback == classFields[point] && classFields[j].ClearRadius == r && classFields[j].IgnoreTrees == Tramples(k)) { found = j; break; }
@@ -593,6 +594,7 @@ namespace Hollowtide.Core
             e.targetId[s] = 0;
             e.tag[s] = tag;
             e.chaseId[s] = 0;
+            e.stillFor[s] = 0; e.stillX[s] = pos.x; e.stillY[s] = pos.y;
             e.smashId[s] = 0;
             for (int f = 0; f < EnemyStore.FrozenMemory; f++) e.frozenTowers[s * EnemyStore.FrozenMemory + f] = 0;
             e.doomLeft[s] = 0;
@@ -634,6 +636,7 @@ namespace Hollowtide.Core
             u.targetId[s] = 0;
             u.madeBy[s] = 0;
             u.invulnerable[s] = false;
+            u.burnLeft[s] = 0; u.burnDps[s] = 0;
             return id;
         }
 

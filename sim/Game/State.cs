@@ -34,7 +34,7 @@ namespace Hollowtide.Game
         public float RevealRadius;
     }
 
-    /// <summary>One thing on fire this tick (a dragon's breath, a burning walker's touch). Thing: 0 wall piece, 1 building, 2 belt tile.</summary>
+    /// <summary>One thing on fire this tick (a dragon's breath, a burning walker's touch). Thing: 0 wall piece, 1 building, 2 belt tile, 3 unit.</summary>
     public struct BurningView
     {
         public int Id;
@@ -326,6 +326,9 @@ namespace Hollowtide.Game
                 ref readonly BeltPiece x = ref w.BeltPieces.items[i];
                 if (x.BurnLeft > 0) burning.Add(new BurningView { Id = x.Id, Thing = 2, Pos = x.Pos, HalfWidth = w.Grid.CellSize * 0.5f, SecondsLeft = x.BurnLeft, DamagePerSecond = x.BurnDps });
             }
+            var u = w.Units;
+            for (int i = 0; i < u.High; i++)
+                if (u.IsAlive(i) && u.burnLeft[i] > 0) burning.Add(new BurningView { Id = u.IdOf(i), Thing = 3, Pos = new Vec2(u.x[i], u.y[i]), HalfWidth = 0.5f, SecondsLeft = u.burnLeft[i], DamagePerSecond = u.burnDps[i] });
         }
         // Made up front: a night with more kinds than the last must not allocate.
         readonly List<NightGroup> nextNight = new List<NightGroup>(NightLines);

@@ -233,9 +233,10 @@ namespace Hollowtide.Game
         Bounced = CoreEvents.Bounced,
         EnemyLeapt = CoreEvents.EnemyLeapt,            // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
         FireBreath = CoreEvents.FireBreath,            // Id the dragon, Kind facing in whole degrees (0 east, counter-clockwise), Other half angle in whole degrees, Amount cone length in metres, Pos the mouth
-        CaughtFire = CoreEvents.CaughtFire,            // Id the wall piece, building or belt tile, Kind 0 wall piece, 1 building, 2 belt tile, Other the enemy that lit it, Amount burn seconds, Pos its centre (State.Burning has it each tick)
+        CaughtFire = CoreEvents.CaughtFire,            // Id the wall piece, building, belt tile or unit, Kind 0 wall piece, 1 building, 2 belt tile, 3 unit, Other the enemy that lit it, Amount burn seconds, Pos its centre (State.Burning has it each tick)
         ChargeStarted = CoreEvents.ChargeStarted,      // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for (it starts where it stands)
         ChargeHit = CoreEvents.ChargeHit,              // Id the ox, Kind 1 the piece broke outright, 0 it still stands, Other the wall piece, Amount the damage, Pos where it hit
+        UnitThrown = CoreEvents.UnitThrown,            // Id the unit, Kind its unit kind, Other the ox, Amount metres it flew, Pos where it lands: the charge ran over it
         TreeTrampled = CoreEvents.TreeTrampled,        // Id the tree (node), Kind its item, Other the boss, Pos the tree: a walker of size 4 or more trod it down (NodeRemoved fires too; no wood)
         GroundCrushed = CoreEvents.GroundCrushed,      // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
         ProjectileLanded = CoreEvents.ProjectileLanded,  // Id shooter, Kind projectile kind, Other effect ms (0 none), Amount splash radius, Pos: where it came down, hit or miss (scorch, rime)

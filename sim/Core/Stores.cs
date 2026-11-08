@@ -35,6 +35,8 @@ namespace Hollowtide.Core
         internal readonly float[] pending;
         internal readonly bool[] doomed;
         internal readonly int[] chaseId;
+        /// <summary>A big boss's stall guard: where it last stood and how long it has not moved from there (World.GuardStall).</summary>
+        internal readonly float[] stillFor, stillX, stillY;
         /// <summary>For a breaker: the wall or building it is going to smash, or 0.</summary>
         internal readonly int[] smashId;
         /// <summary>The towers this enemy already froze, FrozenMemory slots per enemy, used by freeze-once kinds.</summary>
@@ -65,6 +67,7 @@ namespace Hollowtide.Core
             targetId = new int[capacity];
             tag = new int[capacity];
             chaseId = new int[capacity];
+            stillFor = new float[capacity]; stillX = new float[capacity]; stillY = new float[capacity];
             smashId = new int[capacity];
             frozenTowers = new int[capacity * FrozenMemory];
             doomLeft = new float[capacity];
@@ -175,6 +178,8 @@ namespace Hollowtide.Core
         internal readonly int[] madeBy;
         /// <summary>Takes no damage (an admin switch).</summary>
         internal readonly bool[] invulnerable;
+        /// <summary>Seconds of fire left on it (a dragon's breath) and what it takes a second while it burns.</summary>
+        internal readonly float[] burnLeft, burnDps;
 
         public UnitStore(int capacity)
         {
@@ -193,6 +198,7 @@ namespace Hollowtide.Core
             targetId = new int[capacity];
             madeBy = new int[capacity];
             invulnerable = new bool[capacity];
+            burnLeft = new float[capacity]; burnDps = new float[capacity];
         }
 
         public int High => slots.High;
@@ -214,6 +220,8 @@ namespace Hollowtide.Core
         /// <summary>True for a unit the game layer draws itself (the player's own character). Skip these in a plain unit list.</summary>
         public ReadOnlySpan<bool> Special => special;
         public ReadOnlySpan<int> TargetId => targetId;
+        /// <summary>Seconds of fire left on it, 0 when it does not burn.</summary>
+        public ReadOnlySpan<float> BurnLeft => burnLeft;
     }
 
     /// <summary>

@@ -262,10 +262,11 @@ namespace Hollowtide.Core
         public const int EnemyLeapt = 31;        // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
         public const int FireBreath = 32;        // Id the dragon, Kind facing in whole degrees (0 east, counter-clockwise), Other half angle in whole degrees, Amount cone length in metres, Pos the mouth
         // 33 was Smashed (the old colossus smash): unused.
-        public const int CaughtFire = 34;        // Id the wall piece, building or belt tile, Kind 0 wall piece, 1 building, 2 belt tile, Other the enemy that lit it, Amount burn seconds, Pos its centre
+        public const int CaughtFire = 34;        // Id the wall piece, building, belt tile or unit, Kind 0 wall piece, 1 building, 2 belt tile, 3 unit, Other the enemy that lit it, Amount burn seconds, Pos its centre
         public const int ChargeStarted = 35;     // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for
         public const int ChargeHit = 36;         // Id the ox, Kind 1 the piece broke outright, 0 it still stands, Other the wall piece, Amount the damage, Pos where it hit
         public const int TreeTrampled = 38;      // Id the tree (node), Kind its item, Other the enemy that trod it down, Pos the tree (NodeRemoved fires too; no wood)
+        public const int UnitThrown = 39;        // Id the unit, Kind its unit kind, Other the ox, Amount metres it flew, Pos where it lands (the charge's line hit)
         public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 

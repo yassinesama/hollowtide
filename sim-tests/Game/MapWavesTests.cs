@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using Hollowtide.Core;
@@ -34,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.NotSame(sim.Content.Waves, sim.Waves);
             var one = Assert.Single(Night(sim, 1));
             Assert.Equal(("runner", 80, 2, 20f), (sim.Content.Tables.Enemies[one.Enemy].Name, one.Count, one.Groups, one.SecondsApart));
-            var six = Assert.Single(Night(sim, 6));
+            var six = Night(sim, 6).First(e => sim.Content.Tables.Enemies[e.Enemy].Name == "runner");   // night 6 brings the second wave's kinds beside the runners
             Assert.Equal((480, 6), (six.Count, six.Groups));
         }
 

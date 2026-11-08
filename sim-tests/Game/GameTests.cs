@@ -264,7 +264,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void Hero_loads_from_a_storehouse_and_feeds_a_tower_by_hand()
         {
             var sim = G.New();
-            sim.Apply(new DebugGive("wood", 100));                                              // a storehouse costs 80 since it grew to 4 by 4
+            sim.Apply(new DebugGive("wood", 100));
+            sim.Apply(new DebugGive("plank", 100));                                             // a storehouse costs 80 planks (8 Nov)
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(store.Ok && tower.Ok, $"{store} {tower}");

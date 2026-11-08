@@ -39,6 +39,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New(o: new SimOptions { StartLevel = 1 }, tweak: gc => gc.Tables.Buildings[gc.Tables.FindBuilding("storehouse")].RevealRadius = 12);
             sim.Apply(new DebugGive("wood", 200));
+            sim.Apply(new DebugGive("plank", 200));
             sim.Apply(new DebugGive("stone", 200));
             var spot = new Vec2(0, 12);                                             // 4 by 4, clear of the tree at (3, 15)
             var placed = sim.Apply(new PlaceBuilding("storehouse", spot, 0));

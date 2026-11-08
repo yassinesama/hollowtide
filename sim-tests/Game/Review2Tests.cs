@@ -460,12 +460,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("arrow", 30));
-            sim.Apply(new DebugGive("wood", 100));
+            sim.Apply(new DebugGive("plank", 100));
             G.Run(sim, 1);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
             Assert.True(store.Ok, store.ToString());
             var ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 80 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("plank") && e.Other == 80 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
             sim.Apply(new HeroLoad(store.Id, "arrow"));
             ev = G.Run(sim, 20 * 6);
             int hero = sim.State.Hero.Id;

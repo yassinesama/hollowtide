@@ -511,6 +511,7 @@ namespace Hollowtide.Game
                     // The 8 Nov rules: each boss breaks a basic base its own way.
                     BreathEverySeconds = J.F(e, "breathEverySeconds", 12), BreathLength = Len(e, "breathTiles", 0), BreathHalfAngle = J.F(e, "breathDegrees", 60) * 0.5f,
                     BreathBurnSeconds = J.F(e, "breathBurnSeconds", 6), BreathBurnPerSecond = J.F(e, "breathBurnPerSecond", 0), BreathStoneScale = J.F(e, "breathStoneScale", 0.1f),
+                    BreathUnitBurnSeconds = J.F(e, "breathUnitBurnSeconds", 3), BreathUnitBurnPerSecond = J.F(e, "breathUnitBurnPerSecond", 0), ChargeThrow = Len(e, "chargeThrowTiles", 0),
                     SmashEverySeconds = J.F(e, "smashEverySeconds", 0), SmashRadius = Len(e, "smashTiles", 0), SmashDamage = J.F(e, "smashDamage", 0), SmashKillsUnits = J.B(e, "smashKillsUnits", false),
                     ChargeWithin = Len(e, "chargeWithinTiles", 0), ChargeSpeedScale = J.F(e, "chargeSpeedScale", 2), ChargeDamage = J.F(e, "chargeDamage", 0), ChargeRecoverySeconds = J.F(e, "chargeRecoverySeconds", 3), ChargeBackOff = Len(e, "chargeBackOffTiles", 0),
                     IgnoresTowers = J.B(e, "ignoresTowers", false), OnlyTowersHurt = J.B(e, "onlyTowersHurt", false),
@@ -818,7 +819,8 @@ namespace Hollowtide.Game
                 case "units": return EnemyTarget.Units;
                 case "nearest_building": return EnemyTarget.AnyBuilding;
                 case "none": return EnemyTarget.Nothing;
-                default: throw new ContentException($"{where}: unknown targets value {name} (hearthfire, extractor, units, nearest_building, none)");
+                case "tower_or_refiner": return EnemyTarget.TowerOrRefiner;
+                default: throw new ContentException($"{where}: unknown targets value {name} (hearthfire, extractor, units, nearest_building, tower_or_refiner, none)");
             }
         }
 

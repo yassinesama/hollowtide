@@ -36,6 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
             if (tutorial) return;
             Sim.Apply(new DebugSetCoreLevel(5));                                                 // all open, and the core sees far
             Sim.Apply(new DebugGive("wood", 500));
+            Sim.Apply(new DebugGive("plank", 200));                                             // a storehouse costs 80 planks (8 Nov)
             Sim.Apply(new DebugGive("stone", 200));
             Seconds(1);
         }

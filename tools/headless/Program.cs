@@ -44,6 +44,7 @@ namespace Hollowtide.Headless
                 if (mode == "bench") return Bench.Run(content, seed);
                 if (mode == "bosses") return BossBench.Run(content);
                 if (mode == "difficulty") return Difficulty.Run(content);
+                if (mode == "colossus-sweep") return ColossusSweep.Run(content);
                 if (mode == "boss-trace" && args.Length > 2) return BossBench.TraceOne(content, args[1], args[2], args.Length > 3 && !args[3].StartsWith("--") ? int.Parse(args[3]) : 120);
                 if (mode == "check-maps") return CheckMaps(content);
                 if (mode == "replay" && args.Length > 1) return Replay.Run(content, args[1]);

@@ -615,6 +615,9 @@ namespace Hollowtide.Core
                 }
 
                 float reach = k.AttackRange + k.Radius;
+                // No bite, only a crush (the colossus): it walks on until what it goes for is inside the crush, or it would stand there forever.
+                if (k.Damage <= 0 && k.SmashRadius > 0) reach = Math.Min(reach, k.SmashRadius * 0.9f);
+                if (Tramples(k) && !k.Stationary) GuardStall(s, pos);
                 if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
                 // An icy walker freezes every tower it brushes past, without stopping.
@@ -707,7 +710,14 @@ namespace Hollowtide.Core
                 int destBuilding = goalSlot;
                 float destHalf = goalHalf;
                 bool chasing = false;
-                if (k.Targets != EnemyTarget.Goal && k.Targets != EnemyTarget.Nothing)
+                if (Tramples(k))
+                {
+                    // A big boss walks the road to the core; it only turns aside for what its stall guard picked.
+                    int cid = e.chaseId[s];
+                    if (cid != 0 && Buildings.TryResolve(cid, out int cb) && Working(cb)) { destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = true; }
+                    else e.chaseId[s] = 0; // what it went for is down: back on the road
+                }
+                else if (k.Targets != EnemyTarget.Goal && k.Targets != EnemyTarget.Nothing)
                 {
                     e.retargetIn[s] -= dt;
                     if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
@@ -730,7 +740,10 @@ namespace Hollowtide.Core
                 if (destBuilding >= 0 && Working(destBuilding))
                 {
                     ref Building db = ref Buildings.items[destBuilding];
-                    if (Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach)
+                    bool near = k.Damage <= 0 && k.SmashRadius > 0
+                        ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
+                        : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
+                    if (near)
                     {
                         AttackBuilding(s, k, ref db, events);
                         continue;
@@ -1010,8 +1023,10 @@ namespace Hollowtide.Core
                     if (d2 < 1e-6f) { px += o < s ? 0.05f : -0.05f; continue; } // same spot: split by slot order
                     bool otherHolds = HoldsGround(o, ko);
                     if (holds && !otherHolds) continue;                         // the other one steps aside
+                    bool big = Tramples(k), otherBig = Tramples(ko);
+                    if (big && !otherBig) continue;                             // a big boss never gives way to the small ones (it always has a way)
                     float d = (float)Math.Sqrt(d2);
-                    float push = (min + SpacingSlop - d) / d * (otherHolds && !holds ? 1f : 0.5f);
+                    float push = (min + SpacingSlop - d) / d * ((otherHolds && !holds) || (otherBig && !big) ? 1f : 0.5f);
                     px += dx * push; py += dy * push;
                 }
                 float len2 = px * px + py * py;
@@ -1114,6 +1129,7 @@ namespace Hollowtide.Core
                 if (!Working(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
                 if (t == EnemyTarget.Extractors && Tables.Buildings[b.Kind].Role != BuildingRole.Extractor) continue;
+                if (t == EnemyTarget.TowerOrRefiner && Tables.Buildings[b.Kind].Role != BuildingRole.Tower && Tables.Buildings[b.Kind].Role != BuildingRole.Refiner) continue;
                 float d2 = Vec2.DistSq(pos, b.Pos);
                 if (d2 < bestD) { bestD = d2; best = b.Id; }
             }
@@ -1275,6 +1291,7 @@ namespace Hollowtide.Core
                 if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= w.BurnDps * dt; if (w.BurnLeft <= 0) w.BurnDps = 0; }
             }
             StepBuildingFires();
+            StepUnitFires();
         }
 
         // ----- the dead -----

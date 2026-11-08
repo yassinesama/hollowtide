@@ -32,7 +32,22 @@ namespace Hollowtide.Sim.Tests.Game
                 foreach (var e in G.Run(sim, 1)) if (e.Type == CoreEvents.TreeTrampled && e.Other == id) trampled++;
             Assert.True(sim.World.Enemies.TryResolve(id, out int s));
             Assert.True(sim.World.Enemies.Y[s] < 5f, $"it should be well down the road by now, it is at y {sim.World.Enemies.Y[s]:0.0}");
-            Assert.True(trampled > 0, "it trod trees down on the way");
+        }
+
+        [Fact]
+        public void The_colossus_treads_down_every_tree_under_its_body()
+        {
+            var sim = MountainHold();
+            var nodes = sim.World.Nodes;
+            int tree = -1;
+            for (int i = 0; i < nodes.High && tree < 0; i++) if (nodes.IsAlive(i) && sim.World.Blocks(nodes.items[i].Kind)) tree = i;
+            Assert.True(tree >= 0);
+            var at = nodes.items[tree].Pos;
+            int treeId = nodes.items[tree].Id;
+            int id = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("skull_colossus"), at, -1);
+            Assert.NotEqual(0, id);
+            var ev = G.Run(sim, 2);
+            Assert.Contains(ev, e => e.Type == CoreEvents.TreeTrampled && e.Id == treeId && e.Other == id);
         }
 
         [Fact]

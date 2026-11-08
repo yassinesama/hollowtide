@@ -294,6 +294,7 @@ namespace Hollowtide.Game
             ub.MaxHp = before * Content.StoneHpScale;
             ub.Hp += ub.MaxHp - before;
             ub.Material = 1;
+            ub.BurnLeft = 0; ub.BurnDps = 0; // stone does not burn: a fire on the wood goes out
             events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, 1, 0, ub.Pos);
             return Result.Made(ub.Id);
         }
@@ -374,8 +375,8 @@ namespace Hollowtide.Game
             // Over belts: the pieces under the footprint give way (DESIGN.md, 8 Nov).
             string why = World.CheckBuildingOverBelts(kind, c.Pos, out int nodeSlot, out int replaced);
             if (why != null) return Result.Fail(why);
-            // A drill on a node whose item belongs to a later ring is refused, as if the drill did not know that rock.
-            if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail(Reasons.UnknownKind);
+            // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
+            if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
             why = World.MissingReason(k.Cost);
             if (why != null) return Result.Fail(why);
             if (!apply)

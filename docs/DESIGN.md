@@ -473,3 +473,15 @@ The lanterns work but he cannot read them at a glance: "I need them to be more o
 
 The sawmill's blade can only face one way, so an item fed from the side cannot be seen cut in two. His call: "force the sawmill to have an in and out straight so we know once we place it. Same for all the others." So every maker (sawmill, mason, forge, kiln, pot maker, combiner) has one axis: belts come in only on its back side and leave only on its front side, straight through the machine; the player turns it with R before placing and the ghost's red in arrow and blue out arrow show the axis. The model is built along that axis so the item visibly goes in, through the working part and out. Towers, the storehouse, the barracks, the unloader and the core keep taking from any side.
 
+
+### Build sounds picked (8 Nov 2026, Yassine, from https://hollowtide-docs.pages.dev/sound/build-sounds.html)
+
+U1 three hammer taps for a wall going wood to plank, V1 heavy block for plank to stone, B3 rattle and ting for the belt refund (once per building, not per belt piece), H1 stone knock and X2 crack and rubble for a stone building hit and broken (wood and plank keep today's sounds), C1 thump and whoosh for the catapult, F1 double flap when a banner light changes colour, P2 latch for pause (take 1) and unpause (take 2). All CC0 from packs already in CREDITS.md.
+
+### Zone hits for the ox and the dragon (8 Nov 2026, Yassine, from https://hollowtide-docs.pages.dev/bosses)
+
+The rift ox charge throws back every unit standing in its line. The bone dragon's breath burns units caught in the cone, 10 a second for 3 s, the first fire that touches units. The bone hound stays a single target hunter, the skull colossus crush was already the zone.
+
+### Pause menu, end screen, how-to-play card, itch page (8 Nov 2026, Yassine)
+
+Ui builds a pause menu with music and effects sliders and Restart, and an end screen for a won or lost run. Content writes a one screen how-to-play card (pictures first) and updates the itch.io page with today's looks.

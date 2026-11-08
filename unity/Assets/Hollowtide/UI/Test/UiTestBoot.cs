@@ -75,7 +75,11 @@ namespace Hollowtide.UI.Test
                 p.transform.SetParent(holder, false);
                 p.transform.position = Vector3.Lerp(a, b, (i + 0.5f) / n) + Vector3.up * 0.5f;
                 p.transform.localScale = new Vector3(0.6f, gate ? 1.4f : 1f, 0.6f);
-                p.GetComponent<Renderer>().material.color = col;
+                // The cube's default material is stripped from the build (it shows magenta): the ghost's own shader.
+                var sh = Shader.Find("Hollowtide/Glow");
+                var m = sh != null ? new Material(sh) : p.GetComponent<Renderer>().material;
+                m.SetColor("_BaseColor", col); m.color = col;
+                p.GetComponent<Renderer>().sharedMaterial = m;
             }
             return holder.gameObject;
         }
@@ -387,6 +391,18 @@ namespace Hollowtide.UI.Test
             yield return Frames(2);
             Debug.Log("ui shot: plank over the wooden wall: " + ui.Placement.CursorText);
             yield return Shot(dir, "ui-05e-wall-upgrade.png");
+            ui.Placement.Cancel();
+            yield return Frames(2);
+
+            // 5f. A sawmill alone on open ground, turned once with R: its axis, a big red in arrow at the
+            //     back (now east) and a blue out arrow at the front (west), and the words for them.
+            ui.PickTool("sawmill");
+            ui.Placement.Rotate();
+            Mouse(new Vector2(8.2f, -4.4f));
+            yield return Frames(3);
+            Debug.Log("ui shot: maker axis: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-05f-maker-axis.png");
+            for (int i = 0; i < 3; i++) ui.Placement.Rotate();   // back to 0 for the shots after
             ui.Placement.Cancel();
             yield return Frames(2);
 

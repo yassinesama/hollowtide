@@ -30,10 +30,16 @@ namespace Hollowtide.World
             DontDestroyOnLoad(go);
             me = go.AddComponent<WorkLayer>();
             me.bosses = new BossFeel(go.transform);
-            FeelHooks.Smashed -= Smashed;
-            FeelHooks.Smashed += Smashed;
-            FeelHooks.BeltsFrozen -= Frozen;
-            FeelHooks.BeltsFrozen += Frozen;
+            FeelHooks.FireBreath -= Breath;
+            FeelHooks.FireBreath += Breath;
+            FeelHooks.ChargeStarted -= ChargeStarted;
+            FeelHooks.ChargeStarted += ChargeStarted;
+            FeelHooks.ChargeHit -= ChargeHit;
+            FeelHooks.ChargeHit += ChargeHit;
+            FeelHooks.GroundCrushed -= Crushed;
+            FeelHooks.GroundCrushed += Crushed;
+            FeelHooks.Destroyed -= Destroyed;
+            FeelHooks.Destroyed += Destroyed;
             FeelHooks.EnemyLeapt -= Leapt;
             FeelHooks.EnemyLeapt += Leapt;
             FeelHooks.TowerShot -= TowerShot;
@@ -67,8 +73,11 @@ namespace Hollowtide.World
             me.flashes.Clear();
         }
 
-        static void Smashed(int building, string kind, Vector3 at) { if (me != null) me.bosses.Smashed(building, kind, at); }
-        static void Frozen(Vector3[] tiles, float seconds) { if (me != null) me.bosses.Frozen(tiles, seconds); }
+        static void Breath(int enemy, Vector3 mouth, float facing, float halfAngle, float reach) { if (me != null) me.bosses.Breath(enemy, mouth, facing, halfAngle, reach); }
+        static void ChargeStarted(int enemy, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.ChargeStarted(enemy, from, to, seconds); }
+        static void ChargeHit(int enemy, Vector3 at, bool broke) { if (me != null) me.bosses.ChargeHit(enemy, at, broke); }
+        static void Crushed(int enemy, Vector3 at, float reach, Vector3[] units) { if (me != null) me.bosses.Crushed(enemy, at, reach, units); }
+        static void Destroyed(int id, string kind, Vector3 at, bool burnt) { if (me != null) me.bosses.Destroyed(id, kind, at, burnt); }
         static void TowerShot(string kind, Vector3 muzzle, Vector3 direction) { if (me != null) me.flashes.Shot(kind, muzzle, direction); }
         static void Leapt(int enemy,string kind, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.Leapt(enemy, kind, from, to, seconds); }
 

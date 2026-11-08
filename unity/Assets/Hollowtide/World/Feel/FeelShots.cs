@@ -20,7 +20,7 @@ namespace Hollowtide.World
     // building going up, saves rise-half at half height and rise-done WaitAfterRise seconds after it
     // stands, then quits: the hammer, the crates and the worker must only show in the second. With
     // world's -feelboss <kind> it saves a boss-<blow> picture just after each of the first MostBlows
-    // smashes, freezes or landings, then quits.
+    // fire breaths, burnt down collapses, charge hits, ground crushes or landings, then quits.
     public sealed class FeelShots : MonoBehaviour
     {
         const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f, WaitAfterRise = 6f;
@@ -86,8 +86,11 @@ namespace Hollowtide.World
                     if (args[k] == "-feelrise") shots.riseKind = args[k + 1];
                     if (args[k] == "-feelboss") shots.boss = true;
                 }
-                FeelHooks.Smashed += (id, what, at) => shots.Blow("smashed");
-                FeelHooks.BeltsFrozen += (tiles, seconds) => shots.Blow("frozen");
+                // The breath twice: puffs half way down the cone, then the flames licking on what caught.
+                FeelHooks.FireBreath += (id, mouth, facing, half, reach) => { shots.Blow("breath", 0.25f); shots.Blow("burning", 1.5f); };
+                FeelHooks.Destroyed += (id, what, at, burnt) => { if (burnt) shots.Blow("burnt"); };
+                FeelHooks.ChargeHit += (id, at, broke) => shots.Blow(broke ? "charge-broke" : "charge");
+                FeelHooks.GroundCrushed += (id, at, reach, units) => shots.Blow("crushed");
                 FeelHooks.EnemyLeapt += (id, what, from, to, seconds) => shots.Blow("landed", seconds);
                 shots.started = Time.realtimeSinceStartup;
                 System.IO.Directory.CreateDirectory(shots.folder);

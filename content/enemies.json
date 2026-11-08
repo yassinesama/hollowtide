@@ -52,7 +52,7 @@
   },
   "rift_ox": {
     "behaviour": "walker", "ring": 0, "boss": true, "hp": 2000, "speed": 2.5, "size": 3.6, "damage": 30, "attacksPerSecond": 0.5,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "onDeath": {"enemy": "runner", "count": 5},
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "onDeath": {"enemy": "runner", "count": 5},
     "resist": {}, "immune": [], "weakTo": {}
   },
   "bone_dragon": {

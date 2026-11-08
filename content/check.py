@@ -98,6 +98,38 @@ def multiplier(enemy, kind):
 
 RIFT_EARTH_TILES = 3
 
+# Square sides in one metre tiles (DESIGN.md, "The grid is halved", 7 Nov night).
+FOOTPRINTS = {
+    "belt_junction": 1,
+    "lumber_camp": 2, "mine": 2, "unloader": 2, "outpost": 2,
+    "arrow_tower": 2, "flame_tower": 2, "frost_tower": 2, "tesla_tower": 2, "holy_tower": 2,
+    "sawmill": 3, "mason": 3, "forge": 3, "kiln": 3, "combiner": 3, "pot_maker": 3, "barracks": 3, "catapult": 3,
+    "hearthfire": 4, "storehouse": 4,
+}
+
+
+def snaps(pos, side):
+    """A building's middle as the sim snaps it: an odd side on a tile centre (a number and a half), an even side on a
+    tile corner (whole numbers)."""
+    want = 0.5 if side % 2 else 0.0
+    return all(abs((v - math.floor(v)) - want) < 1e-6 for v in pos)
+
+
+def check_footprint(what, kind, pos, buildings, errors):
+    side = buildings.get(kind, {}).get("tiles", 1)
+    if not snaps(pos, side):
+        errors.append(f"{what} {kind} at {pos}: a {side} by {side} building stands on a tile "
+                      f"{'centre' if side % 2 else 'corner'}")
+
+
+def check_tutorial_footprints(tut, buildings, errors):
+    for b in tut.get("prebuilt", {}).get("buildings", []):
+        check_footprint("tutorial prebuilt", b["kind"], b["pos"], buildings, errors)
+    for belt in tut.get("prebuilt", {}).get("belts", []):
+        for p in belt:
+            if not snaps(p, 1):
+                errors.append(f"tutorial prebuilt belt point {p} is not on a tile centre")
+
 
 def check_terrain(m, mname, errors, buildings=None):
     """Mountains, dense forest, plateaus and water, walked tile by tile with content/terrain.py (the same walk mapgen.py
@@ -109,7 +141,7 @@ def check_terrain(m, mname, errors, buildings=None):
     if m.get("lengthsIn") != "tiles":
         errors.append(f'{mname}: a map says "lengthsIn": "tiles"')
         return
-    check_on_tiles(m, mname, errors)
+    check_on_tiles(m, mname, errors, buildings or {})
     check_prebuilt_belts(m, mname, errors)
     check_groves(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
@@ -207,7 +239,7 @@ def main():
     print("\nall content checks passed (base files and ring views " + ", ".join(rings) + ")")
 
 
-def check_on_tiles(m, mname, errors):
+def check_on_tiles(m, mname, errors, buildings):
     """Things stand on tiles (a tile's centre is a number and a half), one node a tile; the fire and wall ends on tile
     corners (whole numbers); a belt runs north, south, east or west."""
     def off(p):
@@ -221,7 +253,8 @@ def check_on_tiles(m, mname, errors):
     pre = m.get("prebuilt", {})
     things = [(f"node {n['id']}", n["pos"]) for n in m["nodes"]] + [(f"rift {r['id']}", r["pos"]) for r in m["rifts"]]
     things += [(f"ruin {r['id']}", r["pos"]) for r in m.get("ruins", [])]
-    things += [(f"prebuilt {b['kind']}", b["pos"]) for b in pre.get("buildings", [])]
+    for b in pre.get("buildings", []):
+        check_footprint(f"{mname}: prebuilt", b["kind"], b["pos"], buildings, errors)
     things += [("prebuilt fork", s["pos"]) for s in pre.get("splitters", [])]
     for what, p in things:
         if off(p):
@@ -336,18 +369,24 @@ def check_tutorial(folder, items, buildings, enemies, errors):
     trees = {tuple(n["pos"]): n["id"] for n in m["nodes"] if n["kind"] == "woods"}
     ores = [n for n in m["nodes"] if n["kind"] != "woods"]
 
-    def must_be_free(pos, what, allow_tree=False):
-        if TERRAIN.on_tile(*pos) != tuple(pos):
-            errors.append(f"tutorial: {what} at {pos} is not on a tile centre")
-        if tuple(pos) in trees and not allow_tree:
-            errors.append(f"tutorial: {what} at {pos} stands on tree {trees[tuple(pos)]}")
-        for n in ores:
-            if math.dist(pos, n["pos"]) < n["radius"] and not allow_tree:
-                errors.append(f"tutorial: {what} at {pos} stands on node {n['id']}")
+    def must_be_free(pos, what, allow_tree=False, side=1):
+        """Every tile under a side by side square round pos (odd sides on a centre, even sides on a corner) is free."""
+        if not snaps(pos, side):
+            errors.append(f"tutorial: {what} at {pos} is not on a tile {'centre' if side % 2 else 'corner'}")
+            return
+        h = (side - 1) / 2
+        for dx in range(side):
+            for dy in range(side):
+                q = (pos[0] - h + dx, pos[1] - h + dy)
+                if q in trees and not allow_tree:
+                    errors.append(f"tutorial: {what} at {pos} stands on tree {trees[q]}")
+                for n in ores:
+                    if math.dist(q, n["pos"]) < n["radius"] and not allow_tree:
+                        errors.append(f"tutorial: {what} at {pos} stands on node {n['id']}")
 
     pre = t["prebuilt"]
     for b in pre["buildings"]:
-        must_be_free(b["pos"], b["kind"], allow_tree=b["kind"] == "lumber_camp")
+        must_be_free(b["pos"], b["kind"], allow_tree=b["kind"] == "lumber_camp", side=buildings.get(b["kind"], {}).get("tiles", 1))
     for s in pre["splitters"]:
         must_be_free(s["pos"], "fork")
     for line in pre["belts"]:
@@ -357,7 +396,7 @@ def check_tutorial(folder, items, buildings, enemies, errors):
             steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
             for s in range(1, steps):
                 must_be_free([a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps], "belt tile")
-    must_be_free(places["towerSpot"]["pos"], "tower spot")
+    must_be_free(places["towerSpot"]["pos"], "tower spot", side=buildings["arrow_tower"]["tiles"])
     must_be_free(places["spawn"]["pos"], "spawn")
     planned = sum(s["seconds"] for s in t["steps"])
     if planned > t["targetSeconds"]:
@@ -498,6 +537,20 @@ def check_view(folder, label, walk_maps):
             errors.append(f"{bname}: buildSeconds must be above 0 (the Hearthfire alone is 0), got {seconds}")
     if not hero.get("buildRadius", 0) > 0:
         errors.append("hero: no buildRadius")
+
+    # The grid is halved (8 Nov): a tile is one metre and "tiles" is a building's square side. Belts, bridges and walls
+    # are laid tile by tile and carry no side; every other building says its side, the expected one per kind below.
+    for bname, b in rows.items():
+        if "costPerTile" in b or bname in buildings["walls"]:
+            if "tiles" in b:
+                errors.append(f"{bname}: laid tile by tile, so no tiles side")
+            continue
+        side = b.get("tiles")
+        if not (isinstance(side, int) and 1 <= side <= 4):
+            errors.append(f"{bname}: tiles must be a whole square side from 1 to 4, got {side}")
+        elif bname in FOOTPRINTS and side != FOOTPRINTS[bname]:
+            errors.append(f"{bname}: tiles {side}, the halved grid gives it {FOOTPRINTS[bname]}")
+    check_tutorial_footprints(load(folder, "tutorial.json"), buildings, errors)
 
     # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural
     # and an icon, the icon being a picture shift-world rendered into UI/Resources/Icons/<icon>.png.

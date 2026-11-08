@@ -1,8 +1,8 @@
 {
   "arrow_tower": {
     "displayName": "Arrow tower", "what": "Eats wood, 1 = 10 arrows, or planks, 1 = 30. Stone arrows hit 4 times as hard. Iron arrows for husks, fire arrows for ghosts.", 
-    "kind": "tower", "revealRadius": 13.5, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 10}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 1,
-    "hopperMax": 10, "range": 9, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrow", "arrow", "plank", "wood"],
+    "kind": "tower", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 10}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 2,
+    "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrow", "arrow", "plank", "wood"],
     "feeds": {
       "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 10, "storeMax": 100},
       "plank":      {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
@@ -14,8 +14,8 @@
   },
   "flame_tower": {
     "displayName": "Flame tower", "what": "Burns everything close to it. Feed it coal.", 
-    "kind": "tower", "revealRadius": 7.5, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 3, "iron": 5}, "stoneUpgradeCost": {"block": 5}, "hp": 220, "tiles": 1,
-    "hopperMax": 10, "range": 5, "minRange": 0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
+    "kind": "tower", "revealRadius": 15, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 3, "iron": 5}, "stoneUpgradeCost": {"block": 5}, "hp": 220, "tiles": 2,
+    "hopperMax": 10, "range": 10, "minRange": 0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
     "feeds": {
       "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 4, "burnSeconds": 3.0, "coneDegrees": 60},
       "fire_pot": {"projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "burnDamagePerSecond": 5, "burnSeconds": 6.0, "coneDegrees": 60}
@@ -23,17 +23,17 @@
   },
   "frost_tower": {
     "displayName": "Frost tower", "what": "Slows and freezes. Feed it lapis, or frost crystal to freeze.", 
-    "kind": "tower", "revealRadius": 10.5, "level": 4, "ring": 1, "buildSeconds": 4, "cost": {"block": 3, "lapis": 5}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 1,
-    "hopperMax": 10, "range": 7, "minRange": 0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
+    "kind": "tower", "revealRadius": 21, "level": 4, "ring": 1, "buildSeconds": 4, "cost": {"block": 3, "lapis": 5}, "stoneUpgradeCost": {"block": 5}, "hp": 200, "tiles": 2,
+    "hopperMax": 10, "range": 14, "minRange": 0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
     "feeds": {
-      "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "slowFactor": 0.5, "slowSeconds": 2.0, "splashRadius": 1},
-      "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 1.25}
+      "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "slowFactor": 0.5, "slowSeconds": 2.0, "splashRadius": 2},
+      "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 2.5}
     }
   },
   "tesla_tower": {
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
-    "kind": "tower", "revealRadius": 12, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 3, "iron": 5, "copper": 5}, "stoneUpgradeCost": {"block": 7}, "hp": 200, "tiles": 1,
-    "hopperMax": 10, "range": 8, "minRange": 0, "hitsAir": true, "feedPriority": ["silver", "copper"],
+    "kind": "tower", "revealRadius": 24, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 3, "iron": 5, "copper": 5}, "stoneUpgradeCost": {"block": 7}, "hp": 200, "tiles": 2,
+    "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
       "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
@@ -41,66 +41,66 @@
   },
   "holy_tower": {
     "displayName": "Light tower", "what": "Hurts ghosts and mends walls near it. Feed it silver.", 
-    "kind": "tower", "revealRadius": 9, "level": 5, "ring": 3, "buildSeconds": 4, "cost": {"block": 4, "silver": 5, "frost_crystal": 3}, "stoneUpgradeCost": {"block": 7}, "hp": 250, "tiles": 1,
-    "hopperMax": 10, "range": 6, "minRange": 0, "hitsAir": true,
+    "kind": "tower", "revealRadius": 18, "level": 5, "ring": 3, "buildSeconds": 4, "cost": {"block": 4, "silver": 5, "frost_crystal": 3}, "stoneUpgradeCost": {"block": 7}, "hp": 250, "tiles": 2,
+    "hopperMax": 10, "range": 12, "minRange": 0, "hitsAir": true,
     "wallRepairPerSecond": 2.0,
     "feeds": {
-      "silver": {"projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 3}
+      "silver": {"projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 6}
     }
   },
   "catapult": {
     "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, or pots of fire or ice.", 
-    "kind": "tower", "revealRadius": 24, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "stone": 15}, "stoneUpgradeCost": {"block": 13}, "hp": 250, "tiles": 1,
-    "hopperMax": 10, "range": 16, "minRange": 2.5, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
+    "kind": "tower", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "stone": 15}, "stoneUpgradeCost": {"block": 13}, "hp": 250, "tiles": 3,
+    "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
-      "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 1.25},
-      "fire_pot": {"projectile": "firePot", "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 1.5},
-      "ice_pot":  {"projectile": "icePot",  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 1.5}
+      "stone":    {"projectile": "rock",    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 2.5},
+      "fire_pot": {"projectile": "firePot", "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3},
+      "ice_pot":  {"projectile": "icePot",  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 3}
     }
   },
 
   "lumber_camp": {
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
-    "kind": "extractor", "nodeKinds": ["woods"], "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 15}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 1,
-    "secondsPerItem": 2.0, "workRadius": 3
+    "kind": "extractor", "nodeKinds": ["woods"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 15}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 2,
+    "secondsPerItem": 2.0, "workRadius": 6
   },
   "mine": {
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper, lapis or silver and puts it on a belt.",
-    "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "lapis", "silver"], "revealRadius": 4, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 15}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 1,
-    "secondsPerItem": 6.0, "workRadius": 3
+    "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "lapis", "silver"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 15}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 2,
+    "secondsPerItem": 6.0, "workRadius": 6
   },
 
   "sawmill": {
     "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks build the better things.",
-    "kind": "refiner", "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
     ]
   },
   "mason": {
     "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things.",
-    "kind": "refiner", "revealRadius": 4, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"stone": 2}, "out": {"block": 1}, "seconds": 2.0}
     ]
   },
   "forge": {
     "displayName": "Iron forge", "what": "Iron ore and coal in, iron out.", 
-    "kind": "refiner", "revealRadius": 4, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 8}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 8, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 8}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"iron_ore": 1, "coal": 1}, "out": {"iron": 1}, "seconds": 2.0}
     ]
   },
   "kiln": {
     "displayName": "Crystal kiln", "what": "Lapis and coal in, frost crystal out.", 
-    "kind": "refiner", "revealRadius": 4, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 10, "iron": 5}, "stoneUpgradeCost": {"block": 13}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 8, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 10, "iron": 5}, "stoneUpgradeCost": {"block": 13}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"lapis": 1, "coal": 1}, "out": {"frost_crystal": 1}, "seconds": 2.0}
     ]
   },
   "pot_maker": {
     "displayName": "Pot maker", "what": "Stone and coal in, fire pots out. Stone and lapis in, ice pots out.", 
-    "kind": "refiner", "revealRadius": 4, "level": 5, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "block": 10}, "stoneUpgradeCost": {"block": 15}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 8, "level": 5, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "block": 10}, "stoneUpgradeCost": {"block": 15}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"stone": 1, "coal": 1},  "out": {"fire_pot": 1}, "seconds": 2.0},
       {"in": {"stone": 1, "lapis": 1}, "out": {"ice_pot": 1},  "seconds": 2.0}
@@ -109,7 +109,7 @@
 
   "combiner": {
     "displayName": "Combiner", "what": "Any belts in, any out. What arrives decides what it makes: wood and stone make stone arrows, wood and iron make iron arrows, and so on.", 
-    "kind": "refiner", "revealRadius": 4, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 1, "hopperMax": 10,
+    "kind": "refiner", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 3, "stone": 1},  "out": {"stone_arrow": 1},  "seconds": 2.0},
       {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2},    "seconds": 2.0},
@@ -119,16 +119,16 @@
 
   "storehouse": {
     "displayName": "Storehouse", "what": "Everything that arrives is yours to build with.", 
-    "kind": "storehouse", "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 10}, "hp": 300, "tiles": 1
+    "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 80}, "stoneUpgradeCost": {"block": 10}, "hp": 1200, "tiles": 4
   },
   "unloader": {
     "displayName": "Unloader", "what": "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.",
-    "kind": "unloader", "revealRadius": 2, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"plank": 6}, "hp": 200, "tiles": 1,
+    "kind": "unloader", "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"plank": 6}, "hp": 200, "tiles": 2,
     "itemsPerSecond": 1
   },
   "barracks": {
     "displayName": "Barracks", "what": "Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.", 
-    "kind": "barracks", "revealRadius": 4, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"plank": 15, "block": 10}, "stoneUpgradeCost": {"block": 25}, "hp": 300, "tiles": 1, "hopperMax": 20,
+    "kind": "barracks", "revealRadius": 8, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"plank": 15, "block": 10}, "stoneUpgradeCost": {"block": 25}, "hp": 300, "tiles": 3, "hopperMax": 20,
     "recipes": [
       {"in": {"wood": 5, "iron": 5},  "unit": "archer",     "seconds": 20},
       {"in": {"iron": 5, "stone": 5}, "unit": "knight",     "seconds": 20},
@@ -138,29 +138,29 @@
 
   "hearthfire": {
     "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood to grow it.", 
-    "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 2,
+    "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 4,
     "reinforceLevel": 3,
     "levels": [
-      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "healPerSecondByDay": 2.75, "sightTiles": 8, "toNext": [{"item": "wood", "count": 30}]},
-      {"level": 2, "woodToReach": 30,  "unitCap": 10, "healPerSecondByDay": 3.44, "sightTiles": 10, "toNext": [{"item": "plank", "count": 50}, {"item": "block", "count": 15}]},
-      {"level": 3, "woodToReach": 60,  "unitCap": 15, "healPerSecondByDay": 4.13, "sightTiles": 12, "toNext": [{"item": "plank", "count": 150}, {"item": "block", "count": 50}, {"item": "iron", "count": 30}]},
-      {"level": 4, "woodToReach": 120, "unitCap": 20, "healPerSecondByDay": 4.81, "sightTiles": 14, "toNext": [{"item": "plank", "count": 500}, {"item": "block", "count": 150}, {"item": "iron", "count": 100}, {"item": "frost_crystal", "count": 30}]},
-      {"level": 5, "woodToReach": 240, "unitCap": 25, "healPerSecondByDay": 5.5, "sightTiles": 16}
+      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 30}]},
+      {"level": 2, "woodToReach": 30,  "unitCap": 10, "healPerSecondByDay": 3.44, "sightTiles": 20, "toNext": [{"item": "plank", "count": 50}, {"item": "block", "count": 15}]},
+      {"level": 3, "woodToReach": 60,  "unitCap": 15, "healPerSecondByDay": 4.13, "sightTiles": 24, "toNext": [{"item": "plank", "count": 150}, {"item": "block", "count": 50}, {"item": "iron", "count": 30}]},
+      {"level": 4, "woodToReach": 120, "unitCap": 20, "healPerSecondByDay": 4.81, "sightTiles": 28, "toNext": [{"item": "plank", "count": 500}, {"item": "block", "count": 150}, {"item": "iron", "count": 100}, {"item": "frost_crystal", "count": 30}]},
+      {"level": 5, "woodToReach": 240, "unitCap": 25, "healPerSecondByDay": 5.5, "sightTiles": 32}
     ]
   },
   "outpost": {
     "displayName": "Outpost", "what": "A small camp out in the dark. Lights a circle and shows what a nearby rift sends tonight.", 
-    "kind": "outpost", "level": 5, "ring": 2, "buildSeconds": 6, "cost": {"plank": 15, "block": 10}, "stoneUpgradeCost": {"block": 25}, "hp": 250, "tiles": 1,
-    "revealRadius": 7, "seesRiftWithin": 7
+    "kind": "outpost", "level": 5, "ring": 2, "buildSeconds": 6, "cost": {"plank": 15, "block": 10}, "stoneUpgradeCost": {"block": 25}, "hp": 250, "tiles": 2,
+    "revealRadius": 14, "seesRiftWithin": 14
   },
 
-  "belt":     {"displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.5}, "speed": 0.75, "spacing": 0.375, "hp": 40},
-  "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 2}, "speed": 0.75, "spacing": 0.375, "hp": 60},
+  "belt":     {"displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.25}, "speed": 1.5, "spacing": 0.75, "hp": 40},
+  "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 1}, "speed": 1.5, "spacing": 0.75, "hp": 60},
   "belt_junction": {"displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
   "walls": {
-    "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 4},  "hp": 300, "burns": true,  "repairItem": "wood",  "repairPerItem": 75, "maxAttackersPerEdge": 4},
-    "plank":    {"displayName": "Plank wall", "what": "Twice a wooden wall. Burns. Monsters must break it or walk round. Mend it with planks.", "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"plank": 2}, "hp": 600, "burns": true, "repairItem": "plank", "repairPerItem": 300, "maxAttackersPerEdge": 4},
-    "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"block": 3}, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 400, "maxAttackersPerEdge": 4},
-    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with planks.", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 5},         "hp": 300, "burns": true, "repairItem": "plank", "repairPerItem": 60, "maxAttackersPerEdge": 4}
+    "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 2},  "hp": 300, "burns": true,  "repairItem": "wood",  "repairPerItem": 150, "maxAttackersPerEdge": 4},
+    "plank":    {"displayName": "Plank wall", "what": "Twice a wooden wall. Burns. Monsters must break it or walk round. Mend it with planks.", "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"plank": 1}, "hp": 600, "burns": true, "repairItem": "plank", "repairPerItem": 600, "maxAttackersPerEdge": 4},
+    "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"block": 1.5}, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4},
+    "gate":     {"displayName": "Gate", "what": "Your people pass, monsters do not. Mend it with planks.", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 2}, "width": 3, "hp": 300, "burns": true, "repairItem": "plank", "repairPerItem": 150, "maxAttackersPerEdge": 4}
   }
 }

@@ -3,7 +3,7 @@
   "targetSeconds": 300,
   "map": "first",
   "ring": 0,
-  "sightTiles": 14,
+  "sightTiles": 28,
   "startPile": {"wood": 40},
   "clock": {
     "dayWaitsForThePlayer": true,
@@ -17,20 +17,20 @@
     "stallSeconds": 20
   },
   "prebuilt": {
-    "buildings": [{"kind": "lumber_camp", "pos": [4.5, 6.5], "rotation": 0}, {"kind": "belt_junction", "pos": [4.5, 2.5], "rotation": 0}],
+    "buildings": [{"kind": "lumber_camp", "pos": [9, 13], "rotation": 0}, {"kind": "belt_junction", "pos": [8.5, 4.5], "rotation": 0}],
     "splitters": [],
     "belts": [
-      [[4.5, 6.5], [4.5, 2.5]],
-      [[4.5, 2.5], [0.5, 2.5], [0.5, 0.5]]
+      [[8.5, 12.5], [8.5, 4.5]],
+      [[8.5, 4.5], [1.5, 4.5], [1.5, 1.5]]
     ]
   },
   "places": {
-    "grove": {"pos": [-3.5, 5.5], "radius": 3},
-    "towerSpot": {"pos": [7.5, 2.5], "radius": 3},
-    "roadSide": {"from": [5.5, 1.5], "to": [13.5, 9.5], "radius": 3},
-    "fork": {"pos": [4.5, 2.5]},
-    "wallSpot": {"from": [9, 4], "to": [9, 7], "radius": 4},
-    "spawn": {"pos": [12.5, 8.5]}
+    "grove": {"pos": [-7, 11], "radius": 6},
+    "towerSpot": {"pos": [15, 5], "radius": 6},
+    "roadSide": {"from": [11, 3], "to": [27, 19], "radius": 6},
+    "fork": {"pos": [8.5, 4.5]},
+    "wallSpot": {"from": [18, 8], "to": [18, 14], "radius": 8},
+    "spawn": {"pos": [24.5, 16.5]}
   },
   "steps": [
     {

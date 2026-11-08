@@ -1,14 +1,14 @@
 {
   "archer": {
-    "ring": 2, "hp": 60, "speed": 1.75, "size": 0.4, "range": 4, "damage": 8, "damageKind": "pierce",
+    "ring": 2, "hp": 60, "speed": 3.5, "size": 0.8, "range": 8, "damage": 8, "damageKind": "pierce",
     "attacksPerSecond": 1.0, "hitsAir": true, "projectile": "arrow", "blocks": false
   },
   "knight": {
-    "ring": 2, "hp": 200, "speed": 1.5, "size": 0.45, "range": 0.75, "damage": 15, "damageKind": "physical",
+    "ring": 2, "hp": 200, "speed": 3, "size": 0.9, "range": 1.5, "damage": 15, "damageKind": "physical",
     "attacksPerSecond": 0.8, "hitsAir": false, "projectile": null, "blocks": true
   },
   "pyromancer": {
-    "ring": 3, "hp": 80, "speed": 1.5, "size": 0.4, "range": 2, "damage": 6, "damageKind": "fire",
+    "ring": 3, "hp": 80, "speed": 3, "size": 0.8, "range": 4, "damage": 6, "damageKind": "fire",
     "attacksPerSecond": 1.0, "hitsAir": false, "projectile": "flame", "blocks": false,
     "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0, "coneDegrees": 60
   }

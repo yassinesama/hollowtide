@@ -80,6 +80,7 @@ MonoBehaviour:
   - frost_tower
   - gate
   - hearthfire
+  - holy_tower
   - item_arrow
   - item_block
   - item_coal
@@ -104,6 +105,7 @@ MonoBehaviour:
   - palisade
   - saw_table
   - storehouse_rack
+  - tesla_tower
   - unloader
   Models:
   - {fileID: 8771091787928289351, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
@@ -173,6 +175,7 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: 288a2ad22c51f4720b71cd50503afd18, type: 3}
   - {fileID: 8771091787928289351, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
   - {fileID: 8771091787928289351, guid: bb2b9d4897a8b4fdab7c9dfe6cb81278, type: 3}
+  - {fileID: 8771091787928289351, guid: 90308194959ee41fb9361c091b4c8b23, type: 3}
   - {fileID: 8020578097883722890, guid: 9c2e9b046b49c42cba271c051d668ba2, type: 3}
   - {fileID: 2895382325629422220, guid: 68b6e31c22ac64498ae8cc47dd33d0ca, type: 3}
   - {fileID: 7962047841218373592, guid: 03fa1490218a4495d9c2a32877af71fe, type: 3}
@@ -197,6 +200,7 @@ MonoBehaviour:
   - {fileID: -2879493467237723761, guid: 84659456642a743f3b01f87624dec3d0, type: 3}
   - {fileID: 8771091787928289351, guid: ee5bce49932b34fa7b0ad0bde3de8008, type: 3}
   - {fileID: 8771091787928289351, guid: d898bff5ec5af4347906c02651e212a9, type: 3}
+  - {fileID: 8771091787928289351, guid: cce6a21ea492c4c428e903f5f9578580, type: 3}
   - {fileID: 8771091787928289351, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   TextureNames:
   - rift_ox_cart
@@ -219,6 +223,7 @@ MonoBehaviour:
   - frost_tower
   - gate
   - hearthfire
+  - holy_tower
   - item_arrow
   - item_block
   - item_coal
@@ -245,6 +250,7 @@ MonoBehaviour:
   - palisade
   - saw_table
   - storehouse_rack
+  - tesla_tower
   - unloader
   Textures:
   - {fileID: -4491038712689858836, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
@@ -267,6 +273,7 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 288a2ad22c51f4720b71cd50503afd18, type: 3}
   - {fileID: 1889088186296702588, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
   - {fileID: 1889088186296702588, guid: bb2b9d4897a8b4fdab7c9dfe6cb81278, type: 3}
+  - {fileID: 1889088186296702588, guid: 90308194959ee41fb9361c091b4c8b23, type: 3}
   - {fileID: 1889088186296702588, guid: 9c2e9b046b49c42cba271c051d668ba2, type: 3}
   - {fileID: 1889088186296702588, guid: 68b6e31c22ac64498ae8cc47dd33d0ca, type: 3}
   - {fileID: 1889088186296702588, guid: 03fa1490218a4495d9c2a32877af71fe, type: 3}
@@ -293,6 +300,7 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 84659456642a743f3b01f87624dec3d0, type: 3}
   - {fileID: 1889088186296702588, guid: ee5bce49932b34fa7b0ad0bde3de8008, type: 3}
   - {fileID: 1889088186296702588, guid: d898bff5ec5af4347906c02651e212a9, type: 3}
+  - {fileID: 1889088186296702588, guid: cce6a21ea492c4c428e903f5f9578580, type: 3}
   - {fileID: 1889088186296702588, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   ClipNames:
   - belt_hum.ogg

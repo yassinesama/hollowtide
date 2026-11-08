@@ -553,3 +553,7 @@ The catapult has no wheels. The machine sits on a round turntable on its platfor
 A belt can cross water on piles: the water belt, a second member of the Belts group, laid tile by tile like a belt but only over river or lake water (and the shore tiles it leaves from), costing one plank and one stone a tile. Ordinary belts refuse water. The belt bridge (a belt over a belt) stays as it is.
 
 Mountain hold starts with too little stone for walls and stone upgrades. The start pile carries 40 stone beside the 40 wood, and the four quarry rocks south of the core grow from 60 stone each to 300 and radius 1.5, so a mine on them lasts.
+
+### Planks pay for wood (8 Nov 2026 evening, Yassine, playing the 19:45 build)
+
+Wood flows into sawmills, so the pile is often short of wood while planks pile up. Rule: a plank stands in for a wood, one for one, in every cost, repair and rebuild. The pile pays wood first, then planks for the rest; a refund gives back what was paid. The bill reads "3 wood (planks will do)". Nothing becomes plank only; the arrow tower keeps eating both as before.

@@ -489,3 +489,9 @@ Ui builds a pause menu with music and effects sliders and Restart, and an end sc
 ### The combiner takes planks (8 Nov 2026, Yassine, playing the 14:51 build)
 
 Every combiner recipe takes one plank, not wood: plank and stone make a stone arrow, plank and iron make two iron arrows, plank and coal make a fire arrow. A combiner is fed from a sawmill, so arrows cost a refining step like everything else built after the first day.
+
+### A big boss is never stuck, and stone does not burn (8 Nov 2026, Yassine, playing the 14:51 build)
+
+The skull colossus got stuck a second time after tree trampling. Rule: a big boss always has a way. It paths one tile wide and tramples every node it walks over; when no path exists it walks the straight line to the core and attacks whatever building or wall stands in the way; a boss that has not moved for 3 s takes the nearest building toward the core as its target. Proven by a sweep on every map.
+
+The dragon's breath does no burning tick to a stone building: stone does not catch fire, it takes only the direct hit. Wood and plank burn as before.

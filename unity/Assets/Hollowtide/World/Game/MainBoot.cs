@@ -77,6 +77,9 @@ namespace Hollowtide.World
             var saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
             if (saved != null) { runner.MapName = saved.MapName; runner.Seed = saved.Seed; }
             MaxRing = saved != null ? saved.Ring : replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
+            // -ring 2: a test run (muted, never the player's game) may open later rings, for units in a look check.
+            int ringAt = Array.IndexOf(cmd, "-ring");
+            if (TestRun.Muted && replay == null && ringAt >= 0 && ringAt + 1 < cmd.Length && int.TryParse(cmd[ringAt + 1], out var testRing)) MaxRing = testRing;
             runner.MaxRing = MaxRing;
             if (replay != null)
             {

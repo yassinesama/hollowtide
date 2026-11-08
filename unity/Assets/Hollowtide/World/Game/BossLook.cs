@@ -161,12 +161,16 @@ namespace Hollowtide.World
             if (Marks == null || t < b.NextFlame) return;
             b.NextFlame = t + 0.05f;
             var mouth = b.Head != null ? b.Head.position + b.Go.transform.forward * 0.6f : b.Go.transform.position + Vector3.up * 2.2f + b.Go.transform.forward * 2f;
-            for (int i = 0; i < 3; i++)
+            // Flames are upright cards 1.5 times their size: start small at the mouth and grow over their whole
+            // flight, so the fire is thin at the jaws and wide at the far end, and sink only to half the
+            // mouth's height, so the cone lies out along the ground instead of dropping as a column.
+            float ground = b.Go.transform.position.y;
+            for (int i = 0; i < 5; i++)
             {
-                float a = b.BreathAngle + Random.Range(-b.BreathHalf, b.BreathHalf), len = b.BreathLength * Random.Range(0.8f, 1.05f);
-                const float life = 0.45f;
-                var fly = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (len / life) + Vector3.down * (mouth.y / life * 0.8f);
-                Marks.Spawn(GroundMarks.Kind.Flame, mouth, 0.4f, 1.6f + len * 0.15f, life, 0.4f, 0.25f, fly);
+                float a = b.BreathAngle + Random.Range(-b.BreathHalf, b.BreathHalf), len = b.BreathLength * Random.Range(0.6f, 1.05f);
+                const float life = 0.5f;
+                var fly = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (len / life) + Vector3.down * ((mouth.y - ground) * 0.5f / life);
+                Marks.Spawn(GroundMarks.Kind.Flame, mouth, 0.25f, 0.6f + len * 0.12f, life, life, 0.2f, fly);
             }
         }
 

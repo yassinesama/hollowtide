@@ -25,6 +25,7 @@ namespace Hollowtide.World
         bool sideView, pausedForShot;   // side=1: the -feelboss camera looks at the boss's flank
 
         string gatherKind, unitKind;
+        Vector2? unitAt;
         int unitCount;
         bool fillHoppers, looksDone, fxLog, heroLog;
         float fxLogAt, heroLogAt;
@@ -86,6 +87,8 @@ namespace Hollowtide.World
                 // places it; fill=1 fills every tower; reveal=1 lifts the fog. All at three seconds.
                 if (k == "gather") gatherKind = v == "1" ? "woods" : v;
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
+                // unitat=-1_12: the unit= units stand there instead of beside the fire (a boss's path, say).
+                if (k == "unitat") { var ua = v.Split('_'); if (ua.Length == 2 && float.TryParse(ua[0], out var ux) && float.TryParse(ua[1], out var uy)) unitAt = new Vector2(ux, uy); }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
                 if (k == "fill" && v == "1") fillHoppers = true;
                 // give=0: place= spends the real pile instead of being given 200 of everything.
@@ -163,7 +166,7 @@ namespace Hollowtide.World
             foreach (var line in toLay) ui.Send(line, r => Debug.Log($"lay {line.GetType().Name}: {(r.ok ? "ok" : r.reason)}, {r.bridges?.Count ?? 0} bridges"));
             if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));
             if (toFeed.Count > 0 || fillHoppers) feedAt = Time.time + 1f;
-            if (unitKind != null) ui.Send(new DebugSpawnUnit { kind = unitKind, pos = st.hearthfire.pos + new Vector2(3f, -3f), count = unitCount }, r => Debug.Log($"unit {unitKind}: " + (r.ok ? "ok" : r.reason)));
+            if (unitKind != null) ui.Send(new DebugSpawnUnit { kind = unitKind, pos = unitAt ?? st.hearthfire.pos + new Vector2(3f, -3f), count = unitCount }, r => Debug.Log($"unit {unitKind}: " + (r.ok ? "ok" : r.reason)));
             if (gatherKind != null)
             {
                 UiNode best = null; float bd = float.MaxValue;

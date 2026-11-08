@@ -515,3 +515,27 @@ Yassine asked for flying enemies with a tower that kills them, swimming enemies 
 ### Touching junctions link (8 Nov 2026 evening, after Yassine's "2 junctions in a row seems to be a problem")
 
 Two junctions on neighbouring tiles link like a belt tile between them: the first gives into the second, the second takes from the first, any pairing of fork and merge. Until now they deliberately never linked (7 Nov code), so items stopped at the first.
+
+### Yassine's evening picks (8 Nov 2026)
+
+- **Tech tree, yes, as improvements**: technologies that improve the towers, the hero, the output of buildings, how fast trees come back. Design below ("The ember tree").
+- **SHIFT**: the lake freezing in winter is in. Belts shifting direction at dusk and units working two shifts are out. More SHIFT ideas are proposed below.
+- **Building light**: a maker whose input arrives slower than it can eat shows steady amber the whole time, never flicking green to amber or red for a few seconds. The light changes only when the new judgement has held for 5 s; red means nothing has arrived for 15 s.
+- **Flame and frost spires**: the flame tower is the red brute, thick, the stepped three tier spire (S7 row 2); the frost tower is blue, slender, more detailed, the twisted columns spire (S7 row 3), feminine against the brute.
+- **Night 1 on maps with several rifts**: the wave count is the total, spread across the rifts, not per rift. Mountain hold has one rift and keeps its 32.
+- **Sound pages**: he picked B2 (low spring) for the ballista, H1 (whoosh and chain) for the harpoon, R1 (wood burst) for the barrel, K0 (screech) for the kite, and stopped: the rest of the rows made no sense without seeing the moment. From now on a sound choice page shows the move with the sound: a click plays a short clip of the game moment (the unit taking the hit, the tower shooting) together with the card's sound. Rows S, E, W, A, D, U come back that way.
+
+### The ember tree (8 Nov 2026 evening, shift-game-design's design for Yassine's yes)
+
+Each Hearthfire level from level 2 gives one ember. An ember buys one technology; each column opens top to bottom. Twelve technologies in three columns:
+- Towers: Sharp arrows (arrows and bolts hit 25 percent harder), Long sight (every tower sees 2 m further), Fast cranks (every tower reloads 20 percent faster), Twin bolts (the ballista mast fires two bolts a shot).
+- Hero: Big pack (carries 15 instead of 10), Quick boots (walks 25 percent faster), Hunter's bow (the hero's bow hits twice as hard), Second wind (comes back from death twice as fast).
+- Works: Sharp saws (refiners work 20 percent faster), Deep picks (mines dig 25 percent faster), Green shoots (trees grow back twice as fast), Quick belts (belts run 25 percent faster).
+Content holds them in content/tech.json (id, column, tier, name, one line, effect key and amount); the sim keeps the bought set in the state and takes a Research(id) command (reasons no_ember, locked, already); the UI shows the tree behind a Tech button, with the embers unspent as a badge.
+
+### More SHIFT, proposals (8 Nov 2026 evening, awaiting Yassine's picks)
+
+- Seasons change the water: winter freezes the lake and the river (swimmers walk, piers fall silent, your units and the hero cross the ice, a big boss breaks through); spring floods widen the river and drown the fords (only belt bridges cross); summer drought shrinks the lake and leaves piers stranded.
+- The rift wanders: each dawn the rift closes and a new one opens elsewhere on the edge, so the defence must shift with it.
+- The wind shifts each day: banners show it, kites ride it faster downwind, arrows and bolts drift with it.
+- The tide: each morning the water drops and a ford appears, each evening it rises and covers it.

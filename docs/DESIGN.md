@@ -389,3 +389,7 @@ Owned by a dedicated session, shift-feel, in unity/Assets/Hollowtide/World/Feel/
 - The real hero model and the generated models on a dummy.
 - A true tile grid for belts: no longer deferred. Decided 5 Nov as "one tile for everything built" (decisions log, 5 Nov), in progress.
 - Hearthfire growth now that wood is ammo: open. In bot runs the fire never grows. Options: grow on stone (my pick, it is already the improvement material), a much cheaper first step, or growing is a deliberate sacrifice of ammo.
+
+### Big enemies keep their body on land (8 Nov 2026)
+
+Feel's first picture of the skull colossus in the game had two metres of its body over the lake: enemies find their path as a single point, so a boss four tiles wide could stand with its centre on the shore and its legs in the water. Decided: an enemy wider than one tile paths only through cells where every cell within half its size is walkable ground (water and trees block, walls and buildings are still things to hit). If no such path exists it falls back to the point path, so a boss is never stuck. Sim owns it; world keeps drawing the boss exactly where the sim puts it.

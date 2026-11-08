@@ -7,17 +7,17 @@ Our own models, made by script from sheet /Users/yassineboujida/workspace/game-j
     /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity/Assets/Hollowtide/Art/Models/oak/build_oak.py
     python3 /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity/Assets/Hollowtide/Art/Models/oak/check_oak.py
 
-The first writes every glb and the two small pictures in this folder, and the renders in docs/art/oak (no Unity, about 5 seconds). The second reads the glb files back and refuses a piece that leaves its tile, sinks under the ground, or is too long for the gap between two items. Sizes are the constants at the top of build_oak.py: change WIDTH or ITEM_LONG there and rebuild.
+The first writes every glb and the two small pictures in this folder, and the renders in docs/art/oak (no Unity, about 5 seconds). The second reads the glb files back and refuses a piece that leaves its tile (or its 2 by 2, 3 by 3 or 4 by 4 square), sinks under the ground, or is too long for the gap between two items. Sizes are the constants at the top of build_oak.py: change WIDTH or ITEM_LONG there and rebuild.
 
 ## Sizes and axes
 
-- One tile is 2 by 2 Unity units. Glb files are Y up, scale 1, origin at the tile centre on the ground. Nothing has a position or rotation of its own, so a model drops into BeltRenderer's matrices as they are.
+- One tile is 1 by 1 Unity unit since the grid was halved (8 Nov, DESIGN.md "The grid is halved"). Glb files are Y up, scale 1, origin at the middle of what the model stands on, on the ground. Nothing has a position or rotation of its own, so a model drops into BeltRenderer's matrices as they are.
 - Written for the frame BeltRenderer uses: items leave a tile by local +z, and x is right of travel. Checked against the importer's source (com.unity.cloud.gltfast): it negates glTF x and flips v, so the files hold x and v the other way round and Unity sees them as described here.
 - Frame 0.9 units wide (BeltRenderer.Width), items ride at y 0.24 (BeltRenderer.Top). The turn follows BeltRenderer.Line and the bridge follows BeltRenderer.Rise, so items stay on the band with no change to how they move.
 
 ## How the band scrolls
 
-The tread is a separate mesh, a flat strip whose uv v runs along the way of travel: v 0 where items enter a tile, v 1 where they leave. It is not a row of 8 shifting slats. One tile is one repeat of oak_slats.png, which draws 4 slats, so tiles join with no seam and the slats fan round a turn. It works with today's scrolling as it stands: set the tread's material to oak_slats.png with Repeat wrap and point filter, and keep StripesPerUnit at 0.5 and the same SetTextureOffset. In a fork or merge, an arm's tread keeps the v it would have at that spot on a straight tile (0 to 0.25 coming in, 0.75 to 1 going out), so it meets its neighbour in step.
+The tread is a separate mesh, a flat strip whose uv v runs along the way of travel: v 0 where items enter a tile, v 1 where they leave. It is not a row of 8 shifting slats. One tile is one repeat of oak_slats.png, which draws 2 slats (4 before the grid was halved, so a slat keeps its size on the 1 m tile), so tiles join with no seam and the slats fan round a turn. Set the tread's material to oak_slats.png with Repeat wrap and point filter; one repeat a tile is StripesPerUnit 1 now that a tile is one unit. In the junction, an arm's tread keeps the v it would have at that spot on a straight tile (0 to 0.25 coming in, 0.75 to 1 going out), so it meets its neighbour in step.
 
 Everything else uses one material, oak_palette.png, a grid of flat colours with every point's uv in the middle of a cell. Point filter, no mip maps. The two pictures are also inside each glb.
 
@@ -40,7 +40,7 @@ Still KayKit, oak versions to come: tesla_tower, holy_tower, pot_maker, outpost,
 
 Moving parts. Each is its own object sitting at its pivot, the only objects with a position. Each pivot is the object's local position inside its model. Name is <file>_<job>.
 
-- belt_junction_paddle: pivot 0, 0.24, 0, the middle of the plate. Lies along +z. Turn about local y to point at the out it sends to.
+- belt_junction_paddle: pivot 0, 0.24, 0, the middle of the plate, 0.2 long. Lies along +z. Turn about local y to point at the out it sends to.
 - saw_table_blade: pivot 0, 0.42, 0. Spin about local x, fast while a bundle goes through.
 - mason_wheel: pivot 0, 0.42, 0. Spin about local x. The crank is part of it.
 - lumber_camp_axe: pivot -0.3, 0.46, 0.3. Rock about local x. The head stays in the block.
@@ -56,14 +56,17 @@ Moving parts. Each is its own object sitting at its pivot, the only objects with
 - flame_tower_fire: pivot 0, 1.85, 0. Scale it to breathe.
 - flame_tower_bellows: pivot -0.52, 1.33, -0.3. Scale local y to press it.
 - frost_tower_crystal: pivot 0, 2.35, 0. Spin about local y.
-- gate_bar: pivot 0, 0.95, -0.84, the hinge at the tall post. Lies along +z when shut. Swing up about local x.
+- gate_bar: pivot 0, 0.95, -1.34, the hinge at the tall post. Lies along +z when shut. Swing up about local x.
 
 Facing at rotation 0: the working side looks south (-z), the side the camera sees. That covers the kiln's fire mouth, the forge, the unloader's chute (it ends at the tile's south edge on a belt) and the catapult's spoon.
 
 Sizes that differ from the tile rule:
 
-- hearthfire is 4 by 4 units with its origin where its four tiles meet, so it goes on the even-numbered centre the sim uses for the core. Each fence side has a gap in its middle, 1.24 wide, for a belt.
-- palisade and gate lie along z, 2 long, 0.5 thick at most, as WallRenderer turns a piece: set PieceLength to 2.
+- Footprints since the grid was halved, origin always in the middle: lumber_camp, mine, unloader and the towers 2 by 2 (their old size, unchanged); saw_table, mason, forge, kiln, combiner and catapult 3 by 3; storehouse_rack and hearthfire 4 by 4. A 2 by 2 or 4 by 4 model goes on a tile corner, a 3 by 3 on a tile centre, as the sim snaps them.
+- The 3 by 3 makers and the catapult stand on a low plank deck with a short post at each corner. The working part is in the middle, and each side has a belt mouth in its middle: two rails and a lip at belt height, 0.5 deep, so a belt meeting any side looks fed. The saw and mason tables keep their 2 m length inside the deck.
+- hearthfire: each fence side has a gap in its middle, 1.24 wide, for a belt.
+- palisade lies along z, 1 long, 0.5 thick at most, one wall piece a tile: set WallRenderer's PieceLength to 1.
+- gate is the whole gate, 3 long along z (three wall pieces), origin in its middle: draw one gate model per gate, not one per piece.
 - Items are 0.6 long at scale 1: drop BeltRenderer.ItemScale for them, or they come out 0.36 long.
 
 Loading: the art table's menu in MainScene.cs lists every model under Art/Models by file name, so rerun it and these come through ArtTable.Model.
@@ -76,16 +79,16 @@ Each mesh is named after its file. Frame and tread meshes are apart, so world ca
 
 - belt_straight: _frame, _tread. Joins end to end.
 - belt_turn_from_right, belt_turn_from_left: _frame, _tread. Two files because the band runs the other way. The names match BeltRenderer's FromRight and FromLeft: items come in from that side and leave by +z.
-- belt_bridge: _frame, _tread. Level with belts at the tile's edges, deck underside at 0.67 over the belt below, four short posts at z 0.62 and -0.62 clear of a belt 0.9 wide.
-- belt_junction: belts in or out on any side. _hub (a round plate on the 1 by 1 square of BeltRenderer.ForkSize) and _paddle, then for each side n, e, s, w (n is +z, e is +x): _arm_<side> (the rails, 0.5 long, out to the tile edge), _arm_<side>_in and _arm_<side>_out (the tread, its v running toward the hub or away from it, so the slats scroll the right way with the same offset as every belt), _arrow_<side>_in and _arrow_<side>_out (a cream arrow pointing in or out). Per side: a belt coming in shows the arm, _in and _arrow_in; a belt going out shows the arm, _out and _arrow_out; no belt hides all four.
+- belt_bridge: _frame, _tread. Level with belts at the tile's edges, deck underside at 0.67 over the belt below, four thin posts in the tile's corners (z 0.475 and -0.475) clear of a belt 0.9 wide.
+- belt_junction: belts in or out on any side. _hub (a round plate on the 0.5 by 0.5 square of BeltRenderer.ForkSize) and _paddle, then for each side n, e, s, w (n is +z, e is +x): _arm_<side> (the rails, 0.25 long, out to the tile edge), _arm_<side>_in and _arm_<side>_out (the tread, its v running toward the hub or away from it, so the slats scroll the right way with the same offset as every belt), _arrow_<side>_in and _arrow_<side>_out (a cream arrow pointing in or out). Per side: a belt coming in shows the arm, _in and _arrow_in; a belt going out shows the arm, _out and _arrow_out; no belt hides all four.
 - Every straight, turn and bridge tile has a small dark arrow in the middle, still while the slats move under it.
 - belt_end: one small roller at the +z edge of a tile. Same rotation as the tile for the end of a run, turned 180 degrees for the start.
 - saw_table: _frame, _blade. The table top is at belt height, so bundles ride straight on. The blade object sits on its axle at y 0.42: spin it about local x.
-- storehouse_rack: _frame, _goods. Goods apart, so a rack can stand empty.
+- storehouse_rack: _frame, _goods, 4 by 4. Goods apart, so a rack can stand empty.
 - arrow_tower: _frame, _bow. The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
 - lumber_camp: _frame, _axe (head in the block, rock about local x). mine: _frame, _windlass (spin about local x). mason: _frame, _wheel (grindstone and crank, spin about local x). forge: _frame, _fire (scale it), _hammer (hangs from the beam, swing about local z). kiln: _frame, _fire. combiner: _frame, _vise (the moving jaw, slide along local x).
 - unloader: _frame, _crate (rock about local x to tip it down the chute, which ends on a belt at -z). hearthfire: 4 by 4 units, origin where its four tiles meet, _frame, _crystal (spin about local y), gaps in the fence for belts. catapult: _frame, _arm (level at rest, the throw swings it up about local x). flame_tower: _frame, _fire, _bellows (scale local y). frost_tower: _frame, _crystal at the top of the cage (spin about local y).
-- palisade: one tile of wall, long along z, 2 long, 0.5 thick: set WallRenderer's PieceLength to 2. gate: same line, _frame, gate_bar (hinged at the tall post, lies along +z, swing up about local x).
+- palisade: one tile of wall, long along z, 1 long, 0.5 thick. gate: the whole 3 long gate on the same line, _frame, gate_bar (hinged at the tall post, lies along +z, swing up about local x).
 - item_<id>: one file for each key in content/items.json, and check_oak.py fails if one is missing. One mesh, standing on y 0, long side along z, about 0.6 units long at scale 1, at most 0.42 high so it passes under a bridge. Arrows point to +z, and their head and feathers carry the material's colour. Draw at scale 1, without BeltRenderer.ItemScale.
 
-Triangles: straight 288, turn 540, bridge 836, fork 472, merge 520, end 196, machines 372 to 1860, rack 4684 (goods included), items 36 to 524.
+Triangles: straight 300, turn 552, bridge 448, junction 744, end 196, small machines 672 to 1860, 3 by 3 makers 1296 to 2088, rack 8284 (goods included), items 36 to 524.

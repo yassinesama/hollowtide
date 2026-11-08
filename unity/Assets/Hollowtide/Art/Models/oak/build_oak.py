@@ -14,12 +14,12 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.environ.get("OAK_OUT") or os.path.dirname(os.path.abspath(__file__))
 # Review pictures stay out of Assets: the art table lists every texture under Art/Models, so they would ship in the build.
-RENDERS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "docs", "art", "oak"))
+RENDERS = os.environ.get("OAK_RENDERS") or os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "docs", "art", "oak"))
 
-# Sizes in Unity units. One tile is 2 by 2.
-TILE = 2.0
+# Sizes in Unity units, one unit a metre. One tile is 1 by 1 since the grid was halved (8 Nov); buildings cover several.
+TILE = 1.0
 HALF = TILE / 2
 WIDTH = 0.9          # BeltRenderer.Width
 TOP = 0.24           # BeltRenderer.Top: items ride at this height
@@ -29,15 +29,15 @@ RAIL_UP = 0.04       # how far a rail stands above the tread
 LEG_X = 0.37         # legs, off the middle line
 LEG_R = 0.075
 PEG_R = 0.05
-FORK = 1.0           # BeltRenderer.ForkSize
+FORK = 0.5           # BeltRenderer.ForkSize: the junction plate, its four arms 0.25 long to the tile edge
 DECK = 0.55          # BeltRenderer.Deck
 DECK_FLAT = 0.55     # BeltRenderer.DeckFlat
-POST = 0.62          # BeltRenderer.Post
+POST = 0.475         # bridge posts, in the tile corners clear of a belt 0.9 wide crossing under
 SEG_TURN = 10        # BeltRenderer.TileSeg
 SEG_BRIDGE = 12      # BeltRenderer.BridgeSeg is 20; 12 follows the same curve closely enough
 ITEM_LONG = 0.6      # item length in Unity units
 ITEM_HIGH = 0.42     # tallest an item may stand: 0.24 tread + 0.42 is under the deck at 0.67
-SLATS = 4            # slats drawn in one tile
+SLATS = 2            # slats drawn in one tile (one repeat a tile, so the slats keep their size on the 1 m tile)
 
 # Flat colours, read off sheet docs/art/belt-themes/T2.png. Each one is a cell of the palette picture.
 COLOURS = {
@@ -365,12 +365,12 @@ def curve(kind):
         w = 1.0 - u
         ax, az = -w * x, u
         d = math.hypot(ax, az)
-        return (w * w * x, 0.0, u * u), (ax / d, 0.0, az / d)
+        return (w * w * x * HALF, 0.0, u * u * HALF), (ax / d, 0.0, az / d)
     return path
 
 
 def rise(along):
-    t = max(0.0, min(1.0, (1.0 - abs(along)) / (1.0 - DECK_FLAT)))
+    t = max(0.0, min(1.0, (1.0 - abs(along) / HALF) / (1.0 - DECK_FLAT)))
     return DECK * t * t * (3.0 - 2.0 * t)
 
 
@@ -413,14 +413,14 @@ def arrow_mark(s, x, z, dx, dz, long, wide, y, colour):
 
 
 MARK = "seam"        # the small direction mark on every belt tile: darker oak, subtle
-MARK_LONG, MARK_WIDE = 0.3, 0.26
+MARK_LONG, MARK_WIDE = 0.24, 0.22
 
 
 def build_straight(name):
     frame = Shape(name + "_frame")
     rails(frame, straight(), 1)
     leg_pair(frame, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
-    arrow_mark(frame, 0.0, 0.25, 0.0, 1.0, MARK_LONG, MARK_WIDE, TOP + 0.002, MARK)
+    arrow_mark(frame, 0.0, 0.12, 0.0, 1.0, MARK_LONG, MARK_WIDE, TOP + 0.002, MARK)
     return [frame, tread(name + "_tread", straight(), 1)]
 
 
@@ -441,11 +441,8 @@ def build_bridge(name):
     for z in (-POST, POST):
         lift = rise(z)
         for sign in (-1.0, 1.0):
-            x = LEG_X * sign
-            frame.cyl((x, 0.0, z), (x, lift + RAIL_LOW + 0.03, z), LEG_R, "frame")
-            a = (sign * (WIDTH / 2 - 0.02), lift + RAIL_LOW + 0.075, z)
-            b = (sign * (WIDTH / 2 + 0.035), lift + RAIL_LOW + 0.075, z)
-            frame.cyl(a, b, PEG_R, "peg", sides=8, chamfer=0.01)
+            x = (WIDTH / 2 - 0.03) * sign
+            frame.cyl((x, 0.0, z), (x, lift + RAIL_LOW + 0.03, z), 0.022, "frame", sides=6, chamfer=0.0)
     arrow_mark(frame, 0.0, 0.0, 0.0, 1.0, MARK_LONG, MARK_WIDE, TOP + DECK + 0.002, MARK)
     return [frame, tread(name + "_tread", over, SEG_BRIDGE)]
 
@@ -475,8 +472,8 @@ def build_junction(name):
     hub = Shape(name + "_hub")
     low = RAIL_LOW
     hub.box((0.0, (low + TOP - 0.01) / 2, 0.0), (FORK, TOP - 0.01 - low, FORK), "frame")
-    hub.lathe((0.0, TOP - 0.04, 0.0), (0.0, TOP, 0.0), [(0, FORK / 2 - 0.06), (1, FORK / 2 - 0.06)], "slat", sides=16, smooth=False)
-    corner = FORK / 2 - 0.08
+    hub.lathe((0.0, TOP - 0.04, 0.0), (0.0, TOP, 0.0), [(0, FORK / 2 - 0.04), (1, FORK / 2 - 0.04)], "slat", sides=16, smooth=False)
+    corner = FORK / 2 - 0.07
     for x in (-corner, corner):
         for z in (-corner, corner):
             hub.cyl((x, 0.0, z), (x, low + 0.03, z), LEG_R, "frame")
@@ -491,11 +488,11 @@ def build_junction(name):
             shapes.append(tread(f"{name}_arm_{side}_{way}", path, 1, v0, v1))
             mark = Shape(f"{name}_arrow_{side}_{way}")
             p, along = path(0.5)
-            arrow_mark(mark, p[0], p[2], along[0], along[2], 0.26, 0.24, TOP + 0.002, "plank")
+            arrow_mark(mark, p[0], p[2], along[0], along[2], 0.18, 0.2, TOP + 0.002, "plank")
             shapes.append(mark)
     paddle = Shape(name + "_paddle")       # stands in the middle of the plate, lying along +z: turn it about local y to point at the out it sends to
     paddle.cyl((0.0, 0.0, 0.0), (0.0, 0.17, 0.0), 0.05, "peg", sides=8, chamfer=0.012)
-    paddle.box((0.0, 0.07, 0.22), (0.05, 0.13, 0.4), "peg", chamfer=0.01)
+    paddle.box((0.0, 0.07, 0.11), (0.04, 0.12, 0.2), "peg", chamfer=0.01)
     shapes.append(paddle)
     return shapes
 
@@ -645,9 +642,12 @@ PIVOTS = {
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
     "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05),
     "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows": (-0.52, FLAME_DECK + 0.03, -0.3),
-    "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -0.84),
+    "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -1.34),
     "forge_hammer": (0.5, 1.72, 0.0), "forge_fire": (-0.3, 0.47, 0.0), "kiln_fire": (0.0, 0.17, -0.72), "combiner_vise": (0.17, 0.74, 0.0),
 }
+
+
+TABLE_LONG = 1.98          # the saw and mason tables keep their two metre length, in the middle of a 3 by 3 deck
 
 
 def table_frame(name, slot):
@@ -656,10 +656,10 @@ def table_frame(name, slot):
     top_y, thick = TOP - 0.06, 0.12
     wide = half - slot
     for sign in (-1.0, 1.0):
-        t.box((sign * (slot + wide / 2), top_y, 0.0), (wide, thick, TILE - 0.02), "table", chamfer=0.012)
+        t.box((sign * (slot + wide / 2), top_y, 0.0), (wide, thick, TABLE_LONG), "table", chamfer=0.012)
         t.box((0.0, top_y, sign * 0.82), (slot * 2 + 0.01, thick, 0.34), "table", chamfer=0.0)   # closes the slot at each end
-        t.box((sign * (half + 0.03), RAIL_LOW + 0.03, 0.0), (0.06, 0.12, TILE - 0.04), "frame", chamfer=0.012)
-    t.box((0.0, RAIL_LOW - 0.01, 0.0), (TABLE_WIDE, 0.1, TILE - 0.02), "frame", chamfer=0.0)
+        t.box((sign * (half + 0.03), RAIL_LOW + 0.03, 0.0), (0.06, 0.12, TABLE_LONG - 0.02), "frame", chamfer=0.012)
+    t.box((0.0, RAIL_LOW - 0.01, 0.0), (TABLE_WIDE, 0.1, TABLE_LONG), "frame", chamfer=0.0)
     for x in (-half + 0.13, half - 0.13):
         for z in (-0.8, 0.8):
             t.cyl((x, 0.0, z), (x, RAIL_LOW, z), 0.1, "frame")
@@ -670,6 +670,7 @@ def table_frame(name, slot):
 
 def build_saw_table(name):
     t = table_frame(name, 0.05)
+    maker_deck(t)
     b = Shape(name + "_blade")     # round its own axle, the x axis: spin it about local x
     teeth = 12
     ring = []
@@ -688,7 +689,7 @@ def build_saw_table(name):
 
 def build_rack(name):
     r = Shape(name + "_frame")
-    px, pz = 0.8, 0.62
+    px, pz = 1.75, 1.45      # four tiles a side since the grid was halved (8 Nov): a 4 by 4 storehouse
     high = 2.1
     for x in (-px, px):
         for z in (-pz, pz):
@@ -701,15 +702,20 @@ def build_rack(name):
                 r.cyl((x, y, sign * (pz + 0.06)), (x, y, sign * (pz + 0.115)), PEG_R + 0.012, "peg", chamfer=0.01)
         for x in (-px, px):
             r.box((x, y, 0.0), (0.07, 0.09, pz * 2), "frame", chamfer=0.012)
-        for k in range(4):
-            r.box((0.0, y + 0.045, -0.48 + k * 0.32), (px * 2 - 0.06, 0.05, 0.29), "table", chamfer=0.006)
+        boards = 9
+        step = pz * 2 / boards
+        for k in range(boards):
+            r.box((0.0, y + 0.045, -pz + step * (k + 0.5)), (px * 2 - 0.06, 0.05, step - 0.03), "table", chamfer=0.006)
+        for x in (-px / 3, px / 3):
+            r.cyl((x, 0.0, -pz), (x, y, -pz), 0.06, "frame", sides=8, chamfer=0.0)
+            r.cyl((x, 0.0, pz), (x, y, pz), 0.06, "frame", sides=8, chamfer=0.0)
 
     g = Shape(name + "_goods")     # apart from the frame, so a rack can stand empty
     wood = build_wood("x")[0]
     planks = build_plank("x")[0]
     base = 0.07
     for y, left, right in ((1.7, "logs", "plank"), (1.0, "bundle", "bundle"), (0.3, "plank", "coal")):
-        for x, what in ((-0.38, left), (0.38, right)):
+        for x, what in ((-1.2, left), (-0.4, right), (0.4, left), (1.2, right)):
             if what == "bundle":
                 g.merge(wood, (x, y + base, 0.0))
                 continue
@@ -802,6 +808,39 @@ def flames(s, spots):
         s.lathe((x, y, z), (x, y + high * 0.55, z), [(0, r * 0.55), (1, 0)], "flame_light", sides=6, smooth=False)
 
 
+MAKER = 3.0                # the makers and the catapult stand on 3 by 3 tiles since the grid was halved (8 Nov)
+
+
+def mouth_path(direction):
+    """A belt mouth: from the deck's edge in to the working part, along one side's middle."""
+    dx, dz = direction
+    far, near = MAKER / 2, MAKER / 2 - 0.5
+
+    def path(u):
+        d = far + (near - far) * u
+        return (dx * d, 0.0, dz * d), (-dx, 0.0, -dz)
+    return path
+
+
+def maker_deck(s):
+    """The 3 by 3 floor every maker stands on: a low plank deck, a short post with a peg at each corner, and a belt
+    mouth in the middle of each side (two rails and a plank lip at belt height), where a belt meets it."""
+    edge = MAKER / 2
+    s.box((0.0, 0.03, 0.0), (MAKER - 0.06, 0.06, MAKER - 0.06), "frame", chamfer=0.01)
+    for k in (-1, 0, 1):
+        s.box((k * 0.96, 0.065, 0.0), (0.92, 0.012, MAKER - 0.16), "table", chamfer=0.004)
+    c = edge - 0.1
+    for sx in (-1.0, 1.0):
+        for sz in (-1.0, 1.0):
+            s.cyl((sx * c, 0.0, sz * c), (sx * c, 0.42, sz * c), 0.08, "frame", sides=8, chamfer=0.02)
+            s.cyl((sx * c, 0.3, sz * (c + 0.06)), (sx * c, 0.3, sz * (c + 0.1)), PEG_R, "peg", sides=6, chamfer=0.0)
+    for direction in JUNCTION_SIDES.values():
+        path = mouth_path(direction)
+        rails(s, path, 1)
+        (x, _, z), _ = path(0.5)
+        s.box((x, TOP - 0.02, z), (0.5 if direction[0] else WIDTH - 2 * RAIL, 0.02, WIDTH - 2 * RAIL if direction[0] else 0.5), "slat", chamfer=0.0)
+
+
 def build_lumber_camp(name):
     s = Shape(name + "_frame")
     stump(s, -0.3, 0.3, 0.34, 0.46)
@@ -847,6 +886,7 @@ def build_mine(name):
 
 def build_mason(name):
     t = table_frame(name, 0.14)
+    maker_deck(t)
     for sign in (-1.0, 1.0):
         t.box((sign * 0.2, 0.34, 0.0), (0.09, 0.32, 0.16), "frame", chamfer=0.012)
     t.merge(build_stone("x")[0], (-0.42, TOP, -0.66))
@@ -864,6 +904,7 @@ def build_mason(name):
 
 def build_forge(name):
     s = Shape(name + "_frame")
+    maker_deck(s)
     s.box((-0.3, 0.23, 0.0), (0.84, 0.46, 1.5), "stone_dark", chamfer=0.03)
     s.box((-0.3, 0.47, 0.0), (0.62, 0.04, 1.22), "coal", chamfer=0.01)
     rng = random.Random(23)
@@ -893,6 +934,7 @@ def build_forge(name):
 
 def build_kiln(name):
     s = Shape(name + "_frame")
+    maker_deck(s)
     s.lathe((0.0, 0.0, 0.0), (0.0, 0.17, 0.0), [(0, 0.92), (1, 0.86)], "stone", sides=12, smooth=False)
     s.lathe((0.0, 0.17, 0.0), (0.0, 1.24, 0.0), [(0, 0.8), (0.4, 0.76), (0.75, 0.52), (1, 0.24)], "clay", sides=12)
     s.lathe((0.0, 1.2, 0.0), (0.0, 1.34, 0.0), [(0, 0.27), (1, 0.25)], "clay_dark", sides=10, smooth=False)
@@ -913,6 +955,7 @@ def build_kiln(name):
 
 def build_combiner(name):
     s = Shape(name + "_frame")
+    maker_deck(s)
     top = 0.55
     bench(s, 1.7, 1.5, top)
     s.box((0.0, top + 0.05, 0.0), (0.74, 0.1, 0.34), "iron_dark", chamfer=0.012)
@@ -980,6 +1023,7 @@ def build_hearthfire(name):
 
 def build_catapult(name):
     s = Shape(name + "_frame")
+    maker_deck(s)
     for x in (-0.42, 0.42):
         s.box((x, 0.27, 0.0), (0.13, 0.15, 1.78), "frame", chamfer=0.015)
         for z in (-0.62, 0.62):
@@ -1043,8 +1087,8 @@ def build_frost_tower(name):
 def build_palisade(name):
     """One tile of wall, long along z as WallRenderer lays it, 0.5 thick, waist high."""
     s = Shape(name)
-    logs = 7
-    r = 0.14
+    logs = 4
+    r = 0.12
     high = 0.92
     for k in range(logs):
         z = -HALF + TILE * (k + 0.5) / logs
@@ -1052,24 +1096,29 @@ def build_palisade(name):
         s.lathe((0.03, 0.0, z), (0.03, top, z), [(0, r), (0.8, r), (1, 0.03)], "frame" if k % 3 else "table", sides=6)
     for y in (0.3, 0.64):
         s.box((-0.15, y, 0.0), (0.07, 0.1, TILE), "peg", chamfer=0.012)
-        for z in (-0.7, 0.7):
+        for z in (-0.3, 0.3):
             s.cyl((-0.18, y, z), (-0.22, y, z), PEG_R, "frame", sides=6, chamfer=0.0)
     return [s]
 
 
+GATE_LONG = 3.0             # the whole gate, three wall pieces long since the grid was halved (8 Nov)
+
+
 def build_gate(name):
-    """One tile of wall that opens, long along z like the wall."""
+    """The whole gate, 3 long along z like the wall, origin in its middle."""
     s = Shape(name + "_frame")
-    for z, high in ((-0.84, 1.2), (0.84, 0.88)):
+    end = GATE_LONG / 2 - 0.16
+    for z, high in ((-end, 1.2), (end, 0.88)):
         s.cyl((0.0, 0.0, z), (0.0, high, z), 0.12, "frame", sides=10, chamfer=0.03)
-    s.cyl((-0.1, 0.95, -0.84), (0.1, 0.95, -0.84), 0.04, "peg", sides=6, chamfer=0.0)
+    s.cyl((-0.1, 0.95, -end), (0.1, 0.95, -end), 0.04, "peg", sides=6, chamfer=0.0)
     for x in (-0.09, 0.09):
-        s.box((x, 0.98, 0.84), (0.04, 0.2, 0.1), "frame", chamfer=0.0)   # the fork the bar rests in
+        s.box((x, 0.98, end), (0.04, 0.2, 0.1), "frame", chamfer=0.0)   # the fork the bar rests in
 
     b = Shape(name + "_bar")       # on the hinge at the tall post, lying along +z: swing it up about local x
-    b.box((0.0, 0.0, 0.84), (0.1, 0.16, 1.86), "table", chamfer=0.015)
-    for z in (0.32, 0.84, 1.36):
-        b.box((0.0, 0.0, z), (0.12, 0.18, 0.1), "peg", chamfer=0.01)
+    long = 2 * end + 0.18
+    b.box((0.0, 0.0, long / 2 - 0.09), (0.1, 0.16, long), "table", chamfer=0.015)
+    for k in range(5):
+        b.box((0.0, 0.0, 0.3 + k * (long - 0.6) / 4), (0.12, 0.18, 0.1), "peg", chamfer=0.01)
     return [s, b]
 
 
@@ -1101,60 +1150,64 @@ def stage(models, palette_mat):
             copy.matrix_basis = Matrix.Translation((-x, -z, y)) @ Matrix.Rotation(-math.radians(yaw), 4, "Z") @ ob.matrix_basis
             scene.collection.objects.link(copy)
 
-    # Every piece on its own, back row.
+    # Every piece on its own, back row. Belt tiles are 1 by 1 since the grid was halved (8 Nov).
+    def junction(only):
+        return lambda n: not n.startswith("belt_junction_arm") and not n.startswith("belt_junction_arrow") or any(
+            n in (f"belt_junction_arm_{k}", f"belt_junction_arm_{k}_{w}", f"belt_junction_arrow_{k}_{w}") for k, w in only)
+
     for i, name in enumerate(("belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_end")):
-        place(name, -9.0 + i * 3.0, 6.5)
-    place("belt_junction", 6.0, 6.5, show=lambda n: not n.startswith("belt_junction_arm") and not n.startswith("belt_junction_arrow") or any(n in (f"belt_junction_arm_{k}", f"belt_junction_arm_{k}_{w}", f"belt_junction_arrow_{k}_{w}") for k, w in [('s', 'in'), ('e', 'out'), ('w', 'out'), ('n', 'out')]))       # one in, three out
-    place("belt_junction", 9.0, 6.5, show=lambda n: not n.startswith("belt_junction_arm") and not n.startswith("belt_junction_arrow") or any(n in (f"belt_junction_arm_{k}", f"belt_junction_arm_{k}_{w}", f"belt_junction_arrow_{k}_{w}") for k, w in [('n', 'in'), ('e', 'in'), ('w', 'in'), ('s', 'out')]))       # three in, one out
+        place(name, -4.5 + i * 1.5, 3.25)
+    place("belt_junction", 3.0, 3.25, show=junction([('s', 'in'), ('e', 'out'), ('w', 'out'), ('n', 'out')]))       # one in, three out
+    place("belt_junction", 4.5, 3.25, show=junction([('n', 'in'), ('e', 'in'), ('w', 'in'), ('s', 'out')]))         # three in, one out
     # A joined run: four tiles to the right, over a crossing belt, round a turn, with an end roller at each end.
-    for x in (-8, -6, -2):
+    for x in (-4, -3, -1):
         place("belt_straight", x, 0, 90)
-    place("belt_bridge", -4, 0, 90)
-    place("belt_end", -8, 0, 270)
+    place("belt_bridge", -2, 0, 90)
+    place("belt_end", -4, 0, 270)
     place("belt_turn_from_left", 0, 0)
-    place("belt_straight", 0, 2)
-    place("belt_end", 0, 2)
-    for z in (-2, 0, 2):
-        place("belt_straight", -4, z)
-    place("belt_end", -4, 2)
-    place("belt_end", -4, -2, 180)
-    place("item_wood", -7.0, 0, 90, TOP)
-    place("item_plank", -5.9, 0, 90, TOP)
-    place("item_arrow", -4, 0, 90, TOP + DECK)
-    place("item_coal", -4, -1.2, 0, TOP)
-    place("item_iron_ore", -2.2, 0, 90, TOP)
+    place("belt_straight", 0, 1)
+    place("belt_end", 0, 1)
+    for z in (-1, 0, 1):
+        place("belt_straight", -2, z)
+    place("belt_end", -2, 1)
+    place("belt_end", -2, -1, 180)
+    place("item_wood", -3.6, 0, 90, TOP)
+    place("item_plank", -2.9, 0, 90, TOP)
+    place("item_arrow", -2, 0, 90, TOP + DECK)
+    place("item_coal", -2, -0.9, 0, TOP)
+    place("item_iron_ore", -1.1, 0, 90, TOP)
     # A junction with three belts, right of the run: in from the south, out east and west, nothing north.
-    place("belt_junction", 6, 0, show=lambda n: not n.startswith("belt_junction_arm") and not n.startswith("belt_junction_arrow") or any(n in (f"belt_junction_arm_{k}", f"belt_junction_arm_{k}_{w}", f"belt_junction_arrow_{k}_{w}") for k, w in [('s', 'in'), ('e', 'out'), ('w', 'out')]))
-    place("belt_straight", 6, -2)
-    place("belt_end", 6, -2, 180)
-    place("belt_straight", 8, 0, 90)
-    place("belt_end", 8, 0, 90)
-    place("belt_straight", 4, 0, 270)
-    place("belt_end", 4, 0, 270)
+    place("belt_junction", 3, 0, show=junction([('s', 'in'), ('e', 'out'), ('w', 'out')]))
+    place("belt_straight", 3, -1)
+    place("belt_end", 3, -1, 180)
+    place("belt_straight", 4, 0, 90)
+    place("belt_end", 4, 0, 90)
+    place("belt_straight", 2, 0, 270)
+    place("belt_end", 2, 0, 270)
     # The items, front row.
     names = [n for n in models if n.startswith("item_")]
     for i, name in enumerate(names):
         place(name, -7.2 + (i % 9) * 1.8, -5.0 - (i // 9) * 1.6, 20.0)
 
-    # The machines, far off to one side with a view of their own: bundles in, planks out.
-    place("belt_straight", 40, -2)
+    # The machines, far off to one side with a view of their own: bundles in, planks out, across the saw's 3 by 3 deck.
+    for z in (-2, 2):
+        place("belt_straight", 40, z)
     place("belt_end", 40, -2, 180)
-    place("saw_table", 40, 0)
-    place("belt_straight", 40, 2)
     place("belt_end", 40, 2)
-    place("item_wood", 40, -1.3, 0, TOP)
-    place("item_plank", 40, 1.5, 0, TOP)
-    place("storehouse_rack", 44, 0)
-    place("arrow_tower", 48, 0)
+    place("saw_table", 40, 0)
+    place("item_wood", 40, -1.6, 0, TOP)
+    place("item_plank", 40, 1.7, 0, TOP)
+    place("storehouse_rack", 45.5, 0)
+    place("arrow_tower", 50, 0)
 
     for i, name in enumerate(("lumber_camp", "mine", "mason", "forge", "kiln", "combiner")):
-        place(name, 60.0 + i * 3.0, 0)
+        place(name, 60.0 + i * 3.6, 0)
 
-    for name, x in (("unloader", 103), ("hearthfire", 108), ("catapult", 113), ("flame_tower", 116), ("frost_tower", 119)):
+    for name, x in (("unloader", 103), ("hearthfire", 108), ("catapult", 113.5), ("flame_tower", 117.5), ("frost_tower", 120.5)):
         place(name, float(x), 0)
-    for z in (-3, -1, 1):
-        place("palisade", 122.0, float(z))
-    place("gate", 122.0, 3.0)
+    for z in (-3, -2, -1):
+        place("palisade", 123.5, float(z))
+    place("gate", 123.5, 1.0)
 
     for obs in models.values():
         for ob in obs:
@@ -1184,7 +1237,7 @@ def stage(models, palette_mat):
     scene.render.engine = "BLENDER_EEVEE"
     cam.lens = 50
     # File, spot looked at (Blender x, y), distance, pitch. The camera's pitch goes from 34 close up to 68 far out.
-    for name, x, y, far, degrees in (("oak_family", 0.0, 0.2, 37.0, 46.0), ("oak_close", 3.6, 0.0, 15.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -44.0, 0.0, 15.0, 38.0), ("oak_makers", -67.5, 0.3, 24.0, 40.0), ("oak_defence", -111.5, 0.3, 44.0, 40.0), ("oak_catapult", -113.0, 0.0, 9.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -7.5, -6.3, 8.0, 52.0)):
+    for name, x, y, far, degrees in (("oak_family", 0.0, 0.8, 22.0, 46.0), ("oak_close", 1.0, 0.0, 8.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -45.0, 0.0, 17.0, 38.0), ("oak_makers", -68.0, 0.3, 33.0, 40.0), ("oak_defence", -113.0, 0.3, 46.0, 40.0), ("oak_catapult", -113.5, 0.0, 10.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -3.75, -3.25, 5.0, 52.0)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far

@@ -8,8 +8,13 @@ import os
 import struct
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-TILE_HALF = 1.0
+HERE = os.environ.get("OAK_OUT") or os.path.dirname(os.path.abspath(__file__))
+CONTENT = os.environ.get("OAK_CONTENT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "..", "..", "content")
+TILE_HALF = 0.5   # a tile is 1 by 1 since the grid was halved (8 Nov)
+# Half the side of what a model stands on, where it is more than one tile: 2 by 2, 3 by 3 and 4 by 4 buildings, the 3 long gate.
+HALF_SIDE = {"lumber_camp": 1.0, "mine": 1.0, "unloader": 1.0, "arrow_tower": 1.0, "flame_tower": 1.0, "frost_tower": 1.0,
+             "saw_table": 1.5, "mason": 1.5, "forge": 1.5, "kiln": 1.5, "combiner": 1.5, "catapult": 1.5,
+             "storehouse_rack": 2.0, "hearthfire": 2.0, "gate": 1.5}
 JOBS = ("paddle", "blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar")
 
 
@@ -60,7 +65,7 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
     if low[1] < -0.001:
         errors.append(f"{name}: under the ground")
     if not name.startswith("item_"):
-        if max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2])) > (2.0 if name == "hearthfire" else TILE_HALF) + 0.001:
+        if max(abs(low[0]), abs(high[0]), abs(low[2]), abs(high[2])) > HALF_SIDE.get(name, TILE_HALF) + 0.001:
             errors.append(f"{name}: leaves its tile")
     elif max(size[0], size[2]) > 0.75:
         errors.append(f"{name}: longer than the 0.75 between two items on a belt")
@@ -83,15 +88,15 @@ def edge(path, axis, at):
     return pts
 
 
-straight_end = edge(os.path.join(HERE, "belt_straight.glb"), 2, 1.0)
-for turn, side in (("belt_turn_from_right", -1.0), ("belt_turn_from_left", 1.0)):
+straight_end = edge(os.path.join(HERE, "belt_straight.glb"), 2, TILE_HALF)
+for turn, side in (("belt_turn_from_right", -TILE_HALF), ("belt_turn_from_left", TILE_HALF)):
     path = os.path.join(HERE, turn + ".glb")
-    for label, pts in (("leaves", edge(path, 2, 1.0)), ("enters", edge(path, 0, side))):
+    for label, pts in (("leaves", edge(path, 2, TILE_HALF)), ("enters", edge(path, 0, side))):
         if pts != straight_end:
             errors.append(f"{turn}: where it {label}, its outline is not the straight tile's ({len(pts)} points against {len(straight_end)})")
 print(f"turn ends checked against the straight tile: {len(straight_end)} outline points each")
 
-items = json.load(open(os.path.join(HERE, "..", "..", "..", "..", "..", "..", "content", "items.json")))
+items = json.load(open(os.path.join(CONTENT, "items.json")))
 for key in items:
     if not os.path.exists(os.path.join(HERE, f"item_{key}.glb")):
         errors.append(f"no model for item {key}")

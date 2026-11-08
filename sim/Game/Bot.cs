@@ -65,6 +65,10 @@ namespace Hollowtide.Game
         /// </summary>
         public readonly bool BuildPlan = true;
 
+        /// <summary>Playing the generic plan: at night the hero fights at the core, with any units called to him.</summary>
+        bool genericPlan;
+        int calledOnDay;
+
         public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true, bool generic = false)
         {
             this.sim = sim;
@@ -74,7 +78,7 @@ namespace Hollowtide.Game
             sim.Apply(new DebugBuildRadius(0)); // a bot has no hand on the map: it places from anywhere, but what it places takes its time. A command, so a save of it replays.
             if (!buildPlan) return;
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
-            if (generic || sim.Map.Key != "maps/first") { BuildGenericPlan(); return; } // generic: the difficulty bench plays every map alike
+            if (generic || sim.Map.Key != "maps/first") { genericPlan = true; BuildGenericPlan(); return; } // generic: the difficulty bench plays every map alike
             // A tile is a metre (DESIGN.md, 7 Nov night). Belt points and one tile pieces stand on tile centres (halves), 2 by 2 and 4 by 4
             // buildings on tile corners (whole numbers), 3 by 3 ones on tile centres; walls run along tile edges. A camp or mine gives on
             // any side a belt leads away from.
@@ -312,7 +316,9 @@ namespace Hollowtide.Game
         {
             var st = sim.State;
             var h = st.Hero;
-            if (!FeedByHand || storehouseId == 0) return false;
+            // The generic plan feeds from the core while no storehouse stands (night one: the core's pile is all there is).
+            int source = storehouseId != 0 ? storehouseId : genericPlan ? st.Hearthfire.Id : 0;
+            if (!FeedByHand || source == 0) return false;
             int bestId = 0, bestHopper = int.MaxValue;
             string bestAmmo = null;
             void Consider(int id, string ammoName)
@@ -323,6 +329,7 @@ namespace Hollowtide.Game
                 bool carrying = h.StackCount > 0 && h.StackItem == ammoItem;
                 int refillBelow = ammoName == "coal" && GhostsTonight() ? 10 : 6; // ghosts: every flame tower full
                 if (hopper >= 10 || (!carrying && (hopper >= refillBelow || st.PileByItem[ammoItem] <= 0))) return;
+                if (genericPlan && !sim.World.Accepts(st.Buildings.Items[bs], ammoItem)) return; // full of arrows already: an empty hopper is not hunger
                 int rank = ammoName == "coal" && hopper == 0 ? -1 : hopper; // an empty flame tower comes before anything else
                 if (rank < bestHopper) { bestHopper = rank; bestId = id; bestAmmo = ammoName; }
             }
@@ -338,8 +345,8 @@ namespace Hollowtide.Game
                 else if (r.Ok && h.State != HeroState.Walking) Log.Add($"t={st.Clock.Tick / 20,4}s the hero feeds a tower {bestAmmo} by hand (hopper {bestHopper}, carrying {h.StackCount})");
                 return r.Ok;
             }
-            if (h.StackCount > 0) { sim.Apply(new HeroUnload(storehouseId)); return true; }
-            var l = sim.Apply(new HeroLoad(storehouseId, bestAmmo));
+            if (h.StackCount > 0) { sim.Apply(new HeroUnload(source)); return true; }
+            var l = sim.Apply(new HeroLoad(source, bestAmmo));
             if (!l.Ok && lastFeedProblem != l.Reason) { lastFeedProblem = l.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s cannot load {bestAmmo}: {l.Reason}"); }
             return l.Ok;
         }
@@ -415,6 +422,7 @@ namespace Hollowtide.Game
                         {
                             // An end not built yet: wait. No route: counts as blocked, like any other step.
                             if (why == "waiting_for_ends") break;
+                            if (why == "end_dropped") { step.Abandoned = true; continue; } // its camp or tower was dropped: nothing to join
                             step.BlockedSeconds++;
                             if (step.BlockedSeconds >= 60) { step.Abandoned = true; Log.Add($"t={st.Clock.Tick / 20,4}s dropping a routed belt from the {g.Name} group: {why}"); }
                             break;
@@ -436,6 +444,7 @@ namespace Hollowtide.Game
                             if (pb.Kind == "storehouse") storehouseId = r.Id;
                             if (pb.Kind == "arrow_tower") { if (pb.Pos.x < 0) westTowerId = r.Id; else eastTowerId = r.Id; }
                             if (pb.Kind == "flame_tower") handFed[r.Id] = "coal"; // every flame tower has the hero as backup when its belt dies
+                            if (pb.Kind == "arrow_tower" && genericPlan) handFed[r.Id] = "wood"; // so does every generic arrow tower (night one)
                         }
                         continue;
                     }
@@ -601,6 +610,16 @@ namespace Hollowtide.Game
                 int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
                 if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
                 if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
+                if (genericPlan)
+                {
+                    // The generic plan holds night one the way Yassine does: the hero fights at the core, on the busier lane's side, with his units.
+                    var fire = st.Hearthfire.Pos;
+                    var side = towerId != 0 && st.Buildings.TryResolve(towerId, out int bt) ? (st.Buildings.Items[bt].Pos - fire).Normalized : new Vec2(0, -1);
+                    var stand = fire + side * 3f;
+                    if (Vec2.Dist(h.Pos, stand) > 1.5f) sim.Apply(new HeroMove(stand));
+                    if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
+                    return;
+                }
                 if (towerId != 0 && st.Buildings.TryResolve(towerId, out int ts))
                 {
                     var p = st.Buildings.Items[ts].Pos + new Vec2(0, -2.5f);
@@ -614,7 +633,13 @@ namespace Hollowtide.Game
             {
                 string item = st.ItemName(h.StackItem);
                 int target = item == "wood" && lacking != "wood" ? st.Hearthfire.Id : storehouseId;
-                if (target != 0 && sim.Apply(new HeroUnload(target)).Ok) return;
+                if (target == 0) target = st.Hearthfire.Id; // no storehouse yet: the core takes it (he stood all day holding ten logs)
+                if (target != 0)
+                {
+                    var ur = sim.Apply(new HeroUnload(target));
+                    if (ur.Ok) return;
+                    if (lastFeedProblem != ur.Reason) { lastFeedProblem = ur.Reason; Log.Add($"t={st.Clock.Tick / 20,4}s cannot unload {item}: {ur.Reason}"); }
+                }
             }
             if (h.State == HeroState.Walking) return;
 

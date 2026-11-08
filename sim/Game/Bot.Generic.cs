@@ -32,6 +32,7 @@ namespace Hollowtide.Game
             // than 18 m, away from both ends), the tower stands just inside it, 6 m on toward the fire, and a palisade closes the gap;
             // without a gap, the first road cell 9.5 m from the fire.
             var lanes = new List<Vec2>();
+            var laneRoads = new List<List<Vec2>>();
             var gapWalls = new List<(Vec2 a, Vec2 b)>();
             for (int i = 0; i < rifts.Count && i < 2; i++)
             {
@@ -60,16 +61,51 @@ namespace Hollowtide.Game
                     Log.Add($"lane {i + 1}: a gap {a1 + a2:0} m wide at {road[gap]}, tower inside it at {at}");
                 }
                 lanes.Add(at);
+                laneRoads.Add(road);
             }
             if (lanes.Count == 0) lanes.Add(fire + new Vec2(0, -9));
             Vec2 Lane(int i) => lanes[Math.Min(i, lanes.Count - 1)];
             Vec2 Side(int i) { var d = (Lane(i) - fire).Normalized; return new Vec2(-d.y, d.x) * 4f; }
 
+            // 0. night one, the way Yassine holds it (DESIGN.md difficulty bench, 8 Nov): before anything else, an arrow tower on each lane
+            // and a third on the nearest, each fed by its own camp before dusk, and a palisade across each road just outside them. A tower
+            // the map already places by the lane counts. The storehouse (80 wood) comes after: saving for it first left night one bare.
+            if (NearestNode("woods", fire, take: false) == null) { Log.Add("no woods on this map: the bot builds nothing"); return; }
+            var g = NewGroup("night one");
+            int towers = 0;
+            var feed = new List<(Vec2 at, (string, int) to)>(); // each tower to feed: where it stands, and its plan step or map id
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                int want = lanes.Count == 1 ? 3 : i == 0 ? 2 : 1;
+                // The map's own towers by the lane count, and get a camp too: their first hopper does not last the night.
+                var standing = TowerIdsNear(lanes[i], 7f);
+                foreach (int id in standing)
+                    if (sim.State.Buildings.TryResolve(id, out int bs)) { feed.Add((sim.State.Buildings.Items[bs].Pos, ("#" + id, 0))); handFed[id] = "wood"; }
+                for (int n = standing.Count; n < want; n++)
+                {
+                    var tp = Spot("arrow_tower", lanes[i] + (n == 0 ? Vec2.Zero : Side(i) * (n % 2 == 1 ? 1f : -1f)));
+                    reserved.Add((tp, 1f + 1f));
+                    feed.Add((tp, (g.Name, Step(g, new PlaceBuilding("arrow_tower", tp, 0)))));
+                    towers++;
+                }
+            }
+            for (int i = 0; i < lanes.Count; i++)
+                if (AcrossRoad(laneRoads[i], lanes[i], 4f) is (Vec2 wa, Vec2 wb)) Step(g, new PlaceWall(wa, wb, "palisade"));
+            foreach (var (at, to) in feed)
+            {
+                var wn = NearestNode("woods", at, take: false);
+                if (wn == null || Vec2.Dist(wn.Value, at) > 14f) continue; // a long belt to a lane tower gets cut: the hero feeds it instead
+                wn = NearestNode("woods", at);
+                int camp = Step(g, Drill("woods", wn.Value, at));
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, camp), RouteTo = to });
+            }
+            Log.Add($"night one: {towers} new arrow towers, palisades across {lanes.Count} roads: " + string.Join("; ", g.Steps.ConvertAll(x => x.Command != null ? Describe(x.Command) : $"belt {x.RouteFrom.Item2} to {x.RouteTo.Item1}{x.RouteTo.Item2}")));
+
             // 1. wood: the nearest woods into a storehouse by the fire.
             var w1 = NearestNode("woods", fire);
-            if (w1 == null) { Log.Add("no woods on this map: the bot builds nothing"); return; }
+            if (w1 == null) { Log.Add("no woods left for the storehouse: the plan stops at night one"); return; }
             var storePos = Spot("storehouse", fire + (w1.Value - fire).Normalized * 6f);
-            var g = NewGroup("wood");
+            g = NewGroup("wood");
             int wDrill = Step(g, Drill("woods", w1.Value, storePos));
             int store = Step(g, new PlaceBuilding("storehouse", storePos, 0));
             RouteStep(g, wDrill, store);
@@ -169,22 +205,69 @@ namespace Hollowtide.Game
         {
             why = null;
             int a = StepId(step.RouteFrom), b = StepId(step.RouteTo);
+            if (StepDropped(step.RouteFrom) || StepDropped(step.RouteTo)) { why = "end_dropped"; return null; }
             if (a == 0 || b == 0) { why = "waiting_for_ends"; return null; }
             var r = sim.RouteBelt(a, b);
             if (!r.Ok) { why = r.Reason; return null; }
             return new PlaceBelt(new List<Vec2>(r.Points));
         }
 
+        bool StepDropped((string group, int index) at)
+        {
+            if (at.group.StartsWith("#")) return !sim.State.Buildings.TryResolve(int.Parse(at.group.Substring(1)), out _);
+            var g = groups.Find(x => x.Name == at.group);
+            return g == null || at.index >= g.Steps.Count || g.Steps[at.index].Abandoned;
+        }
+
         int StepId((string group, int index) at)
         {
+            if (at.group.StartsWith("#")) return int.Parse(at.group.Substring(1)); // a building the map placed, by its id
             var g = groups.Find(x => x.Name == at.group);
             if (g == null || at.index >= g.Steps.Count) return 0;
             var s = g.Steps[at.index];
             return s.Done ? s.Id : 0;
         }
 
-        /// <summary>The nearest node of this kind not taken by the plan yet (position rounded to the lattice), or null.</summary>
-        Vec2? NearestNode(string kind, Vec2 from)
+        /// <summary>The ids of the towers standing within r of p.</summary>
+        List<int> TowerIdsNear(Vec2 p, float r)
+        {
+            var st = sim.State;
+            var ids = new List<int>();
+            for (int s = 0; s < st.Buildings.High; s++)
+                if (st.Buildings.IsAlive(s) && st.IsTower(st.Buildings.Items[s]) && Vec2.Dist(st.Buildings.Items[s].Pos, p) <= r) ids.Add(st.Buildings.IdOf(s));
+            return ids;
+        }
+
+        /// <summary>Arrow towers standing within r of p (the map's own count).</summary>
+        int TowersNear(Vec2 p, float r)
+        {
+            var st = sim.State;
+            int n = 0;
+            for (int s = 0; s < st.Buildings.High; s++)
+                if (st.Buildings.IsAlive(s) && st.IsTower(st.Buildings.Items[s]) && Vec2.Dist(st.Buildings.Items[s].Pos, p) <= r) n++;
+            return n;
+        }
+
+        /// <summary>A wall across the road, out beyond the lane point toward the rift, from rock to rock (at most 12 m each way); null without a road.</summary>
+        (Vec2, Vec2)? AcrossRoad(List<Vec2> road, Vec2 lane, float beyond)
+        {
+            if (road == null || road.Count < 3) return null;
+            int k = 0;
+            for (int i = 1; i < road.Count; i++) if (Vec2.DistSq(road[i], lane) < Vec2.DistSq(road[k], lane)) k = i;
+            // The road runs from the rift to the fire: earlier points are further out.
+            int at = k;
+            while (at > 0 && Vec2.Dist(road[at], lane) < beyond) at--;
+            var dir = (road[Math.Min(road.Count - 1, at + 1)] - road[Math.Max(0, at - 1)]).Normalized;
+            // Walls run along tile edges: straight across on the axis nearest to across the road.
+            var across = Math.Abs(dir.x) > Math.Abs(dir.y) ? new Vec2(0, 1) : new Vec2(1, 0);
+            var c = new Vec2((float)Math.Round(road[at].x), (float)Math.Round(road[at].y));
+            float a1 = Math.Min(8f, Reach(c, across)), a2 = Math.Min(8f, Reach(c, across * -1f));
+            var a = c + across * a1; var b = c - across * a2;
+            return (new Vec2((float)Math.Round(a.x), (float)Math.Round(a.y)), new Vec2((float)Math.Round(b.x), (float)Math.Round(b.y)));
+        }
+
+        /// <summary>The nearest node of this kind not taken by the plan yet (position rounded to the lattice), or null. take false: only look.</summary>
+        Vec2? NearestNode(string kind, Vec2 from, bool take = true)
         {
             var st = sim.State;
             int best = -1;
@@ -199,6 +282,7 @@ namespace Hollowtide.Game
                 if (d < bd) { bd = d; best = s; }
             }
             if (best < 0) return null;
+            if (!take) return st.Nodes.Items[best].Pos;
             usedNodes.Add(best);
             var np = st.Nodes.Items[best].Pos;
             var at = new Vec2((float)Math.Round(np.x), (float)Math.Round(np.y));

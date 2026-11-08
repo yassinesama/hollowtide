@@ -164,6 +164,8 @@ namespace Hollowtide.Headless
                 for (; logged < bot.Log.Count; logged++) Console.WriteLine("  bot " + bot.Log[logged]);
                 if (sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) PrintBosses(sim);
                 if (Environment.GetEnvironmentVariable("BELT_TRACE") == "1" && sim.TickCount == 20 * 1100) BeltTrace(sim);
+                if (Environment.GetEnvironmentVariable("HERO_TRACE") == "1" && sim.TickCount % (10 * SimTime.TicksPerSecond) == 0 && sim.State.Clock.Day == 1)
+                    Console.WriteLine($"  hero t={sim.State.Clock.Tick / 20,4}s {sim.State.Hero.State} at {sim.State.Hero.Pos} carrying {sim.State.Hero.StackCount}, pile wood {sim.State.PileByItem[sim.State.ItemIndex("wood")]}");
                 for (int i = 0; i < events.Length; i++)
                 {
                     var e = events[i];

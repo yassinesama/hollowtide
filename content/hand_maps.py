@@ -131,7 +131,8 @@ def first():
 # Makers take belts only at their back and give only at their front (8 Nov, DESIGN.md "Makers take in at the back and
 # give out at the front"): every input reaches a maker through one fork behind it, and its product leaves the other way.
 WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
-        ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4), ("sawmill", -13, 9)]
+        ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4), ("sawmill", -13, 9),
+        ("lumber_camp", -16, 11)]
 EAST = [(k, -1 - i, j) for k, i, j in WEST]
 MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
           ("storehouse", -15, 3), ("kiln", -8, -7), ("pot_maker", 2, -9)]
@@ -139,7 +140,7 @@ SOUTH_MINES = [-11, -8, -4, 0, 2, 5, 7]  # turned to give north, on row -13
 SOUTH_MINE_ROW = {}
 TURNED = {"kiln": 180, "pot_maker": 180}  # fed from the mines south of them, giving north to their tower and catapult
 FORK = (5, -11)
-FORGE_FORK, COMBINER_FORK, KILN_FORK, POT_FORK = (-7, 10), (-11, 7), (-8, -10), (2, -11)
+FORGE_FORK, COMBINER_FORK, KILN_FORK, POT_FORK, SAW_FORK = (-7, 10), (-11, 7), (-8, -10), (2, -11), (-13, 11)
 
 # node id, kind, tile. Ores keep the old map's ids and stand under their mines.
 ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iron", 6, 12),
@@ -147,7 +148,7 @@ ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iro
         ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13),
         ("coal_forge_w", "coal", -4, 12), ("coal_forge_e", "coal", 3, 12)]
 ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13)]
-CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12)]
+CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12), ("woods_w2", -16, 11), ("woods_e2", 15, 11)]  # two camps a sawmill, 60 wood a minute
 ENDLESS = 1000000
 LANE_WALL_HP = 24000  # 20 stone walls: no wall is unbreakable, so monsters never hit one forever
 
@@ -162,7 +163,9 @@ def belts():
         [(-7, 12), FORGE_FORK],                                    # iron ore to the forge's fork
         [(-4, 12), (-4, 10), FORGE_FORK],                          # coal to the forge's fork
         [FORGE_FORK, (-7, 8)],                                     # both into the forge's back (north)
-        [(-13, 12), (-13, 9)],                                     # wood into the sawmill's back (north)
+        [(-13, 12), SAW_FORK],                                     # wood from the first camp to the sawmill's fork
+        [(-16, 11), SAW_FORK],                                     # wood from the second camp to the same fork
+        [SAW_FORK, (-13, 9)],                                      # both into the sawmill's back (north)
         [(-13, 9), (-13, 7), COMBINER_FORK],                       # planks out of its front to the combiner's fork
         [(-7, 8), (-7, 6), (-9, 6), (-9, 7), COMBINER_FORK],       # iron out of the forge's front (south) to the same fork
         [COMBINER_FORK, (-11, 4)],                                 # both into the combiner's back
@@ -201,8 +204,13 @@ def equilibrium():
     nodes = [{"id": nid, "kind": kind, "pos": centre((i, j)), "radius": 1.25, "amount": ENDLESS, "purity": 1.0} for nid, kind, i, j in ORES]
     nodes += [{"id": nid, "kind": "quarry", "pos": centre((i, j)), "radius": groves.ROCK_R, "amount": ENDLESS, "purity": 1.0} for nid, i, j in ROCKS]
     for gid, i, j in CAMPS:
+        if gid.startswith("woods_e"):
+            continue
         # The cluster grows north, their belts leave south. No tree under the camp: it would only be cleared by the camp.
-        nodes += groves.nodes(gid, i + 0.5, j + 0.5, groves.CAMP_TREES, ENDLESS, 1.0, turn=math.pi / 2)[1:]
+        west = groves.nodes(gid, i + 0.5, j + 0.5, groves.CAMP_TREES, ENDLESS, 1.0, turn=math.pi / 2)[1:]
+        # The east grove is the exact mirror, so the east belts are as clear of trees as the west ones.
+        east = [dict(n, id=n["id"].replace("woods_w", "woods_e", 1), pos=[-n["pos"][0], n["pos"][1]]) for n in west]
+        nodes += west + east
     walls = []
     for x in (-22, 22):
         for sgn in (1, -1):
@@ -210,7 +218,7 @@ def equilibrium():
     m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
          "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 5, "startPile": old["startPile"], "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],
-         "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(f), "rotation": 0} for f in [FORK, KILN_FORK, POT_FORK] + [g for c in (FORGE_FORK, COMBINER_FORK) for g in (c, (-1 - c[0], c[1]))]], "splitters": [], "belts": lines, "walls": walls},
+         "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(f), "rotation": 0} for f in [FORK, KILN_FORK, POT_FORK] + [g for c in (FORGE_FORK, COMBINER_FORK, SAW_FORK) for g in (c, (-1 - c[0], c[1]))]], "splitters": [], "belts": lines, "walls": walls},
          "endless": old["endless"]}
     avoid = [(b["pos"][0], b["pos"][1], 1.5) for b in hw_buildings]
     for line in lines:

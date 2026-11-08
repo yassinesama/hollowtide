@@ -539,3 +539,7 @@ Content holds them in content/tech.json (id, column, tier, name, one line, effec
 - The rift wanders: each dawn the rift closes and a new one opens elsewhere on the edge, so the defence must shift with it.
 - The wind shifts each day: banners show it, kites ride it faster downwind, arrows and bolts drift with it.
 - The tide: each morning the water drops and a ford appears, each evening it rises and covers it.
+
+### The saw blade stands along the path (8 Nov 2026 evening, Yassine, playing the 19:45 build)
+
+The sawmill's disk is turned 90 degrees from today: its plane lies along the items' path, its axle across it, so a log runs through the blade lengthwise and comes out as two halves parting left and right. It spins the right way already. At rotations 0 and 2 the camera sees the disk edge on with the log split around it; at 1 and 3 it sees the disk's face. That is physics, not a bug.

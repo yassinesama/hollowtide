@@ -64,7 +64,7 @@ PAYS = [
         ("Sawmill", SAW, "N", "20 wood. Must cost wood: it is what makes the first plank."),
     ]),
     ("Planks pay for", [
-        ("Mine", "Buildings/mine", "T", "15 wood, as today. Always wood, like the camp: gathering is never locked behind refining."),
+        ("Mine", "Buildings/mine", "T", "8 planks since 8 Nov (was 15 wood): raw wood builds only level 1 things, and the mine is level 2."),
         ("Mason", MASON, "N", "10 planks."),
         ("Combiner", "Buildings/combiner", "C", "10 planks (today 15 stone). The first stone then goes to arrows, not to the building. Makes stone arrows."),
         ("Plank wall", WALL, "N", "2 planks a tile, the same wood as a wooden wall. 600 health an edge, double the wooden wall, half the stone wall. Burns. Mended with planks."),

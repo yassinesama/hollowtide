@@ -823,6 +823,11 @@ def check_view(folder, label, walk_maps):
     # One arrow maker feeds one arrow tower at full fire, for every kind of arrow it makes (one maker per tower).
     # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is
     # for, and the belt (120 a minute) is the limit per tower (Yassine: "1 wood = 10 arrows and the tower fires faster").
+    # Every combiner recipe takes one plank and no wood (Yassine, 8 Nov): planks come from a sawmill first.
+    for r in buildings["combiner"]["recipes"]:
+        if r["in"].get("plank") != 1 or "wood" in r["in"]:
+            errors.append(f"combiner recipe {r['in']} must take exactly 1 plank and no wood")
+
     tower = buildings["arrow_tower"]["feeds"]
     arrow_recipes = [r for r in buildings["combiner"]["recipes"] if "iron_arrow" in r["out"] or "fire_arrow" in r["out"]]
     for r in ([] if label in ONE_MAKER_FEEDS_TWO else arrow_recipes):

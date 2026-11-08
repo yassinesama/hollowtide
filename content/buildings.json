@@ -108,12 +108,12 @@
   },
 
   "combiner": {
-    "displayName": "Combiner", "what": "Any belts in, any out. What arrives decides what it makes: wood and stone make stone arrows, wood and iron make iron arrows, and so on.", 
+    "displayName": "Combiner", "what": "Planks and a mineral in at the red arrow, arrows out at the blue. Plank and stone make a stone arrow, plank and iron two iron arrows, plank and coal a fire arrow.", 
     "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
-      {"in": {"wood": 3, "stone": 1},  "out": {"stone_arrow": 1},  "seconds": 2.0},
-      {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2},    "seconds": 2.0},
-      {"in": {"wood": 1, "coal": 1},   "out": {"fire_arrow": 1},    "seconds": 1.0}
+      {"in": {"plank": 1, "stone": 1}, "out": {"stone_arrow": 1},  "seconds": 2.0},
+      {"in": {"plank": 1, "iron": 1},  "out": {"iron_arrow": 2},    "seconds": 2.0},
+      {"in": {"plank": 1, "coal": 1},  "out": {"fire_arrow": 1},    "seconds": 1.0}
     ]
   },
 

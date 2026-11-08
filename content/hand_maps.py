@@ -131,7 +131,7 @@ def first():
 # Makers take belts only at their back and give only at their front (8 Nov, DESIGN.md "Makers take in at the back and
 # give out at the front"): every input reaches a maker through one fork behind it, and its product leaves the other way.
 WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
-        ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4)]
+        ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4), ("sawmill", -13, 9)]
 EAST = [(k, -1 - i, j) for k, i, j in WEST]
 MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
           ("storehouse", -15, 3), ("kiln", -8, -7), ("pot_maker", 2, -9)]
@@ -162,7 +162,8 @@ def belts():
         [(-7, 12), FORGE_FORK],                                    # iron ore to the forge's fork
         [(-4, 12), (-4, 10), FORGE_FORK],                          # coal to the forge's fork
         [FORGE_FORK, (-7, 8)],                                     # both into the forge's back (north)
-        [(-13, 12), (-13, 7), COMBINER_FORK],                      # wood to the combiner's fork
+        [(-13, 12), (-13, 9)],                                     # wood into the sawmill's back (north)
+        [(-13, 9), (-13, 7), COMBINER_FORK],                       # planks out of its front to the combiner's fork
         [(-7, 8), (-7, 6), (-9, 6), (-9, 7), COMBINER_FORK],       # iron out of the forge's front (south) to the same fork
         [COMBINER_FORK, (-11, 4)],                                 # both into the combiner's back
         [(-11, 4), (-11, 2), (-6, 2)],                             # arrows out of its front to the tower

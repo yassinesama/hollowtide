@@ -10,10 +10,11 @@ showing the summer road from each rift to the keep around the lake. A legend sit
 
 import json
 import math
+import os
 import re
 import sys
 
-SCALE = 14  # pixels per tile
+SCALE = 14  # pixels per old two metre tile (draw() halves it for a map in one metre tiles)
 LEGEND_W = 300
 
 NODE_COLOURS = {
@@ -76,6 +77,30 @@ def groves_of(nodes):
 
 
 def draw(m, roads=None):
+    """A map in one metre tiles ("tileMetres": 1, the grid halved on 8 Nov) is drawn at half the pixels per tile, so the
+    picture keeps its size and every distance label reads in the map's own tiles."""
+    global SCALE, K
+    base, K = SCALE, (2 if m.get("tileMetres") == 1 else 1)
+    SCALE = base / K
+    try:
+        return _draw(m, roads)
+    finally:
+        SCALE = base
+
+
+K = 1  # tiles per old two metre tile, set by draw()
+
+
+def _sides():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content", "buildings.json")
+    try:
+        with open(path) as f:
+            return {k: b.get("tiles", 1) for k, b in json.load(f).items() if isinstance(b, dict) and "displayName" in b}
+    except OSError:
+        return {}
+
+
+def _draw(m, roads=None):
     """roads, when given (mapgen.py does): {(rift id, "summer" or "winter"): [points from the rift to the keep]}."""
     w = m["width"] * SCALE
     h = m["height"] * SCALE
@@ -86,14 +111,14 @@ def draw(m, roads=None):
     add(f'<rect x="{w}" y="0" width="{LEGEND_W}" height="{h}" fill="#f4f1ea"/>')
 
     # Grid every 5 tiles, light, so distances can be read.
-    for gx in range(0, m["width"] + 1, 5):
+    for gx in range(0, m["width"] + 1, 5 * K):
         add(f'<line x1="{gx * SCALE}" y1="0" x2="{gx * SCALE}" y2="{h}" stroke="#6b9150" stroke-width="1"/>')
-    for gy in range(0, m["height"] + 1, 5):
+    for gy in range(0, m["height"] + 1, 5 * K):
         add(f'<line x1="0" y1="{gy * SCALE}" x2="{w}" y2="{gy * SCALE}" stroke="#6b9150" stroke-width="1"/>')
 
     # Rings of distance from the keep: the start light, then 20 and 35 tiles.
     cx, cy = to_px(m, m["hearthfire"]["pos"])
-    for r, label in ((20, "20 tiles"), (35, "35 tiles")):
+    for r, label in ((20 * K, f"{20 * K} tiles"), (35 * K, f"{35 * K} tiles")):
         add(f'<circle cx="{cx}" cy="{cy}" r="{r * SCALE}" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>')
         add(f'<text x="{cx + 4}" y="{cy - r * SCALE + 16}" font-size="14" fill="#2d4520">{label}</text>')
 
@@ -172,7 +197,7 @@ def draw(m, roads=None):
         endless = node["amount"] >= 100000
         if node["kind"] == "woods":
             continue  # one tree of a grove: the grove gets one label below
-        if node["kind"] == "quarry" and node["radius"] <= 0.75 and not endless:
+        if node["kind"] == "quarry" and node["radius"] <= 0.75 * K and not endless:
             # A boulder: a rock group is labelled once on its middle rock; ring rocks and loose rocks get no label.
             ring = [n for n in m["nodes"] if n["kind"] == "quarry" and re.sub(r"_\d+$", "", n["id"]) == node["id"] and n is not node]
             if ring:
@@ -207,9 +232,10 @@ def draw(m, roads=None):
         (ax, ay), (bx, by) = to_px(m, wall["from"]), to_px(m, wall["to"])
         colour = "#f0c040" if wall["kind"] == "gate" else "#6b6b6b"
         add(f'<line x1="{ax}" y1="{ay}" x2="{bx}" y2="{by}" stroke="{colour}" stroke-width="7" stroke-linecap="square"/>')
+    sides = _sides() if K == 2 else {}
     for b in pre.get("buildings", []):
         kind = b["kind"]
-        size = SCALE
+        size = SCALE * sides.get(kind, 1) if K == 2 else SCALE
         bx, by = to_px(m, b["pos"])
         fill, short = BUILDING_LOOK.get(kind, ("#999999", kind[:3]))
         add(f'<rect x="{bx - size / 2}" y="{by - size / 2}" width="{size}" height="{size}" fill="{fill}" stroke="#111" stroke-width="2"/>')
@@ -241,7 +267,7 @@ def draw(m, roads=None):
     y = 36
     add(f'<text x="{lx}" y="{y}" font-size="20" font-weight="bold" fill="#111">{esc(m.get("name", "map"))}</text>')
     y += 22
-    add(f'<text x="{lx}" y="{y}" font-size="13" fill="#333">{m["width"]} by {m["height"]} tiles, grid 5 tiles</text>')
+    add(f'<text x="{lx}" y="{y}" font-size="13" fill="#333">{m["width"]} by {m["height"]} tiles, grid {5 * K} tiles</text>')
     y += 34
     for kind, colour in NODE_COLOURS.items():
         add(f'<circle cx="{lx + 10}" cy="{y - 5}" r="9" fill="{colour}" stroke="#111" stroke-width="2"/>')

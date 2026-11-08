@@ -1,30 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="Helvetica, Arial, sans-serif">
-<rect x="0" y="0" width="700" height="560" fill="#7da35a"/>
-<rect x="700" y="0" width="300" height="560" fill="#f4f1ea"/>
-<line x1="0" y1="0" x2="0" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="70" y1="0" x2="70" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="140" y1="0" x2="140" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="210" y1="0" x2="210" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="280" y1="0" x2="280" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="350" y1="0" x2="350" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="420" y1="0" x2="420" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="490" y1="0" x2="490" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="560" y1="0" x2="560" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="630" y1="0" x2="630" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="700" y1="0" x2="700" y2="560" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="0" x2="700" y2="0" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="70" x2="700" y2="70" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="140" x2="700" y2="140" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="210" x2="700" y2="210" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="280" x2="700" y2="280" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="350" x2="700" y2="350" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="420" x2="700" y2="420" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="490" x2="700" y2="490" stroke="#6b9150" stroke-width="1"/>
-<line x1="0" y1="560" x2="700" y2="560" stroke="#6b9150" stroke-width="1"/>
-<circle cx="350.0" cy="420.0" r="280" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>
-<text x="354.0" y="156.0" font-size="14" fill="#2d4520">20 tiles</text>
-<circle cx="350.0" cy="420.0" r="490" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>
-<text x="354.0" y="-54.0" font-size="14" fill="#2d4520">35 tiles</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000.0" height="560.0" viewBox="0 0 1000.0 560.0" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="700.0" height="560.0" fill="#7da35a"/>
+<rect x="700.0" y="0" width="300" height="560.0" fill="#f4f1ea"/>
+<line x1="0.0" y1="0" x2="0.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="70.0" y1="0" x2="70.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="140.0" y1="0" x2="140.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="210.0" y1="0" x2="210.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="280.0" y1="0" x2="280.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="350.0" y1="0" x2="350.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="420.0" y1="0" x2="420.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="490.0" y1="0" x2="490.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="560.0" y1="0" x2="560.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="630.0" y1="0" x2="630.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="700.0" y1="0" x2="700.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="0.0" x2="700.0" y2="0.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="70.0" x2="700.0" y2="70.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="140.0" x2="700.0" y2="140.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="210.0" x2="700.0" y2="210.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="280.0" x2="700.0" y2="280.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="350.0" x2="700.0" y2="350.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="420.0" x2="700.0" y2="420.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="490.0" x2="700.0" y2="490.0" stroke="#6b9150" stroke-width="1"/>
+<line x1="0" y1="560.0" x2="700.0" y2="560.0" stroke="#6b9150" stroke-width="1"/>
+<circle cx="350.0" cy="420.0" r="280.0" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="354.0" y="156.0" font-size="14" fill="#2d4520">40 tiles</text>
+<circle cx="350.0" cy="420.0" r="490.0" fill="none" stroke="#3f5f2a" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="354.0" y="-54.0" font-size="14" fill="#2d4520">70 tiles</text>
 <polygon points="126.0,336.0 224.0,343.0 308.0,336.0 308.0,294.0 280.0,266.0 224.0,245.0 168.0,252.0 126.0,245.0" fill="#4a90c8" stroke="#1e5a8a" stroke-width="3"/>
 <text x="220.5" y="289.625" font-size="16" fill="white" text-anchor="middle" font-weight="bold">lake</text>
 <polygon points="140.0,560.0 140.0,406.0 182.0,378.0 182.0,350.0 154.0,308.0 140.0,252.0 161.0,196.0 147.0,140.0 168.0,84.0 154.0,28.0 161.0,0.0 0.0,0.0 0.0,560.0" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
@@ -32,8 +32,8 @@
 <polygon points="0.0,532.0 182.0,526.4 266.0,532.0 336.0,526.4 392.0,532.0 462.0,532.0 532.0,526.4 700.0,532.0 700.0,560.0 0.0,560.0" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
 <polygon points="462.0,336.0 532.0,343.0 574.0,343.0 574.0,245.0 518.0,238.0 462.0,259.0" fill="#8a7f72" stroke="#4d453c" stroke-width="3"/>
 <polygon points="392.0,336.0 469.0,336.0 469.0,259.0 434.0,245.0 399.0,273.0 392.0,294.0" fill="#1f4a1c" stroke="#0f2a0d" stroke-width="3"/>
-<polyline points="343.0,35.0 343.0,77.0 343.0,119.0 343.0,161.0 343.0,203.0 343.0,245.0 343.0,287.0 343.0,329.0 343.0,371.0 343.0,413.0 357.0,413.0" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
-<circle cx="350.0" cy="420.0" r="182" fill="#ffe9a8" fill-opacity="0.35" stroke="#f2b632" stroke-width="3"/>
+<polyline points="346.5,31.5 346.5,52.5 346.5,73.5 346.5,94.5 346.5,115.5 346.5,136.5 346.5,157.5 346.5,178.5 346.5,199.5 346.5,220.5 346.5,241.5 346.5,262.5 346.5,283.5 346.5,304.5 346.5,325.5 346.5,346.5 346.5,367.5 346.5,388.5 346.5,409.5 353.5,416.5" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+<circle cx="350.0" cy="420.0" r="182.0" fill="#ffe9a8" fill-opacity="0.35" stroke="#f2b632" stroke-width="3"/>
 <circle cx="217.0" cy="469.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="203.0" cy="469.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="203.0" cy="483.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
@@ -175,100 +175,100 @@
 <text x="198.33333333333331" y="462.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="498.75" y="462.0" font-size="11" fill="#10220a" text-anchor="middle">8 trees x 40, 1x</text>
 <line x1="308.0" y1="322.0" x2="392.0" y2="322.0" stroke="#6b6b6b" stroke-width="7" stroke-linecap="square"/>
-<line x1="336.0" y1="322.0" x2="350.0" y2="322.0" stroke="#f0c040" stroke-width="7" stroke-linecap="square"/>
-<rect x="308.0" y="336.0" width="14" height="14" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
+<line x1="329.0" y1="322.0" x2="350.0" y2="322.0" stroke="#f0c040" stroke-width="7" stroke-linecap="square"/>
+<rect x="308.0" y="336.0" width="14.0" height="14.0" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
 <text x="315.0" y="347.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
-<rect x="364.0" y="336.0" width="14" height="14" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
+<rect x="364.0" y="336.0" width="14.0" height="14.0" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
 <text x="371.0" y="347.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
-<rect x="462.0" y="378.0" width="14" height="14" fill="#5a3b1f" stroke="#111" stroke-width="2"/>
+<rect x="462.0" y="378.0" width="14.0" height="14.0" fill="#5a3b1f" stroke="#111" stroke-width="2"/>
 <text x="469.0" y="389.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
 <circle cx="343.0" cy="35.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
 <text x="343.0" y="77.0" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift north</text>
 <rect x="336.0" y="406.0" width="28" height="28" fill="#5a4632" stroke="#111" stroke-width="3"/>
 <circle cx="350.0" cy="420.0" r="7" fill="#ff7a1a"/>
 <text x="350.0" y="452.0" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">Hearthfire</text>
-<text x="720" y="36" font-size="20" font-weight="bold" fill="#111">Mountain hold</text>
-<text x="720" y="58" font-size="13" fill="#333">50 by 40 tiles, grid 5 tiles</text>
-<circle cx="730" cy="87" r="9" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<text x="748" y="92" font-size="14" fill="#111">woods (wood)</text>
-<circle cx="730" cy="113" r="9" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
-<text x="748" y="118" font-size="14" fill="#111">quarry (stone)</text>
-<circle cx="730" cy="139" r="9" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
-<text x="748" y="144" font-size="14" fill="#111">iron seam (iron ore)</text>
-<circle cx="730" cy="165" r="9" fill="#222222" stroke="#111" stroke-width="2"/>
-<text x="748" y="170" font-size="14" fill="#111">coal seam (coal)</text>
-<circle cx="730" cy="191" r="9" fill="#2563eb" stroke="#111" stroke-width="2"/>
-<text x="748" y="196" font-size="14" fill="#111">lapis vein (lapis)</text>
-<circle cx="730" cy="217" r="9" fill="#c2703d" stroke="#111" stroke-width="2"/>
-<text x="748" y="222" font-size="14" fill="#111">copper seam (copper)</text>
-<circle cx="730" cy="243" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
-<text x="748" y="248" font-size="14" fill="#111">silver vein (silver)</text>
-<text x="720" y="282" font-size="13" fill="#111" font-weight="bold">number on a node</text>
-<text x="720" y="299" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
-<text x="720" y="323" font-size="13" fill="#111" font-weight="bold">small green dots</text>
-<text x="720" y="340" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
-<text x="720" y="364" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
-<text x="720" y="381" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
-<text x="720" y="405" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
-<text x="720" y="422" font-size="13" fill="#333">a rich node (2x)</text>
-<text x="720" y="446" font-size="13" fill="#111" font-weight="bold">number under it</text>
-<text x="720" y="463" font-size="13" fill="#333">how many items it holds</text>
-<text x="720" y="487" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
-<text x="720" y="504" font-size="13" fill="#333">the start light, seen from minute one</text>
-<text x="720" y="528" font-size="13" fill="#111" font-weight="bold">red dashes</text>
-<text x="720" y="545" font-size="13" fill="#333">summer road from a rift</text>
-<text x="720" y="569" font-size="13" fill="#111" font-weight="bold">white dashes</text>
-<text x="720" y="586" font-size="13" fill="#333">winter road over the ice</text>
-<text x="720" y="610" font-size="13" fill="#111" font-weight="bold">purple circle</text>
-<text x="720" y="627" font-size="13" fill="#333">a rift</text>
-<text x="720" y="651" font-size="13" fill="#111" font-weight="bold">grey rock</text>
-<text x="720" y="668" font-size="13" fill="#333">mountain: no walking, no building</text>
-<text x="720" y="692" font-size="13" fill="#111" font-weight="bold">dark green</text>
-<text x="720" y="709" font-size="13" fill="#333">dense forest: a wall of trees</text>
-<text x="720" y="733" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
-<text x="720" y="750" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
-<text x="720" y="774" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
-<text x="720" y="791" font-size="13" fill="#333">a ruin and what it gives</text>
-<text x="720" y="821" font-size="14" fill="#111" font-weight="bold">Buildings (all placed at the start)</text>
-<rect x="720" y="831" width="34" height="16" fill="#2f6b2f" stroke="#111"/>
-<text x="737" y="843" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
-<text x="764" y="843" font-size="13" fill="#333">arrow tower</text>
-<rect x="720" y="852" width="34" height="16" fill="#b5361a" stroke="#111"/>
-<text x="737" y="864" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FLM</text>
-<text x="764" y="864" font-size="13" fill="#333">flame tower</text>
-<rect x="720" y="873" width="34" height="16" fill="#2b6cb0" stroke="#111"/>
-<text x="737" y="885" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FRS</text>
-<text x="764" y="885" font-size="13" fill="#333">frost tower</text>
-<rect x="720" y="894" width="34" height="16" fill="#b7791f" stroke="#111"/>
-<text x="737" y="906" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">TSL</text>
-<text x="764" y="906" font-size="13" fill="#333">tesla tower</text>
-<rect x="720" y="915" width="34" height="16" fill="#a08a2a" stroke="#111"/>
-<text x="737" y="927" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">HLY</text>
-<text x="764" y="927" font-size="13" fill="#333">holy tower</text>
-<rect x="720" y="936" width="34" height="16" fill="#6b4a2b" stroke="#111"/>
-<text x="737" y="948" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">CAT</text>
-<text x="764" y="948" font-size="13" fill="#333">catapult</text>
-<rect x="720" y="957" width="34" height="16" fill="#5a3b1f" stroke="#111"/>
-<text x="737" y="969" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
-<text x="764" y="969" font-size="13" fill="#333">lumber camp</text>
-<rect x="720" y="978" width="34" height="16" fill="#555555" stroke="#111"/>
-<text x="737" y="990" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
-<text x="764" y="990" font-size="13" fill="#333">mine</text>
-<rect x="720" y="999" width="34" height="16" fill="#7a3b1f" stroke="#111"/>
-<text x="737" y="1011" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
-<text x="764" y="1011" font-size="13" fill="#333">forge</text>
-<rect x="720" y="1020" width="34" height="16" fill="#8a5a2b" stroke="#111"/>
-<text x="737" y="1032" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">flt</text>
-<text x="764" y="1032" font-size="13" fill="#333">fletcher</text>
-<rect x="720" y="1041" width="34" height="16" fill="#3b5b8a" stroke="#111"/>
-<text x="737" y="1053" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">kln</text>
-<text x="764" y="1053" font-size="13" fill="#333">kiln</text>
-<rect x="720" y="1062" width="34" height="16" fill="#8a3b3b" stroke="#111"/>
-<text x="737" y="1074" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">pot</text>
-<text x="764" y="1074" font-size="13" fill="#333">pot maker</text>
-<rect x="720" y="1083" width="34" height="16" fill="#6b5a3a" stroke="#111"/>
-<text x="737" y="1095" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">store</text>
-<text x="764" y="1095" font-size="13" fill="#333">storehouse</text>
-<text x="720" y="1122" font-size="13" fill="#333">grey bar: stone wall; dark line: belt</text>
-<text x="720" y="1140" font-size="13" fill="#333">dot: the end it feeds; diamond: splitter</text>
+<text x="720.0" y="36" font-size="20" font-weight="bold" fill="#111">Mountain hold</text>
+<text x="720.0" y="58" font-size="13" fill="#333">100 by 80 tiles, grid 10 tiles</text>
+<circle cx="730.0" cy="87" r="9" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<text x="748.0" y="92" font-size="14" fill="#111">woods (wood)</text>
+<circle cx="730.0" cy="113" r="9" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<text x="748.0" y="118" font-size="14" fill="#111">quarry (stone)</text>
+<circle cx="730.0" cy="139" r="9" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
+<text x="748.0" y="144" font-size="14" fill="#111">iron seam (iron ore)</text>
+<circle cx="730.0" cy="165" r="9" fill="#222222" stroke="#111" stroke-width="2"/>
+<text x="748.0" y="170" font-size="14" fill="#111">coal seam (coal)</text>
+<circle cx="730.0" cy="191" r="9" fill="#2563eb" stroke="#111" stroke-width="2"/>
+<text x="748.0" y="196" font-size="14" fill="#111">lapis vein (lapis)</text>
+<circle cx="730.0" cy="217" r="9" fill="#c2703d" stroke="#111" stroke-width="2"/>
+<text x="748.0" y="222" font-size="14" fill="#111">copper seam (copper)</text>
+<circle cx="730.0" cy="243" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
+<text x="748.0" y="248" font-size="14" fill="#111">silver vein (silver)</text>
+<text x="720.0" y="282" font-size="13" fill="#111" font-weight="bold">number on a node</text>
+<text x="720.0" y="299" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
+<text x="720.0" y="323" font-size="13" fill="#111" font-weight="bold">small green dots</text>
+<text x="720.0" y="340" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
+<text x="720.0" y="364" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
+<text x="720.0" y="381" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
+<text x="720.0" y="405" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
+<text x="720.0" y="422" font-size="13" fill="#333">a rich node (2x)</text>
+<text x="720.0" y="446" font-size="13" fill="#111" font-weight="bold">number under it</text>
+<text x="720.0" y="463" font-size="13" fill="#333">how many items it holds</text>
+<text x="720.0" y="487" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
+<text x="720.0" y="504" font-size="13" fill="#333">the start light, seen from minute one</text>
+<text x="720.0" y="528" font-size="13" fill="#111" font-weight="bold">red dashes</text>
+<text x="720.0" y="545" font-size="13" fill="#333">summer road from a rift</text>
+<text x="720.0" y="569" font-size="13" fill="#111" font-weight="bold">white dashes</text>
+<text x="720.0" y="586" font-size="13" fill="#333">winter road over the ice</text>
+<text x="720.0" y="610" font-size="13" fill="#111" font-weight="bold">purple circle</text>
+<text x="720.0" y="627" font-size="13" fill="#333">a rift</text>
+<text x="720.0" y="651" font-size="13" fill="#111" font-weight="bold">grey rock</text>
+<text x="720.0" y="668" font-size="13" fill="#333">mountain: no walking, no building</text>
+<text x="720.0" y="692" font-size="13" fill="#111" font-weight="bold">dark green</text>
+<text x="720.0" y="709" font-size="13" fill="#333">dense forest: a wall of trees</text>
+<text x="720.0" y="733" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
+<text x="720.0" y="750" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
+<text x="720.0" y="774" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="720.0" y="791" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="720.0" y="821" font-size="14" fill="#111" font-weight="bold">Buildings (all placed at the start)</text>
+<rect x="720.0" y="831" width="34" height="16" fill="#2f6b2f" stroke="#111"/>
+<text x="737.0" y="843" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
+<text x="764.0" y="843" font-size="13" fill="#333">arrow tower</text>
+<rect x="720.0" y="852" width="34" height="16" fill="#b5361a" stroke="#111"/>
+<text x="737.0" y="864" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FLM</text>
+<text x="764.0" y="864" font-size="13" fill="#333">flame tower</text>
+<rect x="720.0" y="873" width="34" height="16" fill="#2b6cb0" stroke="#111"/>
+<text x="737.0" y="885" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FRS</text>
+<text x="764.0" y="885" font-size="13" fill="#333">frost tower</text>
+<rect x="720.0" y="894" width="34" height="16" fill="#b7791f" stroke="#111"/>
+<text x="737.0" y="906" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">TSL</text>
+<text x="764.0" y="906" font-size="13" fill="#333">tesla tower</text>
+<rect x="720.0" y="915" width="34" height="16" fill="#a08a2a" stroke="#111"/>
+<text x="737.0" y="927" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">HLY</text>
+<text x="764.0" y="927" font-size="13" fill="#333">holy tower</text>
+<rect x="720.0" y="936" width="34" height="16" fill="#6b4a2b" stroke="#111"/>
+<text x="737.0" y="948" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">CAT</text>
+<text x="764.0" y="948" font-size="13" fill="#333">catapult</text>
+<rect x="720.0" y="957" width="34" height="16" fill="#5a3b1f" stroke="#111"/>
+<text x="737.0" y="969" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
+<text x="764.0" y="969" font-size="13" fill="#333">lumber camp</text>
+<rect x="720.0" y="978" width="34" height="16" fill="#555555" stroke="#111"/>
+<text x="737.0" y="990" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
+<text x="764.0" y="990" font-size="13" fill="#333">mine</text>
+<rect x="720.0" y="999" width="34" height="16" fill="#7a3b1f" stroke="#111"/>
+<text x="737.0" y="1011" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
+<text x="764.0" y="1011" font-size="13" fill="#333">forge</text>
+<rect x="720.0" y="1020" width="34" height="16" fill="#8a5a2b" stroke="#111"/>
+<text x="737.0" y="1032" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">flt</text>
+<text x="764.0" y="1032" font-size="13" fill="#333">fletcher</text>
+<rect x="720.0" y="1041" width="34" height="16" fill="#3b5b8a" stroke="#111"/>
+<text x="737.0" y="1053" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">kln</text>
+<text x="764.0" y="1053" font-size="13" fill="#333">kiln</text>
+<rect x="720.0" y="1062" width="34" height="16" fill="#8a3b3b" stroke="#111"/>
+<text x="737.0" y="1074" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">pot</text>
+<text x="764.0" y="1074" font-size="13" fill="#333">pot maker</text>
+<rect x="720.0" y="1083" width="34" height="16" fill="#6b5a3a" stroke="#111"/>
+<text x="737.0" y="1095" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">store</text>
+<text x="764.0" y="1095" font-size="13" fill="#333">storehouse</text>
+<text x="720.0" y="1122" font-size="13" fill="#333">grey bar: stone wall; dark line: belt</text>
+<text x="720.0" y="1140" font-size="13" fill="#333">dot: the end it feeds; diamond: splitter</text>
 </svg>

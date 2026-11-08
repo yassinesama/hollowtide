@@ -11,7 +11,7 @@ namespace Hollowtide.Headless
     /// field, and how long until the core is broken or the boss is dead, with the walls and towers it cost. No waves, towers kept fed.
     ///   basic: a wooden palisade ring 18 tiles across with a gate on the far side, two arrow towers on wood, two knights, two archers and the hero at the core.
     ///   late:  the same ring in stone, the two arrow towers in stone on iron arrows, a frost tower on frost crystals and a tesla tower on silver, same units.
-    /// The boss walks in from 30 tiles south. Deterministic: same content, same numbers; the last line is a hash of all of them.
+    /// specials: how often the boss used its own move (a leap, a charge started, a breath, a crush). The boss walks in from 30 tiles south. Deterministic: same content, same numbers; the last line is a hash of all of them.
     /// </summary>
     public static class BossBench
     {
@@ -23,14 +23,14 @@ namespace Hollowtide.Headless
         public static int Run(string contentDir)
         {
             Console.WriteLine($"boss bench, at night: each boss alone from 30 tiles south, core level {CoreLevel}, towers kept fed, cut at {MaxSeconds} s");
-            Console.WriteLine($"{"boss",-16}{"base",-7}{"result",-24}{"walls lost",-12}{"towers lost",-13}{"units lost",-12}core hp left");
+            Console.WriteLine($"{"boss",-16}{"base",-7}{"result",-24}{"walls lost",-12}{"towers lost",-13}{"units lost",-12}{"core hp",-9}specials");
             ulong hash = 1469598103934665603UL;
             foreach (var boss in Bosses)
                 foreach (bool late in new[] { false, true })
                 {
                     var r = One(contentDir, boss, late);
-                    Console.WriteLine($"{boss,-16}{(late ? "late" : "basic"),-7}{r.Line,-24}{r.WallsLost + " of " + r.Walls,-12}{r.TowersLost + " of " + r.Towers,-13}{r.UnitsLost + " of " + r.Units,-12}{r.CoreHp:0}");
-                    foreach (var v in new long[] { r.Ticks, r.Outcome, r.WallsLost, r.TowersLost, r.UnitsLost, (long)(r.CoreHp * 100) }) hash = (hash ^ (ulong)v) * 1099511628211UL;
+                    Console.WriteLine($"{boss,-16}{(late ? "late" : "basic"),-7}{r.Line,-24}{r.WallsLost + " of " + r.Walls,-12}{r.TowersLost + " of " + r.Towers,-13}{r.UnitsLost + " of " + r.Units,-12}{r.CoreHp,-9:0}{r.Specials}");
+                    foreach (var v in new long[] { r.Ticks, r.Outcome, r.WallsLost, r.TowersLost, r.UnitsLost, (long)(r.CoreHp * 100), r.Specials }) hash = (hash ^ (ulong)v) * 1099511628211UL;
                 }
             Console.WriteLine($"bench hash {hash:x16}");
             return 0;
@@ -38,7 +38,7 @@ namespace Hollowtide.Headless
 
         sealed class Fight
         {
-            public int Ticks, Outcome, Walls, WallsLost, Towers, TowersLost, Units, UnitsLost;
+            public int Ticks, Outcome, Walls, WallsLost, Towers, TowersLost, Units, UnitsLost, Specials;
             public float CoreHp;
             public string Line => Outcome == 1 ? $"core broken at {Ticks / 20f:0} s" : Outcome == 2 ? $"boss dead at {Ticks / 20f:0} s" : $"held {MaxSeconds} s";
         }
@@ -119,12 +119,13 @@ namespace Hollowtide.Headless
                 {
                     if (e.Type == (int)EventType.HearthfireOut || e.Type == (int)EventType.RunLost) r.Outcome = 1;
                     if (e.Type == (int)EventType.Died && e.Other >= 2) r.UnitsLost++; // one of ours or the hero (counted again if it falls again)
+                    if (e.Id == bossId && (e.Type == (int)EventType.FireBreath || e.Type == (int)EventType.ChargeStarted || e.Type == (int)EventType.GroundCrushed || e.Type == (int)EventType.EnemyLeapt)) r.Specials++;
                 }
                 if (r.Outcome == 0 && !w.Enemies.TryResolve(bossId, out _)) r.Outcome = 2;
                 if (t % 20 == 0) Feed(sim, late);
                 if (sim.State.Clock.Phase != Phase.Night && r.Outcome == 0) sim.Apply(new DebugSetPhase("Night")); // a long fight stays in the night
-                if (Trace && t % 200 == 0 && w.Enemies.TryResolve(bossId, out int bs))
-                    Console.WriteLine($"  {boss} {(late ? "late" : "basic")} t={t / 20}s at ({w.Enemies.x[bs]:0.0}, {w.Enemies.y[bs]:0.0}) hp {w.Enemies.Hp[bs]:0} state {w.Enemies.state[bs]} core {sim.State.Hearthfire.Hp:0} walls {w.Walls.Count} units {w.Units.Count}");
+                if (Trace && t % (Environment.GetEnvironmentVariable("BOSS_TRACE_TICKS") is string tt ? int.Parse(tt) : 200) == 0 && w.Enemies.TryResolve(bossId, out int bs))
+                    Console.WriteLine($"  {boss} {(late ? "late" : "basic")} t={t / 20}s at ({w.Enemies.x[bs]:0.0}, {w.Enemies.y[bs]:0.0}) hp {w.Enemies.Hp[bs]:0} state {w.Enemies.state[bs]} facing {w.Enemies.Facing[bs]:0} core {sim.State.Hearthfire.Hp:0} walls {w.Walls.Count} units {w.Units.Count}");
                 r.Ticks = t;
                 if (r.Outcome != 0) break;
             }

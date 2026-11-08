@@ -29,7 +29,9 @@ namespace Hollowtide.Core
                 e.targetId[s] = 0;
                 return true;
             }
+            if (e.backLeft[s] > 0) { StepBackOff(s, k, pos, events); return true; }
             if (e.chargeLeft[s] > 0) { StepCharge(s, k, pos, events); return true; }
+            if (k.Boss) FaceTarget(s, pos); // a boss turns to what it hits, so its breath or charge goes that way
             if (e.abilityIn[s] > 0) { e.abilityIn[s] -= dt; return false; }
             if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds;
             if (k.SmashRadius > 0 && k.SmashEverySeconds > 0 && Crush(s, k, pos, events)) e.abilityIn[s] = k.SmashEverySeconds;
@@ -114,7 +116,24 @@ namespace Hollowtide.Core
 
         // ----- the charge (the ox) -----
 
-        /// <summary>A wall piece straight ahead, a run of at least MinChargeRun and at most ChargeWithin: it charges at it. False when none.</summary>
+        /// <summary>Turns toward what it is hitting (a wall piece, a building, a unit), when it is hitting something.</summary>
+        void FaceTarget(int s, Vec2 pos)
+        {
+            var e = Enemies;
+            int id = e.targetId[s];
+            if (e.state[s] != (byte)EnemyState.Attacking || id == 0) return;
+            if (Walls.TryResolve(id, out int ws)) FaceEnemy(s, ClosestOnSegment(pos, Walls.items[ws].From, Walls.items[ws].To) - pos);
+            else if (Buildings.TryResolve(id, out int bs)) FaceEnemy(s, ClosestOnRect(pos, Buildings.items[bs]) - pos);
+            else if (Units.TryResolve(id, out int us)) FaceEnemy(s, new Vec2(Units.x[us], Units.y[us]) - pos);
+        }
+
+        /// <summary>The run it wants before a charge: ChargeBackOff, and never less than MinChargeRun.</summary>
+        static float RunUp(EnemyKind k) => Math.Max(MinChargeRun, k.ChargeBackOff);
+
+        /// <summary>
+        /// A wall piece straight ahead within ChargeWithin: it charges at it, backing off first to a run of RunUp when it stands closer.
+        /// False when none.
+        /// </summary>
         bool StartCharge(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
             var dir = Facing(s);
@@ -130,23 +149,55 @@ namespace Hollowtide.Core
                 float side = Math.Abs(dx * dir.y - dy * dir.x);
                 if (along <= 0 || side > k.Radius) continue;
                 float run = along - k.Radius;
-                if (run < MinChargeRun || run > k.ChargeWithin) continue;
+                if (run < -0.5f || run > k.ChargeWithin) continue;
                 if (along < bestAlong) { bestAlong = along; best = w; }
             }
             if (best < 0) return false;
             ref readonly Wall target = ref Walls.items[best];
             var e = Enemies;
             var aim = (target.From + target.To) * 0.5f;
-            float speed = Math.Max(0.1f, k.Speed * k.ChargeSpeedScale);
-            float seconds = (bestAlong - k.Radius) / speed;
-            e.chargeLeft[s] = seconds + 0.5f; // a little slack: it hits when its body touches, or gives up
             e.chargeWall[s] = target.Id;
             e.leapToX[s] = aim.x; e.leapToY[s] = aim.y;
             e.state[s] = (byte)EnemyState.Walking;
             e.targetId[s] = 0;
             e.windup[s] = 0;
-            events.Add(CoreEvents.ChargeStarted, e.IdOf(s), e.kind[s], target.Id, seconds, aim);
+            float run0 = bestAlong - k.Radius;
+            if (run0 >= RunUp(k)) BeginRun(s, k, pos, events);
+            else e.backLeft[s] = (RunUp(k) - run0) / Math.Max(0.1f, k.Speed) + 1f; // walking backwards, a second's slack
             return true;
+        }
+
+        /// <summary>The run itself: ChargeStarted, then StepCharge carries it at ChargeSpeedScale to the wall piece.</summary>
+        void BeginRun(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            e.backLeft[s] = 0;
+            if (!Walls.TryResolve(e.chargeWall[s], out int ws)) { e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); return; }
+            ref readonly Wall target = ref Walls.items[ws];
+            var aim = new Vec2(e.leapToX[s], e.leapToY[s]);
+            FaceEnemy(s, aim - pos);
+            float speed = Math.Max(0.1f, k.Speed * k.ChargeSpeedScale);
+            float seconds = Math.Max(0f, Vec2.Dist(pos, ClosestOnSegment(pos, target.From, target.To)) - k.Radius) / speed;
+            e.chargeLeft[s] = seconds + 0.5f; // a little slack: it hits when its body touches, or gives up
+            e.state[s] = (byte)EnemyState.Walking;
+            events.Add(CoreEvents.ChargeStarted, e.IdOf(s), e.kind[s], target.Id, seconds, aim);
+        }
+
+        /// <summary>The back off before a run: it walks backwards, still facing the wall piece, until it has RunUp of room (or cannot go further).</summary>
+        void StepBackOff(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            e.backLeft[s] -= SimTime.Dt;
+            if (!Walls.TryResolve(e.chargeWall[s], out int ws)) { e.backLeft[s] = 0; e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); return; }
+            ref readonly Wall w = ref Walls.items[ws];
+            var at = ClosestOnSegment(pos, w.From, w.To);
+            float run = Vec2.Dist(pos, at) - k.Radius;
+            if (run >= RunUp(k) || e.backLeft[s] <= 0) { BeginRun(s, k, pos, events); return; }
+            var away = (pos - at).Normalized;
+            MoveEnemy(s, k, pos, away, k.Speed * SimTime.Dt, events);
+            bool stuck = e.x[s] == pos.x && e.y[s] == pos.y;
+            FaceEnemy(s, at - new Vec2(e.x[s], e.y[s])); // backing up, eyes on the wall
+            if (stuck) BeginRun(s, k, new Vec2(e.x[s], e.y[s]), events); // rock or water behind it: it runs from here
         }
 
         void StepCharge(int s, EnemyKind k, Vec2 pos, EventBuffer events)
@@ -210,6 +261,10 @@ namespace Hollowtide.Core
                 if (Working(b) && b != goalSlot && InCone(mouth, dir, len, cosHalf, Buildings.items[b].Pos, Buildings.items[b].Half)) any = true;
             for (int p = 0; p < BeltPieces.High && !any; p++)
                 if (BeltPieces.IsAlive(p) && InCone(mouth, dir, len, cosHalf, BeltPieces.items[p].Pos, 0.5f)) any = true;
+            // The core and units in the cone call the breath too (it shows), though fire does nothing to them.
+            if (!any && goalSlot >= 0 && InCone(mouth, dir, len, cosHalf, Buildings.items[goalSlot].Pos, Buildings.items[goalSlot].Half)) any = true;
+            for (int u = 0; u < Units.High && !any; u++)
+                if (Units.IsAlive(u) && InCone(mouth, dir, len, cosHalf, new Vec2(Units.x[u], Units.y[u]), 0.5f)) any = true;
             if (!any) return false;
 
             int id = Enemies.IdOf(s);

@@ -605,7 +605,7 @@ namespace Hollowtide.Core
             e.retargetIn[s] = 0;
             e.abilityIn[s] = 0; // a breath, a charge or a crush as soon as something is in reach
             e.leapLeft[s] = 0;
-            e.chargeLeft[s] = 0; e.chargeWall[s] = 0;
+            e.chargeLeft[s] = 0; e.chargeWall[s] = 0; e.backLeft[s] = 0;
             return id;
         }
 

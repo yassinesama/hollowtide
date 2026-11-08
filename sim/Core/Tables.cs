@@ -132,6 +132,8 @@ namespace Hollowtide.Core
         public bool SmashKillsUnits;
         /// <summary>The charge (the ox): a wall piece straight ahead within ChargeWithin metres sends it at ChargeSpeedScale times its pace; the hit deals ChargeDamage, then ChargeRecoverySeconds before the next. 0: none.</summary>
         public float ChargeWithin, ChargeSpeedScale = 2f, ChargeDamage, ChargeRecoverySeconds;
+        /// <summary>The run up: closer than this (metres) to the wall it charges, it first backs off this far, then runs (0: a run of at least a metre).</summary>
+        public float ChargeBackOff;
         /// <summary>Never stops for a tower: it goes for units and the goal and walks round towers.</summary>
         public bool IgnoresTowers;
         /// <summary>Only towers hurt it: shots from units and the player's own character do nothing.</summary>

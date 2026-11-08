@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             c.Enemies["test_hound"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 450, \"speed\": 4, \"size\": 1.0, \"damage\": 20, \"attacksPerSecond\": 1, \"targets\": \"units\", \"leapsWallLevel\": 1, \"leapSeconds\": 1}");
             c.Enemies["test_hound"]["ignoresTowers"] = true;
-            c.Enemies["test_ox"] = JObject.Parse("{\"behaviour\": \"breaker\", \"boss\": true, \"hp\": 1200, \"speed\": 1, \"size\": 1.2, \"damage\": 10, \"attacksPerSecond\": 1, \"chargeWithinTiles\": 8, \"chargeSpeedScale\": 2, \"chargeDamage\": 960, \"chargeRecoverySeconds\": 3, \"onDeath\": {\"enemy\": \"runner\", \"count\": 5}}");
+            c.Enemies["test_ox"] = JObject.Parse("{\"behaviour\": \"breaker\", \"boss\": true, \"hp\": 1200, \"speed\": 1, \"size\": 1.2, \"damage\": 10, \"attacksPerSecond\": 1, \"chargeWithinTiles\": 8, \"chargeSpeedScale\": 2, \"chargeDamage\": 960, \"chargeRecoverySeconds\": 3, \"chargeBackOffTiles\": 4, \"onDeath\": {\"enemy\": \"runner\", \"count\": 5}}");
             c.Enemies["test_wide"] = JObject.Parse("{\"behaviour\": \"breaker\", \"boss\": true, \"hp\": 5000, \"speed\": 1, \"size\": 3, \"damage\": 10, \"attacksPerSecond\": 1}");
             c.Enemies["test_dragon"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 1800, \"speed\": 1, \"size\": 1.5, \"damage\": 0, \"stationary\": true, \"breathEverySeconds\": 12, \"breathTiles\": 8, \"breathDegrees\": 60, \"breathBurnSeconds\": 6, \"breathBurnPerSecond\": 60, \"breathStoneScale\": 0.1}");
             c.Enemies["test_colossus"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 3600, \"speed\": 0.6, \"size\": 2.0, \"damage\": 0, \"stationary\": true, \"smashEverySeconds\": 8, \"smashTiles\": 3, \"smashDamage\": 600, \"smashKillsUnits\": true, \"onlyTowersHurt\": true}");
@@ -100,6 +100,49 @@ namespace Hollowtide.Sim.Tests.Game
                 }
                 Assert.True(seen.IndexOf(hit) - seen.IndexOf(start) > 0);
             }
+        }
+
+        [Fact]
+        public void The_ox_backs_off_for_a_run_up_before_it_charges()
+        {
+            var sim = Sim();
+            var walls = Walls(sim, new Vec2(14, 12), new Vec2(24, 12), "stone");
+            int ox = Spawn(sim, "test_ox", new Vec2(19, 13.5f));                               // its body all but touching the wall
+            sim.World.FaceEnemy(Slot(sim, ox), new Vec2(0, -1));
+            var seen = new List<SimEvent>();
+            float farthest = 0;
+            for (int t = 0; t < 20 * 10 && !seen.Any(e => e.Type == CoreEvents.ChargeStarted); t++)
+            {
+                seen.AddRange(G.Run(sim, 1));
+                farthest = System.Math.Max(farthest, sim.World.Enemies.Y[Slot(sim, ox)]);
+            }
+            var start = seen.Single(e => e.Type == CoreEvents.ChargeStarted);
+            Assert.True(farthest >= 12f + 0.6f + 4f - 0.1f, $"it backed off to a 4 m run first (got to y {farthest})");
+            Assert.InRange(start.Amount, 1.9f, 2.1f);                                         // 4 m at 2 m/s
+            Assert.Contains(start.Other, walls);
+        }
+
+        [Fact]
+        public void A_boss_turns_to_the_wall_it_hits()
+        {
+            var sim = Sim();
+            Walls(sim, new Vec2(10, 12), new Vec2(28, 12), "stone");
+            int wide = Spawn(sim, "test_wide", new Vec2(19, 13.8f));
+            sim.World.FaceEnemy(Slot(sim, wide), new Vec2(1, 0));                              // looking east, along the wall
+            G.Run(sim, 20 * 3);
+            Assert.InRange(sim.World.Enemies.Facing[Slot(sim, wide)], -91f, -89f);             // now south, at the wall
+        }
+
+        [Fact]
+        public void The_dragon_breathes_at_a_unit_in_its_cone_without_burning_it()
+        {
+            var sim = Sim();
+            Assert.True(sim.Apply(new DebugSpawnUnit("knight", new Vec2(7, 13), 1)).Ok);
+            int dragon = Spawn(sim, "test_dragon", new Vec2(7, 17));
+            sim.World.FaceEnemy(Slot(sim, dragon), new Vec2(0, -1));
+            var first = G.Run(sim, 2);
+            Assert.Single(first, e => e.Type == CoreEvents.FireBreath && e.Id == dragon);
+            Assert.DoesNotContain(first, e => e.Type == CoreEvents.CaughtFire);
         }
 
         [Fact]

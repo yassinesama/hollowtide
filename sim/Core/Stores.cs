@@ -50,6 +50,8 @@ namespace Hollowtide.Core
         /// <summary>The way it heads, as a unit vector: what the rules use (facing in degrees is for the screen, from Math.Atan2, not the same on every machine).</summary>
         internal readonly float[] headX, headY;
         internal readonly int[] chargeWall;
+        /// <summary>Seconds left to back off before a charge's run (0: not backing off).</summary>
+        internal readonly float[] backLeft;
 
         public EnemyStore(int capacity)
         {
@@ -76,7 +78,7 @@ namespace Hollowtide.Core
             retargetIn = new float[capacity];
             abilityIn = new float[capacity];
             leapLeft = new float[capacity]; leapFromX = new float[capacity]; leapFromY = new float[capacity]; leapToX = new float[capacity]; leapToY = new float[capacity];
-            chargeLeft = new float[capacity]; chargeWall = new int[capacity]; headX = new float[capacity]; headY = new float[capacity];
+            chargeLeft = new float[capacity]; chargeWall = new int[capacity]; backLeft = new float[capacity]; headX = new float[capacity]; headY = new float[capacity];
         }
 
         public int High => slots.High;

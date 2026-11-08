@@ -1157,6 +1157,7 @@ namespace Hollowtide.Core
                 }
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
+                FaceEnemy(s, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To) - new Vec2(Enemies.x[s], Enemies.y[s]));
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
                 float wallHit = k.Damage;
                 w.Hp -= wallHit;
@@ -1178,6 +1179,7 @@ namespace Hollowtide.Core
                     if (Enemies.futile[s] >= 3f) { Enemies.ignoreUnit[s] = blockerId; Enemies.futile[s] = 0; return; }
                 }
                 else Enemies.futile[s] = 0;
+                FaceEnemy(s, new Vec2(Units.x[us] - Enemies.x[s], Units.y[us] - Enemies.y[s]));
                 if (!ReadyToStrike(s, k, new Vec2(Units.x[us], Units.y[us]), events)) return;
                 if (!Units.invulnerable[us]) Units.hp[us] -= k.Damage;
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);

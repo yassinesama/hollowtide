@@ -129,7 +129,14 @@ def _draw(m, roads=None):
         xs = [p[0] for p in water["polygon"]]
         ys = [p[1] for p in water["polygon"]]
         lx, ly = to_px(m, (sum(xs) / len(xs), sum(ys) / len(ys)))
-        add(f'<text x="{lx}" y="{ly}" font-size="16" fill="white" text-anchor="middle" font-weight="bold">lake</text>')
+        name = water.get("kind", "lake")
+        add(f'<text x="{lx}" y="{ly}" font-size="16" fill="white" text-anchor="middle" font-weight="bold">{name}</text>')
+        for f in water.get("fords", []):  # a ford: a water tile walkers can cross, drawn as a sandy square
+            fx, fy = to_px(m, f)
+            add(f'<rect x="{fx - SCALE / 2:.1f}" y="{fy - SCALE / 2:.1f}" width="{SCALE:.1f}" height="{SCALE:.1f}" fill="#d9c08a" stroke="#8a6a3a"/>')
+        if water.get("fords"):
+            fx, fy = to_px(m, water["fords"][0])
+            add(f'<text x="{fx - 8}" y="{fy + 4}" font-size="13" fill="#14171c" text-anchor="end" font-weight="bold">ford</text>')
         if water.get("freezes"):
             add(f'<text x="{lx}" y="{ly + 18}" font-size="13" fill="white" text-anchor="middle">frozen in winter</text>')
 

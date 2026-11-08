@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Content 203f660, 06bff9c: oak towers carry named parts for the full firing loop (bow cord with the bolt riding on it, catapult winch, fireball, frost shard, tesla coil and sparks, holy light); the tesla and holy towers are now oak; render oak_towers.png. The oak page shows all six with a two second loop (draw, shoot, recover).
 - Decided late night, logged in docs/DESIGN.md: every tower plays a full firing loop paced by its attack time (load, draw, shoot from the muzzle, recover), with the bow cord, bolt, catapult stone, fireball, frost shard, tesla sparks and holy light as moving parts; content models the parts (tesla and holy in oak too), world drives the loop from the last shot and the interval.
 - Content 3af6304, a728161: the oak arrow tower and catapult carry their loaded bolt and stone as child nodes of the bow and the arm (arrow_tower_bolt, catapult_stone), for world to hide on the shot.
 - Content 05536f2, c2b0b37: oak models at the halved grid, 1 m belt pieces (0.9 wide, two slats a tile), the junction plate 0.5 with 0.25 arms, the makers and catapult on a 3 by 3 deck with a belt mouth mid side, the storehouse rack 4 by 4, 1 m palisade, one 3 m gate model. Content's three steps of the halved grid are done.

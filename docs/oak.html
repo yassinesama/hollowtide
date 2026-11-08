@@ -73,7 +73,9 @@ const PIECES = [
   ['catapult', 'Catapult', 'A catapult with a stone bin, the arm cocks and throws.'],
   ['flame_tower', 'Flame tower', 'An open frame with a brazier and bellows.'],
   ['frost_tower', 'Frost tower', 'A pole cage with the blue crystal at the top.'],
-  ['palisade', 'Wooden wall', 'A waist high palisade piece, 2 units long.'],
+  ['tesla_tower', 'Tesla tower', 'An open pole frame with a copper coil and three sparks that build before the bolt.'],
+  ['holy_tower', 'Holy tower', 'A pole frame with a silver bell; light gathers at the top before the beam.'],
+  ['palisade', 'Wooden wall', 'A waist high palisade piece, one tile long.'],
   ['gate', 'Gate', 'A lifting bar on two posts; the bar rises to let things through.'],
   ['item_wood', 'Wood', 'Three short trunks tied with rope. Replaces the brown cube.'],
   ['item_plank', 'Planks', 'Three flat planks tied with rope.'],
@@ -93,7 +95,7 @@ const PIECES = [
   ['item_fire_pot', 'Fire pot', 'A clay pot of fire.'],
   ['item_ice_pot', 'Ice pot', 'A clay pot of frost.'],
 ];
-const BUILDINGS = new Set(['lumber_camp', 'saw_table', 'storehouse_rack', 'arrow_tower', 'mine', 'mason', 'forge', 'kiln', 'combiner', 'barracks', 'unloader', 'hearthfire', 'catapult', 'flame_tower', 'frost_tower', 'palisade', 'gate']);
+const BUILDINGS = new Set(['lumber_camp', 'saw_table', 'storehouse_rack', 'arrow_tower', 'mine', 'mason', 'forge', 'kiln', 'combiner', 'barracks', 'unloader', 'hearthfire', 'catapult', 'flame_tower', 'frost_tower', 'tesla_tower', 'holy_tower', 'palisade', 'gate']);
 
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -274,6 +276,13 @@ function animate(o, t, dt) {
   else if (/_arm$/.test(n)) { const c = (t % 3) / 3; const up = c < 0.08 ? c / 0.08 : c < 0.5 ? 1 : c < 0.9 ? 1 - (c - 0.5) / 0.4 : 0; o.rotation.x = (o.userData.r0 ??= o.rotation.x) + 1.2 * up; }
   else if (/_bellows$/.test(n)) o.scale.z = 0.7 + 0.3 * Math.abs(Math.sin(t * 2));
   else if (/_bar$/.test(n)) o.position.y = (o.userData.y0 ??= o.position.y) + 0.9 * Math.max(0, Math.sin(t * 1.2));
+  else if (/_cord$/.test(n)) { const c = (t % 2) / 2; o.position.z = (o.userData.z0 ??= o.position.z) - (c < 0.6 ? 0.25 * c / 0.6 : c < 0.66 ? 0.25 * (1 - (c - 0.6) / 0.06) : 0); }
+  else if (/_bolt$|_stone$/.test(n)) { const c = (t % 2) / 2; o.visible = c < 0.6 || c > 0.9; }
+  else if (/_winch$/.test(n)) { const c = (t % 2) / 2; if (c < 0.6) o.rotation.x += 4 * dt; }
+  else if (/_ball$|_light$/.test(n)) { const c = (t % 2) / 2; const k = c < 0.6 ? c / 0.6 : c < 0.66 ? 1 - (c - 0.6) / 0.06 : 0; o.scale.setScalar(Math.max(0.001, k)); }
+  else if (/_shard$/.test(n)) { const c = (t % 2) / 2; o.visible = c < 0.6; o.scale.setScalar(Math.max(0.001, Math.min(1, c / 0.6))); }
+  else if (/_coil$/.test(n)) o.rotation.y += 2 * dt;
+  else if (/_spark_\d$/.test(n)) { const c = (t % 2) / 2; o.visible = c < 0.6 && Math.sin(t * 40 + o.id) > 0.3 - c; }
 }
 function size(el) { const r = el.getBoundingClientRect(); return r; }
 function frame() {

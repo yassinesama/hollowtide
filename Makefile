@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: bosses quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: bosses difficulty quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -243,3 +243,7 @@ bench:
 # (stone walls, frost and tesla towers), headless, prints time to the core broken or the boss dead. BOSS_TRACE=1 prints the boss every 10 s.
 bosses:
 	$(DOTNET) run -c Release --project tools/headless -- bosses
+
+# The difficulty bench: the generic bot plays each map through night 9 and reports the core per night.
+difficulty:
+	$(DOTNET) run -c Release --project tools/headless -- difficulty

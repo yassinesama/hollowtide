@@ -99,6 +99,8 @@
 - Ui shots on HEAD (221 tests): the maker axis ghost with its big red in and blue out arrows and the hint, the gate hint without the R line, the upgrade preview 'Upgrades 8 pieces, 16 planks', the wall ghost laying pieces with a blue gate at the belt (unity/build/ui-shots/ui-05*.png); the fake game's stand-in posts render magenta, fix saved for the next run.
 - Mac build 14:51 from HEAD 36ea40a for Yassine (smoke passed): stone models by upgrade, taller plank and stone walls with their gates, status banners, maker axis with the ghost arrows, the makers' through motion, oak pot maker and outpost, the pause shown at once.
 - 06f6209 World: ArtTable refilled by the build, with the oak outpost and pot maker.
+- 44f62c1 Sim (471 tests): difficulty bench, make difficulty (59 s): the generic bot plays every map through night 9; honest pass: the bot falls on night 1 on every map (runners 100 percent of the core damage, ghosts 44 percent on equilibrium), so the numbers say nothing about difficulty yet; next the bot learns to defend night 1 like a player before the bench means anything.
+- 6c3e886 Content: .meta files for the outpost and pot maker glbs.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

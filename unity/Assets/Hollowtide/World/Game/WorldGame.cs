@@ -1210,7 +1210,7 @@ namespace Hollowtide.World
         static readonly (string kind, string file)[] OakBuildings =
         {
             ("lumber_camp", "lumber_camp"), ("mine", "mine"), ("sawmill", "saw_table"), ("mason", "mason"), ("forge", "forge"), ("kiln", "kiln"),
-            ("combiner", "combiner"), ("pot_maker", "pot_maker"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
+            ("combiner", "combiner"), ("pot_maker", "pot_maker"), ("outpost", "outpost"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
             ("arrow_tower", "arrow_tower"), ("flame_tower", "flame_tower"), ("frost_tower", "frost_tower"), ("catapult", "catapult"),
             ("tesla_tower", "tesla_tower"), ("holy_tower", "holy_tower"),
         };

@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: ArtTable
   m_EditorClassIdentifier: Hollowtide.World::Hollowtide.World.ArtTable
   ModelNames:
+  - bone_dragon
+  - bone_hound
+  - rift_ox
   - rift_ox_cart
   - skull_colossus
   - chest
@@ -108,6 +111,9 @@ MonoBehaviour:
   - tesla_tower
   - unloader
   Models:
+  - {fileID: 8771091787928289351, guid: 618330215729f46fbbe4fbeaefdc0743, type: 3}
+  - {fileID: 8771091787928289351, guid: ddcc2f114536d4638b51ac030a184b85, type: 3}
+  - {fileID: 8771091787928289351, guid: a166d17e15c9141b888e8893a6ce46e8, type: 3}
   - {fileID: 8771091787928289351, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
   - {fileID: 8771091787928289351, guid: b4b5a53a1269948f7b6ea62c4372e2a9, type: 3}
   - {fileID: -3175522730760737897, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
@@ -203,6 +209,9 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: cce6a21ea492c4c428e903f5f9578580, type: 3}
   - {fileID: 8771091787928289351, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   TextureNames:
+  - bone_dragon
+  - bone_hound
+  - rift_ox
   - rift_ox_cart
   - skull_colossus
   - chest
@@ -253,6 +262,9 @@ MonoBehaviour:
   - tesla_tower
   - unloader
   Textures:
+  - {fileID: -4491038712689858836, guid: 618330215729f46fbbe4fbeaefdc0743, type: 3}
+  - {fileID: -4491038712689858836, guid: ddcc2f114536d4638b51ac030a184b85, type: 3}
+  - {fileID: -4491038712689858836, guid: a166d17e15c9141b888e8893a6ce46e8, type: 3}
   - {fileID: -4491038712689858836, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
   - {fileID: -4491038712689858836, guid: b4b5a53a1269948f7b6ea62c4372e2a9, type: 3}
   - {fileID: -5896859550113696748, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}

@@ -134,6 +134,21 @@ namespace Hollowtide.UI.Check
             Assert.Equal(3, r.Plan.Count);
         }
 
+        // What the gate ghost sends: three edges centred on the edge under the cursor, both ends on
+        // tile corners, laid as three pieces from end to end.
+        [Fact]
+        public void The_gate_ghost_sends_three_edges_centred_on_its_spot()
+        {
+            var sim = ForkGhostSimTests.Rich();
+            var mid = new Vec2(-28f, -24.5f);   // the middle of a north to south edge
+            float half = 3 * GameContent.TileSize / 2f;
+            var r = sim.Check(new PlaceWall(new Vec2(mid.x, mid.y - half), new Vec2(mid.x, mid.y + half), "gate"));
+            Assert.True(r.Ok, r.ToString());
+            Assert.Equal(3, r.Plan.Count);
+            Assert.Equal(mid.y - half, Math.Min(r.Plan.Min(p => p.From.y), r.Plan.Min(p => p.To.y)));
+            Assert.Equal(mid.y + half, Math.Max(r.Plan.Max(p => p.From.y), r.Plan.Max(p => p.To.y)));
+        }
+
         static void OnTileCentre(float x, float y)
         {
             float half = GameContent.TileSize / 2f;
@@ -210,6 +225,36 @@ namespace Hollowtide.UI.Check
             var r = sim.Check(new PlaceBelt(L(T(-29, 4), T(-29, 2))));
             Assert.True(r.Ok, r.ToString());
             Assert.True(r.EndsBesideBelt);
+        }
+
+        // A drag from the middle of a 3 by 3 forge: the ghost's line starts on its east edge tile, and
+        // the sim lays the same belt from the trimmed line as from the raw one.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_drag_from_inside_a_big_building_starts_on_its_edge_tile(bool backwards)
+        {
+            Hollowtide.Game.Sim Forge()
+            {
+                var s = ForkGhostSimTests.Rich();
+                Assert.True(s.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 0)).Ok);   // tiles -33..-31, 0..2, middle (-32, 1)
+                return s;
+            }
+            var sim = Forge();
+            var raw = new List<(float x, float y)> { (T(-32, 1).x, T(-32, 1).y), (T(-26, 1).x, T(-26, 1).y) };
+            if (backwards) raw.Reverse();
+            var line = new List<(float x, float y)>(raw);
+            TilePlan.TrimInside(line, (x, y) => sim.World.BuildingOn(sim.World.Grid.CellOf(new Vec2(x, y))), GameContent.TileSize);
+            var edge = T(-31, 1);
+            Assert.Equal((edge.x, edge.y), backwards ? line[line.Count - 1] : line[0]);
+            int before = BeltTiles(sim);
+            Assert.True(sim.Apply(new PlaceBelt(raw.Select(p => new Vec2(p.x, p.y)).ToList())).Ok);
+            int rawLaid = BeltTiles(sim) - before;
+            var other = Forge();
+            before = BeltTiles(other);
+            Assert.True(other.Apply(new PlaceBelt(line.Select(p => new Vec2(p.x, p.y)).ToList())).Ok);
+            Assert.Equal(rawLaid, BeltTiles(other) - before);
+            Assert.Equal(5, rawLaid);   // -30 to -26: not over the forge
         }
 
         static int BeltTiles(Hollowtide.Game.Sim sim)

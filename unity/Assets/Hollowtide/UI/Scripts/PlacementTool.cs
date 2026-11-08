@@ -143,7 +143,7 @@ namespace Hollowtide.UI
             else if (Row.mode == PlaceMode.Belt || Row.mode == PlaceMode.Wall)
             {
                 cornerFlip = !cornerFlip;
-                if (linePending && !routed && !usingRoad && pts.Count >= 2) { LinePoints(pts[0], pts[pts.Count - 1], cornerFlip, pts); BuildLineCommands(); }
+                if (linePending && !routed && !usingRoad && pts.Count >= 2) { LinePoints(pts[0], pts[pts.Count - 1], cornerFlip, pts); TrimInside(lastState); BuildLineCommands(); }
             }
             else Rotation = (Rotation + 90) % 360;
         }
@@ -243,8 +243,11 @@ namespace Hollowtide.UI
         readonly List<UiCommand> cmds = new List<UiCommand>();
 
         // One frame. ground is where the mouse ray meets the ground, null when it misses.
+        UiState lastState;   // for a corner swap between frames
+
         public void Update(UiInput input, Vector2? ground, IUiGame game)
         {
+            lastState = game.State;
             ghost.Begin();
             DrawPending();
             CursorText = null;
@@ -910,12 +913,30 @@ namespace Hollowtide.UI
             }
         }
 
+        // A belt dragged from or to the middle of a big building starts or ends on its edge tile, as
+        // the sim lays it (TilePlan.TrimInside): the ghost, the price and the command all follow.
+        readonly List<(float x, float y)> trimBuf = new List<(float x, float y)>();
+        void TrimInside(UiState s)
+        {
+            if (Row == null || Row.mode != PlaceMode.Belt || s == null || pts.Count < 2) return;
+            trimBuf.Clear();
+            foreach (var q in pts) trimBuf.Add((q.x, q.y));
+            TilePlan.TrimInside(trimBuf, (x, y) =>
+            {
+                var hit = Picked.At(s, new Vector2(x, y), catalog, false);
+                return hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire ? hit.id : -1;
+            }, Tile);
+            if (trimBuf.Count < 2) return;
+            pts.Clear();
+            foreach (var (x, y) in trimBuf) pts.Add(new Vector2(x, y));
+        }
+
         // The hand line from the two ends. When the game refuses it and both ends are on
         // buildings, the game is asked for a road round whatever is in the way, and that road
         // (any number of bends) is drawn instead.
         void FillLine(IUiGame game)
         {
-            if (Row.mode == PlaceMode.Belt) RoadPoints(game, pts);
+            if (Row.mode == PlaceMode.Belt) { RoadPoints(game, pts); TrimInside(game.State); }
             else LinePoints(dragFrom.p, dragTo.p, cornerFlip, pts);
             BuildLineCommands();
             usingRoad = Row.mode == PlaceMode.Belt && roadKnown; roadReason = Row.mode == PlaceMode.Belt ? roadRefusal : null;

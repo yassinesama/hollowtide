@@ -46,11 +46,14 @@ namespace Hollowtide.UI
         public float Rate(string item) => perMetre.TryGetValue(item, out var r) ? r : (cost.TryGetValue(item, out var c) ? c : 0f);
         // The side of its footprint in tiles: 1, or 2, 3, 4 on the halved grid (DESIGN.md "The grid is halved").
         public int tiles = 1;
+        // A gate's length in tile edges: content "width" (the sim's FixedLength), 3 when nothing says, as the sim.
+        public int gateTiles;
+        public int GateTiles => gateTiles > 0 ? gateTiles : 3;
         // The side of its footprint in world units, for the ghost. A belt or wall has its own width,
         // whatever the bridge sets for the row; the bridge sets the rest as tiles times the tile size.
         public float size
         {
-            get => mode == PlaceMode.Belt ? PlacementTool.BeltWidth : mode == PlaceMode.Wall ? 0.5f : tiles * PlacementTool.Tile;
+            get => mode == PlaceMode.Belt ? PlacementTool.BeltWidth : mode == PlaceMode.Wall ? 0.5f : mode == PlaceMode.Gate ? GateTiles * PlacementTool.Tile : tiles * PlacementTool.Tile;
             set => tiles = Mathf.Max(1, Mathf.RoundToInt(value / PlacementTool.Tile));
         }
         public PlaceMode mode = PlaceMode.Point;

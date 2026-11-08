@@ -21,6 +21,29 @@ namespace Hollowtide.UI
         public static float Centre(float v, float tile) => (float)System.Math.Floor(v / tile) * tile + tile / 2f;
         public static float Corner(float v, float tile) => (float)System.Math.Round(v / tile) * tile;
 
+        // The sim's TrimInsideEnds: a drag that starts or ends deep inside a building bigger than a tile
+        // starts or ends on its edge tile along the line, so the belt never runs across it. points are
+        // the line's tile centres (ends and corners); buildingAt gives the building on a spot, -1 none.
+        public static void TrimInside(System.Collections.Generic.List<(float x, float y)> points, System.Func<float, float, int> buildingAt, float tile)
+        {
+            for (int end = 0; end < 2; end++)
+            {
+                if (end == 1) points.Reverse();
+                while (points.Count >= 2)
+                {
+                    var p = points[0]; var q = points[1];
+                    int b = buildingAt(p.x, p.y);
+                    float dx = q.x - p.x, dy = q.y - p.y;
+                    if (b < 0 || dx * dx + dy * dy < 1e-4f) break;
+                    var next = System.Math.Abs(dx) >= System.Math.Abs(dy) ? (p.x + System.Math.Sign(dx) * tile, p.y) : (p.x, p.y + System.Math.Sign(dy) * tile);
+                    if (buildingAt(next.Item1, next.Item2) != b) break;
+                    if (System.Math.Abs(q.x - next.Item1) < tile / 2f && System.Math.Abs(q.y - next.Item2) < tile / 2f) points.RemoveAt(0);
+                    else points[0] = next;
+                }
+                if (end == 1) points.Reverse();
+            }
+        }
+
         // The middle tile between two tile centres on one axis, for a line with two corners.
         public static float Elbow(float a, float b, float tile) => Centre((a + b) / 2f, tile);
 

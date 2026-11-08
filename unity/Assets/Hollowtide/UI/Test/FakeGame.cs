@@ -158,9 +158,26 @@ namespace Hollowtide.UI.Test
 
         static void Hopper(UiBuilding b, string item, int count) { b.hasHopper = true; b.hopper.item = item; b.hopper.count = count; b.hopper.max = 10; }
 
+        // Like the sim, one piece per tile, edge to edge through its centre (a corner tile turns in it),
+        // so the tools find a belt on a tile the way they do in the real game. pts are tile centres.
         void Belt(params Vector2[] pts)
         {
-            for (int i = 1; i < pts.Length; i++) State.belts.Add(new UiBelt { id = nextId++, from = pts[i - 1], to = pts[i] });
+            float tile = PlacementTool.Tile, half = tile / 2f;
+            var tiles = new List<Vector2>();
+            for (int i = 0; i < pts.Length; i++)
+            {
+                if (i == 0) { tiles.Add(pts[0]); continue; }
+                var d = pts[i] - pts[i - 1];
+                int n = Mathf.RoundToInt(d.magnitude / tile);
+                for (int k = 1; k <= n; k++) tiles.Add(pts[i - 1] + d * ((float)k / n));
+            }
+            if (tiles.Count < 2) return;
+            for (int k = 0; k < tiles.Count; k++)
+            {
+                var dIn = (k > 0 ? tiles[k] - tiles[k - 1] : tiles[1] - tiles[0]).normalized;
+                var dOut = k < tiles.Count - 1 ? (tiles[k + 1] - tiles[k]).normalized : dIn;
+                State.belts.Add(new UiBelt { id = nextId++, from = tiles[k] - dIn * half, to = tiles[k] + dOut * half });
+            }
             // Like the sim: an end that touches no other piece and no building is open.
             foreach (var bl in State.belts)
                 bl.deadEnd = !State.belts.Exists(o => (o.from - bl.to).sqrMagnitude < 0.01f)
@@ -222,11 +239,14 @@ namespace Hollowtide.UI.Test
             var b = State.buildings.Find(x => x.id == id);
             var row = b != null ? catalog.Row(b.kind) : null;
             if (row == null) return false;
+            // A belt tile beside it: in when it runs toward the building, out when it runs away.
             foreach (var bl in State.belts)
             {
-                int inSide = SideBeside(b.pos, row.size, bl.to), outSide = SideBeside(b.pos, row.size, bl.from);
-                if (inSide >= 0) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = false, side = inSide });
-                else if (outSide >= 0) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = true, side = outSide });
+                var mid = PlacementTool.SnapPoint((bl.from + bl.to) / 2f);
+                int side = SideBeside(b.pos, row.size, mid);
+                if (side < 0) continue;
+                bool toward = (bl.to - b.pos).sqrMagnitude < (bl.from - b.pos).sqrMagnitude;
+                into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = !toward, side = side });
             }
             return true;
         }

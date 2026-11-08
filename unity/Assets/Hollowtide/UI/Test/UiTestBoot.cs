@@ -324,6 +324,27 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(16, 22), up: true);
             yield return Frames(2);
 
+            // 5b. The gate on its own: three tile edges long, centred on the edge under the cursor.
+            ui.PickTool("gate");
+            Mouse(new Vector2(6.2f, -12.4f));
+            yield return Frames(3);
+            Debug.Log("ui shot: gate ghost " + ui.Catalog.Row("gate").size + " m: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-05b-gate.png");
+            ui.Placement.Cancel();
+            yield return Frames(2);
+
+            // 5c. A belt dragged west from the middle of the 4 by 4 storehouse: the line starts on its
+            //     west edge tile, not across it.
+            ui.PickTool("belt");
+            Mouse(new Vector2(-4.2f, -7.2f), down: true, held: true);
+            yield return Frames(2);
+            for (int i = 1; i <= 6; i++) { Mouse(Vector2.Lerp(new Vector2(-4.2f, -7.2f), new Vector2(-12.2f, -7.2f), i / 6f), held: true); yield return null; }
+            yield return Frames(2);
+            Debug.Log("ui shot: drag from inside the storehouse: " + ui.Placement.LineInfo + "; " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-05c-drag-from-inside.png");
+            ui.Placement.Cancel();
+            yield return Frames(2);
+
             // 6. Dismantle the forge: the refund floats up.
             ui.PickTool("dismantle");
             Mouse(new Vector2(13, -1));

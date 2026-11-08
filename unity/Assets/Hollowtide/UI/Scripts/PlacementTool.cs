@@ -361,7 +361,7 @@ namespace Hollowtide.UI
             else if (!sure && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
             DrawPointGhost(p, SpotColor(sure, check.ok));
             // R turns the model; the belts decide the sides. R does nothing for a junction.
-            bool sided = Row.mode != PlaceMode.Junction;
+            bool sided = Row.mode != PlaceMode.Junction && !(Row.mode == PlaceMode.Gate && gateRot >= 0);   // a gate on a wall follows the wall: R does nothing there
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;

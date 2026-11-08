@@ -126,8 +126,12 @@ namespace Hollowtide.Core
             }
         }
 
-        void HurtBuilding(ref Building b, float damage)
+        /// <summary>Tools only (the difficulty bench): told each time the core is hurt, with the enemy kind that did it.</summary>
+        public Action<int, float> OnCoreHurt;
+
+        void HurtBuilding(ref Building b, float damage, int byKind = -1)
         {
+            if (OnCoreHurt != null && byKind >= 0 && b.Id == Buildings.items[goalSlot].Id) OnCoreHurt(byKind, damage);
             b.Hp -= damage;
             b.PendingDamage += damage;
             b.LastHitTick = Tick;
@@ -373,7 +377,7 @@ namespace Hollowtide.Core
                 for (int w = 0; w < Walls.High; w++)
                     if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) Walls.items[w].Hp -= k.SmashDamage;
                 for (int b = 0; b < Buildings.High; b++)
-                    if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], k.SmashDamage);
+                    if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], k.SmashDamage, Enemies.kind[s]);
             }
             events.Add(CoreEvents.GroundCrushed, Enemies.IdOf(s), killed, 0, reach, pos);
             return true;

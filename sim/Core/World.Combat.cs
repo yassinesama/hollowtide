@@ -1212,7 +1212,7 @@ namespace Hollowtide.Core
             Enemies.targetId[s] = b.Id;
             FaceEnemy(s, new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]));
             if (!ReadyToStrike(s, k, b.Pos, events)) return;
-            HurtBuilding(ref b, k.Damage);
+            HurtBuilding(ref b, k.Damage, Enemies.kind[s]);
             WideHit(k, ClosestOnRect(new Vec2(Enemies.x[s], Enemies.y[s]), b), k.Damage, b.Id);
             if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower)
             {

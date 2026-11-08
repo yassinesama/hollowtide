@@ -15,6 +15,8 @@ namespace Hollowtide.Game
         public bool IgnoreFog = false;
         /// <summary>Tools only: the Hearthfire cannot go out, so a run always plays every night (to test the late nights).</summary>
         public bool FireCannotGoOut = false;
+        /// <summary>Tools only (the difficulty bench): nights played after the last one before the run is won, in the last season, the waves growing as after the last listed night.</summary>
+        public int ExtraNights = 0;
         /// <summary>Tools and tests: the core's level at the start, 0 for the first.</summary>
         public int StartLevel = 0;
         /// <summary>Play content/tutorial.json: its pile and pieces on this map, its steps in place of the calendar and the waves.</summary>
@@ -340,7 +342,7 @@ namespace Hollowtide.Game
         {
             nightsSurvived++;
             World.ClearSpawnJobs(); // the wave is over: whoever has not come out yet stays in the rift
-            if (day >= Content.Calendar.TotalNights && Map.Endless == null) { End(Outcome.Won); return; }
+            if (day >= Content.Calendar.TotalNights + options.ExtraNights && Map.Endless == null) { End(Outcome.Won); return; }
             day++;
             int perSeason = Math.Max(1, Content.Calendar.NightsPerSeason);
             int newSeason = Map.Endless != null

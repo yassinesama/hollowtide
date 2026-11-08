@@ -101,6 +101,7 @@
 - 06f6209 World: ArtTable refilled by the build, with the oak outpost and pot maker.
 - 44f62c1 Sim (471 tests): difficulty bench, make difficulty (59 s): the generic bot plays every map through night 9; honest pass: the bot falls on night 1 on every map (runners 100 percent of the core damage, ghosts 44 percent on equilibrium), so the numbers say nothing about difficulty yet; next the bot learns to defend night 1 like a player before the bench means anything.
 - 6c3e886 Content: .meta files for the outpost and pot maker glbs.
+- 7741107 Sim (471 tests): the generic bot defends night 1 (lane towers first, a palisade across each road, camp belts, the hero hand feeds and fights at the core); two hero bugs fixed (stood all day holding 10 wood with no storehouse, hand feeding full towers). Honest difficulty table: mountain hold holds night 1 and falls night 2 like Yassine; first, equilibrium and gen-1 to 5 fall on night 1, 64 runners reach the core within 30 s on two road maps and walk round the palisades, from night 2 five towers hold everything. Baselines: short 114268b7cf37ce35, six night 40507e46c5a794b8; the bridge proofs will move with the hero fix on world's next check.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

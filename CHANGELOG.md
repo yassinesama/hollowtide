@@ -138,6 +138,8 @@
 - Sound c1a12ff, 6ddaf41, fe4493f: the four second wave picks landed (ballista shot, harpoon shot, barrel burst, kite screech) under ShotFired.bolt and ironBolt, ShotFired.harpoon, ProjectileLanded.barrel, AttackWindup.carrion_kite; 124 clips named, none missing; the page builder now plays a game moment clip with each card and the docs deploy carries docs/sound/moments.
 - Night 1 on maps with several rifts: waves.json night 1 carries a total split across the open rifts instead of a count per rift (content 4a6c508, sim's total key).
 - The sawmill blade stands along the belt's path, so the log runs into it lengthwise and splits in two, oak and stone (content aa5a1eb, docs 189ea46); world's OakMotion and feel's MakerPass spin it about x again.
+- The ember tree data: content/tech.json holds twelve technologies in three columns (towers, hero, works), each with an effect key and an oak style icon under Art/Icons/Tech (content 868e243, icons 7b6538e, sheet 2d64c1b at docs/art/tech_icons.png).
+- Yassine, playing on: the catapult loses its wheels and turns on a turntable toward its target (content model, world motion); a water belt on piles over river and lake water at a plank and a stone a tile (content, sim, ui, world); Mountain hold starts with 40 stone and bigger quarry rocks; planks pay for wood one for one in every cost and repair (sim, ui, content texts).
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

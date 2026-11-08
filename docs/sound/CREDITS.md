@@ -4,11 +4,13 @@ Candidates and their sources. A set only moves to /Users/yassineboujida/workspac
 
 Status: Yassine picked Grass, Soft earth and Gravel path on 6 Nov 2026, one for each kind of ground. Their clips are in the Audio folder as step_grass, step_earth and step_road, and the game does not play them yet. Licences read on the pages on 5 Nov 2026.
 
-## Credit line required
+## Credit lines required
 
-The grass footsteps are CC-BY 3.0, so this line must appear on the itch page and in the game's credits:
+The grass footsteps and the day music are CC-BY, so these lines must appear on the itch page and in the game's credits:
 
 Grass footsteps: "Footsteps on different surfaces" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), made from "footstep-grass.wav" by swuing (https://freesound.org/people/swuing/sounds/38874/). Licence: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut and levelled for this game.
+
+Day music: Thatched Villagers Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720
 
 ## Hero footsteps
 
@@ -86,7 +88,7 @@ Boss breaks, page boss-breaks.html (the 8 Nov 2026 rule where each boss breaks a
 - qubodup, Synthesized explosion: https://opengameart.org/content/synthesized-explosion
 - NenadSimic, Muffled distant explosion: https://opengameart.org/content/muffled-distant-explosion
 
-Music round two, page music.html (candidates, licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
+Music round two, page music.html (Yassine picked D7, Thatched Villagers, for the day on 8 Nov 2026, in the game as music_day.ogg; no night music at all, the night gets sound effects only; licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 - Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
 - Thatched Villagers: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720
 - Pippin the Hunchback: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400005

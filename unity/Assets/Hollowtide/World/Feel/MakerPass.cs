@@ -36,7 +36,7 @@ namespace Hollowtide.World
             public Transform Root, Spinner;
             public string Kind, Stall = "";
             public float Half, SpinAngle, NextDust, OutQueue;
-            public Vector3 InDir, OutDir;
+            public Vector3 InDir, OutDir, SpinAxis;
             public readonly List<Piece> Pieces = new List<Piece>();
         }
 
@@ -56,10 +56,11 @@ namespace Hollowtide.World
         static readonly Color Hot = new Color(1.6f, 0.55f, 0.1f);
 
         // Test runs with -makershots <folder> <kind>: the camera on the first maker of that kind and four
-        // pictures of the first item through it: <kind>-1-entering, -2-at-work, -3-made, -4-leaving.
+        // pictures of the first item through it: <kind>-r<turn>-1-entering, -2-at-work, -3-made, -4-leaving.
         string shotFolder, shotKind;
         Piece watched;
-        int shotsTaken;
+        int shotsTaken, shotTurn;
+        float secondFrom = -1f, firstAngle;
         float nextCount;
 
         public MakerPass(Transform parent)
@@ -102,6 +103,7 @@ namespace Hollowtide.World
             foreach (var m in makers.Values) foreach (var p in m.Pieces) Drop(p);
             makers.Clear();
             watched = null;
+            secondFrom = -1f;
         }
 
         public void Show()
@@ -121,6 +123,10 @@ namespace Hollowtide.World
                     if (m != null) foreach (var p in m.Pieces) Drop(p);
                     m = new Maker { Root = root, Kind = site.Kind, Half = Mathf.Max(0.5f, FeelHooks.BuildingHalf(site.BuildingId)) };
                     m.Spinner = site.Kind == "sawmill" ? Oak.Find(root, "saw_table_blade") : site.Kind == "mason" ? Oak.Find(root, "mason_wheel") : null;
+                    // The oak README: the saw blade stands across the items' path, round its axle along local z
+                    // (8 Nov); the mason's wheel turns about local x. Both rest unturned in their file, and OakMotion
+                    // has already turned them this frame, so their rest is not read back from the object.
+                    m.SpinAxis = site.Kind == "sawmill" ? Vector3.forward : Vector3.right;
                     makers[site.BuildingId] = m;
                 }
                 seen.Add(site.BuildingId);
@@ -174,6 +180,8 @@ namespace Hollowtide.World
             }
             if (shotFolder != null && m.Kind == shotKind)
             {
+                // The maker's turn (0 to 3, a quarter each, clockwise from north) goes in every picture's name.
+                shotTurn = ((Mathf.RoundToInt(m.Root.eulerAngles.y / 90f) % 4) + 4) % 4;
                 Shots(m, spot, exit);
                 // Every 2 s, how many items this layer shows on the table, so a crowded picture says whose they are.
                 if (Time.time >= nextCount)
@@ -191,7 +199,7 @@ namespace Hollowtide.World
             if (m.Spinner == null) return;
             float fast = m.Kind == "mason" ? WheelFast : FastSpin;
             m.SpinAngle = Mathf.Repeat(m.SpinAngle + (working ? fast : IdleSpin) * dt, 360f);
-            m.Spinner.localRotation = Quaternion.AngleAxis(m.SpinAngle, Vector3.right);
+            m.Spinner.localRotation = Quaternion.AngleAxis(m.SpinAngle, m.SpinAxis);
         }
 
         void Place(Maker m, Piece p)
@@ -257,7 +265,7 @@ namespace Hollowtide.World
             {
                 case "forge": return item == "iron_ore" ? -Lane : Lane;
                 case "kiln": return item == "lapis" ? -Lane : Lane;
-                case "combiner": return item == "wood" ? -Lane : Lane;
+                case "combiner": return item == "plank" || item == "wood" ? -Lane : Lane;   // planks since 8 Nov
                 default: return 0f;
             }
         }
@@ -337,6 +345,19 @@ namespace Hollowtide.World
 
         void Shots(Maker m, float spot, float exit)
         {
+            // A maker with a spinning part takes one more picture about 0.3 s after the at-work one, so the two
+            // show it turning. The saw blade has 12 teeth, 30 degrees apart, and at full speed 0.3 s is exactly two
+            // teeth on, which would look the same: so it waits for a frame half a tooth off (up to 0.3 s more).
+            if (secondFrom >= 0f && m.Spinner != null && Time.time >= secondFrom)
+            {
+                float turned = Mathf.Repeat(m.SpinAngle - firstAngle, 30f);
+                if ((turned > 8f && turned < 22f) || Time.time >= secondFrom + 0.3f)
+                {
+                    Shot("2b-at-work-later", false);
+                    Debug.Log($"maker spin: {m.Kind} turned {Mathf.Repeat(m.SpinAngle - firstAngle, 360f):F0} degrees between the at-work pictures, about local {(m.SpinAxis == Vector3.forward ? "z" : "x")}");
+                    secondFrom = -1f;
+                }
+            }
             if (shotsTaken >= 4) return;
             if (watched == null || !m.Pieces.Contains(watched))
             {
@@ -348,7 +369,11 @@ namespace Hollowtide.World
             WorldGame.LookDistance = 9f;
             var w = watched;
             if (shotsTaken == 0 && !w.Made && w.Along >= 0.3f) Shot("1-entering");
-            else if (shotsTaken == 1 && !w.Made && AtWork(m, w, spot)) Shot("2-at-work");
+            else if (shotsTaken == 1 && !w.Made && AtWork(m, w, spot))
+            {
+                Shot("2-at-work");
+                if (m.Spinner != null) { secondFrom = Time.time + 0.3f; firstAngle = m.SpinAngle; }
+            }
             else if (shotsTaken == 2 && w.Made && w.Along - w.MadeAt > 0.15f) Shot("3-made");
             else if (shotsTaken == 3 && w.Made && exit - w.Along < 0.25f) Shot("4-leaving");
         }
@@ -365,12 +390,12 @@ namespace Hollowtide.World
             }
         }
 
-        void Shot(string name)
+        void Shot(string name, bool counts = true)
         {
-            string file = shotKind + "-" + name;
+            string file = shotKind + "-r" + shotTurn + "-" + name;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(shotFolder, file + ".png"));
             Debug.Log("maker shot: " + file + " at " + Time.time.ToString("F2"));
-            shotsTaken++;
+            if (counts) shotsTaken++;
         }
 
         Transform Make(string item, float widthScale)

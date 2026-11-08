@@ -39,13 +39,13 @@ def blockers(m, p):
     fire = m["hearthfire"]["pos"]
     if math.dist(p, fire) > REACH:
         out.append(f"out of reach ({math.dist(p, fire):.0f} m from fire)")
+    # Every node holds the tiles whose centre is within its radius, and its own tile (the sim's NodeHolds):
+    # trees, rocks and ore alike. Until 8 Nov this checked trees only and missed the copper under a sawmill.
     for n in m["nodes"]:
-        if n["kind"] != "woods":
-            continue
         nx, ny = n["pos"]
         same = math.floor(nx) == math.floor(p[0]) and math.floor(ny) == math.floor(p[1])
         if same or math.dist((cx, cy), (nx, ny)) <= n.get("radius", 1.0):
-            out.append("tree " + n["id"])
+            out.append(("tree " if n["kind"] == "woods" else n["kind"] + " ") + n["id"])
     for key in ("mountains", "water", "forest"):
         for area in m.get(key, []):
             if inside((cx, cy), area["polygon"]):

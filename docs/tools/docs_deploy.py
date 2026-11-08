@@ -27,6 +27,7 @@ FOLDERS = ["oak", "bosses"]
 FILES = ["review.css", "review.js"]
 
 ORDER = [
+    ("sound/night.html", "Night sounds", "no music at night: two whole nights in 45 s, five beds, five sounds, pick one M or a bed plus sounds"),
     ("sound/boss-breaks.html", "Boss breaks sounds", "26 candidates: dragon fire breath, wood burning, burnt collapse, ox charge, wall burst, bigger crush, today's sound first in each row"),
     ("bosses.html", "Bosses", "the four undead bosses live, walking, biting, special attacks with their reload"),
     ("oak.html", "Oak models", "the golden oak pieces live in 3D, belt running, a chain from camp to storehouse"),

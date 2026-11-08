@@ -14,7 +14,7 @@ TILE_HALF = 0.5   # a tile is 1 by 1 since the grid was halved (8 Nov)
 # Half the side of what a model stands on, where it is more than one tile: 2 by 2, 3 by 3 and 4 by 4 buildings, the 3 long gate.
 HALF_SIDE = {"lumber_camp": 1.0, "mine": 1.0, "unloader": 1.0, "arrow_tower": 1.0, "flame_tower": 1.0, "frost_tower": 1.0,
              "tesla_tower": 1.0, "holy_tower": 1.0,
-             "saw_table": 1.5, "mason": 1.5, "forge": 1.5, "kiln": 1.5, "combiner": 1.5, "catapult": 1.5,
+             "saw_table": 1.5, "pot_maker": 1.5, "mason": 1.5, "forge": 1.5, "kiln": 1.5, "combiner": 1.5, "catapult": 1.5,
              "storehouse_rack": 2.0, "hearthfire": 2.0, "gate": 1.5, "gate_plank": 1.5}
 JOBS = ("paddle", "blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar", "bolt", "stone", "cord", "winch", "ball", "shard", "coil", "spark", "light", "limb", "top", "rope", "bucket")
 

@@ -651,6 +651,7 @@ def bow_tip():
     return (BOW_ARC * math.sin(BOW_SPREAD), BOW_Y, BOW_FRONT + BOW_ARC * (math.cos(BOW_SPREAD) - 1.0))
 
 
+POT_CHIMNEY = (0.3, 1.8, 0.45)   # the chimney's mouth on the pot maker, where feel puffs its smoke
 MINE_ROPE = 0.52   # rope from the drum's side (y 0.92, z 0.1) down to the bucket's handle at y 0.40
 
 
@@ -667,7 +668,7 @@ PIVOTS = {
     "tesla_tower_spark_1": (0.0, 2.3, 0.0), "tesla_tower_spark_2": (0.0, 2.3, 0.0), "tesla_tower_spark_3": (0.0, 2.3, 0.0),
     "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows_top": (-0.32, FLAME_DECK + 0.075, -0.3),
     "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -1.34),
-    "forge_hammer": (0.5, 1.72, 0.0), "forge_fire": (-0.3, 0.47, 0.0), "kiln_fire": (0.0, 0.17, -0.72), "combiner_vise": (0.17, 0.74, 0.0),
+    "forge_hammer": (0.0, 1.72, -0.5), "forge_fire": (0.0, 0.47, 0.5), "kiln_fire": (0.0, 0.17, -0.72), "pot_maker_fire": (0.0, 0.11, -0.2), "pot_maker_chimney": POT_CHIMNEY, "combiner_vise": (0.17, 0.74, 0.0),
 }
 
 
@@ -684,17 +685,24 @@ CHILDREN = {"arrow_tower_limb_l": "arrow_tower_bow", "arrow_tower_limb_r": "arro
             "arrow_tower_cord_l": "arrow_tower_limb_l", "arrow_tower_cord_r": "arrow_tower_limb_r",
             "arrow_tower_nock": "arrow_tower_bow", "arrow_tower_bolt": "arrow_tower_nock", "catapult_stone": "catapult_arm"}
 # Joints with no mesh of their own: an empty node at the pivot, for world to move.
-EMPTIES = {"arrow_tower_nock": "arrow_tower"}
+EMPTIES = {"arrow_tower_nock": "arrow_tower", "pot_maker_chimney": "pot_maker"}
 
 
-def table_frame(name, slot):
+def table_frame(name, slot, across=False):
+    """The long table on the maker axis, items riding along z. Its slot runs along z, or across x for the saw (8 Nov:
+    the blade stands across the items' path, so the cut faces the camera)."""
     t = Shape(name + "_frame")
     half = TABLE_WIDE / 2
     top_y, thick = TOP - 0.06, 0.12
     wide = half - slot
     for sign in (-1.0, 1.0):
-        t.box((sign * (slot + wide / 2), top_y, 0.0), (wide, thick, TABLE_LONG), "table", chamfer=0.012)
-        t.box((0.0, top_y, sign * 0.82), (slot * 2 + 0.01, thick, 0.34), "table", chamfer=0.0)   # closes the slot at each end
+        if across:
+            long = TABLE_LONG / 2 - slot
+            t.box((0.0, top_y, sign * (slot + long / 2)), (TABLE_WIDE, thick, long), "table", chamfer=0.012)
+            t.box((sign * (BLADE_R + 0.03 + (half - BLADE_R - 0.03) / 2), top_y, 0.0), (half - BLADE_R - 0.03, thick, slot * 2 + 0.01), "table", chamfer=0.0)
+        else:
+            t.box((sign * (slot + wide / 2), top_y, 0.0), (wide, thick, TABLE_LONG), "table", chamfer=0.012)
+            t.box((0.0, top_y, sign * 0.82), (slot * 2 + 0.01, thick, 0.34), "table", chamfer=0.0)   # closes the slot at each end
         t.box((sign * (half + 0.03), RAIL_LOW + 0.03, 0.0), (0.06, 0.12, TABLE_LONG - 0.02), "frame", chamfer=0.012)
     t.box((0.0, RAIL_LOW - 0.01, 0.0), (TABLE_WIDE, 0.1, TABLE_LONG), "frame", chamfer=0.0)
     for x in (-half + 0.13, half - 0.13):
@@ -706,9 +714,9 @@ def table_frame(name, slot):
 
 
 def build_saw_table(name, stone=False):
-    t = table_frame(name, 0.05)
+    t = table_frame(name, 0.05, across=True)
     maker_deck(t, stone)
-    b = Shape(name + "_blade")     # round its own axle, the x axis: spin it about local x
+    b = Shape(name + "_blade")     # across the items' path, round its own axle along z: spin it about local z
     teeth = 12
     ring = []
     for k in range(teeth):
@@ -716,11 +724,11 @@ def build_saw_table(name, stone=False):
         step = 2 * math.pi / teeth
         ring += [(a, BLADE_R), (a + step * 0.12, BLADE_R * 0.84), (a + step * 0.88, BLADE_R * 0.84)]
     half_t = 0.022
-    verts = [(sign * half_t, math.sin(a) * r, math.cos(a) * r) for sign in (-1.0, 1.0) for a, r in ring]
+    verts = [(math.cos(a) * r, math.sin(a) * r, sign * half_t) for sign in (-1.0, 1.0) for a, r in ring]
     m = len(ring)
     faces = [tuple(range(m)), tuple(range(m, 2 * m))] + [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)]
     b.add(verts, faces, "iron")
-    b.cyl((-0.05, 0.0, 0.0), (0.05, 0.0, 0.0), 0.11, "peg", sides=10, chamfer=0.012)
+    b.cyl((0.0, 0.0, -0.05), (0.0, 0.0, 0.05), 0.11, "peg", sides=10, chamfer=0.012)
     return [t, b]
 
 
@@ -951,7 +959,7 @@ def maker_deck(s, stone=False):
         for sz in (-1.0, 1.0):
             s.cyl((sx * c, 0.0, sz * c), (sx * c, 0.42, sz * c), 0.08, "frame", sides=8, chamfer=0.02)
             s.cyl((sx * c, 0.3, sz * (c + 0.06)), (sx * c, 0.3, sz * (c + 0.1)), PEG_R, "peg", sides=6, chamfer=0.0)
-    for direction in JUNCTION_SIDES.values():
+    for direction in (JUNCTION_SIDES["n"], JUNCTION_SIDES["s"]):   # in at the back, out at the front (8 Nov)
         path = mouth_path(direction)
         rails(s, path, 1)
         (x, _, z), _ = path(0.5)
@@ -1015,8 +1023,8 @@ def build_mason(name, stone=False):
     maker_deck(t, stone)
     for sign in (-1.0, 1.0):
         t.box((sign * 0.2, 0.34, 0.0), (0.09, 0.32, 0.16), "frame", chamfer=0.012)
-    t.merge(build_stone("x")[0], (-0.42, TOP, -0.66))
-    t.merge(build_blocks("x")[0], (0.42, TOP, 0.66))
+    t.merge(build_stone("x")[0], (-0.42, TOP, 0.66))
+    t.merge(build_blocks("x")[0], (0.42, TOP, -0.66))
 
     w = Shape(name + "_wheel")     # round its axle: spin it about local x. The crank turns with it.
     r = BLADE_R
@@ -1028,31 +1036,34 @@ def build_mason(name, stone=False):
     return [t, w]
 
 
+FORGE_HEARTH, FORGE_ANVIL = 0.5, -0.5   # z of the hearth (the back, where ore comes in) and the anvil (the front)
+
+
 def build_forge(name, stone=False):
     s = Shape(name + "_frame")
     maker_deck(s, stone)
-    s.box((-0.3, 0.23, 0.0), (0.84, 0.46, 1.5), "stone_dark", chamfer=0.03)
-    s.box((-0.3, 0.47, 0.0), (0.62, 0.04, 1.22), "coal", chamfer=0.01)
+    hz, az = FORGE_HEARTH, FORGE_ANVIL
+    s.box((0.0, 0.23, hz), (1.4, 0.46, 0.84), "stone_dark", chamfer=0.03)
+    s.box((0.0, 0.47, hz), (1.12, 0.04, 0.62), "coal", chamfer=0.01)
     rng = random.Random(23)
-    for z in (-0.4, 0.0, 0.4):
-        s.lump((-0.3 + rng.uniform(-0.08, 0.08), 0.5, z), 0.11, (1.0, 0.6, 1.0), "coal_light", rng)
-    ax = 0.5
-    stump(s, ax, 0.0, 0.26, 0.3)
-    s.box((ax, 0.36, 0.0), (0.34, 0.1, 0.22), "iron_dark", chamfer=0.012)
-    s.box((ax, 0.46, 0.0), (0.2, 0.12, 0.14), "iron_dark", chamfer=0.0)
-    s.box((ax, 0.57, 0.0), (0.24, 0.1, 0.5), "iron_dark", chamfer=0.012)
-    s.lathe((ax, 0.57, -0.25), (ax, 0.57, -0.5), [(0, 0.05), (1, 0)], "iron_dark", sides=6, smooth=False)
+    for x in (-0.4, 0.0, 0.4):
+        s.lump((x, 0.5, hz + rng.uniform(-0.08, 0.08)), 0.11, (1.0, 0.6, 1.0), "coal_light", rng)
+    stump(s, 0.0, az, 0.26, 0.3)
+    s.box((0.0, 0.36, az), (0.34, 0.1, 0.22), "iron_dark", chamfer=0.012)
+    s.box((0.0, 0.46, az), (0.2, 0.12, 0.14), "iron_dark", chamfer=0.0)
+    s.box((0.0, 0.57, az), (0.5, 0.1, 0.24), "iron_dark", chamfer=0.012)
+    s.lathe((0.25, 0.57, az), (0.5, 0.57, az), [(0, 0.05), (1, 0)], "iron_dark", sides=6, smooth=False)
     for sign in (-1.0, 1.0):
         x = sign * 0.84
-        s.cyl((x, 0.0, 0.0), (x, 1.85, 0.0), 0.09, "frame", sides=10, chamfer=0.03)
-        s.beam((x, 0.07, 0.55), (x, 0.9, 0.0), 0.06, "frame")
-        s.cyl((x, 1.72, -0.09), (x, 1.72, -0.15), PEG_R + 0.012, "peg", chamfer=0.01)
-    s.box((0.0, 1.72, 0.0), (1.8, 0.11, 0.11), "frame", chamfer=0.015)
+        s.cyl((x, 0.0, az), (x, 1.85, az), 0.09, "frame", sides=10, chamfer=0.03)
+        s.beam((x, 0.07, az - 0.55), (x, 0.9, az), 0.06, "frame")
+        s.cyl((x, 1.72, az - 0.09), (x, 1.72, az - 0.15), PEG_R + 0.012, "peg", chamfer=0.01)
+    s.box((0.0, 1.72, az), (1.8, 0.11, 0.11), "frame", chamfer=0.015)
 
     f = Shape(name + "_fire")      # scale it to make it breathe
-    flames(f, [(0.02, 0.0, -0.3, 0.13, 0.36), (-0.06, 0.0, 0.0, 0.16, 0.48), (0.05, 0.0, 0.3, 0.12, 0.32)])
+    flames(f, [(-0.3, 0.0, 0.02, 0.13, 0.36), (0.0, 0.0, -0.06, 0.16, 0.48), (0.3, 0.0, 0.05, 0.12, 0.32)])
 
-    h = Shape(name + "_hammer")    # hangs from the beam: swing it about local z, down onto the anvil
+    h = Shape(name + "_hammer")    # hangs from the beam over the anvil: swing it about local z, down onto the anvil
     h.cyl((0.0, 0.0, 0.0), (0.0, -0.8, 0.0), 0.03, "cut", sides=6, chamfer=0.0)
     h.box((0.0, -0.84, 0.0), (0.32, 0.17, 0.17), "iron_dark", chamfer=0.014)
     return [s, f, h]
@@ -1073,6 +1084,8 @@ def build_kiln(name, stone=False):
     s.prism(arch(0.3, 0.17), -0.83, -0.6, "coal")
     stump(s, 0.76, -0.76, 0.17, 0.3)
     s.merge(build_crystal("x")[0], (0.72, 0.3, -0.7))
+    s.ramp(1.05, TOP, 0.8, 0.55, 0.36, 0.04, "table")          # the chute: items ride up from the back mouth to the hatch
+    s.box((0.0, 0.62, 0.76), (0.32, 0.24, 0.06), "coal", chamfer=0.0)
 
     f = Shape(name + "_fire")      # scale it to make it breathe
     flames(f, [(-0.13, 0.0, -0.07, 0.1, 0.26), (0.03, 0.0, -0.1, 0.13, 0.36), (0.17, 0.0, -0.08, 0.09, 0.22)])
@@ -1086,10 +1099,10 @@ def build_combiner(name, stone=False):
     bench(s, 1.7, 1.5, top)
     s.box((0.0, top + 0.05, 0.0), (0.74, 0.1, 0.34), "iron_dark", chamfer=0.012)
     s.box((-0.17, top + 0.19, 0.0), (0.1, 0.2, 0.34), "iron", chamfer=0.012)
-    s.cyl((0.0, top + 0.26, -0.38), (0.0, top + 0.26, 0.3), 0.028, "cut", sides=6, chamfer=0.0)   # the arrow it grips
-    s.lathe((0.0, top + 0.26, 0.29), (0.0, top + 0.26, 0.42), [(0, 0.06), (1, 0)], "stone", sides=6, smooth=False)
-    s.box((0.0, top + 0.26, -0.3), (0.1, 0.014, 0.16), "plank", chamfer=0.0)
-    s.box((0.0, top + 0.26, -0.3), (0.014, 0.1, 0.16), "plank", chamfer=0.0)
+    s.cyl((0.0, top + 0.26, 0.38), (0.0, top + 0.26, -0.3), 0.028, "cut", sides=6, chamfer=0.0)   # the arrow it grips, pointing out the front
+    s.lathe((0.0, top + 0.26, -0.29), (0.0, top + 0.26, -0.42), [(0, 0.06), (1, 0)], "stone", sides=6, smooth=False)
+    s.box((0.0, top + 0.26, 0.3), (0.1, 0.014, 0.16), "plank", chamfer=0.0)
+    s.box((0.0, top + 0.26, 0.3), (0.014, 0.1, 0.16), "plank", chamfer=0.0)
     s.merge(build_plank("x")[0], (-0.52, top, 0.34))
     s.merge(build_stone("x")[0], (0.52, top, 0.34))
     s.merge(build_arrow("x", "frame", "plank")[0], (-0.52, top, -0.42))
@@ -1099,6 +1112,45 @@ def build_combiner(name, stone=False):
     v.cyl((0.04, 0.0, 0.0), (0.62, 0.0, 0.0), 0.03, "iron_dark", sides=6, chamfer=0.0)
     v.beam((0.62, -0.16, 0.0), (0.62, 0.16, 0.0), 0.025, "peg")
     return [s, v]
+
+
+def build_pot_maker(name, stone=False):
+    """The pot maker on the maker axis (8 Nov): stone and coal or lapis ride in at the back wall, up a chute into a clay
+    furnace with a chimney, and the finished pots stand on a bench at the front by the out mouth."""
+    s = Shape(name + "_frame")
+    maker_deck(s, stone)
+    for sign in (-1.0, 1.0):                   # the back wall, open in the middle for the belt
+        s.box((sign * 0.92, 0.36, 1.12), (0.74, 0.6, 0.18), "clay", chamfer=0.03)
+        s.box((sign * 0.92, 0.69, 1.12), (0.8, 0.06, 0.24), "frame", chamfer=0.012)
+    s.ramp(1.05, TOP, 0.68, 0.62, 0.36, 0.04, "table")        # the chute up to the furnace's back hatch
+    s.box((0.0, 0.42, 0.25), (1.0, 0.76, 0.84), "clay", chamfer=0.06)
+    s.box((0.0, 0.83, 0.25), (1.08, 0.08, 0.92), "clay_dark", chamfer=0.02)
+    s.box((0.0, 0.6, 0.68), (0.3, 0.2, 0.04), "coal", chamfer=0.0)
+
+    def arch(r, y):
+        return [(-r, y)] + [(math.cos(math.pi * k / 8) * -r, y + math.sin(math.pi * k / 8) * r + 0.08) for k in range(0, 9)] + [(r, y)]
+
+    s.prism(arch(0.24, 0.1), -0.19, -0.16, "clay_dark")       # the fire mouth, facing the camera
+    s.prism(arch(0.18, 0.1), -0.2, -0.17, "coal")
+    cx, cz = POT_CHIMNEY[0], POT_CHIMNEY[2]
+    s.cyl((cx, 0.85, cz), (cx, POT_CHIMNEY[1] - 0.07, cz), 0.12, "clay_dark", sides=8, chamfer=0.0)
+    s.lathe((cx, POT_CHIMNEY[1] - 0.09, cz), (cx, POT_CHIMNEY[1], cz), [(0, 0.16), (1, 0.16)], "clay", sides=8, smooth=False)
+    rng = random.Random(53)
+    s.lump((-0.88, 0.2, 0.55), 0.17, (1.0, 0.85, 1.0), "stone", rng)       # what it is fed: stone, coal, lapis
+    s.lump((0.85, 0.18, 0.55), 0.15, (1.0, 0.85, 1.0), "coal", rng)
+    s.lump((0.85, 0.18, 0.82), 0.1, (1.0, 0.85, 1.0), "lapis", rng)
+    for sign in (-1.0, 1.0):                   # a bench either side of the front lane, a finished pot on each
+        bx = sign * 0.8
+        s.box((bx, 0.5, -0.72), (0.56, 0.07, 0.42), "table", chamfer=0.01)
+        for dx in (-0.2, 0.2):
+            for sz in (-0.86, -0.58):
+                s.cyl((bx + dx, 0.0, sz), (bx + dx, 0.47, sz), 0.05, "frame", sides=6, chamfer=0.0)
+    s.merge(build_pot("x", "pot_red", "flame")[0], (-0.8, 0.535, -0.72))
+    s.merge(build_pot("x", "pot_teal", "crystal_light")[0], (0.8, 0.535, -0.72))
+
+    f = Shape(name + "_fire")      # in the fire mouth: scale it to make it breathe
+    flames(f, [(-0.08, 0.0, 0.0, 0.08, 0.2), (0.07, 0.0, 0.02, 0.07, 0.16)])
+    return [s, f]
 
 
 def fence(s, a, b, high=0.72):
@@ -1536,7 +1588,7 @@ STRIPS = [
     ("motion_holy_tower", "holy_tower", [{"holy_tower_light": [("scale", 0.0)]}, {"holy_tower_light": [("scale", 0.6)]},
                                          {"holy_tower_light": [("scale", 1.6)]}], 2.4, 1.8, 7.5, 28.0),
     ("motion_forge", "forge", [{}, {"forge_hammer": [("rz", -40.0)]}, {"forge_hammer": [("rz", 8.0)]}], 3.4, 1.0, 12.0, 28.0),
-    ("motion_saw_and_mason", "saw_table", [{}, {"saw_table_blade": [("rx", 15.0)]}, {"saw_table_blade": [("rx", 30.0)]}], 3.4, 0.4, 11.0, 40.0),
+    ("motion_saw_and_mason", "saw_table", [{}, {"saw_table_blade": [("rz", 15.0)]}, {"saw_table_blade": [("rz", 30.0)]}], 3.4, 0.4, 11.0, 40.0),
     ("motion_mine", "mine", [{}, {"mine_windlass": [("rx", 140.0)], "mine_rope": [("sy", (MINE_ROPE - 0.24) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.24, 0.0))]},
                              {"mine_windlass": [("rx", 260.0)], "mine_rope": [("sy", (MINE_ROPE - 0.44) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.44, 0.0))]}], 2.4, 0.6, 8.0, 30.0),
     ("motion_gate", "gate", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
@@ -1587,6 +1639,13 @@ def render_strips(models, scene, cam):
         bpy.ops.render.render(write_still=True)
         for ob in made:
             ob.hide_render = True
+
+
+AXIS_X, AXIS_GAP = 240.0, 6.0
+# maker, item in, (height, z) of the item shown inside it, item out
+AXIS = [("saw_table", "wood", (TOP, 0.45), "plank"), ("mason", "stone", (TOP, 0.45), "block"),
+        ("forge", "iron_ore", (0.49, 0.5), "iron"), ("kiln", "lapis", (0.4, 0.93), "frost_crystal"),
+        ("combiner", "wood", (0.65, 0.58), "iron_arrow"), ("pot_maker", "stone", (0.44, 0.86), "fire_pot")]
 
 
 def stage(models, palette_mat):
@@ -1694,6 +1753,17 @@ def stage(models, palette_mat):
     for x in (193.5, 200.5, 207.5):
         place("saw_table", x, 3.5)
 
+    # The maker axis (8 Nov): each maker with its in belt at the back (north), its out belt at the front (south), an item
+    # on each and one in the machine.
+    for k, (maker, item_in, (my, mz), item_out) in enumerate(AXIS):
+        x = AXIS_X + k * AXIS_GAP
+        place(maker, x, 0.0)
+        for z in (2.0, 3.0, -2.0, -3.0):
+            place("belt_straight", x, z, 180)
+        place("item_" + item_in, x, 2.5, 0, TOP)
+        place("item_" + item_in, x, mz, 0, my)
+        place("item_" + item_out, x, -2.6, 0, TOP)
+
     for obs in models.values():
         for ob in obs:
             ob.hide_render = True
@@ -1724,7 +1794,9 @@ def stage(models, palette_mat):
     # File, spot looked at (Blender x, y), distance, pitch. The camera's pitch goes from 34 close up to 68 far out.
     for name, x, y, far, degrees in (("oak_family", 0.0, 0.8, 22.0, 46.0), ("oak_close", 1.0, 0.0, 8.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -45.0, 0.0, 17.0, 38.0), ("oak_makers", -68.0, 0.3, 33.0, 40.0), ("oak_defence", -116.0, 0.3, 50.0, 40.0), ("oak_towers", -122.0, 0.8, 21.0, 34.0), ("oak_catapult", -113.5, 0.0, 10.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -3.75, -3.25, 5.0, 52.0),
                                      ("stone_towers", -161.0, -0.8, 34.0, 36.0), ("stone_makers", -163.0, 5.0, 36.0, 42.0),
-                                     ("stone_walls_60", -201.5, -1.8, 34.0, 60.0), ("stone_walls_close", -204.0, -1.0, 14.0, 60.0)):
+                                     ("stone_walls_60", -201.5, -1.8, 34.0, 60.0), ("stone_walls_close", -204.0, -1.0, 14.0, 60.0),
+                                     ("axis_makers", -(AXIS_X + AXIS_GAP * 2.5), 0.0, 46.0, 60.0)) + tuple(
+                                     ("axis_" + m, -(AXIS_X + AXIS_GAP * k), 0.0, 12.0, 60.0) for k, (m, *_) in enumerate(AXIS)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
@@ -1755,6 +1827,7 @@ def main():
         "forge": build_forge("forge"),
         "kiln": build_kiln("kiln"),
         "combiner": build_combiner("combiner"),
+        "pot_maker": build_pot_maker("pot_maker"),
         "unloader": build_unloader("unloader"),
         "hearthfire": build_hearthfire("hearthfire"),
         "catapult": build_catapult("catapult"),
@@ -1778,6 +1851,7 @@ def main():
         "forge_stone": build_forge("forge", True),
         "kiln_stone": build_kiln("kiln", True),
         "combiner_stone": build_combiner("combiner", True),
+        "pot_maker_stone": build_pot_maker("pot_maker", True),
         "storehouse_rack_stone": build_rack("storehouse_rack", True),
         "lumber_camp_stone": build_lumber_camp("lumber_camp", True),
         "mine_stone": build_mine("mine", True),

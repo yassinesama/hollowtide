@@ -366,6 +366,34 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
         if square & built:
             errors.append(f"{mname}: prebuilt {b['kind']} at {b['pos']} overlaps another building")
         built |= square
+    # Maker axis (8 Nov): a belt ends in a refiner only through one of its "in" sides and leaves only by an "out" side, the
+    # sides turned clockwise with the building's rotation.
+    names = {"north": (0, 1), "east": (1, 0), "south": (0, -1), "west": (-1, 0)}
+
+    def turned(v, rotation):
+        for _ in range(int(rotation) // 90 % 4):
+            v = (v[1], -v[0])
+        return v
+
+    def sign(v):
+        return (v > 0) - (v < 0)
+
+    makers = {}
+    for b in pre.get("buildings", []):
+        if (buildings or {}).get(b["kind"], {}).get("kind") == "refiner":
+            h = (sides.get(b["kind"], 1) - 1) / 2
+            for i in range(sides.get(b["kind"], 1)):
+                for j in range(sides.get(b["kind"], 1)):
+                    makers[(b["pos"][0] - h + i, b["pos"][1] - h + j)] = b
+    for line in pre.get("belts", []):
+        for end, near, key in ((line[-1], line[-2], "in"), (line[0], line[1], "out")):
+            b = makers.get(tuple(end))
+            if b is None:
+                continue
+            way = (sign(near[0] - end[0]), sign(near[1] - end[1]))   # the side the belt crosses: toward its next corner
+            allowed = {turned(names[s], b.get("rotation", 0)) for s in buildings[b["kind"]].get(key, [])}
+            if way not in allowed:
+                errors.append(f"{mname}: prebuilt belt {line[0]} to {line[-1]} meets the {b['kind']} at {b['pos']} on a side that is not one of its \"{key}\" sides")
     for line in pre.get("belts", []):
         for a, b in zip(line, line[1:]):
             steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))

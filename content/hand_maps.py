@@ -128,20 +128,24 @@ def first():
 
 # ---- equilibrium, in tile numbers ----
 
+# Makers take belts only at their back and give only at their front (8 Nov, DESIGN.md "Makers take in at the back and
+# give out at the front"): every input reaches a maker through one fork behind it, and its product leaves the other way.
 WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
-        ("mine", -7, 12), ("forge", -7, 8), ("combiner", -10, 6)]
+        ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4)]
 EAST = [(k, -1 - i, j) for k, i, j in WEST]
 MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
           ("storehouse", -15, 3), ("kiln", -8, -7), ("pot_maker", 2, -9)]
-SOUTH_MINES = [-11, -8, -4, 0, 2, 5, 7, -7, 6]  # turned to give north, on row -13 but for the two below the forges
-SOUTH_MINE_ROW = {-7: 4, 6: 4}
-FORK = (5, -7)
+SOUTH_MINES = [-11, -8, -4, 0, 2, 5, 7]  # turned to give north, on row -13
+SOUTH_MINE_ROW = {}
+TURNED = {"kiln": 180, "pot_maker": 180}  # fed from the mines south of them, giving north to their tower and catapult
+FORK = (5, -11)
+FORGE_FORK, COMBINER_FORK, KILN_FORK, POT_FORK = (-7, 10), (-11, 7), (-8, -10), (2, -11)
 
 # node id, kind, tile. Ores keep the old map's ids and stand under their mines.
 ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iron", 6, 12),
         ("coal_kiln", "coal", -11, -13), ("lapis_w", "lapis", -8, -13), ("coal_w", "coal", -4, -13),
         ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13),
-        ("coal_forge_w", "coal", -7, 4), ("coal_forge_e", "coal", 6, 4)]
+        ("coal_forge_w", "coal", -4, 12), ("coal_forge_e", "coal", 3, 12)]
 ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13)]
 CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12)]
 ENDLESS = 1000000
@@ -155,25 +159,29 @@ def mirror(path):
 def belts():
     """Every belt as its corner tiles, flow first."""
     west = [
-        [(-13, 12), (-13, 8), (-10, 8), (-10, 6)],                 # wood to the combiner's north side
-        [(-7, 12), (-7, 8)],                                       # iron ore to the forge's north side
-        [(-7, 4), (-7, 8)],                                        # coal to the forge's south side
-        [(-7, 8), (-8, 8), (-8, 4), (-10, 4), (-10, 6)],           # iron to the combiner's south side
-        [(-10, 6), (-12, 6), (-12, 2), (-6, 2)],                   # arrows to the tower
+        [(-7, 12), FORGE_FORK],                                    # iron ore to the forge's fork
+        [(-4, 12), (-4, 10), FORGE_FORK],                          # coal to the forge's fork
+        [FORGE_FORK, (-7, 8)],                                     # both into the forge's back (north)
+        [(-13, 12), (-13, 7), COMBINER_FORK],                      # wood to the combiner's fork
+        [(-7, 8), (-7, 6), (-9, 6), (-9, 7), COMBINER_FORK],       # iron out of the forge's front (south) to the same fork
+        [COMBINER_FORK, (-11, 4)],                                 # both into the combiner's back
+        [(-11, 4), (-11, 2), (-6, 2)],                             # arrows out of its front to the tower
     ]
     return west + [mirror(p) for p in west] + [
         [(-19, 7), (-19, 3), (-15, 3)],                            # stone to the storehouse
         [(0, 13), (0, 3)],                                         # copper to the lightning tower
-        [(-8, -13), (-8, -7)],                                     # lapis to the kiln's south side
-        [(-11, -13), (-11, -5), (-8, -5), (-8, -7)],               # coal to the kiln's north side
-        [(-8, -7), (-6, -7), (-6, -3), (-8, -3), (-8, -2)],        # frost crystal to the frost tower
+        [(-8, -13), KILN_FORK],                                    # lapis to the kiln's fork
+        [(-11, -13), (-11, -10), KILN_FORK],                       # coal to the kiln's fork
+        [KILN_FORK, (-8, -7)],                                     # both into the kiln's back (south, it is turned)
+        [(-8, -7), (-8, -2)],                                      # frost crystal out of its front to the frost tower
         [(-4, -13), (-4, -2)],                                     # coal to the west flame tower
         [(0, -13), (0, -3)],                                       # silver to the light tower
-        [(2, -13), (2, -9)],                                       # stone to the pot maker's south side
-        [(2, -9), (1, -9), (1, -6), (2, -6)],                      # pots to the catapult
+        [(2, -13), POT_FORK],                                      # stone to the pot maker's fork
         [(5, -13), FORK],                                          # coal to the fork
         [FORK, (5, -2), (3, -2)],                                  # coal to the east flame tower
-        [FORK, (2, -7), (2, -9)],                                  # coal to the pot maker's north side
+        [FORK, POT_FORK],                                          # coal to the pot maker's fork
+        [POT_FORK, (2, -9)],                                       # both into the pot maker's back (south, it is turned)
+        [(2, -9), (2, -6)],                                        # pots out of its front to the catapult
         [(7, -13), (7, -2)],                                       # lapis to the east frost tower
     ]
 
@@ -186,8 +194,7 @@ def equilibrium():
     path = os.path.join(HERE, "maps", "equilibrium.json")
     with open(path) as f:
         old = json.load(f)
-    hw_buildings = [{"kind": k, "pos": centre((i, j)), "rotation": 0} for k, i, j in WEST + EAST + MIDDLE]
-    hw_buildings[[b["kind"] for b in hw_buildings].index("combiner")]["rotation"] = 180  # the west one gives west, its belt goes that way
+    hw_buildings = [{"kind": k, "pos": centre((i, j)), "rotation": TURNED.get(k, 0)} for k, i, j in WEST + EAST + MIDDLE]
     hw_buildings += [{"kind": "mine", "pos": centre((i, SOUTH_MINE_ROW.get(i, -13))), "rotation": 180} for i in SOUTH_MINES]
     lines = [[centre(c) for c in b] for b in belts()]
     nodes = [{"id": nid, "kind": kind, "pos": centre((i, j)), "radius": 1.25, "amount": ENDLESS, "purity": 1.0} for nid, kind, i, j in ORES]
@@ -202,7 +209,7 @@ def equilibrium():
     m = {"lengthsIn": "tiles", "name": "Equilibrium", "width": 80, "height": 50, "origin": "centre", "maxRing": old["maxRing"],
          "hearthfire": {"pos": [0, 0]}, "startRevealRadius": 30, "startLevel": 5, "startPile": old["startPile"], "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "rifts": [{"id": "rift_west", "pos": [-34.5, 0.5]}, {"id": "rift_east", "pos": [34.5, 0.5]}], "ruins": [],
-         "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(FORK), "rotation": 0}], "splitters": [], "belts": lines, "walls": walls},
+         "prebuilt": {"buildings": hw_buildings + [{"kind": "belt_junction", "pos": centre(f), "rotation": 0} for f in [FORK, KILN_FORK, POT_FORK] + [g for c in (FORGE_FORK, COMBINER_FORK) for g in (c, (-1 - c[0], c[1]))]], "splitters": [], "belts": lines, "walls": walls},
          "endless": old["endless"]}
     avoid = [(b["pos"][0], b["pos"][1], 1.5) for b in hw_buildings]
     for line in lines:

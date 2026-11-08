@@ -22,6 +22,7 @@ namespace Hollowtide.World
         float shotAt;
         bool spawned, shot;
         bool feelBoss;   // -feelboss: the spawn is one boss from the rift nearest the hero, the camera on it
+        bool sideView, pausedForShot;   // side=1: the -feelboss camera looks at the boss's flank
 
         string gatherKind, unitKind;
         int unitCount;
@@ -105,6 +106,8 @@ namespace Hollowtide.World
                 if (k == "fork") { var fp = v.Split('_'); if (fp.Length == 2 && float.TryParse(fp[0], out var fx) && float.TryParse(fp[1], out var fy)) toLay.Add(new PlaceBuilding { kind = "belt_junction", pos = new Vector2(fx, fy), rotation = 0 }); }
                 // yaw=45: a look check's camera turn.
                 if (k == "yaw" && float.TryParse(v, out var yw)) WorldGame.LookYaw = yw;
+                // side=1: with -feelboss, the camera turns to look at the boss from its side.
+                if (k == "side" && v == "1") sideView = true;
                 // camera=x_y_distance: a look check's camera, close in on a spot.
                 if (k == "camera") { var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
@@ -235,8 +238,16 @@ namespace Hollowtide.World
                     {
                         WorldGame.LookAt = new Vector2(e.X[s], e.Y[s]);
                         WorldGame.LookDistance = 18f;
+                        if (sideView) WorldGame.LookYaw = WorldKit.Facing(e.Facing[s]).eulerAngles.y + 90f;
                         break;
                     }
+                // A second before the picture the game stops, so no new hit flashes the boss white in it.
+                if (shotPath != null && !pausedForShot && Time.time > shotAt - 1f)
+                {
+                    pausedForShot = true;
+                    ui.Send(new SetSpeed { speed = 0 }, null);
+                    Debug.Log("paused for the shot");
+                }
             }
             if (shotPath != null && !shot && Time.time > shotAt)
             {

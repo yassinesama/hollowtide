@@ -267,9 +267,8 @@ namespace Hollowtide.World
             var palette = Oak.Palette();
             stripeMat = Oak.Tread();
             stillMat = Oak.Tread();
-            frozenMat = Oak.Tread();
-            frozenMat.SetColor("_BaseColor", new Color(0.7f, 0.88f, 1f));
-            frozenMat.SetColor("_EmissionColor", new Color(0.1f, 0.2f, 0.3f));
+            // Ice of its own: pale blue over the brown slat picture came out a faint beige, so no picture here.
+            frozenMat = WorldKit.Toon(new Color(0.75f, 0.9f, 1f), null, 0f, new Color(0.25f, 0.4f, 0.55f));
             for (int k = 0; k < Shapes; k++)
             {
                 frames[k] = new InstancedBatch(frameMeshes[k], palette, false);

@@ -183,7 +183,14 @@ namespace Hollowtide.World
         }
 
         // The sim's events for a boss, by its enemy slot.
-        public void Hit(int slot) { if (bySlot.TryGetValue(slot, out var b)) b.HitAt = Time.time; }
+        public void Hit(int slot)
+        {
+            if (!bySlot.TryGetValue(slot, out var b)) return;
+            b.HitAt = Time.time;
+            if (LogHits) Debug.Log("boss hit: " + b.Name + " at " + Time.time.ToString("F2"));
+        }
+        // Test runs only (TestRun.Muted): every hit in the log, to tell the white flash from a lost picture.
+        public static bool LogHits => TestRun.Muted;
         public bool Owns(int kind) => files.ContainsKey(kind);
 
         public void Died(int slot) { if (bySlot.TryGetValue(slot, out var b) && b.DiedAt < 0f) Die(b); }
@@ -246,6 +253,16 @@ namespace Hollowtide.World
             foreach (var r in b.Go.GetComponentsInChildren<Renderer>(true)) { meshes++; if (r.name.EndsWith("_glow")) glows++; }
             if (b.Anim != null) foreach (AnimationState _ in b.Anim) clips++;
             Debug.Log("boss look: " + file + " meshes " + meshes + ", glow meshes " + glows + ", clips " + clips);
+            // Each mesh's material as drawn, so a white boss can be told apart from a lost picture.
+            foreach (var r in b.Go.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null) { Debug.Log("boss material: " + file + " " + r.name + " none"); continue; }
+                    var tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+                    string pic = tex != null ? tex.name + " " + tex.width + "x" + tex.height + " filter " + tex.filterMode : "no picture";
+                    string tint = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor").ToString() : "no tint";
+                    Debug.Log("boss material: " + file + " " + r.name + " shader " + m.shader.name + ", " + pic + ", tint " + tint);
+                }
             if (file == "skull_colossus")
             {
                 var r = b.Go.transform;

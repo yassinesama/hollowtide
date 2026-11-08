@@ -520,6 +520,21 @@ namespace Hollowtide.Core
         /// <summary>What a walker going from cell to ahead must break first: a wall on the edge between them, else what stands on that cell, belts and merges too.</summary>
         int ThingAhead(EnemyKind k, int cell, int ahead)
         {
+            // A big body looks further than the next cell: walk there one side at a time so no wall edge on the way is skipped.
+            int gw = Grid.Width, cx = cell % gw, cy = cell / gw, ax = ahead % gw, ay = ahead / gw;
+            for (int guard = 0; guard < 16 && Math.Max(Math.Abs(ax - cx), Math.Abs(ay - cy)) > 1; guard++)
+            {
+                int nx = cx, ny = cy;
+                if (Math.Abs(ax - cx) >= Math.Abs(ay - cy)) nx += Math.Sign(ax - cx); else ny += Math.Sign(ay - cy);
+                int t = ThingNext(k, cy * gw + cx, ny * gw + nx);
+                if (t != 0) return t;
+                cx = nx; cy = ny;
+            }
+            return ThingNext(k, cy * gw + cx, ahead);
+        }
+
+        int ThingNext(EnemyKind k, int cell, int ahead)
+        {
             int w = Grid.WallBetween(cell, ahead);
             if (w != 0) return w;
             if (Grid.blocker[ahead] != 0) return Grid.blocker[ahead];

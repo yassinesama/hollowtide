@@ -11,6 +11,7 @@ namespace Hollowtide.Headless
     ///   dotnet run -c Release --project tools/headless              play a full run twice with the bot, print phases, compare hashes
     ///   dotnet run -c Release --project tools/headless -- run --seed 7 --ring 1
     ///   dotnet run -c Release --project tools/headless -- bench    2000 runners, 40 towers, belts, 1200 timed ticks
+    ///   dotnet run -c Release --project tools/headless -- bosses   each boss alone against a basic and a late base: time to the core broken or the boss dead
     ///   dotnet run -c Release --project tools/headless -- check-maps   loads every map under content/maps at its own ring: ok or the error
     /// Exit code 0 when everything held, 1 when determinism or the benchmark budget failed.
     /// </summary>
@@ -40,6 +41,7 @@ namespace Hollowtide.Headless
             try
             {
                 if (mode == "bench") return Bench.Run(content, seed);
+                if (mode == "bosses") return BossBench.Run(content);
                 if (mode == "check-maps") return CheckMaps(content);
                 if (mode == "replay" && args.Length > 1) return Replay.Run(content, args[1]);
                 if (mode == "sieve") return Sieve.Run(content, args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null);

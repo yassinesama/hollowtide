@@ -20,6 +20,7 @@ namespace Hollowtide.World
         readonly StoreLooks stores = new StoreLooks();
         readonly Emerge emerge = new Emerge();
         BossFeel bosses;
+        CreatureMotion creatures;
         readonly TowerFlash flashes = new TowerFlash();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -30,6 +31,7 @@ namespace Hollowtide.World
             DontDestroyOnLoad(go);
             me = go.AddComponent<WorkLayer>();
             me.bosses = new BossFeel(go.transform);
+            me.creatures = new CreatureMotion(go.transform);
             FeelHooks.ChargeStarted -= ChargeStarted;
             FeelHooks.ChargeStarted += ChargeStarted;
             FeelHooks.ChargeHit -= ChargeHit;
@@ -71,6 +73,7 @@ namespace Hollowtide.World
             me.hops.Clear();
             me.emerge.Clear();
             me.bosses.Clear();
+            me.creatures.Clear();
             me.flashes.Clear();
         }
 
@@ -188,6 +191,7 @@ namespace Hollowtide.World
             hops.Show();
             emerge.Show();
             bosses.Tick();
+            creatures.Show();
             flashes.Show();
             BannerSway.Tick();
         }

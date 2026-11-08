@@ -229,6 +229,26 @@ namespace Hollowtide.Bridge
             return r.Ok ? "fed" : r.Reason;
         }
 
+        // Look checks only (address switch beltfeed=x_y_item): one item of that kind put at the start of the belt
+        // piece on the tile at (x, y), as if a maker had just given it. The sim's own way in (CanAppend, AppendItem)
+        // is internal to Hollowtide.Core and the bridge is not a friend of it, so a test run reaches it by name;
+        // play never calls this. On the sim thread. Answers dropped, full, no belt, no item, or sim changed.
+        static System.Reflection.MethodInfo canAppend, appendItem;
+        public string DebugBeltDrop(float x, float y, string item)
+        {
+            var w = sim.World;
+            int kind = sim.Content.Tables.Items.Find(item);
+            if (kind < 0) return "no item " + item;
+            int slot = w.BeltOn(w.Grid.CellOf(new Vec2(x, y)));
+            if (slot < 0) return "no belt";
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            canAppend ??= typeof(Hollowtide.Core.World).GetMethod("CanAppend", any);
+            appendItem ??= typeof(Hollowtide.Core.World).GetMethod("AppendItem", any);
+            if (canAppend == null || appendItem == null) return "sim changed";
+            if (!(bool)canAppend.Invoke(w, new object[] { slot, sim.Content.Tables.Belt.Spacing })) return "full";
+            return (bool)appendItem.Invoke(w, new object[] { slot, kind, 0f }) ? "dropped" : "store full";
+        }
+
         int roadVersion = -1;
         IReadOnlyList<IReadOnlyList<UnityEngine.Vector2>> roads;
 

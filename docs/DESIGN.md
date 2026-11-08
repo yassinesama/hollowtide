@@ -559,3 +559,5 @@ Mountain hold starts with too little stone for walls and stone upgrades. The sta
 Wood flows into sawmills, so the pile is often short of wood while planks pile up. Rule: a plank stands in for a wood, one for one, in every cost, repair and rebuild. The pile pays wood first, then planks for the rest; a refund gives back what was paid. The bill reads "3 wood (planks will do)". Nothing becomes plank only; the arrow tower keeps eating both as before.
 
 Amended (8 Nov 2026 evening, Yassine): the water belt costs iron too, so it opens later: one plank, one stone and one iron a tile, ring 1, level 3. The piles get iron shoes.
+
+Amended (8 Nov 2026 evening): a plain belt refuses every water tile, river included, so the afternoon's river footbridge is gone; walkers cross a river at its fords only; the water belt goes on any water and carries no walkers.

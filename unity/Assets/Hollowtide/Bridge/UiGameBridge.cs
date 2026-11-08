@@ -452,7 +452,9 @@ namespace Hollowtide.Bridge
             st.clock.phase = (UiPhase)s.Phase;
             st.clock.secondsLeftInPhase = s.SecondsLeftInPhase;
             st.clock.season = (UiSeason)s.Season;
-            st.clock.speed = s.Speed;   // so Space after a pause sends play, and the strip shows the real speed
+            // The runner's pace, not the snapshot's: a pause stops the ticks, so the sim's own speed would
+            // keep saying 1x for the whole pause (the 8 Nov "stall"). So Space after a pause sends play.
+            st.clock.speed = runner.Speed;
             st.result = (UiRunResult)s.Outcome;
 
             var names = sim.ItemNames;

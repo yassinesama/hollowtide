@@ -143,6 +143,9 @@ namespace Hollowtide.Bridge
         double Now => clock.Elapsed.TotalSeconds;
 
         public void SetSpeed(int s) { speed = Mathf.Clamp(s, 0, 3); }
+        // The pace the runner keeps now (0 paused). It changes the moment SetSpeed is called; the sim's own
+        // speed in the snapshot only changes on the next tick, which never comes while paused.
+        public int Speed => (int)speed;
 
         public void Send(object command, Action<bool, string> done = null)
         {

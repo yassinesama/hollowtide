@@ -46,8 +46,8 @@
     "ShotFired.arc":           {"clip": "shot_tesla.mp3", "volume": 1.0},
     "ShotFired.holyPulse":     {"clip": "shot_holy.ogg", "volume": 0.3},
     "ShotFired.rock":          {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "the arm thumps, the stone swishes off; picked 8 Nov 2026 (it was shot_frost_whoosh.wav at 0.41, pitch 0.6)"},
-    "ShotFired.firePot":       {"clip": "shot_frost_whoosh.wav", "volume": 0.41, "pitch": 0.6},
-    "ShotFired.icePot":        {"clip": "shot_frost_whoosh.wav", "volume": 0.41, "pitch": 0.6},
+    "ShotFired.firePot":       {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "catapult ammo, same throw as ShotFired.rock"},
+    "ShotFired.icePot":        {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "catapult ammo, same throw as ShotFired.rock"},
     "Hit.rock":                {"clip": "shot_catapult_hit.wav", "volume": 1.0},
 
     "Died.runner":             {"clip": ["die_bones_1.ogg", "die_bones_2.ogg", "die_bones_3.ogg"], "maxAtOnce": 3},

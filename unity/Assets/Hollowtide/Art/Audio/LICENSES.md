@@ -34,8 +34,8 @@ music_day.ogg is CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), so cr
 | winter_wind_loop.ogg | winter ambience, a steady wind | Sketchman3, wind whoosh loop | https://opengameart.org/content/wind-whoosh-loop |
 | hearthfire_crackle.ogg | the Hearthfire, looped | AntumDeluge, Fire Crackling | https://opengameart.org/content/fire-crackling |
 | music_day.ogg | day music, the whole 4 min track, which loops (CC-BY 4.0, see the top of this file) | Kevin MacLeod, Thatched Villagers | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720 |
-| night_crickets_loop.mp3 | night ambience bed, 11 s loop | Wolfgang_, Crickets Ambient Noise (loopable) | https://opengameart.org/content/crickets-ambient-noise-loopable |
-| night_howl.ogg | a distant howl now and then at night, pitched down | rubberduck, 80 CC0 creature SFX | https://opengameart.org/content/80-cc0-creature-sfx |
+| night_crickets_loop.mp3 | not played since 8 Nov 2026 (the night bed is now night_wind_loop.ogg), kept as a source of the night page | Wolfgang_, Crickets Ambient Noise (loopable) | https://opengameart.org/content/crickets-ambient-noise-loopable |
+| night_howl.ogg | not played since 8 Nov 2026, the source of night_howl_far.ogg | rubberduck, 80 CC0 creature SFX | https://opengameart.org/content/80-cc0-creature-sfx |
 | shot_arrow_release.wav | arrow leaving the bow, a light swish (no CC0 bow twang found) | artisticdude, Swishes Sound Pack | https://opengameart.org/content/swishes-sound-pack |
 | shot_frost_whoosh.wav | frost blast whoosh, played with shot_frost | artisticdude, Swishes Sound Pack | https://opengameart.org/content/swishes-sound-pack |
 | dismantle.ogg | a building taken down by the player | Kenney, RPG Audio (50 RPG sound effects) | https://opengameart.org/content/50-rpg-sound-effects |
@@ -69,3 +69,9 @@ music_day.ogg is CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), so cr
 | boss_charge_1.ogg to boss_charge_3.ogg | the rift ox charges: heavy stomps coming faster | rubberduck, 80 CC0 creature SFX 2 (stomp) | https://opengameart.org/content/80-cc0-creture-sfx-2 |
 | boss_charge_hit_1.ogg to boss_charge_hit_3.ogg | the ox hits a wall piece: a thud, a wood crash, splinters | rubberduck, 80 CC0 creature SFX 2 (stomp); Independent.nu, 35 wooden cracks, hits and destructions | https://opengameart.org/content/80-cc0-creture-sfx-2 and https://opengameart.org/content/35-wooden-crackshitsdestructions |
 | tree_trampled.ogg | a boss treads a tree down: a short wood snap | Independent.nu, 35 wooden cracks, hits and destructions (crack10) | https://opengameart.org/content/35-wooden-crackshitsdestructions |
+| night_wind_loop.ogg | the night bed, a soft wind, 30 s with its ends blended | Luke.RUSTLTD, wind1 (wind2 of its five recordings) | https://opengameart.org/content/wind1 |
+| night_owl.ogg | a night bird call, now and then at night | Aj_, Bird, cricket, frog and mosquito sounds (birdNight) | https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds |
+| night_creak.ogg | a slow tree creak, now and then at night | AntumDeluge, Tree creaking | https://opengameart.org/content/tree-creaking |
+| night_fire_pops.ogg | a few fire crackles, now and then at night | AntumDeluge, Fire Crackling | https://opengameart.org/content/fire-crackling |
+| night_howl_far.ogg | a far howl, night_howl.ogg played at 0.7 | rubberduck, 80 CC0 creature SFX | https://opengameart.org/content/80-cc0-creature-sfx |
+| night_crickets.ogg | a short cricket chirp, now and then on summer nights | Aj_, Bird, cricket, frog and mosquito sounds (cricket2) | https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds |

@@ -71,6 +71,7 @@ COLOURS = {
     "clay": (0.72, 0.42, 0.28),
     "clay_dark": (0.52, 0.28, 0.19),
     "straw": (0.90, 0.78, 0.40),
+    "holy_light": (1.00, 0.95, 0.70),
 }
 CELL = 16
 GRID = 8
@@ -641,6 +642,9 @@ PIVOTS = {
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
     "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05), "catapult_stone": (0.0, 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y, 0.0),
+    "arrow_tower_cord": (0.0, DECK_Y, 0.0), "catapult_winch": (0.0, 0.38, 0.58), "flame_tower_ball": (0.0, FLAME_DECK + 0.95, 0.0),
+    "frost_tower_shard": (0.0, 3.1, 0.0), "tesla_tower_coil": (0.0, 2.3, 0.0), "holy_tower_light": (0.0, 1.74, 0.0),  # HOLY_TOP - 0.36, the bell's mouth
+    "tesla_tower_spark_1": (0.0, 2.3, 0.0), "tesla_tower_spark_2": (0.0, 2.3, 0.0), "tesla_tower_spark_3": (0.0, 2.3, 0.0),
     "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows": (-0.52, FLAME_DECK + 0.03, -0.3),
     "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -1.34),
     "forge_hammer": (0.5, 1.72, 0.0), "forge_fire": (-0.3, 0.47, 0.0), "kiln_fire": (0.0, 0.17, -0.72), "combiner_vise": (0.17, 0.74, 0.0),
@@ -651,7 +655,7 @@ TABLE_LONG = 1.98          # the saw and mason tables keep their two metre lengt
 
 
 # Parts that move with another part: the glb holds them as its child node, at its origin.
-CHILDREN = {"arrow_tower_bolt": "arrow_tower_bow", "catapult_stone": "catapult_arm"}
+CHILDREN = {"arrow_tower_cord": "arrow_tower_bow", "arrow_tower_bolt": "arrow_tower_cord", "catapult_stone": "catapult_arm"}
 
 
 def table_frame(name, slot):
@@ -781,14 +785,14 @@ def build_tower(name):
         return (arc * math.sin(a), 0.0, front + arc * (math.cos(a) - 1.0)), (math.cos(a), 0.0, -math.sin(a))
 
     b.sweep(limb, 10, -0.04, 0.04, 0.33, 0.42, "iron", chamfer=0.012)
-    nock = (0.0, 0.375, -0.12)
-    for u in (0.0, 1.0):
-        end = limb(u)[0]
-        b.beam((end[0], 0.375, end[2]), nock, 0.014, "rope")
-    d = Shape(name + "_bolt")      # the loaded bolt on the bow, along the shooting axis; a child of the bow, so it aims with it. Hide it on the shot.
-    d.cyl((0.0, 0.44, -0.12), (0.0, 0.44, 0.46), 0.022, "cut", sides=6, chamfer=0.0)
-    d.lathe((0.0, 0.44, 0.45), (0.0, 0.44, 0.58), [(0, 0.05), (1, 0)], "iron", sides=6, smooth=False)
-    return [t, b, d]
+    tip = limb(1.0)[0]             # the string line at rest: straight across between the two limb tips
+    c = Shape(name + "_cord")      # child of the bow at its centre: slide it back along -z to draw, forward to shoot
+    c.cyl((-tip[0], 0.375, tip[2]), (tip[0], 0.375, tip[2]), 0.014, "rope", sides=6, chamfer=0.0)
+    c.box((0.0, 0.375, tip[2]), (0.05, 0.05, 0.04), "peg", chamfer=0.0)       # the nock block the bolt sits in
+    d = Shape(name + "_bolt")      # child of the cord, its tail on the string: it rides the draw. Hide it on the shot.
+    d.cyl((0.0, 0.44, tip[2]), (0.0, 0.44, tip[2] + 0.58), 0.022, "cut", sides=6, chamfer=0.0)
+    d.lathe((0.0, 0.44, tip[2] + 0.57), (0.0, 0.44, tip[2] + 0.7), [(0, 0.05), (1, 0)], "iron", sides=6, smooth=False)
+    return [t, b, c, d]
 
 
 def bench(s, wide, deep, top):
@@ -1042,6 +1046,8 @@ def build_catapult(name):
     s.box((0.0, 1.02, 0.05), (0.8, 0.12, 0.13), "frame", chamfer=0.015)
     s.cyl((-0.34, 0.52, 0.05), (0.34, 0.52, 0.05), 0.045, "peg", sides=6, chamfer=0.0)
     s.crate(0.79, 0.0, -0.2, 0.34, 0.6, 0.3)
+    for x in (-0.3, 0.3):           # the winch's bearing blocks on the back cross beam
+        s.box((x, 0.38, 0.58), (0.06, 0.12, 0.1), "frame", chamfer=0.01)
     rng = random.Random(29)
     for z in (-0.36, -0.1):
         s.lump((0.79, 0.24, z), 0.12, (1.0, 0.9, 1.0), "stone", rng)
@@ -1052,7 +1058,14 @@ def build_catapult(name):
     a.lathe((0.0, -0.02, -0.84), (0.0, 0.11, -0.84), [(0, 0.08), (1, 0.19)], "peg", sides=8)
     st = Shape(name + "_stone")    # the loaded stone in the spoon; a child of the arm, so it rides the throw. Hide it on the shot.
     st.lump((0.0, 0.17, -0.84), 0.13, (1.0, 0.9, 1.0), "stone", random.Random(31))
-    return [s, a, st]
+    w = Shape(name + "_winch")     # the drum on its axle: spin it about local x to wind the arm down
+    w.cyl((-0.27, 0.0, 0.0), (0.27, 0.0, 0.0), 0.03, "iron_dark", sides=6, chamfer=0.0)
+    w.lathe((-0.2, 0.0, 0.0), (0.2, 0.0, 0.0), [(0, 0.1), (0.1, 0.075), (0.9, 0.075), (1, 0.1)], "frame", sides=10)
+    w.cyl((-0.12, 0.0, 0.0), (0.12, 0.0, 0.0), 0.085, "rope", sides=10, chamfer=0.0)
+    for k in range(4):              # four spokes on the east end, to turn it by
+        a4 = math.pi / 2 * k
+        w.beam((0.24, 0.0, 0.0), (0.24, math.sin(a4) * 0.2, math.cos(a4) * 0.2), 0.03, "frame")
+    return [s, a, st, w]
 
 
 def build_flame_tower(name):
@@ -1071,7 +1084,11 @@ def build_flame_tower(name):
     b.prism([(-0.25, 0.03), (0.2, 0.03), (0.2, 0.06), (-0.25, 0.21)], -0.14, 0.14, "clay_dark")
     b.prism([(-0.28, 0.21), (0.2, 0.05), (0.2, 0.08), (-0.28, 0.24)], -0.16, 0.16, "frame")
     b.cyl((0.18, 0.05, 0.0), (0.34, 0.08, 0.0), 0.035, "iron_dark", sides=6, chamfer=0.0)
-    return [t, f, b]
+    ball = Shape(name + "_ball")   # the fireball over the brazier: scale 0 at rest, world grows it and throws it
+    rng = random.Random(41)
+    ball.lump((0.0, 0.0, 0.0), 0.2, (1.0, 1.0, 1.0), "flame", rng)
+    ball.lump((0.0, 0.03, 0.0), 0.15, (1.0, 1.0, 1.0), "flame_light", rng)
+    return [t, f, b, ball]
 
 
 def build_frost_tower(name):
@@ -1087,7 +1104,78 @@ def build_frost_tower(name):
     c = Shape(name + "_crystal")   # at the top of the cage: spin it about local y
     c.lathe((0.0, -0.46, 0.0), (0.0, 0.64, 0.0), [(0, 0), (0.34, 0.32), (0.7, 0.26), (1, 0)], "crystal", sides=6, smooth=False)
     c.lathe((0.0, -0.3, 0.0), (0.22, 0.2, -0.14), [(0, 0), (0.4, 0.12), (1, 0)], "crystal_light", sides=5, smooth=False)
-    return [t, c]
+    sh = Shape(name + "_shard")    # a shard at the crystal's tip: world flies it out on the shot
+    sh.lathe((0.0, -0.12, 0.0), (0.0, 0.12, 0.0), [(0, 0), (0.45, 0.07), (1, 0)], "crystal_light", sides=5, smooth=False)
+    return [t, c, sh]
+
+
+def pole_frame(s, top, p=0.6):
+    """An open frame of four round poles on a stone footing, X braces on each side, a ring of beams at the top."""
+    s.box((0.0, 0.08, 0.0), (1.6, 0.16, 1.6), "stone", chamfer=0.03)
+    posts = [(-p, -p), (p, -p), (p, p), (-p, p)]
+    for x, z in posts:
+        s.cyl((x, 0.0, z), (x, top, z), 0.09, "frame", sides=10, chamfer=0.03)
+    for a, b in zip(posts, posts[1:] + posts[:1]):
+        s.beam((a[0], 0.3, a[1]), (b[0], top - 0.3, b[1]), 0.06, "frame")
+        s.beam((b[0], 0.3, b[1]), (a[0], top - 0.3, a[1]), 0.06, "frame")
+        s.beam((a[0], top - 0.06, a[1]), (b[0], top - 0.06, b[1]), 0.07, "frame")
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        s.cyl((mid[0] * 1.08, top - 0.06, mid[1] * 1.08), (mid[0] * 1.16, top - 0.06, mid[1] * 1.16), PEG_R + 0.012, "peg", chamfer=0.01)
+
+
+TESLA_TOP = 1.8
+
+
+def build_tesla_tower(name):
+    """The lightning tower: an open pole frame, an iron mast up the middle, a copper coil on top, three sparks round it."""
+    t = Shape(name + "_frame")
+    pole_frame(t, TESLA_TOP)
+    t.cyl((0.0, 0.16, 0.0), (0.0, 2.0, 0.0), 0.07, "iron_dark", sides=8, chamfer=0.0)
+    for x, z in ((-0.6, -0.6), (0.6, -0.6), (0.6, 0.6), (-0.6, 0.6)):
+        t.beam((x, TESLA_TOP - 0.06, z), (0.0, TESLA_TOP + 0.05, 0.0), 0.05, "frame")
+    t.lathe((0.0, TESLA_TOP, 0.0), (0.0, 2.02, 0.0), [(0, 0.2), (1, 0.14)], "iron_dark", sides=10, smooth=False)
+
+    coil = Shape(name + "_coil")   # copper rings round the mast top with a ball on it: spin it about local y, or pulse its scale, as it charges
+    rings = 6
+    prof = []
+    for k in range(rings * 2 + 1):
+        prof.append((k / (rings * 2), 0.2 if k % 2 else 0.15))
+    coil.lathe((0.0, -0.28, 0.0), (0.0, 0.2, 0.0), prof, "copper", sides=12, smooth=False)
+    coil.lathe((0.0, 0.18, 0.0), (0.0, 0.42, 0.0), [(0, 0.05), (0.3, 0.12), (0.7, 0.12), (1, 0.03)], "copper", sides=10)
+
+    sparks = []
+    for k in range(3):
+        sp = Shape(f"{name}_spark_{k + 1}")    # a little bolt of light beside the coil, pivot at the coil's middle: show, flick or turn it about local y
+        a = 2 * math.pi * k / 3
+        ux, uz = math.sin(a), math.cos(a)
+        pts = [(0.22, 0.25), (0.34, 0.1), (0.3, 0.0), (0.44, -0.14), (0.4, -0.22), (0.54, -0.36)]
+        for (r0, y0), (r1, y1) in zip(pts, pts[1:]):
+            sp.beam((ux * r0, y0, uz * r0), (ux * r1, y1, uz * r1), 0.025, "crystal_light")
+        sparks.append(sp)
+    return [t, coil] + sparks
+
+
+HOLY_TOP = 2.1
+
+
+def build_holy_tower(name):
+    """The light tower: an open pole frame, a roof beam across the top, a silver bell hanging under it, a light inside."""
+    t = Shape(name + "_frame")
+    pole_frame(t, HOLY_TOP)
+    t.box((0.0, HOLY_TOP + 0.08, 0.0), (1.42, 0.12, 0.14), "frame", chamfer=0.015)
+    for sign in (-1.0, 1.0):
+        t.beam((sign * 0.6, HOLY_TOP - 0.06, -0.6), (sign * 0.3, HOLY_TOP + 0.36, 0.0), 0.06, "frame")
+        t.beam((sign * 0.6, HOLY_TOP - 0.06, 0.6), (sign * 0.3, HOLY_TOP + 0.36, 0.0), 0.06, "frame")
+    t.box((0.0, HOLY_TOP + 0.38, 0.0), (0.72, 0.08, 0.08), "frame", chamfer=0.01)
+    t.lathe((0.0, HOLY_TOP + 0.42, 0.0), (0.0, HOLY_TOP + 0.62, 0.0), [(0, 0.08), (1, 0)], "silver", sides=8, smooth=False)
+    t.cyl((0.0, HOLY_TOP + 0.02, 0.0), (0.0, HOLY_TOP - 0.12, 0.0), 0.02, "iron_dark", sides=6, chamfer=0.0)
+    t.lathe((0.0, HOLY_TOP - 0.52, 0.0), (0.0, HOLY_TOP - 0.1, 0.0), [(0, 0.3), (0.15, 0.27), (0.5, 0.2), (0.85, 0.15), (1, 0.06)], "silver", sides=12)
+    t.lathe((0.0, HOLY_TOP - 0.56, 0.0), (0.0, HOLY_TOP - 0.5, 0.0), [(0, 0.31), (1, 0.3)], "iron", sides=12, smooth=False)
+    t.lump((0.0, HOLY_TOP - 0.55, 0.0), 0.05, (1.0, 1.0, 1.0), "iron_dark", random.Random(43))   # the clapper
+
+    light = Shape(name + "_light")  # a glow sphere in the bell's mouth: scale 0 at rest, world swells it on the pulse
+    light.lump((0.0, 0.0, 0.0), 0.28, (1.0, 1.0, 1.0), "holy_light", random.Random(47))
+    return [t, light]
 
 
 def build_palisade(name):
@@ -1210,11 +1298,12 @@ def stage(models, palette_mat):
     for i, name in enumerate(("lumber_camp", "mine", "mason", "forge", "kiln", "combiner")):
         place(name, 60.0 + i * 3.6, 0)
 
-    for name, x in (("unloader", 103), ("hearthfire", 108), ("catapult", 113.5), ("flame_tower", 117.5), ("frost_tower", 120.5)):
+    for name, x in (("unloader", 103), ("hearthfire", 108), ("catapult", 113.5), ("flame_tower", 117.5), ("frost_tower", 120.5),
+                    ("tesla_tower", 123.5), ("holy_tower", 126.5)):
         place(name, float(x), 0)
     for z in (-3, -2, -1):
-        place("palisade", 123.5, float(z))
-    place("gate", 123.5, 1.0)
+        place("palisade", 129.5, float(z))
+    place("gate", 129.5, 1.0)
 
     for obs in models.values():
         for ob in obs:
@@ -1244,7 +1333,7 @@ def stage(models, palette_mat):
     scene.render.engine = "BLENDER_EEVEE"
     cam.lens = 50
     # File, spot looked at (Blender x, y), distance, pitch. The camera's pitch goes from 34 close up to 68 far out.
-    for name, x, y, far, degrees in (("oak_family", 0.0, 0.8, 22.0, 46.0), ("oak_close", 1.0, 0.0, 8.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -45.0, 0.0, 17.0, 38.0), ("oak_makers", -68.0, 0.3, 33.0, 40.0), ("oak_defence", -113.0, 0.3, 46.0, 40.0), ("oak_catapult", -113.5, 0.0, 10.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -3.75, -3.25, 5.0, 52.0)):
+    for name, x, y, far, degrees in (("oak_family", 0.0, 0.8, 22.0, 46.0), ("oak_close", 1.0, 0.0, 8.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -45.0, 0.0, 17.0, 38.0), ("oak_makers", -68.0, 0.3, 33.0, 40.0), ("oak_defence", -116.0, 0.3, 50.0, 40.0), ("oak_towers", -122.0, 0.8, 21.0, 34.0), ("oak_catapult", -113.5, 0.0, 10.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -3.75, -3.25, 5.0, 52.0)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
@@ -1279,6 +1368,8 @@ def main():
         "catapult": build_catapult("catapult"),
         "flame_tower": build_flame_tower("flame_tower"),
         "frost_tower": build_frost_tower("frost_tower"),
+        "tesla_tower": build_tesla_tower("tesla_tower"),
+        "holy_tower": build_holy_tower("holy_tower"),
         "palisade": build_palisade("palisade"),
         "gate": build_gate("gate"),
         "item_wood": build_wood("item_wood"),

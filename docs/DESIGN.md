@@ -511,3 +511,7 @@ Yassine asked for flying enemies with a tower that kills them, swimming enemies 
 - Storehouse costs planks, not wood.
 - Tech tree: the Hearthfire level opens things today (a ladder). Proposal: each Hearthfire level also gives one ember to spend on a three branch tree: Archery (ballista mast, iron arrows, archers), Masonry (stone walls, catapult, knights), Alchemy (fire pots, flame tower, torpedo barrels). Needs Yassine's yes before anyone builds it.
 - SHIFT: (a) in winter the lake freezes: swimmers walk on it, the harpoon pier is silent, your units cross it too; (b) at dusk every belt can be told to shift direction so a line that fed the storehouse by day feeds the towers by night; (c) units work two shifts: by day they carry items like the hero, at night they fight. Picks pending.
+
+### Touching junctions link (8 Nov 2026 evening, after Yassine's "2 junctions in a row seems to be a problem")
+
+Two junctions on neighbouring tiles link like a belt tile between them: the first gives into the second, the second takes from the first, any pairing of fork and merge. Until now they deliberately never linked (7 Nov code), so items stopped at the first.

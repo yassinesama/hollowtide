@@ -1,7 +1,7 @@
 {
   "nightlyGrowth": 1.2,
   "nights": [
-    {"night": 1, "perRift": [{"enemy": "runner", "count": 32}]},
+    {"night": 1, "total": [{"enemy": "runner", "count": 32}]},
     {"night": 2, "perRift": [{"enemy": "runner", "count": 40}, {"enemy": "fire_elemental", "count": 8}]},
     {"night": 3, "perRift": [{"enemy": "runner", "count": 48}, {"enemy": "bat", "count": 4}, {"enemy": "fire_elemental", "count": 12}], "boss": "bone_hound", "bossRift": 0},
     {"night": 4, "perRift": [{"enemy": "runner", "count": 48}, {"enemy": "ice_elemental", "count": 8}, {"enemy": "husk", "count": 8}, {"enemy": "bat", "count": 8}]},

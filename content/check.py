@@ -315,7 +315,12 @@ def check_nights(nights, enemies, rifts, where, errors):
         if n in seen:
             errors.append(f"{where}night {n}: listed twice")
         seen.add(n)
-        for row in night["perRift"]:
+        # "perRift": each rift sends the rows. "total" (8 Nov evening, night 1 on maps with several rifts): the counts are
+        # for the whole night, split across the rifts as evenly as it goes. A night has one of the two.
+        if ("perRift" in night) == ("total" in night):
+            errors.append(f"{where}night {n}: give either perRift or total")
+            continue
+        for row in night.get("perRift", night.get("total")):
             if row["enemy"] not in enemies:
                 errors.append(f"{where}night {n}: unknown enemy {row['enemy']}")
             if not (isinstance(row["count"], int) and row["count"] >= 1):
@@ -763,7 +768,7 @@ def check_view(folder, label, walk_maps):
             if "waves" in m:
                 check_nights(m["waves"].get("nights", []), enemies, len(m["rifts"]), f"{mname} ", errors)
                 # Swimmers only on maps with water (8 Nov evening).
-                swimmers = {g["enemy"] for nt in m["waves"].get("nights", []) for g in nt.get("perRift", [])
+                swimmers = {g["enemy"] for nt in m["waves"].get("nights", []) for g in nt.get("perRift", nt.get("total", []))
                             if enemies.get(g["enemy"], {}).get("swims")}
                 if swimmers and not m.get("water"):
                     errors.append(f"{mname}: {sorted(swimmers)} swim but the map has no water")

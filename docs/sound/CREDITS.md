@@ -74,6 +74,18 @@ Boss sounds, page bosses.html (all CC0, read on each pack page on 7 Nov 2026), b
 - qubodup, Impact: https://opengameart.org/content/impact
 - qubodup, Ghost monster voice: https://opengameart.org/content/ghost-monster-voice-moaning-growling
 
+Boss breaks, page boss-breaks.html (candidates for the 8 Nov 2026 rule where each boss breaks a basic base its own way; all CC0, read on each pack page on 8 Nov 2026), built by build_boss_breaks.py from the boss packs above and these:
+- rubberduck, 80 CC0 RPG SFX (fire spells, stones, knocks): https://opengameart.org/content/80-cc0-rpg-sfx
+- Julien Matthey, Fireball 1: https://opengameart.org/content/fireball-1
+- themightyglider, Catching fire: https://opengameart.org/content/catching-fire
+- AntumDeluge, Fire crackling: https://opengameart.org/content/fire-crackling
+- PagDev, Fireplace sound loop: https://opengameart.org/content/fireplace-sound-loop
+- Spring Spring, Synthesized fire sound effect: https://opengameart.org/content/synthesized-fire-sound-effect
+- EZduzziteh, Horse trotting: https://opengameart.org/content/horse-trotting
+- Thimras, Battle at sea (cannon hit on a wall): https://opengameart.org/content/battle-at-sea
+- qubodup, Synthesized explosion: https://opengameart.org/content/synthesized-explosion
+- NenadSimic, Muffled distant explosion: https://opengameart.org/content/muffled-distant-explosion
+
 Music round two, page music.html (candidates, licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 - Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
 - Thatched Villagers: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720

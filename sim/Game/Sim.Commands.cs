@@ -135,6 +135,7 @@ namespace Hollowtide.Game
                             var t = SnapTile(p);
                             if (pts.Count == 0 || World.Grid.CellOf(pts[pts.Count - 1]) != World.Grid.CellOf(t)) pts.Add(t);
                         }
+                        TrimInsideEnds(pts);
                         if (pts.Count == 1) pts.Add(pts[0]); // one tile: bad_shape
                         // It flows from what gives to what takes, whichever way it was drawn: Result.Reversed tells the screen.
                         bool reversed = World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]));
@@ -150,6 +151,31 @@ namespace Hollowtide.Game
                         return m with { Pos = SnapBuilding(m.Pos, Content.Tables.Buildings[World.Buildings.items[ms].Kind].Size) };
                     }
                 default: return c;
+            }
+        }
+
+        /// <summary>
+        /// A drag that starts or ends deep inside a building bigger than a tile (its centre, say) starts or ends on that building's edge tile
+        /// along the line instead, so the belt leaves or reaches it there and never runs across it.
+        /// </summary>
+        void TrimInsideEnds(List<Vec2> pts)
+        {
+            var g = World.Grid;
+            for (int end = 0; end < 2; end++)
+            {
+                if (end == 1) pts.Reverse();
+                while (pts.Count >= 2)
+                {
+                    int c = g.CellOf(pts[0]), b = World.BuildingOn(c);
+                    var d = pts[1] - pts[0];
+                    if (b < 0 || d.LengthSq < 1e-4f) break;
+                    var next = pts[0] + BeltShapes.Step(BeltShapes.SideOf(d)) * g.CellSize;
+                    int nc = g.CellOf(next);
+                    if (World.BuildingOn(nc) != b) break;
+                    if (g.CellOf(pts[1]) == nc) pts.RemoveAt(0);
+                    else pts[0] = g.CellCentre(nc);
+                }
+                if (end == 1) pts.Reverse();
             }
         }
 

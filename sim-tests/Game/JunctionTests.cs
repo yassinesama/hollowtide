@@ -10,7 +10,7 @@ namespace Hollowtide.Sim.Tests.Game
     // 3 in 1 out a merge. T(x, y) is the centre of tile (x, y), as in TileTests.
     public class JunctionTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         static readonly (int x, int y)[] Dir = { (0, 1), (1, 0), (0, -1), (-1, 0) }; // north, east, south, west
 
@@ -85,17 +85,17 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             Junction(sim, T(8, 10));
-            Belt(sim, T(9, 10), T(16, 10));
+            Belt(sim, T(9, 10), T(24, 10));                                                   // 16 m, room for 12
             var ins = new[] { Belt(sim, T(4, 10), T(7, 10)), Belt(sim, T(8, 14), T(8, 11)), Belt(sim, T(8, 6), T(8, 9)) };
             G.Run(sim, 1);
             int wood = sim.State.ItemIndex("wood");
             for (int i = 0; i < 4; i++) { foreach (int p in ins) Put(sim, p, wood); G.Run(sim, 20); }
-            for (int t = 0; t < 20 * 60 && ItemsOn(sim, T(9, 10), T(16, 10)) < 6; t++) G.Run(sim, 1);
-            Assert.Equal(6, ItemsOn(sim, T(9, 10), T(16, 10)));
+            for (int t = 0; t < 20 * 60 && ItemsOn(sim, T(9, 10), T(24, 10)) < 6; t++) G.Run(sim, 1);
+            Assert.Equal(6, ItemsOn(sim, T(9, 10), T(24, 10)));
             var left = new[] { ItemsOn(sim, T(4, 10), T(7, 10)), ItemsOn(sim, T(8, 11), T(8, 14)), ItemsOn(sim, T(8, 6), T(8, 9)) };
             Assert.True(left.Max() - left.Min() <= 1, string.Join(",", left)); // each gave its turn
             G.Run(sim, 20 * 60);
-            Assert.Equal(12, ItemsOn(sim, T(9, 10), T(16, 10)));
+            Assert.Equal(12, ItemsOn(sim, T(9, 10), T(24, 10)));
         }
 
         [Fact]
@@ -152,8 +152,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_ghost_and_the_hover_show_a_touching_tower_fed_and_a_touching_maker_feeding()
         {
             var sim = Rich();
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(7, 4), 0));
-            var mill = sim.Apply(new PlaceBuilding("sawmill", T(5, 4), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(7, 4, 2), 0));          // 2 by 2, its west edge on the junction
+            var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), 0));              // 3 by 3, its east edge on the junction
             Assert.True(tower.Ok && mill.Ok, $"{tower} {mill}");
             G.Run(sim, 1);
             var ghost = sim.Check(new PlaceBuilding("belt_junction", T(6, 4), 0));

@@ -49,9 +49,13 @@ namespace Hollowtide.Core
                 // A camp in a dense grove may stand on the trees of its own kind: that is how a cluster is cut down.
                 if (nodeSlot >= 0 && n.Kind == Nodes.items[nodeSlot].Kind) continue;
                 if (Blocks(n.Kind) && n.Remaining < 1f) continue; // a bare tree is free ground; it waits while something stands on it
-                // A tree, rock or ore holds its own tile and no other: the tile beside it is free.
-                int nx = Grid.CellX(n.Pos.x), ny = Grid.CellY(n.Pos.y);
-                if (nx >= fx0 && nx <= fx1 && ny >= fy0 && ny <= fy1) return "blocked";
+                // A tree, rock or ore holds the tiles under it (NodeHolds) and no other: the tile beside them is free.
+                NodeBox(n.Pos, n.Radius, out int nx0, out int ny0, out int nx1, out int ny1);
+                bool hit = false;
+                for (int y = Math.Max(ny0, fy0); y <= Math.Min(ny1, fy1) && !hit; y++)
+                    for (int x = Math.Max(nx0, fx0); x <= Math.Min(nx1, fx1) && !hit; x++)
+                        hit = NodeHolds(n.Pos, n.Radius, y * Grid.Width + x);
+                if (hit) return "blocked";
             }
             if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0)
             {
@@ -537,15 +541,43 @@ namespace Hollowtide.Core
                 ref readonly Node n = ref Nodes.items[s];
                 if (!TreeStands(n)) continue;
                 treeCount++;
-                Grid.tree[Grid.CellOf(n.Pos)] = true;
-                int x0 = Grid.CellX(n.Pos.x - n.Radius), x1 = Grid.CellX(n.Pos.x + n.Radius), y0 = Grid.CellY(n.Pos.y - n.Radius), y1 = Grid.CellY(n.Pos.y + n.Radius);
+                NodeBox(n.Pos, n.Radius, out int x0, out int y0, out int x1, out int y1);
                 for (int y = y0; y <= y1; y++)
                     for (int x = x0; x <= x1; x++)
-                    {
-                        int c = y * Grid.Width + x;
-                        if (Vec2.DistSq(Grid.CellCentre(c), n.Pos) <= n.Radius * n.Radius) Grid.tree[c] = true;
-                    }
+                        if (NodeHolds(n.Pos, n.Radius, y * Grid.Width + x)) Grid.tree[y * Grid.Width + x] = true;
             }
+        }
+
+        /// <summary>
+        /// A node holds the tile under its centre and every tile whose centre lies within its radius: a tree of radius 1 on a tile corner
+        /// holds the four tiles round that corner.
+        /// </summary>
+        public bool NodeHolds(Vec2 pos, float radius, int cell) => Grid.CellOf(pos) == cell || Vec2.DistSq(Grid.CellCentre(cell), pos) <= radius * radius;
+
+        /// <summary>The cells that may hold a node at pos (NodeHolds says which do), clamped to the map.</summary>
+        void NodeBox(Vec2 pos, float radius, out int x0, out int y0, out int x1, out int y1)
+        {
+            x0 = Grid.CellX(pos.x - radius); x1 = Grid.CellX(pos.x + radius); y0 = Grid.CellY(pos.y - radius); y1 = Grid.CellY(pos.y + radius);
+        }
+
+        /// <summary>The smallest box round the cells a node at pos holds.</summary>
+        void HeldBox(Vec2 pos, float radius, out int x0, out int y0, out int x1, out int y1)
+        {
+            NodeBox(pos, radius, out int bx0, out int by0, out int bx1, out int by1);
+            x0 = bx1; y0 = by1; x1 = bx0; y1 = by0;
+            for (int y = by0; y <= by1; y++)
+                for (int x = bx0; x <= bx1; x++)
+                    if (NodeHolds(pos, radius, y * Grid.Width + x)) { x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); }
+        }
+
+        /// <summary>Something built on any tile the node holds.</summary>
+        bool BuiltOnNode(in Node n)
+        {
+            NodeBox(n.Pos, n.Radius, out int x0, out int y0, out int x1, out int y1);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    if (NodeHolds(n.Pos, n.Radius, y * Grid.Width + x) && !TileEmpty(y * Grid.Width + x)) return true;
+            return false;
         }
 
         int treeCount;
@@ -574,7 +606,7 @@ namespace Hollowtide.Core
                 if (!Nodes.IsAlive(s)) continue;
                 ref Node n = ref Nodes.items[s];
                 bool wasBare = n.Remaining < 1f;
-                if (wasBare && Blocks(n.Kind) && !TileEmpty(Grid.CellOf(n.Pos))) { RemoveNode(s, events); continue; }
+                if (wasBare && Blocks(n.Kind) && BuiltOnNode(n)) { RemoveNode(s, events); continue; }
                 if (RegrowMultiplier <= 0 || n.RegrowPerSecond <= 0 || n.Remaining >= n.MaxAmount) continue;
                 n.Remaining = Math.Min(n.MaxAmount, n.Remaining + n.RegrowPerSecond * RegrowMultiplier);
                 if (wasBare && n.Remaining >= 1f)
@@ -620,7 +652,7 @@ namespace Hollowtide.Core
 
         readonly List<int> groveMost = new List<int>();
         readonly List<float> groveRate = new List<float>(), groveCarry = new List<float>();
-        readonly List<int> sproutTiles = new List<int>();
+        readonly List<Vec2> sproutSpots = new List<Vec2>();
         int[] groveTrees = new int[0];
         bool[] nodeOnTile;
 
@@ -668,42 +700,71 @@ namespace Hollowtide.Core
             nodeOnTile = nodeOnTile ?? new bool[Grid.CellCount];
             Array.Clear(nodeOnTile, 0, nodeOnTile.Length);
             for (int s = 0; s < Nodes.High; s++)
-                if (Nodes.IsAlive(s) && Nodes.items[s].Kind >= 0) nodeOnTile[Grid.CellOf(Nodes.items[s].Pos)] = true;
+                if (Nodes.IsAlive(s) && Nodes.items[s].Kind >= 0) MarkNodeTiles(Nodes.items[s].Pos, Nodes.items[s].Radius);
         }
 
+        void MarkNodeTiles(Vec2 pos, float radius)
+        {
+            NodeBox(pos, radius, out int x0, out int y0, out int x1, out int y1);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    if (NodeHolds(pos, radius, y * Grid.Width + x)) nodeOnTile[y * Grid.Width + x] = true;
+        }
+
+        /// <summary>Every tile a tree at pos would hold is free to sprout on, and inside the map.</summary>
+        bool SproutFits(Vec2 pos, float radius)
+        {
+            if (!Grid.InMap(pos)) return false;
+            NodeBox(pos, radius, out int x0, out int y0, out int x1, out int y1);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    if (NodeHolds(pos, radius, y * Grid.Width + x) && !SproutFree(y * Grid.Width + x)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// A new tree one tree's width from a standing one of the grove (a tree of radius 1 holds 2 by 2 tiles, so it lands 2 tiles away,
+        /// on the same corner grid), on ground where every tile it would hold is free and shutting them costs no road end its way.
+        /// </summary>
         bool Sprout(int grove, EventBuffer events)
         {
-            sproutTiles.Clear();
+            sproutSpots.Clear();
             int parent = -1;
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s) || Nodes.items[s].Grove != grove || Nodes.items[s].Remaining < 1f) continue;
                 parent = s;
-                int cell = Grid.CellOf(Nodes.items[s].Pos), cx = cell % Grid.Width, cy = cell / Grid.Width;
+                ref readonly Node t = ref Nodes.items[s];
+                float step = Math.Max(1, (int)Math.Round(2f * t.Radius / Grid.CellSize)) * Grid.CellSize;
                 for (int dy = -1; dy <= 1; dy++)
                     for (int dx = -1; dx <= 1; dx++)
                     {
-                        int x = cx + dx, y = cy + dy;
-                        if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
-                        int c = y * Grid.Width + x;
-                        if (SproutFree(c) && !sproutTiles.Contains(c)) sproutTiles.Add(c);
+                        if (dx == 0 && dy == 0) continue;
+                        var at = new Vec2(t.Pos.x + dx * step, t.Pos.y + dy * step);
+                        bool seen = false;
+                        for (int i = 0; i < sproutSpots.Count && !seen; i++) seen = Vec2.DistSq(sproutSpots[i], at) < 1e-4f;
+                        if (!seen && SproutFits(at, t.Radius)) sproutSpots.Add(at);
                     }
             }
-            // A tile that would cost an open road end its way to the goal stays free, for now.
-            int at = -1;
-            while (at < 0 && sproutTiles.Count > 0)
+            if (parent < 0) return false;
+            float radius = Nodes.items[parent].Radius;
+            // A spot that would cost an open road end its way to the goal stays free, for now.
+            int pick = -1;
+            while (pick < 0 && sproutSpots.Count > 0)
             {
-                int pick = Rng.NextInt(sproutTiles.Count);
-                if (RoadsHold(sproutTiles[pick])) at = sproutTiles[pick];
-                else sproutTiles.RemoveAt(pick);
+                int i = Rng.NextInt(sproutSpots.Count);
+                HeldBox(sproutSpots[i], radius, out int x0, out int y0, out int x1, out int y1);
+                if (RoadsHold(x0, y0, x1, y1)) pick = i;
+                else sproutSpots.RemoveAt(i);
             }
-            if (at < 0) return false;
+            if (pick < 0) return false;
+            var spot = sproutSpots[pick];
             ref readonly Node p = ref Nodes.items[parent];
-            int id = AddNode(p.Kind, p.Item, Grid.CellCentre(at), p.Radius, p.MaxAmount, p.Purity);
+            int id = AddNode(p.Kind, p.Item, spot, p.Radius, p.MaxAmount, p.Purity);
             Nodes.TryResolve(id, out int made);
             ref Node n = ref Nodes.items[made];
             n.RegrowPerSecond = p.RegrowPerSecond; n.MaxAmount = p.MaxAmount; n.SecondsPerItem = p.SecondsPerItem; n.Grove = grove;
-            nodeOnTile[at] = true;
+            MarkNodeTiles(spot, n.Radius);
             events.Add(CoreEvents.NodeSprouted, id, n.Item, 0, 0, n.Pos);
             return true;
         }

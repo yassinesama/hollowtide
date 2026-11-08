@@ -9,7 +9,7 @@ namespace Hollowtide.Sim.Tests.Game
     // Nothing builds on a standing tree, belts included (DESIGN.md, 6 Nov 20:05). T(x, y) is the centre of tile (x, y).
     public class TreeTileTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
         /// <summary>Open ground and the only tree on the map on tile 4, 3, with wood enough to grow back fast.</summary>
@@ -45,10 +45,10 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_bare_tree_takes_a_building_and_the_covered_stump_is_gone()
         {
             var (sim, slot) = OneTree();
-            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Reason);
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Reason);
             sim.World.Nodes.items[slot].Remaining = 0;
             int id = sim.World.Nodes.items[slot].Id;
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0));
             Assert.True(tower.Ok, tower.ToString());
             var ev = G.Run(sim, 20 * 2);
             Assert.Contains(ev, e => e.Type == (int)EventType.NodeRemoved && e.Id == id);

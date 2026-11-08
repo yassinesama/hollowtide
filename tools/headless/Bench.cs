@@ -49,7 +49,7 @@ namespace Hollowtide.Headless
             shot.ShotsPerSecond = 10f;
             tower.Range = 16f;
 
-            var w = new World(t, new WorldOptions { Origin = new Vec2(-100, -100), Width = 200, Height = 200, Seed = seed, PlaceOnlyInRevealed = false });
+            var w = new World(t, new WorldOptions { Origin = new Vec2(-100, -100), Width = 200, Height = 200, Seed = seed, PlaceOnlyInRevealed = false, PathCellSize = GameContent.TileSize }); // tiles as the game has them: a metre since 7 Nov
             int fire = w.AddBuilding(gc.HearthfireKind, new Vec2(0, 0), 0, -1);
             w.SetGoal(fire);
             w.InfiniteAmmo = true;

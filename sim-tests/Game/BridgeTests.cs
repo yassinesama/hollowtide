@@ -9,7 +9,7 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md, 7 Nov afternoon: belts cross on a bridge. T(x, y) is the centre of tile (x, y), on open ground east of the fire.
     public class BridgeTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         const int Second = 20;
 
@@ -72,12 +72,12 @@ namespace Hollowtide.Sim.Tests.Game
             var ghost = sim.Check(line);
             Assert.True(ghost.Ok, ghost.ToString());
             Assert.Equal(new[] { T(7, 6) }, ghost.Bridges.ToArray());
-            Assert.Equal(2, ghost.BridgeCost["wood"]);
+            Assert.Equal(1, ghost.BridgeCost["wood"]);
             int wood = Pile(sim, "wood");
             var laid = sim.Apply(line);
             Assert.True(laid.Ok, laid.ToString());
             Assert.Equal(new[] { T(7, 6) }, laid.Bridges.ToArray());
-            Assert.Equal(wood - 4, Pile(sim, "wood"));                                          // four belt tiles at a half, one bridge at two
+            Assert.Equal(wood - 2, Pile(sim, "wood"));                                          // four belt tiles at a quarter, one bridge at one
             Assert.True(HasBridge(sim, T(7, 6)));
             Assert.True(Over(sim, T(7, 6)).Bridge);
             Assert.False(Below(sim, T(7, 6)).Bridge);
@@ -90,7 +90,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Real();
             Lay(sim, T(4, 6), T(9, 6));
-            sim.Apply(new DebugGive("wood", -Pile(sim, "wood") + 2));                           // the tiles fit, the tiles and the bridge do not
+            sim.Apply(new DebugGive("wood", -Pile(sim, "wood") + 1));                           // the tiles fit, the tiles and the bridge do not
             var ghost = sim.Check(new PlaceBelt(L(T(7, 8), T(7, 4))));
             Assert.Equal("not_enough_wood", ghost.Reason);
             Assert.Single(ghost.Bridges);
@@ -201,7 +201,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new Remove(below)).Ok);
             Assert.False(HasBridge(sim, T(7, 6)));
             Assert.Equal(below, Below(sim, T(7, 6)).Id);
-            Assert.Equal(wood + 2, Pile(sim, "wood"));
+            Assert.Equal(wood + 1, Pile(sim, "wood"));                                          // the bridge's one wood
             Assert.True(sim.Apply(new Remove(below)).Ok);
             Assert.True(sim.World.BeltOn(sim.World.Grid.CellOf(T(7, 6))) < 0);
         }
@@ -252,7 +252,7 @@ namespace Hollowtide.Sim.Tests.Game
             int wood = Pile(sim, "wood");
             Assert.True(sim.Apply(new Remove(Over(sim, T(7, 6)).Id)).Ok);
             Assert.False(HasBridge(sim, T(7, 6)));
-            Assert.Equal(wood + 2, Pile(sim, "wood"));
+            Assert.Equal(wood + 1, Pile(sim, "wood"));                                          // the bridge's one wood
         }
     }
 }

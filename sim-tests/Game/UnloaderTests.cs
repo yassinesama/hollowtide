@@ -9,7 +9,7 @@ namespace Hollowtide.Sim.Tests.Game
     // The Unloader (DESIGN.md, 6 Nov 20:35): one tile touching a store, one picked item from the pile onto its belt.
     public class UnloaderTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
 
         /// <summary>The centre of the tile this many tiles east and north of the store's north east tile.</summary>
         static Vec2 Off(Hollowtide.Game.Sim sim, int id, int east, int north)
@@ -21,9 +21,12 @@ namespace Hollowtide.Sim.Tests.Game
             return g.CellCentre((y + north) * g.Width + x + east);
         }
 
+        /// <summary>Where a 2 by 2 unloader stands when its top left tile is Off(east, north): its corner, half a tile right and down.</summary>
+        static Vec2 Unloader(Hollowtide.Game.Sim sim, int id, int east, int north) => Off(sim, id, east, north) + new Vec2(0.5f, -0.5f);
+
         static int Store(Hollowtide.Game.Sim sim)
         {
-            var r = sim.Apply(new PlaceBuilding("storehouse", T(8, 8), 0));
+            var r = sim.Apply(new PlaceBuilding("storehouse", G.Foot(8, 8, 4), 0));
             Assert.True(r.Ok, r.ToString());
             return r.Id;
         }
@@ -39,9 +42,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             int store = Store(sim);
             var at = Off(sim, store, 1, 0);
-            var u = sim.Apply(new PlaceBuilding("unloader", at, 0));
+            var u = sim.Apply(new PlaceBuilding("unloader", Unloader(sim, store, 1, 0), 0));
             Assert.True(u.Ok, u.ToString());
-            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { at + new Vec2(0, -2), at + new Vec2(0, -16) }));
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { at + new Vec2(0, -2), at + new Vec2(0, -16) }));         // from just under its 2 by 2
             Assert.True(belt.Ok, belt.ToString());
             return (u.Id, sim.State.ItemIndex("stone"));
         }
@@ -51,11 +54,11 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.Rich(map: G.Treeless());
             int store = Store(sim);
-            Assert.Equal(Reasons.NoStore, sim.Check(new PlaceBuilding("unloader", Off(sim, store, 3, 0), 0)).Reason);
-            Assert.Equal(Reasons.NoStore, sim.Check(new PlaceBuilding("unloader", Off(sim, store, 1, 1), 0)).Reason); // a corner is no edge
-            var beside = sim.Check(new PlaceBuilding("unloader", Off(sim, store, 1, 0), 0));
+            Assert.Equal(Reasons.NoStore, sim.Check(new PlaceBuilding("unloader", Unloader(sim, store, 3, 0), 0)).Reason);
+            Assert.Equal(Reasons.NoStore, sim.Check(new PlaceBuilding("unloader", Unloader(sim, store, 1, 2), 0)).Reason); // a corner is no edge
+            var beside = sim.Check(new PlaceBuilding("unloader", Unloader(sim, store, 1, 0), 0));
             Assert.True(beside.Ok, beside.ToString());
-            var byFire = sim.Check(new PlaceBuilding("unloader", Off(sim, sim.State.Hearthfire.Id, 1, 0), 0));
+            var byFire = sim.Check(new PlaceBuilding("unloader", Unloader(sim, sim.State.Hearthfire.Id, 1, 0), 0));
             Assert.True(byFire.Ok, byFire.ToString());
         }
 
@@ -102,8 +105,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.Rich(map: G.Treeless());
             int store = Store(sim);
             Assert.Equal(Reasons.NoTarget, sim.Apply(new SetUnloaderItem(store, 0)).Reason);
-            var at = Off(sim, store, 1, 0);
-            int mine = sim.Apply(new PlaceBuilding("unloader", at, 0)).Id;
+            int mine = sim.Apply(new PlaceBuilding("unloader", Unloader(sim, store, 1, 0), 0)).Id;
             Assert.Equal(Reasons.WrongItem, sim.Apply(new SetUnloaderItem(mine, 100000)).Reason);
             Assert.Equal(Reasons.WrongItem, sim.Apply(new SetUnloaderItem(mine, -2)).Reason);
         }

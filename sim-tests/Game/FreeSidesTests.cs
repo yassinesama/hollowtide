@@ -8,10 +8,10 @@ using Xunit;
 namespace Hollowtide.Sim.Tests.Game
 {
     // DESIGN.md, 7 Nov afternoon: the belts decide a building's sides. T(x, y) is the centre of tile (x, y), on open ground east of the fire.
-    // A sawmill stands on one tile here, at T(7, 6).
+    // A sawmill (3 by 3) stands on tiles 6 to 8 by 5 to 7 here, centred on T(7, 6).
     public class FreeSidesTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         static readonly Vec2 Mill = T(7, 6);
         const int Second = 20;
@@ -66,12 +66,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             int mill = Sawmill(sim);
-            var near = T(6, 6);
-            int feed = Lay(sim, T(3, 6), near);
-            Lay(sim, T(8, 6), T(11, 6));
+            var near = T(5, 6);
+            int feed = Lay(sim, T(2, 6), near);
+            Lay(sim, T(9, 6), T(12, 6));
             Wood(sim, feed, 6);
             G.Run(sim, 40 * Second);
-            Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(8, 6), T(9, 6), T(10, 6), T(11, 6)) > 0);
+            Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(9, 6), T(10, 6), T(11, 6), T(12, 6)) > 0);
             Assert.True(B(sim, mill).OutWayCount == 1);
         }
 
@@ -80,11 +80,11 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             Sawmill(sim);
-            int feed = Lay(sim, T(7, 2), T(7, 5));
-            Lay(sim, T(7, 7), T(7, 10));
+            int feed = Lay(sim, T(7, 1), T(7, 4));
+            Lay(sim, T(7, 8), T(7, 11));
             Wood(sim, feed, 6);
             G.Run(sim, 40 * Second);
-            Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(7, 7), T(7, 8), T(7, 9), T(7, 10)) > 0);
+            Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(7, 8), T(7, 9), T(7, 10), T(7, 11)) > 0);
         }
 
         [Fact]
@@ -92,13 +92,13 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             Sawmill(sim);
-            int feed = Lay(sim, T(3, 6), T(6, 6));
-            Lay(sim, T(8, 6), T(11, 6));
-            Lay(sim, T(7, 7), T(7, 10));
+            int feed = Lay(sim, T(2, 6), T(5, 6));
+            Lay(sim, T(9, 6), T(12, 6));
+            Lay(sim, T(7, 8), T(7, 11));
             Wood(sim, feed, 12);
             G.Run(sim, 60 * Second);
             int plank = sim.State.ItemIndex("plank");
-            int east = Carried(sim, plank, T(8, 6), T(9, 6), T(10, 6), T(11, 6)), north = Carried(sim, plank, T(7, 7), T(7, 8), T(7, 9), T(7, 10));
+            int east = Carried(sim, plank, T(9, 6), T(10, 6), T(11, 6), T(12, 6)), north = Carried(sim, plank, T(7, 8), T(7, 9), T(7, 10), T(7, 11));
             Assert.True(east > 0 && north > 0, $"east {east}, north {north}");
             Assert.True(System.Math.Abs(east - north) <= 1, $"east {east}, north {north}");
         }
@@ -108,8 +108,8 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             int mill = Sawmill(sim);
-            int west = Lay(sim, T(3, 6), T(6, 6));
-            int south = Lay(sim, T(7, 2), T(7, 5));
+            int west = Lay(sim, T(2, 6), T(5, 6));
+            int south = Lay(sim, T(7, 1), T(7, 4));
             Wood(sim, west, 1);
             Wood(sim, south, 1);
             G.Run(sim, 10 * Second);
@@ -121,12 +121,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             int mill = Sawmill(sim);
-            Lay(sim, T(4, 7), T(10, 7));                                                          // past the north side, from an open start
-            int feed = Lay(sim, T(3, 6), T(6, 6));
+            Lay(sim, T(4, 8), T(10, 8));                                                          // past the north side, from an open start
+            int feed = Lay(sim, T(2, 6), T(5, 6));
             Wood(sim, feed, 3);
             G.Run(sim, 30 * Second);
             Assert.Equal(0, B(sim, mill).OutWayCount);
-            Assert.Equal(0, Carried(sim, sim.State.ItemIndex("plank"), T(4, 7), T(5, 7), T(6, 7), T(7, 7), T(8, 7), T(9, 7), T(10, 7)));
+            Assert.Equal(0, Carried(sim, sim.State.ItemIndex("plank"), T(4, 8), T(5, 8), T(6, 8), T(7, 8), T(8, 8), T(9, 8), T(10, 8)));
             Assert.DoesNotContain(sim.BuildingLinks(mill), l => l.Side == 0);
         }
 
@@ -135,12 +135,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             int mill = Sawmill(sim);
-            int feed = Lay(sim, T(4, 7), T(7, 7), T(7, 10));                                      // along the north side, then north, away from it
+            int feed = Lay(sim, T(4, 8), T(7, 8), T(7, 11));                                      // along the north side, then north, away from it
             G.Run(sim, 1);
             Assert.Equal(0, B(sim, mill).OutWayCount);
             Wood(sim, feed, 1);
             G.Run(sim, 30 * Second);
-            Assert.Equal(1, Carried(sim, sim.State.ItemIndex("wood"), T(7, 10)));
+            Assert.Equal(1, Carried(sim, sim.State.ItemIndex("wood"), T(7, 11)));
         }
 
         [Fact]
@@ -150,11 +150,11 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var sim = Rich();
                 Sawmill(sim, rotation);
-                int feed = Lay(sim, T(3, 6), T(6, 6));
-                Lay(sim, T(8, 6), T(11, 6));
+                int feed = Lay(sim, T(2, 6), T(5, 6));
+                Lay(sim, T(9, 6), T(12, 6));
                 Wood(sim, feed, 6);
                 G.Run(sim, 40 * Second);
-                Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(8, 6), T(9, 6), T(10, 6), T(11, 6)) > 0, $"rotation {rotation}");
+                Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(9, 6), T(10, 6), T(11, 6), T(12, 6)) > 0, $"rotation {rotation}");
             }
         }
 
@@ -162,8 +162,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void Links_tell_which_belts_connect_on_the_ghost_and_on_the_building()
         {
             var sim = Rich();
-            Lay(sim, T(3, 6), T(6, 6));
-            Lay(sim, T(8, 6), T(11, 6));
+            Lay(sim, T(2, 6), T(5, 6));
+            Lay(sim, T(9, 6), T(12, 6));
             var kind = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")];
             var ghost = sim.Check(new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, kind.Size), 0));
             Assert.True(ghost.Ok, ghost.ToString());
@@ -196,7 +196,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void An_old_log_placing_a_turned_building_replays_the_same()
         {
-            var log = new Command[] { new PlaceBuilding("sawmill", T(7, 6), 90), new PlaceBelt(L(T(7, 8), T(7, 12))), new PlaceBelt(L(T(3, 6), T(6, 6))) };
+            var log = new Command[] { new PlaceBuilding("sawmill", G.Foot(6, 5, 3), 90), new PlaceBelt(L(T(7, 8), T(7, 12))), new PlaceBelt(L(T(2, 6), T(5, 6))) };
             var one = Rich();
             var two = Rich();
             foreach (var c in log) { Assert.True(one.Apply(c).Ok); Assert.True(two.Apply(c).Ok); G.Run(one, 20); G.Run(two, 20); }
@@ -209,7 +209,7 @@ namespace Hollowtide.Sim.Tests.Game
     // A new line under a bridge standing alone (BridgeTests has the rest).
     public class UnderABridgeTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
         static Hollowtide.Game.Sim Lone()
@@ -239,7 +239,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new PlaceBelt(L(T(7, 9), T(7, 3)))).Ok);
             Assert.False(w.BeltPieces.items[w.BeltOn(cell)].Bridge);
             Assert.Equal(bridge, w.BeltPieces.items[w.BridgeOn(cell)].Id);
-            Assert.Equal(wood - 4, sim.World.Pile[sim.State.ItemIndex("wood")]);                  // seven plain tiles, the bridge costs nothing more
+            Assert.Equal(wood - 2, sim.World.Pile[sim.State.ItemIndex("wood")]);                  // seven plain tiles at a quarter wood, the bridge costs nothing more
             G.Run(sim, 1);
             int stone = sim.State.ItemIndex("stone"), item = sim.State.ItemIndex("wood");
             var starts = new[] { (T(7, 9), stone), (T(4, 6), item) };

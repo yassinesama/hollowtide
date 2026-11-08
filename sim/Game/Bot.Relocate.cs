@@ -187,7 +187,7 @@ namespace Hollowtide.Game
             var flame = groups.Find(x => x.Name == "flame");
             if (flame == null || flame.Skipped) return;
             int towerId = 0;
-            Vec2 splitter = new Vec2(-15, 5);
+            Vec2 splitter = new Vec2(-15.5f, 5.5f);                                       // the coal junction's tile
             bool splitterUp = false;
             foreach (var step in flame.Steps)
             {

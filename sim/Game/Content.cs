@@ -376,8 +376,8 @@ namespace Hollowtide.Game
             return list;
         }
 
-        /// <summary>How long a tile is in world units: the one place that says it. Every length in content is a count of tiles.</summary>
-        public const float TileSize = 2f;
+        /// <summary>How long a tile is in world units (metres): the one place that says it. Every length in content is a count of tiles. One metre since the grid was halved (DESIGN.md, 7 Nov night).</summary>
+        public const float TileSize = 1f;
 
         /// <summary>World units per content length: TileSize once the content file says "lengthsIn": "tiles", 1 for one still in world units.</summary>
         [ThreadStatic] static float lengthScale;
@@ -605,7 +605,7 @@ namespace Hollowtide.Game
                 string kind = J.S(b, "kind") ?? (p.Name == "belt_junction" || p.Name == "belt_merge" ? "merge" : null); // the junction: one tile, belts in and out on any side
                 var bk = new BuildingKind
                 {
-                    Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", p.Name == "hearthfire" ? 2 : 1) * TileSize,
+                    Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
                     HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
                     HitsAir = J.B(b, "hitsAir", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
                     SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),

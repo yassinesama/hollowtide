@@ -10,18 +10,21 @@ namespace Hollowtide.Sim.Tests.Game
     // replaced at one tree's regrowth time, on a free tile touching one of its trees with wood.
     public class GroveTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
 
         const float Rate = 0.4f, Most = 8f;                                                // a tree's worth in 20 seconds
         const int ATree = 20 * 20;
 
-        /// <summary>Open ground and one grove of three trees in a row on tiles 10, 11 and 12 of row 10.</summary>
+        /// <summary>A tree of the test grove: radius 1 on a tile corner, so it holds 2 by 2 tiles, the trees 2 tiles apart along row 20.</summary>
+        static Vec2 Tree(int i) => new Vec2(20 + 2 * i, 20);
+
+        /// <summary>Open ground and one grove of three trees in a row (Tree 0, 1 and 2).</summary>
         static Hollowtide.Game.Sim Grove(ulong seed = 1, int trees = 3, Vec2[] at = null)
         {
             var map = G.Treeless();
             var model = G.Map().Nodes.Find(n => n.Kind == "woods");
             for (int i = 0; i < trees; i++)
-                map.Nodes.Add(new MapNode { Name = "woods_test_" + (i + 1), Kind = "woods", Pos = at != null ? at[i] : T(10 + i, 10), Radius = model.Radius, Amount = Most, Purity = 1 });
+                map.Nodes.Add(new MapNode { Name = "woods_test_" + (i + 1), Kind = "woods", Pos = at != null ? at[i] : Tree(i), Radius = model.Radius, Amount = Most, Purity = 1 });
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
             var gc = GameContent.Build(G.Content(), o.MaxRing, o.Profile);
             gc.NodeRegrow["woods"] = (Rate, Most);
@@ -39,12 +42,14 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>Covers the last tree's stump with a belt and lets it go.</summary>
-        static void LoseTheLastTree(Hollowtide.Game.Sim sim, int x = 12)
+        static void LoseTheLastTree(Hollowtide.Game.Sim sim, Vec2? tree = null)
         {
-            int slot = Slot(sim, T(x, 10));
+            var at = tree ?? Tree(2);
+            int slot = Slot(sim, at);
             sim.World.Nodes.items[slot].Remaining = 0;
             G.Run(sim, 21);                                                                 // the tile frees at the next whole second
-            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { T(x, 10), T(x, 7) }));
+            int x = (int)at.x, y = (int)at.y;
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { T(x, y), T(x, y - 4) }));     // over one of the four tiles it held
             Assert.True(belt.Ok, belt.ToString());
         }
 
@@ -75,9 +80,10 @@ namespace Hollowtide.Sim.Tests.Game
             ref readonly Node n = ref sim.World.Nodes.items[s];
             Assert.Equal(Most, n.Remaining);
             Assert.True(sim.World.Grid.tree[sim.World.Grid.CellOf(n.Pos)], "it blocks its tile at once");
-            float near = System.Math.Min(Vec2.Dist(n.Pos, T(10, 10)), Vec2.Dist(n.Pos, T(11, 10)));
+            float near = System.Math.Min(Vec2.Dist(n.Pos, Tree(0)), Vec2.Dist(n.Pos, Tree(1)));
             Assert.True(near < 3f, $"{n.Pos} touches a tree of the grove");
-            Assert.NotEqual(sim.World.Grid.CellOf(T(12, 10)), sim.World.Grid.CellOf(n.Pos));    // not under the belt
+            Assert.True(System.Math.Abs(n.Pos.x - Tree(0).x) % 2 == 0 && System.Math.Abs(n.Pos.y - Tree(0).y) % 2 == 0, $"{n.Pos} lands a tree's width away, on the grove's corner grid");
+            Assert.NotEqual(Tree(2), n.Pos);                                                   // not under the belt
         }
 
         [Fact]
@@ -105,7 +111,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_grove_with_no_tree_left_never_comes_back()
         {
             var sim = Grove(trees: 1);
-            LoseTheLastTree(sim, 10);
+            LoseTheLastTree(sim, Tree(0));
             G.Run(sim, ATree * 3);
             Assert.Equal(0, Trees(sim));
         }
@@ -113,9 +119,9 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_camp_says_which_trees_it_cleared_on_the_next_tick_and_a_prebuilt_camp_says_nothing()
         {
-            var sim = Grove(at: new[] { T(10, 10), new Vec2(T(10, 10).x + 0.5f, T(10, 10).y), T(11, 11) });
-            int id = sim.World.Nodes.items[Slot(sim, T(10, 10))].Id;
-            var camp = sim.Apply(new PlaceBuilding("lumber_camp", T(10, 10), 0));
+            var sim = Grove(at: new[] { Tree(0), Tree(0) + new Vec2(0.5f, 0), Tree(1) + new Vec2(0, 2) });
+            int id = sim.World.Nodes.items[Slot(sim, Tree(0))].Id;
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", Tree(0), 0));             // 2 by 2 on the tree's corner: both first trees under it
             Assert.True(camp.Ok, camp.ToString());
             Assert.False(sim.World.Nodes.TryResolve(id, out _));
             var removed = sim.Tick().ToArray().Where(e => e.Type == (int)EventType.NodeRemoved).ToList();
@@ -131,26 +137,31 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_one_tile_gap_in_a_barrier_grove_never_closes()
         {
-            // A rock wall across the map at tile column 14 with one gap at row 0. The grove stands in the wall just north of the gap, and
-            // the only free tiles touching it are the gap and the tiles either side of it: a tree on any of them shuts the east rift out.
-            var sim = Grove(at: new[] { T(14, 1), T(14, 2), T(12, 10) });
+            // A rock wall two tiles thick across the map at tile columns 28 and 29, with one gap two tiles tall at rows 0 and 1. The grove's
+            // two trees stand in the wall just north of the gap, and the only spots a tree could sprout on are the gap and the spots either
+            // side of it: a tree on any of them shuts the east rift out.
+            var far = Tree(10);
+            var sim = Grove(at: new[] { new Vec2(29, 3), new Vec2(29, 5), far });
             var g = sim.World.Grid;
-            int gap = g.CellOf(T(14, 0)), column = gap % g.Width, tree1 = g.CellOf(T(14, 1)), tree2 = g.CellOf(T(14, 2));
             for (int c = 0; c < g.CellCount; c++) g.terrain[c] = Grid.Ground;               // the map's own ridges and lake out of the way
             for (int y = 0; y < g.Height; y++)
-            {
-                int c = y * g.Width + column;
-                if (c != gap && c != tree1 && c != tree2) g.terrain[c] = Grid.Mountain;
-            }
-            foreach (var side in new[] { 13, 15 })
-                for (int row = 1; row <= 3; row++) g.terrain[g.CellOf(T(side, row))] = Grid.Mountain;
+                foreach (int x in new[] { 28, 29 })
+                {
+                    int c = g.CellOf(T(x, y - g.Height / 2));
+                    int row = y - g.Height / 2;
+                    if (row < 0 || row > 5) g.terrain[c] = Grid.Mountain;                      // rows 0 and 1 the gap, 2 to 5 the trees
+                }
+            foreach (int x in new[] { 26, 27, 30, 31 })
+                for (int row = 2; row <= 7; row++) g.terrain[g.CellOf(T(x, row))] = Grid.Mountain;
+            int gap = g.CellOf(T(28, 0));
             const ulong east = 2;                                                           // rift_east is the second road end
             Assert.Equal(east, sim.World.RoadsReached(-1) & east);
-            Assert.Equal(0UL, sim.World.RoadsReached(gap) & east);
-            LoseTheLastTree(sim);
+            int gx = g.CellX(T(28, 0).x), gy = g.CellY(T(28, 0).y);                             // the box is in grid cells
+            Assert.Equal(0UL, sim.World.RoadsReached(gx, gy, gx + 1, gy + 1) & east);
+            LoseTheLastTree(sim, far);
             G.Run(sim, ATree * 3);
             Assert.Equal(2, Trees(sim));
-            foreach (var free in new[] { gap, g.CellOf(T(13, 0)), g.CellOf(T(15, 0)) }) Assert.False(g.tree[free]);
+            foreach (var free in new[] { gap, g.CellOf(T(29, 1)), g.CellOf(T(27, 0)), g.CellOf(T(30, 0)) }) Assert.False(g.tree[free]);
             Assert.Equal(east, sim.World.RoadsReached(-1) & east);
         }
 

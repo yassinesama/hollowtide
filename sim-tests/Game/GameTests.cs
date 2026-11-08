@@ -25,6 +25,12 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         static void Instant(Newtonsoft.Json.Linq.JObject row) => row?.Remove("buildSeconds");
+
+        /// <summary>The centre of tile (x, y): a tile is GameContent.TileSize (one metre) and tile (0, 0) starts at the world's (0, 0).</summary>
+        public static Vec2 T(int x, int y) => new Vec2((x + 0.5f) * GameContent.TileSize, (y + 0.5f) * GameContent.TileSize);
+
+        /// <summary>Where a building n tiles square stands when its lower left tile is (x, y): an even side on a tile corner, an odd one on a tile centre.</summary>
+        public static Vec2 Foot(int x, int y, int n) => new Vec2((x + n * 0.5f) * GameContent.TileSize, (y + n * 0.5f) * GameContent.TileSize);
         public static MapData Map() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
 
         /// <summary>The first map without a tree: for a test about belts, where the groves are not the point and move with every layout.</summary>
@@ -258,9 +264,10 @@ namespace Hollowtide.Sim.Tests.Game
         public void Hero_loads_from_a_storehouse_and_feeds_a_tower_by_hand()
         {
             var sim = G.New();
+            sim.Apply(new DebugGive("wood", 100));                                              // a storehouse costs 80 since it grew to 4 by 4
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
-            Assert.True(store.Ok && tower.Ok);
+            Assert.True(store.Ok && tower.Ok, $"{store} {tower}");
             Assert.Equal("not_enough_arrow", sim.Apply(new HeroLoad(store.Id, "arrow")).Reason);
             sim.World.AddToPile(sim.State.ItemIndex("arrow"), 12);
             Assert.True(sim.Apply(new HeroLoad(store.Id, "arrow")).Ok);

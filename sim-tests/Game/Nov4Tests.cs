@@ -40,11 +40,11 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = G.New(o: new SimOptions { StartLevel = 1 }, tweak: gc => gc.Tables.Buildings[gc.Tables.FindBuilding("storehouse")].RevealRadius = 12);
             sim.Apply(new DebugGive("wood", 200));
             sim.Apply(new DebugGive("stone", 200));
-            var spot = new Vec2(1, 13);
+            var spot = new Vec2(0, 12);                                             // 4 by 4, clear of the tree at (3, 15)
             var placed = sim.Apply(new PlaceBuilding("storehouse", spot, 0));
             Assert.True(placed.Ok, placed.ToString());
             G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);
-            var beyond = new Vec2(1, 23);                                           // only the storehouse sees this far north: the core sees 10 tiles on this map
+            var beyond = new Vec2(0, 23);                                           // only the storehouse sees this far north: the core sees 20 tiles on this map
             Assert.Equal(Fog.InSightNow, sim.State.FogAt(beyond));
             Assert.True(sim.Apply(new Remove(placed.Id)).Ok);
             G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);
@@ -571,8 +571,9 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_mine_wants_rock_and_a_lumber_camp_wants_trees()
         {
             var sim = G.Rich();
-            Assert.Equal("no_node", sim.Check(new PlaceBuilding("mine", new Vec2(0, 8), 0)).Reason);     // trees near, no rock in reach
-            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(0, 8), 0)).Ok);
+            Assert.Equal("no_node", sim.Check(new PlaceBuilding("mine", new Vec2(-2, 10), 0)).Reason);   // trees near, no rock in reach
+            var camp = sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-2, 10), 0));             // woods_n at (-7, 11) in its 6 m circle
+            Assert.True(camp.Ok, camp.ToString());
             var mine = sim.Check(new PlaceBuilding("mine", new Vec2(-3, -17), 0));                   // the iron seam
             Assert.True(mine.Ok, mine.ToString());
             // shift-ui's case: 9 m west of the fire the west quarry (centre 7.3 m away, 2.5 m across) reaches into the 6 m ring.

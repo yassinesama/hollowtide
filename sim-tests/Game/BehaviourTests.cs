@@ -173,7 +173,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Nodes.TryResolve(next, out int ns);
             float before = sim.World.Nodes.Items[ns].Remaining;
             for (int i = 0; i < 20 * 10; i++) { bot.Step(); sim.Tick(); }
-            Assert.True(before - sim.World.Nodes.Items[ns].Remaining >= 3, "it keeps cutting");
+            Assert.True(before - sim.World.Nodes.Items[ns].Remaining >= 3, $"it keeps cutting: {before} then {sim.World.Nodes.Items[ns].Remaining}; " + string.Join(" | ", bot.Log));
             Assert.DoesNotContain(bot.Log, l => l.Contains("moved the drill"));
         }
 
@@ -183,7 +183,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
             var bot = new Bot(sim, bossLane: true, feedByHand: true);
             for (int i = 0; i < 20 * 120; i++) { bot.Step(); sim.Tick(); }
-            Assert.Contains(bot.Log, l => l.Contains("arrow_tower"));
+            Assert.True(bot.Log.Any(l => l.Contains("arrow_tower")), string.Join(" | ", bot.Log));
             Assert.True(sim.State.Buildings.Count >= 6);
         }
     }

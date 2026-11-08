@@ -61,7 +61,8 @@ namespace Hollowtide.Core
         /// The pieces a wall drawn from "from" to "to" becomes, one per tile edge, or the reason it cannot. Both ends sit on tile corners and
         /// the line runs north, south, east or west (bad_shape otherwise). gateKind is the gate to lay over belts (-1: none at this ring, a
         /// crossing belt then says needs_gate). An edge that already has a wall is skipped, unless this piece takes its place (ReplacesEdge). A fixed size
-        /// kind (a gate drawn on its own) is one piece.
+        /// kind (a gate drawn on its own) is FixedLength pieces (tiles) along the line from "from", or centred on "from" when it is a click.
+        /// A gate laid over a belt in a wall line is as long too, centred on the belt, as far as the line goes.
         /// </summary>
         public string PlanWall(int kind, Vec2 from, Vec2 to, int gateKind, List<WallPiece> into)
         {
@@ -70,18 +71,34 @@ namespace Hollowtide.Core
             float size = Grid.CellSize, len = Vec2.Dist(from, to);
             bool axis = Math.Abs(from.x - to.x) < 0.01f || Math.Abs(from.y - to.y) < 0.01f;
             bool oneGate = k.FixedLength > 0;
-            if (oneGate && len < 0.01f) { to = from + new Vec2(size, 0); len = size; }
+            int gateEdges = oneGate ? Math.Max(1, (int)Math.Round(k.FixedLength)) : 1;
+            if (oneGate && len < 0.01f) { from -= new Vec2(size * (gateEdges / 2), 0); to = from + new Vec2(size, 0); len = size; }
             if (len < 0.5f || !axis)
             {
                 into.Add(new WallPiece { From = from, To = to, Kind = kind, Status = WallPieceStatus.Blocked, Reason = "bad_shape" });
                 return "bad_shape";
             }
             var dir = (to - from) * (1f / len);
-            int edges = oneGate ? 1 : (int)Math.Round(len / size);
+            int edges = oneGate ? gateEdges : (int)Math.Round(len / size);
+            // Where a belt crosses the line, and how far either side its gate reaches.
+            int spread = gateKind >= 0 && !k.BeltsCross ? (Math.Max(1, (int)Math.Round(Tables.Walls[gateKind].FixedLength)) - 1) / 2 : 0;
+            bool[] crossing = null;
+            if (!k.BeltsCross)
+            {
+                for (int i = 0; i < edges; i++)
+                {
+                    Vec2 a = from + dir * (i * size), b = a + dir * size;
+                    if (!Grid.EdgeAt(a, b, out int cell, out bool north)) continue;
+                    int other = Neighbour(cell, north ? 0 : 1);
+                    if (Grid.EdgeWall(cell, other) == 0 && BeltCrosses(cell, other)) (crossing = crossing ?? new bool[edges])[i] = true;
+                }
+            }
             string first = null;
             int laid = 0;
             for (int i = 0; i < edges; i++)
             {
+                bool nearCrossing = false;
+                if (crossing != null) for (int j = Math.Max(0, i - spread); j <= Math.Min(edges - 1, i + spread); j++) nearCrossing |= crossing[j];
                 Vec2 a = from + dir * (i * size), b = a + dir * size;
                 var piece = new WallPiece { From = a, To = b, Kind = kind, Gate = k.BeltsCross };
                 if (Grid.EdgeAt(a, b, out int cell, out bool north))
@@ -101,10 +118,10 @@ namespace Hollowtide.Core
                         continue;
                     }
                     piece.ReplacesWall = onEdge;
-                    if (onEdge == 0 && !k.BeltsCross && BeltCrosses(cell, other))
+                    if (onEdge == 0 && nearCrossing)
                     {
                         if (gateKind >= 0) { piece.Kind = gateKind; piece.Gate = true; }
-                        else { piece.Status = WallPieceStatus.Blocked; piece.Reason = "needs_gate"; }
+                        else if (crossing[i]) { piece.Status = WallPieceStatus.Blocked; piece.Reason = "needs_gate"; }
                     }
                 }
                 if (piece.Status == WallPieceStatus.Ok)

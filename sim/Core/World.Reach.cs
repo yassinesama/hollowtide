@@ -63,6 +63,23 @@ namespace Hollowtide.Core
         /// </summary>
         public ulong RoadsReached(int shut)
         {
+            shutX0 = 1; shutX1 = 0;
+            return Reached(shut);
+        }
+
+        /// <summary>RoadsReached with every cell of the box x0..x1 by y0..y1 shut (a tree that holds several tiles).</summary>
+        public ulong RoadsReached(int x0, int y0, int x1, int y1)
+        {
+            shutX0 = x0; shutY0 = y0; shutX1 = x1; shutY1 = y1;
+            ulong r = Reached(-1);
+            shutX0 = 1; shutX1 = 0;
+            return r;
+        }
+
+        int shutX0 = 1, shutY0, shutX1, shutY1;
+
+        ulong Reached(int shut)
+        {
             int n = Grid.CellCount, w = Grid.Width, h = Grid.Height;
             if (reachQueue == null || reachQueue.Length != n) { reachQueue = new int[n]; reachSeen = new int[n]; reachStamp = 0; }
             if (++reachStamp == int.MaxValue) { Array.Clear(reachSeen, 0, n); reachStamp = 1; }
@@ -94,7 +111,9 @@ namespace Hollowtide.Core
             return reached;
         }
 
-        bool RoadStep(int a, int b, int shut) => b != shut && (Grid.terrain[b] == Grid.Ground || (Grid.terrain[b] == Grid.FreezingWater && lakesFrozen)) && !Grid.tree[b] && !Grid.CliffBetween(a, b);
+        bool Shut(int cell) { int x = cell % Grid.Width, y = cell / Grid.Width; return x >= shutX0 && x <= shutX1 && y >= shutY0 && y <= shutY1; }
+
+        bool RoadStep(int a, int b, int shut) => b != shut && !Shut(b) && (Grid.terrain[b] == Grid.Ground || (Grid.terrain[b] == Grid.FreezingWater && lakesFrozen)) && !Grid.tree[b] && !Grid.CliffBetween(a, b);
 
         /// <summary>Shutting this cell costs no road end its way to the goal.</summary>
         bool RoadsHold(int cell)
@@ -102,6 +121,14 @@ namespace Hollowtide.Core
             if (RoadEnds.Count == 0) return true;
             ulong open = RoadsReached(-1);
             return (open & ~RoadsReached(cell)) == 0;
+        }
+
+        /// <summary>Shutting every cell of the box costs no road end its way to the goal.</summary>
+        bool RoadsHold(int x0, int y0, int x1, int y1)
+        {
+            if (RoadEnds.Count == 0) return true;
+            ulong open = RoadsReached(-1);
+            return (open & ~RoadsReached(x0, y0, x1, y1)) == 0;
         }
     }
 }

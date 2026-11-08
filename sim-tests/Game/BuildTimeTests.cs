@@ -12,7 +12,7 @@ namespace Hollowtide.Sim.Tests.Game
     // centre of tile (x, y); the hero starts just south of the Hearthfire. These tests read the shipping content, numbers read from it.
     public class BuildTimeTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
         const int Second = 20;
 
@@ -33,10 +33,10 @@ namespace Hollowtide.Sim.Tests.Game
         // ----- the circle -----
 
         [Fact]
-        public void Content_gives_a_circle_of_twenty_tiles_and_a_time_on_every_row()
+        public void Content_gives_a_circle_of_forty_tiles_and_a_time_on_every_row()
         {
             var sim = Real();
-            Assert.Equal(20f, sim.State.BuildRadius);
+            Assert.Equal(40f, sim.State.BuildRadius);
             foreach (var b in sim.Content.Tables.Buildings) if (b.Name != "hearthfire") Assert.True(b.BuildSeconds > 0, b.Name);
             foreach (var w in sim.Content.Tables.Walls) Assert.True(w.BuildSeconds > 0, w.Name);
             Assert.True(sim.Content.Tables.Belt.BuildSeconds > 0);
@@ -47,14 +47,14 @@ namespace Hollowtide.Sim.Tests.Game
         public void Nothing_is_placed_past_the_circle_and_the_admin_slider_moves_it()
         {
             var sim = Real();
-            sim.Apply(new DebugBuildRadius(8));
+            sim.Apply(new DebugBuildRadius(10));
             var far = T(10, 3);
             Assert.False(sim.State.InBuildCircle(far));
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBuilding("arrow_tower", far, 0)).Reason);
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBuilding("belt_junction", far, 0)).Reason);
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBeltPiece(far, 1)).Reason);
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBelt(L(T(10, 3), T(14, 3)))).Reason);
-            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", T(3, 3), 0)).Ok);
+            Assert.True(sim.Check(new PlaceBuilding("arrow_tower", G.Foot(3, 3, 2), 0)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", far, 0)).Ok, "0 is off");
             Assert.Equal(0f, sim.State.BuildRadius);
@@ -66,9 +66,9 @@ namespace Hollowtide.Sim.Tests.Game
         public void Take_down_is_refused_past_the_circle_too()
         {
             var sim = Real();
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(10, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 3, 2), 0)).Id;
             int wall = sim.Apply(new PlaceWall(T(10, 5) + new Vec2(-1, 1), T(10, 5) + new Vec2(1, 1), "palisade")).Id;
-            sim.Apply(new DebugBuildRadius(8));
+            sim.Apply(new DebugBuildRadius(10));
             Assert.Equal(Reasons.TooFar, sim.Check(new Remove(id)).Reason);
             Assert.Equal(Reasons.TooFar, sim.Check(new Remove(wall)).Reason);
         }
@@ -77,7 +77,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_belt_drawn_across_the_edge_lays_only_the_tiles_inside()
         {
             var sim = Real();
-            sim.Apply(new DebugBuildRadius(8));
+            sim.Apply(new DebugBuildRadius(10));
             int wood = sim.World.PileOf(sim.State.ItemIndex("wood"));
             var r = sim.Apply(new PlaceBelt(L(T(1, 3), T(9, 3))));
             Assert.True(r.Ok, r.ToString());
@@ -94,8 +94,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_wall_drawn_across_the_edge_lays_only_the_pieces_inside_and_marks_the_others()
         {
             var sim = Real();
-            sim.Apply(new DebugBuildRadius(8));
-            var r = sim.Apply(new PlaceWall(new Vec2(2, 8), new Vec2(20, 8), "palisade"));
+            sim.Apply(new DebugBuildRadius(10));
+            var r = sim.Apply(new PlaceWall(new Vec2(2, 4), new Vec2(20, 4), "palisade"));
             Assert.True(r.Ok, r.ToString());
             var outside = r.Plan.Where(p => p.Reason == Reasons.TooFar).ToList();
             Assert.NotEmpty(outside);
@@ -109,12 +109,12 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_circle_goes_with_the_hero_and_waits_on_the_fire_while_he_is_dead()
         {
             var sim = Real();
-            sim.Apply(new DebugBuildRadius(8));
+            sim.Apply(new DebugBuildRadius(10));
             var far = T(10, 3);
             sim.World.Units.TryResolve(sim.State.Hero.Id, out int h);
             sim.World.Units.x[h] = far.x; sim.World.Units.y[h] = far.y;
             Assert.True(sim.State.InBuildCircle(far));
-            Assert.False(sim.State.InBuildCircle(T(0, 3) + new Vec2(-8, 0)));
+            Assert.False(sim.State.InBuildCircle(T(0, 3) + new Vec2(-10, 0)));
             sim.World.Units.hp[h] = 0;
             G.Run(sim, 3);
             Assert.Equal(HeroState.Dead, sim.State.Hero.State);
@@ -126,8 +126,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void An_outposts_sight_is_a_build_circle_once_it_has_risen()
         {
             var sim = Real();
-            sim.Apply(new DebugBuildRadius(8));
-            var place = sim.Apply(new PlaceBuilding("outpost", T(5, 3), 0));
+            sim.Apply(new DebugBuildRadius(10));
+            var place = sim.Apply(new PlaceBuilding("outpost", G.Foot(5, 3, 2), 0));
             Assert.True(place.Ok, place.ToString());
             var far = T(10, 3);
             Assert.Equal(Reasons.TooFar, sim.Check(new PlaceBuilding("arrow_tower", far, 0)).Reason);
@@ -154,13 +154,13 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Real();
             int wood = sim.World.PileOf(sim.State.ItemIndex("wood"));
-            var r = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0));
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0));
             Assert.True(r.Ok, r.ToString());
             Assert.True(sim.World.PileOf(sim.State.ItemIndex("wood")) < wood);
             ref Building b = ref B(sim, r.Id);
             Assert.True(b.Rising);
             Assert.Equal(b.MaxHp * 0.1f, b.Hp, 3);
-            Assert.Equal(Reasons.Blocked, sim.Check(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Reason);
+            Assert.Equal(Reasons.Blocked, sim.Check(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Reason);
             Assert.False(sim.World.Accepts(b, sim.State.ItemIndex("wood")));
             Assert.Equal(0f, sim.State.BuildProgress(r.Id));
             Assert.Equal(Reasons.Busy, sim.Check(new MoveBuilding(r.Id, T(6, 3), 0)).Reason);
@@ -170,7 +170,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_frame_rises_on_time_with_the_hero_gone_and_says_so()
         {
             var sim = Real();
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
             int ticks = Ticks(Seconds(sim, "arrow_tower"));
             var started = sim.Tick().ToArray();
             Assert.Contains(started, e => e.Type == (int)EventType.BuildStarted && e.Id == id);
@@ -193,7 +193,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_frame_hurt_while_rising_keeps_the_hurt()
         {
             var sim = Real();
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
             B(sim, id).Hp -= 5f;
             G.Run(sim, Ticks(Seconds(sim, "arrow_tower")) + 1);
             ref Building b = ref B(sim, id);
@@ -204,7 +204,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_frame_broken_by_enemies_is_a_plain_ruin_and_leaves_the_clock()
         {
             var sim = Real();
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
             B(sim, id).Hp = 0;
             G.Run(sim, 3);
             ref Building b = ref B(sim, id);
@@ -255,7 +255,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Take_down_takes_half_the_time_keeps_it_working_and_refunds_at_the_end()
         {
             var sim = Real();
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
             G.Run(sim, Ticks(Seconds(sim, "arrow_tower")) + 1);
             int wood = sim.World.PileOf(sim.State.ItemIndex("wood"));
             var r = sim.Apply(new Remove(id));
@@ -280,7 +280,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_second_take_down_cancels_and_it_stays_with_no_refund()
         {
             var sim = Real();
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
             G.Run(sim, Ticks(Seconds(sim, "arrow_tower")) + 1);
             int wood = sim.World.PileOf(sim.State.ItemIndex("wood"));
             sim.Apply(new Remove(id));
@@ -298,7 +298,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Real();
             int wood = sim.World.PileOf(sim.State.ItemIndex("wood"));
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
             G.Run(sim, 5);
             var r = sim.Apply(new Remove(id));
             Assert.True(r.Ok, r.ToString());
@@ -358,7 +358,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             ulong Play(Hollowtide.Game.Sim sim)
             {
-                int id = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0)).Id;
+                int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0)).Id;
                 sim.Apply(new PlaceBelt(L(T(1, 5), T(6, 5))));
                 G.Run(sim, Second * 2);
                 sim.Apply(new PlaceWall(new Vec2(2, 18), new Vec2(8, 18), "palisade"));
@@ -385,7 +385,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Real();
             sim.Apply(new PlaceWall(new Vec2(2, 18), new Vec2(10, 18), "gate"));
-            sim.Apply(new PlaceBuilding("arrow_tower", T(4, 3), 0));
+            sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 3, 2), 0));
             G.Run(sim, 2);
             Assert.True(sim.State.Sites.Length > 0);
             long before = GC.GetAllocatedBytesForCurrentThread();

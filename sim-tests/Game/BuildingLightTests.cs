@@ -9,7 +9,7 @@ namespace Hollowtide.Sim.Tests.Game
     // The light on a standing building (docs/building-lights.html): a 10 second work counter, 3 seconds at nothing is red, 3 seconds of grace.
     public class BuildingLightTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         const int Second = 20;
 
         static ref Building B(Hollowtide.Game.Sim sim, int id) { Assert.True(sim.World.Buildings.TryResolve(id, out int s)); return ref sim.World.Buildings.items[s]; }
@@ -28,7 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Grace_three_seconds_of_no_light_after_a_building_stands()
         {
             var sim = Treeless();
-            int id = sim.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0)).Id;
             G.Run(sim, 3 * Second);
             Look(sim, id, BuildingLight.None, LightReason.Grace);
             G.Run(sim, 1);
@@ -42,7 +42,7 @@ namespace Hollowtide.Sim.Tests.Game
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugGive("wood", 500));
-            int id = sim.Apply(new PlaceBuilding("sawmill", T(3, 3), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), 0)).Id;
             Assert.True(B(sim, id).Rising);
             int rise = (int)Math.Round(sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")].BuildSeconds * Second);
             G.Run(sim, rise - 1);
@@ -69,7 +69,7 @@ namespace Hollowtide.Sim.Tests.Game
             var w = sim.World;
             int id = sim.Apply(new PlaceBuilding("lumber_camp", at, 0)).Id;
             sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(7, 6), T(9, 6) }));
-            sim.Apply(new PlaceBuilding("storehouse", T(10, 6), 0));
+            sim.Apply(new PlaceBuilding("storehouse", G.Foot(10, 6, 4), 0));
             G.Run(sim, 12 * Second);
             Look(sim, id, BuildingLight.Green, LightReason.None);
 
@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Sawmill_amber_when_slow_or_its_belt_backs_up_red_with_no_way_out()
         {
             var sim = Treeless();
-            int id = sim.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0)).Id;
             int wood = Item(sim, "wood");
             G.Run(sim, 4 * Second);
             Look(sim, id, BuildingLight.Red, LightReason.NoInput);
@@ -124,7 +124,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Combiner_given_a_mix_no_recipe_takes_is_red_wrong_mix()
         {
             var sim = Treeless();
-            int id = sim.Apply(new PlaceBuilding("combiner", T(6, 6), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("combiner", G.Foot(6, 6, 3), 0)).Id;
             ref Building b = ref B(sim, id);
             b.Stock[Item(sim, "stone")] = 2; b.Stock[Item(sim, "iron")] = 2; b.StockTotal = 4;
             G.Run(sim, 4 * Second);
@@ -135,7 +135,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Tower_green_above_a_fifth_amber_under_red_when_empty()
         {
             var sim = Treeless();
-            int id = sim.Apply(new PlaceBuilding("arrow_tower", T(6, 6), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(6, 6, 2), 0)).Id;
             int wood = Item(sim, "wood");
             G.Run(sim, 4 * Second);
             Look(sim, id, BuildingLight.Red, LightReason.EmptyShots);
@@ -155,7 +155,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Storehouse_no_belt_is_amber_then_quiet_then_green_when_something_arrives()
         {
             var sim = Treeless();
-            int id = sim.Apply(new PlaceBuilding("storehouse", T(6, 6), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("storehouse", G.Foot(6, 6, 4), 0)).Id;
             G.Run(sim, 4 * Second);
             Look(sim, id, BuildingLight.Amber, LightReason.NoBelt);
             Assert.Equal(0, sim.State.RedLights);
@@ -178,9 +178,9 @@ namespace Hollowtide.Sim.Tests.Game
         public void Unloader_red_with_nothing_picked_amber_on_a_low_pile_red_on_an_empty_one()
         {
             var sim = Treeless();
-            sim.Apply(new PlaceBuilding("storehouse", T(6, 6), 0));
-            int id = sim.Apply(new PlaceBuilding("unloader", T(7, 6), 0)).Id;
-            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(8, 6), T(14, 6) }));
+            sim.Apply(new PlaceBuilding("storehouse", G.Foot(6, 6, 4), 0));
+            int id = sim.Apply(new PlaceBuilding("unloader", G.Foot(10, 6, 2), 0)).Id;            // against the 4 by 4 store's east side
+            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(12, 6), T(18, 6) }));
             G.Run(sim, 4 * Second);
             Look(sim, id, BuildingLight.Red, LightReason.NothingPicked);
 
@@ -213,8 +213,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void Outposts_and_ruins_show_no_light()
         {
             var sim = Treeless();
-            int post = sim.Apply(new PlaceBuilding("outpost", T(6, 6), 0)).Id;
-            int mill = sim.Apply(new PlaceBuilding("sawmill", T(9, 6), 0)).Id;
+            int post = sim.Apply(new PlaceBuilding("outpost", G.Foot(6, 6, 2), 0)).Id;
+            int mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(9, 6, 3), 0)).Id;
             G.Run(sim, 4 * Second);
             Look(sim, post, BuildingLight.None, LightReason.NotLit);
             Assert.Equal(BuildingLight.Red, B(sim, mill).Light);
@@ -231,7 +231,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Nodes.RemoveAll(n => n.Kind == "quarry");
             map.Nodes.Add(new MapNode { Name = "seam", Kind = "quarry", Pos = T(6, 6), Amount = 2000, Radius = 2 });
             var sim = G.Rich(5, map: map);
-            int id = sim.Apply(new PlaceBuilding("mine", T(6, 6), 0)).Id;
+            int id = sim.Apply(new PlaceBuilding("mine", G.Foot(6, 6, 2), 0)).Id;
             Assert.True(id != 0);
             sim.World.Nodes.items[B(sim, id).NodeSlot].Remaining = 0;
             G.Run(sim, 5 * Second);
@@ -244,7 +244,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Treeless();
             int belt = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(3, 6), T(5, 6) })).Id;
             int wall = sim.Apply(new PlaceWall(T(8, 8) + new Vec2(-1, 1), T(8, 8) + new Vec2(1, 1), "palisade")).Id;
-            int mill = sim.Apply(new PlaceBuilding("sawmill", T(9, 6), 0)).Id;
+            int mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(9, 6, 3), 0)).Id;
             G.Run(sim, 4 * Second);
             foreach (int id in new[] { belt, wall, 0 })
             {
@@ -260,8 +260,8 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var a = Treeless();
             var b = Treeless();
-            int ia = a.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
-            int ib = b.Apply(new PlaceBuilding("sawmill", T(6, 6), 0)).Id;
+            int ia = a.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0)).Id;
+            int ib = b.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0)).Id;
             G.Run(a, 100);
             G.Run(b, 100);
             Assert.Equal(a.Hash(), b.Hash());

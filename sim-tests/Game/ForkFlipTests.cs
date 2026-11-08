@@ -8,7 +8,7 @@ namespace Hollowtide.Sim.Tests.Game
     // An item at the far side of a fork whose way has filled changes way only through the centre: it slides there, it never lands on the other side.
     public class ForkFlipTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
 
         [Fact]
         public void A_blocked_item_reaches_the_other_way_through_the_centre()

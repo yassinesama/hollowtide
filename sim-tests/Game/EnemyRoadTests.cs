@@ -24,12 +24,12 @@ namespace Hollowtide.Sim.Tests.Game
                     Assert.Equal(state.Rifts[r].Id, road.RiftId);
                     Assert.NotEmpty(road.Points);
                     Assert.True(Vec2.Dist(road.Points[0], state.Rifts[r].Pos) <= 2);
-                    Assert.True(Vec2.Dist(road.Points[road.Points.Count - 1], state.Hearthfire.Pos) <= 2);
+                    Assert.True(Vec2.Dist(road.Points[road.Points.Count - 1], state.Hearthfire.Pos) <= 3);   // at the 4 by 4 core's edge
                     for (int i = 1; i < road.Points.Count; i++)
                     {
-                        Assert.True(Vec2.Dist(road.Points[i - 1], road.Points[i]) < 3);                // one tile, or one across a corner
-                        Assert.Equal(1f, System.Math.Abs(road.Points[i].x) % 2);                       // tile centres are odd
-                        Assert.Equal(1f, System.Math.Abs(road.Points[i].y) % 2);
+                        Assert.True(Vec2.Dist(road.Points[i - 1], road.Points[i]) < 1.5f);             // one tile, or one across a corner
+                        Assert.Equal(0.5f, System.Math.Abs(road.Points[i].x) % 1);                     // tile centres are halves
+                        Assert.Equal(0.5f, System.Math.Abs(road.Points[i].y) % 1);
                     }
                 }
             }
@@ -48,7 +48,8 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugGive("stone", 500));
             var road = sim.State.EnemyRoad[0].Points;
             var spot = road[road.Count / 2];
-            Assert.True(sim.Apply(new PlaceBuilding("storehouse", spot, 0)).Ok);
+            var put = sim.Apply(new PlaceBuilding("belt_junction", spot, 0));                          // one tile, right on the road
+            Assert.True(put.Ok, put.ToString());
             G.Run(sim, 2);
             Assert.True(sim.State.EnemyRoadVersion > version);
             Assert.Contains(spot, sim.State.EnemyRoad[0].Points);                                       // no walking round it: they break it and walk on

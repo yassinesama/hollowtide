@@ -272,7 +272,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Limits["portalWidthTiles"] = 3;
             c.Limits["portalSpawnSeconds"] = 5;
             var g = GameContent.Build(c);
-            Assert.Equal((6f, 5f), (g.PortalWidth, g.PortalSpawnSeconds));
+            Assert.Equal((3f, 5f), (g.PortalWidth, g.PortalSpawnSeconds));                        // a tile is a metre
         }
     }
 
@@ -293,16 +293,16 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = Hold(j =>
             {
-                foreach (var n in ((JArray)j["nodes"]).OfType<JObject>().Where(n => (string)n["kind"] == "woods" && (float)n["pos"][0] >= 2 && (float)n["pos"][0] <= 8 && (float)n["pos"][1] >= 1 && (float)n["pos"][1] <= 6).ToList()) n.Remove();
+                foreach (var n in ((JArray)j["nodes"]).OfType<JObject>().Where(n => (string)n["kind"] == "woods" && (float)n["pos"][0] >= 1 && (float)n["pos"][0] <= 10 && (float)n["pos"][1] >= 1 && (float)n["pos"][1] <= 7).ToList()) n.Remove();
                 var b = List(Prebuilt(j), "buildings");
-                b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[3.5,3.5],\"fill\":1.0}"));
-                b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[5.5,3.5]}"));
+                b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[4,4],\"fill\":1.0}"));   // 2 by 2, on tile corners
+                b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[7,4]}"));
             });
             var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 0, IgnoreFog = true });
             var w = sim.World;
             var towers = Enumerable.Range(0, w.Buildings.High).Where(w.Buildings.IsAlive).Select(i => w.Buildings.items[i]).Where(b => sim.Content.Tables.Buildings[b.Kind].Name == "arrow_tower").ToList();
-            var full = towers.Single(b => b.Pos.x == 7);
-            var bare = towers.Single(b => b.Pos.x == 11);
+            var full = towers.Single(b => b.Pos.x == 4);
+            var bare = towers.Single(b => b.Pos.x == 7);
             int wood = sim.Content.Tables.Items.Find("wood");
             Assert.Equal(100, full.Shots[wood]);
             Assert.Equal(0, bare.Shots[wood]);
@@ -315,14 +315,14 @@ namespace Hollowtide.Sim.Tests.Game
             var map = Hold(j =>
             {
                 var ws = List(Prebuilt(j), "walls");
-                ws.Add(JObject.Parse("{\"kind\":\"palisade\",\"from\":[3,3],\"to\":[6,3]}"));
-                ws.Add(JObject.Parse("{\"kind\":\"gate\",\"from\":[4,3],\"to\":[5,3]}"));
+                ws.Add(JObject.Parse("{\"kind\":\"palisade\",\"from\":[2,3],\"to\":[8,3]}"));
+                ws.Add(JObject.Parse("{\"kind\":\"gate\",\"from\":[3,3],\"to\":[6,3]}"));     // a gate is 3 tiles long
             });
             var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 0, IgnoreFog = true });
             var w = sim.World;
-            var here = Enumerable.Range(0, w.Walls.High).Where(w.Walls.IsAlive).Select(i => w.Walls.items[i]).Where(x => x.From.y == 6 && x.To.y == 6).ToList();
-            Assert.Equal(3, here.Count);
-            Assert.Equal(1, here.Count(x => sim.State.WallKindName(x.Kind) == "gate"));
+            var here = Enumerable.Range(0, w.Walls.High).Where(w.Walls.IsAlive).Select(i => w.Walls.items[i]).Where(x => x.From.y == 3 && x.To.y == 3).ToList();
+            Assert.Equal(6, here.Count);
+            Assert.Equal(3, here.Count(x => sim.State.WallKindName(x.Kind) == "gate"));
         }
 
         static Hollowtide.Game.Sim Trickle(int fromNight)

@@ -10,7 +10,7 @@ namespace Hollowtide.Sim.Tests.Game
     // The one tile rule (DESIGN.md, 5 Nov 13:20). T(x, y) is the centre of tile (x, y): tile 0, 0 touches the fire's north east corner.
     public class TileTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
         static Hollowtide.Game.Sim Rich(int level = 5)
@@ -21,9 +21,10 @@ namespace Hollowtide.Sim.Tests.Game
             return G.Rich(level, map: map);
         }
 
+        /// <summary>An arrow tower (2 by 2) whose lower left tile is the tile at "at".</summary>
         static int Tower(Hollowtide.Game.Sim sim, Vec2 at)
         {
-            var r = sim.Apply(new PlaceBuilding("arrow_tower", at, 0));
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", at + new Vec2(0.5f, 0.5f), 0));
             Assert.True(r.Ok, r.ToString());
             return r.Id;
         }
@@ -54,21 +55,21 @@ namespace Hollowtide.Sim.Tests.Game
         public void Everything_stands_on_whole_tiles()
         {
             var sim = Rich();
-            var r = sim.Apply(new PlaceBuilding("arrow_tower", T(3, -3) + new Vec2(0.7f, -0.6f), 0));
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(3, -3, 2) + new Vec2(0.3f, -0.4f), 0));
             sim.State.Buildings.TryResolve(r.Id, out int s);
-            Assert.Equal(T(3, -3), sim.State.Buildings.Items[s].Pos);
+            Assert.Equal(G.Foot(3, -3, 2), sim.State.Buildings.Items[s].Pos);                 // 2 by 2: on the nearest tile corner
             Assert.Equal(1f, sim.State.Buildings.Items[s].Half);
-            var st = sim.Apply(new PlaceBuilding("storehouse", T(9, -5), 0));
+            var st = sim.Apply(new PlaceBuilding("storehouse", G.Foot(9, -5, 4), 0));
             Assert.True(st.Ok, st.ToString());
             sim.State.Buildings.TryResolve(st.Id, out int ss);
-            Assert.Equal(1f, sim.State.Buildings.Items[ss].Half);                             // a storehouse is one tile too
-            var junction = sim.Apply(new PlaceBuilding("belt_junction", T(5, -3) + new Vec2(0.4f, 0.8f), 0));
+            Assert.Equal(2f, sim.State.Buildings.Items[ss].Half);                             // a storehouse is 4 by 4
+            var junction = sim.Apply(new PlaceBuilding("belt_junction", T(5, -3) + new Vec2(0.4f, 0.3f), 0));
             sim.State.Buildings.TryResolve(junction.Id, out int js);
             Assert.Equal(T(5, -3), sim.State.Buildings.Items[js].Pos);
             sim.State.Buildings.TryResolve(sim.State.Hearthfire.Id, out int hs);
-            Assert.Equal(2f, sim.State.Buildings.Items[hs].Half);                             // the fire is 2 by 2 tiles
+            Assert.Equal(2f, sim.State.Buildings.Items[hs].Half);                             // the fire is 4 by 4 tiles
             Assert.Equal(Vec2.Zero, sim.State.Buildings.Items[hs].Pos);
-            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", T(-1, -1), 0)).Reason);
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", G.Foot(-1, -1, 2), 0)).Reason);
         }
 
         [Fact]
@@ -152,7 +153,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
-            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", T(6, 6), 0)).Reason);
+            Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", G.Foot(6, 6, 2), 0)).Reason);
             Assert.True(sim.Check(new PlaceBuilding("belt_junction", T(6, 6), 0)).Ok);
         }
 
@@ -166,18 +167,19 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(camp.Ok, camp.ToString());
                 sim.State.Buildings.TryResolve(camp.Id, out int cs);
                 var c = sim.State.Buildings.Items[cs].Pos;
-                var taker = c + new Vec2(0, -8);
+                var taker = c + new Vec2(0, -5);                                              // both 2 by 2: three tiles between
                 int tower = Tower(sim, taker);
                 var ends = L(c, taker);
                 if (fromTower) ends.Reverse();
                 var check = sim.Check(new PlaceBelt(ends));
                 Assert.True(check.Ok, check.ToString());
                 Assert.Equal(fromTower, check.Reversed);
-                Assert.Equal(c, check.Points[0]);                                             // the ghost reads the flow here
+                var edge = c + new Vec2(0.5f, -0.5f);                                         // the camp's edge tile the drag leaves from
+                Assert.Equal(edge, check.Points[0]);                                          // the ghost reads the flow here
                 var route = sim.RouteBeltPoints(ends[0], ends[1]);
                 Assert.True(route.Ok, route.Reason);
                 Assert.Equal(fromTower, route.Reversed);
-                Assert.Equal(c, route.Points[0]);
+                Assert.Equal(edge, route.Points[0]);
                 Assert.True(sim.Apply(new PlaceBelt(ends)).Ok);
                 Assert.Equal(3, sim.State.Belts.Count);                                       // only the tiles between
                 Assert.True(sim.State.Belts.Items.ToArray().Where(b => b.Id != 0).All(b => b.Out == 2));
@@ -279,7 +281,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_belt_ending_beside_a_taking_side_turns_into_it()
         {
             var sim = Rich();
-            int tower = Tower(sim, T(7, -6));
+            int tower = Tower(sim, T(7, -7));
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, -5), T(7, -5)))).Ok);                   // along the tower's north side, then into it
             Assert.Equal(2, Tile(sim, T(7, -5)).Out);
             sim.World.BeltPieces.TryResolve(Tile(sim, T(4, -5)).Id, out int s);
@@ -363,7 +365,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Rich();
             var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 11), 0));       // gives south
             sim.State.Buildings.TryResolve(camp.Id, out int cs);
-            int tower = Tower(sim, sim.State.Buildings.Items[cs].Pos + new Vec2(0, -2));
+            int tower = Tower(sim, sim.State.Buildings.Items[cs].Pos + new Vec2(-0.5f, -2.5f)); // the 2 by 2 just south of the 2 by 2 camp
             G.Run(sim, 20 * 30);
             Assert.True(Arrows(sim, tower) > 0, "a camp touching a tower feeds it");
         }
@@ -372,7 +374,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_junction_touching_two_towers_feeds_both()
         {
             var sim = Rich();
-            int a = Tower(sim, T(7, 3)), b = Tower(sim, T(9, 3));
+            int a = Tower(sim, T(6, 3)), b = Tower(sim, T(9, 3));                              // 2 by 2, one each side of the junction
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(8, 3), 0)).Ok);
             var belt = sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 4))));
             Feed(sim, belt.Id, 10);
@@ -384,7 +386,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_junction_dropped_on_a_running_belt_takes_the_tile_and_feeds_a_new_belt_in_turn()
         {
             var sim = Rich();
-            int a = Tower(sim, T(8, 0)), b = Tower(sim, T(12, 4));
+            int a = Tower(sim, T(8, -1)), b = Tower(sim, T(12, 4));
             var belt = sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 1))));
             Assert.True(belt.Ok, belt.ToString());
             int laid = sim.State.Belts.Count;
@@ -410,7 +412,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (int want in new[] { 0, 90, 180, 270 })
             {
                 var sim = Rich();
-                int tower = Tower(sim, T(8, 0));
+                int tower = Tower(sim, T(8, -1));
                 var belt = sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 1))));
                 var merge = sim.Apply(new PlaceBuilding("belt_junction", T(8, 4), want));
                 Assert.True(merge.Ok, merge.ToString());
@@ -534,13 +536,13 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             int wood = sim.State.Pile["wood"];
-            var r = sim.Apply(new PlaceBelt(L(T(4, -7), T(10, -7))));                          // 7 tiles
+            var r = sim.Apply(new PlaceBelt(L(T(4, -7), T(10, -7))));                          // 7 tiles at a quarter wood: 1.75, 2 paid
             Assert.True(r.Ok, r.ToString());
-            Assert.Equal(wood - 4, sim.State.Pile["wood"]);
-            Assert.True(sim.Apply(new PlaceBeltPiece(T(11, -7), 1)).Ok);                       // the half paid for already
-            Assert.Equal(wood - 4, sim.State.Pile["wood"]);
+            Assert.Equal(wood - 2, sim.State.Pile["wood"]);
+            Assert.True(sim.Apply(new PlaceBeltPiece(T(11, -7), 1)).Ok);                       // the quarter paid for already
+            Assert.Equal(wood - 2, sim.State.Pile["wood"]);
             Assert.True(sim.Apply(new PlaceBeltPiece(T(12, -7), 1)).Ok);
-            Assert.Equal(wood - 5, sim.State.Pile["wood"]);
+            Assert.Equal(wood - 3, sim.State.Pile["wood"]);
             G.Run(sim, 1);
             Assert.True(sim.Apply(new RemoveBeltRun(Tile(sim, T(4, -7)).Id)).Ok);
             Assert.Equal(wood, sim.State.Pile["wood"]);
@@ -551,38 +553,38 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             sim.Apply(new DebugGive("wood", -10000));
-            sim.Apply(new DebugGive("wood", 12));                                              // enough for one leg of three edges at 4 wood each
-            var l = new PlaceWall(L(new Vec2(10, 8), new Vec2(16, 8), new Vec2(16, 14)), "palisade");
+            sim.Apply(new DebugGive("wood", 6));                                               // enough for one leg of three edges at 2 wood each
+            var l = new PlaceWall(L(new Vec2(5, 4), new Vec2(8, 4), new Vec2(8, 7)), "palisade");
             var r = sim.Check(l);
             Assert.True(r.Ok, r.ToString());
             Assert.Equal(new[] { 0, 0, 0, 1, 1, 1 }, r.Plan.Select(p => p.Leg));
             Assert.Equal(WallPieceStatus.Ok, r.Plan[2].Status);
             Assert.Equal(WallPieceStatus.Blocked, r.Plan[3].Status);
             Assert.Equal("not_enough_wood", r.Plan[3].Reason);
-            Assert.Equal(12, r.Cost["wood"]);                                                  // the edges it lays
+            Assert.Equal(6, r.Cost["wood"]);                                                   // the edges it lays
             Assert.True(sim.Apply(l).Ok);
             Assert.Equal(3, sim.State.Walls.Count);
             Assert.Equal(0, sim.State.Pile["wood"]);
             Assert.False(sim.Apply(l).Ok);                                                     // nothing left to pay with
-            sim.Apply(new DebugGive("wood", 12));
+            sim.Apply(new DebugGive("wood", 6));
             var laid = sim.Apply(l);
             Assert.True(laid.Ok, laid.ToString());
             Assert.Equal(6, sim.State.Walls.Count);
             Assert.Equal(laid.Plan[2].To, laid.Plan[3].From);
             Assert.Equal(0, sim.State.Pile["wood"]);
-            Assert.Equal("bad_shape", sim.Check(new PlaceWall(L(new Vec2(10, 0), new Vec2(14, 4)), "palisade")).Reason);
+            Assert.Equal("bad_shape", sim.Check(new PlaceWall(L(new Vec2(5, 0), new Vec2(7, 2)), "palisade")).Reason);
         }
 
         [Fact]
         public void Wall_ends_snap_to_tile_corners_and_an_edge_takes_one_wall()
         {
             var sim = Rich();
-            var r = sim.Apply(new PlaceWall(new Vec2(9.6f, 8.3f), new Vec2(14.2f, 7.8f), "palisade"));
+            var r = sim.Apply(new PlaceWall(new Vec2(4.8f, 4.3f), new Vec2(7.2f, 3.8f), "palisade"));
             Assert.True(r.Ok, r.ToString());
-            Assert.Equal(new Vec2(10, 8), r.Plan[0].From);
-            Assert.Equal(new Vec2(14, 8), r.Plan[1].To);
+            Assert.Equal(new Vec2(5, 4), r.Plan[0].From);
+            Assert.Equal(new Vec2(7, 4), r.Plan[1].To);
             Assert.Equal(2, sim.State.Walls.Count);
-            var again = sim.Apply(new PlaceWall(new Vec2(10, 8), new Vec2(16, 8), "palisade"));  // the third edge only
+            var again = sim.Apply(new PlaceWall(new Vec2(5, 4), new Vec2(8, 4), "palisade"));   // the third edge only
             Assert.True(again.Ok, again.ToString());
             Assert.Equal(3, sim.State.Walls.Count);
         }
@@ -591,25 +593,25 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_wall_stands_between_tiles_so_a_tower_touches_it_on_both_sides()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(10, 8), new Vec2(16, 8), "palisade")).Ok);
-            Tower(sim, new Vec2(11, 9));
-            Tower(sim, new Vec2(11, 7));
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(5, 4), new Vec2(8, 4), "palisade")).Ok);
+            Tower(sim, T(5, 4));                                                               // 2 by 2 north of the wall
+            Tower(sim, T(5, 2));                                                               // and south of it
             var g = sim.World.Grid;
-            Assert.NotEqual(0, g.WallBetween(g.CellOf(new Vec2(13, 7)), g.CellOf(new Vec2(13, 9))));
-            Assert.Equal(0, g.WallBetween(g.CellOf(new Vec2(17, 7)), g.CellOf(new Vec2(17, 9))));
+            Assert.NotEqual(0, g.WallBetween(g.CellOf(T(6, 3)), g.CellOf(T(6, 4))));
+            Assert.Equal(0, g.WallBetween(g.CellOf(T(8, 3)), g.CellOf(T(8, 4))));
         }
 
         [Fact]
-        public void A_wall_line_skips_the_inside_of_a_2_by_2_building()
+        public void A_wall_line_skips_the_inside_of_a_building()
         {
             var sim = Rich();
-            var line = new PlaceWall(new Vec2(0, -6), new Vec2(0, 6), "palisade");
+            var line = new PlaceWall(new Vec2(0, -6), new Vec2(0, 6), "palisade");             // through the 4 by 4 core
             var check = sim.Check(line);
             Assert.True(check.Ok, check.ToString());
-            Assert.Equal(6, check.Plan.Count);
-            Assert.Equal(2, check.Plan.Count(p => p.Status == WallPieceStatus.SkippedBuilding && p.BuildingId == sim.State.Hearthfire.Id));
+            Assert.Equal(12, check.Plan.Count);
+            Assert.Equal(4, check.Plan.Count(p => p.Status == WallPieceStatus.SkippedBuilding && p.BuildingId == sim.State.Hearthfire.Id));
             Assert.True(sim.Apply(line).Ok);
-            Assert.Equal(4 - 0, sim.State.Walls.Count + 0);
+            Assert.Equal(8, sim.State.Walls.Count);
         }
 
         [Fact]
@@ -618,18 +620,18 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Rich();
             var belt = sim.Apply(new PlaceBelt(L(T(3, 4), T(9, 4))));
             int tower = Tower(sim, T(10, 4));
-            var line = new PlaceWall(new Vec2(14, 4), new Vec2(14, 14), "palisade");            // across the belt at tile row 4
+            var line = new PlaceWall(new Vec2(7, 2), new Vec2(7, 7), "palisade");               // across the belt at tile row 4
             var check = sim.Check(line);
             Assert.True(check.Ok, check.ToString());
             Assert.Equal(5, check.Plan.Count);
-            Assert.Equal(1, check.Plan.Count(p => p.Gate));
-            Assert.True(check.Plan[2].Gate);
+            Assert.Equal(3, check.Plan.Count(p => p.Gate));                                    // a gate is 3 long, centred on the belt
+            Assert.True(check.Plan[1].Gate && check.Plan[2].Gate && check.Plan[3].Gate);
             var walls = sim.Content.Tables.Walls;
             int plank = sim.Content.Tables.Items.Find("plank"), wood = sim.Content.Tables.Items.Find("wood");
-            Assert.Equal(4 * walls[walls.FindIndex(k => k.Name == "palisade")].CostPerTile.Count(wood), check.Cost["wood"]);
-            Assert.Equal(walls[walls.FindIndex(k => k.Name == "gate")].FixedCost.Count(plank), check.Cost["plank"]);
+            Assert.Equal(2 * walls[walls.FindIndex(k => k.Name == "palisade")].CostPerTile.Count(wood), check.Cost["wood"]);
+            Assert.Equal(3 * walls[walls.FindIndex(k => k.Name == "gate")].FixedCost.Count(plank), check.Cost["plank"]);
             Assert.True(sim.Apply(line).Ok);
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(8, 8), new Vec2(12, 8), "palisade")).Ok); // along its side
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(4, 5), new Vec2(6, 5), "palisade")).Ok);   // along its side
             Feed(sim, belt.Id, 2);
             Assert.Equal(20, Arrows(sim, tower));
         }
@@ -644,7 +646,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("wood", 500));
             Assert.True(sim.Apply(new PlaceBelt(L(T(3, 4), T(9, 4)))).Ok);
-            var r = sim.Check(new PlaceWall(new Vec2(14, 4), new Vec2(14, 14), "palisade"));
+            var r = sim.Check(new PlaceWall(new Vec2(7, 2), new Vec2(7, 7), "palisade"));
             Assert.True(r.Ok, r.ToString());
             Assert.Equal("needs_gate", r.Plan[2].Reason);
             Assert.Equal(WallPieceStatus.Blocked, r.Plan[2].Status);
@@ -656,24 +658,26 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New();
             sim.Apply(new DebugGive("wood", 500));
-            var line = new PlaceWall(new Vec2(-6, 2), new Vec2(-46, 2), "palisade");
+            var line = new PlaceWall(new Vec2(-3, 1), new Vec2(-43, 1), "palisade");
+            var walls = sim.Content.Tables.Walls;
+            int per = walls[walls.FindIndex(k => k.Name == "palisade")].CostPerTile.Count(sim.Content.Tables.Items.Find("wood"));
             var r = sim.Check(line);
             Assert.True(r.Ok, r.ToString());
             Assert.Equal(WallPieceStatus.Ok, r.Plan[0].Status);
             Assert.Contains(r.Plan, p => p.Status == WallPieceStatus.Blocked && p.Reason == "out_of_fog");
             int laid = r.Plan.Count(p => p.Status == WallPieceStatus.Ok);
-            Assert.Equal(laid * 4, r.Cost["wood"]);                                            // 4 wood an edge, from content
+            Assert.Equal(laid * per, r.Cost["wood"]);                                          // per edge, from content
             int wood = sim.State.Pile["wood"];
             Assert.True(sim.Apply(line).Ok);
             Assert.Equal(laid, sim.State.Walls.Count);
-            Assert.Equal(wood - laid * 4, sim.State.Pile["wood"]);
+            Assert.Equal(wood - laid * per, sim.State.Pile["wood"]);
         }
 
         [Fact]
         public void A_belt_cannot_be_laid_through_a_wall_but_passes_a_gate_and_the_router_goes_round()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(14, 0), new Vec2(14, 16), "palisade")).Ok);
+            Assert.True(sim.Apply(new PlaceWall(new Vec2(7, 0), new Vec2(7, 8), "palisade")).Ok);
             Assert.Equal("blocked", sim.Check(new PlaceBelt(L(T(4, 4), T(10, 4)))).Reason);
             var round = sim.RouteBeltPoints(T(4, 4), T(10, 4));
             Assert.True(round.Ok, round.Reason);
@@ -698,14 +702,14 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_locked_building_wall_and_upgrade_say_locked()
         {
             var sim = Rich(1);
-            Assert.Equal("locked_2", sim.Check(new PlaceBuilding("mine", T(6, 6), 0)).Reason);
+            Assert.Equal("locked_2", sim.Check(new PlaceBuilding("mine", G.Foot(6, 6, 2), 0)).Reason);
             Assert.Equal("locked_2", sim.Check(new PlaceWall(new Vec2(10, 8), new Vec2(14, 8), "stone")).Reason);
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(6, 6), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(6, 6, 2), 0));
             Assert.True(tower.Ok, tower.ToString());
             Assert.Equal("locked_3", sim.Check(new UpgradeBuilding(tower.Id)).Reason);
             sim.Apply(new DebugSetCoreLevel(3));
             Assert.True(sim.Check(new UpgradeBuilding(tower.Id)).Ok);
-            Assert.NotEqual("locked_2", sim.Check(new PlaceBuilding("mine", T(6, 8), 0)).Reason);
+            Assert.NotEqual("locked_2", sim.Check(new PlaceBuilding("mine", G.Foot(6, 8, 2), 0)).Reason);
         }
 
         [Fact]
@@ -803,20 +807,21 @@ namespace Hollowtide.Sim.Tests.Game
         public void Every_placement_lands_on_a_tile_centre_so_one_unit_up_is_the_same_tile()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(L(new Vec2(8, 8), new Vec2(14, 8)))).Ok);       // tile row [8, 10): centre 9
-            var shifted = new PlaceBelt(L(new Vec2(8, 9), new Vec2(14, 9)));                     // one unit up: the same tiles
+            Assert.True(sim.Apply(new PlaceBelt(L(new Vec2(4, 4), new Vec2(7, 4)))).Ok);         // tile row [4, 5): centre 4.5
+            var shifted = new PlaceBelt(L(new Vec2(4, 4.4f), new Vec2(7, 4.4f)));                // a little up: the same tiles
             Assert.Equal("belt_crossing", sim.Check(shifted).Reason);
             Assert.Equal("belt_crossing", sim.Apply(shifted).Reason);
-            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", new Vec2(10, 8), 0)).Ok);
-            Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(6, 2), 1)).Ok);
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(8, 12), 0));
+            Assert.True(sim.Apply(new PlaceBuilding("belt_junction", new Vec2(5, 4), 0)).Ok);
+            Assert.True(sim.Apply(new PlaceBeltPiece(new Vec2(3, 1), 1)).Ok);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 6), 0));
             Assert.True(tower.Ok, tower.ToString());
-            Assert.False(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(9, 13), 0)).Ok);    // one unit off: the same tile
-            bool Centre(Vec2 p) => System.Math.Abs(p.x % 2) == 1 && System.Math.Abs(p.y % 2) == 1;
+            Assert.False(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(4.4f, 6.3f), 0)).Ok); // a little off: the same corner
+            bool Centre(Vec2 p) => System.Math.Abs(System.Math.Abs(p.x % 1) - 0.5f) < 1e-4f && System.Math.Abs(System.Math.Abs(p.y % 1) - 0.5f) < 1e-4f;
             var belts = sim.State.Belts;
             for (int s = 0; s < belts.High; s++) if (belts.IsAlive(s)) Assert.True(Centre(belts.Items[s].Pos), belts.Items[s].Pos.ToString());
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
-            Assert.True(Centre(sim.State.Buildings.Items[ts].Pos));
+            var tp = sim.State.Buildings.Items[ts].Pos;
+            Assert.True(tp.x % 1 == 0 && tp.y % 1 == 0, "a 2 by 2 stands on a tile corner");
         }
 
         [Fact]
@@ -1051,9 +1056,9 @@ namespace Hollowtide.Sim.Tests.Game
                     var check = sim.Check(new PlaceBuilding(what, spot, 0));
                     Assert.Contains(check.Links, l => !l.Out && l.Side == 0);
                     Assert.True(sim.Apply(new PlaceBuilding(what, spot, 0)).Ok);
-                    tower = Tower(sim, T(8, 6));
+                    tower = Tower(sim, T(8, 5));
                 }
-                else tower = Tower(sim, spot);
+                else tower = Tower(sim, T(8, 6));                                               // 2 by 2: its top left tile is the spot
                 G.Run(sim, 1);
                 Assert.Equal(2, Tile(sim, T(8, 8)).Out);
                 Feed(sim, belt.Id, 3);
@@ -1067,7 +1072,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBeltPiece(T(8, 8), 1)).Ok);                          // nothing feeds it
             G.Run(sim, 1);
-            Tower(sim, T(8, 7));
+            Tower(sim, T(8, 6));
             G.Run(sim, 1);
             Assert.Equal(1, Tile(sim, T(8, 8)).Out);
         }
@@ -1076,9 +1081,9 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_combiner_makes_stone_arrows_and_they_reach_the_tower_beside_it()
         {
             var sim = Rich(2);
-            var combiner = sim.Apply(new PlaceBuilding("combiner", T(6, 6), 0));
+            var combiner = sim.Apply(new PlaceBuilding("combiner", G.Foot(6, 6, 3), 0));
             Assert.True(combiner.Ok, combiner.ToString());
-            int tower = Tower(sim, T(7, 6));                                                    // it gives east
+            int tower = Tower(sim, T(9, 6));                                                    // it gives east
             G.Run(sim, 1);
             sim.State.Buildings.TryResolve(combiner.Id, out int cs);
             var ev = new EventBuffer(64);
@@ -1222,16 +1227,16 @@ namespace Hollowtide.Sim.Tests.Game
             System.IO.File.WriteAllText(path, j.ToString());
             var m = MapData.FromFile(path);
             System.IO.File.Delete(path);
-            Assert.Equal(200f, m.Width);
-            Assert.Equal(new Vec2(6, -8), m.Nodes[0].Pos);
-            Assert.Equal(2f, m.Nodes[0].Radius);
+            Assert.Equal(100f, m.Width);                                                        // a tile is a metre
+            Assert.Equal(new Vec2(3, -4), m.Nodes[0].Pos);
+            Assert.Equal(1f, m.Nodes[0].Radius);
         }
 
         [Fact]
         public void A_building_moved_away_leaves_its_belt_an_open_end()
         {
             var sim = Rich();
-            int tower = Tower(sim, T(8, 0));
+            int tower = Tower(sim, T(8, -1));
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 5), T(8, 1)))).Ok);
             G.Run(sim, 1);
             Assert.Equal(BeltNext.Building, Tile(sim, T(8, 1)).NextType);

@@ -89,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(t.IsLine);                                                              // the green road, fork to tower
             Assert.Equal(plan.Places["fork"].Pos, t.From);
             Assert.Equal(plan.Places["towerSpot"].Pos, t.To);
-            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { new Vec2(11, 5), new Vec2(13, 5) })).Ok);
+            Assert.True(sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { new Vec2(9.5f, 4.5f), new Vec2(13.5f, 4.5f) })).Ok);
             Until(sim, 5);
             Assert.Equal("", t.TouchHelperText);                                                // a helper without touch words
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);

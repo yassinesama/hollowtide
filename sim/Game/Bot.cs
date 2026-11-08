@@ -75,27 +75,27 @@ namespace Hollowtide.Game
             if (!buildPlan) return;
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
             if (sim.Map.Key != "maps/first") { BuildGenericPlan(); return; }
-            // Every spot is a tile centre (odd numbers), every wall end a tile corner (even numbers). A camp or mine gives from its south
-            // side at rotation 0, 180 turns it north, 270 east.
-            G("wood",
-                new PlaceBuilding(ExtractorFor("woods"), V(-7, 9), 0),
-                new PlaceBelt(L(V(-7, 7), V(-7, 5))),
-                new PlaceBuilding("storehouse", V(-7, 3), 0));
+            // A tile is a metre (DESIGN.md, 7 Nov night). Belt points and one tile pieces stand on tile centres (halves), 2 by 2 and 4 by 4
+            // buildings on tile corners (whole numbers), 3 by 3 ones on tile centres; walls run along tile edges. A camp or mine gives on
+            // any side a belt leads away from.
+            G("wood",                                                                      // a storehouse costs 80 now: the first wood goes straight into the core
+                new PlaceBuilding(ExtractorFor("woods"), V(-7, 9), 0),                       // tiles -8..-7 by 8..9, the north west trees above it
+                new PlaceBelt(L(V(-7.5f, 7.5f), V(-7.5f, 3.5f), V(-1.5f, 3.5f), V(-1.5f, 2.5f))));   // into the core's north side
             G("arrows",
-                new PlaceBuilding(ExtractorFor("woods"), V(9, 11), 0),
-                new PlaceBelt(L(V(9, 9), V(9, 7))),
-                new PlaceBuilding(CommandLog.Junction, V(9, 5), 0),            // the arrow tower eats wood: one camp, a junction, two towers
-                new PlaceBuilding("arrow_tower", V(-3, -1), 0),                // before its belt: an end with no taker ahead turns into the core beside it
-                new PlaceBelt(L(V(7, 5), V(-3, 5), V(-3, 1))),
-                new PlaceBuilding("arrow_tower", V(11, 1), 0),
-                new PlaceBelt(L(V(11, 5), V(11, 3))));
-            G("stone",                                                        // a mine on the rocks by the west lane, into the storehouse's west side
+                new PlaceBuilding(ExtractorFor("woods"), V(9, 11), 0),                      // tiles 8..9 by 10..11
+                new PlaceBelt(L(V(8.5f, 9.5f), V(8.5f, 6.5f))),
+                new PlaceBuilding(CommandLog.Junction, V(8.5f, 5.5f), 0),                  // the arrow tower eats wood: one camp, a junction, two towers
+                new PlaceBuilding("arrow_tower", V(-3, -1), 0),                            // beside the core's west side; before its belt: an end with no taker ahead turns into it
+                new PlaceBelt(L(V(7.5f, 5.5f), V(-3.5f, 5.5f), V(-3.5f, 0.5f))),
+                new PlaceBuilding("arrow_tower", V(11, 1), 0),                             // tiles 10..11 by 0..1
+                new PlaceBelt(L(V(9.5f, 5.5f), V(10.5f, 5.5f), V(10.5f, 2.5f))));
+            G("stone",                                                                     // a mine on the rocks by the west lane, into the core's west side
                 new PlaceBuilding(ExtractorFor("quarry"), V(-13, 3), 270),
-                new PlaceBelt(L(V(-11, 3), V(-9, 3))));
+                new PlaceBelt(L(V(-12.5f, 2.5f), V(-2.5f, 2.5f), V(-2.5f, 1.5f))));
             var walls = new List<Command>();
             foreach (var d in new[] { V(-7, 9), V(9, 11) })
             {
-                // North, west and east sides; the south stays open for the belt.
+                // North, west and east sides of the 2 by 2 camp, a tile out; the south stays open for the belt.
                 walls.Add(new PlaceWall(d + V(-3, 3), d + V(3, 3), "palisade"));
                 walls.Add(new PlaceWall(d + V(-3, -1), d + V(-3, 3), "palisade"));
                 walls.Add(new PlaceWall(d + V(3, -1), d + V(3, 3), "palisade"));
@@ -103,24 +103,24 @@ namespace Hollowtide.Game
             G("palisades", walls.ToArray());
             groups[groups.Count - 1].MinWood = 100;
             G("iron",
-                new PlaceBuilding("forge", V(-3, -13), 0),                    // ore in at the south, iron out at the east
+                new PlaceBuilding("forge", V(-3.5f, -12.5f), 0),                           // 3 by 3 on tiles -5..-3 by -14..-12
                 new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),
-                new PlaceBelt(L(V(-3, -15), V(-3, -13))));
-            // The iron goes into the fire's south side.
-            groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-1, -13), V(3, -13), V(3, -7), V(1, -7), V(1, -3))) });
+                new PlaceBelt(L(V(-3.5f, -15.5f), V(-3.5f, -14.5f))));
+            // The iron goes up into the core's south side, west of the trees south of it.
+            groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-1.5f, -12.5f), V(-0.5f, -12.5f), V(-0.5f, -2.5f))) });
             G("frost",
                 new PlaceBuilding("frost_tower", V(19, 1), 0),
                 new PlaceBuilding(ExtractorFor("lapis"), V(19, 7), 0),
-                new PlaceBelt(L(V(19, 5), V(19, 3))));
+                new PlaceBelt(L(V(18.5f, 5.5f), V(18.5f, 2.5f))));
             G("flame",
-                new PlaceBuilding("flame_tower", V(-11, -3), 0),
+                new PlaceBuilding("flame_tower", V(-11, -3), 0),                           // tiles -12..-11 by -4..-3
                 new PlaceBuilding(ExtractorFor("coal"), V(-15, 13), 0),
-                new PlaceBelt(L(V(-15, 11), V(-15, 7))),
-                new PlaceBuilding(CommandLog.Junction, V(-15, 5), 0),
-                new PlaceBelt(L(V(-15, 3), V(-15, -3), V(-13, -3))),         // coal to the west flame tower
-                new PlaceBelt(L(V(-13, 5), V(-7, 5))),                       // coal onto the wood belt's last tile needs a junction: see below
-                new PlaceBuilding(CommandLog.Junction, V(-7, 5), 0),
-                new PlaceBuilding("flame_tower", V(15, 3), 0));               // east lane, fed by hand from the pile
+                new PlaceBelt(L(V(-15.5f, 11.5f), V(-15.5f, 6.5f))),
+                new PlaceBuilding(CommandLog.Junction, V(-15.5f, 5.5f), 0),
+                new PlaceBelt(L(V(-16.5f, 5.5f), V(-16.5f, -3.5f), V(-12.5f, -3.5f))),   // coal to the west flame tower, west of the rocks at (-15, 3)
+                new PlaceBelt(L(V(-14.5f, 5.5f), V(-8.5f, 5.5f))),                       // coal onto the wood belt's last tile needs a junction: see below
+                new PlaceBuilding(CommandLog.Junction, V(-7.5f, 5.5f), 0),
+                new PlaceBuilding("flame_tower", V(15, 3), 0));                            // east lane, fed by hand from the pile
         }
 
         /// <summary>The extractor row that works this node kind (a lumber camp on woods, a mine on rock and ores), or the old "drill".</summary>

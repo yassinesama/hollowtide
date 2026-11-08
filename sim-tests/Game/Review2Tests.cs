@@ -281,7 +281,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new HeroSteer(new Vec2(1, 0))).Ok);
             G.Run(sim, 20 * 2);
             float walked = sim.State.Hero.Pos.x - start.x;
-            Assert.InRange(walked, 10f, 13f);                       // about 6 m a second
+            Assert.InRange(walked, 21f, 26f);                       // about 12 m a second (twice as fast since 7 Nov)
             Assert.True(sim.Apply(new HeroSteer(Vec2.Zero)).Ok);
             G.Run(sim, 10);
             var stopped = sim.State.Hero.Pos;
@@ -339,13 +339,14 @@ namespace Hollowtide.Sim.Tests.Game
             var s = sim.Sockets(fl.Id).ToList();
             Assert.Equal(every, s.Where(x => x.In).Select(x => Sides.Names[x.Side]));
             Assert.Equal(every, s.Where(x => !x.In).Select(x => Sides.Names[x.Side]));
-            Assert.Equal(new Vec2(9, 8), s.First(x => x.In).Pos);
+            Assert.Equal(new Vec2(9.5f, 9), s.First(x => x.In).Pos);                              // 3 by 3 on tile (9, 7): its north edge
             var turned = sim.Apply(new PlaceBuilding("sawmill", new Vec2(-8, 4), 90));
             Assert.True(turned.Ok, turned.ToString());
             Assert.Equal(every, sim.Sockets(turned.Id).Where(x => x.In).Select(x => Sides.Names[x.Side]));
             var drill = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             Assert.Equal(every, sim.Sockets(drill.Id).Select(x => (x.In ? "in " : "") + Sides.Names[x.Side]));
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-20, 0), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-22, -4), 0));        // clear of the rock at (-19, -1)
+            Assert.True(tower.Ok, tower.ToString());
             Assert.Equal(4, sim.Sockets(tower.Id).Count(x => x.In && x.Free));
             Assert.Empty(sim.Sockets(12345));
         }
@@ -461,15 +462,16 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugGive("wood", 100));
             G.Run(sim, 1);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
+            Assert.True(store.Ok, store.ToString());
             var ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 20 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 80 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
             sim.Apply(new HeroLoad(store.Id, "arrow"));
             ev = G.Run(sim, 20 * 6);
             int hero = sim.State.Hero.Id;
             Assert.Equal(10, ev.Count(e => e.Type == (int)EventType.PileSpent && e.Id == hero && e.Kind == sim.State.ItemIndex("arrow")));
             var removed = sim.Apply(new Remove(store.Id));
             ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Other == 20);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Other == 80);
             // Wood that arrives by belt into the fire (a storehouse too) comes from the fire.
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(0, 4), new Vec2(0, 2) })).Ok);
@@ -572,7 +574,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // shift-content's repro: a rock plug in the west pass, the coal node there removed.
             var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
-            ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-28,-7.5],[-22.5,-7.5],[-22.5,1.5],[-28,1.5]]}"));
+            ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-56,-15],[-45,-15],[-45,3],[-56,3]]}"));
             var nodes = (Newtonsoft.Json.Linq.JArray)j["nodes"];
             for (int i = nodes.Count - 1; i >= 0; i--) if ((string)nodes[i]["id"] == "coal_far") nodes.RemoveAt(i);
             var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions { MaxRing = 0 });

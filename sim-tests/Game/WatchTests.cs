@@ -99,15 +99,19 @@ namespace Hollowtide.Sim.Tests.Game
         static Vec2 V(float x, float y) => new Vec2(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
-        /// <summary>One camp into a storehouse down a trunk, a second camp's belt ending against the trunk's east side at (9, 5).</summary>
+        /// <summary>
+        /// One camp into a storehouse down a trunk, a second camp's belt ending against the trunk's east side at tile (10, 7). Points are
+        /// in metres and snap to the tile under them: V(9, 5) is tile (9, 5), centre (9.5, 5.5). The camps (2 by 2) and the storehouse
+        /// (4 by 4) stand on tile corners.
+        /// </summary>
         static Scene TrunkAndSideBelt([CallerMemberName] string test = null)
         {
             var w = new Scene(test: test);
             w.Do(new PlaceBuilding(Camp, V(9, 11), 0));
-            w.Do(new PlaceBuilding("storehouse", V(9, 1), 0));
-            w.Do(new PlaceBelt(L(V(9, 9), V(9, 3))));
-            w.Do(new PlaceBuilding(Camp, V(13, 7), 0));
-            var side = w.Do(new PlaceBelt(L(V(13, 5), V(11, 5))));
+            w.Do(new PlaceBuilding("storehouse", V(9, 3), 0));                                   // clear of the rock at (11, -1)
+            w.Do(new PlaceBelt(L(V(9, 9), V(9, 5))));
+            w.Do(new PlaceBuilding(Camp, V(13, 9), 0));
+            var side = w.Do(new PlaceBelt(L(V(13, 7), V(10, 7))));
             Assert.True(side.EndsBesideBelt);
             return w;
         }
@@ -120,11 +124,11 @@ namespace Hollowtide.Sim.Tests.Game
             int before = w.Wood;
             w.Seconds(30);
             int trunkOnly = w.Wood - before;
-            var end = w.Tile(11, 5);
+            var end = w.Tile(10.5f, 7.5f);
             Assert.Equal(BeltNext.None, end.NextType);
             Assert.True(end.Stopped);
             Assert.True(end.ItemCount > 0);
-            Assert.Equal(1, w.Tile(9, 5).In == 0 ? 1 : 0);                                       // the trunk keeps its straight road
+            Assert.Equal(1, w.Tile(9.5f, 7.5f).In == 0 ? 1 : 0);                                       // the trunk keeps its straight road
             w.Say("a belt ending against a belt's side feeds nothing into it");
             w.Say($"its logs stop and queue on its last tile ({end.ItemCount} there now)");
             w.Say($"only the trunk's camp reaches the storehouse: {trunkOnly} wood in 30 seconds");
@@ -139,7 +143,7 @@ namespace Hollowtide.Sim.Tests.Game
             int before = w.Wood;
             w.Seconds(30);
             int alone = w.Wood - before;
-            w.Do(new PlaceBuilding("belt_junction", V(9, 5), 0));
+            w.Do(new PlaceBuilding("belt_junction", V(9, 7), 0));
             w.Seconds(15);
             before = w.Wood;
             w.Seconds(30);
@@ -176,14 +180,14 @@ namespace Hollowtide.Sim.Tests.Game
             var w = new Scene();
             w.Do(new PlaceBuilding(Camp, V(9, 11), 0));
             int east = w.Do(new PlaceBuilding("arrow_tower", V(9, 1), 0)).Id;
-            var forward = w.Do(new PlaceBelt(L(V(9, 9), V(9, 3))));
+            var forward = w.Do(new PlaceBelt(L(V(9, 9), V(9, 2))));                              // the tower's top row is 1
             Assert.False(forward.Reversed);
             w.Do(new PlaceBuilding(Camp, V(-7, 9), 0));
             int west = w.Do(new PlaceBuilding("arrow_tower", V(-7, 1), 0)).Id;
-            var backward = w.Do(new PlaceBelt(L(V(-7, 3), V(-7, 7))));                           // drawn from the tower to the camp
+            var backward = w.Do(new PlaceBelt(L(V(-7, 2), V(-7, 7))));                           // drawn from the tower to the camp
             Assert.True(backward.Reversed);
             w.Seconds(40);
-            Assert.Equal(2, w.Tile(-7, 3).Out);
+            Assert.Equal(2, w.Tile(-6.5f, 2.5f).Out);
             Assert.True(w.Arrows(east) > 0);
             Assert.True(w.Arrows(west) > 0);
             w.Say("the east belt is drawn camp to tower, the west one tower to camp");
@@ -224,7 +228,14 @@ namespace Hollowtide.Sim.Tests.Game
                 case "heroCarrying": w.Do(new HeroGather(TutorialTests.NearestTree(sim))); break;
                 case "handedToCore": w.Do(new HeroUnload(sim.State.Hearthfire.Id)); break;
                 case "buildingPlaced": w.Do(new PlaceBuilding(step.Kind, (step.Helper?.GhostAt != null ? plan.Places[step.Helper.GhostAt] : place).Pos, 0)); break;
-                case "towerFed": w.Do(new PlaceBelt(L(plan.Places[step.Helper.From].Pos, plan.Places[step.Helper.To].Pos))); break;
+                case "towerFed":
+                    {
+                        // The green road: the router's way from the fork to the tower (a 2 by 2 tower's centre is a corner, off the fork's row).
+                        var road = sim.RouteBeltPoints(plan.Places[step.Helper.From].Pos, plan.Places[step.Helper.To].Pos);
+                        Assert.True(road.Ok, road.Reason);
+                        w.Do(new PlaceBelt(road.Points.ToList()));
+                        break;
+                    }
                 case "wallEdges": w.Do(new PlaceWall(place.From, place.To, step.Kind)); break;
                 case "wallMended":
                     {
@@ -270,16 +281,16 @@ namespace Hollowtide.Sim.Tests.Game
         public void Walls_lay_what_they_can()
         {
             var w = new Scene();
-            w.Do(new DebugGive("wood", 12 - w.Wood));
+            w.Do(new DebugGive("wood", 6 - w.Wood));
             w.Seconds(1);
-            var line = new PlaceWall(V(-4, -4), V(8, -4), "palisade");                            // six edges, 4 wood each
+            var line = new PlaceWall(V(-4, -4), V(2, -4), "palisade");                            // six edges, 2 wood each
             var first = w.Do(line);
-            Assert.Equal(12, first.Cost["wood"]);
+            Assert.Equal(6, first.Cost["wood"]);
             Assert.Equal(3, first.Plan.Count(p => p.Status == WallPieceStatus.Ok));
             Assert.Equal(3, first.Plan.Count(p => p.Status == WallPieceStatus.Blocked && p.Reason == "not_enough_wood"));
             Assert.Equal(3, w.Sim.State.Walls.Count);
             w.Seconds(3);
-            w.Do(new DebugGive("wood", 12));
+            w.Do(new DebugGive("wood", 6));
             w.Seconds(1);
             w.Do(line);
             w.Seconds(3);

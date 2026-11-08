@@ -11,7 +11,7 @@ namespace Hollowtide.Sim.Tests.Game
     // Every boss is spawned with tag -1: daylight spares it, so the tests run by day. T(x, y) is the centre of tile (x, y).
     public class BossTests
     {
-        static Vec2 T(int x, int y) => new Vec2(2 * x + 1, 2 * y + 1);
+        static Vec2 T(int x, int y) => G.T(x, y);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
         static Hollowtide.Game.Sim Sim()
@@ -103,7 +103,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Sim();
             var belt = sim.Apply(new PlaceBelt(L(T(4, 10), T(10, 10))));
             Assert.True(belt.Ok, belt.ToString());
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(11, 10), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(11, 10, 2), 0));
             Assert.True(tower.Ok, tower.ToString());
             int dragon = Spawn(sim, "test_dragon", T(7, 16));
             var before = G.Run(sim, 20 * 11);
@@ -128,13 +128,13 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_colossus_wrecks_what_it_stands_beside_every_eight_seconds_but_never_the_core()
         {
             var sim = Sim();
-            var a = sim.Apply(new PlaceBuilding("arrow_tower", T(10, 4), 0));
+            var a = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 4, 2), 0));
             Assert.True(a.Ok, a.ToString());
-            int colossus = Spawn(sim, "test_colossus", new Vec2(23, 9));                       // one metre east of the tower's side
+            int colossus = Spawn(sim, "test_colossus", new Vec2(13, 5));                       // one metre east of the tower's side (x 12)
             var first = G.Run(sim, 2);
             Assert.Contains(first, e => e.Type == CoreEvents.Smashed && e.Id == a.Id && e.Other == colossus);
             Assert.True(sim.World.Buildings.TryResolve(a.Id, out int sa) && sim.World.Buildings.items[sa].Wrecked);
-            var b = sim.Apply(new PlaceBuilding("arrow_tower", T(12, 4), 0));                  // its other side, at once
+            var b = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(14, 4, 2), 0));         // its other side, at once
             Assert.True(b.Ok, b.ToString());
             Assert.DoesNotContain(G.Run(sim, 20 * 7), e => e.Type == CoreEvents.Smashed);     // the next smash waits
             Assert.Contains(G.Run(sim, 20 * 2), e => e.Type == CoreEvents.Smashed && e.Id == b.Id);
@@ -161,7 +161,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Only_towers_hurt_the_colossus()
         {
             var sim = Sim();
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", T(4, 4), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(4, 4, 2), 0));
             Assert.True(tower.Ok);
             int colossus = Spawn(sim, "test_colossus", T(12, 12));
             int s = Slot(sim, colossus);

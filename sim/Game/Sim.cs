@@ -116,7 +116,7 @@ namespace Hollowtide.Game
             fireImmortal = options.FireCannotGoOut || (tutorial != null && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
             {
-                Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed,
+                Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed, PathCellSize = GameContent.TileSize,
                 PlaceOnlyInRevealed = !options.IgnoreFog,
             });
             World.CrowdSpacingScale = options.CrowdSpacingScale > 0 ? options.CrowdSpacingScale : content.CrowdSpacing;

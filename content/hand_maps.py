@@ -277,7 +277,9 @@ def mountain_hold():
     nodes = []
     for gid, x, y, size in (("woods_west", -10, -14, 9), ("woods_east", 10, -14, 8), ("woods_north", 8, 7, 9), ("woods_hold", *HOLD_CAMP_GROVE, 9)):
         nodes += groves.nodes(gid, x, y, size, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
-    nodes += groves.rock_nodes("quarry_south", 5, -15, groves.ROCK_STONE, 1.0)
+    # The quarry south of the core (8 Nov evening): 300 stone a rock and bigger rocks, 1.5 m across in one metre tiles, so a
+    # mine on it lasts; 0.75 here, before the grid is halved.
+    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_south", 5, -15, 300, 1.0)]
     nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0})
     nodes.append({"id": "iron_north", "kind": "iron", "pos": [-6.5, 7.5], "radius": 1.25, "amount": 500, "purity": 1.0})
     # Rings 1 and 2 open here (8 Nov evening): lapis for the frost tower and kiln, copper for the lightning tower, a second
@@ -286,7 +288,7 @@ def mountain_hold():
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": 500, "purity": 1.0})
     south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -20], [-25, -20]]}
     m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre", "maxRing": 2,
-         "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40},
+         "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
          "riftsAlwaysVisible": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]},
                    {"id": "river_north", "kind": "river", "freezes": False, "polygon": [list(p) for p in HOLD_RIVER],

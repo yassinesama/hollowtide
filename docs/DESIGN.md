@@ -393,3 +393,7 @@ Owned by a dedicated session, shift-feel, in unity/Assets/Hollowtide/World/Feel/
 ### Big enemies keep their body on land (8 Nov 2026)
 
 Feel's first picture of the skull colossus in the game had two metres of its body over the lake: enemies find their path as a single point, so a boss four tiles wide could stand with its centre on the shore and its legs in the water. Decided: an enemy wider than one tile paths only through cells where every cell within half its size is walkable ground (water and trees block, walls and buildings are still things to hit). If no such path exists it falls back to the point path, so a boss is never stuck. Sim owns it; world keeps drawing the boss exactly where the sim puts it.
+
+### A hit flash never hides a boss (8 Nov 2026)
+
+The first in game pictures of the ox, the hound and the dragon came out pure white. The cause was the hit flash: every arrow made the boss white (three times its colour) for a tenth of a second, and two towers each hitting every 0.22 s kept the boss white for most of a fight. The models Yassine approved were never on screen. Decided: a boss flashes at 1.5 times its colour for 0.06 s and at most once every 0.4 s. A hit still reads, feel's puffs carry the rest, and the boss keeps its look.

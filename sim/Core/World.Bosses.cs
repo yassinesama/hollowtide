@@ -33,7 +33,7 @@ namespace Hollowtide.Core
             if (e.chargeLeft[s] > 0) { StepCharge(s, k, pos, events); return true; }
             if (k.Boss) FaceTarget(s, pos); // a boss turns to what it hits, so its breath or charge goes that way
             if (e.abilityIn[s] > 0) { e.abilityIn[s] -= dt; return false; }
-            if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds;
+            if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && e.state[s] != (byte)EnemyState.Walking && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds; // it breathes standing (hitting or held), never mid run
             if (k.SmashRadius > 0 && k.SmashEverySeconds > 0 && Crush(s, k, pos, events)) e.abilityIn[s] = k.SmashEverySeconds;
             if (k.ChargeWithin > 0 && k.ChargeDamage > 0 && StartCharge(s, k, pos, events)) return true;
             return false;

@@ -134,6 +134,22 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_real_dragon_breathes_every_twelve_seconds_while_it_stands_at_a_stone_wall()
+        {
+            var sim = Sim();
+            Walls(sim, new Vec2(4, 12), new Vec2(34, 12), "stone");
+            int dragon = Spawn(sim, "bone_dragon", new Vec2(19, 30));
+            var breaths = new List<(int tick, byte state, float y)>();
+            for (int t = 0; t < 20 * 50; t++)
+                foreach (var e in G.Run(sim, 1))
+                    if (e.Type == CoreEvents.FireBreath && e.Id == dragon && sim.World.Enemies.TryResolve(dragon, out int ds))
+                        breaths.Add((sim.World.Tick, sim.World.Enemies.state[ds], sim.World.Enemies.Y[ds]));
+            Assert.True(breaths.Count >= 3, "breaths at " + string.Join(", ", breaths.Select(b => $"{b.tick / 20f:0.0}s state {b.state} y {b.y:0.0}")));
+            Assert.All(breaths, b => Assert.NotEqual((byte)EnemyState.Walking, b.state));        // it breathes standing, at what it hits, not mid run
+            for (int i = 1; i < breaths.Count; i++) Assert.InRange(breaths[i].tick - breaths[i - 1].tick, 20 * 12 - 2, 20 * 12 + 20);
+        }
+
+        [Fact]
         public void The_dragon_breathes_at_a_unit_in_its_cone_without_burning_it()
         {
             var sim = Sim();

@@ -570,3 +570,5 @@ Amended (8 Nov 2026 evening): a plain belt refuses every water tile, river inclu
 - **More enemies** now that the catapult is in: wave counts from night 3 grow by half.
 - **The catapult crushes the small and dents the big**: a rock does its full 40 to anything with 60 health or less, then its damage shrinks with the target's full health (40 times 60 over the target's max health, never under 4). Arrows stay flat, so the arrow tower is the big game tower and the catapult the crowd tower.
 - **The building card**: a click on a building opens a floating card in the look of the review pages: pictures instead of words (the item icons, not "wood"), one number per line, the rate it makes and the rate it needs per minute, its hoppers, its range and damage, so any two buildings compare by numbers; details behind hover. On a tower, picture buttons pick what it aims at: highest health, lowest health, first toward the core, flyers first, nearest.
+
+Amended (8 Nov night, Yassine): the saw cut reads as two half logs (flat split faces inward), never two smaller bundles, and at the end they pop into planks.

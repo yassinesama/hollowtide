@@ -52,7 +52,9 @@ Moving parts. Each is its own object sitting at its pivot, the only objects with
 - unloader_crate: pivot 0, 0.66, 0.08, its low edge above the chute. Rests tipped at 26 degrees. Rock about local x.
 - hearthfire_crystal: pivot 0, 3.5, 0. Spin about local y.
 - catapult_arm: pivot 0, 0.52, 0.05. Rest angle 0: the arm lies level, cocked, spoon to the south. The throw swings it up about local x, the spoon rising over the top beam, then it comes back down to level.
+- catapult_stone: the loaded stone in the spoon, a child node of catapult_arm at its origin, so it rides the throw. Show it while loaded, hide it on the shot (at the top of the swing).
 - arrow_tower_bow: pivot 0, 1.55, 0. Turn about local y to aim. Shoots along +z.
+- arrow_tower_bolt: the loaded bolt lying on the bow along +z, a child node of arrow_tower_bow at its origin, so it aims with the bow. Show it while the tower is loaded, hide it on the shot.
 - flame_tower_fire: pivot 0, 1.85, 0. Scale it to breathe.
 - flame_tower_bellows: pivot -0.52, 1.33, -0.3. Scale local y to press it.
 - frost_tower_crystal: pivot 0, 2.35, 0. Spin about local y.
@@ -85,9 +87,9 @@ Each mesh is named after its file. Frame and tread meshes are apart, so world ca
 - belt_end: one small roller at the +z edge of a tile. Same rotation as the tile for the end of a run, turned 180 degrees for the start.
 - saw_table: _frame, _blade. The table top is at belt height, so bundles ride straight on. The blade object sits on its axle at y 0.42: spin it about local x.
 - storehouse_rack: _frame, _goods, 4 by 4. Goods apart, so a rack can stand empty.
-- arrow_tower: _frame, _bow. The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
+- arrow_tower: _frame, _bow, _bolt (child of the bow). The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
 - lumber_camp: _frame, _axe (head in the block, rock about local x). mine: _frame, _windlass (spin about local x). mason: _frame, _wheel (grindstone and crank, spin about local x). forge: _frame, _fire (scale it), _hammer (hangs from the beam, swing about local z). kiln: _frame, _fire. combiner: _frame, _vise (the moving jaw, slide along local x).
-- unloader: _frame, _crate (rock about local x to tip it down the chute, which ends on a belt at -z). hearthfire: 4 by 4 units, origin where its four tiles meet, _frame, _crystal (spin about local y), gaps in the fence for belts. catapult: _frame, _arm (level at rest, the throw swings it up about local x). flame_tower: _frame, _fire, _bellows (scale local y). frost_tower: _frame, _crystal at the top of the cage (spin about local y).
+- unloader: _frame, _crate (rock about local x to tip it down the chute, which ends on a belt at -z). hearthfire: 4 by 4 units, origin where its four tiles meet, _frame, _crystal (spin about local y), gaps in the fence for belts. catapult: _frame, _arm (level at rest, the throw swings it up about local x), _stone (child of the arm, in the spoon). flame_tower: _frame, _fire, _bellows (scale local y). frost_tower: _frame, _crystal at the top of the cage (spin about local y).
 - palisade: one tile of wall, long along z, 1 long, 0.5 thick. gate: the whole 3 long gate on the same line, _frame, gate_bar (hinged at the tall post, lies along +z, swing up about local x).
 - item_<id>: one file for each key in content/items.json, and check_oak.py fails if one is missing. One mesh, standing on y 0, long side along z, about 0.6 units long at scale 1, at most 0.42 high so it passes under a bridge. Arrows point to +z, and their head and feathers carry the material's colour. Draw at scale 1, without BeltRenderer.ItemScale.
 

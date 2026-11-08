@@ -640,7 +640,7 @@ PIVOTS = {
     "belt_junction_paddle": (0.0, TOP, 0.0),
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
-    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05),
+    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05), "catapult_stone": (0.0, 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y, 0.0),
     "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows": (-0.52, FLAME_DECK + 0.03, -0.3),
     "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -1.34),
     "forge_hammer": (0.5, 1.72, 0.0), "forge_fire": (-0.3, 0.47, 0.0), "kiln_fire": (0.0, 0.17, -0.72), "combiner_vise": (0.17, 0.74, 0.0),
@@ -648,6 +648,10 @@ PIVOTS = {
 
 
 TABLE_LONG = 1.98          # the saw and mason tables keep their two metre length, in the middle of a 3 by 3 deck
+
+
+# Parts that move with another part: the glb holds them as its child node, at its origin.
+CHILDREN = {"arrow_tower_bolt": "arrow_tower_bow", "catapult_stone": "catapult_arm"}
 
 
 def table_frame(name, slot):
@@ -781,9 +785,10 @@ def build_tower(name):
     for u in (0.0, 1.0):
         end = limb(u)[0]
         b.beam((end[0], 0.375, end[2]), nock, 0.014, "rope")
-    b.cyl((0.0, 0.44, -0.12), (0.0, 0.44, 0.46), 0.022, "cut", sides=6, chamfer=0.0)
-    b.lathe((0.0, 0.44, 0.45), (0.0, 0.44, 0.58), [(0, 0.05), (1, 0)], "iron", sides=6, smooth=False)
-    return [t, b]
+    d = Shape(name + "_bolt")      # the loaded bolt on the bow, along the shooting axis; a child of the bow, so it aims with it. Hide it on the shot.
+    d.cyl((0.0, 0.44, -0.12), (0.0, 0.44, 0.46), 0.022, "cut", sides=6, chamfer=0.0)
+    d.lathe((0.0, 0.44, 0.45), (0.0, 0.44, 0.58), [(0, 0.05), (1, 0)], "iron", sides=6, smooth=False)
+    return [t, b, d]
 
 
 def bench(s, wide, deep, top):
@@ -1045,8 +1050,9 @@ def build_catapult(name):
     a.beam((0.0, 0.0, 0.14), (0.0, 0.0, -0.8), 0.07, "table")
     a.cyl((-0.06, 0.0, 0.0), (0.06, 0.0, 0.0), 0.1, "peg", sides=8, chamfer=0.01)
     a.lathe((0.0, -0.02, -0.84), (0.0, 0.11, -0.84), [(0, 0.08), (1, 0.19)], "peg", sides=8)
-    a.lump((0.0, 0.17, -0.84), 0.13, (1.0, 0.9, 1.0), "stone", random.Random(31))
-    return [s, a]
+    st = Shape(name + "_stone")    # the loaded stone in the spoon; a child of the arm, so it rides the throw. Hide it on the shot.
+    st.lump((0.0, 0.17, -0.84), 0.13, (1.0, 0.9, 1.0), "stone", random.Random(31))
+    return [s, a, st]
 
 
 def build_flame_tower(name):
@@ -1147,7 +1153,8 @@ def stage(models, palette_mat):
             if show is not None and not show(ob.name):
                 continue
             copy = ob.copy()
-            copy.matrix_basis = Matrix.Translation((-x, -z, y)) @ Matrix.Rotation(-math.radians(yaw), 4, "Z") @ ob.matrix_basis
+            copy.parent = None     # a loaded bolt or stone: placed from where it really stands, not under the hidden original
+            copy.matrix_basis = Matrix.Translation((-x, -z, y)) @ Matrix.Rotation(-math.radians(yaw), 4, "Z") @ ob.matrix_world
             scene.collection.objects.link(copy)
 
     # Every piece on its own, back row. Belt tiles are 1 by 1 since the grid was halved (8 Nov).
@@ -1303,6 +1310,12 @@ def main():
         for ob in models[name]:
             if ob.name in PIVOTS:
                 ob.location = game_to_blender(PIVOTS[ob.name])
+        bpy.context.view_layer.update()
+        for child, parent in CHILDREN.items():
+            if child in bpy.data.objects and bpy.data.objects[child] in models[name]:
+                c, p = bpy.data.objects[child], bpy.data.objects[parent]
+                c.parent = p
+                c.matrix_parent_inverse = p.matrix_world.inverted()   # same pivot: the child sits at the parent's origin
         export(os.path.join(HERE, name + ".glb"), models[name])
     stage(models, oak)
 

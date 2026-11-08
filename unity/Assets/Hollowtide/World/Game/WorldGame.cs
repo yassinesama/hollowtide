@@ -399,8 +399,8 @@ namespace Hollowtide.World
             buildings.Makers["mason"] = root => WorkBenches.Mason(root, SizeOr("mason", "mason"));
             buildings.Makers["unloader"] = root => WorkBenches.Unloader(root, SizeOr("unloader", "unloader"));
             buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
-            // The golden oak models win where content has made one (Art/Models/oak). One look for wood and
-            // stone: the level shows in the hit points, not the model, until stone versions exist.
+            // The golden oak models win where content has made one (Art/Models/oak). The stone look is
+            // picked below, over every maker.
             foreach (var (kind, file) in OakBuildings)
             {
                 if (!Oak.Has(file)) continue;
@@ -412,6 +412,17 @@ namespace Hollowtide.World
             // The junction: content's oak model, its arms shown side by side by ShowJunctions.
             if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => FitAcross(Oak.Make(root, "belt_junction", belts.TreadMaterial), RenderSnapshot.TileSize);
             else buildings.Makers["belt_junction"] = root => MergeLook(root, hexTex, 1f, false);
+            // Stone (Yassine's stone picks, 8 Nov): a building placed or reinforced in stone takes content's
+            // <kind>_stone model (or <oak file>_stone) when it exists, same node names as the oak one; else
+            // the wooden look above (the tinted hex model or the oak one). Looked up at make time, so the
+            // files work the moment content lands them. The renderer remakes a building when its stone flag
+            // changes, so a reinforce swaps the model.
+            foreach (var kind in new List<string>(buildings.Makers.Keys))
+            {
+                if (kind == "unloader" || kind.StartsWith("belt_") || kind == "hearthfire") continue;
+                string k = kind; var wood = buildings.Makers[kind];
+                buildings.Makers[kind] = root => buildings.MakingStone && StoneFile(k) is string sf ? Oak.Make(root, sf) : wood(root);
+            }
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             // Rubble a little wider than the footprint (2.4 m on the old 2 m tile), the plain block the footprint.
             buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, buildings.MakingWidth * 1.2f);
@@ -432,6 +443,14 @@ namespace Hollowtide.World
             float tile = RenderSnapshot.TileSize;
             if (Oak.Has("palisade")) walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "palisade"); g.transform.localScale = new Vector3(1f, 1f, tile / PalisadeMade); return g; }, PieceLength = tile, Exact = true };
             if (Oak.Has("gate")) walls.Looks["gate"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "gate"); g.transform.localScale = new Vector3(1f, 1f, GateLength / GateMade); return g; }, PieceLength = GateLength, Exact = true };
+            // Each wall kind by the sim's kind (stone picks, 8 Nov): content's wall_plank and wall_stone (made a tile
+            // long, like the palisade) and gate_plank and gate_stone (made GateMade long, like the oak gate). Until a
+            // file exists: the plank fence and the hex stone wall above, and the oak gate for every gate.
+            if (Oak.Has("wall_plank")) walls.Looks["plank"] = OakWall("wall_plank", PalisadeMade, tile);
+            if (Oak.Has("wall_stone")) walls.Looks["stone"] = OakWall("wall_stone", PalisadeMade, tile);
+            foreach (var g in new[] { "gate_plank", "gate_stone" })
+                if (Oak.Has(g)) walls.Looks[g] = OakWall(g, GateMade, GateLength);
+                else if (walls.Looks.TryGetValue("gate", out var oakGate)) walls.Looks[g] = oakGate;
 
             // Any building or wall kind with no model is a bug: say so at start, then show a plain block.
             foreach (var kind in sim.BuildingNames)
@@ -1425,6 +1444,31 @@ namespace Hollowtide.World
         {
             return buildings != null ? buildings.Make(kind, parent, stone) : null;
         }
+
+        // A wall line's look from a to b (world points) under a parent, for the UI's wall ghost and the wall
+        // upgrade preview: the same pieces the world lays for that kind (palisade, plank, stone, gate,
+        // gate_plank, gate_stone). Null for a kind with no look.
+        public GameObject MakeWallLook(string kind, Vector3 a, Vector3 b, Transform parent)
+        {
+            var t = walls != null ? walls.Lay(kind, a, b, parent) : null;
+            return t != null ? t.gameObject : null;
+        }
+
+        // Content's stone model for a building kind: <kind>_stone, else <its oak file>_stone. Null when neither exists.
+        static string StoneFile(string kind)
+        {
+            if (Oak.Has(kind + "_stone")) return kind + "_stone";
+            foreach (var (k, file) in OakBuildings)
+                if (k == kind && file != kind && Oak.Has(file + "_stone")) return file + "_stone";
+            return null;
+        }
+
+        // An oak wall piece made `made` metres long, stretched along the line to `length`, laid as it is.
+        static WallRenderer.Look OakWall(string file, float made, float length) => new WallRenderer.Look
+        {
+            Piece = r => { var g = Oak.Make(r, file); g.transform.localScale = new Vector3(1f, 1f, length / made); return g; },
+            PieceLength = length, Exact = true,
+        };
 
         static readonly Color WoodTint = new Color(0.82f, 0.6f, 0.4f);
         // The kinds whose model is stone: drawn wooden at level 1.

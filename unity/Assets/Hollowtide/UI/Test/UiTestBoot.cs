@@ -234,6 +234,20 @@ namespace Hollowtide.UI.Test
             ui.CloseBarList();
             yield return Frames(2);
 
+            // 1f. The halved grid: a 2 by 2 tower on a tile corner, a 3 by 3 forge on a tile centre, a
+            // 4 by 4 storehouse on a corner, each ghost on open ground south east of the core.
+            foreach (var (kind, shot) in new[] { ("arrow_tower", "ui-01f-ghost-2x2.png"), ("forge", "ui-01g-ghost-3x3.png"), ("storehouse", "ui-01h-ghost-4x4.png") })
+            {
+                ui.PickTool(kind);
+                Mouse(new Vector2(6.3f, -8.4f));
+                yield return Frames(3);
+                var row = ui.Catalog.Row(kind);
+                Debug.Log("ui shot: " + kind + " ghost " + row.tiles + " tiles, " + row.size + " m, at " + PlacementTool.SnapBuilding(new Vector2(6.3f, -8.4f), row.size) + ": " + ui.Placement.CursorText);
+                yield return Shot(dir, shot);
+                ui.Placement.Cancel();
+                yield return Frames(2);
+            }
+
             // 1d. The Towers key twice: the shown member, then the next unlocked, the list open.
             ui.PressBarGroup("Towers");
             yield return Frames(2);

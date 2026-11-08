@@ -23,7 +23,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("no_input", w.CheckBelt(new List<Vec2> { new Vec2(5, 10), new Vec2(9, 10) }, out _));     // ends in the mine
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(21, 10), new Vec2(26, 10) }, out _)); // starts at the store: allowed, simply not linked (4 Nov)
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 10), new Vec2(19, 10) }, out _));
-            Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(11, 10.5f), new Vec2(11, 16) }, out _));            // ends in the open
+            Assert.Equal("no_output", w.CheckBelt(new List<Vec2> { new Vec2(11, 10.5f), new Vec2(11, 16) }, out _)); // out of its north side: it gives east only (8 Nov)
+            Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(13, 10.5f), new Vec2(13, 16) }, out _));            // ends in the open
         }
     }
 

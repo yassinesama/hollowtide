@@ -1082,7 +1082,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_combiner_makes_stone_arrows_and_they_reach_the_tower_beside_it()
         {
             var sim = Rich(2);
-            var combiner = sim.Apply(new PlaceBuilding("combiner", G.Foot(6, 6, 3), 0));
+            var combiner = sim.Apply(new PlaceBuilding("combiner", G.Foot(6, 6, 3), 270));        // turned: its front faces east
             Assert.True(combiner.Ok, combiner.ToString());
             int tower = Tower(sim, T(9, 6));                                                    // it gives east
             G.Run(sim, 1);

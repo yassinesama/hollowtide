@@ -7,7 +7,9 @@ using Xunit;
 
 namespace Hollowtide.Sim.Tests.Game
 {
-    // DESIGN.md, 7 Nov afternoon: the belts decide a building's sides. T(x, y) is the centre of tile (x, y), on open ground east of the fire.
+    // DESIGN.md, 7 Nov afternoon: the belts decide a building's sides; since 8 Nov ("Makers take in at the back and give out at the front")
+    // a maker has one axis, in at north and out at south at rotation 0, turned clockwise: 270 takes from the west and gives east, 180 takes
+    // from the south and gives north. T(x, y) is the centre of tile (x, y), on open ground east of the fire.
     // A sawmill (3 by 3) stands on tiles 6 to 8 by 5 to 7 here, centred on T(7, 6).
     public class FreeSidesTests
     {
@@ -65,7 +67,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Wood_in_from_the_west_and_planks_out_to_the_east_in_a_straight_line()
         {
             var sim = Rich();
-            int mill = Sawmill(sim);
+            int mill = Sawmill(sim, 270);
             var near = T(5, 6);
             int feed = Lay(sim, T(2, 6), near);
             Lay(sim, T(9, 6), T(12, 6));
@@ -79,7 +81,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Wood_in_from_the_south_and_planks_out_to_the_north()
         {
             var sim = Rich();
-            Sawmill(sim);
+            Sawmill(sim, 180);
             int feed = Lay(sim, T(7, 1), T(7, 4));
             Lay(sim, T(7, 8), T(7, 11));
             Wood(sim, feed, 6);
@@ -88,30 +90,29 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Two_belts_going_away_share_the_output()
+        public void Only_the_front_gives_a_belt_from_the_side_starts_nothing()
         {
             var sim = Rich();
-            Sawmill(sim);
+            Sawmill(sim, 270);
             int feed = Lay(sim, T(2, 6), T(5, 6));
             Lay(sim, T(9, 6), T(12, 6));
-            Lay(sim, T(7, 8), T(7, 11));
+            Assert.Equal("no_output", sim.Check(new PlaceBelt(L(T(7, 7), T(7, 11)))).Reason);    // out of its north side
+            Lay(sim, T(7, 8), T(7, 11));                                                          // from an open start just beside it
             Wood(sim, feed, 12);
             G.Run(sim, 60 * Second);
             int plank = sim.State.ItemIndex("plank");
             int east = Carried(sim, plank, T(9, 6), T(10, 6), T(11, 6), T(12, 6)), north = Carried(sim, plank, T(7, 8), T(7, 9), T(7, 10), T(7, 11));
-            Assert.True(east > 0 && north > 0, $"east {east}, north {north}");
-            Assert.True(System.Math.Abs(east - north) <= 1, $"east {east}, north {north}");
+            Assert.True(east > 0 && north == 0, $"east {east}, north {north}");
         }
 
         [Fact]
-        public void Two_belts_coming_in_both_feed()
+        public void Only_the_back_takes_a_belt_into_the_side_is_refused()
         {
             var sim = Rich();
-            int mill = Sawmill(sim);
+            int mill = Sawmill(sim, 270);
             int west = Lay(sim, T(2, 6), T(5, 6));
-            int south = Lay(sim, T(7, 1), T(7, 4));
+            Assert.Equal("no_input", sim.Check(new PlaceBelt(L(T(7, 1), T(7, 5)))).Reason);     // into its south side
             Wood(sim, west, 1);
-            Wood(sim, south, 1);
             G.Run(sim, 10 * Second);
             Assert.True(B(sim, mill).OutTotal + B(sim, mill).StockTotal > 0);
         }
@@ -144,17 +145,16 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Rotation_changes_nothing_in_the_flow()
+        public void Only_the_rotation_facing_the_line_carries_it()
         {
             foreach (int rotation in new[] { 0, 90, 180, 270 })
             {
                 var sim = Rich();
                 Sawmill(sim, rotation);
-                int feed = Lay(sim, T(2, 6), T(5, 6));
-                Lay(sim, T(9, 6), T(12, 6));
-                Wood(sim, feed, 6);
-                G.Run(sim, 40 * Second);
-                Assert.True(Carried(sim, sim.State.ItemIndex("plank"), T(9, 6), T(10, 6), T(11, 6), T(12, 6)) > 0, $"rotation {rotation}");
+                var feed = sim.Check(new PlaceBelt(L(T(2, 6), T(6, 6))));                     // ends in its west side
+                var take = sim.Check(new PlaceBelt(L(T(8, 6), T(12, 6))));
+                Assert.Equal(rotation == 270, feed.Ok);                                           // west is its back only at 270
+                Assert.Equal(rotation == 270, take.Ok);                                           // east is its front only at 270
             }
         }
 
@@ -165,28 +165,26 @@ namespace Hollowtide.Sim.Tests.Game
             Lay(sim, T(2, 6), T(5, 6));
             Lay(sim, T(9, 6), T(12, 6));
             var kind = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")];
-            var ghost = sim.Check(new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, kind.Size), 0));
+            var ghost = sim.Check(new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, kind.Size), 270));
             Assert.True(ghost.Ok, ghost.ToString());
             Assert.Contains(ghost.Links, l => l.OtherKind == "belt" && !l.Out && l.Side == 3);
             Assert.Contains(ghost.Links, l => l.OtherKind == "belt" && l.Out && l.Side == 1);
-            int mill = Sawmill(sim);
+            int mill = Sawmill(sim, 270);
             G.Run(sim, 1);
             Assert.Contains(sim.BuildingLinks(mill), l => !l.Out && l.Side == 3);
             Assert.Contains(sim.BuildingLinks(mill), l => l.Out && l.Side == 1);
         }
 
         [Fact]
-        public void The_side_lists_are_never_read_and_the_junction_takes_and_gives_on_all_sides()
+        public void Makers_read_their_axis_the_rest_keep_every_side_and_the_junction_takes_and_gives_on_all_sides()
         {
-            var content = G.Content();
-            foreach (var row in content.Buildings.Properties())
-                if (row.Value is JObject spec && spec["cost"] != null) { spec["inputs"] = new JArray("north"); spec["outputs"] = new JArray("south"); }
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
-            var built = GameContent.Build(content, o.MaxRing, o.Profile);
+            var built = GameContent.Build(G.Content(), o.MaxRing, o.Profile);
             for (int k = 0; k < built.Tables.Buildings.Count; k++)
             {
-                Assert.Equal(-1, built.Tables.Buildings[k].InSides);
-                Assert.Equal(-1, built.Tables.Buildings[k].OutSides);
+                var b = built.Tables.Buildings[k];
+                if (b.Role == BuildingRole.Refiner) { Assert.Equal(Sides.North, b.InSides); Assert.Equal(Sides.South, b.OutSides); }
+                else if (b.Role != BuildingRole.Merge) { Assert.Equal(-1, b.InSides); Assert.Equal(-1, b.OutSides); }
             }
             var junction = built.Tables.Buildings[built.Tables.FindBuilding("belt_junction")];
             Assert.Equal(Sides.All, World.InSidesFor(junction));

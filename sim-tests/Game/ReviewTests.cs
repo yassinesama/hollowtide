@@ -22,8 +22,8 @@ namespace Hollowtide.Sim.Tests.Game
             var combiner = sim.Apply(new PlaceBuilding("combiner", new Vec2(-8, 4), 0));
             Assert.True(combiner.Ok, combiner.ToString());
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 5) })).Ok);
-            // Its arrows go into the fire (the base), or it fills up and stops.
-            var output = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-7, 4), new Vec2(-5, 4), new Vec2(-5, 0), new Vec2(-1.6f, 0) }));
+            // Its arrows leave by its front (south, DESIGN.md 8 Nov) into the fire (the base), or it fills up and stops.
+            var output = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 3), new Vec2(-8, 0), new Vec2(-1.6f, 0) }));
             Assert.True(output.Ok, output.ToString());
             sim.State.Buildings.TryResolve(combiner.Id, out int cs);
             Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], sim.State.ItemIndex("iron"), new EventBuffer(64)));

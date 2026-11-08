@@ -384,6 +384,19 @@ namespace Hollowtide.Game
         static float LengthScale => lengthScale > 0 ? lengthScale : 1f;
 
         /// <summary>A length or a speed from content, in world units. The default is already in world units.</summary>
+        /// <summary>A list of side names ("north", "east", "south", "west") as Sides bits. An unknown name is a content error.</summary>
+        static int SideBits(JToken token, string row, string key)
+        {
+            int bits = 0;
+            foreach (var x in token is JArray a ? (IEnumerable<JToken>)a : new[] { token })
+            {
+                int bit = Sides.Parse((string)x);
+                if (bit == 0) throw new ContentException($"{row} \"{key}\" has unknown side {x}");
+                bits |= bit;
+            }
+            return bits;
+        }
+
         static float Len(JObject o, string key, float worldDefault) => o[key] != null ? (float)o[key] * LengthScale : worldDefault;
 
         /// <summary>The stone upgrade's hit point scale (limits.json stoneHpScale, default 2).</summary>
@@ -696,6 +709,9 @@ namespace Hollowtide.Game
                         break;
                     default: bk.Role = BuildingRole.Plain; break;
                 }
+                // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
+                if (b["in"] != null) bk.InSides = SideBits(b["in"], p.Name, "in");
+                if (b["out"] != null) bk.OutSides = SideBits(b["out"], p.Name, "out");
                 if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0) continue;
                 if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) continue;
                 int idx = t.Buildings.Count;

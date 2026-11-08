@@ -153,7 +153,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(7, 4, 2), 0));          // 2 by 2, its west edge on the junction
-            var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), 0));              // 3 by 3, its east edge on the junction
+            var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), 270));            // 3 by 3, its front (east, turned) on the junction
             Assert.True(tower.Ok && mill.Ok, $"{tower} {mill}");
             G.Run(sim, 1);
             var ghost = sim.Check(new PlaceBuilding("belt_junction", T(6, 4), 0));
@@ -166,6 +166,21 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Contains(hover, l => l.OtherId == mill.Id && !l.Out);
             Assert.Equal(1, Of(sim, j).OutWayCount);                                           // and the items really go that way
             Assert.Equal(1, Of(sim, j).InFromCount);
+        }
+
+        [Fact]
+        public void A_junction_feeds_a_touching_maker_at_its_back_and_not_at_its_side()
+        {
+            foreach (var (rotation, feeds) in new[] { (90, true), (0, false) })                  // turned 90 its back is east, on the junction
+            {
+                var sim = Rich();
+                var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), rotation));
+                Assert.True(mill.Ok, mill.ToString());
+                int j = Junction(sim, T(6, 4));
+                G.Run(sim, 1);
+                Assert.Equal(feeds ? 1 : 0, Of(sim, j).OutWayCount);
+                Assert.Equal(feeds, sim.BuildingLinks(j).Any(l => l.OtherId == mill.Id && l.Out));
+            }
         }
 
         [Fact]

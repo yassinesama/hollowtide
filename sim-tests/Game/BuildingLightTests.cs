@@ -113,8 +113,8 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 4 * Second + 2 * Second);
             Look(sim, id, BuildingLight.Red, LightReason.OutputFull);
 
-            // A belt leaves it, and that belt is full: the line backs up, the light stays amber.
-            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(7, 6), T(9, 6) }));
+            // A belt leaves its front (south), and that belt is full: the line backs up, the light stays amber.
+            sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(7, 6), T(7, 4) }));
             G.Run(sim, 2);
             Assert.True(B(sim, id).OutWayCount > 0);
             Look(sim, id, BuildingLight.Amber, LightReason.BackingUp);

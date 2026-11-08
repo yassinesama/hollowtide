@@ -99,7 +99,7 @@ namespace Hollowtide.Game
                 new PlaceBelt(L(V(0.5f, 10.5f), V(0.5f, 2.5f))));                         // into the core's north side, over the arrow belt
             G("blocks",                                                                    // a mine on the east rocks, its mason touching it
                 new PlaceBuilding(ExtractorFor("quarry"), V(13, -3), 0),                    // tiles 12..13 by -4..-3
-                new PlaceBuilding("mason", V(10.5f, -3.5f), 0),                            // 3 by 3 on tiles 9..11 by -5..-3
+                new PlaceBuilding("mason", V(10.5f, -3.5f), 90),                           // 3 by 3 on tiles 9..11 by -5..-3, turned: in east from the mine, out west
                 new PlaceBelt(L(V(8.5f, -3.5f), V(2.5f, -3.5f), V(2.5f, -1.5f))));        // into the core's east side
             var walls = new List<Command>();
             foreach (var d in new[] { V(-7, 9), V(9, 11) })
@@ -115,15 +115,18 @@ namespace Hollowtide.Game
                 new PlaceBuilding(ExtractorFor("coal"), V(-15, 13), 0),
                 new PlaceBelt(L(V(-15.5f, 11.5f), V(-15.5f, 6.5f))),
                 new PlaceBuilding(CommandLog.Junction, V(-15.5f, 5.5f), 0),
-                new PlaceBelt(L(V(-16.5f, 5.5f), V(-16.5f, -14.5f), V(-5.5f, -14.5f), V(-5.5f, -13.5f))), // down the west side, under the south west trees, into the forge's west side
+                new PlaceBelt(L(V(-16.5f, 5.5f), V(-16.5f, -14.5f), V(-4.5f, -14.5f))),  // down the west side, under the south west trees, to the junction under the forge
                 new PlaceBelt(L(V(-14.5f, 5.5f), V(-8.5f, 5.5f))),                       // coal onto the wood belt's tile needs a junction: see below
                 new PlaceBuilding(CommandLog.Junction, V(-7.5f, 5.5f), 0));
+            // The forge takes at its back only (DESIGN.md, 8 Nov): turned 180, its back is south, where a junction joins the coal from the
+            // west and the iron from the south.
             G("iron",
-                new PlaceBuilding("forge", V(-3.5f, -12.5f), 0),                           // 3 by 3 on tiles -5..-3 by -14..-12
+                new PlaceBuilding("forge", V(-3.5f, -12.5f), 180),                         // 3 by 3 on tiles -5..-3 by -14..-12, in south, out north
+                new PlaceBuilding(CommandLog.Junction, V(-3.5f, -14.5f), 0),
                 new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),
                 new PlaceBelt(L(V(-3.5f, -15.5f), V(-3.5f, -14.5f))));
             // The iron goes up into the core's south side, west of the trees south of it.
-            groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-1.5f, -12.5f), V(-0.5f, -12.5f), V(-0.5f, -2.5f))) });
+            groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-3.5f, -10.5f), V(-0.5f, -10.5f), V(-0.5f, -2.5f))) });
             G("frost",
                 new PlaceBuilding("frost_tower", V(19, 1), 0),
                 new PlaceBuilding(ExtractorFor("lapis"), V(19, 7), 0),

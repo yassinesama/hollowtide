@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         static PlaceBuilding Sawmill(Hollowtide.Game.Sim sim) =>
-            new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")].Size), 0);
+            new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")].Size), 270); // turned: in from the west, out to the east (DESIGN.md, 8 Nov)
 
         /// <summary>Every belt piece by its tile, with where it leads: "building", "piece" or "none".</summary>
         static Dictionary<int, string> Links(Hollowtide.Game.Sim sim)

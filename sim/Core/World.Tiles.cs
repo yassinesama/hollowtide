@@ -118,13 +118,13 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// A junction touching a building with no belt between gives only into one that takes and does not give (a tower, a store), and two
+        /// A junction touching a building with no belt between gives only into a side that takes and does not give (a tower, a store, a maker's back), and two
         /// junctions touching do not link: items would go back and forth. It takes from a building that gives as any taker does.
         /// </summary>
-        bool JunctionBounces(int giver, int taker)
+        bool JunctionBounces(int giver, int taker, int takerSide)
         {
             if (!IsJunction(giver)) return false;
-            return IsJunction(taker) || GivesOutput(Buildings.items[taker].Kind);
+            return IsJunction(taker) || GivesOn(taker, takerSide); // a maker with its sides set takes from it on its back, where it does not give
         }
 
         /// <summary>An unloader against the store it empties: what it takes from the pile must not go straight back in.</summary>
@@ -445,6 +445,8 @@ namespace Hollowtide.Core
                         return "no_cross";
                     }
                     if (last && !TakesOn(buildingAt[c] - 1, Opposite(arriving))) return "no_input";
+                    // A maker gives only at its front (8 Nov). One that gives nothing may still start a belt, simply not linked (4 Nov).
+                    if (first && !last && GivesOutput(Buildings.items[buildingAt[c] - 1].Kind) && !GivesOn(buildingAt[c] - 1, walkOuts[0])) return "no_output";
                     continue;
                 }
                 if (forkAt[c] > 0) continue;
@@ -920,7 +922,7 @@ namespace Hollowtide.Core
                                 if (t.Out == back || t.In != back) continue; // it runs into this side, or passes by
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.BeltStart, Slot = touched };
                             }
-                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && !UnloadsInto(s, buildingAt[n] - 1) && !JunctionBounces(s, buildingAt[n] - 1))
+                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && !UnloadsInto(s, buildingAt[n] - 1) && !JunctionBounces(s, buildingAt[n] - 1, back))
                             {
                                 int into = buildingAt[n] - 1;
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Building, Slot = into };

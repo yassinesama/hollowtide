@@ -543,3 +543,7 @@ Content holds them in content/tech.json (id, column, tier, name, one line, effec
 ### The saw blade stands along the path (8 Nov 2026 evening, Yassine, playing the 19:45 build)
 
 The sawmill's disk is turned 90 degrees from today: its plane lies along the items' path, its axle across it, so a log runs through the blade lengthwise and comes out as two halves parting left and right. It spins the right way already. At rotations 0 and 2 the camera sees the disk edge on with the log split around it; at 1 and 3 it sees the disk's face. That is physics, not a bug.
+
+### The catapult turns on a turntable (8 Nov 2026 evening, Yassine, playing the 19:45 build)
+
+The catapult has no wheels. The machine sits on a round turntable on its platform and turns about that pivot toward whatever it throws at, then the arm swings about its axle. Wood and stone alike.

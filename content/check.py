@@ -433,6 +433,43 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
                     errors.append(f"{mname}: prebuilt belt from {line[0]} crosses tree {trees[p]} at {list(p)}")
 
 
+# The ember tree (8 Nov evening, DESIGN.md "The ember tree"), effect keys agreed with sim.
+TECH_EFFECTS = {"arrowDamagePct", "towerRangeAdd", "towerReloadPct", "ballistaBoltsPerShot", "heroCarry", "heroSpeedPct",
+                "heroBowDamageMul", "heroRespawnMul", "refinerSpeedPct", "mineSpeedPct", "treeRegrowMul", "beltSpeedPct"}
+TECH_COLUMNS = ("towers", "hero", "works")
+
+
+def check_tech(tech, errors):
+    """Twelve technologies in three columns, each column tiers 1 to 4 once, known effect keys, a positive amount, an icon
+    in Art/Icons/Tech."""
+    if not (isinstance(tech.get("embersFromLevel"), int) and tech["embersFromLevel"] >= 1):
+        errors.append("tech.json: embersFromLevel must be a whole number of at least 1")
+    seen = set()
+    tiers = {c: [] for c in TECH_COLUMNS}
+    icons = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "Art", "Icons")
+    for t in tech.get("techs", []):
+        where = f"tech {t.get('id')}"
+        if t["id"] in seen:
+            errors.append(f"{where}: listed twice")
+        seen.add(t["id"])
+        if t["column"] not in tiers:
+            errors.append(f"{where}: column must be one of {TECH_COLUMNS}")
+            continue
+        tiers[t["column"]].append(t["tier"])
+        if t["effect"] not in TECH_EFFECTS:
+            errors.append(f"{where}: unknown effect {t['effect']}")
+        if not (isinstance(t["amount"], (int, float)) and t["amount"] > 0):
+            errors.append(f"{where}: amount must be above 0")
+        for key in ("name", "line"):
+            if not t.get(key):
+                errors.append(f"{where}: no {key}")
+        if not os.path.exists(os.path.join(icons, t["icon"] + ".png")):
+            errors.append(f"{where}: no icon at Art/Icons/{t['icon']}.png")
+    for c, ts in tiers.items():
+        if sorted(ts) != [1, 2, 3, 4]:
+            errors.append(f"tech.json column {c}: tiers must be 1, 2, 3 and 4 once each, found {sorted(ts)}")
+
+
 def check_tutorial(folder, items, buildings, enemies, errors):
     """First Night (content/tutorial.json, decided 5 Nov 14:50): every step has one short instruction, a trigger the sim
     can check, what happens next and a helper for a stalled player; names exist; the planned time fits; the prebuilt
@@ -682,6 +719,8 @@ def check_view(folder, label, walk_maps):
                     errors.append(f"{bname}: recipe {sorted(rj['in'])} is listed after {sorted(ri['in'])} and would always win; list it first")
     check_levels(folder, items, buildings, errors)
     check_tutorial(folder, items, buildings, enemies, errors)
+    if os.path.exists(os.path.join(folder, "tech.json")):
+        check_tech(load(folder, "tech.json"), errors)
     # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.
     for bname, b in buildings.items():
         if bname != "walls" and not b.get("hp", 0) > 0:

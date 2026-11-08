@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Build 14 for the phone at https://hollowtide-4n8.pages.dev (head 57f4838, 18 MB, 176 s, 0 errors): the halved grid, oak towers with full firing loops and muzzle flashes, junction, lanterns, boss placeholders. Not seen by eye.
 - Feel be1e719: a small muzzle flash on every tower shot, a look per tower (arrow dust, catapult grit, flame sparks, frost puff, tesla crackle, holy flare), only in sight; storehouse crates and item hops follow each building's own footprint on the halved grid; the boss frost runs down a belt per metre.
 - World a36cea3 (0 errors, proof hashes unchanged): the tower firing loop on every oak tower, load, draw, shoot, recover timed from content's shots per second for the ammo held (measured gap as fallback and under the hero's aura), bolt on the cord, bow kick, catapult winch and stone, fireball with bellows, frost shard, tesla sparks, holy light, every drawn shot from the muzzle blending into the sim path over 3 m; FeelHooks TowerShot and BuildingHalf. Web build 14 granted.
 - Ui 79166d0: footprint ghosts seen on screen (unity/build/ui-shots/ui-01f-ghost-2x2.png tower on a corner, ui-01g-ghost-3x3.png forge on a centre, ui-01h-ghost-4x4.png storehouse), Belt list "0.25 wood a tile"; the fake game's long belt runs hid the junction links, fix written for the next shots run. World unity-bridge-check granted for the tower firing loops with feel's TowerFlash.

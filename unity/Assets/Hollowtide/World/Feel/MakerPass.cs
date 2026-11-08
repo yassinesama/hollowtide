@@ -105,9 +105,8 @@ namespace Hollowtide.World
         public void Show()
         {
             seen.Clear();
-            // Game time (paused 0, 2x twice as fast); belt speed 1.5 m a game second, the snapshot's speed scale
-            // joins in with world's BeltSpeedScale hook.
-            float dt = Time.deltaTime * FeelHooks.GameSpeed, speed = 1.5f;
+            // Game time (paused 0, 2x twice as fast); belt speed 1.5 m a game second times the sim's belt scale.
+            float dt = Time.deltaTime * FeelHooks.GameSpeed, speed = 1.5f * FeelHooks.BeltSpeedScale;
             var sites = FeelHooks.Worksites;
             for (int i = 0; i < sites.Count; i++)
             {
@@ -132,11 +131,12 @@ namespace Hollowtide.World
             foreach (var id in gone) { foreach (var p in makers[id].Pieces) Drop(p); makers.Remove(id); }
         }
 
-        // The back and front, read every frame (a turn shows at once), snapped square to the table. For now
-        // from the model's turn: content's rotation 0 takes in at north (+z) and gives out at south (-z),
-        // CONTRACT.md "Maker axis". When world lands FeelHooks.MakerAxis, the sim's sides come first here.
+        // The back and front, read every frame (a turn shows at once), snapped square to the table: the sim's
+        // sides first; when a kind has no single in and out side, the model's turn (content's rotation 0
+        // takes in at north, +z, and gives out at south, -z, CONTRACT.md "Maker axis").
         static void Axis(Maker m, int id)
         {
+            if (FeelHooks.MakerAxis(id, out var inSide, out var outSide)) { m.InDir = Snap(inSide); m.OutDir = Snap(outSide); return; }
             m.InDir = Snap(m.Root.forward);
             m.OutDir = -m.InDir;
         }
@@ -149,14 +149,14 @@ namespace Hollowtide.World
             float spot = m.Half, exit = m.Half * 2f;
             bool working = false;
             // One queue a lane: an item stops at the spot, or Spacing behind the one ahead of it in its lane.
-            float aheadLeft = float.MaxValue, aheadRight = float.MaxValue, aheadMid = float.MaxValue;
+            ahead[0] = ahead[1] = ahead[2] = float.MaxValue;
             foreach (var p in m.Pieces)
             {
                 if (p.Made) { p.Along += Mathf.Max(speed, p.OutSpeed) * dt; continue; }
-                ref float ahead = ref (p.Side < 0f ? ref aheadLeft : p.Side > 0f ? ref aheadRight : ref aheadMid);
-                float stop = Mathf.Min(spot, ahead - Spacing);
+                int lane = LaneOf(p);
+                float stop = Mathf.Min(spot, ahead[lane] - Spacing);
                 p.Along = Mathf.Min(p.Along + speed * dt, Mathf.Max(p.Along, stop));
-                ahead = p.Along;
+                ahead[lane] = p.Along;
                 if (spot - p.Along < AtSpot) { working = true; p.Work += dt; }
             }
             for (int n = m.Pieces.Count - 1; n >= 0; n--)
@@ -243,6 +243,11 @@ namespace Hollowtide.World
             r.SetPropertyBlock(glow);
         }
 
+        // Lanes by index: 0 left, 1 right, 2 the middle of a one kind maker. Reused, never kept between calls.
+        readonly float[] ahead = new float[3];
+        readonly int[] room = new int[3];
+        static int LaneOf(Piece p) => p.Side < 0f ? 0 : p.Side > 0f ? 1 : 2;
+
         // Which side of the table an item waits on: the first of a two kind recipe left, the other right.
         static float SideOf(string kind, string item)
         {
@@ -278,14 +283,14 @@ namespace Hollowtide.World
             if (m.Kind == "sawmill") { Saw(m); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
-            int left = 1, right = 1, middle = m.Kind == "mason" ? 2 : 1;
+            room[0] = 1; room[1] = 1; room[2] = m.Kind == "mason" ? 2 : 1;
             for (int n = 0; n < m.Pieces.Count; n++)
             {
                 var p = m.Pieces[n];
                 if (p.Made) continue;
-                ref int room = ref (p.Side < 0f ? ref left : p.Side > 0f ? ref right : ref middle);
-                if (room == 0) continue;
-                room--;
+                int lane = LaneOf(p);
+                if (room[lane] == 0) continue;
+                room[lane]--;
                 if (p == watched) watched = null;
                 Drop(p);
                 m.Pieces.RemoveAt(n--);

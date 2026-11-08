@@ -49,6 +49,12 @@
     "ShotFired.firePot":       {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "catapult ammo, same throw as ShotFired.rock"},
     "ShotFired.icePot":        {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "catapult ammo, same throw as ShotFired.rock"},
     "Hit.rock":                {"clip": "shot_catapult_hit.wav", "volume": 1.0},
+    "ShotFired.bolt":          {"clip": ["ballista_shot_1.ogg", "ballista_shot_2.ogg"], "volume": 1.0, "note": "the ballista: a deep thrumming string and a rush"},
+    "ShotFired.ironBolt":      {"clip": ["ballista_shot_1.ogg", "ballista_shot_2.ogg"], "volume": 1.0, "pitch": 0.9, "note": "the ballista's iron bolt, a bit deeper"},
+    "ShotFired.harpoon":       {"clip": ["harpoon_shot_1.ogg", "harpoon_shot_2.ogg"], "volume": 1.0, "note": "the harpoon pier: a heavy rush with a rattling chain"},
+    "ShotFired.barrel":        {"clip": ["catapult_throw_1.ogg", "catapult_throw_2.ogg"], "volume": 1.0, "note": "the skimming barrel thrown, same throw as ShotFired.rock until a sound is picked for it"},
+    "ProjectileLanded.barrel": {"clip": ["barrel_burst_1.ogg", "barrel_burst_2.ogg", "barrel_burst_3.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the skimming barrel bursts: a hard crack of staves"},
+    "AttackWindup.carrion_kite": {"clip": ["kite_screech_1.ogg", "kite_screech_2.ogg"], "volume": 1.0, "maxAtOnce": 1, "note": "the carrion kite screeches as it dives, just before ItemLost"},
 
     "Died.runner":             {"clip": ["die_bones_1.ogg", "die_bones_2.ogg", "die_bones_3.ogg"], "maxAtOnce": 3},
     "Died.bat":                {"clip": "die_generic_1.ogg", "pitch": 1.5, "volume": 0.6},

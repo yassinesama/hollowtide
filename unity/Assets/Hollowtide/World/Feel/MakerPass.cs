@@ -65,7 +65,9 @@ namespace Hollowtide.World
         public MakerPass(Transform parent)
         {
             this.parent = parent;
-            dust = Puffs(parent, "feel: maker dust", new Color(0.62f, 0.6f, 0.58f, 0.85f), 0.08f, 0.6f, 0.4f, 0.5f);
+            // Stone dust: bigger, paler and closer together than a spark, drifting up a little as it shrinks away
+            // over 0.4 s (8 Nov, the first pictures read as two specks at the usual camera).
+            dust = Puffs(parent, "feel: maker dust", new Color(0.8f, 0.77f, 0.72f, 0.7f), 0.16f, 0.35f, -0.5f, 0.4f);
             frost = Puffs(parent, "feel: kiln frost", new Color(0.7f, 0.88f, 1f, 0.8f), 0.12f, 0.5f, -0.8f, 0.8f);
             if (TestRun.Muted)
             {

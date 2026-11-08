@@ -236,20 +236,9 @@ namespace Hollowtide.Core
                 if (piece.BurnLeft > 0)
                 {
                     piece.BurnLeft -= dt;
+                    piece.Hp -= piece.BurnDps * dt; // a dragon's fire eats the tile; a walker's only stops it
+                    if (piece.BurnLeft <= 0) piece.BurnDps = 0;
                     piece.Stopped = piece.ItemCount > 0;
-                    continue;
-                }
-                if (piece.FrozenLeft > 0)
-                {
-                    // Frozen by a breath: nothing moves. What it feeds says Frozen once it runs dry (World.Lights.cs).
-                    piece.FrozenLeft -= dt;
-                    piece.Stopped = piece.ItemCount > 0;
-                    if (piece.NextType == BeltNext.Building && Buildings.IsAlive(piece.NextSlot))
-                    {
-                        ref Building fed = ref Buildings.items[piece.NextSlot];
-                        fed.FrozenFeedTick = Tick;
-                        if (fed.Stall == StallReason.NoInput) fed.Stall = StallReason.Frozen;
-                    }
                     continue;
                 }
                 if (piece.ItemCount == 0) { piece.Stopped = false; continue; }

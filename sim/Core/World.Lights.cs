@@ -124,7 +124,7 @@ namespace Hollowtide.Core
             why = LightReason.None;
             if (!InfiniteAmmo)
             {
-                if (b.IdleTicks >= LightStoppedTicks) { why = b.FrozenFeedTick == Tick ? LightReason.Frozen : LightReason.EmptyShots; return BuildingLight.Red; }
+                if (b.IdleTicks >= LightStoppedTicks) { why = LightReason.EmptyShots; return BuildingLight.Red; }
                 if (!ShotsAboveFifth(b, k)) { why = LightReason.LowShots; return BuildingLight.Amber; }
             }
             if (b.FrozenLeft > 0) { why = LightReason.Frozen; return BuildingLight.Amber; }

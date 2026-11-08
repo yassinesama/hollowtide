@@ -230,14 +230,14 @@ namespace Hollowtide.Core
     public static class CoreEvents
     {
         public const int BuildingPlaced = 1;     // Id building, Kind building kind
-        public const int BuildingDestroyed = 2;  // Id building, Kind building kind, Pos
+        public const int BuildingDestroyed = 2;  // Id building, Kind building kind, Other 1 when it burnt down, Pos
         public const int ShotFired = 3;          // Id shooter, Kind projectile kind, Pos
         public const int Hit = 4;                // Id target, Kind damage kind, Amount, Pos
         public const int Died = 5;               // Id the dead thing, Kind its enemy or unit kind, Other is 1 for an enemy and 2 for a unit, Pos
         public const int ItemArrived = 6;        // Id building, Kind item
         public const int ItemProduced = 7;       // Id building, Kind item
         public const int UnitMade = 8;           // Id unit, Kind unit kind, Other the building that made it
-        public const int WallDestroyed = 9;      // Id wall, Pos
+        public const int WallDestroyed = 9;      // Id wall, Kind wall kind, Other 1 when it burnt down, Pos
         public const int BeltIgnited = 10;       // Id belt piece, Other the enemy that lit it, Pos
         public const int BuildingDamaged = 12;   // Id building, Amount damage taken since the last such event (at most one per second per building)
         public const int BeltDestroyed = 13;     // Id belt piece or splitter, Kind 0 for a belt piece and 1 for a splitter, Pos
@@ -260,8 +260,12 @@ namespace Hollowtide.Core
         public const int WallRepaired = 21;      // Id wall, Other who mended it (a building, a unit, or 0), Amount hit points
         public const int Bounced = 18;           // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune or armoured)
         public const int EnemyLeapt = 31;        // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
-        public const int BeltsFrozen = 32;       // Id the belt tile nearest the breather, Kind tiles frozen, Other the enemy, Amount seconds, Pos that tile
-        public const int Smashed = 33;           // Id the building or wall wrecked outright, Kind its kind, Other the enemy, Pos it
+        public const int FireBreath = 32;        // Id the dragon, Kind facing in whole degrees (0 east, counter-clockwise), Other half angle in whole degrees, Amount cone length in metres, Pos the mouth
+        // 33 was Smashed (the old colossus smash): unused.
+        public const int CaughtFire = 34;        // Id the wall piece, building or belt tile, Kind 0 wall piece, 1 building, 2 belt tile, Other the enemy that lit it, Amount burn seconds, Pos its centre
+        public const int ChargeStarted = 35;     // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for
+        public const int ChargeHit = 36;         // Id the ox, Kind 1 the piece broke outright, 0 it still stands, Other the wall piece, Amount the damage, Pos where it hit
+        public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 
     /// <summary>A fixed size list of events. When it is full, extra events are dropped: they are only for sound and effects.</summary>

@@ -18,10 +18,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Enemies["test_hound"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 450, \"speed\": 4, \"size\": 1.0, \"damage\": 20, \"attacksPerSecond\": 1, \"targets\": \"units\", \"leapsWallLevel\": 1, \"leapSeconds\": 1}");
-            c.Enemies["test_ox"] = JObject.Parse("{\"behaviour\": \"breaker\", \"boss\": true, \"hp\": 1200, \"speed\": 1, \"size\": 1.2, \"damage\": 10, \"attacksPerSecond\": 1, \"wallDamageScale\": 3, \"onDeath\": {\"enemy\": \"runner\", \"count\": 5}}");
-            c.Enemies["test_dragon"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 1800, \"speed\": 1, \"size\": 1.5, \"damage\": 0, \"stationary\": true, \"breathFreezesBelts\": true, \"breathEverySeconds\": 12, \"beltFreezeSeconds\": 10}");
-            c.Enemies["test_colossus"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 3600, \"speed\": 0.6, \"size\": 2.0, \"damage\": 0, \"stationary\": true, \"smashEverySeconds\": 8, \"onlyTowersHurt\": true}");
-            foreach (var name in new[] { "test_hound", "test_ox", "test_dragon", "test_colossus" }) c.Enemies[name]["ring"] = 0;
+            c.Enemies["test_hound"]["ignoresTowers"] = true;
+            c.Enemies["test_ox"] = JObject.Parse("{\"behaviour\": \"breaker\", \"boss\": true, \"hp\": 1200, \"speed\": 1, \"size\": 1.2, \"damage\": 10, \"attacksPerSecond\": 1, \"chargeWithinTiles\": 8, \"chargeSpeedScale\": 2, \"chargeDamage\": 960, \"chargeRecoverySeconds\": 3, \"onDeath\": {\"enemy\": \"runner\", \"count\": 5}}");
+            c.Enemies["test_wide"] = JObject.Parse("{\"behaviour\": \"breaker\", \"boss\": true, \"hp\": 5000, \"speed\": 1, \"size\": 3, \"damage\": 10, \"attacksPerSecond\": 1}");
+            c.Enemies["test_dragon"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 1800, \"speed\": 1, \"size\": 1.5, \"damage\": 0, \"stationary\": true, \"breathEverySeconds\": 12, \"breathTiles\": 8, \"breathDegrees\": 60, \"breathBurnSeconds\": 6, \"breathBurnPerSecond\": 60, \"breathStoneScale\": 0.1}");
+            c.Enemies["test_colossus"] = JObject.Parse("{\"behaviour\": \"walker\", \"boss\": true, \"hp\": 3600, \"speed\": 0.6, \"size\": 2.0, \"damage\": 0, \"stationary\": true, \"smashEverySeconds\": 8, \"smashTiles\": 3, \"smashDamage\": 600, \"smashKillsUnits\": true, \"onlyTowersHurt\": true}");
+            foreach (var name in new[] { "test_hound", "test_ox", "test_wide", "test_dragon", "test_colossus" }) c.Enemies[name]["ring"] = 0;
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
@@ -74,14 +76,56 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_ox_hits_walls_three_times_as_hard()
+        public void The_ox_charges_a_wall_in_line_bursting_wood_and_leaving_stone_at_a_fifth()
+        {
+            foreach (string kind in new[] { "palisade", "stone" })
+            {
+                var sim = Sim();
+                var walls = Walls(sim, new Vec2(14, 12), new Vec2(24, 12), kind);
+                int ox = Spawn(sim, "test_ox", new Vec2(19, 17));
+                sim.World.Enemies.facing[Slot(sim, ox)] = 270;                                 // looking south, at the wall 5 m away
+                var seen = new List<SimEvent>();
+                for (int t = 0; t < 20 * 4 && !seen.Any(e => e.Type == CoreEvents.ChargeHit); t++) seen.AddRange(G.Run(sim, 1)); // up to the hit
+                var start = seen.Single(e => e.Type == CoreEvents.ChargeStarted && e.Id == ox);
+                Assert.Contains(start.Other, walls);
+                var hit = seen.First(e => e.Type == CoreEvents.ChargeHit && e.Id == ox);
+                Assert.Equal(start.Other, hit.Other);
+                Assert.Equal(960f, hit.Amount);
+                if (kind == "palisade") Assert.Equal(1, hit.Kind);                             // burst outright
+                else
+                {
+                    Assert.Equal(0, hit.Kind);
+                    Assert.True(sim.World.Walls.TryResolve(hit.Other, out int ws));
+                    Assert.Equal(240f, sim.World.Walls.items[ws].Hp, 0);                       // a fifth of 1200 left
+                }
+                Assert.True(seen.IndexOf(hit) - seen.IndexOf(start) > 0);
+            }
+        }
+
+        [Fact]
+        public void A_boss_blow_lands_on_every_wall_piece_under_its_width()
         {
             var sim = Sim();
-            var walls = Walls(sim, new Vec2(14, 12), new Vec2(24, 12), "palisade");
-            int ox = Spawn(sim, "test_ox", new Vec2(19, 14));
-            var hits = G.Run(sim, 20 * 10).Where(e => e.Type == CoreEvents.Hit && walls.Contains(e.Id) && e.Other == ox).ToList();
-            Assert.NotEmpty(hits);
-            Assert.All(hits, h => Assert.Equal(30f, h.Amount));                              // 10 damage, three times
+            var walls = Walls(sim, new Vec2(10, 12), new Vec2(28, 12), "stone");
+            int wide = Spawn(sim, "test_wide", new Vec2(19, 13.8f));                           // its 3 m body against the wall
+            var hit = G.Run(sim, 20 * 3).First(e => e.Type == CoreEvents.Hit && e.Other == wide && walls.Contains(e.Id));
+            int hurt = walls.Count(id => sim.World.Walls.TryResolve(id, out int ws) && sim.World.Walls.items[ws].Hp < sim.World.Walls.items[ws].MaxHp);
+            Assert.True(hurt >= 3, $"a 3 m blow should reach three pieces, it hurt {hurt}");
+            Assert.True(hurt <= 4, $"and no further than its width ({hurt})");
+        }
+
+        [Fact]
+        public void The_hound_walks_past_a_tower_to_the_units()
+        {
+            var sim = Sim();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(18, 14, 2), 0));     // tiles 18..19 by 14..15, straight between them
+            Assert.True(tower.Ok, tower.ToString());
+            Assert.True(sim.Apply(new DebugSpawnUnit("knight", new Vec2(19, 8), 1)).Ok);
+            int hound = Spawn(sim, "test_hound", new Vec2(19, 22));
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.World.Buildings.TryResolve(tower.Id, out int ts));
+            Assert.Equal(sim.World.Buildings.items[ts].MaxHp, sim.World.Buildings.items[ts].Hp);
+            Assert.True(!sim.World.Enemies.TryResolve(hound, out int hs) || sim.World.Enemies.Y[hs] < 14f, "it went on past the tower");
         }
 
         [Fact]
@@ -98,50 +142,57 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_dragons_breath_freezes_the_nearest_belt_run_and_what_it_feeds_says_frozen()
+        public void The_dragons_breath_sets_wood_alight_and_barely_warms_stone()
         {
             var sim = Sim();
-            var belt = sim.Apply(new PlaceBelt(L(T(4, 10), T(10, 10))));
+            var wood = Walls(sim, new Vec2(5, 12), new Vec2(9, 12), "palisade");               // 4 m ahead of its mouth
+            var stone = Walls(sim, new Vec2(6, 10), new Vec2(8, 10), "stone");
+            var belt = sim.Apply(new PlaceBelt(L(T(6, 13), T(8, 13))));
             Assert.True(belt.Ok, belt.ToString());
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(11, 10, 2), 0));
-            Assert.True(tower.Ok, tower.ToString());
-            int dragon = Spawn(sim, "test_dragon", T(7, 16));
-            var before = G.Run(sim, 20 * 11);
-            Assert.DoesNotContain(before, e => e.Type == CoreEvents.BeltsFrozen);              // the first breath waits its 12 seconds
-            var breath = G.Run(sim, 20 * 2).Where(e => e.Type == CoreEvents.BeltsFrozen).ToList();
-            Assert.Single(breath);
-            Assert.Equal(7, breath[0].Kind);                                                   // the whole run, every tile
-            Assert.Equal(dragon, breath[0].Other);
-            Assert.True(sim.World.BeltPieces.TryResolve(belt.Id, out int first));
-            sim.World.AppendItem(first, sim.State.ItemIndex("wood"), 0f);
-            int it = sim.World.BeltPieces.items[first].Head;
-            float d0 = sim.World.BeltItems.dist[it];
-            G.Run(sim, 20 * 3);
-            Assert.Equal(d0, sim.World.BeltItems.dist[it]);                                   // it stands still
-            Assert.Equal(BuildingLight.Red, sim.State.LightOfId(tower.Id, out var why));
-            Assert.Equal(LightReason.Frozen, why);                                             // the tower ran dry behind the ice
-            G.Run(sim, 20 * 9);
-            Assert.True(sim.World.BeltItems.dist[it] > d0 || sim.World.BeltPieces.items[first].ItemCount == 0, "thawed, it moves again");
+            var behind = Walls(sim, new Vec2(5, 22), new Vec2(9, 22), "palisade").Except(wood).Except(stone).ToList();
+            int dragon = Spawn(sim, "test_dragon", new Vec2(7, 17));
+            sim.World.Enemies.facing[Slot(sim, dragon)] = 270;                                 // looking south
+            var first = G.Run(sim, 2);
+            var breath = first.Single(e => e.Type == CoreEvents.FireBreath);
+            Assert.Equal(dragon, breath.Id);
+            Assert.Equal(270, breath.Kind);
+            Assert.Equal(30, breath.Other);
+            Assert.Equal(8f, breath.Amount);
+            var lit = first.Where(e => e.Type == CoreEvents.CaughtFire).ToList();
+            Assert.Equal(4, lit.Count(e => e.Kind == 0 && wood.Contains(e.Id)));               // every wooden piece in the cone
+            Assert.Equal(3, lit.Count(e => e.Kind == 2));                                      // the three belt tiles
+            Assert.DoesNotContain(lit, e => stone.Contains(e.Id) || behind.Contains(e.Id));
+            Assert.Equal(7, sim.State.Burning.Count);
+            foreach (int id in stone) { Assert.True(sim.World.Walls.TryResolve(id, out int ws)); Assert.Equal(1200f - 36f, sim.World.Walls.items[ws].Hp, 1); }
+
+            var after = G.Run(sim, 20 * 6);
+            Assert.Equal(4, after.Count(e => e.Type == CoreEvents.WallDestroyed && wood.Contains(e.Id) && e.Other == 1)); // burnt down, said so
+            Assert.All(behind, id => Assert.True(sim.World.Walls.TryResolve(id, out _)));
+            Assert.Empty(sim.State.Burning.Where(b => b.Thing == 0));
         }
 
         [Fact]
-        public void The_colossus_wrecks_what_it_stands_beside_every_eight_seconds_but_never_the_core()
+        public void The_colossus_crush_kills_every_unit_in_reach_and_breaks_wood()
         {
             var sim = Sim();
-            var a = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 4, 2), 0));
-            Assert.True(a.Ok, a.ToString());
-            int colossus = Spawn(sim, "test_colossus", new Vec2(13, 5));                       // one metre east of the tower's side (x 12)
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 4, 2), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            var stone = Walls(sim, new Vec2(14, 3), new Vec2(16, 3), "stone");
+            Assert.True(sim.Apply(new DebugSpawnUnit("knight", new Vec2(15, 6), 3)).Ok);         // in reach (3 m)
+            Assert.True(sim.Apply(new DebugSpawnUnit("knight", new Vec2(15, 12), 1)).Ok);        // out of it
+            int units = sim.World.Units.Count;
+            int colossus = Spawn(sim, "test_colossus", new Vec2(14, 5));
             var first = G.Run(sim, 2);
-            Assert.Contains(first, e => e.Type == CoreEvents.Smashed && e.Id == a.Id && e.Other == colossus);
-            Assert.True(sim.World.Buildings.TryResolve(a.Id, out int sa) && sim.World.Buildings.items[sa].Wrecked);
-            var b = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(14, 4, 2), 0));         // its other side, at once
-            Assert.True(b.Ok, b.ToString());
-            Assert.DoesNotContain(G.Run(sim, 20 * 7), e => e.Type == CoreEvents.Smashed);     // the next smash waits
-            Assert.Contains(G.Run(sim, 20 * 2), e => e.Type == CoreEvents.Smashed && e.Id == b.Id);
-
-            int core = sim.State.Hearthfire.Id;
-            Spawn(sim, "test_colossus", new Vec2(3.5f, 0));
-            Assert.DoesNotContain(G.Run(sim, 20 * 10), e => e.Type == CoreEvents.Smashed && e.Id == core);
+            var crush = first.Single(e => e.Type == CoreEvents.GroundCrushed);
+            Assert.Equal(colossus, crush.Id);
+            Assert.Equal(3, crush.Kind);
+            Assert.Equal(3f, crush.Amount);
+            Assert.Equal(3, first.Count(e => e.Type == CoreEvents.Died && e.Other == 2));
+            Assert.Equal(units - 3, sim.World.Units.Count);
+            Assert.True(sim.World.Buildings.TryResolve(tower.Id, out int ts) && sim.World.Buildings.items[ts].Wrecked);   // a wooden tower: gone
+            foreach (int id in stone) { Assert.True(sim.World.Walls.TryResolve(id, out int ws)); Assert.Equal(600f, sim.World.Walls.items[ws].Hp, 0); } // stone: half
+            Assert.DoesNotContain(G.Run(sim, 20 * 7), e => e.Type == CoreEvents.GroundCrushed);  // the next waits its 8 s
+            Assert.Contains(G.Run(sim, 20 * 2), e => e.Type == CoreEvents.GroundCrushed);
         }
 
         [Fact]

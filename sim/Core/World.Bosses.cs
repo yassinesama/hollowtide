@@ -2,16 +2,16 @@ using System;
 
 namespace Hollowtide.Core
 {
-    // What the big ones do besides walking and hitting (DESIGN.md, 7 Nov, four bosses): a leap over a low wall, a breath that freezes
-    // the nearest belt run, a smash that wrecks what it stands next to, kin left behind on death, and hide only towers get through.
-    // Each is a field on the enemy kind; a kind without them does none of it.
+    // What the big ones do besides walking and hitting (DESIGN.md, 8 Nov, "Each boss breaks a basic base its own way"): a leap over a low wall,
+    // a charge that bursts a wall piece, a fire breath that sets wood alight, a crush that kills the units around it, hits as wide as the body,
+    // kin left behind on death, and hide only towers get through. Each is a field on the enemy kind; a kind without them does none of it.
     public sealed partial class World
     {
-        /// <summary>How close (metres beyond its body) a smasher must stand to what it wrecks.</summary>
-        public const float SmashReach = 0.6f;
+        /// <summary>A charge needs at least this much run (metres between its body and the wall piece); closer, it just hits.</summary>
+        public const float MinChargeRun = 1f;
 
         /// <summary>
-        /// The breath and the smash, and a leap under way. True when the enemy does nothing else this tick (it is in the air).
+        /// A leap or a charge under way, the breath, the crush, the start of a charge. True when the enemy does nothing else this tick.
         /// Allocates nothing.
         /// </summary>
         bool StepAbilities(int s, EnemyKind k, Vec2 pos, EventBuffer events)
@@ -29,21 +29,18 @@ namespace Hollowtide.Core
                 e.targetId[s] = 0;
                 return true;
             }
-            if (k.BreathEverySeconds > 0 && k.BeltFreezeSeconds > 0)
-            {
-                e.abilityIn[s] -= dt;
-                if (e.abilityIn[s] <= 0)
-                {
-                    e.abilityIn[s] += k.BreathEverySeconds;
-                    FreezeNearestRun(s, k, pos, events);
-                }
-            }
-            if (k.SmashEverySeconds > 0)
-            {
-                if (e.abilityIn[s] > 0) e.abilityIn[s] -= dt;
-                if (e.abilityIn[s] <= 0 && SmashBeside(s, k, pos, events)) e.abilityIn[s] = k.SmashEverySeconds;
-            }
+            if (e.chargeLeft[s] > 0) { StepCharge(s, k, pos, events); return true; }
+            if (e.abilityIn[s] > 0) { e.abilityIn[s] -= dt; return false; }
+            if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds;
+            if (k.SmashRadius > 0 && k.SmashEverySeconds > 0 && Crush(s, k, pos, events)) e.abilityIn[s] = k.SmashEverySeconds;
+            if (k.ChargeWithin > 0 && k.ChargeDamage > 0 && StartCharge(s, k, pos, events)) return true;
             return false;
+        }
+
+        Vec2 Facing(int s)
+        {
+            float a = Enemies.facing[s] * 3.14159265f / 180f;
+            return new Vec2(DetMath.Cos(a), DetMath.Sin(a));
         }
 
         /// <summary>
@@ -59,7 +56,7 @@ namespace Hollowtide.Core
             var pos = new Vec2(e.x[s], e.y[s]);
             var at = ClosestOnSegment(pos, w.From, w.To);
             var away = at - pos;
-            if (away.LengthSq < 1e-6f) away = new Vec2(DetMath.Cos(e.facing[s] * 3.14159265f / 180f), DetMath.Sin(e.facing[s] * 3.14159265f / 180f));
+            if (away.LengthSq < 1e-6f) away = Facing(s);
             var land = at + away.Normalized * (k.Radius + 0.5f);
             if (!Grid.InMap(land) || Grid.Solid(Grid.CellOf(land), lakesFrozen)) return false;
             e.leapLeft[s] = Math.Max(SimTime.Dt, k.LeapSeconds);
@@ -73,90 +70,230 @@ namespace Hollowtide.Core
             return true;
         }
 
-        /// <summary>The breath: the belt tile nearest to it and every tile of its run, up and down the line, stop for BeltFreezeSeconds.</summary>
-        void FreezeNearestRun(int s, EnemyKind k, Vec2 pos, EventBuffer events)
-        {
-            int nearest = -1;
-            float best = float.MaxValue;
-            for (int p = 0; p < BeltPieces.High; p++)
-            {
-                if (!BeltPieces.IsAlive(p)) continue;
-                float d = Vec2.DistSq(pos, BeltPieces.items[p].Pos);
-                if (d < best) { best = d; nearest = p; }
-            }
-            if (nearest < 0) return;
-            float seconds = k.BeltFreezeSeconds;
-            int count = 0;
-            // Down the line, then up it; a tile already given this breath ends the walk (a loop).
-            for (int p = nearest, steps = 0; p >= 0 && steps < BeltPieces.High; steps++)
-            {
-                ref BeltPiece q = ref BeltPieces.items[p];
-                if (q.FrozenLeft == seconds && steps > 0) break;
-                q.FrozenLeft = seconds;
-                count++;
-                p = q.NextType == BeltNext.Piece && BeltPieces.IsAlive(q.NextSlot) ? q.NextSlot : -1;
-            }
-            for (int p = UpOf(nearest), steps = 0; p >= 0 && steps < BeltPieces.High; steps++)
-            {
-                ref BeltPiece q = ref BeltPieces.items[p];
-                if (q.FrozenLeft == seconds) break;
-                q.FrozenLeft = seconds;
-                count++;
-                p = UpOf(p);
-            }
-            ref readonly BeltPiece n = ref BeltPieces.items[nearest];
-            events.Add(CoreEvents.BeltsFrozen, n.Id, count, Enemies.IdOf(s), seconds, n.Pos);
-        }
+        // ----- wide hits -----
 
-        /// <summary>The belt tile that hands its items to this one (the one on its in side pointing at it), or -1.</summary>
-        int UpOf(int piece)
+        /// <summary>
+        /// A boss's blow lands on everything under its width: every other wall piece within its half size of where the blow lands, and every
+        /// other building there (never the goal unless it is what it hit). The struck thing itself is already paid for (exceptId).
+        /// </summary>
+        void WideHit(EnemyKind k, Vec2 at, float damage, int exceptId)
         {
-            ref readonly BeltPiece q = ref BeltPieces.items[piece];
-            int n = Neighbour(q.Cell, q.In);
-            if (n < 0) return -1;
-            int a = beltAt[n] - 1, b = bridgeAt[n] - 1;
-            if (a >= 0 && BeltPieces.items[a].NextType == BeltNext.Piece && BeltPieces.items[a].NextSlot == piece) return a;
-            if (b >= 0 && BeltPieces.items[b].NextType == BeltNext.Piece && BeltPieces.items[b].NextSlot == piece) return b;
-            return -1;
-        }
-
-        /// <summary>The smash: the nearest building or wall it stands next to is wrecked outright (never the goal). False when nothing is that close.</summary>
-        bool SmashBeside(int s, EnemyKind k, Vec2 pos, EventBuffer events)
-        {
-            float reach = k.Radius + SmashReach;
-            int building = -1, wall = -1;
-            float best = float.MaxValue;
+            if (!k.Boss || damage <= 0) return;
+            float r = k.Radius;
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                ref Wall tw = ref Walls.items[w];
+                if (tw.Id == exceptId || tw.Hp <= 0) continue;
+                if (DistPointSegment(at, tw.From, tw.To) <= r) tw.Hp -= damage;
+            }
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Working(b) || b == goalSlot) continue;
-                ref readonly Building tb = ref Buildings.items[b];
-                if (tb.Protected) continue;
-                float gap = RectGap(pos, tb);
-                if (gap <= reach && gap < best) { best = gap; building = b; }
+                ref Building tb = ref Buildings.items[b];
+                if (tb.Id == exceptId) continue;
+                if (RectGap(at, tb) <= r) HurtBuilding(ref tb, damage);
             }
+        }
+
+        void HurtBuilding(ref Building b, float damage)
+        {
+            b.Hp -= damage;
+            b.PendingDamage += damage;
+            b.LastHitTick = Tick;
+            if (b.Protected && b.Hp < 0) b.Hp = 0;
+        }
+
+        static Vec2 ClosestOnRect(Vec2 p, in Building b) => new Vec2(Math.Max(b.Pos.x - b.Half, Math.Min(b.Pos.x + b.Half, p.x)), Math.Max(b.Pos.y - b.Half, Math.Min(b.Pos.y + b.Half, p.y)));
+
+        // ----- the charge (the ox) -----
+
+        /// <summary>A wall piece straight ahead, a run of at least MinChargeRun and at most ChargeWithin: it charges at it. False when none.</summary>
+        bool StartCharge(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var dir = Facing(s);
+            int best = -1;
+            float bestAlong = float.MaxValue;
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
                 ref readonly Wall tw = ref Walls.items[w];
-                float gap = Vec2.Dist(pos, ClosestOnSegment(pos, tw.From, tw.To));
-                if (gap <= reach && gap < best) { best = gap; wall = w; building = -1; }
+                var m = (tw.From + tw.To) * 0.5f;
+                float dx = m.x - pos.x, dy = m.y - pos.y;
+                float along = dx * dir.x + dy * dir.y;
+                float side = Math.Abs(dx * dir.y - dy * dir.x);
+                if (along <= 0 || side > k.Radius) continue;
+                float run = along - k.Radius;
+                if (run < MinChargeRun || run > k.ChargeWithin) continue;
+                if (along < bestAlong) { bestAlong = along; best = w; }
             }
+            if (best < 0) return false;
+            ref readonly Wall target = ref Walls.items[best];
+            var e = Enemies;
+            var aim = (target.From + target.To) * 0.5f;
+            float speed = Math.Max(0.1f, k.Speed * k.ChargeSpeedScale);
+            float seconds = (bestAlong - k.Radius) / speed;
+            e.chargeLeft[s] = seconds + 0.5f; // a little slack: it hits when its body touches, or gives up
+            e.chargeWall[s] = target.Id;
+            e.leapToX[s] = aim.x; e.leapToY[s] = aim.y;
+            e.state[s] = (byte)EnemyState.Walking;
+            e.targetId[s] = 0;
+            e.windup[s] = 0;
+            events.Add(CoreEvents.ChargeStarted, e.IdOf(s), e.kind[s], target.Id, seconds, aim);
+            return true;
+        }
+
+        void StepCharge(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            e.chargeLeft[s] -= SimTime.Dt;
+            if (!Walls.TryResolve(e.chargeWall[s], out int ws) || e.chargeLeft[s] <= 0)
+            {
+                e.chargeLeft[s] = 0;
+                e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); // the piece fell or it never got there: it looks again soon
+                return;
+            }
+            ref Wall w = ref Walls.items[ws];
+            var at = ClosestOnSegment(pos, w.From, w.To);
+            if (Vec2.Dist(pos, at) - k.Radius <= WallTouchMargin + 0.1f)
+            {
+                w.Hp -= k.ChargeDamage;
+                bool broke = w.Hp <= 0;
+                WideHit(k, at, k.ChargeDamage, w.Id);
+                events.Add(CoreEvents.ChargeHit, e.IdOf(s), broke ? 1 : 0, w.Id, k.ChargeDamage, at);
+                e.chargeLeft[s] = 0;
+                e.abilityIn[s] = k.ChargeRecoverySeconds;
+                e.state[s] = (byte)EnemyState.Attacking;
+                e.targetId[s] = w.Id;
+                return;
+            }
+            var aim = new Vec2(e.leapToX[s], e.leapToY[s]);
+            var dir = (aim - pos).Normalized;
+            float step = k.Speed * k.ChargeSpeedScale * SimTime.Dt;
+            var before = pos;
+            MoveEnemy(s, k, pos, dir, step, events);
+            if (e.x[s] == before.x && e.y[s] == before.y) e.chargeLeft[s] = Math.Min(e.chargeLeft[s], SimTime.Dt); // held short by rock or water: the charge ends
+        }
+
+        // ----- the fire breath (the dragon) -----
+
+        bool InCone(Vec2 mouth, Vec2 dir, float length, float cosHalf, Vec2 p, float extra)
+        {
+            float dx = p.x - mouth.x, dy = p.y - mouth.y;
+            float len = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (len > length + extra) return false;
+            if (len <= extra + 0.01f) return true;
+            return (dx * dir.x + dy * dir.y) / len >= cosHalf;
+        }
+
+        /// <summary>
+        /// The breath: a cone from its mouth along its facing. Wooden things in it catch fire (walls that burn, wood buildings, belt tiles);
+        /// stone takes BreathStoneScale of the fire at once. False (and no breath) while nothing stands in the cone.
+        /// </summary>
+        bool Breathe(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var dir = Facing(s);
+            var mouth = pos + dir * k.Radius;
+            float len = k.BreathLength;
+            float half = k.BreathHalfAngle * 3.14159265f / 180f;
+            float cosHalf = DetMath.Cos(half);
+            bool any = false;
+            for (int w = 0; w < Walls.High && !any; w++)
+                if (Walls.IsAlive(w) && InCone(mouth, dir, len, cosHalf, (Walls.items[w].From + Walls.items[w].To) * 0.5f, 0.5f)) any = true;
+            for (int b = 0; b < Buildings.High && !any; b++)
+                if (Working(b) && b != goalSlot && InCone(mouth, dir, len, cosHalf, Buildings.items[b].Pos, Buildings.items[b].Half)) any = true;
+            for (int p = 0; p < BeltPieces.High && !any; p++)
+                if (BeltPieces.IsAlive(p) && InCone(mouth, dir, len, cosHalf, BeltPieces.items[p].Pos, 0.5f)) any = true;
+            if (!any) return false;
+
             int id = Enemies.IdOf(s);
-            if (wall >= 0)
+            events.Add(CoreEvents.FireBreath, id, (int)Math.Round(Enemies.facing[s]), (int)Math.Round(k.BreathHalfAngle), len, mouth);
+            float secs = k.BreathBurnSeconds, dps = k.BreathBurnPerSecond, stone = secs * dps * k.BreathStoneScale;
+            for (int w = 0; w < Walls.High; w++)
             {
-                ref Wall tw = ref Walls.items[wall];
-                tw.Hp = 0;
-                events.Add(CoreEvents.Smashed, tw.Id, tw.Kind, id, 0, (tw.From + tw.To) * 0.5f);
-                return true;
+                if (!Walls.IsAlive(w)) continue;
+                ref Wall tw = ref Walls.items[w];
+                var m = (tw.From + tw.To) * 0.5f;
+                if (!InCone(mouth, dir, len, cosHalf, m, 0.5f)) continue;
+                if (!Tables.Walls[tw.Kind].Burns) { tw.Hp -= stone; continue; }
+                if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, secs, m);
+                tw.BurnLeft = Math.Max(tw.BurnLeft, secs);
+                tw.BurnDps = Math.Max(tw.BurnDps, dps);
             }
-            if (building >= 0)
+            for (int b = 0; b < Buildings.High; b++)
             {
-                ref Building tb = ref Buildings.items[building];
-                tb.Hp = 0;
-                events.Add(CoreEvents.Smashed, tb.Id, tb.Kind, id, 0, tb.Pos);
-                return true;
+                if (!Working(b) || b == goalSlot) continue;
+                ref Building tb = ref Buildings.items[b];
+                if (!InCone(mouth, dir, len, cosHalf, tb.Pos, tb.Half)) continue;
+                if (tb.Material != 0) { HurtBuilding(ref tb, stone); continue; }
+                if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, id, secs, tb.Pos);
+                tb.BurnLeft = Math.Max(tb.BurnLeft, secs);
+                tb.BurnDps = Math.Max(tb.BurnDps, dps);
             }
-            return false;
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref BeltPiece q = ref BeltPieces.items[p];
+                if (!InCone(mouth, dir, len, cosHalf, q.Pos, 0.5f)) continue;
+                if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, id, secs, q.Pos);
+                q.BurnLeft = Math.Max(q.BurnLeft, secs);
+                q.BurnDps = Math.Max(q.BurnDps, dps);
+            }
+            return true;
+        }
+
+        /// <summary>Wood buildings on fire lose hit points each tick until the fire is out (walls in StepWalls, belt tiles in the belt step).</summary>
+        void StepBuildingFires()
+        {
+            float dt = SimTime.Dt;
+            for (int b = 0; b < Buildings.High; b++)
+            {
+                if (!Working(b)) continue;
+                ref Building tb = ref Buildings.items[b];
+                if (tb.BurnLeft <= 0) continue;
+                tb.BurnLeft -= dt;
+                HurtBuilding(ref tb, tb.BurnDps * dt);
+                if (tb.BurnLeft <= 0) { tb.BurnLeft = 0; tb.BurnDps = 0; }
+            }
+        }
+
+        // ----- the crush (the colossus) -----
+
+        /// <summary>
+        /// The crush: once anything stands within SmashRadius of its centre, every unit there dies (SmashKillsUnits), every wall piece and
+        /// building there (the goal too) takes SmashDamage. False while nothing is in reach.
+        /// </summary>
+        bool Crush(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            float reach = k.SmashRadius;
+            bool any = false;
+            var u = Units;
+            for (int i = 0; i < u.High && !any; i++)
+                if (u.IsAlive(i) && u.hp[i] > 0 && Vec2.Dist(pos, new Vec2(u.x[i], u.y[i])) <= reach) any = true;
+            for (int w = 0; w < Walls.High && !any; w++)
+                if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) any = true;
+            for (int b = 0; b < Buildings.High && !any; b++)
+                if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) any = true;
+            if (!any) return false;
+
+            int killed = 0;
+            if (k.SmashKillsUnits)
+                for (int i = 0; i < u.High; i++)
+                {
+                    if (!u.IsAlive(i) || u.hp[i] <= 0 || u.invulnerable[i]) continue;
+                    if (Vec2.Dist(pos, new Vec2(u.x[i], u.y[i])) > reach) continue;
+                    u.hp[i] = 0;
+                    killed++;
+                }
+            if (k.SmashDamage > 0)
+            {
+                for (int w = 0; w < Walls.High; w++)
+                    if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) Walls.items[w].Hp -= k.SmashDamage;
+                for (int b = 0; b < Buildings.High; b++)
+                    if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], k.SmashDamage);
+            }
+            events.Add(CoreEvents.GroundCrushed, Enemies.IdOf(s), killed, 0, reach, pos);
+            return true;
         }
 
         /// <summary>A shot from anything but a tower does nothing to a kind only towers hurt.</summary>

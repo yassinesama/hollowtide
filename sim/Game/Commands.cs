@@ -210,14 +210,14 @@ namespace Hollowtide.Game
     public enum EventType
     {
         BuildingPlaced = CoreEvents.BuildingPlaced,
-        BuildingDestroyed = CoreEvents.BuildingDestroyed,
+        BuildingDestroyed = CoreEvents.BuildingDestroyed,  // Id, Kind, Other 1 when it burnt down, Pos
         ShotFired = CoreEvents.ShotFired,
         Hit = CoreEvents.Hit,
         Died = CoreEvents.Died,                        // Id, Kind, Other 1 an enemy, 2 one of our units, 3 the hero's unit (HeroDied also fires: play one sound)
         ItemArrived = CoreEvents.ItemArrived,
         ItemProduced = CoreEvents.ItemProduced,
         UnitMade = CoreEvents.UnitMade,
-        WallDestroyed = CoreEvents.WallDestroyed,
+        WallDestroyed = CoreEvents.WallDestroyed,      // Id wall piece, Kind its wall kind, Other 1 when it burnt down, Pos
         BeltIgnited = CoreEvents.BeltIgnited,  // Id belt piece
         BuildingDamaged = CoreEvents.BuildingDamaged,  // Id building, Amount taken since the last one (at most one per second per building)
         BeltDestroyed = CoreEvents.BeltDestroyed,      // Id belt piece or splitter, Kind 0 belt piece, 1 splitter, Other 1 a bridge tile; items on it are lost
@@ -228,8 +228,11 @@ namespace Hollowtide.Game
         NodeDry = CoreEvents.NodeEmptied,              // Id node, Kind item, Other who emptied it (a drill or the hero's unit id), Pos node
         Bounced = CoreEvents.Bounced,
         EnemyLeapt = CoreEvents.EnemyLeapt,            // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
-        BeltsFrozen = CoreEvents.BeltsFrozen,          // Id the belt tile nearest the breather, Kind tiles frozen, Other the enemy, Amount seconds, Pos that tile
-        Smashed = CoreEvents.Smashed,                  // Id the building or wall wrecked outright, Kind its kind, Other the enemy, Pos it
+        FireBreath = CoreEvents.FireBreath,            // Id the dragon, Kind facing in whole degrees (0 east, counter-clockwise), Other half angle in whole degrees, Amount cone length in metres, Pos the mouth
+        CaughtFire = CoreEvents.CaughtFire,            // Id the wall piece, building or belt tile, Kind 0 wall piece, 1 building, 2 belt tile, Other the enemy that lit it, Amount burn seconds, Pos its centre (State.Burning has it each tick)
+        ChargeStarted = CoreEvents.ChargeStarted,      // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for (it starts where it stands)
+        ChargeHit = CoreEvents.ChargeHit,              // Id the ox, Kind 1 the piece broke outright, 0 it still stands, Other the wall piece, Amount the damage, Pos where it hit
+        GroundCrushed = CoreEvents.GroundCrushed,      // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
         ProjectileLanded = CoreEvents.ProjectileLanded,  // Id shooter, Kind projectile kind, Other effect ms (0 none), Amount splash radius, Pos: where it came down, hit or miss (scorch, rime)
         EnemySpawned = CoreEvents.EnemySpawned,          // Id new enemy, Kind its kind, Other the one that dropped it (the rift mother), Pos                  // Id target, Kind projectile kind, Other shooter, Pos: a hit that did no damage (immune or armour)
 

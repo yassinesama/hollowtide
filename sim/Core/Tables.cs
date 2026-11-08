@@ -118,15 +118,22 @@ namespace Hollowtide.Core
         /// <summary>Leaps any wall piece whose kind is at or below this level instead of breaking it (0: never), taking LeapSeconds in the air.</summary>
         public int LeapsWallLevel;
         public float LeapSeconds = 1f;
-        /// <summary>Its hits on walls and gates are multiplied by this.</summary>
-        public float WallDamageScale = 1f;
         /// <summary>Killed (not by daylight), it leaves this many of that kind on its spot. -1: none.</summary>
         public int OnDeathKind = -1;
         public int OnDeathCount;
-        /// <summary>Every BreathEverySeconds the belt run nearest to it stops for BeltFreezeSeconds (0: no breath).</summary>
-        public float BreathEverySeconds, BeltFreezeSeconds;
-        /// <summary>Every SmashEverySeconds it wrecks the building or wall it stands next to outright, never the goal (0: no smash).</summary>
-        public float SmashEverySeconds;
+        /// <summary>
+        /// The fire breath (DESIGN.md, 8 Nov): every BreathEverySeconds, once something stands in its cone, a cone BreathLength metres long and
+        /// BreathHalfAngle degrees either side of its facing sets what burns alight for BreathBurnSeconds at BreathBurnPerSecond; what does not burn
+        /// takes BreathStoneScale of that at once. 0 length: no breath.
+        /// </summary>
+        public float BreathEverySeconds, BreathLength, BreathHalfAngle, BreathBurnSeconds, BreathBurnPerSecond, BreathStoneScale;
+        /// <summary>The crush: every SmashEverySeconds, once something is within SmashRadius metres of its centre, every unit there dies (SmashKillsUnits) and every wall piece and building there takes SmashDamage. 0: none.</summary>
+        public float SmashEverySeconds, SmashRadius, SmashDamage;
+        public bool SmashKillsUnits;
+        /// <summary>The charge (the ox): a wall piece straight ahead within ChargeWithin metres sends it at ChargeSpeedScale times its pace; the hit deals ChargeDamage, then ChargeRecoverySeconds before the next. 0: none.</summary>
+        public float ChargeWithin, ChargeSpeedScale = 2f, ChargeDamage, ChargeRecoverySeconds;
+        /// <summary>Never stops for a tower: it goes for units and the goal and walks round towers.</summary>
+        public bool IgnoresTowers;
         /// <summary>Only towers hurt it: shots from units and the player's own character do nothing.</summary>
         public bool OnlyTowersHurt;
     }

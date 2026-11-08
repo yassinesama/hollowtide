@@ -537,12 +537,16 @@ namespace Hollowtide.Core
         {
             int w = Grid.WallBetween(cell, ahead);
             if (w != 0) return w;
-            if (Grid.blocker[ahead] != 0) return Grid.blocker[ahead];
+            if (Grid.blocker[ahead] != 0) return k.IgnoresTowers && IsTower(Grid.blocker[ahead]) ? 0 : Grid.blocker[ahead];
             if (k.AttacksNothing) return 0;                                 // nothing stops it on a belt: it walks over
             if (beltAt[ahead] > 0) return BeltPieces.items[beltAt[ahead] - 1].Id;
             if (forkAt[ahead] > 0) return Splitters.items[forkAt[ahead] - 1].Id;
-            return buildingAt[ahead] > 0 && Working(buildingAt[ahead] - 1) ? Buildings.items[buildingAt[ahead] - 1].Id : 0;
+            if (buildingAt[ahead] <= 0 || !Working(buildingAt[ahead] - 1)) return 0;
+            if (k.IgnoresTowers && Tables.Buildings[Buildings.items[buildingAt[ahead] - 1].Kind].Role == BuildingRole.Tower) return 0; // the hound walks round towers
+            return Buildings.items[buildingAt[ahead] - 1].Id;
         }
+
+        bool IsTower(int id) => Ids.Kind(id) == Ids.KindBuilding && Buildings.TryResolve(id, out int b) && Tables.Buildings[Buildings.items[b].Kind].Role == BuildingRole.Tower;
 
         // ----- enemies -----
 
@@ -1154,8 +1158,9 @@ namespace Hollowtide.Core
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
-                float wallHit = k.Damage * k.WallDamageScale;
+                float wallHit = k.Damage;
                 w.Hp -= wallHit;
+                WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
@@ -1202,10 +1207,8 @@ namespace Hollowtide.Core
             Enemies.targetId[s] = b.Id;
             Enemies.facing[s] = new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]).AngleDegrees;
             if (!ReadyToStrike(s, k, b.Pos, events)) return;
-            b.Hp -= k.Damage;
-            b.PendingDamage += k.Damage;
-            b.LastHitTick = Tick;
-            if (b.Protected && b.Hp < 0) b.Hp = 0;
+            HurtBuilding(ref b, k.Damage);
+            WideHit(k, ClosestOnRect(new Vec2(Enemies.x[s], Enemies.y[s]), b), k.Damage, b.Id);
             if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower)
             {
                 if (b.FrozenLeft <= 0) events.Add(CoreEvents.TowerFrozen, b.Id, b.Kind, Enemies.IdOf(s), k.FreezesTowerSeconds, b.Pos);
@@ -1266,6 +1269,7 @@ namespace Hollowtide.Core
                 ref Wall w = ref Walls.items[s];
                 if (w.BurnLeft > 0) { w.BurnLeft -= dt; w.Hp -= w.BurnDps * dt; if (w.BurnLeft <= 0) w.BurnDps = 0; }
             }
+            StepBuildingFires();
         }
 
         // ----- the dead -----
@@ -1324,7 +1328,7 @@ namespace Hollowtide.Core
                 ref Wall w = ref Walls.items[s];
                 if (w.Hp > 0) continue;
                 Stats.WallsLost++;
-                events.Add(CoreEvents.WallDestroyed, w.Id, w.Kind, 0, 0, new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f));
+                events.Add(CoreEvents.WallDestroyed, w.Id, w.Kind, w.BurnLeft > 0 ? 1 : 0, 0, new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f));
                 Walls.slots.Free(s);
                 StructureChanged(fell: true);
             }

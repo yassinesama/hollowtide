@@ -45,6 +45,9 @@ namespace Hollowtide.Core
         internal readonly float[] abilityIn;
         /// <summary>A leap over a wall: seconds left in the air, and where it took off from and lands.</summary>
         internal readonly float[] leapLeft, leapFromX, leapFromY, leapToX, leapToY;
+        /// <summary>A charge (the ox): seconds of run left (0 not charging) and the wall piece it runs at; leapTo holds the point it aims for.</summary>
+        internal readonly float[] chargeLeft;
+        internal readonly int[] chargeWall;
 
         public EnemyStore(int capacity)
         {
@@ -71,6 +74,7 @@ namespace Hollowtide.Core
             retargetIn = new float[capacity];
             abilityIn = new float[capacity];
             leapLeft = new float[capacity]; leapFromX = new float[capacity]; leapFromY = new float[capacity]; leapToX = new float[capacity]; leapToY = new float[capacity];
+            chargeLeft = new float[capacity]; chargeWall = new int[capacity];
         }
 
         public int High => slots.High;
@@ -273,6 +277,8 @@ namespace Hollowtide.Core
         public int[] Shots;
         /// <summary>0 wood (as built), 1 stone (after UpgradeBuilding: more hit points). The world swaps the look on it.</summary>
         public byte Material;
+        /// <summary>A dragon's fire on it: seconds left and damage per second (wood only; stone takes its share at once).</summary>
+        public float BurnLeft, BurnDps;
         /// <summary>Items made and waiting to leave on a belt, indexed by item.</summary>
         public int[] Out;
         public int OutTotal;
@@ -304,8 +310,6 @@ namespace Hollowtide.Core
         public int InForkCount;
         /// <summary>A junction: the side (0 north, 1 east, 2 south, 3 west) it last gave an item out on, 255 before the first. Only for the screen, out of the hash.</summary>
         public byte LastOutSide;
-        /// <summary>The last tick a frozen belt tile fed it: run dry, it says Frozen.</summary>
-        internal int FrozenFeedTick;
         public int OutRoundRobin;
         /// <summary>A merge's items crossing its tile, the first in the lead, one spacing apart like on a belt.</summary>
         public ForkItem[] Crossing;
@@ -394,8 +398,8 @@ namespace Hollowtide.Core
         public bool Stopped;
         /// <summary>Seconds left on fire. A burning piece stops moving its items until the fire is out.</summary>
         public float BurnLeft;
-        /// <summary>Seconds left frozen by a breath: its items stand still until it thaws.</summary>
-        public float FrozenLeft;
+        /// <summary>Fire damage per second while it burns (a dragon's breath); 0 for a fire that only stops its items.</summary>
+        public float BurnDps;
         public float Hp, MaxHp;
         /// <summary>A frame: nothing comes onto it until it has risen.</summary>
         public bool Rising;

@@ -114,7 +114,7 @@ namespace Hollowtide.Core
                 RateScale = 1f, OutWays = new OutWay[8], InPieces = new int[4], NodeSlot = nodeSlot, InFrom = new int[4], InForks = new int[4],
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],
                 Protected = !k.Removable,
-                LightReason = LightReason.NotLit, FrozenFeedTick = -1, LastOutSide = 255, StoodTick = Tick, ArrivedTick = Tick - LightWindowTicks - 1, WorkBits = new ulong[(LightWindowTicks + 63) / 64],
+                LightReason = LightReason.NotLit, LastOutSide = 255, StoodTick = Tick, ArrivedTick = Tick - LightWindowTicks - 1, WorkBits = new ulong[(LightWindowTicks + 63) / 64],
             };
             Buildings.items[slot].NodeKind = -1;
             Buildings.items[slot].UnloaderItem = -1;
@@ -390,18 +390,19 @@ namespace Hollowtide.Core
         void WreckBuilding(int slot, EventBuffer events)
         {
             ref Building b = ref Buildings.items[slot];
+            int burnt = b.BurnLeft > 0 ? 1 : 0;
             b.Wrecked = true;
             b.Rising = false;
             b.Hp = 0;
             Array.Clear(b.Stock, 0, b.Stock.Length);
             Array.Clear(b.Shots, 0, b.Shots.Length);
             Array.Clear(b.Out, 0, b.Out.Length);
-            b.StockTotal = 0; b.OutTotal = 0; b.Ammo = -1; b.Recipe = -1; b.Progress = 0; b.Cooldown = 0; b.FrozenLeft = 0; b.TargetId = 0;
+            b.StockTotal = 0; b.OutTotal = 0; b.Ammo = -1; b.Recipe = -1; b.Progress = 0; b.Cooldown = 0; b.FrozenLeft = 0; b.BurnLeft = 0; b.BurnDps = 0; b.TargetId = 0;
             b.PendingDamage = 0; b.ExtractCarry = 0; b.FedPercent = 0;
             Stats.BuildingsLost++;
             if (Tables.Buildings[b.Kind].Role == BuildingRole.Tower) Stats.TowersLost++;
             wrecks.Add(b.Id);
-            events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, 0, 0, b.Pos);
+            events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, burnt, 0, b.Pos);
             StructureChanged(fell: true);
         }
 
@@ -440,7 +441,7 @@ namespace Hollowtide.Core
             if (byDamage)
             {
                 Stats.BuildingsLost++;
-                events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, 0, 0, b.Pos);
+                events.Add(CoreEvents.BuildingDestroyed, b.Id, b.Kind, b.BurnLeft > 0 ? 1 : 0, 0, b.Pos);
             }
             Buildings.slots.Free(slot);
             StructureChanged();

@@ -495,9 +495,12 @@ namespace Hollowtide.Game
                     FreezeOncePerTower = J.B(e, "freezeOncePerTower", false),
                     // The four bosses (DESIGN.md, 7 Nov): each key absent means off.
                     LeapsWallLevel = J.I(e, "leapsWallLevel", 0), LeapSeconds = J.F(e, "leapSeconds", 1),
-                    WallDamageScale = J.F(e, "wallDamageScale", 1),
-                    BreathEverySeconds = J.B(e, "breathFreezesBelts", false) ? J.F(e, "breathEverySeconds", 12) : 0, BeltFreezeSeconds = J.F(e, "beltFreezeSeconds", 10),
-                    SmashEverySeconds = J.F(e, "smashEverySeconds", 0), OnlyTowersHurt = J.B(e, "onlyTowersHurt", false),
+                    // The 8 Nov rules: each boss breaks a basic base its own way.
+                    BreathEverySeconds = J.F(e, "breathEverySeconds", 12), BreathLength = Len(e, "breathTiles", 0), BreathHalfAngle = J.F(e, "breathDegrees", 60) * 0.5f,
+                    BreathBurnSeconds = J.F(e, "breathBurnSeconds", 6), BreathBurnPerSecond = J.F(e, "breathBurnPerSecond", 0), BreathStoneScale = J.F(e, "breathStoneScale", 0.1f),
+                    SmashEverySeconds = J.F(e, "smashEverySeconds", 0), SmashRadius = Len(e, "smashTiles", 0), SmashDamage = J.F(e, "smashDamage", 0), SmashKillsUnits = J.B(e, "smashKillsUnits", false),
+                    ChargeWithin = Len(e, "chargeWithinTiles", 0), ChargeSpeedScale = J.F(e, "chargeSpeedScale", 2), ChargeDamage = J.F(e, "chargeDamage", 0), ChargeRecoverySeconds = J.F(e, "chargeRecoverySeconds", 3),
+                    IgnoresTowers = J.B(e, "ignoresTowers", false), OnlyTowersHurt = J.B(e, "onlyTowersHurt", false),
                 };
                 if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;

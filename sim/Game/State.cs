@@ -34,6 +34,17 @@ namespace Hollowtide.Game
         public float RevealRadius;
     }
 
+    /// <summary>One thing on fire this tick (a dragon's breath, a burning walker's touch). Thing: 0 wall piece, 1 building, 2 belt tile.</summary>
+    public struct BurningView
+    {
+        public int Id;
+        public byte Thing;
+        public Vec2 Pos;
+        /// <summary>Half its width in metres: half a tile for a wall piece or belt tile, the footprint's half for a building.</summary>
+        public float HalfWidth;
+        public float SecondsLeft, DamagePerSecond;
+    }
+
     /// <summary>Where the swarm will walk from one rift. Known false: the rift was never seen, so a screen that hides it hides this too.</summary>
     public sealed class EnemyRoadView
     {
@@ -138,6 +149,8 @@ namespace Hollowtide.Game
         public IReadOnlyList<Rift> Rifts => sim.rifts;
         /// <summary>One road per rift, for the kind that leads the coming night. Reused: copy to keep.</summary>
         public IReadOnlyList<EnemyRoadView> EnemyRoad => enemyRoad;
+        /// <summary>Every wall piece, building and belt tile on fire now, refreshed each tick. Reused: copy to keep.</summary>
+        public IReadOnlyList<BurningView> Burning => burning;
         /// <summary>Counts up when any road was worked out again: redraw only then.</summary>
         public int EnemyRoadVersion { get; private set; }
         /// <summary>The coming night's groups, listed whether or not an outpost sees the rifts. Empty when none is coming. Reused: copy to keep.</summary>
@@ -289,6 +302,31 @@ namespace Hollowtide.Game
         public int KindOfId(int id) => Ids.Kind(id);
 
         readonly List<EnemyRoadView> enemyRoad = new List<EnemyRoadView>();
+        readonly List<BurningView> burning = new List<BurningView>(256);
+
+        void RefreshBurning()
+        {
+            burning.Clear();
+            var w = sim.World;
+            for (int i = 0; i < w.Walls.High; i++)
+            {
+                if (!w.Walls.IsAlive(i)) continue;
+                ref readonly Wall x = ref w.Walls.items[i];
+                if (x.BurnLeft > 0) burning.Add(new BurningView { Id = x.Id, Thing = 0, Pos = (x.From + x.To) * 0.5f, HalfWidth = w.Grid.CellSize * 0.5f, SecondsLeft = x.BurnLeft, DamagePerSecond = x.BurnDps });
+            }
+            for (int i = 0; i < w.Buildings.High; i++)
+            {
+                if (!w.Buildings.IsAlive(i)) continue;
+                ref readonly Building x = ref w.Buildings.items[i];
+                if (x.BurnLeft > 0 && !x.Wrecked) burning.Add(new BurningView { Id = x.Id, Thing = 1, Pos = x.Pos, HalfWidth = x.Half, SecondsLeft = x.BurnLeft, DamagePerSecond = x.BurnDps });
+            }
+            for (int i = 0; i < w.BeltPieces.High; i++)
+            {
+                if (!w.BeltPieces.IsAlive(i)) continue;
+                ref readonly BeltPiece x = ref w.BeltPieces.items[i];
+                if (x.BurnLeft > 0) burning.Add(new BurningView { Id = x.Id, Thing = 2, Pos = x.Pos, HalfWidth = w.Grid.CellSize * 0.5f, SecondsLeft = x.BurnLeft, DamagePerSecond = x.BurnDps });
+            }
+        }
         // Made up front: a night with more kinds than the last must not allocate.
         readonly List<NightGroup> nextNight = new List<NightGroup>(NightLines);
         readonly NightGroup[] nightLines = NewNightLines();
@@ -355,6 +393,7 @@ namespace Hollowtide.Game
             RefreshCounts();
             RefreshNextNight();
             RefreshEnemyRoad();
+            RefreshBurning();
             sim.FillTutorialView(Tutorial);
             var c = Clock;
             c.Tick = sim.World.Tick;

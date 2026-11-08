@@ -19,7 +19,13 @@ namespace Hollowtide.World
             public Vector3 Axis, Pos0, Scale0;
             public Quaternion Rot0;
             public float Rate, Reach, Speed, Angle, Phase;
+            // A windlass with its rope and bucket (the mine): the drum winds the bucket up and lets it down.
+            public Transform Rope, Bucket;
+            public Vector3 RopeScale0, BucketPos0;
         }
+
+        // The mine's drum (README): radius 0.1, the bucket rises 0.1 per radian up to 0.44, the rope hangs 0.52.
+        const float DrumRadius = 0.1f, BucketTop = 0.44f, RopeLength = 0.52f, WindsPerSecond = 0.2f;
 
         sealed class Entry { public Transform Root; public readonly List<Part> Parts = new List<Part>(); }
 
@@ -77,7 +83,16 @@ namespace Hollowtide.World
                 foreach (var (end, job, axis, rate, reach) in Jobs)
                 {
                     if (!tr.name.EndsWith(end) || !UnderFile(tr, tr.name.Substring(0, tr.name.Length - end.Length))) continue;
-                    e.Parts.Add(new Part { T = tr, Job = job, Axis = axis, Rate = rate, Reach = reach, Pos0 = tr.localPosition, Rot0 = tr.localRotation, Scale0 = tr.localScale, Phase = Random.value });
+                    var part = new Part { T = tr, Job = job, Axis = axis, Rate = rate, Reach = reach, Pos0 = tr.localPosition, Rot0 = tr.localRotation, Scale0 = tr.localScale, Phase = Random.value };
+                    if (end == "_windlass")
+                    {
+                        string file = tr.name.Substring(0, tr.name.Length - end.Length);
+                        part.Rope = Oak.Find(root, file + "_rope");
+                        part.Bucket = Oak.Find(root, file + "_bucket");
+                        if (part.Rope != null) part.RopeScale0 = part.Rope.localScale;
+                        if (part.Bucket != null) part.BucketPos0 = part.Bucket.localPosition;
+                    }
+                    e.Parts.Add(part);
                     break;
                 }
             }
@@ -95,6 +110,21 @@ namespace Hollowtide.World
         {
             switch (p.Job)
             {
+                case Job.Spin when p.Bucket != null:
+                {
+                    // Winds the bucket up to the drum and lets it back down, the drum turning only as far as the
+                    // rope it takes in; the rope stays tied at the drum and gets shorter as the bucket rises.
+                    p.Speed = Mathf.MoveTowards(p.Speed, working ? 1f : 0f, 2f * dt);
+                    p.Phase = Mathf.Repeat(p.Phase + WindsPerSecond * p.Speed * dt, 1f);
+                    float wound = BucketTop / DrumRadius * (0.5f - 0.5f * Mathf.Cos(p.Phase * Mathf.PI * 2f));   // radians
+                    if (p.Speed <= 0f && !working) wound = p.Angle;   // stopped: hold where it is
+                    p.Angle = wound;
+                    float rise = DrumRadius * wound;
+                    p.T.localRotation = p.Rot0 * Quaternion.AngleAxis(wound * Mathf.Rad2Deg, p.Axis);
+                    p.Bucket.localPosition = p.BucketPos0 + Vector3.up * rise;
+                    if (p.Rope != null) p.Rope.localScale = new Vector3(p.RopeScale0.x, p.RopeScale0.y * (RopeLength - rise) / RopeLength, p.RopeScale0.z);
+                    break;
+                }
                 case Job.Spin:
                     // Spins up and runs down over about half a second, never jumps.
                     p.Speed = Mathf.MoveTowards(p.Speed, working ? p.Rate : 0f, p.Rate * 2f * dt);

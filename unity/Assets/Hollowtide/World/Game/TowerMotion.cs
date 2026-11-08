@@ -26,12 +26,21 @@ namespace Hollowtide.World
             public Vector3 FireScale, BellowsScale, CrystalScale;
             // The firing loop's parts (content 203f660): what is loaded, drawn and shot. Missing ones are skipped.
             public Transform Cord, Bolt, Stone, Winch, Ball, Shard, Coil, Light;
+            // The bow as a real bow (DESIGN.md, "Moving parts obey their physics"): two cord halves tied at the
+            // bow tips, a nock where they meet (the bolt rides it), limbs that bend a little. Optional.
+            public Transform Nock, CordL, CordR, LimbL, LimbR;
+            public Vector3 NockPos, CordLRest, CordRRest;
+            public Quaternion CordLRot, CordRRot, LimbLRot, LimbRRot;
+            public Vector3 CordLScale, CordRScale;
+            public Transform BellowsTop;   // the top board on its hinge at the nozzle end
+            public Quaternion BellowsTopRot;
             public readonly Transform[] Sparks = new Transform[3];
             public Vector3 CordPos, CoilScale;
             public Quaternion WinchRot, CoilRot, BowAim;
             public float Interval = 1f;   // seconds between shots: content's, or the measured gap (Measured) when shorter or unknown
             public float Measured;
             public float Kick;            // the bow's kick, 1 on the shot, easing to 0
+            public float ArmUp;           // the catapult arm's swing last frame, 0 level (cocked) to 1 at the top
         }
 
         // The loop between two shots, as parts of the time between them (Interval): recover from the shot,
@@ -39,7 +48,7 @@ namespace Hollowtide.World
         // growing, the crystal brightening) until the next shot releases it. Held drawn for one more
         // interval in case the next shot is late, then eased back to rest, loaded, while nothing comes.
         const float LoadAt = 0.35f, DrawEnd = 1f, HoldEnd = 2f;
-        const float KickDegrees = 10f, KickSeconds = 0.2f, CordBack = 0.2f;
+        const float KickDegrees = 10f, KickSeconds = 0.2f, CordBack = 0.22f, LimbBend = 4.75f;   // content 7b7f5b2: at 0.22 back the limbs bend 4.75 degrees and the cord keeps its length
 
         // Where each tower's last shot left its muzzle, by the tower's position: the projectile drawn from
         // that tower starts there and blends into the sim's path (ProjectileRenderer.MuzzleAt).
@@ -208,8 +217,24 @@ namespace Hollowtide.World
             p.Arm = Oak.Find(root, kind + "_arm");
             p.Fire = Oak.Find(root, kind + "_fire");
             p.Bellows = Oak.Find(root, kind + "_bellows");
+            p.BellowsTop = Oak.Find(root, kind + "_bellows_top");
+            if (p.BellowsTop != null) p.BellowsTopRot = p.BellowsTop.localRotation;
             p.Crystal = Oak.Find(root, kind + "_crystal");
             p.Cord = Oak.Find(root, kind + "_cord");
+            p.Nock = Oak.Find(root, kind + "_nock");
+            p.CordL = Oak.Find(root, kind + "_cord_l");
+            p.CordR = Oak.Find(root, kind + "_cord_r");
+            p.LimbL = Oak.Find(root, kind + "_limb_l");
+            p.LimbR = Oak.Find(root, kind + "_limb_r");
+            if (p.Nock != null)
+            {
+                p.NockPos = p.Nock.localPosition;
+                // Each cord half's rest line: from its tie at the bow tip to the nock, in its parent's space.
+                if (p.CordL != null) { p.CordLRot = p.CordL.localRotation; p.CordLScale = p.CordL.localScale; p.CordLRest = ToNock(p.CordL, p.Nock); }
+                if (p.CordR != null) { p.CordRRot = p.CordR.localRotation; p.CordRScale = p.CordR.localScale; p.CordRRest = ToNock(p.CordR, p.Nock); }
+            }
+            if (p.LimbL != null) p.LimbLRot = p.LimbL.localRotation;
+            if (p.LimbR != null) p.LimbRRot = p.LimbR.localRotation;
             p.Bolt = Oak.Find(root, kind + "_bolt");
             p.Stone = Oak.Find(root, kind + "_stone");
             p.Winch = Oak.Find(root, kind + "_winch");
@@ -246,8 +271,9 @@ namespace Hollowtide.World
                 case "catapult":
                     if (p.Stone != null && p.Arm != null)
                     {
+                        // Where the spoon is at the top of the swing: the rest of the way from where the arm is now.
                         var from = WorldKit.Bounds(p.Stone).center - p.Arm.position;
-                        return p.Arm.position + Quaternion.AngleAxis(ThrowTop, p.Arm.right) * from;
+                        return p.Arm.position + Quaternion.AngleAxis(ThrowTop * (1f - p.ArmUp), p.Arm.right) * from;
                     }
                     break;
                 case "flame_tower": if (p.Ball != null) return p.Ball.position; break;
@@ -258,7 +284,30 @@ namespace Hollowtide.World
             return p.Root.position + Vector3.up * p.Roof;
         }
 
-        const float ThrowTop = 100f, ThrowSeconds = 0.12f;
+        const float BellowsOpen = 19.5f;   // the top board's rest opening, degrees
+        const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
+
+        // From a cord half's tie (its pivot) to the nock, in the cord's parent's space.
+        static Vector3 ToNock(Transform cord, Transform nock)
+        {
+            var at = cord.parent != null ? cord.parent.InverseTransformPoint(nock.position) : nock.position;
+            return at - cord.localPosition;
+        }
+
+        // A cord half stays tied at its pivot and points at the nock wherever the nock is: turned from its rest
+        // line onto the new one, and stretched along its own length by as much as the line grew.
+        static void AimCord(Transform cord, Transform nock, Vector3 rest, Quaternion restRot, Vector3 restScale)
+        {
+            if (cord == null || rest.sqrMagnitude < 1e-6f) return;
+            var now = ToNock(cord, nock);
+            cord.localRotation = Quaternion.FromToRotation(rest, now) * restRot;
+            var along = Quaternion.Inverse(restRot) * rest.normalized;   // the cord's length, in its own axes
+            float grow = now.magnitude / rest.magnitude;
+            var sc = restScale;
+            float ax = Mathf.Abs(along.x), ay = Mathf.Abs(along.y), az = Mathf.Abs(along.z);
+            if (ax >= ay && ax >= az) sc.x *= grow; else if (ay >= az) sc.y *= grow; else sc.z *= grow;
+            cord.localScale = sc;
+        }
 
         static void Show(Transform t, bool on) { if (t != null && t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }
         static float Smooth(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
@@ -279,16 +328,40 @@ namespace Hollowtide.World
                 p.BowAim = Quaternion.Slerp(p.BowAim, Quaternion.LookRotation(p.Aim), 1f - Mathf.Exp(-12f * dt));
                 p.Bow.rotation = p.BowAim * Quaternion.Euler(-KickDegrees * p.Kick * p.Kick, 0f, 0f);   // pitch up on the shot, settling
             }
-            if (p.Cord != null) p.Cord.localPosition = p.CordPos + Vector3.back * (CordBack * draw);
+            if (p.Nock != null)
+            {
+                // The nock goes back along the bow's axis and the two halves follow it as a V; on the shot the
+                // draw drops to 0 in a frame, so the nock snaps forward and the cord is straight again.
+                p.Nock.localPosition = p.NockPos + Vector3.back * (CordBack * draw);
+                AimCord(p.CordL, p.Nock, p.CordLRest, p.CordLRot, p.CordLScale);
+                AimCord(p.CordR, p.Nock, p.CordRRest, p.CordRRot, p.CordRScale);
+                // The limbs bend back a little at their roots, about the bow's up axis.
+                if (p.LimbL != null) p.LimbL.localRotation = p.LimbLRot * Quaternion.AngleAxis(-LimbBend * draw, Vector3.up);
+                if (p.LimbR != null) p.LimbR.localRotation = p.LimbRRot * Quaternion.AngleAxis(LimbBend * draw, Vector3.up);
+            }
+            // The old one piece cord cannot bend: it stays where it is tied (sliding it would pull it off the bow).
             Show(p.Bolt, loaded);
 
             if (p.Arm != null)
             {
-                // Thrown up to the top beam on the shot, wound back down to level (cocked) over the recover.
-                float down = Mathf.Max(0.1f, (LoadAt * I) - ThrowSeconds);
-                float up = since < ThrowSeconds ? since / ThrowSeconds : 1f - Smooth((since - ThrowSeconds) / down);
+                // The throw is timed to end at the top of its swing on the next shot (the stone leaves the spoon
+                // there, at the sim's shot): it starts ThrowSeconds before the shot is due. After the shot the
+                // arm is wound back down to level (cocked) with the winch. A shot that does not come in time:
+                // the arm eases back down, the stone still in the spoon.
+                float down = Mathf.Max(0.1f, LoadAt * I);
+                float rise = I - ThrowSeconds;
+                float up;
+                if (since < down) up = 1f - Smooth(since / down);
+                else if (!loaded || since < rise) up = 0f;
+                else if (since < I) up = Smooth((since - rise) / ThrowSeconds);
+                else up = 1f - Smooth((since - I) / 0.3f);
+                // The first shot, or one early: the arm was not up yet, so it throws now, fast.
+                if (since < ThrowSeconds && p.ArmUp < 0.9f) up = Mathf.Max(up, p.ArmUp + (1f - p.ArmUp) * since / ThrowSeconds);
+                float was = p.ArmUp;
+                p.ArmUp = up;
                 p.Arm.localRotation = p.ArmRot * Quaternion.AngleAxis(ThrowTop * up, Vector3.right);
-                if (p.Winch != null && since > ThrowSeconds && up > 0.001f) p.Winch.localRotation *= Quaternion.AngleAxis(-540f * dt, Vector3.right);
+                // The winch turns only about its axle, and only while it winds the arm down: as far as the rope paid in.
+                if (p.Winch != null && up < was && since < down) p.Winch.localRotation *= Quaternion.AngleAxis(-(was - up) * WinchTurns * 360f, Vector3.right);
             }
             Show(p.Stone, loaded);
 
@@ -305,6 +378,12 @@ namespace Hollowtide.World
                 // Pumps while the fireball grows, and once more on the shot.
                 float press = since < 0.3f ? Mathf.Sin(since / 0.3f * Mathf.PI) : draw > 0f && draw < 1f ? 0.5f + 0.5f * Mathf.Sin(t * 14f) : 0f;
                 p.Bellows.localScale = Vector3.Scale(p.BellowsScale, new Vector3(1f, 1f - 0.45f * press, 1f));
+            }
+            if (p.BellowsTop != null)
+            {
+                // The top board swings down about its hinge onto the bottom board (closed) and back up (open).
+                float press = since < 0.3f ? Mathf.Sin(since / 0.3f * Mathf.PI) : draw > 0f && draw < 1f ? 0.5f + 0.5f * Mathf.Sin(t * 14f) : 0f;
+                p.BellowsTop.localRotation = p.BellowsTopRot * Quaternion.AngleAxis(-BellowsOpen * press, Vector3.forward);
             }
 
             if (p.Crystal != null)

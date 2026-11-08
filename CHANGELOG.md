@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Feel be1e719: a small muzzle flash on every tower shot, a look per tower (arrow dust, catapult grit, flame sparks, frost puff, tesla crackle, holy flare), only in sight; storehouse crates and item hops follow each building's own footprint on the halved grid; the boss frost runs down a belt per metre.
 - World a36cea3 (0 errors, proof hashes unchanged): the tower firing loop on every oak tower, load, draw, shoot, recover timed from content's shots per second for the ammo held (measured gap as fallback and under the hero's aura), bolt on the cord, bow kick, catapult winch and stone, fireball with bellows, frost shard, tesla sparks, holy light, every drawn shot from the muzzle blending into the sim path over 3 m; FeelHooks TowerShot and BuildingHalf. Web build 14 granted.
 - Ui 79166d0: footprint ghosts seen on screen (unity/build/ui-shots/ui-01f-ghost-2x2.png tower on a corner, ui-01g-ghost-3x3.png forge on a centre, ui-01h-ghost-4x4.png storehouse), Belt list "0.25 wood a tile"; the fake game's long belt runs hid the junction links, fix written for the next shots run. World unity-bridge-check granted for the tower firing loops with feel's TowerFlash.
 - Ui 3b17060, cc95630 (215 tests): the UI on the halved grid, fake game at 1 m with the new footprints and prices, ghosts and snapping by footprint (even sides on a corner, odd on a centre), tests moved to tile helpers, stamps keep size and orientation on big footprints; ui-shots granted for the 2x2, 3x3 and 4x4 ghosts.

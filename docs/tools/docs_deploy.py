@@ -25,6 +25,7 @@ PROJECT = "hollowtide-docs"
 FOLDERS = ["oak", "bosses"]
 
 ORDER = [
+    ("sound/boss-breaks.html", "Boss breaks sounds", "26 candidates: dragon fire breath, wood burning, burnt collapse, ox charge, wall burst, bigger crush, today's sound first in each row"),
     ("bosses.html", "Bosses", "the four undead bosses live, walking, biting, special attacks with their reload"),
     ("oak.html", "Oak models", "the golden oak pieces live in 3D, belt running, a chain from camp to storehouse"),
     ("sound/bosses.html", "Boss sounds", "19 candidates: crash, frost hiss, hound thud, one roar per boss, design picks marked"),

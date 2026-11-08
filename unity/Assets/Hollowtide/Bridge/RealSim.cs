@@ -27,6 +27,8 @@ namespace Hollowtide.Bridge
         public IReadOnlyList<string> ItemNames => items;
         public IReadOnlyList<string> BuildingNames => buildings;
         public IReadOnlyList<string> EnemyNames => enemies;
+        readonly List<bool> flying = new List<bool>();
+        public IReadOnlyList<bool> EnemyFlying => flying;
         public IReadOnlyList<string> UnitNames => units;
         public IReadOnlyList<string> ProjectileNames => projectiles;
         readonly List<string> walls = new List<string>();
@@ -294,6 +296,8 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < st.ItemCount; i++) items.Add(st.ItemName(i));
             for (int i = 0; i < 256; i++) { var n = st.BuildingKindName(i); if (n == null) break; buildings.Add(n); }
             for (int i = 0; i < 256; i++) { var n = st.EnemyKindName(i); if (n == null) break; enemies.Add(n); }
+            flying.Clear();
+            for (int i = 0; i < enemies.Count; i++) flying.Add(sim.Content.Tables.Enemies[i].Flies);
             for (int i = 0; i < 256; i++) { var n = st.UnitKindName(i); if (n == null) break; units.Add(n); }
             for (int i = 0; i < 64; i++) { var n = st.WallKindName(i); if (n == null) break; walls.Add(n); }
             for (int i = 0; i < 256; i++) { string n; try { n = st.ProjectileName(i); } catch { n = null; } if (n == null) break; projectiles.Add(n); }
@@ -697,6 +701,7 @@ namespace Hollowtide.Bridge
             int high = Math.Min(en.High, me.Capacity);
             me.High = high;
             var ek = en.Kind; var ex = en.X; var ey = en.Y; var ehp = en.Hp; var emax = en.MaxHp; var ef = en.Facing; var es = en.State; var eb = en.EffectBits;
+            var et = en.TargetId; var ec = en.CarryItem; var ew = en.InWater;
             for (int i = 0; i < high; i++)
             {
                 bool alive = en.IsAlive(i);
@@ -704,6 +709,7 @@ namespace Hollowtide.Bridge
                 if (!alive) continue;
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
                 me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
+                me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i];
             }
 
             // Units by slot, the hero (a special unit) left out: he has his own look
@@ -721,6 +727,7 @@ namespace Hollowtide.Bridge
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
+                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false;
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;
@@ -731,14 +738,14 @@ namespace Hollowtide.Bridge
             var st = sim.State;
             // Projectiles
             var pr = st.Projectiles;
-            var psx = pr.StartX; var psy = pr.StartY; var ptx = pr.TargetX; var pty = pr.TargetY;
+            var psx = pr.StartX; var psy = pr.StartY; var ptx = pr.TargetX; var pty = pr.TargetY; var psrc = pr.SourceId;
             int pc = 0;
             for (int i = 0; i < pr.High && pc < s.ProjX.Length; i++)
             {
                 if (!pr.IsAlive(i)) continue;
                 float vx = pr.VX[i], vy = pr.VY[i], len = (float)Math.Sqrt(vx * vx + vy * vy);
                 s.ProjX[pc] = pr.X[i]; s.ProjY[pc] = pr.Y[i]; s.ProjDirX[pc] = len > 0 ? vx / len : 1; s.ProjDirY[pc] = len > 0 ? vy / len : 0; s.ProjKind[pc] = pr.Kind[i];
-                s.ProjSpeed[pc] = len;
+                s.ProjSpeed[pc] = len; s.ProjSource[pc] = psrc[i];
                 s.ProjStartX[pc] = psx[i]; s.ProjStartY[pc] = psy[i]; s.ProjTargetX[pc] = ptx[i]; s.ProjTargetY[pc] = pty[i];
                 pc++;
             }
@@ -917,6 +924,7 @@ namespace Hollowtide.Bridge
                 s.BuildingRising[bc] = b.Rising;
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material == 1;
+                s.BuildingReload[bc] = b.Reload; s.BuildingTarget[bc] = b.TargetId;
                 // What a tower can shoot, an entry per kind of ammo, in feed order.
                 s.BuildingShowsAmmo[bc] = st.BuildingKindOf(b).FeedByItem != null;
                 st.TowerAmmo(b, ammoLines);

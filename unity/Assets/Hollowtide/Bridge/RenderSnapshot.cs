@@ -92,6 +92,7 @@ namespace Hollowtide.Bridge
         public readonly float[] ProjStartX, ProjStartY, ProjTargetX, ProjTargetY;
         public readonly float[] ProjSpeed;   // metres a second, from the sim's velocity
         public readonly int[] ProjKind;
+        public readonly int[] ProjSource;   // the id of what shot it (a tower, an enemy), 0 when unknown
 
         public int BeltItemCount;
         public readonly float[] ItemX, ItemY, ItemDirX, ItemDirY;
@@ -180,6 +181,9 @@ namespace Hollowtide.Bridge
         public readonly int[] BuildingLastShot;
         public readonly int[] BuildingWorkNode;
         public readonly bool[] BuildingStone;
+        // A tower: its reload, 0 just shot to 1 ready (1 for every other building), and what it aims at now (0 none).
+        public readonly float[] BuildingReload;
+        public readonly int[] BuildingTarget;
         // A tower's ammo: up to MaxAmmo lines per building, at index building * MaxAmmo + line.
         public const int MaxAmmo = 4;
         public readonly bool[] BuildingShowsAmmo;   // a tower: it shoots what it is fed
@@ -219,7 +223,7 @@ namespace Hollowtide.Bridge
             ProjDirX = new float[caps.Projectiles]; ProjDirY = new float[caps.Projectiles];
             ProjStartX = new float[caps.Projectiles]; ProjStartY = new float[caps.Projectiles];
             ProjTargetX = new float[caps.Projectiles]; ProjTargetY = new float[caps.Projectiles]; ProjSpeed = new float[caps.Projectiles];
-            ProjKind = new int[caps.Projectiles];
+            ProjKind = new int[caps.Projectiles]; ProjSource = new int[caps.Projectiles];
             ItemX = new float[caps.BeltItems]; ItemY = new float[caps.BeltItems];
             ItemDirX = new float[caps.BeltItems]; ItemDirY = new float[caps.BeltItems];
             ItemPrevX = new float[caps.BeltItems]; ItemPrevY = new float[caps.BeltItems];
@@ -234,7 +238,7 @@ namespace Hollowtide.Bridge
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings]; BuildingReload = new float[caps.Buildings]; BuildingTarget = new int[caps.Buildings];
             BuildingRising = new bool[caps.Buildings];
             BuildingLight = new byte[caps.Buildings]; BuildingLightReason = new byte[caps.Buildings];
             BuildingInSides = new byte[caps.Buildings]; BuildingOutSides = new byte[caps.Buildings]; BuildingLastOut = new byte[caps.Buildings];
@@ -257,12 +261,17 @@ namespace Hollowtide.Bridge
         public readonly int[] Generation, Kind;
         public readonly float[] X, Y, Facing, Hp01, MaxHp;
         public readonly byte[] State, Effects, Rule;
+        // Enemies (8 Nov, second wave): what it attacks now (0 none), the item it carries off (-1 none: the
+        // carrion kite), in lake or river water now (a swimmer). Units leave them at 0, -1, false.
+        public readonly int[] Target, Carry;
+        public readonly bool[] InWater;
 
         public Movers(int cap)
         {
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap];
         }
 
         public int Capacity => Alive.Length;
@@ -340,6 +349,12 @@ namespace Hollowtide.Bridge
         public const int BeltIgnited = (int)Hollowtide.Game.EventType.BeltIgnited;
         public const int SunburnStarted = (int)Hollowtide.Game.EventType.SunburnStarted;
         public const int BuildingDamaged = (int)Hollowtide.Game.EventType.BuildingDamaged;
+        // The second wave (8 Nov; AttackWindup is further down). Id enemy, Kind its kind, Other the building shot, Amount damage, Pos where it stands: the bone archer's arrow.
+        public const int EnemyShot = (int)Hollowtide.Game.EventType.EnemyShot;
+        // Id the belt piece or building it was taken from, Kind the item, Other the enemy, Pos there: the kite's dive.
+        public const int ItemLost = (int)Hollowtide.Game.EventType.ItemLost;
+        // Id the swimmer, Kind its kind, Pos where it comes up onto land.
+        public const int Surfaced = (int)Hollowtide.Game.EventType.Surfaced;
         public const int BeltDestroyed = (int)Hollowtide.Game.EventType.BeltDestroyed;
         public const int TowerFrozen = (int)Hollowtide.Game.EventType.TowerFrozen;
         public const int PileAdded = (int)Hollowtide.Game.EventType.PileAdded;

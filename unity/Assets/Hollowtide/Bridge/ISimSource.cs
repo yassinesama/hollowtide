@@ -27,6 +27,8 @@ namespace Hollowtide.Bridge
         IReadOnlyList<string> ItemNames { get; }
         IReadOnlyList<string> BuildingNames { get; }
         IReadOnlyList<string> EnemyNames { get; }
+        // Per enemy kind, like EnemyNames: true for a kind that flies (content's "flies"). Null when unknown.
+        IReadOnlyList<bool> EnemyFlying => null;
         IReadOnlyList<string> UnitNames { get; }
         IReadOnlyList<string> ProjectileNames { get; }
         IReadOnlyList<string> WallNames { get; }

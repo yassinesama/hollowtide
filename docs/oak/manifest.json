@@ -48,6 +48,8 @@
     "mine",
     "mine_stone",
     "palisade",
+    "pot_maker",
+    "pot_maker_stone",
     "saw_table",
     "saw_table_stone",
     "storehouse_rack",
@@ -58,6 +60,6 @@
     "wall_plank",
     "wall_stone"
   ],
-  "written": "2026-11-08 13:55",
+  "written": "2026-11-08 14:33",
   "source": "unity/Assets/Hollowtide/Art/Models/oak"
 }

@@ -332,6 +332,11 @@ namespace Hollowtide.World
         public GroundMarks Marks;
         public readonly List<Look> Looks = new List<Look>();
         public float Height = 1.6f;
+        // Where a shot from the shooter standing at (x, y) left its muzzle (the tower's firing loop), or
+        // false: the drawn shot starts there and blends into the sim's path over its first BlendMetres.
+        public delegate bool MuzzleFn(float x, float y, out Vector3 muzzle);
+        public MuzzleFn Muzzle;
+        const float BlendMetres = 3f;
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         readonly Dictionary<Material, InstancedBatch> trails = new Dictionary<Material, InstancedBatch>();
         Light[] lights;
@@ -371,6 +376,11 @@ namespace Hollowtide.World
                 float slope = total > 0.01f ? arc * 4f * (1f - 2f * t) / total : 0f;
                 var along = dir.sqrMagnitude > 0.0001f ? (dir + Vector3.up * slope).normalized : Vector3.forward;
                 var pos = WorldKit.ToWorld(x, y, h);
+                if (Muzzle != null && done < BlendMetres && Muzzle(sx, sy, out var muzzle))
+                {
+                    float w = 1f - done / BlendMetres;
+                    pos += (muzzle - WorldKit.ToWorld(sx, sy, Height)) * (w * w * (3f - 2f * w));
+                }
                 if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn, look.Scale));
                 if (look.Fireball > 0f && Marks != null)
                 {

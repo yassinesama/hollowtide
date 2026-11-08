@@ -24,12 +24,38 @@ namespace Hollowtide.World
             public Transform Bow, Arm, Fire, Bellows, Crystal;
             public Quaternion ArmRot, CrystalRot;
             public Vector3 FireScale, BellowsScale, CrystalScale;
+            // The firing loop's parts (content 203f660): what is loaded, drawn and shot. Missing ones are skipped.
+            public Transform Cord, Bolt, Stone, Winch, Ball, Shard, Coil, Light;
+            public readonly Transform[] Sparks = new Transform[3];
+            public Vector3 CordPos, CoilScale;
+            public Quaternion WinchRot, CoilRot, BowAim;
+            public float Interval = 1f;   // seconds between shots: content's, or the measured gap (Measured) when shorter or unknown
+            public float Measured;
+            public float Kick;            // the bow's kick, 1 on the shot, easing to 0
         }
+
+        // The loop between two shots, as parts of the time between them (Interval): recover from the shot,
+        // then load (the next bolt, stone, ball or shard appears), then draw (the cord back, the fire
+        // growing, the crystal brightening) until the next shot releases it. Held drawn for one more
+        // interval in case the next shot is late, then eased back to rest, loaded, while nothing comes.
+        const float LoadAt = 0.35f, DrawEnd = 1f, HoldEnd = 2f;
+        const float KickDegrees = 10f, KickSeconds = 0.2f, CordBack = 0.2f;
+
+        // Where each tower's last shot left its muzzle, by the tower's position: the projectile drawn from
+        // that tower starts there and blends into the sim's path (ProjectileRenderer.MuzzleAt).
+        static readonly Dictionary<Vector2Int, Vector3> muzzles = new Dictionary<Vector2Int, Vector3>();
+        static Vector2Int Key(float x, float y) => new Vector2Int(Mathf.RoundToInt(x * 2f), Mathf.RoundToInt(y * 2f));
+        public static bool MuzzleAt(float x, float y, out Vector3 muzzle) => muzzles.TryGetValue(Key(x, y), out muzzle);
         readonly Dictionary<int, Part> parts = new Dictionary<int, Part>();
         readonly List<int> gone = new List<int>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly GroundMarks marks;
         Transform container;
+
+        // The content's seconds between shots for a tower kind holding this ammo item (0 when unknown),
+        // filled by WorldGame. The loop runs on it from the first shot; a measured gap only when it is
+        // missing, or when the shots come faster than it (the hero's aura makes nearby towers 50 percent faster).
+        public System.Func<string, int, float> SecondsPerShot;
 
         readonly Transform parent;
         public TowerMotion(GroundMarks marks, Transform parent)
@@ -39,9 +65,18 @@ namespace Hollowtide.World
             FeelHooks.TowerFired += (id, shot, left, target, at) =>
             {
                 if (!parts.TryGetValue(id, out var p) || p.Root == null) return;
+                float gap = Time.time - p.LastShot;
+                if (gap > 0.2f && gap < 6f) p.Measured = p.Measured > 0f ? Mathf.Lerp(p.Measured, gap, 0.5f) : gap;
                 p.LastShot = Time.time;
+                p.Kick = 1f;
                 var d = at - p.Root.position; d.y = 0f;
                 if (d.sqrMagnitude > 0.01f) p.Aim = d.normalized;
+                if (!p.Oak) return;
+                // The shot leaves now: from the loaded part, before the loop hides it this frame.
+                var muzzle = Muzzle(p);
+                muzzles[Key(p.Root.position.x, p.Root.position.z)] = muzzle;
+                var dir = at - muzzle;
+                FeelHooks.Shot(p.Kind, muzzle, dir.sqrMagnitude > 0.0001f ? dir.normalized : p.Aim);
             };
         }
 
@@ -66,7 +101,14 @@ namespace Hollowtide.World
                 }
                 bool shown = root.gameObject.activeInHierarchy;
                 if (p.Turn.gameObject.activeSelf != shown) p.Turn.gameObject.SetActive(shown);
-                if (shown) Animate(p, t, dt, night, s.BuildingFed[i] > 0f || s.BuildingHopper[i] > 0);
+                if (shown)
+                {
+                    // Game speed shortens the real time between shots: content's seconds are game seconds.
+                    float content = SecondsPerShot != null ? SecondsPerShot(kind, s.BuildingHopperItem[i]) : 0f;
+                    if (content > 0f && s.Speed > 0) content /= s.Speed;
+                    p.Interval = content <= 0f ? (p.Measured > 0f ? p.Measured : p.Interval) : p.Measured > 0f && p.Measured < content * 0.8f ? p.Measured : content;
+                    Animate(p, t, dt, night, s.BuildingFed[i] > 0f || s.BuildingHopper[i] > 0);
+                }
             }
             gone.Clear();
             foreach (var id in parts.Keys) if (!seen.Contains(id)) gone.Add(id);
@@ -167,52 +209,140 @@ namespace Hollowtide.World
             p.Fire = Oak.Find(root, kind + "_fire");
             p.Bellows = Oak.Find(root, kind + "_bellows");
             p.Crystal = Oak.Find(root, kind + "_crystal");
-            p.Oak = p.Bow != null || p.Arm != null || p.Fire != null || p.Bellows != null || p.Crystal != null;
+            p.Cord = Oak.Find(root, kind + "_cord");
+            p.Bolt = Oak.Find(root, kind + "_bolt");
+            p.Stone = Oak.Find(root, kind + "_stone");
+            p.Winch = Oak.Find(root, kind + "_winch");
+            p.Ball = Oak.Find(root, kind + "_ball");
+            p.Shard = Oak.Find(root, kind + "_shard");
+            p.Coil = Oak.Find(root, kind + "_coil");
+            p.Light = Oak.Find(root, kind + "_light");
+            for (int k = 0; k < p.Sparks.Length; k++) p.Sparks[k] = Oak.Find(root, kind + "_spark_" + (k + 1));
+            p.Oak = p.Bow != null || p.Arm != null || p.Fire != null || p.Bellows != null || p.Crystal != null || p.Coil != null || p.Light != null;
             if (p.Arm != null) p.ArmRot = p.Arm.localRotation;
             if (p.Fire != null) p.FireScale = p.Fire.localScale;
             if (p.Bellows != null) p.BellowsScale = p.Bellows.localScale;
             if (p.Crystal != null) { p.CrystalRot = p.Crystal.localRotation; p.CrystalScale = p.Crystal.localScale; }
-            if (p.Kind == "catapult") p.Reload = 2f; else if (p.Kind == "frost_tower") p.Reload = 1f;
+            if (p.Bow != null) p.BowAim = p.Bow.rotation;
+            if (p.Cord != null) p.CordPos = p.Cord.localPosition;
+            if (p.Winch != null) p.WinchRot = p.Winch.localRotation;
+            if (p.Coil != null) { p.CoilRot = p.Coil.localRotation; p.CoilScale = p.Coil.localScale; }
+            // Until two shots have been seen: the content rate (1 a second, the catapult and holy light 0.5).
+            p.Interval = p.Kind == "catapult" || p.Kind == "holy_tower" ? 2f : 1f;
+            p.Reload = p.Interval;
             return p.Oak;
         }
 
-        // The oak parts: the bow turns to the target; the catapult's arm throws up to the top beam on the
-        // shot and is wound back down over the reload (resting low, cocked); the fire breathes and flares
-        // on a shot while the bellows press; the frost crystal turns and swells as it charges.
+        // The point a shot leaves from, in the world: the bolt's middle, the stone at the top of the throw,
+        // the fireball, the shard, the coil, the light. The tower's roof when the part is missing.
+        static Vector3 Muzzle(Part p)
+        {
+            switch (p.Kind)
+            {
+                case "arrow_tower":
+                    if (p.Bolt != null) return WorldKit.Bounds(p.Bolt).center;
+                    if (p.Bow != null) return p.Bow.position;
+                    break;
+                case "catapult":
+                    if (p.Stone != null && p.Arm != null)
+                    {
+                        var from = WorldKit.Bounds(p.Stone).center - p.Arm.position;
+                        return p.Arm.position + Quaternion.AngleAxis(ThrowTop, p.Arm.right) * from;
+                    }
+                    break;
+                case "flame_tower": if (p.Ball != null) return p.Ball.position; break;
+                case "frost_tower": if (p.Shard != null) return p.Shard.position; break;
+                case "tesla_tower": if (p.Coil != null) return p.Coil.position; break;
+                case "holy_tower": if (p.Light != null) return p.Light.position; break;
+            }
+            return p.Root.position + Vector3.up * p.Roof;
+        }
+
+        const float ThrowTop = 100f, ThrowSeconds = 0.12f;
+
+        static void Show(Transform t, bool on) { if (t != null && t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }
+        static float Smooth(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
+
+        // The oak towers' firing loop (DESIGN.md, "Every tower plays a full firing loop"), timed from the
+        // last shot and the measured time between shots: load, draw, shoot (on the sim's shot), recover.
         void AnimateOak(Part p, float t, float dt, bool fed)
         {
-            float since = t - p.LastShot;
-            if (p.Bow != null) p.Bow.rotation = Quaternion.Slerp(p.Bow.rotation, Quaternion.LookRotation(p.Aim), 1f - Mathf.Exp(-12f * dt));
+            float since = t - p.LastShot, I = Mathf.Max(0.3f, p.Interval);
+            float u = since / I;
+            bool loaded = fed && u >= LoadAt;
+            // Draw: 0 at rest, up to 1 by the next shot, held, then eased back when no shot comes.
+            float draw = !loaded ? 0f : u < DrawEnd ? Smooth((u - LoadAt) / (DrawEnd - LoadAt)) : u < HoldEnd ? 1f : 1f - Smooth((u - HoldEnd) * I / 0.4f);
+            p.Kick = Mathf.MoveTowards(p.Kick, 0f, dt / KickSeconds);
+
+            if (p.Bow != null)
+            {
+                p.BowAim = Quaternion.Slerp(p.BowAim, Quaternion.LookRotation(p.Aim), 1f - Mathf.Exp(-12f * dt));
+                p.Bow.rotation = p.BowAim * Quaternion.Euler(-KickDegrees * p.Kick * p.Kick, 0f, 0f);   // pitch up on the shot, settling
+            }
+            if (p.Cord != null) p.Cord.localPosition = p.CordPos + Vector3.back * (CordBack * draw);
+            Show(p.Bolt, loaded);
+
             if (p.Arm != null)
             {
-                const float Throw = 0.12f, Top = 100f;
-                float up = since < Throw ? since / Throw : 1f - Mathf.Clamp01((since - Throw) / Mathf.Max(0.1f, p.Reload * 0.7f));
-                p.Arm.localRotation = p.ArmRot * Quaternion.AngleAxis(Top * up, Vector3.right);
+                // Thrown up to the top beam on the shot, wound back down to level (cocked) over the recover.
+                float down = Mathf.Max(0.1f, (LoadAt * I) - ThrowSeconds);
+                float up = since < ThrowSeconds ? since / ThrowSeconds : 1f - Smooth((since - ThrowSeconds) / down);
+                p.Arm.localRotation = p.ArmRot * Quaternion.AngleAxis(ThrowTop * up, Vector3.right);
+                if (p.Winch != null && since > ThrowSeconds && up > 0.001f) p.Winch.localRotation *= Quaternion.AngleAxis(-540f * dt, Vector3.right);
             }
+            Show(p.Stone, loaded);
+
             if (p.Fire != null)
             {
                 float flare = since < 0.4f ? 1f - since / 0.4f : 0f;
-                float size = (fed ? 0.85f : 0.45f) + 0.1f * Mathf.Sin(t * 9f) + 0.05f * Mathf.Sin(t * 23f) + 0.5f * flare;
+                float size = (fed ? 0.85f : 0.45f) + 0.1f * Mathf.Sin(t * 9f) + 0.05f * Mathf.Sin(t * 23f) + 0.5f * flare + 0.2f * draw;
                 p.Fire.localScale = p.FireScale * size;
                 if (fed && since > 0.6f && Random.value < dt * 1.2f) marks.Spawn(GroundMarks.Kind.Smoke, p.Fire.position + Vector3.up * 0.3f, 0.3f, 0.9f, 1.4f, 1.4f, 0.8f, default, 0.9f);
             }
+            if (p.Ball != null) p.Ball.localScale = Vector3.one * (loaded ? Mathf.Max(0.001f, draw) : 0f);
             if (p.Bellows != null)
             {
-                float press = since < 0.3f ? Mathf.Sin(since / 0.3f * Mathf.PI) : 0f;
+                // Pumps while the fireball grows, and once more on the shot.
+                float press = since < 0.3f ? Mathf.Sin(since / 0.3f * Mathf.PI) : draw > 0f && draw < 1f ? 0.5f + 0.5f * Mathf.Sin(t * 14f) : 0f;
                 p.Bellows.localScale = Vector3.Scale(p.BellowsScale, new Vector3(1f, 1f - 0.45f * press, 1f));
             }
+
             if (p.Crystal != null)
             {
-                float charge = fed ? Mathf.Clamp01(since / p.Reload) : 0f;
-                p.Crystal.localRotation = p.CrystalRot * Quaternion.Euler(0f, t * 40f, 0f);
-                p.Crystal.localScale = p.CrystalScale * (0.85f + 0.3f * charge * charge);
-                if (Random.value < dt * 0.8f) marks.Spawn(GroundMarks.Kind.Mist, p.Crystal.position, 0.4f, 0.9f, 1.2f, 1.2f, 0.7f, default, -0.2f);
+                p.Crystal.localRotation = p.CrystalRot * Quaternion.Euler(0f, t * (40f + 140f * draw), 0f);
+                p.Crystal.localScale = p.CrystalScale * (0.85f + 0.3f * draw * draw);
+                if (Random.value < dt * (0.8f + 2f * draw)) marks.Spawn(GroundMarks.Kind.Mist, p.Crystal.position, 0.4f, 0.9f, 1.2f, 1.2f, 0.7f, default, -0.2f);
+            }
+            Show(p.Shard, loaded);
+
+            if (p.Coil != null)
+            {
+                p.Coil.localRotation = p.CoilRot * Quaternion.Euler(0f, t * (30f + 400f * draw), 0f);
+                p.Coil.localScale = p.CoilScale * (1f + 0.08f * draw * Mathf.Abs(Mathf.Sin(t * 20f)));
+            }
+            for (int k = 0; k < p.Sparks.Length; k++)
+            {
+                var sp = p.Sparks[k];
+                if (sp == null) continue;
+                bool on = loaded && draw > (k + 1) / 4f && Random.value > 0.25f;   // in turn as the charge builds, flickering
+                Show(sp, on);
+                if (on) sp.localRotation = Quaternion.Euler(0f, k * 120f + Random.Range(-25f, 25f), 0f);
+            }
+
+            if (p.Light != null)
+            {
+                // Gathers through the draw, flares on the shot, then fades to nothing.
+                float flare = since < 0.4f ? 1.5f * (1f - since / 0.4f) : 0f;
+                float glow = Mathf.Max(flare, loaded ? draw * (0.9f + 0.1f * Mathf.Sin(t * 6f)) : 0f);
+                p.Light.localScale = Vector3.one * glow;
+                if (s_night && glow > 0.05f) marks.Now(GroundMarks.Kind.HolyShaft, p.Light.position, 0.6f, 0.35f * Mathf.Min(1f, glow));
             }
         }
+        bool s_night;
 
         void Animate(Part p, float t, float dt, bool night, bool fed)
         {
-            if (p.Oak) { AnimateOak(p, t, dt, fed); return; }
+            if (p.Oak) { s_night = night; AnimateOak(p, t, dt, fed); return; }
             float since = t - p.LastShot;
             // Turn toward the last target (the arm and the nozzle point where the shot went).
             if (p.Kind != "frost_tower" && p.Kind != "tesla_tower" && p.Kind != "holy_tower")

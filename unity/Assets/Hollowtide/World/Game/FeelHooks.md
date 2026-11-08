@@ -30,6 +30,7 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 | Smashed | building or wall id, its kind, where | the skull colossus wrecked it outright. The sim wrecks it in the same tick, so Building(id) already answers with the ruin. shift-world draws the stomp and a dust ring |
 | BeltsFrozen | the frozen tiles from the dragon's end outward, seconds frozen | the bone dragon's breath froze a belt run. shift-world plays the breath and draws the tiles pale blue and still |
 | EnemyLeapt | enemy id, kind, from, where it lands, seconds in the air | the bone hound leaps a wall. shift-world plays its jump on an arc over the wall; the landing sound plays after the air time |
+| TowerShot | tower kind (arrow_tower, catapult, flame_tower, frost_tower, tesla_tower, holy_tower), muzzle, direction | the drawn shot leaves an oak tower: in the frame the tower's firing loop releases it, which is the sim's shot. Muzzle is where it leaves in the world (the bolt, the stone at the top of the throw, the fireball, the shard, the coil, the light), direction a unit vector toward the target. The drawn shot starts at the muzzle and joins the sim's path within 3 m |
 
 FeelHooks.Shake(amount) shakes the camera (0 to 0.6). A look check, -feelboss bone_hound (or rift_ox, bone_dragon, skull_colossus), sends one boss out of the rift nearest the hero three seconds in, with the camera on that rift.
 
@@ -45,6 +46,7 @@ FeelHooks.HeroUnloaded += (item, targetId, from, to) => MyFlyer.Launch(item, fro
 |---|---|
 | FeelHooks.Hero | the hero's root transform (the body moves with it) |
 | FeelHooks.Building(id) | the root transform of a building's model, or null |
+| FeelHooks.BuildingHalf(id) | half its width in metres: its footprint is its centre plus and minus this (a 4 by 4 storehouse 2, a 3 by 3 refiner 1.5, a tower 1), 0 if it is not on the map |
 | FeelHooks.Node(simNodeId) | the root transform of a resource node (one tree or one boulder, drawn instanced under it), or null |
 | FeelHooks.NodeLeft(simNodeId) | how much of the node is left, 0 to 1; 0 if it is not on the map |
 | FeelHooks.NodeKind(simNodeId) | the node's kind: woods, stone, an ore; null if it is not on the map |

@@ -64,11 +64,18 @@ namespace Hollowtide.World
         public static event Action<int, string, Vector3, Vector3, float> EnemyLeapt;
         // Shake the camera (0 to 0.6, the most it takes).
         public static void Shake(float amount) => shake?.Invoke(amount);
+        // A tower's shot leaving its muzzle, in the frame the drawn shot leaves (the firing loop releases on
+        // the sim's shot): (tower kind, the muzzle in the world, the way it flies, a unit vector).
+        public static event Action<string, Vector3, Vector3> TowerShot;
+        internal static void Shot(string kind, Vector3 muzzle, Vector3 direction) => TowerShot?.Invoke(kind, muzzle, direction);
         internal static Action<float> shake;
 
         // Lookups. Null when the thing is not on the map.
         public static Transform Hero => hero?.Invoke();
         public static Transform Building(int id) => building?.Invoke(id);
+        // Half a building's width in metres, its footprint is its centre plus and minus this (a 4 by 4
+        // storehouse is 2, a 3 by 3 refiner 1.5, a tower 1). 0 when it is not on the map.
+        public static float BuildingHalf(int id) => buildingHalf.TryGetValue(id, out var h) ? h : 0f;
         public static Transform Node(int simNodeId) => node?.Invoke(simNodeId);
         // The item's look on belts and on the hero: mesh, material, scale, lift above the belt.
         public static BeltRenderer.ItemLook? Item(string name)
@@ -140,6 +147,7 @@ namespace Hollowtide.World
 
         static readonly Dictionary<int, byte> stallBefore = new Dictionary<int, byte>();
         static readonly Dictionary<int, Vector3> buildingAt = new Dictionary<int, Vector3>();
+        static readonly Dictionary<int, float> buildingHalf = new Dictionary<int, float>();
         static readonly Dictionary<int, int> towerAmmo = new Dictionary<int, int>();
         static string StallName(byte stall) => RenderSnapshot.StallName(stall) ?? "";
         static readonly List<Worksite> worksites = new List<Worksite>();
@@ -171,13 +179,14 @@ namespace Hollowtide.World
             enemiesKnown = true;
         }
 
-        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
+        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
         {
             NewEnemies(s, sim);
             buildingAt.Clear();
+            buildingHalf.Clear();
             worksites.Clear();
             stores.Clear();
             int pile = 0;
@@ -187,6 +196,7 @@ namespace Hollowtide.World
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                buildingHalf[s.BuildingId[i]] = s.BuildingHalf[i];
                 string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
                 if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
                     worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i], Rising = s.BuildingRising[i] });

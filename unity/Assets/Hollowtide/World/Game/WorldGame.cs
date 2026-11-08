@@ -449,6 +449,7 @@ namespace Hollowtide.World
 
             // Projectiles
             shots = Add<ProjectileRenderer>("projectiles");
+            shots.Muzzle = TowerMotion.MuzzleAt;
             var arrowMesh = MeshOf("Props/arrow");
             foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
 
@@ -469,6 +470,17 @@ namespace Hollowtide.World
             if (shots != null) shots.Marks = marks;
             bolts = Add<BoltRenderer>("lightning");
             towers = new TowerMotion(marks, transform);
+            // Each tower's time between shots with the ammo it holds now: content's feeds.<item>.shotsPerSecond.
+            var itemNames = sim.ItemNames;
+            towers.SecondsPerShot = (kind, item) =>
+            {
+                var feeds = b[kind]?["feeds"] as JObject;
+                if (feeds == null) return 0f;
+                var feed = item >= 0 && item < itemNames.Count ? feeds[itemNames[item]] : null;
+                float rate = (float?)feed?["shotsPerSecond"] ?? 0f;
+                if (rate <= 0f) foreach (var f in feeds.Properties()) { rate = (float?)f.Value["shotsPerSecond"] ?? 0f; if (rate > 0f) break; }
+                return rate > 0f ? 1f / rate : 0f;
+            };
             // The bosses with a model of their own are drawn by BossLook, the crowd leaves them alone.
             bossLook = Add<BossLook>("bosses");
             bossLook.KindNames = sim.EnemyNames;

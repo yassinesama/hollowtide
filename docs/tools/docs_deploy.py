@@ -27,12 +27,12 @@ FOLDERS = ["oak", "bosses"]
 FILES = ["review.css", "review.js"]
 
 ORDER = [
+    ("belt-themes.html", "Stone looks and belt themes", "round five STONE on top: six sheets S1 to S6, four ways to stone each family, pick a letter per sheet or one for all; earlier rounds folded"),
     ("sound/night.html", "Night sounds", "no music at night: two whole nights in 45 s, five beds, five sounds, pick one M or a bed plus sounds"),
     ("sound/boss-breaks.html", "Boss breaks sounds", "26 candidates: dragon fire breath, wood burning, burnt collapse, ox charge, wall burst, bigger crush, today's sound first in each row"),
     ("bosses.html", "Bosses", "the four undead bosses live, walking, biting, special attacks with their reload"),
     ("oak.html", "Oak models", "the golden oak pieces live in 3D, belt running, a chain from camp to storehouse"),
     ("sound/bosses.html", "Boss sounds", "19 candidates: crash, frost hiss, hound thud, one roar per boss, design picks marked"),
-    ("belt-themes.html", "Belt themes", "round four in the game look, pick a T; earlier rounds folded"),
     ("building-lights.html", "Building lights", "green, amber, red lantern on every building, six questions"),
     ("swarm.html", "Swarm spacing", "four pictures of the same ten runners, pick a spacing"),
     ("sound/footsteps.html", "Footsteps", "five step sounds, pick one"),

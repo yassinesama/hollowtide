@@ -1,0 +1,22 @@
+# Second wave creatures
+
+Five enemies from the second wave of content (8 Nov evening, see /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/DESIGN.md "The second wave of content"): carrion_kite, mire_eel, drowned, bone_archer, shield_husk. They are built in the oak kit's flat look from separate parts, with no rig. Every moving part is a node of its own sitting at its joint, so world moves them in code, the way it moves the skull colossus.
+
+## Rebuild
+
+    /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity/Assets/Hollowtide/Art/Models/creatures/build_creatures.py
+
+The script borrows its shapes from ../oak/build_oak.py. The env vars CREATURES_OUT and CREATURES_RENDERS send the glbs and the pictures to a scratch folder. Build there and copy the glbs here only when no Unity run is going. The pictures go to /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/creatures
+
+## For world
+
+There is one material, "creature", with a small palette texture (creature_palette.png, point filter). It holds the oak colours plus bone, glow, rag, feather, eel, weed, mud and plate. Swap it for the toon material the same way as the oak set, and keep the glow cells bright: the eyes and the husk's visor slit.
+
+Axes are the oak set's: x right, y up, z forward (the way the creature faces). A creature's left is -x. Each part's node sits at its joint, and at rest every part has no rotation, so a move is a rotation about the part's own local axes.
+
+- Walkers (drowned, bone_archer, shield_husk). The root is <name>_hips, at hip height. Moves: <name>_torso tilts about x (positive leans forward) and <name>_head nods about x and turns about y. Each leg is <name>_thigh_l/_r at the hip with <name>_shin_l/_r at the knee; swing the thigh about x (negative swings it forward) and bend the knee about x (positive). A walk is the thighs swinging opposite each other, sin(2 pi t / period), the knee folding while its leg swings forward, and the arms swinging against the legs. Lift the hips so the lower foot stays on the ground, as the pictures do. Periods in the pictures: drowned 1.6 s, archer 1.1 s, husk 1.4 s.
+- drowned. Arms: drowned_arm_l/_r at the shoulder and drowned_forearm_l/_r at the elbow, both about x (negative raises). The attack is both arms up over the head, then down onto the target with the torso leaning in.
+- bone_archer. The left arm is raised forward at rest, with the bow standing up in its hand: bone_archer_arm_l, bone_archer_forearm_l, bone_archer_bow. The bow is the arrow tower's rig stood on end. bone_archer_bow_limb_u/_d are pinned at the grip and bend about x. bone_archer_bow_cord_u/_d are tied at their limb tips. bone_archer_bow_nock is an empty node where the cord halves meet, and bone_archer_arrow is its child. To draw, move the nock back along -z, bend each limb just enough that its half cord still reaches the nock, then point each half cord at the nock and stretch it along y. The numbers are worked out in vbow_draw() in the build script. The right arm (bone_archer_arm_r turned about y then x, bone_archer_forearm_r about x) brings its hand to the nock; reach() finds the angles. To loose, the nock goes back to rest and the arrow flies off along its local z.
+- shield_husk. The left arm (shield_husk_arm_l, its elbow fixed) holds shield_husk_shield in front of the body, its face to +z. The shield blocks a front half circle, 180 degrees. The right arm (shield_husk_arm_r) carries shield_husk_mace. The strike is the arm up (about x, negative), then down.
+- carrion_kite. The root is carrion_kite_body, the bird's middle: fly it, and pitch it nose down (about x, positive) for the dive. The wings are carrion_kite_wing_l/_r at the shoulders: flap about local z (the right wing rises with positive z, the left with negative), fold back about y for the dive. Also carrion_kite_head at the neck, carrion_kite_tail at the rump (about x), and carrion_kite_talons under the body, swinging forward about x to grab. The flap in the pictures is 34 degrees, cos(2 pi t / 1.2 s).
+- mire_eel. The root is mire_eel_head; mire_eel_jaw opens about x (positive drops it). The body is mire_eel_seg_1 to _7, each hinged at its front end to the one in front. A swim is a wave running down the chain: seg k turns about y by 24 sin(2 pi t / 1.2 - 0.9 k) degrees. The eel swims at the surface, its belly in the water.

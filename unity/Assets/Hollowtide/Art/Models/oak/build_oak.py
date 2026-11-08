@@ -646,9 +646,13 @@ CAT_POST = 1.2              # its four poles, off the middle on each axis
 BOW_ARC, BOW_FRONT, BOW_SPREAD, BOW_Y = 0.62, 0.42, math.radians(62), 0.375   # the bow's arc, from the bow's own origin
 
 
+def limb_tip(arc, front, spread, y):
+    """The right limb's tip of a bow lying flat, from the bow's origin; the left one is the same with x turned."""
+    return (arc * math.sin(spread), y, front + arc * (math.cos(spread) - 1.0))
+
+
 def bow_tip():
-    """The right limb's tip, from the bow's origin; the left one is the same with x turned."""
-    return (BOW_ARC * math.sin(BOW_SPREAD), BOW_Y, BOW_FRONT + BOW_ARC * (math.cos(BOW_SPREAD) - 1.0))
+    return limb_tip(BOW_ARC, BOW_FRONT, BOW_SPREAD, BOW_Y)
 
 
 POT_CHIMNEY = (0.3, 1.8, 0.45)   # the chimney's mouth on the pot maker, where feel puffs its smoke
@@ -1446,6 +1450,172 @@ def build_holy_tower(name, stone=False):
     light.lump((0.0, 0.0, 0.0), 0.28, (1.0, 1.0, 1.0), "holy_light", random.Random(47))
     return [t, light]
 
+# ---- The second wave (8 Nov evening, DESIGN.md "The second wave of content"): the ballista mast and the harpoon pier.
+# Both fire from a flat bow on a stock, the arrow tower's rig: two limbs pinned at a grip, each with its half cord tied at
+# its tip, the two halves meeting at the nock (an empty node). bow_draw() poses it with the cord never stretching.
+
+MAST_NEST = 2.55                       # the crow's nest floor
+BAL_ARC, BAL_FRONT, BAL_SPREAD, BAL_Y = 0.44, 0.36, math.radians(60), 0.08   # the ballista's arms, in the cradle's frame
+BAL_SWIVEL = (0.0, MAST_NEST, 0.0)     # the turntable on the nest floor: turn it about local y to aim
+BAL_CRADLE = (0.0, MAST_NEST + 0.46, 0.0)   # the trunnion in the yoke: tilt it about local x, negative raises the bolt
+PIER_DECK = 0.5                        # the pier's deck, half over land (-z), half over water (+z)
+PROD_ARC, PROD_FRONT, PROD_SPREAD, PROD_Y = 0.34, 0.4, math.radians(55), 0.07   # the harpoon gun's steel prod
+PIER_LAUNCHER = (0.0, PIER_DECK, 0.05)  # the post's foot on the deck: turn it about local y to aim along the water
+PIER_GUN = (0.0, PIER_DECK + 0.55, 0.05)     # the gun's trunnion in the fork: tilt it about local x
+LINE_EYE_Z = -0.28                     # the eye on the gun the harpoon's line runs from, in the gun's frame
+LINE_LONG = limb_tip(PROD_ARC, PROD_FRONT, PROD_SPREAD, PROD_Y)[2] - LINE_EYE_Z   # eye to the harpoon's tail at rest
+
+
+def bow_parts(prefix, arc, front, spread, colour, thick, cord_r):
+    """Two limbs pinned at the grip, each with its half cord tied at its tip and running to the middle."""
+    shapes = []
+    tip_x = arc * math.sin(spread)
+    for side, a0, a1 in (("l", -spread, 0.0), ("r", 0.0, spread)):
+        def half(u, a0=a0, a1=a1):
+            a = a0 + (a1 - a0) * u
+            return (arc * math.sin(a), 0.0, arc * (math.cos(a) - 1.0)), (math.cos(a), 0.0, -math.sin(a))
+        limb = Shape(f"{prefix}_limb_{side}")   # pinned at the grip: turn it about local y to bend it on the draw
+        limb.sweep(half, 6, -thick, thick, -thick * 1.15, thick * 1.15, colour, chamfer=0.012)
+        cord = Shape(f"{prefix}_cord_{side}")   # tied at its limb's tip (its origin): point it at the nock, stretch along x
+        sign = 1.0 if side == "l" else -1.0
+        cord.cyl((0.0, 0.0, 0.0), (sign * tip_x, 0.0, 0.0), cord_r, "rope", sides=6, chamfer=0.0)
+        cord.lathe((-sign * 0.02, 0.0, 0.0), (sign * 0.035, 0.0, 0.0), [(0, cord_r * 2.2), (1, cord_r * 2.2)], "rope", sides=6, smooth=False)
+        shapes += [limb, cord]
+    return shapes
+
+
+def bow_pivots(prefix, base, arc, front, spread, y):
+    """World pivots of a flat bow whose frame origin is at base."""
+    tx, ty, tz = limb_tip(arc, front, spread, y)
+    bx, by, bz = base
+    return {f"{prefix}_limb_l": (bx, by + y, bz + front), f"{prefix}_limb_r": (bx, by + y, bz + front),
+            f"{prefix}_cord_l": (bx - tx, by + ty, bz + tz), f"{prefix}_cord_r": (bx + tx, by + ty, bz + tz),
+            f"{prefix}_nock": (bx, by + ty, bz + tz)}
+
+
+def build_ballista_mast(name):
+    """A tall mast on a stone footing, four struts, a ladder, a crow's nest, and a swivel ballista on the nest."""
+    t = Shape(name + "_frame")
+    t.box((0.0, 0.08, 0.0), (1.5, 0.16, 1.5), "stone", chamfer=0.03)
+    t.cyl((0.0, 0.16, 0.0), (0.0, MAST_NEST - 0.06, 0.0), 0.13, "frame", sides=10, chamfer=0.03)
+    for x, z in ((-0.6, -0.6), (0.6, -0.6), (0.6, 0.6), (-0.6, 0.6)):
+        t.beam((x, 0.16, z), (x * 0.12, 1.5, z * 0.12), 0.07, "frame")
+        t.box((x, 0.21, z), (0.18, 0.1, 0.18), "peg", chamfer=0.015)
+    for sign in (-1.0, 1.0):   # the ladder up the south face
+        t.cyl((sign * 0.13, 0.16, -0.22), (sign * 0.13, MAST_NEST - 0.04, -0.22), 0.025, "frame", sides=6, chamfer=0.0)
+    for k in range(8):
+        y = 0.4 + k * 0.27
+        t.cyl((-0.13, y, -0.22), (0.13, y, -0.22), 0.02, "peg", sides=6, chamfer=0.0)
+    for k in range(4):   # brackets under the nest
+        a = math.pi / 4 + k * math.pi / 2
+        t.beam((0.0, MAST_NEST - 0.6, 0.0), (0.46 * math.sin(a), MAST_NEST - 0.08, 0.46 * math.cos(a)), 0.05, "frame")
+    t.lathe((0.0, MAST_NEST - 0.09, 0.0), (0.0, MAST_NEST, 0.0), [(0, 0.62), (1, 0.62)], "table", sides=12, smooth=False)
+    t.lathe((0.0, MAST_NEST - 0.11, 0.0), (0.0, MAST_NEST - 0.07, 0.0), [(0, 0.65), (1, 0.65)], "frame", sides=12, smooth=False)
+    posts = []
+    for k in range(10):   # the crow's nest rail, open at the ladder (south)
+        a = 2 * math.pi * k / 10
+        if abs(math.sin(a)) < 0.2 and math.cos(a) < 0:
+            posts.append(None)
+            continue
+        x, z = 0.58 * math.sin(a), 0.58 * math.cos(a)
+        t.cyl((x, MAST_NEST, z), (x, MAST_NEST + 0.38, z), 0.024, "frame", sides=6, chamfer=0.0)
+        posts.append((x, z))
+    for a, b in zip(posts, posts[1:] + posts[:1]):
+        if a and b:
+            for y in (MAST_NEST + 0.2, MAST_NEST + 0.38):
+                t.beam((a[0], y, a[1]), (b[0], y, b[1]), 0.035, "frame")
+
+    sw = Shape(name + "_swivel")   # the turntable and yoke: turn it about local y to aim
+    sw.lathe((0.0, 0.0, 0.0), (0.0, 0.06, 0.0), [(0, 0.24), (1, 0.22)], "iron_dark", sides=12)
+    sw.box((0.0, 0.2, 0.0), (0.16, 0.28, 0.16), "frame", chamfer=0.015)
+    for sign in (-1.0, 1.0):
+        sw.box((sign * 0.11, 0.44, 0.0), (0.04, 0.2, 0.14), "frame", chamfer=0.01)
+
+    c = Shape(name + "_cradle")    # the stock on its trunnion in the yoke: tilt it about local x, negative raises the bolt
+    c.cyl((-0.14, 0.0, 0.0), (0.14, 0.0, 0.0), 0.03, "iron", sides=8, chamfer=0.0)
+    c.box((0.0, 0.0, 0.0), (0.13, 0.1, 0.92), "frame", chamfer=0.015)
+    c.box((0.0, 0.055, 0.04), (0.05, 0.012, 0.8), "peg", chamfer=0.0)
+    c.box((0.0, BAL_Y, BAL_FRONT - 0.02), (0.14, 0.13, 0.1), "peg", chamfer=0.012)
+    c.cyl((-0.11, -0.02, -0.4), (0.11, -0.02, -0.4), 0.045, "peg", sides=8, chamfer=0.0)   # the winch that pulls the cord back
+    c.cyl((0.11, -0.02, -0.4), (0.11, -0.14, -0.46), 0.015, "iron_dark", sides=6, chamfer=0.0)
+    shapes = [t, sw, c] + bow_parts(name, BAL_ARC, BAL_FRONT, BAL_SPREAD, "frame", 0.045, 0.014)
+    d = Shape(name + "_bolt")      # child of the nock, its tail on the cord: it rides the draw; hide it on the shot
+    d.cyl((0.0, 0.03, 0.0), (0.0, 0.03, 0.66), 0.026, "cut", sides=6, chamfer=0.0)
+    d.lathe((0.0, 0.03, 0.64), (0.0, 0.03, 0.82), [(0, 0.06), (1, 0)], "iron", sides=6, smooth=False)
+    for sign in (-1.0, 1.0):
+        d.box((sign * 0.035, 0.03, 0.1), (0.05, 0.008, 0.14), "plank", chamfer=0.0)
+    return shapes + [d]
+
+
+def build_harpoon_pier(name):
+    """Planks on piles at the water's edge, half over land (-z) and half over water (+z), with a harpoon gun on a post."""
+    t = Shape(name + "_frame")
+    for x in (-0.78, 0.78):
+        for z in (-0.85, 0.0, 0.85):
+            t.cyl((x, 0.0, z), (x, PIER_DECK - 0.02, z), 0.1, "bark", sides=8, chamfer=0.02)
+            t.lathe((x, PIER_DECK - 0.02, z), (x, PIER_DECK + 0.05, z), [(0, 0.1), (1, 0.06)], "cut", sides=8, smooth=False)
+        t.box((x, PIER_DECK - 0.2, 0.0), (0.12, 0.1, 1.9), "frame", chamfer=0.012)
+        for z0, z1 in ((-0.85, 0.0), (0.0, 0.85)):   # cross braces between the piles, down into the water
+            t.beam((x, 0.06, z0), (x, PIER_DECK - 0.26, z1), 0.05, "frame")
+            t.beam((x, 0.06, z1), (x, PIER_DECK - 0.26, z0), 0.05, "frame")
+    for z in (-0.85, 0.0, 0.85):
+        t.box((0.0, PIER_DECK - 0.1, z), (1.72, 0.12, 0.14), "frame", chamfer=0.012)
+    for k in range(5):
+        t.box((-0.68 + k * 0.34, PIER_DECK - 0.025, 0.0), (0.32, 0.05, 1.96), "table", chamfer=0.008)
+    t.cyl((0.62, PIER_DECK, 0.82), (0.62, PIER_DECK + 0.22, 0.82), 0.06, "peg", sides=8, chamfer=0.012)   # a bollard
+    for y in (PIER_DECK + 0.02, PIER_DECK + 0.06):   # a coil of spare line
+        t.lathe((-0.55, y, -0.62), (-0.55, y + 0.035, -0.62), [(0, 0.17), (1, 0.17)], "rope", sides=10, smooth=False)
+    t.crate(0.5, PIER_DECK, -0.6, 0.34, 0.34, 0.22)
+    for dx in (-0.08, 0.08):   # harpoons waiting in the crate
+        t.cyl((0.5 + dx, PIER_DECK + 0.05, -0.75), (0.5 + dx, PIER_DECK + 0.3, -0.45), 0.018, "iron_dark", sides=6, chamfer=0.0)
+
+    la = Shape(name + "_launcher")   # base plate, post and fork: turn it about local y to aim along the water
+    la.lathe((0.0, 0.0, 0.0), (0.0, 0.06, 0.0), [(0, 0.22), (1, 0.2)], "iron_dark", sides=10)
+    la.cyl((0.0, 0.06, 0.0), (0.0, 0.46, 0.0), 0.07, "frame", sides=8, chamfer=0.015)
+    for sign in (-1.0, 1.0):
+        la.box((sign * 0.1, 0.52, 0.0), (0.04, 0.2, 0.12), "frame", chamfer=0.01)
+
+    g = Shape(name + "_gun")       # the stock on its trunnion in the fork: tilt it about local x
+    g.cyl((-0.13, 0.0, 0.0), (0.13, 0.0, 0.0), 0.03, "iron", sides=8, chamfer=0.0)
+    g.box((0.0, 0.0, 0.0), (0.13, 0.1, 0.95), "frame", chamfer=0.015)
+    g.box((0.0, 0.052, 0.06), (0.05, 0.012, 0.8), "iron_dark", chamfer=0.0)
+    g.box((0.0, PROD_Y, PROD_FRONT - 0.02), (0.13, 0.12, 0.09), "iron_dark", chamfer=0.012)
+    g.lathe((0.0, PROD_Y - 0.03, LINE_EYE_Z), (0.0, PROD_Y + 0.03, LINE_EYE_Z), [(0, 0.03), (1, 0.03)], "iron", sides=8, smooth=False)   # the line's eye
+
+    reel = Shape(name + "_reel")   # the line's drum under the stock's tail: spin it about local x to pay out or wind in
+    reel.cyl((-0.09, 0.0, 0.0), (0.09, 0.0, 0.0), 0.07, "rope", sides=10, chamfer=0.0)
+    for x in (-0.1, 0.1):
+        reel.cyl((x - 0.01, 0.0, 0.0), (x + 0.01, 0.0, 0.0), 0.1, "peg", sides=10, chamfer=0.0)
+    reel.cyl((0.11, 0.0, 0.0), (0.11, -0.12, -0.04), 0.014, "iron_dark", sides=6, chamfer=0.0)
+
+    line = Shape(name + "_line")   # tied at the eye (its origin) and to the harpoon's tail: stretch it along local z as the harpoon flies
+    line.cyl((0.0, 0.0, 0.0), (0.0, 0.0, LINE_LONG), 0.01, "rope", sides=6, chamfer=0.0)
+
+    h = Shape(name + "_harpoon")   # child of the nock, its tail on the cord: fly it out along local z on the shot
+    h.cyl((0.0, 0.0, 0.0), (0.0, 0.0, 0.5), 0.022, "iron_dark", sides=6, chamfer=0.0)
+    h.lathe((0.0, 0.0, 0.47), (0.0, 0.0, 0.64), [(0, 0.05), (1, 0)], "iron", sides=6, smooth=False)
+    for sign in (-1.0, 1.0):
+        h.beam((0.0, 0.0, 0.54), (sign * 0.07, 0.0, 0.44), 0.018, "iron")
+    h.lathe((0.0, 0.0, -0.02), (0.0, 0.0, 0.02), [(0, 0.03), (1, 0.03)], "rope", sides=6, smooth=False)
+    return [t, la, g, reel, line] + bow_parts(name, PROD_ARC, PROD_FRONT, PROD_SPREAD, "iron", 0.032, 0.012) + [h]
+
+
+PIVOTS.update({"ballista_mast_swivel": BAL_SWIVEL, "ballista_mast_cradle": BAL_CRADLE,
+               **bow_pivots("ballista_mast", BAL_CRADLE, BAL_ARC, BAL_FRONT, BAL_SPREAD, BAL_Y),
+               "ballista_mast_bolt": bow_pivots("ballista_mast", BAL_CRADLE, BAL_ARC, BAL_FRONT, BAL_SPREAD, BAL_Y)["ballista_mast_nock"],
+               "harpoon_pier_launcher": PIER_LAUNCHER, "harpoon_pier_gun": PIER_GUN,
+               "harpoon_pier_reel": (PIER_GUN[0], PIER_GUN[1] - 0.09, PIER_GUN[2] - 0.36),
+               "harpoon_pier_line": (PIER_GUN[0], PIER_GUN[1] + PROD_Y, PIER_GUN[2] + LINE_EYE_Z),
+               **bow_pivots("harpoon_pier", PIER_GUN, PROD_ARC, PROD_FRONT, PROD_SPREAD, PROD_Y),
+               "harpoon_pier_harpoon": bow_pivots("harpoon_pier", PIER_GUN, PROD_ARC, PROD_FRONT, PROD_SPREAD, PROD_Y)["harpoon_pier_nock"]})
+for _p, _frame in (("ballista_mast", "ballista_mast_cradle"), ("harpoon_pier", "harpoon_pier_gun")):
+    CHILDREN.update({f"{_p}_limb_l": _frame, f"{_p}_limb_r": _frame, f"{_p}_cord_l": f"{_p}_limb_l", f"{_p}_cord_r": f"{_p}_limb_r",
+                     f"{_p}_nock": _frame})
+    EMPTIES[f"{_p}_nock"] = _p
+CHILDREN.update({"ballista_mast_cradle": "ballista_mast_swivel", "ballista_mast_bolt": "ballista_mast_nock",
+                 "harpoon_pier_gun": "harpoon_pier_launcher", "harpoon_pier_reel": "harpoon_pier_gun",
+                 "harpoon_pier_line": "harpoon_pier_gun", "harpoon_pier_harpoon": "harpoon_pier_nock"})
+
 
 WALL_HIGH = 1.4             # walls stand higher since 8 Nov (DESIGN.md "Walls stand higher"): a little under a tower's floor at 1.55
 
@@ -1579,9 +1749,9 @@ def game_matrix(moves):
             t += Vector(move[1])
         elif kind == "scale":
             m = m @ Matrix.Diagonal((move[1],) * 3)
-        elif kind in ("sx", "sy"):
+        elif kind in ("sx", "sy", "sz"):
             d = [1.0, 1.0, 1.0]
-            d["xy".index(kind[1])] = move[1]
+            d["xyz".index(kind[1])] = move[1]
             m = m @ Matrix.Diagonal(d)
     b = GAME @ m @ GAME.inverted()
     out = b.to_4x4()
@@ -1589,12 +1759,15 @@ def game_matrix(moves):
     return out
 
 
-def bow_draw(pull):
+def bow_draw(pull, prefix="arrow_tower", arc=None, front=None, spread=None, y=None):
     """The arrow tower drawn by pull: the nock back along -z, each limb bent at the grip so its tip comes in just enough
-    that the cord, which does not stretch, still reaches the nock; each half cord pointed from its tip at the nock."""
-    tip = Vector(bow_tip())
-    grip = Vector((0.0, BOW_Y, BOW_FRONT))
-    nock = Vector((0.0, BOW_Y, tip.z - pull))
+    that the cord, which does not stretch, still reaches the nock; each half cord pointed from its tip at the nock.
+    The ballista and the harpoon launcher use the same rig under their own prefix and sizes."""
+    arc, front = BOW_ARC if arc is None else arc, BOW_FRONT if front is None else front
+    spread, y = BOW_SPREAD if spread is None else spread, BOW_Y if y is None else y
+    tip = Vector(limb_tip(arc, front, spread, y))
+    grip = Vector((0.0, y, front))
+    nock = Vector((0.0, y, tip.z - pull))
     long = abs(tip.x)
     best = 0.0
     for k in range(0, 600):
@@ -1614,10 +1787,10 @@ def bow_draw(pull):
     phi_world = math.atan2(d.z, -d.x)            # ry by phi maps -x to (-cos, 0, sin)
     phi = phi_world - best
     deg_bend, deg_phi = math.degrees(best), math.degrees(phi)
-    return {"arrow_tower_nock": [("move", (0.0, 0.0, -pull))],
-            "arrow_tower_limb_r": [("ry", deg_bend)], "arrow_tower_limb_l": [("ry", -deg_bend)],
-            "arrow_tower_cord_r": [("ry", deg_phi), ("sx", d.length / long)],
-            "arrow_tower_cord_l": [("ry", -deg_phi), ("sx", d.length / long)]}
+    return {f"{prefix}_nock": [("move", (0.0, 0.0, -pull))],
+            f"{prefix}_limb_r": [("ry", deg_bend)], f"{prefix}_limb_l": [("ry", -deg_bend)],
+            f"{prefix}_cord_r": [("ry", deg_phi), ("sx", d.length / long)],
+            f"{prefix}_cord_l": [("ry", -deg_phi), ("sx", d.length / long)]}
 
 
 HIDE = [("hide",)]
@@ -1649,7 +1822,74 @@ STRIPS = [
 ]
 
 
-YAW = {"motion_gate": 90.0, "motion_gate_plank": 90.0, "motion_gate_stone": 90.0, "motion_unloader": 90.0}   # turned so the camera sees the swing from the side
+_BAL_AIM = {"ballista_mast_swivel": [("ry", 35.0)], "ballista_mast_cradle": [("rx", -30.0)]}
+_PIER_AIM = {"harpoon_pier_launcher": [("ry", 25.0)], "harpoon_pier_gun": [("rx", -6.0)]}
+_PIER_SHOT = 0.9   # how far the harpoon has flown in the third picture, the line paid out behind it
+STRIPS += [
+    ("motion_ballista_mast", "ballista_mast", [{}, {**bow_draw(0.24, "ballista_mast", BAL_ARC, BAL_FRONT, BAL_SPREAD, BAL_Y), **_BAL_AIM},
+                                               {**_BAL_AIM, "ballista_mast_bolt": HIDE}], 3.0, MAST_NEST, 10.0, 22.0),
+    ("motion_harpoon_pier", "harpoon_pier", [{}, {**bow_draw(0.18, "harpoon_pier", PROD_ARC, PROD_FRONT, PROD_SPREAD, PROD_Y), **_PIER_AIM,
+                                                  "harpoon_pier_line": [("sz", (LINE_LONG - 0.18) / LINE_LONG)]},
+                                             {**_PIER_AIM, "harpoon_pier_harpoon": [("move", (0.0, 0.0, _PIER_SHOT))],
+                                              "harpoon_pier_line": [("sz", (LINE_LONG + _PIER_SHOT) / LINE_LONG)],
+                                              "harpoon_pier_reel": [("rx", 140.0)]}], 4.6, PIER_DECK + 0.5, 13.0, 26.0),
+]
+# Close up on the two launchers alone (the camera at the weapon, the rest of the tower out of the frame).
+STRIPS += [
+    ("motion_ballista_close", "ballista_mast", [STRIPS[-2][2][0], STRIPS[-2][2][1], STRIPS[-2][2][2]], 3.0, BAL_CRADLE[1] + 0.05, 2.1, 30.0),
+    ("motion_harpoon_close", "harpoon_pier", [STRIPS[-1][2][0], STRIPS[-1][2][1],
+                                              {**_PIER_AIM, "harpoon_pier_harpoon": [("move", (0.0, 0.0, 0.35))],
+                                               "harpoon_pier_line": [("sz", (LINE_LONG + 0.35) / LINE_LONG)],
+                                               "harpoon_pier_reel": [("rx", 60.0)]}], 3.5, PIER_GUN[1] + 0.05, 2.4, 30.0),
+]
+YAW = {"motion_gate": 90.0, "motion_gate_plank": 90.0, "motion_gate_stone": 90.0, "motion_unloader": 90.0,
+       "motion_ballista_mast": 50.0, "motion_harpoon_pier": 70.0, "motion_ballista_close": 50.0, "motion_harpoon_close": 60.0}   # turned so the camera sees the swing from the side
+
+
+def tie_report(file, i, copies):
+    """Prints how far each cord half's free end is from its nock, and the harpoon line's ends from the eye and the tail."""
+    bpy.context.view_layer.update()
+    by = {ob.name.split("#")[0]: c for ob, c in copies.items()}
+
+    def far_end(c):
+        v = max(c.data.vertices, key=lambda v: v.co.length)
+        return c.matrix_world @ v.co
+
+    for name, c in by.items():
+        if "_cord_" in name:
+            nock = by[name.split("_cord_")[0] + "_nock"]
+            print(f"{file} {i}: {name} free end {(far_end(c) - nock.matrix_world.translation).length * 100:.1f} cm from the nock")
+    if "harpoon_pier_line" in by:
+        line, harpoon = by["harpoon_pier_line"], by["harpoon_pier_harpoon"]
+        print(f"{file} {i}: line far end {(far_end(line) - harpoon.matrix_world.translation).length * 100:.1f} cm from the harpoon's tail")
+
+
+def close_up(scene, cam, file, xs, high, far, pitch):
+    """One square picture per pose, the camera on that pose alone, joined side by side into one file."""
+    import numpy
+    keep = scene.render.resolution_x, scene.render.resolution_y
+    scene.render.resolution_x = scene.render.resolution_y = 900
+    parts = []
+    for k, x in enumerate(xs):
+        target = Vector(game_to_blender((x, high, 0.0)))
+        cam.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
+        cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
+        path = os.path.join(RENDERS, f".{file}_{k}.png")
+        scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(path)
+        px = numpy.empty(900 * 900 * 4, dtype=numpy.float32)
+        img.pixels.foreach_get(px)
+        parts.append(px.reshape(900, 900, 4))
+        bpy.data.images.remove(img)
+        os.remove(path)
+    joined = numpy.concatenate(parts, axis=1)
+    out = bpy.data.images.new(file, joined.shape[1], joined.shape[0], alpha=False)
+    out.pixels.foreach_set(joined.ravel())
+    out.filepath_raw = os.path.join(RENDERS, file + ".png")
+    out.file_format = "PNG"
+    out.save()
+    scene.render.resolution_x, scene.render.resolution_y = keep
 
 
 def render_strips(models, scene, cam):
@@ -1679,13 +1919,18 @@ def render_strips(models, scene, cam):
                     if ("hide",) in pose[part]:
                         c.hide_render = True
                     c.matrix_basis = ob.matrix_basis @ game_matrix(pose[part])
+            if file.endswith("_close"):
+                tie_report(file, i, copies)
         bpy.context.view_layer.update()
-        target = Vector(game_to_blender((base + gap, high, 0.0)))
         pitch = math.radians(degrees)
-        cam.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far * 1.3
-        cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
-        scene.render.filepath = os.path.join(RENDERS, file + ".png")
-        bpy.ops.render.render(write_still=True)
+        if file.endswith("_close"):
+            close_up(scene, cam, file, [base + i * gap for i in range(len(poses))], high, far, pitch)
+        else:
+            target = Vector(game_to_blender((base + gap, high, 0.0)))
+            cam.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far * 1.3
+            cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
+            scene.render.filepath = os.path.join(RENDERS, file + ".png")
+            bpy.ops.render.render(write_still=True)
         for ob in made:
             ob.hide_render = True
 
@@ -1701,7 +1946,7 @@ def stage(models, palette_mat):
     """Everything laid out in a single picture from the game's camera: Yaw 0, pitch 50."""
     scene = bpy.context.scene
     ground = bpy.data.meshes.new("ground")
-    ground.from_pydata([(-300, -300, -0.002), (300, -300, -0.002), (300, 300, -0.002), (-300, 300, -0.002)], [], [(0, 1, 2, 3)])
+    ground.from_pydata([(-400, -300, -0.002), (300, -300, -0.002), (300, 300, -0.002), (-400, 300, -0.002)], [], [(0, 1, 2, 3)])
     g = bpy.data.objects.new("ground", ground)
     grass = bpy.data.materials.new("grass")
     grass.use_nodes = True
@@ -1803,6 +2048,16 @@ def stage(models, palette_mat):
         place("saw_table", x, 3.5)
 
     place("outpost", 290.0, 0.0)
+    # The second wave towers, the pier at a strip of water (its +z half over it).
+    place("ballista_mast", 300.0, 0.0)
+    place("harpoon_pier", 303.5, 0.0)
+    pool = bpy.data.meshes.new("pool")
+    pool.from_pydata([(-302.0, 0.0, 0.03), (-305.5, 0.0, 0.03), (-305.5, -3.0, 0.03), (-302.0, -3.0, 0.03)], [], [(0, 1, 2, 3)])
+    water = bpy.data.materials.new("water")
+    water.use_nodes = True
+    water.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.12, 0.35, 0.62, 1.0)
+    pool.materials.append(water)
+    scene.collection.objects.link(bpy.data.objects.new("pool", pool))
     place("outpost_stone", 292.5, 0.0)
 
     # The maker axis (8 Nov): each maker with its in belt at the back (north), its out belt at the front (south), an item
@@ -1848,7 +2103,7 @@ def stage(models, palette_mat):
                                      ("stone_towers", -161.0, -0.8, 34.0, 36.0), ("stone_makers", -163.0, 5.0, 36.0, 42.0),
                                      ("stone_walls_60", -201.5, -1.8, 34.0, 60.0), ("stone_walls_close", -204.0, -1.0, 14.0, 60.0),
                                      ("axis_makers", -(AXIS_X + AXIS_GAP * 2.5), 0.0, 46.0, 60.0),
-                                     ("oak_outpost", -291.25, -0.6, 11.0, 42.0)) + tuple(
+                                     ("oak_outpost", -291.25, -0.6, 11.0, 42.0), ("wave2_towers", -301.75, -1.2, 15.0, 36.0)) + tuple(
                                      ("axis_" + m, -(AXIS_X + AXIS_GAP * k), 0.0, 12.0, 60.0) for k, (m, *_) in enumerate(AXIS)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
@@ -1889,6 +2144,8 @@ def main():
         "frost_tower": build_frost_tower("frost_tower"),
         "tesla_tower": build_tesla_tower("tesla_tower"),
         "holy_tower": build_holy_tower("holy_tower"),
+        "ballista_mast": build_ballista_mast("ballista_mast"),
+        "harpoon_pier": build_harpoon_pier("harpoon_pier"),
         "palisade": build_palisade("palisade"),
         "gate": build_gate("gate"),
         "wall_plank": build_wall_plank("wall_plank"),
@@ -1975,4 +2232,5 @@ def main():
     stage(models, oak)
 
 
-main()
+if __name__ == "__main__":   # build_creatures.py imports this file for its shapes and must not run it
+    main()

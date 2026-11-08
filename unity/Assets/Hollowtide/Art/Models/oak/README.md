@@ -108,6 +108,23 @@ Each mesh is named after its file. Frame and tread meshes are apart, so world ca
 - arrow_tower: _frame, _bow, _limb_l and _r (children of the bow), _cord_l and _r (children of their limbs), the empty _nock (child of the bow), _bolt (child of the nock). The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
 - lumber_camp: _frame, _axe (head in the block, rock about local x). mine: _frame, _windlass (spin about local x), _rope, _bucket. mason: _frame, _wheel (grindstone and crank, spin about local x). forge: _frame, _fire (scale it), _hammer (hangs from the beam, swing about local z). kiln: _frame, _fire. pot_maker: _frame, _fire, the empty _chimney. outpost: 2 by 2, _frame (deck, tent open to the south, campfire ring, lookout pole), _fire, _light. combiner: _frame, _vise (the moving jaw, slide along local x).
 - unloader: _frame, _crate (rock about local x to tip it down the chute, which ends on a belt at -z). hearthfire: 4 by 4 units, origin where its four tiles meet, _frame, _crystal (spin about local y), gaps in the fence for belts. catapult: _frame, _arm (level at rest, the throw swings it up about local x), _stone (child of the arm, in the spoon), _winch. flame_tower: _frame, _fire, _bellows_top (the hinged top board), _ball. frost_tower: _frame, _crystal at the top of the cage (spin about local y), _shard. tesla_tower: an open frame of four poles on a stone footing, an iron mast, _frame, _coil, _spark_1 to _3. holy_tower: the same pole frame with a roof beam and a silver bell hanging under it, _frame, _light. Both 2 by 2.
+- ballista_mast (second wave, 8 Nov evening): 2 by 2. A tall mast on a stone footing, four struts, a ladder on the south face and a crow's nest at y 2.55. Parts:
+  - _frame.
+  - _swivel: the turntable on the nest floor at 0, 2.55, 0. Turn it about local y to aim.
+  - _cradle: the stock on its trunnion, child of the swivel, at 0, 3.01, 0. Tilt it about local x; negative raises the bolt toward a flyer.
+  - _limb_l and _r: the arms, children of the cradle, pinned at the grip.
+  - _cord_l and _r: children of their arms, tied at the tips.
+  - the empty _nock, child of the cradle, and _bolt, child of the nock.
+  The draw is the arrow tower's: bow_draw() in build_oak.py with the ballista's sizes. On the shot, hide the bolt.
+- harpoon_pier (second wave): 2 by 2, built on a shore tile. Planks on piles, the -z half over land and the +z half over water. Parts:
+  - _frame.
+  - _launcher: the post, at 0, 0.5, 0.05. Turn it about local y to aim along the water.
+  - _gun: child of the launcher, at the fork 0.55 above. Tilt it about local x.
+  - _limb_l and _r and _cord_l and _r: a steel prod with the same cord rig, children of the gun.
+  - the empty _nock, and _harpoon, child of the nock.
+  - _reel: under the stock's tail. Spin it about local x.
+  - _line: child of the gun. Tied at the eye on the gun (its pivot), it runs along local z to the harpoon's tail. As the harpoon flies out by d, stretch the line along local z by (L + d) / L, where L is 0.535, the eye to the tail at rest. Drawn by p, it is (L - p) / L.
+  The pictures motion_ballista_close and motion_harpoon_close show rest, drawn and loosed up close.
 - palisade: one tile of wall, long along z, 1 long, 0.5 thick. gate: the whole 3 long gate on the same line, _frame, gate_bar (hinged at the tall post, lies along +z, swing up about local x).
 - item_<id>: one file for each key in content/items.json, and check_oak.py fails if one is missing. One mesh, standing on y 0, long side along z, about 0.6 units long at scale 1, at most 0.42 high so it passes under a bridge. Arrows point to +z, and their head and feathers carry the material's colour. Draw at scale 1, without BeltRenderer.ItemScale.
 

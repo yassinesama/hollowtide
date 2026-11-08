@@ -230,7 +230,7 @@ namespace Hollowtide.UI
             {
                 var row = catalog.Row(b.kind);
                 float height = row != null ? row.height : 2f;
-                float size = row != null ? row.size : 2f;
+                float size = row != null ? row.size : PlacementTool.Tile;
                 if (b.wrecked)
                 {
                     // A ruin: only a small rubble sign, no counter, no alarm, no health bar.

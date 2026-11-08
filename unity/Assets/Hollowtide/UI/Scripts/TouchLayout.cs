@@ -165,7 +165,7 @@ namespace Hollowtide.UI
             if (!h.dead)
             {
                 bool carrying = h.Carrying;
-                Offer(Edge(s.hearthfire.pos, 3f), carrying ? "Put in pile" : "Load", () =>
+                Offer(Edge(s.hearthfire.pos, 4f), carrying ? "Put in pile" : "Load", () =>
                 {
                     if (carrying) ui.SendHero(new HeroUnload { targetId = s.hearthfire.id });
                     else ui.OpenLoadMenu(s.hearthfire.id, s.hearthfire.pos);
@@ -174,7 +174,7 @@ namespace Hollowtide.UI
                 {
                     if (b.wrecked) continue;
                     var row = catalog.Row(b.kind);
-                    float d = Edge(b.pos, row != null ? row.size : 2f);
+                    float d = Edge(b.pos, row != null ? row.size : PlacementTool.Tile);
                     int id = b.id; var pos = b.pos;
                     if (b.kind == "storehouse")
                         Offer(d, carrying ? "Put in store" : "Load", () => { if (carrying) ui.SendHero(new HeroUnload { targetId = id }); else ui.OpenLoadMenu(id, pos); });

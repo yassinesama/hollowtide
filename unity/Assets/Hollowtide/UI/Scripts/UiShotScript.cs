@@ -195,7 +195,7 @@ namespace Hollowtide.UI
                 else if (key == "neartower")
                 {
                     // An arrow tower 3 m east of the hero, for the hero panel's "10 wood = 100 arrows".
-                    var at3 = PlacementTool.SnapBuilding(Game.State.hero.pos + new Vector2(3, 0), Catalog.Row("arrow_tower")?.size ?? 2f);
+                    var at3 = PlacementTool.SnapBuilding(Game.State.hero.pos + new Vector2(3, 0), Catalog.Row("arrow_tower")?.size ?? PlacementTool.Tile);
                     Game.Send(new PlaceBuilding { kind = "arrow_tower", pos = at3, rotation = 0 }, r => Debug.Log("ui shot: tower by the hero -> ok " + r.ok + " " + r.reason));
                     yield return new WaitForSecondsRealtime(1f);
                     Debug.Log("ui shot: hero columns: " + Game.State.hero.stackCount + " " + Game.State.hero.stackItem);
@@ -242,7 +242,7 @@ namespace Hollowtide.UI
                     if (val == "round" || val == "comb")
                     {
                         string kind = val == "round" ? "arrow_tower" : "combiner";
-                        var bAt = PlacementTool.SnapBuilding(O + new Vector2(4, 0), Catalog.Row(kind)?.size ?? 2f);
+                        var bAt = PlacementTool.SnapBuilding(O + new Vector2(4, 0), Catalog.Row(kind)?.size ?? PlacementTool.Tile);
                         Game.Send(new PlaceBuilding { kind = kind, pos = bAt, rotation = 0 }, r => Debug.Log("ui shot: " + kind + " at " + bAt + " -> ok " + r.ok + " " + r.reason));
                         yield return new WaitForSecondsRealtime(1f);
                     }
@@ -312,7 +312,7 @@ namespace Hollowtide.UI
                     yield return new WaitForSecondsRealtime(0.5f);
                     var bs = Game.State; var fire = bs.hearthfire.pos;
                     Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }
-                    float tSize = Catalog.Row("arrow_tower")?.size ?? 2f;
+                    float tSize = Catalog.Row("arrow_tower")?.size ?? PlacementTool.Tile;
                     Vector2 from, to;
                     if (val == "forka" || val == "forkb")
                     {
@@ -343,7 +343,7 @@ namespace Hollowtide.UI
                         if (val == "round")
                         {
                             // A forge west of the tower gives out east and west; a wall in between.
-                            var forgeAt = PlacementTool.SnapBuilding(towerAt + new Vector2(-9, 0), Catalog.Row("forge")?.size ?? 2f);
+                            var forgeAt = PlacementTool.SnapBuilding(towerAt + new Vector2(-9, 0), Catalog.Row("forge")?.size ?? PlacementTool.Tile);
                             Game.Send(new PlaceBuilding { kind = "forge", pos = forgeAt, rotation = 0 }, r => Debug.Log("ui shot: forge at " + forgeAt + " -> ok " + r.ok + " " + r.reason));
                             var wall = new PlaceWall { kind = "palisade" };
                             wall.points.Add(PlacementTool.SnapPoint(towerAt + new Vector2(-4, -3))); wall.points.Add(PlacementTool.SnapPoint(towerAt + new Vector2(-4, 3)));
@@ -351,7 +351,7 @@ namespace Hollowtide.UI
                             Game.Send(wall, r => Debug.Log("ui shot: wall between -> ok " + r.ok + " " + r.reason));
                             yield return new WaitForSecondsRealtime(1f);
                             var fg = bs.buildings.Find(x => x.kind == "forge" && (x.pos - forgeAt).sqrMagnitude < 1f);
-                            from = fg != null ? fg.pos + new Vector2((Catalog.Row("forge")?.size ?? 2f) / 2f + 0.3f, 0) : forgeAt;
+                            from = fg != null ? fg.pos + new Vector2((Catalog.Row("forge")?.size ?? PlacementTool.Tile) / 2f + 0.3f, 0) : forgeAt;
                         }
                     }
                     PickTool("belt");
@@ -460,7 +460,7 @@ namespace Hollowtide.UI
                     else
                     {
                         string kind = val == "entrance" ? "arrow_tower" : "forge";   // a forge gives on its west side, level 2 or more
-                        var bAt = PlacementTool.SnapBuilding(fire + new Vector2(9, 5), Catalog.Row(kind)?.size ?? 2f);
+                        var bAt = PlacementTool.SnapBuilding(fire + new Vector2(9, 5), Catalog.Row(kind)?.size ?? PlacementTool.Tile);
                         // The first spot with its tile and the one west of it empty: equilibrium is crowded.
                         for (int tries = 0; tries < 40; tries++)
                         {
@@ -470,7 +470,7 @@ namespace Hollowtide.UI
                         }
                         Game.Send(new PlaceBuilding { kind = kind, pos = bAt, rotation = 0 }, r => Debug.Log("ui shot: building -> ok " + r.ok + " " + r.reason));
                         // Where a player would hover: the tile touching its west side, off centre.
-                        spot = bAt + new Vector2(-(Catalog.Row(kind)?.size ?? 2f) / 2f - 0.9f, 0);
+                        spot = bAt + new Vector2(-(Catalog.Row(kind)?.size ?? PlacementTool.Tile) / 2f - 0.9f, 0);
                     }
                     yield return new WaitForSecondsRealtime(1.5f);
                     PickTool(ghostKind);

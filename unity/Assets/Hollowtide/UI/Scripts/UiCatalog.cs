@@ -44,12 +44,14 @@ namespace Hollowtide.UI
         // What a line of this length costs, rounded up, as the sim charges it.
         public int LineCost(string item, float length) => StampBill.Shown(Rate(item) * length);
         public float Rate(string item) => perMetre.TryGetValue(item, out var r) ? r : (cost.TryGetValue(item, out var c) ? c : 0f);
-        // The side of its footprint in world units, for the ghost. Every built thing is one tile; a
-        // belt or wall has its own width, whatever the bridge sets for the row.
+        // The side of its footprint in tiles: 1, or 2, 3, 4 on the halved grid (DESIGN.md "The grid is halved").
+        public int tiles = 1;
+        // The side of its footprint in world units, for the ghost. A belt or wall has its own width,
+        // whatever the bridge sets for the row; the bridge sets the rest as tiles times the tile size.
         public float size
         {
-            get => mode == PlaceMode.Belt ? PlacementTool.BeltWidth : mode == PlaceMode.Wall ? 0.5f : PlacementTool.Tile;
-            set { }
+            get => mode == PlaceMode.Belt ? PlacementTool.BeltWidth : mode == PlaceMode.Wall ? 0.5f : tiles * PlacementTool.Tile;
+            set => tiles = Mathf.Max(1, Mathf.RoundToInt(value / PlacementTool.Tile));
         }
         public PlaceMode mode = PlaceMode.Point;
         public Color icon = Color.gray;
@@ -253,9 +255,9 @@ namespace Hollowtide.UI
             }
 
             var belt = R("Belts", "belt", "Belt", "Carries things. Drag to draw, R swaps the corner.", "wood", ("wood", 1));
-            belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.size = 0.6f; belt.perMetre["wood"] = 0.5f;
+            belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.perMetre["wood"] = 0.5f;
             var junction = R("Belts", "belt_junction", "Junction", "Belts in on any side, belts out on any side, fair share.", "wood", ("wood", 1));
-            junction.mode = PlaceMode.Junction; junction.size = 1f; junction.height = 1f;
+            junction.mode = PlaceMode.Junction; junction.height = 1f;
 
             R("Gather", "lumber_camp", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
             R("Gather", "mine", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));
@@ -268,10 +270,10 @@ namespace Hollowtide.UI
             R("Refine", "pot_maker", "Pot maker", "Stone and coal make fire pots, stone and lapis ice pots.", "fire_pot", ("stone", 20), ("wood", 5));
 
             var store = R("Store", "storehouse", "Storehouse", "Everything that arrives is yours to build with. It never comes back out on a belt.", "wood", ("wood", 20));
-            store.size = 3f; store.showsPile = true;
+            store.showsPile = true;
             R("Store", "unloader", "Unloader", "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.", "plank", ("plank", 6));
             var barracks = R("Store", "barracks", "Barracks", "Feed it by belt and it makes units. Right click sets the rally flag.", "iron", ("wood", 30), ("stone", 20));
-            barracks.size = 3f; barracks.showsHopper = true; barracks.hasRally = true;
+            barracks.showsHopper = true; barracks.hasRally = true;
 
             void Tower(string kind, string label, string hint, string iconItem, params (string, int)[] cost)
             {
@@ -288,13 +290,13 @@ namespace Hollowtide.UI
             Tower("catapult", "Catapult", "Throws big rocks far. Feed it stone, or pots of fire or ice.", "stone", ("wood", 25), ("iron", 10));
 
             var pal = R("Walls", "palisade", "Wooden wall", "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "wood", ("wood", 2));
-            pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true; pal.size = 0.5f;
+            pal.mode = PlaceMode.Wall; pal.costIsPerMetre = true;
             var plank = R("Walls", "plank", "Plank wall", "Twice a wooden wall. Burns. Monsters must break it or walk round. Mend it with planks.", "plank", ("plank", 2));
-            plank.mode = PlaceMode.Wall; plank.costIsPerMetre = true; plank.size = 0.5f;
+            plank.mode = PlaceMode.Wall; plank.costIsPerMetre = true;
             var stone = R("Walls", "stone", "Stone wall", "Strong. Monsters must break it or walk round. Mend it with blocks.", "stone", ("stone", 3));
-            stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true; stone.size = 0.6f;
+            stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true;
             var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with planks.", "wood", ("wood", 10));
-            gate.mode = PlaceMode.Gate; gate.size = 3f; gate.height = 2f;
+            gate.mode = PlaceMode.Gate; gate.height = 2f;
 
             var dis = R("Tools", "dismantle", "Take down", "Removes a building, a belt, a wall or a tree. You get everything a building cost back, a tree gives nothing. Hold and sweep to take down a line.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");

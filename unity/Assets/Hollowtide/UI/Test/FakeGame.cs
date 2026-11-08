@@ -25,8 +25,24 @@ namespace Hollowtide.UI.Test
         public FakeGame(UiCatalog catalog)
         {
             this.catalog = catalog;
+            // The halved grid (DESIGN.md "The grid is halved"): one metre tiles, buildings on 2, 3 or
+            // 4 tiles a side, the storehouse big and dear, a belt tile half the old price.
+            PlacementTool.Tile = 1f;
+            foreach (var row in catalog.rows) if (TilesOf.TryGetValue(row.kind, out int n)) row.tiles = n;
+            var store = catalog.Row("storehouse");
+            if (store != null) store.cost["wood"] = 80;
+            var belt = catalog.Row("belt");
+            if (belt != null) belt.perMetre["wood"] = 0.25f;
             Fill();
         }
+
+        static readonly Dictionary<string, int> TilesOf = new Dictionary<string, int>
+        {
+            ["lumber_camp"] = 2, ["mine"] = 2, ["unloader"] = 2,
+            ["arrow_tower"] = 2, ["flame_tower"] = 2, ["frost_tower"] = 2, ["tesla_tower"] = 2, ["holy_tower"] = 2,
+            ["sawmill"] = 3, ["mason"] = 3, ["forge"] = 3, ["kiln"] = 3, ["combiner"] = 3, ["pot_maker"] = 3, ["barracks"] = 3, ["catapult"] = 3,
+            ["storehouse"] = 4,
+        };
 
         float restartDue = -1f;
         System.Action restartDone;
@@ -77,8 +93,10 @@ namespace Hollowtide.UI.Test
 
             Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("lapis", -17, -4, 2f);
 
+            // On one metre tiles: a 2 or 4 tile building centres on a tile corner (whole numbers), a 3
+            // tile one and a belt on a tile centre (halves).
             var mine = Building("mine", 13, -7);
-            var forge = Building("forge", 13, -1);
+            var forge = Building("forge", 13.5f, 0.5f);
             var tower = Building("arrow_tower", 2, 12); Hopper(tower, "arrow", 7); tower.fedPercent = 64;
             tower.moreHoppers.Add(new UiHopper { item = "iron_arrow", count = 4, max = 10 });
             tower.moreHoppers.Add(new UiHopper { item = "fire_arrow", count = 6, max = 10 });
@@ -91,18 +109,18 @@ namespace Hollowtide.UI.Test
             var unloader = Building("unloader", -1, -7); unloader.stall = "nothing_picked";
             unloader.light = UiLight.Red; unloader.lightReason = "NothingPicked";
             var ruin = Building("arrow_tower", -12, 0); ruin.wrecked = true; ruin.hp = 0; Hopper(ruin, null, 0);
-            var barracks = Building("barracks", -13, 11); Hopper(barracks, "iron", 4); barracks.moreHoppers.Add(new UiHopper { item = "wood", count = 9, max = 10 }); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
+            var barracks = Building("barracks", -12.5f, 11.5f); Hopper(barracks, "iron", 4); barracks.moreHoppers.Add(new UiHopper { item = "wood", count = 9, max = 10 }); barracks.hasRally = true; barracks.rally = new Vector2(-6, 18);
             frost.hp = 90; // damaged, shows a health bar
-            Belt(new Vector2(13, -6), new Vector2(13, -2));
+            Belt(new Vector2(13.5f, -5.5f), new Vector2(13.5f, -1.5f));
             mine.stall = "output_full"; mine.light = UiLight.Amber; mine.lightReason = "BackingUp";
             // A belt that runs out into the grass.
-            Belt(new Vector2(16, -7), new Vector2(20, -7));
+            Belt(new Vector2(16.5f, -6.5f), new Vector2(20.5f, -6.5f));
             State.belts[State.belts.Count - 1].deadEnd = true;
-            Belt(new Vector2(13, 0), new Vector2(13, 6), new Vector2(2, 6), new Vector2(2, 11));
-            Belt(new Vector2(-4, -5.5f), new Vector2(-4, 2), new Vector2(-6, 2));
-            // A broken piece between (-6, 2) and (-6, 7), then the rest to the frost tower.
-            State.beltGaps.Add(new UiBelt { id = nextId++, from = new Vector2(-6, 2), to = new Vector2(-6, 7) });
-            Belt(new Vector2(-6, 7), new Vector2(-6, 12));
+            Belt(new Vector2(13.5f, 2.5f), new Vector2(13.5f, 6.5f), new Vector2(2.5f, 6.5f), new Vector2(2.5f, 10.5f));
+            Belt(new Vector2(-3.5f, -4.5f), new Vector2(-3.5f, 2.5f), new Vector2(-5.5f, 2.5f));
+            // A broken piece between (-5.5, 2.5) and (-5.5, 7.5), then the rest to the frost tower.
+            State.beltGaps.Add(new UiBelt { id = nextId++, from = new Vector2(-5.5f, 2.5f), to = new Vector2(-5.5f, 7.5f) });
+            Belt(new Vector2(-5.5f, 7.5f), new Vector2(-5.5f, 11.5f));
             Wall("palisade", new Vector2(-10, 18), new Vector2(12, 18), 60, 100);
             Wall("stone", new Vector2(12, 18), new Vector2(12, 12), 400, 400);
 
@@ -146,7 +164,7 @@ namespace Hollowtide.UI.Test
             // Like the sim: an end that touches no other piece and no building is open.
             foreach (var bl in State.belts)
                 bl.deadEnd = !State.belts.Exists(o => (o.from - bl.to).sqrMagnitude < 0.01f)
-                    && !State.buildings.Exists(x => (x.pos - bl.to).magnitude < (catalog.Row(x.kind)?.size ?? 2f) / 2f + 0.6f);
+                    && !InsideBuilding(bl.to, 0.6f, out _);   // the end tile beside its footprint
         }
 
         void Wall(string kind, Vector2 a, Vector2 b, float hp, float max) => State.walls.Add(new UiWall { id = nextId++, kind = kind, from = a, to = b, hp = hp, maxHp = max, repairItem = kind == "stone" ? "stone" : "wood", hpPerItem = 10 });
@@ -204,16 +222,27 @@ namespace Hollowtide.UI.Test
             var b = State.buildings.Find(x => x.id == id);
             var row = b != null ? catalog.Row(b.kind) : null;
             if (row == null) return false;
-            for (int side = 0; side < 4; side++)
+            foreach (var bl in State.belts)
             {
-                var edge = b.pos + new Vector2(side == 1 ? 1 : side == 3 ? -1 : 0, side == 0 ? 1 : side == 2 ? -1 : 0) * (row.size / 2f);
-                foreach (var bl in State.belts)
-                {
-                    if ((bl.to - edge).magnitude < 1.1f) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = false, side = side });
-                    else if ((bl.from - edge).magnitude < 1.1f) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = true, side = side });
-                }
+                int inSide = SideBeside(b.pos, row.size, bl.to), outSide = SideBeside(b.pos, row.size, bl.from);
+                if (inSide >= 0) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = false, side = inSide });
+                else if (outSide >= 0) into.Add(new UiPieceLink { otherId = bl.id, otherKind = "belt", outFlow = true, side = outSide });
             }
             return true;
+        }
+
+        // The side (0 north, 1 east, 2 south, 3 west) whose row of tiles just outside the footprint
+        // holds p, any edge tile of a 2, 3 or 4 tile building; -1 when p is not beside it.
+        static int SideBeside(Vector2 centre, float size, Vector2 p)
+        {
+            var d = p - centre;
+            float half = size / 2f, tile = PlacementTool.Tile;
+            bool alongX = Mathf.Abs(d.x) < half, alongY = Mathf.Abs(d.y) < half;
+            if (alongX && d.y > half && d.y < half + tile) return 0;
+            if (alongY && d.x > half && d.x < half + tile) return 1;
+            if (alongX && d.y < -half && d.y > -half - tile) return 2;
+            if (alongY && d.x < -half && d.x > -half - tile) return 3;
+            return -1;
         }
 
         // Every side the kind can use, turned by the building's rotation; all free here.
@@ -253,7 +282,7 @@ namespace Hollowtide.UI.Test
             Vector2 D(int a) => new Vector2(Mathf.Round(Mathf.Cos(a * Mathf.Deg2Rad)), Mathf.Round(Mathf.Sin(a * Mathf.Deg2Rad)));
             var a0 = outs[0].pos + D(outs[0].angle) * 0.5f;
             var b0 = end + D(endSide) * 0.5f;
-            a0 = new Vector2(Mathf.Round(a0.x), Mathf.Round(a0.y)); b0 = new Vector2(Mathf.Round(b0.x), Mathf.Round(b0.y));
+            a0 = PlacementTool.SnapPoint(a0); b0 = PlacementTool.SnapPoint(b0);   // on tile centres
             into.Add(a0);
             if (Mathf.Abs(a0.x - b0.x) > 0.01f && Mathf.Abs(a0.y - b0.y) > 0.01f) into.Add(new Vector2(b0.x, a0.y));
             into.Add(b0);
@@ -262,11 +291,11 @@ namespace Hollowtide.UI.Test
 
         public bool TryCheck(UiCommand c, out UiResult result) { result = Judge(c, false); return true; }
 
-        // A toy point router: one bend, longer side first, ends rounded to whole metres.
+        // A toy point router: one bend, longer side first, ends on tile centres.
         public bool TryRoutePoints(Vector2 from, Vector2 to, List<Vector2> into, out string reason)
         {
             into.Clear(); reason = null;
-            var a = new Vector2(Mathf.Round(from.x), Mathf.Round(from.y)); var b = new Vector2(Mathf.Round(to.x), Mathf.Round(to.y));
+            var a = PlacementTool.SnapPoint(from); var b = PlacementTool.SnapPoint(to);
             if ((a - b).sqrMagnitude < 0.01f) { reason = "bad_shape"; return false; }
             into.Add(a);
             if (Mathf.Abs(a.x - b.x) > 0.01f && Mathf.Abs(a.y - b.y) > 0.01f) into.Add(Mathf.Abs(b.x - a.x) >= Mathf.Abs(b.y - a.y) ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
@@ -342,7 +371,7 @@ namespace Hollowtide.UI.Test
         {
             foreach (var b in State.buildings)
             {
-                float half = (catalog.Row(b.kind)?.size ?? 2f) / 2f + margin;
+                float half = (catalog.Row(b.kind)?.size ?? PlacementTool.Tile) / 2f + margin;
                 if (Mathf.Abs(p.x - b.pos.x) < half && Mathf.Abs(p.y - b.pos.y) < half) { hit = b; return true; }
             }
             hit = null;
@@ -363,7 +392,7 @@ namespace Hollowtide.UI.Test
             if (onNodes && onNode == null) return UiResult.No("not_a_node");
             foreach (var b in State.buildings)
             {
-                float other = catalog.Row(b.kind)?.size ?? 2f;
+                float other = catalog.Row(b.kind)?.size ?? PlacementTool.Tile;
                 if (Mathf.Abs(p.x - b.pos.x) < (size + other) / 2f && Mathf.Abs(p.y - b.pos.y) < (size + other) / 2f)
                     return UiResult.No("blocked");
             }
@@ -425,11 +454,11 @@ namespace Hollowtide.UI.Test
                         if (inside.Count >= 2 && inside.Count < pb.points.Count) return new UiResult { ok = true, points = inside, cutAtCircle = true };
                     }
                     var beltRow = catalog.Row("belt");
-                    float metres = Length(pb.points);
-                    foreach (var kv in beltRow.cost) if (State.Pile(kv.Key) < beltRow.LineCost(kv.Key, metres)) return UiResult.No("not_enough_" + kv.Key);
+                    float tiles = Length(pb.points) / PlacementTool.Tile + 1f;   // the price is per tile, both end tiles counted
+                    foreach (var kv in beltRow.cost) if (State.Pile(kv.Key) < beltRow.LineCost(kv.Key, tiles)) return UiResult.No("not_enough_" + kv.Key);
                     if (commit)
                     {
-                        foreach (var kv in beltRow.cost) State.pile[kv.Key] -= beltRow.LineCost(kv.Key, metres);
+                        foreach (var kv in beltRow.cost) State.pile[kv.Key] -= beltRow.LineCost(kv.Key, tiles);
                         Belt(pb.points.ToArray());
                         // Filling a gap removes it.
                         if (pb.points.Count == 2) State.beltGaps.RemoveAll(g => (g.from == pb.points[0] && g.to == pb.points[1]) || (g.from == pb.points[1] && g.to == pb.points[0]));
@@ -640,7 +669,7 @@ namespace Hollowtide.UI.Test
                 case PlaceBeltPiece bp:
                 {
                     // As a 1 m belt, with the tiles a real Check gives: the start tile and the new open end.
-                    var d = PlacementTool.SideVec(bp.toSide);
+                    var d = PlacementTool.SideVec(bp.toSide) * PlacementTool.Tile;
                     var pb2 = new PlaceBelt(); pb2.points.Add(bp.pos); pb2.points.Add(bp.pos + d);
                     var r2 = Judge(pb2, commit);
                     r2.tiles = new List<UiTile>

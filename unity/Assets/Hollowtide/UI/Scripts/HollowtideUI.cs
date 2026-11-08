@@ -294,6 +294,7 @@ namespace Hollowtide.UI
             Placement.OnStampDone = Say;
             overlay = new WorldOverlay(canvas, Catalog);
             IsTouch = ForceTouch || WantsTouch();
+            Picked.Reach = IsTouch ? 0.6f : 0f;   // a finger beside a one metre belt still takes it
             // Phone: a smaller reference makes every panel bigger, so even the small buttons
             // (28 units) come out near 60 pixels on a 3x landscape iPhone.
             if (IsTouch) scaler.referenceResolution = new Vector2(1100, 620);
@@ -712,7 +713,7 @@ namespace Hollowtide.UI
                 bool show = all || b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
                 if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
                 var row = Catalog.Row(b.kind);
-                float size = row != null ? row.size : 2f;
+                float size = row != null ? row.size : PlacementTool.Tile;
                 if (Game.TryLinks(b.id, arrowLinks))
                     foreach (var l in arrowLinks) PlacementTool.DrawSocketOn(socketGhost, b.pos, size, SideMath.SimToAngle(l.side), !l.outFlow);
             }
@@ -839,7 +840,7 @@ namespace Hollowtide.UI
                     if (b != null)
                     {
                         var row = Catalog.Row(b.kind);
-                        marks.Square(b.pos, (row != null ? row.size : 2f) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
+                        marks.Square(b.pos, (row != null ? row.size : PlacementTool.Tile) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
                         if (b.hasRally) { marks.Bar(b.pos, b.rally, 0.08f, 0.05f, new Color(1f, 0.85f, 0.3f, 0.7f)); marks.Box(Ghost.Ground(b.rally, 0.9f), new Vector3(0.15f, 1.8f, 0.15f), 0, new Color(1f, 0.85f, 0.3f, 0.95f)); }
                     }
                 }

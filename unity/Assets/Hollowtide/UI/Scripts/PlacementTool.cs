@@ -15,6 +15,10 @@ namespace Hollowtide.UI
         public UiNode node;
         public Vector2 from, to;   // belts and walls
 
+        // Extra reach in metres for a finger: a belt is one metre wide on the halved grid, too thin to
+        // tap dead on, so on a phone a tap beside it still takes it. 0 with a mouse.
+        public static float Reach;
+
         public static Picked At(UiState s, Vector2 p, UiCatalog catalog, bool withUnits)
         {
             var best = new Picked();
@@ -27,11 +31,11 @@ namespace Hollowtide.UI
             foreach (var b in s.buildings)
             {
                 var row = catalog.Row(b.kind);
-                float half = (row != null ? row.size : 2f) / 2f;
+                float half = (row != null ? row.size : PlacementTool.Tile) / 2f;
                 if (Mathf.Abs(p.x - b.pos.x) <= half && Mathf.Abs(p.y - b.pos.y) <= half)
                     return new Picked { kind = Kind.Building, id = b.id, pos = b.pos, size = half * 2f, building = b };
             }
-            float bestD = 0.55f;
+            float bestD = 0.55f + Reach;
             foreach (var g in s.beltGaps)
             {
                 float d = DistToSegment(p, g.from, g.to);
@@ -46,7 +50,8 @@ namespace Hollowtide.UI
             foreach (var b in s.belts)
             {
                 // A belt tile is picked anywhere on its tile, corners too.
-                float d = PlacementTool.OnTile(b, tile) ? 0f : 1f;
+                float d = PlacementTool.OnTile(b, tile) ? 0f
+                    : Reach > 0f ? Mathf.Max(0.01f, DistToSegment(p, b.from, b.to) - PlacementTool.BeltWidth / 2f) : 1f;
                 // A crossed tile holds two belts: the bridge is the one on top.
                 if (d < bestD || (d == 0f && b.bridge)) { bestD = d; best = new Picked { kind = Kind.Belt, id = b.id, from = b.from, to = b.to, pos = (b.from + b.to) / 2f }; }
             }
@@ -71,10 +76,11 @@ namespace Hollowtide.UI
     // and 90 degree corners. This class never decides what is allowed: it asks game.Check.
     public partial class PlacementTool
     {
-        // One tile in world units, the sim's GameContent.TileSize.
-        public const float Tile = 2f;
-        public const float WorldPerTile = 2f;   // for distances in words: one tile is two world units
-        public const float BeltWidth = 0.9f;    // as the world draws a belt
+        // One tile in world units, the sim's GameContent.TileSize. The UI cannot see the sim, so the
+        // bridge sets it (like SnapPointRule) and the fake game sets one metre. 2 until the sim's grid is halved.
+        public static float Tile = 2f;
+        public static float WorldPerTile => Tile;   // for distances in words
+        public const float BeltWidth = 0.9f;    // as the world draws a belt, in metres: one small tile wide
         public const float ForkSize = 1f;       // the square of a fork or merge, the world's BeltRenderer.ForkSize
         static Color Tint((float r, float g, float b, float a) t) => new Color(t.r, t.g, t.b, t.a);
         static readonly Color GreenGhost = Tint(GhostTint.Belt);
@@ -409,7 +415,7 @@ namespace Hollowtide.UI
         {
             rowLay.Clear(); rowSpent.Clear();
             var first = PointSpot(a, game);
-            float step = Row.isTower ? Mathf.Max(Tile, 2f) : Tile;
+            float step = Mathf.Max(Tile, Row.size);   // a row of 2 by 2 towers steps two tiles
             var spots = RowPlan.Dragged(first.x, first.y, a.x, a.y, b.x, b.y, step);
             if (spots.Count == 1)
             {
@@ -541,7 +547,7 @@ namespace Hollowtide.UI
                 else
                 {
                     var fr = catalog.Row(from.kind);
-                    float sz = fr != null ? fr.size : 2f;
+                    float sz = fr != null ? fr.size : Tile;
                     ghost.Square(from.pos, sz + 0.5f, OutColor);
                     CursorText = "Now tap where it should go";
                     CursorColor = UiKit.Text;

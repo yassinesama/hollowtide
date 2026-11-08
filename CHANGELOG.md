@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Ui 3b17060, cc95630 (215 tests): the UI on the halved grid, fake game at 1 m with the new footprints and prices, ghosts and snapping by footprint (even sides on a corner, odd on a centre), tests moved to tile helpers, stamps keep size and orientation on big footprints; ui-shots granted for the 2x2, 3x3 and 4x4 ghosts.
 - World Bridge bc5df5c (BuildingHalf, UI tile size), World 566f109: the halved grid in the world, one tile size from the sim, 0 errors; new proof baselines 092727 32e29f3363a944e2, 093124 0381cde8027a85c0, equilibrium 8a7f5c9f8234e810. Not seen by eye yet; ui commits and tests next, then shots and a phone build 14.
 - Sim 4517365, d766c3e (450 tests, same hash twice, bench p99 0.88 ms on 1 m tiles): the grid is halved in the sim, footprints from content, 3 tile gates centred on the crossed belt, drags from inside a big building trimmed to its edge tile, trees hold 4 tiles with sprouts a tree's width away, bot plan and tests redone, replays retaken. Seen, not fixed: about 215 KB allocated over 1200 ticks (43 KB before), the headless bot waits on planks for the forge all game. World unity-bridge-check granted on it with ui's grid files.
 - Content 203f660, 06bff9c: oak towers carry named parts for the full firing loop (bow cord with the bolt riding on it, catapult winch, fireball, frost shard, tesla coil and sparks, holy light); the tesla and holy towers are now oak; render oak_towers.png. The oak page shows all six with a two second loop (draw, shoot, recover).

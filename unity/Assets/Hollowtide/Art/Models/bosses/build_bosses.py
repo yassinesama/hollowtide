@@ -772,6 +772,10 @@ def build_dragon(length):
 
 # ---------------------------------------------------------------- the colossus and the cart (no rig)
 
+# 8 Nov, bosses break bases: the colossus is size 6 in content, so the model built 4.56 wide grows to 6 wide (about 7 high).
+COLOSSUS_SCALE = 6.0 / 4.56
+
+
 def build_colossus(name):
     """Two tiles a side, about 4.8 high. Blender axes here: z up, the front is -y (+z after import)."""
     parts = []
@@ -936,14 +940,14 @@ def export(name, rig, skin, bone_mat, glow_mat):
     return ob
 
 
-def export_static(name, parts, span=3.2, compare=None):
-    """A model with no rig: one object per part, a moving part placed at its pivot."""
+def export_static(name, parts, span=3.2, compare=None, scale=1.0):
+    """A model with no rig: one object per part, a moving part placed at its pivot. scale grows the whole model, pivots too."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bone_mat, glow_mat = palette_material(), glow_material()
     objs = []
     for pname, skin, at in parts:
         me = bpy.data.meshes.new(pname)
-        me.from_pydata(skin.v, [], skin.f)
+        me.from_pydata([tuple(c * scale for c in v) for v in skin.v], [], skin.f)
         bm = bmesh.new()
         bm.from_mesh(me)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -960,7 +964,7 @@ def export_static(name, parts, span=3.2, compare=None):
                 uv.uv[li].vector = cell_uv("bone" if c == "glow" else c)
         ob = bpy.data.objects.new(pname, me)
         if at is not None:
-            ob.location = at
+            ob.location = Vector(at) * scale
         bpy.context.scene.collection.objects.link(ob)
         objs.append(ob)
     bpy.ops.object.select_all(action="DESELECT")
@@ -1088,7 +1092,7 @@ def main():
     if not ONLY or "rift_ox_cart" in ONLY:
         export_static("rift_ox_cart", build_cart("rift_ox_cart"))
     if not ONLY or "skull_colossus" in ONLY:
-        export_static("skull_colossus", build_colossus("skull_colossus"), span=7.5, compare=("compare", None, 0, -12, 0.3))
+        export_static("skull_colossus", build_colossus("skull_colossus"), span=7.5 * COLOSSUS_SCALE, scale=COLOSSUS_SCALE, compare=("compare", None, 0, -12, 0.3))
 
 
 main()

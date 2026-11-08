@@ -403,7 +403,7 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded };
         }
         float outpostSees = 14f;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
@@ -464,7 +464,9 @@ namespace Hollowtide.Bridge
             return ToUi(sim.Check(c), command);
         }
 
-        static readonly string[] PieceStatus = { "ok", "blocked", "skipped" };
+        // The sim's WallPieceStatus by number: 2 is a building closing the gap, 3 a weaker wall made this kind
+        // in place (the upgrade), 4 a wall as strong or stronger already there.
+        static readonly string[] PieceStatus = { "ok", "blocked", "skipped", "upgrade", "skipped" };
         static (List<U.UiWallPiece>, Dictionary<string, int>) PlanOf(G.Result r)
         {
             List<U.UiWallPiece> plan = null;
@@ -850,7 +852,8 @@ namespace Hollowtide.Bridge
             {
                 if (!ws.IsAlive(i)) continue;
                 ref readonly var w = ref ws.Get(i);
-                wsig = wsig * 31 + w.Id;
+                // The kind too: a piece upgraded in place keeps its id, and must still be drawn again.
+                wsig = (wsig * 31 + w.Id) * 7 + w.Kind;
                 s.WallFromX[wc] = w.From.x; s.WallFromY[wc] = w.From.y; s.WallToX[wc] = w.To.x; s.WallToY[wc] = w.To.y;
                 s.WallKind[wc] = w.Kind; s.WallHp01[wc] = w.MaxHp > 0 ? w.Hp / w.MaxHp : 1;
                 s.WallId[wc] = w.Id; s.WallMaxHp[wc] = w.MaxHp;

@@ -215,11 +215,18 @@ namespace Hollowtide.World
             if (bySlot.TryGetValue(slot, out var b)) Special(b, Clip(b.Anim, "Attack"), Mathf.Max(1f, Mathf.Min(seconds, 2.5f)));
         }
 
-        public void Stomped(int slot)
+        // The colossus crushes the ground: a dust ring out to its full reach (metres).
+        public void Stomped(int slot, float reach)
         {
             if (!bySlot.TryGetValue(slot, out var b)) return;
             b.StompAt = Time.time;
-            Marks?.Spawn(GroundMarks.Kind.DustRing, b.Go.transform.position, 1f, 7f, 0.7f, 0.5f, 0.35f);
+            Marks?.Spawn(GroundMarks.Kind.DustRing, b.Go.transform.position, 1f, Mathf.Max(1f, reach), 0.7f, 0.5f, 0.35f);
+        }
+
+        // The ox charges a wall: it gallops for the run's seconds.
+        public void Charged(int slot, float seconds)
+        {
+            if (bySlot.TryGetValue(slot, out var b)) Special(b, Clip(b.Anim, "Gallop"), Mathf.Max(0.3f, seconds));
         }
 
         // Where a boss stands now, for the feel hooks; false when it is not one of these.

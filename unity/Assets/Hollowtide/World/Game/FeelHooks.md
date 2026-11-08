@@ -27,8 +27,12 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 | EnemyAtPortal | slot in the snapshot's enemies, kind, where, the portal (PortalPlane) | a new enemy stands at a rift's portal, any wave or admin spawn: start its walk out here. Within a frame of the sim making it; the rift warden and a rift mother's runner dropped near a portal count too |
 | TowerFired | tower id, projectile kind, items left, target id, target position | a tower shot; items left is the total in its hoppers after the shot; the target is what it aimed at (turn the archers, the nozzle, the arm toward it) |
 | BuildingStallChanged | building id, before, after | why a building is idle changed: "" (working), node_empty, waiting_for_input, output_full, frozen |
-| Smashed | building or wall id, its kind, where | the skull colossus wrecked it outright. The sim wrecks it in the same tick, so Building(id) already answers with the ruin. shift-world draws the stomp and a dust ring |
-| BeltsFrozen | the frozen tiles from the dragon's end outward, seconds frozen | the bone dragon's breath froze a belt run. shift-world plays the breath and draws the tiles pale blue and still |
+| FireBreath | enemy id, the mouth, facing in the sim's degrees (0 east, counter-clockwise from above), half angle in degrees, length in metres | the bone dragon breathes fire, raised on the sim tick it starts. shift-world plays the attack clip |
+| ChargeStarted | enemy id, from (the ox now), to (the target point), seconds the run takes | the rift ox charges a wall piece. shift-world plays its gallop |
+| ChargeHit | enemy id, where, true when the piece broke outright | the charge lands |
+| GroundCrushed | enemy id, its centre, reach in metres, where each unit it killed stood | the skull colossus crushes the ground. shift-world drops its body and draws a dust ring out to the reach |
+| Destroyed | building or wall id, its kind, where, true when it burnt down | a building or wall piece died, from any cause |
+| Smashed, BeltsFrozen | | gone with the 8 Nov boss rules and never raised; kept declared until feel moves off them |
 | EnemyLeapt | enemy id, kind, from, where it lands, seconds in the air | the bone hound leaps a wall. shift-world plays its jump on an arc over the wall; the landing sound plays after the air time |
 | TowerShot | tower kind (arrow_tower, catapult, flame_tower, frost_tower, tesla_tower, holy_tower), muzzle, direction | the drawn shot leaves an oak tower: in the frame the tower's firing loop releases it, which is the sim's shot. Muzzle is where it leaves in the world (the bolt, the stone at the top of the throw, the fireball, the shard, the coil, the light), direction a unit vector toward the target. The drawn shot starts at the muzzle and joins the sim's path within 3 m |
 
@@ -56,6 +60,10 @@ FeelHooks.HeroUnloaded += (item, targetId, from, to) => MyFlyer.Launch(item, fro
 ## Clips
 
 A character animation reaches a build only if it is listed in `World/Core/Clips.cs`. Name a clip as `Clips.WalkA`, not as text, so a clip that is not kept is a compile error. Not every model has every clip: `Clips.IdleB` and `Clips.RunC` exist only on the skeletons, for example.
+
+## Burning
+
+FeelHooks.Burning is one line per thing on fire, rebuilt every frame just before the events, so read it from Update. Each line has Id, Thing (0 wall piece, 1 building, 2 belt tile), Pos (its centre in the world), HalfWidth (metres) and SecondsLeft. shift-feel draws the flames from it; shift-world draws none.
 
 ## Worksites
 

@@ -55,10 +55,20 @@ namespace Hollowtide.World
         // waiting_for_input, output_full, frozen ("" means working).
         public static event Action<int, string, string> BuildingStallChanged;
 
-        // The bosses. A building or wall wrecked outright by the skull colossus: (building or wall id, its
-        // kind, where). The sim wrecks it in the same tick, so Building(id) already answers with the ruin.
+        // The bosses (8 Nov rules: each boss breaks a basic base its own way).
+        // The bone dragon breathes fire: (enemy id, the mouth, facing in the sim's degrees: 0 east,
+        // counter-clockwise seen from above, the cone's half angle in degrees, its length in metres).
+        public static event Action<int, Vector3, float, float, float> FireBreath;
+        // The rift ox starts a charge: (enemy id, from, to, seconds the run takes).
+        public static event Action<int, Vector3, Vector3, float> ChargeStarted;
+        // The charge lands: (enemy id, where, true when the wall piece broke outright).
+        public static event Action<int, Vector3, bool> ChargeHit;
+        // The skull colossus crushes the ground: (enemy id, its centre, reach in metres, where each unit it killed stood).
+        public static event Action<int, Vector3, float, Vector3[]> GroundCrushed;
+        // A building or wall piece died: (id, kind, where, true when it burnt down).
+        public static event Action<int, string, Vector3, bool> Destroyed;
+        // Gone with the 8 Nov rules and never raised; kept until feel moves off them, then deleted.
         public static event Action<int, string, Vector3> Smashed;
-        // The bone dragon's breath froze belt tiles: (the tiles, from the dragon's end outward; seconds frozen).
         public static event Action<Vector3[], float> BeltsFrozen;
         // The bone hound leaps a wall: (enemy id, kind, from, where it lands, seconds in the air).
         public static event Action<int, string, Vector3, Vector3, float> EnemyLeapt;
@@ -107,6 +117,18 @@ namespace Hollowtide.World
             public bool Rising;      // a frame still going up: no work yet. A thing coming down keeps working, so this stays false for it
         }
         public static IReadOnlyList<Worksite> Worksites => worksites;
+
+        // One line per thing on fire (wall piece, building, belt tile), rebuilt every frame before the
+        // events: read it from Update. Thing: 0 wall piece, 1 building, 2 belt tile.
+        public struct Burn
+        {
+            public int Id;
+            public int Thing;
+            public Vector3 Pos;
+            public float HalfWidth, SecondsLeft;
+        }
+        public static IReadOnlyList<Burn> Burning => burning;
+        static readonly List<Burn> burning = new List<Burn>();
 
         // One line per tower and storehouse, rebuilt every frame before the events: read it from Update
         // and do not keep the lines, they are reused. Ammo is filled for towers and empty for storehouses.
@@ -179,7 +201,7 @@ namespace Hollowtide.World
             enemiesKnown = true;
         }
 
-        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
+        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); burning.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
@@ -217,6 +239,9 @@ namespace Hollowtide.World
                 for (int h = 0; h < hn; h++) left += s.HopperCount[i * RenderSnapshot.MaxHoppers + h];
                 towerAmmo[s.BuildingId[i]] = left;
             }
+            burning.Clear();
+            for (int i = 0; i < s.BurnCount; i++)
+                burning.Add(new Burn { Id = s.BurnId[i], Thing = s.BurnThing[i], Pos = WorldKit.ToWorld(s.BurnX[i], s.BurnY[i]), HalfWidth = s.BurnHalf[i], SecondsLeft = s.BurnLeft[i] });
             var heroAt = WorldKit.ToWorld(s.HeroX, s.HeroY, 1.4f);
             var fire = WorldKit.ToWorld(s.HearthX, s.HearthY, 1f);
             Vector3 lastPlacedAt = heroAt;
@@ -282,11 +307,27 @@ namespace Hollowtide.World
                     case EventTypes.EnemySpawned:
                         EnemySpawned?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
                         break;
-                    case EventTypes.Smashed:
-                        Smashed?.Invoke(e.Id, Name(SimIds.IsWall(e.Id) ? sim.WallNames : sim.BuildingNames, e.Kind), at);
+                    case EventTypes.FireBreath:
+                        FireBreath?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y, 1.5f), e.Kind, e.Other, e.Amount);
                         break;
-                    case EventTypes.BeltsFrozen:
-                        if (BeltsFrozen != null) BeltsFrozen(FrozenTiles(s, e), e.Amount);
+                    case EventTypes.ChargeStarted:
+                    {
+                        int slot = SimIds.Slot(e.Id);
+                        var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot]) : at;
+                        ChargeStarted?.Invoke(e.Id, from, at, e.Amount);
+                        break;
+                    }
+                    case EventTypes.ChargeHit:
+                        ChargeHit?.Invoke(e.Id, at, e.Kind == 1);
+                        break;
+                    case EventTypes.GroundCrushed:
+                        if (GroundCrushed != null) GroundCrushed(e.Id, at, e.Amount, KilledWith(events, e));
+                        break;
+                    case EventTypes.BuildingDestroyed:
+                        Destroyed?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), at, e.Other == 1);
+                        break;
+                    case EventTypes.WallDestroyed:
+                        Destroyed?.Invoke(e.Id, Name(sim.WallNames, e.Kind), at, e.Other == 1);
                         break;
                     case EventTypes.EnemyLeapt:
                     {
@@ -313,18 +354,20 @@ namespace Hollowtide.World
 
         }
 
-        // The frozen belt tiles of one breath: the event's count of them, nearest the dragon first.
-        static Vector3[] FrozenTiles(RenderSnapshot s, WorldEvent e)
+        // The units one crush killed: the Died events for units (Other 2) and the hero (Other 3) in the
+        // same frame's batch, within the crush's reach (events carry no tick; the sim raises them together).
+        static readonly List<Vector3> killed = new List<Vector3>();
+        static Vector3[] KilledWith(IReadOnlyList<WorldEvent> events, WorldEvent crush)
         {
-            int slot = SimIds.Slot(e.Other);
-            var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? new Vector2(s.Enemies.X[slot], s.Enemies.Y[slot]) : new Vector2(e.X, e.Y);
-            var list = new List<Vector2>();
-            for (int i = 0; i < s.BeltCount; i++) if (s.BeltFrozen[i]) list.Add(new Vector2(s.BeltPosX[i], s.BeltPosY[i]));
-            list.Sort((a, b) => (a - from).sqrMagnitude.CompareTo((b - from).sqrMagnitude));
-            int n = Math.Min(list.Count, Math.Max(1, e.Kind));
-            var tiles = new Vector3[n];
-            for (int i = 0; i < n; i++) tiles[i] = WorldKit.ToWorld(list[i].x, list[i].y);
-            return tiles;
+            killed.Clear();
+            float reach = crush.Amount + 1f;
+            foreach (var d in events)
+            {
+                if (d.Type != EventTypes.Died || (d.Other != 2 && d.Other != 3)) continue;
+                float dx = d.X - crush.X, dy = d.Y - crush.Y;
+                if (dx * dx + dy * dy <= reach * reach) killed.Add(WorldKit.ToWorld(d.X, d.Y));
+            }
+            return killed.ToArray();
         }
 
         // Where a target stands: an enemy's slot from its id, else the event's spot.

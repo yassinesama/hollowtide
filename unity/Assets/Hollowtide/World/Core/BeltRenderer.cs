@@ -40,9 +40,6 @@ namespace Hollowtide.World
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         readonly InstancedBatch[] frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes];
         readonly InstancedBatch[] greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes];
-        // A tile frozen by the bone dragon's breath: pale blue slats that do not move (its items stand still too).
-        readonly InstancedBatch[] frozen = new InstancedBatch[Shapes];
-        Material frozenMat;
         InstancedBatch caps, wood, greyWood;
         bool oak;
         // How much each tile's shapes are scaled across the ground to fill one tile: the shapes reach the
@@ -76,7 +73,7 @@ namespace Hollowtide.World
             // keeps the offset it had when the first tile stopped.
             if (!anyStill) stillMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
 
-            for (int k = 0; k < Shapes; k++) { frames[k].Clear(); rails[k].Clear(); running[k].Clear(); still[k].Clear(); greyFrames[k].Clear(); greyRails[k].Clear(); greyTops[k].Clear(); frozen[k].Clear(); }
+            for (int k = 0; k < Shapes; k++) { frames[k].Clear(); rails[k].Clear(); running[k].Clear(); still[k].Clear(); greyFrames[k].Clear(); greyRails[k].Clear(); greyTops[k].Clear(); }
             caps.Clear(); wood.Clear(); greyWood.Clear();
             anyStill = false;
             for (int i = 0; i < cur.BeltCount && i < placed.Length; i++)
@@ -87,12 +84,11 @@ namespace Hollowtide.World
                 // A tile rising or coming down is plain grey; the sim moves nothing onto a frame.
                 if (cur.BeltGrey[i]) { greyFrames[k].Add(placed[i]); greyRails[k].Add(placed[i]); greyTops[k].Add(placed[i]); continue; }
                 frames[k].Add(placed[i]); rails[k].Add(placed[i]);
-                if (cur.BeltFrozen[i]) frozen[k].Add(placed[i]);
-                else if (cur.BeltStopped[i]) { still[k].Add(placed[i]); anyStill = true; } else running[k].Add(placed[i]);
+                if (cur.BeltStopped[i]) { still[k].Add(placed[i]); anyStill = true; } else running[k].Add(placed[i]);
                 if (cur.BeltDeadEnd[i]) caps.Add(placed[i]);
                 if (oak && starts[i]) caps.Add(startCap[i]);
             }
-            for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); greyFrames[k].Draw(); greyRails[k].Draw(); greyTops[k].Draw(); frozen[k].Draw(); }
+            for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); greyFrames[k].Draw(); greyRails[k].Draw(); greyTops[k].Draw(); }
             caps.Draw(); wood.Draw(); greyWood.Draw();
 
             while (batches.Count < Looks.Count) { var l = Looks[batches.Count]; batches.Add(new InstancedBatch(l.Mesh, l.Material, false)); }
@@ -231,7 +227,6 @@ namespace Hollowtide.World
                 greyFrames[k] = new InstancedBatch(frameMesh, greyLow, false);
                 greyRails[k] = new InstancedBatch(railMesh, greyHigh, false);
                 greyTops[k] = new InstancedBatch(surfaceMesh, greyHigh, false);
-                frozen[k] = new InstancedBatch(surfaceMesh, frozenMat ??= WorldKit.Toon(new Color(0.7f, 0.88f, 1f), Stripes(), 0f, new Color(0.1f, 0.2f, 0.3f)), false);
             }
             // An open end (a belt that leads nowhere, where its items stop): a low wall across its far side.
             var cap = new Solid();
@@ -267,8 +262,6 @@ namespace Hollowtide.World
             var palette = Oak.Palette();
             stripeMat = Oak.Tread();
             stillMat = Oak.Tread();
-            // Ice of its own: pale blue over the brown slat picture came out a faint beige, so no picture here.
-            frozenMat = WorldKit.Toon(new Color(0.75f, 0.9f, 1f), null, 0f, new Color(0.25f, 0.4f, 0.55f));
             for (int k = 0; k < Shapes; k++)
             {
                 frames[k] = new InstancedBatch(frameMeshes[k], palette, false);
@@ -278,7 +271,6 @@ namespace Hollowtide.World
                 greyFrames[k] = new InstancedBatch(frameMeshes[k], greyLow, false);
                 greyRails[k] = new InstancedBatch(null, greyHigh, false);
                 greyTops[k] = new InstancedBatch(treadMeshes[k], greyHigh, false);
-                frozen[k] = new InstancedBatch(treadMeshes[k], frozenMat, false);
             }
             caps = new InstancedBatch(end, palette, false);
             wood = new InstancedBatch(null, palette, false);   // the oak bridge has its posts and deck

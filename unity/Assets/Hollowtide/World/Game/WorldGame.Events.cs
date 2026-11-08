@@ -30,10 +30,11 @@ namespace Hollowtide.World
                 }
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
                 if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) bossLook?.Hit(SimIds.Slot(e.Id));
-                // The bosses: the hound's leap, the dragon's breath, the colossus's stomp.
+                // The bosses: the hound's leap, the dragon's fire breath, the ox's charge, the colossus's crush.
                 if (e.Type == EventTypes.EnemyLeapt) bossLook?.Leapt(SimIds.Slot(e.Id), e.Amount);
-                if (e.Type == EventTypes.BeltsFrozen) bossLook?.Breathed(SimIds.Slot(e.Other), e.Amount);
-                if (e.Type == EventTypes.Smashed) bossLook?.Stomped(SimIds.Slot(e.Other));
+                if (e.Type == EventTypes.FireBreath) bossLook?.Breathed(SimIds.Slot(e.Id), 1.5f);
+                if (e.Type == EventTypes.ChargeStarted) bossLook?.Charged(SimIds.Slot(e.Id), e.Amount);
+                if (e.Type == EventTypes.GroundCrushed) bossLook?.Stomped(SimIds.Slot(e.Id), e.Amount);
                 if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) crowd.Hit(SimIds.Slot(e.Id), LastShooterNear(cur, e.X, e.Y), e.Kind == DamageKinds.Fire || e.Kind == DamageKinds.Holy || e.Kind == DamageKinds.Rock);
                 // A wind-up before a blow: the enemy holds still; the warden's reach grows as a red
                 // ring over the wind-up, so the player sees where the spin will land and has time to step out.

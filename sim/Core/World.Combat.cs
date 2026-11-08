@@ -19,7 +19,7 @@ namespace Hollowtide.Core
         public int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule) => FindTarget(pos, range, minRange, hitsAir, rule, -1, false);
 
         /// <summary>The same for a tower; for the tower in this building slot, only enemies its held ammo can hurt (towerSlot -1: any).</summary>
-        int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot, bool tower = true)
+        int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot, bool tower = true, bool hitsGround = true, bool waterOnly = false)
         {
             int n = enemyBuckets.Query(pos, range, queryBuffer);
             float r2 = range * range, min2 = minRange * minRange;
@@ -34,6 +34,8 @@ namespace Hollowtide.Core
                 if (Enemies.hp[s] - Enemies.pending[s] <= 0) continue;
                 var k = Tables.Enemies[Enemies.kind[s]];
                 if (k.Flies && !hitsAir) continue;
+                if (!k.Flies && !hitsGround) continue; // an air only tower (the ballista mast) never aims at the ground
+                if (waterOnly && !InWater(s)) continue; // the harpoon pier: swimmers in the water only
                 float dx = Enemies.x[s] - pos.x, dy = Enemies.y[s] - pos.y;
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2) continue;
@@ -80,9 +82,9 @@ namespace Hollowtide.Core
                 int ammo = BestAmmo(b, k);
                 b.Ammo = ammo;
                 if (ammo < 0) { b.TargetId = 0; continue; }
-                int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, -1);
+                int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
-                if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, s);
+                if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                 if (target < 0) { b.TargetId = 0; continue; }
                 b.TargetId = Enemies.IdOf(target);
                 // Of the ammo it holds, the one that hurts this enemy most (feed priority breaks ties).
@@ -98,6 +100,7 @@ namespace Hollowtide.Core
                 }
                 Fire(shot, shot.Damage, b.Id, b.Pos, target, k.HitsAir, k.Range, events);
                 b.Cooldown += 1f / Math.Max(0.01f, shot.ShotsPerSecond);
+                b.ReloadSeconds = b.Cooldown;
             }
         }
 
@@ -286,6 +289,7 @@ namespace Hollowtide.Core
                     int s = queryBuffer[i];
                     if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
                     if (!hitsAir && Tables.Enemies[Enemies.kind[s]].Flies) continue;
+                    if (shot.Skims && !InWater(s)) continue; // a skimming barrel bursts on the water: only swimmers in it
                     float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
                     if (dx * dx + dy * dy <= r2) DamageEnemy(s, damage, shot, events);
                 }
@@ -293,6 +297,7 @@ namespace Hollowtide.Core
             }
             if (targetSlot < 0) return;
             DamageEnemy(targetSlot, damage, shot, events);
+            if (shot.PierceCount > 1) Pierce(shot, damage, targetSlot, at, hitsAir, events);
             if (shot.Chain <= 0) return;
             int hits = 0;
             chainHit[hits++] = targetSlot;
@@ -322,8 +327,72 @@ namespace Hollowtide.Core
             }
         }
 
+        const float PierceReach = 4f, PierceWidth = 0.75f;
+
+        /// <summary>
+        /// A piercing bolt goes on through its target: up to PierceCount - 1 more, the nearest first, among those within PierceReach metres behind the
+        /// target along the line from its shooter and PierceWidth to either side of it. The same air or ground rule as the target.
+        /// </summary>
+        void Pierce(ShotKind shot, float damage, int targetSlot, Vec2 at, bool hitsAir, EventBuffer events)
+        {
+            if (!SourcePos(hitSource, out var from)) return;
+            var line = at - from;
+            if (line.LengthSq < 1e-6f) return;
+            var dir = line.Normalized;
+            bool flyer = Tables.Enemies[Enemies.kind[targetSlot]].Flies;
+            int left = Math.Min(shot.PierceCount - 1, chainHit.Length - 1);
+            int hits = 0;
+            chainHit[hits++] = targetSlot;
+            while (left-- > 0)
+            {
+                int n = enemyBuckets.Query(at, PierceReach + PierceWidth, queryBuffer);
+                int best = -1;
+                float bestAlong = float.MaxValue;
+                for (int i = 0; i < n; i++)
+                {
+                    int s = queryBuffer[i];
+                    if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
+                    var ek = Tables.Enemies[Enemies.kind[s]];
+                    if (ek.Flies != flyer || (ek.Flies && !hitsAir)) continue;
+                    bool already = false;
+                    for (int h = 0; h < hits; h++) if (chainHit[h] == s) { already = true; break; }
+                    if (already) continue;
+                    float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
+                    float along = dx * dir.x + dy * dir.y, side = Math.Abs(dx * dir.y - dy * dir.x);
+                    if (along < 0 || along > PierceReach || side > PierceWidth + ek.Radius) continue;
+                    if (along < bestAlong || (along == bestAlong && s < best)) { bestAlong = along; best = s; }
+                }
+                if (best < 0) break;
+                chainHit[hits++] = best;
+                DamageEnemy(best, damage, shot, events);
+            }
+        }
+
         /// <summary>Who fired the shot being applied now (set by Fire and by a landing projectile), for the Bounced event.</summary>
         int hitSource;
+
+        /// <summary>
+        /// A shield (the shield husk, 8 Nov): a hit of a kind it blocks, from a shooter standing within its arc round the way it faces, does nothing (a tink,
+        /// Bounced). From behind or the side it lands. A shot whose shooter is gone, or a splash with no shooter, lands.
+        /// </summary>
+        bool Shielded(int s, EnemyKind k, DamageKind kind)
+        {
+            if (k.ShieldArcDegrees <= 0 || (k.ShieldBlocks & (1 << (int)kind)) == 0 || !SourcePos(hitSource, out var from)) return false;
+            var to = from - new Vec2(Enemies.x[s], Enemies.y[s]);
+            if (to.LengthSq < 1e-6f) return true;
+            var face = new Vec2(Enemies.headX[s], Enemies.headY[s]);
+            float cos = (to.x * face.x + to.y * face.y) / (float)Math.Sqrt(to.LengthSq);
+            return cos >= DetMath.Cos(k.ShieldArcDegrees * 0.5f * 3.14159265f / 180f) - 1e-4f;
+        }
+
+        /// <summary>Where a shooter stands: a building's centre or a unit (a special one too).</summary>
+        bool SourcePos(int id, out Vec2 at)
+        {
+            at = default;
+            if (Buildings.TryResolve(id, out int b)) { at = Buildings.items[b].Pos; return true; }
+            if (Units.TryResolve(id, out int u)) { at = new Vec2(Units.x[u], Units.y[u]); return true; }
+            return false;
+        }
 
         /// <summary>Applies one hit: weakness, resistance and immunity per damage kind, armour, then the status effect.</summary>
         public float DamageEnemy(int s, float damage, ShotKind shot, EventBuffer events)
@@ -332,7 +401,7 @@ namespace Hollowtide.Core
             float mult = k.DamageMultiplier[(int)shot.DamageKind];
             float amount = damage * mult;
             if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
-            bool shrugged = ShrugsOff(k, hitSource);
+            bool shrugged = ShrugsOff(k, hitSource) || Shielded(s, k, shot.DamageKind);
             if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
@@ -592,6 +661,15 @@ namespace Hollowtide.Core
                 if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
                 var pos = new Vec2(e.x[s], e.y[s]);
 
+                // A swimmer in the water or not (feel, 8 Nov): coming up onto land is Surfaced.
+                if (k.Swims != 0)
+                {
+                    int wc = Grid.CellOf(pos);
+                    bool wet = Grid.Swimmable(wc) && Grid.terrain[wc] != Grid.Ground;
+                    if (e.inWater[s] && !wet) events.Add(CoreEvents.Surfaced, e.IdOf(s), e.kind[s], 0, 0, pos);
+                    e.inWater[s] = wet;
+                }
+
                 // A leap in the air, a breath, a smash (World.Bosses.cs).
                 if (StepAbilities(s, k, pos, events)) continue;
                 pos = new Vec2(e.x[s], e.y[s]);
@@ -710,6 +788,14 @@ namespace Hollowtide.Core
                 int destBuilding = goalSlot;
                 float destHalf = goalHalf;
                 bool chasing = false;
+                var targets = k.Targets;
+                if (k.DiveEverySeconds > 0 && targets == EnemyTarget.Goal) targets = EnemyTarget.Refiners;
+                if (k.Swims == 2)
+                {
+                    // The eel swims to its landing tile, comes ashore there and goes for the nearest building from then on.
+                    if (!e.landed[s] && LandingCell >= 0 && Vec2.Dist(pos, Grid.CellCentre(LandingCell)) <= cell * 1.5f + k.Radius) e.landed[s] = true;
+                    targets = e.landed[s] ? EnemyTarget.AnyBuilding : EnemyTarget.Goal; // in the water it follows its own road to the landing tile
+                }
                 if (Tramples(k))
                 {
                     // A big boss walks the road to the core; it only turns aside for what its stall guard picked.
@@ -717,12 +803,12 @@ namespace Hollowtide.Core
                     if (cid != 0 && Buildings.TryResolve(cid, out int cb) && Working(cb)) { destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = true; }
                     else e.chaseId[s] = 0; // what it went for is down: back on the road
                 }
-                else if (k.Targets != EnemyTarget.Goal && k.Targets != EnemyTarget.Nothing)
+                else if (targets != EnemyTarget.Goal && targets != EnemyTarget.Nothing)
                 {
                     e.retargetIn[s] -= dt;
                     if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
                     {
-                        e.chaseId[s] = FindChase(k.Targets, pos);
+                        e.chaseId[s] = FindChase(targets, pos);
                         e.retargetIn[s] = 1f;
                     }
                     int cid = e.chaseId[s];
@@ -838,17 +924,23 @@ namespace Hollowtide.Core
             if (ca == cb) return true;
             // Never into a blocked cell. One that ends up inside one (pushed into a tree) may only step out onto open ground, never
             // on through more rock or woods (that let a runner cross a sealed pass).
-            if (Grid.Solid(cb, lakesFrozen)) return false;
+            if (Grid.Solid(cb, lakesFrozen) && !SwimsIn(k, cb)) return false;
             if (!k.Ethereal && Grid.WallBetween(ca, cb) != 0) return false;
             if (!k.Climbs && Grid.CliffBetween(ca, cb)) return false;
             // Across a corner: both side cells must be open too, or a walker slips between two rocks touching at a corner.
             if (DiagonalCorner(ca, cb, out int s1, out int s2) && !Grid.Solid(ca, lakesFrozen))
             {
-                if (Grid.Solid(s1, lakesFrozen) || Grid.Solid(s2, lakesFrozen)) return false;
+                if ((Grid.Solid(s1, lakesFrozen) && !SwimsIn(k, s1)) || (Grid.Solid(s2, lakesFrozen) && !SwimsIn(k, s2))) return false;
                 if (!k.Climbs && (Grid.CliffBetween(ca, s1) || Grid.CliffBetween(ca, s2))) return false;
             }
             return true;
         }
+
+        /// <summary>A swimmer goes into lake and river water (and under ice).</summary>
+        bool SwimsIn(EnemyKind k, int cell) => k.Swims != 0 && Grid.Swimmable(cell);
+
+        /// <summary>A swimmer in the water now (lake or river, or a ford), for the harpoon pier and the skimming barrel.</summary>
+        bool InWater(int s) => Tables.Enemies[Enemies.kind[s]].Swims != 0 && Grid.Swimmable(Grid.CellOf(Enemies.x[s], Enemies.y[s]));
 
         /// <summary>True when a and b touch only at a corner; s1 and s2 are the two cells beside that corner.</summary>
         bool DiagonalCorner(int a, int b, out int s1, out int s2)
@@ -948,7 +1040,7 @@ namespace Hollowtide.Core
             if (Enemies.windup[s] <= 0)
             {
                 Enemies.windup[s] = k.WindupSeconds;
-                events.Add(CoreEvents.AttackWindup, Enemies.IdOf(s), Enemies.kind[s], (int)Math.Round(k.WindupSeconds * SimTime.TicksPerSecond), 0, target);
+                events.Add(CoreEvents.AttackWindup, Enemies.IdOf(s), Enemies.kind[s], (int)Math.Round(k.WindupSeconds * SimTime.TicksPerSecond), k.WindupSeconds, target);
                 return false;
             }
             Enemies.windup[s] -= SimTime.Dt;
@@ -1036,8 +1128,7 @@ namespace Hollowtide.Core
                 if (!k.Flies)
                 {
                     int c = Grid.CellOf(nx, ny);
-                    byte t = Grid.terrain[c];
-                    if (Grid.SolidTerrain(t, lakesFrozen)) continue;
+                    if (Grid.SolidGround(c, lakesFrozen) && !SwimsIn(k, c)) continue;
                     if (!k.Climbs && Grid.CliffBetween(Grid.CellOf(pos), c)) continue;
                     if (!k.Ethereal && Grid.WallBetween(Grid.CellOf(pos), c) != 0) continue;
                     int bl = Grid.blocker[c];
@@ -1130,6 +1221,7 @@ namespace Hollowtide.Core
                 ref readonly Building b = ref Buildings.items[s];
                 if (t == EnemyTarget.Extractors && Tables.Buildings[b.Kind].Role != BuildingRole.Extractor) continue;
                 if (t == EnemyTarget.TowerOrRefiner && Tables.Buildings[b.Kind].Role != BuildingRole.Tower && Tables.Buildings[b.Kind].Role != BuildingRole.Refiner) continue;
+                if (t == EnemyTarget.Refiners && Tables.Buildings[b.Kind].Role != BuildingRole.Refiner) continue;
                 float d2 = Vec2.DistSq(pos, b.Pos);
                 if (d2 < bestD) { bestD = d2; best = b.Id; }
             }
@@ -1228,8 +1320,15 @@ namespace Hollowtide.Core
             Enemies.targetId[s] = b.Id;
             FaceEnemy(s, new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]));
             if (!ReadyToStrike(s, k, b.Pos, events)) return;
-            HurtBuilding(ref b, k.Damage, Enemies.kind[s]);
-            WideHit(k, ClosestOnRect(new Vec2(Enemies.x[s], Enemies.y[s]), b), k.Damage, b.Id);
+            float dmg = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage;
+            if (k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, new Vec2(Enemies.x[s], Enemies.y[s])); // an archer's arrow, over any wall
+            if (k.Shot != null && FireAtBuilding(k.Shot, dmg, Enemies.IdOf(s), new Vec2(Enemies.x[s], Enemies.y[s]), b.Id, b.Pos, events))
+            {
+                Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+                return; // the damage lands when the arrow does (StepProjectiles)
+            }
+            HurtBuilding(ref b, dmg, Enemies.kind[s]);
+            WideHit(k, ClosestOnRect(new Vec2(Enemies.x[s], Enemies.y[s]), b), dmg, b.Id);
             if (k.FreezesTowerSeconds > 0 && Tables.Buildings[b.Kind].Role == BuildingRole.Tower)
             {
                 if (b.FrozenLeft <= 0) events.Add(CoreEvents.TowerFrozen, b.Id, b.Kind, Enemies.IdOf(s), k.FreezesTowerSeconds, b.Pos);
@@ -1239,6 +1338,28 @@ namespace Hollowtide.Core
         }
 
         // ----- projectiles -----
+
+        /// <summary>An enemy's projectile at a building (the bone archer, 8 Nov): flies to its centre, the damage lands on arrival. False when the store is full.</summary>
+        bool FireAtBuilding(ShotKind shot, float damage, int sourceId, Vec2 from, int buildingId, Vec2 at, EventBuffer events)
+        {
+            var ps = Projectiles;
+            if (!ps.slots.TryAlloc(out int p, out _)) return false;
+            RegisterShot(shot);
+            events.Add(CoreEvents.ShotFired, sourceId, shot.Projectile, buildingId, 0, from);
+            ps.kind[p] = shot.Projectile;
+            ps.shot[p] = shot.Index;
+            ps.x[p] = from.x; ps.y[p] = from.y;
+            ps.startX[p] = from.x; ps.startY[p] = from.y; ps.age[p] = 0;
+            var dir = (at - from).Normalized;
+            ps.vx[p] = dir.x * shot.ProjectileSpeed; ps.vy[p] = dir.y * shot.ProjectileSpeed;
+            ps.targetX[p] = at.x; ps.targetY[p] = at.y;
+            ps.targetId[p] = buildingId;
+            ps.sourceId[p] = sourceId;
+            ps.damage[p] = damage;
+            ps.hitsAir[p] = false;
+            ps.pending[p] = 0;
+            return true;
+        }
 
         void StepProjectiles(EventBuffer events)
         {
@@ -1265,7 +1386,13 @@ namespace Hollowtide.Core
                     var at = new Vec2(p.targetX[s], p.targetY[s]);
                     if (targetLives) Enemies.pending[ts] = Math.Max(0f, Enemies.pending[ts] - p.pending[s]); // no longer in flight
                     hitSource = p.sourceId[s];
-                    if (target >= 0 || shot.Splash > 0) Land(shot, p.damage[s], target, at, p.hitsAir[s], events);
+                    if (Ids.Kind(p.targetId[s]) == Ids.KindBuilding)
+                    {
+                        // An enemy's arrow at a building: it lands on it if it still stands.
+                        if (Buildings.TryResolve(p.targetId[s], out int hb) && Working(hb))
+                            HurtBuilding(ref Buildings.items[hb], p.damage[s], Enemies.TryResolve(p.sourceId[s], out int es) ? Enemies.kind[es] : -1);
+                    }
+                    else if (target >= 0 || shot.Splash > 0) Land(shot, p.damage[s], target, at, p.hitsAir[s], events);
                     // Where it came down, hit or miss, for scorch and rime marks.
                     events.Add(CoreEvents.ProjectileLanded, p.sourceId[s], shot.Projectile, (int)(shot.EffectSeconds * 1000), shot.Splash, at);
                     p.slots.Free(s);

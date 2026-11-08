@@ -37,6 +37,12 @@ namespace Hollowtide.Core
         internal readonly int[] chaseId;
         /// <summary>A big boss's stall guard: where it last stood and how long it has not moved from there (World.GuardStall).</summary>
         internal readonly float[] stillFor, stillX, stillY;
+        /// <summary>A swim only kind that has come ashore at its landing tile (World.LandingCell): from then on it walks the land to bite.</summary>
+        internal readonly bool[] landed;
+        /// <summary>Feel (8 Nov): the item a carrion kite carries off (-1 none; gone with it when it dies), a swimmer in the water now, a dive winding up.</summary>
+        internal readonly int[] carry;
+        internal readonly bool[] inWater;
+        internal readonly float[] diveIn;
         /// <summary>For a breaker: the wall or building it is going to smash, or 0.</summary>
         internal readonly int[] smashId;
         /// <summary>The towers this enemy already froze, FrozenMemory slots per enemy, used by freeze-once kinds.</summary>
@@ -68,6 +74,8 @@ namespace Hollowtide.Core
             tag = new int[capacity];
             chaseId = new int[capacity];
             stillFor = new float[capacity]; stillX = new float[capacity]; stillY = new float[capacity];
+            landed = new bool[capacity];
+            carry = new int[capacity]; inWater = new bool[capacity]; diveIn = new float[capacity];
             smashId = new int[capacity];
             frozenTowers = new int[capacity * FrozenMemory];
             doomLeft = new float[capacity];
@@ -103,6 +111,10 @@ namespace Hollowtide.Core
         public ReadOnlySpan<byte> EffectBits => effects;
         /// <summary>What it is attacking now (a wall, a building, a unit) or 0.</summary>
         public ReadOnlySpan<int> TargetId => targetId;
+        /// <summary>The item it carries (a carrion kite after a dive), -1 for none.</summary>
+        public ReadOnlySpan<int> CarryItem => carry;
+        /// <summary>A swimmer in lake or river water now (the drowned, the mire eel).</summary>
+        public ReadOnlySpan<bool> InWater => inWater;
     }
 
     public sealed class ProjectileStore
@@ -297,6 +309,10 @@ namespace Hollowtide.Core
         /// <summary>For a tower: the item it shoots now (the last one that arrived), or -1.</summary>
         public int Ammo;
         public float Cooldown;
+        /// <summary>A tower: the full wait after its last shot (Reload reads Cooldown against it).</summary>
+        public float ReloadSeconds;
+        /// <summary>A tower's reload, 0 just shot, 1 ready.</summary>
+        public readonly float Reload => ReloadSeconds > 0 ? Math.Max(0f, Math.Min(1f, 1f - Cooldown / ReloadSeconds)) : 1f;
         /// <summary>0 to 1 for a refiner or barracks making something.</summary>
         public float Progress;
         public int Recipe;

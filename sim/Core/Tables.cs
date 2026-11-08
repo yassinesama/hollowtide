@@ -36,6 +36,7 @@ namespace Hollowtide.Core
         AnyBuilding = 3,  // the nearest building of any kind
         Nothing = 4,      // attacks nothing (a guard that only has to be killed)
         TowerOrRefiner = 5, // the nearest tower or maker (the bone archer, the second wave)
+        Refiners = 6,       // the nearest maker (the carrion kite goes for one to dive on)
     }
 
     /// <summary>How a tower or a unit picks between enemies in range.</summary>
@@ -132,6 +133,26 @@ namespace Hollowtide.Core
         public float BreathUnitBurnSeconds, BreathUnitBurnPerSecond;
         /// <summary>The charge's line hit (Yassine, 8 Nov): every unit its body runs over is thrown ChargeThrow metres clear of its line, sideways. 0: the run goes through them.</summary>
         public float ChargeThrow;
+        /// <summary>A shield (the shield husk, 8 Nov): a hit of a kind in ShieldBlocks (bits by DamageKind) from within ShieldArcDegrees of where it faces does nothing. 0: no shield.</summary>
+        public float ShieldArcDegrees;
+        public int ShieldBlocks;
+        /// <summary>
+        /// Water (8 Nov): 0 land only; 1 also (the drowned: water and land alike); 2 only (the mire eel: it keeps to the water, crossing land only to
+        /// reach it, to the shore tile nearest the core, then comes ashore and bites the first building it meets).
+        /// </summary>
+        public byte Swims;
+        /// <summary>What one hit does to a building or wall when it differs from Damage (the bone archer, "damageToBuildings"); -1: Damage.</summary>
+        public float DamageToBuildings = -1;
+        /// <summary>
+        /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
+        /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.
+        /// </summary>
+        public float DiveEverySeconds;
+        public int DiveTakes = 1;
+        public bool DiveBelts, DiveRefiners;
+        public const float DiveReach = 1.5f;
+        /// <summary>A ranged enemy's own projectile at buildings (the bone archer's boneArrow): it flies and the damage lands on arrival. Null: the hit lands at once.</summary>
+        public ShotKind Shot;
         /// <summary>The crush: every SmashEverySeconds, once something is within SmashRadius metres of its centre, every unit there dies (SmashKillsUnits) and every wall piece and building there takes SmashDamage. 0: none.</summary>
         public float SmashEverySeconds, SmashRadius, SmashDamage;
         public bool SmashKillsUnits;
@@ -175,6 +196,10 @@ namespace Hollowtide.Core
         /// <summary>How many more enemies the hit jumps to (a lightning arc).</summary>
         public int Chain;
         public float ChainRange = 3f;
+        /// <summary>A bolt that goes on through (the ballista's iron bolt, 8 Nov): it hits this many in a line, the target and the nearest ones just behind it. 1: only the target.</summary>
+        public int PierceCount = 1;
+        /// <summary>A skimming barrel (the harpoon pier, 8 Nov): its splash takes only what is in the water.</summary>
+        public bool Skims;
         /// <summary>When above 0, the shot is a cone: everything in range inside this angle is hit at once, no projectile flies.</summary>
         public float ConeDegrees;
         /// <summary>Metres per second. 0 means the hit lands at once (a lightning arc, a pulse).</summary>
@@ -233,6 +258,8 @@ namespace Hollowtide.Core
         public float BuildSeconds;
         /// <summary>The unlock level this kind needs (see World.UnlockLevel).</summary>
         public int Level = 1;
+        /// <summary>At most this many on the map, frames and ruins counted (the barracks, 8 Nov: one). 0: no limit.</summary>
+        public int MaxPerMap;
         /// <summary>How far it sees: the circle round it that is in sight while it stands (a wreck sees nothing).</summary>
         public float RevealRadius = 6;
         // Tower
@@ -240,6 +267,12 @@ namespace Hollowtide.Core
         public float Range = 8;
         public float MinRange = 0;
         public bool HitsAir = true;
+        /// <summary>False for a tower that only shoots at flyers (the ballista mast, 8 Nov).</summary>
+        public bool HitsGround = true;
+        /// <summary>The harpoon pier (8 Nov): placed only across a shore, some tiles on land and some on lake or river water ("placement": "shore").</summary>
+        public bool ShorePlacement;
+        /// <summary>Aims only at swimmers while they are in the water (the harpoon pier, "hitsWaterOnly").</summary>
+        public bool HitsWaterOnly;
         /// <summary>Walls within range get this many hit points back per second.</summary>
         public float WallRepairPerSecond;
         /// <summary>Indexed by item: what this tower shoots when fed that item, or null.</summary>

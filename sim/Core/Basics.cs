@@ -266,6 +266,9 @@ namespace Hollowtide.Core
         public const int ChargeStarted = 35;     // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for
         public const int ChargeHit = 36;         // Id the ox, Kind 1 the piece broke outright, 0 it still stands, Other the wall piece, Amount the damage, Pos where it hit
         public const int TreeTrampled = 38;      // Id the tree (node), Kind its item, Other the enemy that trod it down, Pos the tree (NodeRemoved fires too; no wood)
+        public const int Surfaced = 42;          // Id the swimmer, Kind its enemy kind, Pos where: it comes up out of the water onto land (the drowned, the mire eel)
+        public const int ItemLost = 41;          // Id where it was taken from (a belt piece or a building), Kind the item, Other the enemy that took it, Pos there (the carrion kite's dive)
+        public const int EnemyShot = 40;         // Id the enemy, Kind its kind, Other the building it shot, Amount the damage, Pos where it stands (a ranged enemy, the bone archer: its arrow flies over walls)
         public const int UnitThrown = 39;        // Id the unit, Kind its unit kind, Other the ox, Amount metres it flew, Pos where it lands (the charge's line hit)
         public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }

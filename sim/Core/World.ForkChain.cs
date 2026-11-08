@@ -203,8 +203,10 @@ namespace Hollowtide.Core
                 {
                     ref ForkItem lead = ref m.Crossing[0];
                     if (lead.Way < 0 || lead.Way >= m.OutWayCount) lead.Way = OpenWay(ref m, lead.Item, spacing, true); // the ways changed under it
-                    bool gone = lead.Way >= 0 && GiveOut(m.OutWays[lead.Way], lead.Item, spacing, m.Pos, events);
-                    if (!gone)
+                    // Into a touching junction (8 Nov): that one pulls it in its own turn (MergePeek, MergeTake); this one only waits for it to.
+                    bool toJunction = lead.Way >= 0 && IntoJunction(m.OutWays[lead.Way]);
+                    bool gone = !toJunction && lead.Way >= 0 && GiveOut(m.OutWays[lead.Way], lead.Item, spacing, m.Pos, events);
+                    if (!gone && !toJunction)
                     {
                         // Its way filled while it crossed: another way with room now takes it, so one full belt never stops the others.
                         int other = OpenWay(ref m, lead.Item, spacing, true);
@@ -249,12 +251,18 @@ namespace Hollowtide.Core
                 {
                     case OutWayKind.BeltStart: open = CanAppend(way.Slot, spacing) || (!now && BeltPieces.IsAlive(way.Slot) && !BeltPieces.items[way.Slot].Rising && !BeltPieces.items[way.Slot].Stopped); break;
                     case OutWayKind.Fork: open = Splitters.IsAlive(way.Slot) && ForkRoom(way.Slot, spacing); break;
-                    default: open = Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role != BuildingRole.Merge && Accepts(Buildings.items[way.Slot], item); break;
+                    default:
+                        if (IntoJunction(way)) open = Ready(way.Slot) && Buildings.items[way.Slot].CrossCount < Buildings.items[way.Slot].Crossing.Length - 1;
+                        else open = Working(way.Slot) && Accepts(Buildings.items[way.Slot], item);
+                        break;
                 }
                 if (open) return w;
             }
             return -1;
         }
+
+        /// <summary>A way out into a touching junction (it pulls the item itself).</summary>
+        bool IntoJunction(OutWay way) => way.Kind == OutWayKind.Building && Buildings.IsAlive(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role == BuildingRole.Merge;
 
         /// <summary>The side of a square at from that faces to: 0 north, 1 east, 2 south, 3 west.</summary>
         static int SideToward(Vec2 from, Vec2 to)

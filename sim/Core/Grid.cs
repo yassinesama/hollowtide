@@ -30,8 +30,29 @@ namespace Hollowtide.Core
         /// <summary>Per cell: a standing tree (a blocking node with wood left). Solid for walkers, units and climbers; fliers pass over.</summary>
         public readonly bool[] tree;
 
-        /// <summary>Nobody walks here: water (unless frozen), rock, forest or a standing tree.</summary>
-        public bool Solid(int cell, bool lakesFrozen) => SolidTerrain(terrain[cell], lakesFrozen) || tree[cell];
+        /// <summary>Nobody walks here: water (unless frozen, or a belt laid over a river), rock, forest or a standing tree.</summary>
+        public bool Solid(int cell, bool lakesFrozen) => SolidGround(cell, lakesFrozen) || tree[cell];
+
+        /// <summary>The terrain alone stops walkers here: water, rock or thick woods, but not a river tile with a belt over it.</summary>
+        public bool SolidGround(int cell, bool lakesFrozen) => SolidTerrain(terrain[cell], lakesFrozen) && !walkway[cell];
+
+        /// <summary>
+        /// Per cell (the second wave, 8 Nov): part of a river (its water and its fords), and a belt laid over river water, which walkers cross like a
+        /// footbridge. A ford is ground that is also river: walked and swum.
+        /// </summary>
+        public readonly bool[] river, walkway;
+
+        /// <summary>Water a swimmer swims in: a lake or river tile (frozen or not, a swimmer goes under the ice) or a ford.</summary>
+        public bool Swimmable(int cell) => terrain[cell] == Water || terrain[cell] == FreezingWater || river[cell];
+
+        /// <summary>A tile of land beside water (four ways): where a shore building may stand and where a swimmer comes ashore.</summary>
+        public bool Shore(int cell)
+        {
+            if (Swimmable(cell) && terrain[cell] != Ground) return false;
+            int x = cell % Width, y = cell / Width;
+            return (x > 0 && Swimmable(cell - 1) && terrain[cell - 1] != Ground) || (x < Width - 1 && Swimmable(cell + 1) && terrain[cell + 1] != Ground)
+                || (y > 0 && Swimmable(cell - Width) && terrain[cell - Width] != Ground) || (y < Height - 1 && Swimmable(cell + Width) && terrain[cell + Width] != Ground);
+        }
 
         public readonly Vec2 Origin;
         public readonly float CellSize;
@@ -67,6 +88,7 @@ namespace Hollowtide.Core
             level = new byte[Width * Height];
             ramp = new bool[Width * Height];
             tree = new bool[Width * Height];
+            river = new bool[Width * Height]; walkway = new bool[Width * Height];
             blocker = new int[Width * Height];
             blockerCost = new int[Width * Height];
             gate = new bool[Width * Height];
@@ -94,16 +116,24 @@ namespace Hollowtide.Core
         public byte TerrainAt(Vec2 p) => terrain[CellOf(p)];
         public int BlockerAt(int cell) => blocker[cell];
 
-        /// <summary>Marks every cell whose centre is inside the polygon as water.</summary>
-        public void MarkWater(Vec2[] polygon, bool freezes)
+        /// <summary>Marks every cell whose centre is inside the polygon as water (and as river, for a river).</summary>
+        public void MarkWater(Vec2[] polygon, bool freezes, bool isRiver = false)
         {
             byte t = freezes ? FreezingWater : Water;
             for (int cy = 0; cy < Height; cy++)
                 for (int cx = 0; cx < Width; cx++)
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = t;
+                    if (PointInPolygon(c, polygon)) { terrain[cy * Width + cx] = t; river[cy * Width + cx] |= isRiver; }
                 }
+        }
+
+        /// <summary>A ford: the river tile at p becomes ground everyone walks, and stays river for swimmers.</summary>
+        public void MarkFord(Vec2 p)
+        {
+            int c = CellOf(p);
+            terrain[c] = Ground;
+            river[c] = true;
         }
 
         /// <summary>Marks every cell whose centre is inside the polygon as thick forest.</summary>
@@ -277,8 +307,7 @@ namespace Hollowtide.Core
         /// <summary>Can one of your own units stand here? Ground (or ice), and no wall or building unless it is a gate or the given exception.</summary>
         internal bool OpenForUnits(int cell, bool lakesFrozen, int exceptId)
         {
-            byte t = terrain[cell];
-            if (SolidTerrain(t, lakesFrozen) || tree[cell]) return false;
+            if (SolidGround(cell, lakesFrozen) || tree[cell]) return false;
             int b = blocker[cell];
             return b == 0 || b == exceptId || gate[cell];
         }
@@ -355,6 +384,7 @@ namespace Hollowtide.Core
         bool Walkable(int cell, bool lakesFrozen)
         {
             if (solidMode) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
+            if (Swim != 0) return grid.Swimmable(cell) || Ground(cell, lakesFrozen);
             if (wide != null) return wide[cell];
             return Ground(cell, lakesFrozen);
         }
@@ -362,8 +392,12 @@ namespace Hollowtide.Core
         bool Ground(int cell, bool lakesFrozen)
         {
             byte t = grid.terrain[cell];
-            return (t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen)) && (IgnoreTrees || !grid.tree[cell]);
+            return (t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen) || grid.walkway[cell]) && (IgnoreTrees || !grid.tree[cell]);
         }
+
+        /// <summary>For the next Build: a field for swimmers (EnemyKind.Swims). 1: water and land cost the same. 2: a land step costs LandStepScale times a water step.</summary>
+        public byte Swim;
+        public const int LandStepScale = 8;
 
         /// <summary>A wide field for a walker that treads trees down (size 4 or more): trees do not close its road, only rock, water and the edge.</summary>
         public bool IgnoreTrees;
@@ -460,6 +494,7 @@ namespace Hollowtide.Core
                         if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
+                    if (Swim == 2 && !grid.Swimmable(nc)) step *= LandStepScale; // an eel keeps to the water
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
                     if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * (Ids.Kind(blk[nc]) == Ids.KindBuilding ? WallCostPerHp : CostPerHp));
                     step += (int)(wallHp * WallCostPerHp);

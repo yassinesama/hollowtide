@@ -89,7 +89,8 @@ namespace Hollowtide.Game
     }
 
     public sealed class MapNode { public string Name; public string Kind; public Vec2 Pos; public float Radius; public float Amount; public float Purity = 1; }
-    public sealed class MapWater { public string Name; public Vec2[] Polygon; public bool Freezes; }
+    /// <summary>A lake or a river (Kind "river": its tiles are river, swimmers take it; Fords are tiles walked and swum).</summary>
+    public sealed class MapWater { public string Name; public Vec2[] Polygon; public bool Freezes; public bool River; public List<Vec2> Fords = new List<Vec2>(); }
     /// <summary>Solid rock: walked round by everyone on the ground, flown over by flyers, never built on.</summary>
     public sealed class MapMountain { public string Name; public Vec2[] Polygon; }
     /// <summary>A raised plateau: its top is ground, its edge a cliff walkable only on the ramps (segments on the edge).</summary>
@@ -199,7 +200,9 @@ namespace Hollowtide.Game
                     var poly = (JArray)w["polygon"];
                     var pts = new Vec2[poly.Count];
                     for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
-                    m.Water.Add(new MapWater { Name = (string)w["id"], Polygon = pts, Freezes = J.B(w, "freezes", false) });
+                    var mw = new MapWater { Name = (string)w["id"], Polygon = pts, Freezes = J.B(w, "freezes", false), River = J.S(w, "kind") == "river" };
+                    if (w["fords"] is JArray fords) foreach (var f in fords) mw.Fords.Add(V(f));
+                    m.Water.Add(mw);
                 }
             if (j["mountains"] is JArray mountains)
                 foreach (JObject mt in mountains)
@@ -520,6 +523,39 @@ namespace Hollowtide.Game
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
                 if (e["weakTo"] is JObject weak) foreach (var w in weak.Properties()) k.DamageMultiplier[(int)Damage(w.Name, p.Name)] *= (float)w.Value;
                 if (e["resist"] is JObject res) foreach (var r in res.Properties()) k.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
+                k.DamageToBuildings = J.F(e, "damageToBuildings", -1);
+                // A ranged enemy's own arrow (feel, 8 Nov): "projectile", or boneArrow for one that shoots over walls.
+                string own = J.S(e, "projectile") ?? (J.B(e, "shootsOverWalls", false) ? "boneArrow" : null);
+                if (own != null)
+                {
+                    int pi = t.Projectiles.Add(own);
+                    k.Shot = new ShotKind { Projectile = pi, Damage = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage, ShotsPerSecond = k.AttacksPerSecond, ProjectileSpeed = Speed(own, e) };
+                }
+                if (e["dives"] is JObject dive)
+                {
+                    k.DiveEverySeconds = J.F(dive, "everySeconds", 6);
+                    k.DiveTakes = Math.Max(1, J.I(dive, "takesItems", 1));
+                    if (dive["targets"] is JArray dt)
+                        foreach (var v in dt)
+                        {
+                            string what = (string)v;
+                            if (what == "belt") k.DiveBelts = true;
+                            else if (what == "refiner") k.DiveRefiners = true;
+                            else throw new ContentException($"{p.Name}: dives targets are belt and refiner, not {what}");
+                        }
+                }
+                switch (J.S(e, "swims"))
+                {
+                    case null: break;
+                    case "also": k.Swims = 1; break;
+                    case "only": k.Swims = 2; break;
+                    default: throw new ContentException($"{p.Name}: swims is \"also\" or \"only\", not {J.S(e, "swims")}");
+                }
+                if (e["shield"] is JObject shield)
+                {
+                    k.ShieldArcDegrees = J.F(shield, "arcDegrees", 180);
+                    if (shield["blocks"] is JArray blocks) foreach (var bk in blocks) k.ShieldBlocks |= 1 << (int)Damage((string)bk, p.Name + " shield");
+                }
                 if (e["immune"] is JArray imm) foreach (var i in imm) k.DamageMultiplier[(int)Damage((string)i, p.Name)] = 0f;
                 t.Enemies.Add(k);
             }
@@ -631,7 +667,7 @@ namespace Hollowtide.Game
                 {
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
                     HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
-                    HitsAir = J.B(b, "hitsAir", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
+                    HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
                     SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
                 };
                 bk.InputCap = bk.HopperMax;
@@ -712,6 +748,7 @@ namespace Hollowtide.Game
                 }
                 // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
                 if (b["in"] != null) bk.InSides = SideBits(b["in"], p.Name, "in");
+                bk.MaxPerMap = J.I(b, "maxPerMap", 0);
                 if (b["out"] != null) bk.OutSides = SideBits(b["out"], p.Name, "out");
                 if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0) continue;
                 if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) continue;
@@ -855,7 +892,7 @@ namespace Hollowtide.Game
                 DamageKind = Damage(J.S(f, "damageKind") ?? "physical", where),
                 Effect = Effect(J.S(f, "effect"), out bool pierce),
                 EffectSeconds = J.F(f, "effectSeconds", 2), Splash = Len(f, "splashRadius", 0),
-                ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0),
+                ConeDegrees = J.F(f, "coneDegrees", 0), Chain = J.I(f, "chain", 0), PierceCount = Math.Max(1, J.I(f, "pierceCount", 1)), Skims = J.B(f, "skims", false),
                 ShotsPerItem = Math.Max(1, J.I(f, "shotsPerItem", 1)), StoreMax = J.I(f, "storeMax", 0),
             };
             s.ArmorPierce = pierce;

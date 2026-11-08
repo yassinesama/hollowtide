@@ -252,6 +252,8 @@ namespace Hollowtide.Game
                     if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
                     return Result.Success;
                 case HeroCallUnits c: return DoCallUnits(c, apply);
+                case CallUnits c: return DoGroupOrder(c.Ids, null, apply);
+                case MoveUnits c: return DoGroupOrder(c.Ids, c.Pos, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);
@@ -353,6 +355,7 @@ namespace Hollowtide.Game
             if (kind < 0 || kind == Content.HearthfireKind) return Result.Fail(Reasons.UnknownKind);
             var k = t.Buildings[kind];
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
+            if (k.MaxPerMap > 0 && CountOf(kind) >= k.MaxPerMap) return Result.Fail(Reasons.AtLimit);
             if (!InBuildCircle(c.Pos)) return Result.Fail(Reasons.TooFar);
             // A junction dropped on a belt tile takes that tile's place: the belt in feeds it, the belt on takes from it.
             if (k.Role == BuildingRole.Merge)
@@ -898,6 +901,50 @@ namespace Hollowtide.Game
             for (int s = 0; s < u.High; s++)
                 if (u.IsAlive(s) && !u.special[s] && Vec2.DistSq(new Vec2(u.x[s], u.y[s]), heroPos) <= r2) u.following[s] = true;
             return Result.Success;
+        }
+
+        /// <summary>
+        /// CallUnits (to == null) and MoveUnits. Each id answers for itself: no_target for an id that is no living unit or is the hero. Called: hero_dead
+        /// for every unit while he is down. Moved: the place must be in the map and open ground (blocked), and each unit takes a spot of a small square
+        /// round it, a metre apart in the order asked, falling back to the place itself where that spot is rock, water or woods.
+        /// </summary>
+        Result DoGroupOrder(List<int> ids, Vec2? to, bool apply)
+        {
+            var u = World.Units;
+            var answers = new List<UnitAnswer>(ids == null ? 0 : ids.Count);
+            string all = null;
+            if (to == null && !HeroAlive) all = Reasons.HeroDead;
+            if (to != null && (!World.Grid.InMap(to.Value) || World.Grid.Solid(World.Grid.CellOf(to.Value), false))) all = Reasons.Blocked;
+            int taken = 0;
+            int side = ids == null ? 1 : Math.Max(1, (int)Math.Ceiling(Math.Sqrt(ids.Count)));
+            if (ids != null)
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    int id = ids[i];
+                    string why = all;
+                    if (!u.TryResolve(id, out int s) || u.hp[s] <= 0 || u.special[s]) why = Reasons.NoTarget;
+                    answers.Add(new UnitAnswer { Id = id, Reason = why });
+                    if (why != null) continue;
+                    taken++;
+                    if (!apply) continue;
+                    if (to == null) { u.following[s] = true; continue; }
+                    int k = taken - 1;
+                    var spot = new Vec2(to.Value.x + (k % side - (side - 1) * 0.5f), to.Value.y + (k / side - (side - 1) * 0.5f));
+                    if (!World.Grid.InMap(spot) || World.Grid.Solid(World.Grid.CellOf(spot), false)) spot = to.Value;
+                    u.following[s] = false;
+                    u.orderX[s] = spot.x; u.orderY[s] = spot.y;
+                }
+            var r = taken > 0 ? new Result(true, null) : Result.Fail(all ?? Reasons.NoTarget);
+            r.PerUnit = answers;
+            return r;
+        }
+
+        /// <summary>Buildings of this kind on the map: standing, rising or a ruin.</summary>
+        int CountOf(int kind)
+        {
+            int n = 0;
+            for (int s = 0; s < World.Buildings.High; s++) if (World.Buildings.IsAlive(s) && World.Buildings.items[s].Kind == kind) n++;
+            return n;
         }
 
         static int Rotation(int r) => ((r % 360) + 360) % 360 / 90 * 90;

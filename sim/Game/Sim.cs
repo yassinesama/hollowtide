@@ -126,7 +126,8 @@ namespace Hollowtide.Game
             events = new EventBuffer(content.Tables.Limits.MaxEvents);
             var t = content.Tables;
 
-            foreach (var w in map.Water) World.Grid.MarkWater(w.Polygon, w.Freezes);
+            foreach (var w in map.Water) World.Grid.MarkWater(w.Polygon, w.Freezes, w.River);
+            foreach (var w in map.Water) foreach (var f in w.Fords) World.Grid.MarkFord(f);
             foreach (var mt in map.Mountains) World.Grid.MarkMountain(mt.Polygon);
             foreach (var fo in map.Forest) World.Grid.MarkForest(fo.Polygon);
             for (int i = 0; i < map.Plateaus.Count; i++)

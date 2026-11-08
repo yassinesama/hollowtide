@@ -68,13 +68,17 @@ namespace Hollowtide.Core
             // Water and walls under the footprint.
             int x0 = Grid.CellX(min.x + 0.01f), x1 = Grid.CellX(max.x - 0.01f), y0 = Grid.CellY(min.y + 0.01f), y1 = Grid.CellY(max.y - 0.01f);
             int footLevel = Grid.level[y0 * Grid.Width + x0];
+            int land = 0, wet = 0;
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
+                    if (k.ShorePlacement && OpenWater(c)) { wet++; continue; } // a pier stands half in the water
                     if (!Buildable(c)) return Unbuildable(c);
+                    land++;
                     if (Grid.level[c] != footLevel) return "cliff"; // astride a cliff edge
                 }
+            if (k.ShorePlacement && (land == 0 || wet == 0)) return "not_shore"; // the harpoon pier: some of it on land, some on water
             // A wall across the footprint (an edge between two of its tiles) stands in the way; one along its rim does not.
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
@@ -803,6 +807,12 @@ namespace Hollowtide.Core
 
         /// <summary>Ground, or a lake while it is frozen: while it holds, the ice is ground and what is built on it stays.</summary>
         bool Buildable(int cell) => Grid.terrain[cell] == Grid.Ground || (Grid.terrain[cell] == Grid.FreezingWater && lakesFrozen);
+
+        /// <summary>A belt may also be laid over river water (the second wave, 8 Nov): walkers then cross it like a footbridge (Grid.walkway).</summary>
+        bool BeltGround(int cell) => Buildable(cell) || (Grid.river[cell] && Grid.terrain[cell] != Grid.Ground);
+
+        /// <summary>Water a shore building may stand half in: lake or river, not a ford.</summary>
+        bool OpenWater(int cell) => (Grid.terrain[cell] == Grid.Water || Grid.terrain[cell] == Grid.FreezingWater) && !Grid.walkway[cell];
 
         /// <summary>Why a cell cannot be built on, in the player's words: rock, forest, or blocked (water).</summary>
         string Unbuildable(int cell) => Grid.terrain[cell] == Grid.Mountain ? "rock" : Grid.terrain[cell] == Grid.Forest ? "forest" : "blocked";

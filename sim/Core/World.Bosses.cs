@@ -36,7 +36,98 @@ namespace Hollowtide.Core
             if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && e.state[s] != (byte)EnemyState.Walking && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds; // it breathes standing (hitting or held), never mid run
             if (k.SmashRadius > 0 && k.SmashEverySeconds > 0 && Crush(s, k, pos, events)) e.abilityIn[s] = k.SmashEverySeconds;
             if (k.ChargeWithin > 0 && k.ChargeDamage > 0 && StartCharge(s, k, pos, events)) return true;
+            if (k.DiveEverySeconds > 0) StepDive(s, k, pos, events);
             return false;
+        }
+
+        /// <summary>
+        /// The dive with its wind-up (feel, 8 Nov): something to take in reach, an AttackWindup (Kind its kind, Amount the seconds, Pos what it dives at),
+        /// then WindupSeconds later (0.5 s when the kind has none) it takes the items, if they are still in reach.
+        /// </summary>
+        void StepDive(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            float wind = k.WindupSeconds > 0 ? k.WindupSeconds : 0.5f;
+            if (e.diveIn[s] > 0)
+            {
+                e.diveIn[s] -= SimTime.Dt;
+                if (e.diveIn[s] > 0) return;
+                e.diveIn[s] = 0;
+                Dive(s, k, pos, events);
+                e.abilityIn[s] = k.DiveEverySeconds;
+                return;
+            }
+            if (!DiveSpot(k, pos, out var at)) return;
+            e.diveIn[s] = wind;
+            events.Add(CoreEvents.AttackWindup, e.IdOf(s), e.kind[s], (int)Math.Round(wind * SimTime.TicksPerSecond), wind, at);
+        }
+
+        /// <summary>The nearest thing with an item in dive reach (a belt tile or a maker), or false.</summary>
+        bool DiveSpot(EnemyKind k, Vec2 pos, out Vec2 at)
+        {
+            at = default;
+            float reach = k.Radius + EnemyKind.DiveReach, best = float.MaxValue;
+            if (k.DiveBelts)
+                for (int p = 0; p < BeltPieces.High; p++)
+                {
+                    if (!BeltPieces.IsAlive(p) || BeltPieces.items[p].ItemCount == 0) continue;
+                    float d = DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To);
+                    if (d <= reach && d < best) { best = d; at = BeltPieces.items[p].Pos; }
+                }
+            if (k.DiveRefiners)
+                for (int b = 0; b < Buildings.High; b++)
+                {
+                    if (!Working(b) || Tables.Buildings[Buildings.items[b].Kind].Role != BuildingRole.Refiner) continue;
+                    ref readonly Building tb = ref Buildings.items[b];
+                    if (tb.OutTotal + tb.StockTotal <= 0) continue;
+                    float d = RectGap(pos, tb);
+                    if (d <= reach && d < best) { best = d; at = tb.Pos; }
+                }
+            return best < float.MaxValue;
+        }
+
+        // ----- the dive (the carrion kite) -----
+
+        /// <summary>
+        /// Takes up to DiveTakes items from what is within DiveReach of its body: the front items of belt tiles first (nearest tile first), then a maker's
+        /// finished items, then what waits in its hoppers. One ItemLost per item. False when nothing in reach holds an item.
+        /// </summary>
+        bool Dive(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            float reach = k.Radius + EnemyKind.DiveReach;
+            int left = k.DiveTakes, id = Enemies.IdOf(s);
+            if (k.DiveBelts)
+                while (left > 0)
+                {
+                    int best = -1;
+                    float bestD = float.MaxValue;
+                    for (int p = 0; p < BeltPieces.High; p++)
+                    {
+                        if (!BeltPieces.IsAlive(p) || BeltPieces.items[p].ItemCount == 0) continue;
+                        float d = DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To);
+                        if (d <= reach && d < bestD) { bestD = d; best = p; }
+                    }
+                    if (best < 0) break;
+                    ref BeltPiece q = ref BeltPieces.items[best];
+                    int h = q.Head, item = BeltItems.item[h];
+                    PopHead(ref q);
+                    BeltItems.slots.Free(h);
+                    events.Add(CoreEvents.ItemLost, q.Id, item, id, 1, q.Pos);
+                    Enemies.carry[s] = item;
+                    left--;
+                }
+            if (k.DiveRefiners)
+                for (int b = 0; b < Buildings.High && left > 0; b++)
+                {
+                    if (!Working(b) || Tables.Buildings[Buildings.items[b].Kind].Role != BuildingRole.Refiner) continue;
+                    ref Building tb = ref Buildings.items[b];
+                    if (RectGap(pos, tb) > reach) continue;
+                    for (int i = 0; i < tb.Out.Length && left > 0; i++)
+                        while (tb.Out[i] > 0 && left > 0) { tb.Out[i]--; tb.OutTotal--; left--; Enemies.carry[s] = i; events.Add(CoreEvents.ItemLost, tb.Id, i, id, 1, tb.Pos); }
+                    for (int i = 0; i < tb.Stock.Length && left > 0; i++)
+                        while (tb.Stock[i] > 0 && left > 0) { tb.Stock[i]--; tb.StockTotal--; left--; Enemies.carry[s] = i; events.Add(CoreEvents.ItemLost, tb.Id, i, id, 1, tb.Pos); }
+                }
+            return left < k.DiveTakes;
         }
 
         /// <summary>The way it heads, for the rules (the breath's cone, a charge, a leap): a unit vector kept beside the screen's facing angle.</summary>

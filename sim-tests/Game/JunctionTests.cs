@@ -184,13 +184,59 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Two_junctions_touching_do_not_link()
+        public void Two_junctions_touching_with_no_belt_on_either_do_not_link()
         {
             var sim = Rich();
             int a = Junction(sim, T(6, 4)), b = Junction(sim, T(7, 4));
             G.Run(sim, 1);
             Assert.Equal(0, Of(sim, a).OutWayCount + Of(sim, a).InFromCount);
             Assert.Equal(0, Of(sim, b).OutWayCount + Of(sim, b).InFromCount);
+        }
+
+        /// <summary>
+        /// Two junctions in a row (Yassine, 8 Nov: "2 junctions in a row seems to be a problem"; decided: touching junctions link like a belt tile between them,
+        /// the first gives into the second, any pairing). The first is a fork (a second way out, north) or a merge (a second way in, from the south); the
+        /// second a fork (out east and north), a merge (out east, a second way in from the south) or a turn (its one way out goes north). Six items in from
+        /// the west, one a second: all six come out somewhere past the line within 12 s of the last, and some pass the second.
+        /// </summary>
+        [Theory]
+        [InlineData(0, "fork", "fork")] [InlineData(0, "fork", "merge")] [InlineData(0, "fork", "turn")]
+        [InlineData(0, "merge", "fork")] [InlineData(0, "merge", "merge")] [InlineData(0, "merge", "turn")]
+        [InlineData(2, "fork", "fork")] [InlineData(2, "merge", "merge")] [InlineData(2, "merge", "turn")]
+        public void Two_junctions_in_a_row_pass_every_item(int gap, string first, string second)
+        {
+            var sim = Rich();
+            int ax = 6, bx = 7 + gap;
+            int a = Junction(sim, T(ax, 4));
+            var ok = sim.Check(new PlaceBuilding("belt_junction", T(bx, 4), 0));
+            Assert.True(ok.Ok, "the second beside the first: " + ok);
+            Junction(sim, T(bx, 4));
+            if (gap > 0) Belt(sim, T(ax + 1, 4), T(bx - 1, 4));
+            int input = Belt(sim, T(2, 4), T(ax - 1, 4));
+            if (first == "fork") Belt(sim, T(ax, 5), T(ax, 9)); else Belt(sim, T(ax, 0), T(ax, 3));
+            if (second != "turn") Belt(sim, T(bx + 1, 4), T(bx + 5, 4));
+            if (second != "merge") Belt(sim, T(bx, 5), T(bx, 9)); else Belt(sim, T(bx, 0), T(bx, 3));
+            G.Run(sim, 1);
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 6; i++) { Put(sim, input, wood); G.Run(sim, 20); }
+            G.Run(sim, 20 * 12);
+            int past = ItemsOn(sim, T(bx + 1, 4), T(bx + 5, 4)) + (second != "merge" ? ItemsOn(sim, T(bx, 5), T(bx, 9)) : 0);
+            int own = first == "fork" ? ItemsOn(sim, T(ax, 5), T(ax, 9)) : 0;
+            Assert.True(past > 0, $"nothing passed the second ({first} into {second}, gap {gap})");
+            Assert.Equal(6, past + own);
+            if (first == "merge") Assert.Equal(6, past);
+        }
+
+        [Fact]
+        public void Two_junctions_head_on_do_not_pass_items_back_and_forth()
+        {
+            var sim = Rich();
+            int a = Junction(sim, T(6, 4)), b = Junction(sim, T(7, 4));
+            Belt(sim, T(2, 4), T(5, 4));                                                         // runs east into the first
+            Belt(sim, T(11, 4), T(8, 4));                                                        // runs west into the second
+            G.Run(sim, 1);
+            Assert.Equal(0, Of(sim, a).OutWayCount);
+            Assert.Equal(0, Of(sim, b).OutWayCount);
         }
 
         [Fact]

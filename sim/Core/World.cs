@@ -278,11 +278,45 @@ namespace Hollowtide.Core
             if (goalSlot < 0) return;
             FlowVersion++;
             ref readonly Building g = ref Buildings.items[goalSlot];
+            if (LandingCell == -2) FindLandingCell();
             for (int i = 0; i < classFields.Count; i++)
             {
                 classFields[i].CostPerHp = i == ghostClass ? 0f : Tables.BlockerCostPerHp >= 0 ? Tables.BlockerCostPerHp : classCostPerHp[i];
                 classFields[i].WallCostPerHp = classSeeksWeakSpot[i] ? classFields[i].CostPerHp : 0f;
-                classFields[i].Build(g.Min, g.Max, g.Id, lakesFrozen);
+                if (classFields[i].Swim == 2 && LandingCell >= 0)
+                {
+                    var lc = Grid.CellCentre(LandingCell);
+                    float h = Grid.CellSize * 0.5f;
+                    classFields[i].Build(new Vec2(lc.x - h, lc.y - h), new Vec2(lc.x + h, lc.y + h), 0, lakesFrozen);
+                }
+                else classFields[i].Build(g.Min, g.Max, g.Id, lakesFrozen);
+            }
+        }
+
+        /// <summary>
+        /// Where a swim only kind comes ashore (the mire eel, 8 Nov: it lands at the shore nearest the goal): the water tile with land beside it nearest the
+        /// core. -1 on a map without water. Worked out once, when the map is laid (water never moves).
+        /// </summary>
+        public int LandingCell { get; private set; } = -2; // -2: not worked out yet
+
+        void FindLandingCell()
+        {
+            LandingCell = -1;
+            float best = float.MaxValue;
+            var goal = GoalPos;
+            for (int c = 0; c < Grid.CellCount; c++)
+            {
+                byte t = Grid.terrain[c];
+                if (t != Grid.Water && t != Grid.FreezingWater) continue;
+                bool shore = false;
+                for (int d = 0; d < 4 && !shore; d++)
+                {
+                    int n = Neighbour(c, d);
+                    if (n >= 0 && Grid.terrain[n] == Grid.Ground && !Grid.Solid(n, false)) shore = true;
+                }
+                if (!shore) continue;
+                float d2 = Vec2.DistSq(Grid.CellCentre(c), goal);
+                if (d2 < best) { best = d2; LandingCell = c; }
             }
         }
 
@@ -311,6 +345,15 @@ namespace Hollowtide.Core
                 if (k.Flies || k.Stationary) { kindClass[i] = 0; continue; }
                 if (k.Ethereal) { kindClass[i] = -1; continue; } // given its own field below
                 float c = CostPerHpFor(k);
+                if (k.Swims != 0)
+                {
+                    // Swimmers: a field of their own per way of swimming, water open to them (an eel's toward its landing tile, RefreshFlow).
+                    int sw = -1;
+                    for (int j = 1; j < classFields.Count; j++) if (classFields[j].Swim == k.Swims && classFields[j].Climbs == k.Climbs) { sw = j; break; }
+                    if (sw < 0) { sw = classFields.Count; classFields.Add(new FlowField(Grid) { Swim = k.Swims, Climbs = k.Climbs }); classCostPerHp.Add(c); classSeeksWeakSpot.Add(k.SeeksWeakSpot); }
+                    kindClass[i] = sw;
+                    continue;
+                }
                 int found = -1;
                 // Same class: within 10 percent on cost, and the same answer on climbing cliffs and on weighing walls.
                 for (int j = 0; j < classCostPerHp.Count; j++)
@@ -325,7 +368,7 @@ namespace Hollowtide.Core
             {
                 if (kindClass[i] < 0) continue;
                 var k = Tables.Enemies[i];
-                if (k.Flies || k.Stationary) continue;
+                if (k.Flies || k.Stationary || k.Swims != 0) continue;
                 float r = k.Radius / Grid.CellSize;
                 if (r < 1f) continue;
                 if (Tramples(k)) r = 0f; // a big boss always has a way (Yassine, 8 Nov): it paths as a one tile walker, treading trees down, and breaks what it meets
@@ -595,6 +638,8 @@ namespace Hollowtide.Core
             e.tag[s] = tag;
             e.chaseId[s] = 0;
             e.stillFor[s] = 0; e.stillX[s] = pos.x; e.stillY[s] = pos.y;
+            e.landed[s] = false;
+            e.carry[s] = -1; e.inWater[s] = false; e.diveIn[s] = 0;
             e.smashId[s] = 0;
             for (int f = 0; f < EnemyStore.FrozenMemory; f++) e.frozenTowers[s * EnemyStore.FrozenMemory + f] = 0;
             e.doomLeft[s] = 0;

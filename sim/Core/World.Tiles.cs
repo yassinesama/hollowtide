@@ -118,13 +118,82 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// A junction touching a building with no belt between gives only into a side that takes and does not give (a tower, a store, a maker's back), and two
-        /// junctions touching do not link: items would go back and forth. It takes from a building that gives as any taker does.
+        /// A junction touching a building with no belt between gives only into a side that takes and does not give (a tower, a store, a maker's back).
+        /// Two junctions touching link like a belt tile between them (DESIGN.md, 8 Nov), one way only: the first gives into the second along the way
+        /// its items travel (JunctionPush), never back. It takes from a building that gives as any taker does.
         /// </summary>
         bool JunctionBounces(int giver, int taker, int takerSide)
         {
             if (!IsJunction(giver)) return false;
-            return IsJunction(taker) || GivesOn(taker, takerSide); // a maker with its sides set takes from it on its back, where it does not give
+            if (IsJunction(taker))
+            {
+                int toward = Opposite(takerSide); // the side of the giver the taker stands on
+                int gp = giver < junctionPush.Length ? junctionPush[giver] : 0, tp = taker < junctionPush.Length ? junctionPush[taker] : 0;
+                return (gp & (1 << toward)) == 0 || (tp & (1 << takerSide)) != 0;
+            }
+            return GivesOn(taker, takerSide); // a maker with its sides set takes from it on its back, where it does not give
+        }
+
+        /// <summary>
+        /// Per junction (building slot), the ways its items travel as side bits: a belt in on its west side runs east through it, a belt out on its north
+        /// side draws north, a fork giving into it pushes on. A way carries on through touching junctions, forward and back along the line, so in a row
+        /// of junctions every one knows the way of the row. Two touching junctions link when the first carries the way toward the second and the
+        /// second does not carry it back (head on: no link). Filled by Relink before the buildings link.
+        /// </summary>
+        int[] junctionPush = new int[0];
+
+        void FillJunctionPush()
+        {
+            if (junctionPush.Length < Buildings.High) junctionPush = new int[Math.Max(Buildings.High, 64)];
+            Array.Clear(junctionPush, 0, junctionPush.Length);
+            bool any = false;
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref readonly BeltPiece q = ref BeltPieces.items[p];
+                if (q.NextType == BeltNext.Building && IsJunction(q.NextSlot)) { junctionPush[q.NextSlot] |= 1 << q.Out; any = true; }
+            }
+            for (int b = 0; b < Buildings.High; b++)
+            {
+                if (!Buildings.IsAlive(b) || !IsJunction(b)) continue;
+                int cell = Grid.CellOf(Buildings.items[b].Pos);
+                for (int side = 0; side < 4; side++)
+                {
+                    int n = Neighbour(cell, side);
+                    if (n < 0) continue;
+                    if (beltAt[n] > 0)
+                    {
+                        ref readonly BeltPiece t = ref BeltPieces.items[PieceTouching(n, Opposite(side))];
+                        if (t.In == Opposite(side) && t.Out != Opposite(side)) { junctionPush[b] |= 1 << side; any = true; } // a belt leaving it draws that way
+                    }
+                    else if (forkAt[n] > 0) { junctionPush[b] |= 1 << Opposite(side); any = true; } // a fork beside it pushes in
+                }
+            }
+            if (!any) return;
+            // Along each row of touching junctions the ways spread both up and down the line, until nothing changes (each junction holds at most four bits).
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+                for (int b = 0; b < Buildings.High; b++)
+                {
+                    if (!Buildings.IsAlive(b) || !IsJunction(b) || junctionPush[b] == 0) continue;
+                    int cell = Grid.CellOf(Buildings.items[b].Pos);
+                    for (int side = 0; side < 4; side++)
+                    {
+                        if ((junctionPush[b] & (1 << side)) == 0) continue;
+                        for (int k = 0; k < 2; k++)
+                        {
+                            int d = k == 0 ? side : Opposite(side);
+                            int n = Neighbour(cell, d);
+                            if (n < 0 || buildingAt[n] == 0 || WallBars(cell, n)) continue;
+                            int o = buildingAt[n] - 1;
+                            if (!IsJunction(o) || (junctionPush[o] & (1 << side)) != 0) continue;
+                            junctionPush[o] |= 1 << side;
+                            changed = true;
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>An unloader against the store it empties: what it takes from the pile must not go straight back in.</summary>
@@ -432,7 +501,7 @@ namespace Hollowtide.Core
                 var p = Grid.CellCentre(c);
                 if (!Grid.InMap(p)) return "blocked";
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-                if (!Buildable(c)) return Unbuildable(c);
+                if (!BeltGround(c)) return Unbuildable(c);
                 if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return "cliff"; // a belt crosses a cliff only at a ramp
                 if (i > 0 && WallBars(walkCells[i - 1], c)) return "blocked";
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
@@ -617,7 +686,7 @@ namespace Hollowtide.Core
         {
             var p = Grid.CellCentre(cell);
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-            if (!Buildable(cell)) return Unbuildable(cell);
+            if (!BeltGround(cell)) return Unbuildable(cell);
             if (buildingAt[cell] > 0 || forkAt[cell] > 0) return "blocked";
             return Grid.tree[cell] && beltAt[cell] == 0 ? "forest" : null;
         }
@@ -900,6 +969,7 @@ namespace Hollowtide.Core
                     }
                 }
             }
+            FillJunctionPush();
             for (int s = 0; s < Buildings.High; s++)
             {
                 if (!Buildings.IsAlive(s) || !GivesOutput(Buildings.items[s].Kind)) continue;
@@ -934,6 +1004,20 @@ namespace Hollowtide.Core
                 }
             }
             LinkForkChains();
+            MarkWalkways();
+        }
+
+        /// <summary>A belt tile over river water is a footbridge: walkers cross there (Grid.walkway). Redone with the links; the roads follow when it changes.</summary>
+        void MarkWalkways()
+        {
+            bool changed = false;
+            for (int c = 0; c < Grid.CellCount; c++)
+            {
+                if (!Grid.river[c]) continue;
+                bool over = Grid.terrain[c] != Grid.Ground && beltAt[c] > 0;
+                if (Grid.walkway[c] != over) { Grid.walkway[c] = over; changed = true; }
+            }
+            if (changed) MarkFlowDirty();
         }
 
         // ----- routing -----
@@ -1081,7 +1165,7 @@ namespace Hollowtide.Core
                     return clean;
                 }
                 bool under = GoesUnder(n, dir), bridge = !under && !TileEmpty(n);
-                if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && (!Buildable(n) || Grid.tree[n])) continue;
+                if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && (!BeltGround(n) || Grid.tree[n])) continue;
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
                 for (int nd = 0; nd < 4; nd++)
                 {

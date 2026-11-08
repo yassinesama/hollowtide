@@ -1,6 +1,7 @@
 {"seed":1,"map":"first.json","ring":3}
 {"tick":0,"cmd":"DebugSetCoreLevel","args":{"Level":5}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"wood","Count":500}}
+{"tick":0,"cmd":"DebugGive","args":{"Item":"plank","Count":200}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"stone","Count":200}}
 {"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"lumber_camp","Pos":{"x":9.0,"y":11.0},"Rotation":0}}
 {"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"storehouse","Pos":{"x":9.0,"y":3.0},"Rotation":0}}
@@ -8,4 +9,4 @@
 {"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"lumber_camp","Pos":{"x":13.0,"y":9.0},"Rotation":0}}
 {"tick":20,"cmd":"PlaceBelt","args":{"Points":[{"x":13.0,"y":7.0},{"x":10.0,"y":7.0}],"Reversed":false}}
 {"tick":1220,"cmd":"PlaceBuilding","args":{"Kind":"belt_junction","Pos":{"x":9.0,"y":7.0},"Rotation":0}}
-{"tick":2120,"assertions":["a merge dropped on the trunk's tile takes from the side belt too","wood in 30 seconds: 15 before the merge, 30 after"],"hash":"63586b43da482c35"}
+{"tick":2120,"assertions":["a merge dropped on the trunk's tile takes from the side belt too","wood in 30 seconds: 15 before the merge, 30 after"],"hash":"4a6715eaf72654c4"}

@@ -1,9 +1,10 @@
 {"seed":1,"map":"first.json","ring":3}
 {"tick":0,"cmd":"DebugSetCoreLevel","args":{"Level":5}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"wood","Count":500}}
+{"tick":0,"cmd":"DebugGive","args":{"Item":"plank","Count":200}}
 {"tick":0,"cmd":"DebugGive","args":{"Item":"stone","Count":200}}
 {"tick":20,"cmd":"DebugGive","args":{"Item":"wood","Count":-534}}
 {"tick":40,"cmd":"PlaceWall","args":{"From":{"x":-4.0,"y":-4.0},"To":{"x":2.0,"y":-4.0},"Kind":"palisade"}}
 {"tick":100,"cmd":"DebugGive","args":{"Item":"wood","Count":6}}
 {"tick":120,"cmd":"PlaceWall","args":{"From":{"x":-4.0,"y":-4.0},"To":{"x":2.0,"y":-4.0},"Kind":"palisade"}}
-{"tick":180,"assertions":["a line of six edges with wood for three lays three and charges for three","drawn again with more wood, it lays the other three"],"hash":"5e42ca1a48533e0c"}
+{"tick":180,"assertions":["a line of six edges with wood for three lays three and charges for three","drawn again with more wood, it lays the other three"],"hash":"75a9e7ce8749c874"}

@@ -448,3 +448,7 @@ A gate placed in a plank wall is a plank gate, in a stone wall a stone gate: the
 ### Big bosses trample trees (8 Nov 2026, after Yassine's picture of a stuck colossus)
 
 His night 4 picture: the size 6 colossus stood still on the north road of Mountain hold, where the cliff and the forest leave no six tile wide way. A boss must never stand stuck. Decided: a walker of size 4 or more treads trees down, the tree is removed where its body passes (world drops it with a puff, no wood), so for it only rock, water and the map edge block the wide road; and whenever the wide road still has no way, the walker takes the point road at once rather than waiting.
+
+### Night sounds (8 Nov 2026, Yassine)
+
+No music at night. The bed is B1 soft wind, and in winter B4 winter wind. Over it, sparse night sounds, one every 20 s or so in all: owl, a distant howl, creaks, crickets (not in winter), fire pops. Picked from https://hollowtide-docs.pages.dev/sound/night

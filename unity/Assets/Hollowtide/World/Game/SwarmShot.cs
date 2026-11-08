@@ -48,7 +48,7 @@ namespace Hollowtide.World
             Application.Quit();
         }
 
-        // How close the runners really stand, and how big one is drawn, in world units (a tile is 2).
+        // How close the runners really stand, and how big one is drawn, in metres.
         void Report()
         {
             var s = Runner.Cur;

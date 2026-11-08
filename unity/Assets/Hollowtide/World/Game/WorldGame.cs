@@ -406,13 +406,14 @@ namespace Hollowtide.World
                 if (kind == "unloader") buildings.Makers[kind] = OakUnloader;
                 else buildings.Makers[kind] = root => Oak.Make(root, f);
             }
-            if (Oak.Has("belt_merge")) buildings.Makers["belt_merge"] = root => OakHub(root, "belt_merge");   // its arms: ShowSplitters
+            if (Oak.Has("belt_merge")) buildings.Makers["belt_merge"] = root => FitAcross(OakHub(root, "belt_merge"), RenderSnapshot.TileSize);   // its arms: ShowSplitters
             // The junction: content's oak model, its arms shown side by side by ShowJunctions.
-            if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => Oak.Make(root, "belt_junction", belts.TreadMaterial);
+            if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => FitAcross(Oak.Make(root, "belt_junction", belts.TreadMaterial), RenderSnapshot.TileSize);
             else buildings.Makers["belt_junction"] = root => MergeLook(root, hexTex, 1f, false);
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
-            buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f);
-            buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(2, 1.5f, 2), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
+            // Rubble a little wider than the footprint (2.4 m on the old 2 m tile), the plain block the footprint.
+            buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, buildings.MakingWidth * 1.2f);
+            buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(buildings.MakingWidth, 1.5f, buildings.MakingWidth), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
 
             // Walls: the wood fence for the palisade, the stone wall, the gate piece
             walls = Add<WallRenderer>("walls");
@@ -424,10 +425,11 @@ namespace Hollowtide.World
             }
 
             walls.Looks["plank"] = new WallRenderer.Look { Piece = WorkBenches.PlankPiece, PieceLength = WorkBenches.PlankLength };
-            // Oak: one palisade piece is one tile, 2 long. The gate piece is 2 long too, stretched to the
-            // sim's 3 m gate so it closes the gap.
-            if (Oak.Has("palisade")) walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => Oak.Make(r, "palisade"), PieceLength = 2f, Exact = true };
-            if (Oak.Has("gate")) walls.Looks["gate"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "gate"); g.transform.localScale = new Vector3(1f, 1f, GateLength / 2f); return g; }, PieceLength = GateLength, Exact = true };
+            // Oak: one palisade piece per tile, its model (PalisadeMade long) stretched along the line to the
+            // tile. The gate is one model per gate, made GateMade long, stretched to the sim's gate.
+            float tile = RenderSnapshot.TileSize;
+            if (Oak.Has("palisade")) walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "palisade"); g.transform.localScale = new Vector3(1f, 1f, tile / PalisadeMade); return g; }, PieceLength = tile, Exact = true };
+            if (Oak.Has("gate")) walls.Looks["gate"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "gate"); g.transform.localScale = new Vector3(1f, 1f, GateLength / GateMade); return g; }, PieceLength = GateLength, Exact = true };
 
             // Any building or wall kind with no model is a bug: say so at start, then show a plain block.
             foreach (var kind in sim.BuildingNames)
@@ -724,23 +726,25 @@ namespace Hollowtide.World
             forkFrame ??= WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
             forkPlate ??= WorldKit.Toon(new Color(0.45f, 0.4f, 0.33f));
             forkFree ??= WorldKit.Flat(new Color(1f, 1f, 1f, 0.45f));
-            // Every tile with something on it. A centre on even numbers is the 2 by 2 core: its four tiles.
+            // Every tile with something on it: a building covers its whole footprint (its centre plus and minus its half width).
             float tile = RenderSnapshot.TileSize;
             var taken = new HashSet<Vector2Int>();
-            void Take(float x, float y)
+            Vector2Int CellAt(float x, float y) => new Vector2Int(Mathf.FloorToInt(x / tile), Mathf.FloorToInt(y / tile));
+            void Take(float x, float y, float half)
             {
-                int cx = Mathf.RoundToInt(x), cy = Mathf.RoundToInt(y);
-                bool wideX = cx % 2 == 0, wideY = cy % 2 == 0;
-                for (int dx = wideX ? -1 : 0; dx <= (wideX ? 1 : 0); dx += 2)
-                    for (int dy = wideY ? -1 : 0; dy <= (wideY ? 1 : 0); dy += 2)
-                        taken.Add(new Vector2Int(cx + dx, cy + dy));
+                if (half <= 0f) half = tile / 2f;
+                var lo = CellAt(x - half + 0.05f, y - half + 0.05f);
+                var hi = CellAt(x + half - 0.05f, y + half - 0.05f);
+                for (int cx = lo.x; cx <= hi.x; cx++)
+                    for (int cy = lo.y; cy <= hi.y; cy++)
+                        taken.Add(new Vector2Int(cx, cy));
             }
-            for (int b = 0; b < s.BeltCount; b++) Take(s.BeltPosX[b], s.BeltPosY[b]);
-            for (int b = 0; b < s.BuildingCount; b++) Take(s.BuildingX[b], s.BuildingY[b]);
-            for (int b = 0; b < s.SplitterCount; b++) Take(s.SplitterX[b], s.SplitterY[b]);
-            Take(s.HearthX, s.HearthY);
+            for (int b = 0; b < s.BeltCount; b++) Take(s.BeltPosX[b], s.BeltPosY[b], 0f);
+            for (int b = 0; b < s.BuildingCount; b++) Take(s.BuildingX[b], s.BuildingY[b], s.BuildingHalf[b]);
+            for (int b = 0; b < s.SplitterCount; b++) Take(s.SplitterX[b], s.SplitterY[b], 0f);
+            Take(s.HearthX, s.HearthY, 0f);
             var sides = new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };   // 0 north, 1 east, 2 south, 3 west
-            bool Free(float x, float y, int side) => !taken.Contains(new Vector2Int(Mathf.RoundToInt(x + sides[side].x * tile), Mathf.RoundToInt(y + sides[side].z * tile)));
+            bool Free(float x, float y, int side) => !taken.Contains(CellAt(x + sides[side].x * tile, y + sides[side].z * tile));
             void Arms(float x, float y, Vector3 at, float h)
             {
                 float size = BeltRenderer.ForkSize, arm = (tile - size) / 2f;
@@ -805,6 +809,22 @@ namespace Hollowtide.World
                     if (Free(s.BuildingX[i], s.BuildingY[i], side)) Chevron(splitterRoot, at + Vector3.up * (BeltRenderer.Top + 0.01f), sides[side], true, forkFree);
                 }
             }
+        }
+
+        // A model made for a bigger tile (the oak junction was made on the 2 m tile) shrunk across the ground
+        // to the width it must fill; its height stays. A model already that wide or smaller is left as it is.
+        static GameObject FitAcross(GameObject g, float width)
+        {
+            if (g == null) return g;
+            var bb = WorldKit.Bounds(g.transform);
+            float wide = Mathf.Max(bb.size.x, bb.size.z);
+            if (wide > width * 1.1f)
+            {
+                float f = width / wide;
+                var sc = g.transform.localScale;
+                g.transform.localScale = new Vector3(sc.x * f, sc.y, sc.z * f);
+            }
+            return g;
         }
 
         int KindIndex(string name)
@@ -1153,8 +1173,10 @@ namespace Hollowtide.World
             ("lumber_camp", "lumber_camp"), ("mine", "mine"), ("sawmill", "saw_table"), ("mason", "mason"), ("forge", "forge"), ("kiln", "kiln"),
             ("combiner", "combiner"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
             ("arrow_tower", "arrow_tower"), ("flame_tower", "flame_tower"), ("frost_tower", "frost_tower"), ("catapult", "catapult"),
+            ("tesla_tower", "tesla_tower"), ("holy_tower", "holy_tower"),
         };
         const float GateLength = 3f;   // the sim's gate, where a wall crosses a belt
+        const float PalisadeMade = 1f, GateMade = 3f;   // how long content made the oak palisade piece and the gate (05536f2)
 
         // An oak item: made at belt size, standing on y 0, long along z. Arrows and pots take the item's
         // colour (their head and feathers, their glaze); the rest keep the palette's own. Null when missing.

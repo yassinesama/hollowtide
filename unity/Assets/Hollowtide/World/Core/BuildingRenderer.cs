@@ -32,6 +32,9 @@ namespace Hollowtide.World
         sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; }
         // Set while a maker runs: the building being made is stone (level 2), not the wooden level 1.
         public bool MakingStone;
+        // The footprint's width in world units (tiles times the tile size) of the building whose model is
+        // being made, for the wreck and the plain block; one tile when unknown.
+        public float MakingWidth = RenderSnapshot.TileSize;
         // Called when a standing building turns from wood to stone (the upgrade): where it stands.
         public System.Action<Vector3> Upgraded;
         readonly Dictionary<int, Entry> byId = new Dictionary<int, Entry>();
@@ -97,6 +100,7 @@ namespace Hollowtide.World
                     root.rotation = Quaternion.Euler(0, s.BuildingRotation[i], 0);   // sim: 90 turns north to east, clockwise from above, as in Unity
                     string kind = KindNames != null && s.BuildingKind[i] >= 0 && s.BuildingKind[i] < KindNames.Count ? KindNames[s.BuildingKind[i]] : null;
                     GameObject model;
+                    MakingWidth = s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] * 2f : RenderSnapshot.TileSize;
                     if (wrecked && Wreck != null) model = Wreck(root);
                     else model = Make(kind, root, s.BuildingStone[i]) ?? Fallback?.Invoke(root);
                     byId[id] = new Entry { Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Home = model != null ? model.transform.localPosition : Vector3.zero };
@@ -154,7 +158,7 @@ namespace Hollowtide.World
             frameMat ??= WorldKit.Toon(new Color(0.58f, 0.58f, 0.6f), null, 0f);
             frameFloorMat ??= WorldKit.Toon(new Color(0.42f, 0.42f, 0.44f), null, 0f);
             var bb = WorldKit.Bounds(e.Root);
-            float halfX = Mathf.Max(bb.size.x, 1.6f) / 2f + 0.1f, halfZ = Mathf.Max(bb.size.z, 1.6f) / 2f + 0.1f;
+            float halfX = Mathf.Max(bb.size.x, 0.8f) / 2f + 0.1f, halfZ = Mathf.Max(bb.size.z, 0.8f) / 2f + 0.1f;
             float high = Mathf.Clamp(bb.size.y, 1.2f, 6f) + 0.2f, ground = e.Root.position.y;
             var mid = new Vector3(bb.center.x, ground, bb.center.z);
             var root = new GameObject("frame").transform;

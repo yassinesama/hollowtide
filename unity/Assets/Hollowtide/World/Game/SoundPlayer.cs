@@ -31,8 +31,9 @@ namespace Hollowtide.World
         float defaultVolume = 0.8f, defaultJitter = 0.08f;
         int defaultMax = 4;
         // World units walked per step: sounds.json defaults.stepEveryTiles, 1.05 tiles when it is not
-        // there. The hero at his 3 tiles a second then steps every 0.35 s.
-        float stepEvery = 1.05f * RenderSnapshot.TileSize;
+        // there. The tiles here are the old 2 m ones (StepTile), so halving the grid does not double the steps.
+        const float StepTile = 2f;
+        float stepEvery = 1.05f * StepTile;
         float stepLeft;
         Vector2 stepFrom;
         AudioClip lastStep;
@@ -49,7 +50,7 @@ namespace Hollowtide.World
             if (!content.TryGetValue("sounds", out var text)) { Debug.LogWarning("sounds: content/sounds.json missing"); return; }
             var t = JObject.Parse(text);
             var d = t["defaults"];
-            if (d != null) { defaultVolume = (float?)d["volume"] ?? defaultVolume; defaultJitter = (float?)d["pitchJitter"] ?? defaultJitter; defaultMax = (int?)d["maxAtOnce"] ?? defaultMax; stepEvery = ((float?)d["stepEveryTiles"] ?? 1.05f) * RenderSnapshot.TileSize; }
+            if (d != null) { defaultVolume = (float?)d["volume"] ?? defaultVolume; defaultJitter = (float?)d["pitchJitter"] ?? defaultJitter; defaultMax = (int?)d["maxAtOnce"] ?? defaultMax; stepEvery = ((float?)d["stepEveryTiles"] ?? 1.05f) * StepTile; }
             stepLeft = stepEvery / 2f;
             if (t["events"] is JObject ev)
                 foreach (var p in ev.Properties())

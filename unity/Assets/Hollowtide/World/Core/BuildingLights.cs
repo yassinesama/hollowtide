@@ -11,7 +11,7 @@ namespace Hollowtide.World
     // one: None with the reason NotLit (belts, walls, gates, merges, outposts, frames, ruins) is none.
     public sealed class BuildingLights : MonoBehaviour
     {
-        // The sizes, in world units (a tile is 2): pole .3 plus head .4 is a third of a tile.
+        // The sizes, in metres (one world unit is a metre): pole .3 plus head .4, the same on any tile size.
         const float Pole = 0.3f, PoleThick = 0.05f, Sink = 0.08f;
         const float GlassWide = 0.26f, GlassTall = 0.24f, GlassFoot = 0.05f;
         const float DotPixels = 6f;     // the glass never gets smaller on screen than this

@@ -30,7 +30,9 @@ namespace Hollowtide.World
 
         const int Straight = 0, FromRight = 1, FromLeft = 2, Over = 3, Shapes = 4;
         const int TileSeg = 10, BridgeSeg = 20;
-        const float StripesPerUnit = 0.5f;  // one moving seam a tile, so a tile never reads as two
+        // One tread repeat a tile (content's oak tread has two slats a repeat), so a tile never reads as two:
+        // repeats per world unit is one over the tile size (0.5 on the old 2 m tile, 1 on the 1 m one).
+        static float StripesPerUnit => 1f / RenderSnapshot.TileSize;
         const float Rail = 0.09f, Inset = 0.11f;
         const float Deck = 0.55f, DeckFlat = 0.55f, Post = 0.62f;   // how high a bridge rides, how far from the centre it stays up, where its posts stand
 
@@ -43,6 +45,10 @@ namespace Hollowtide.World
         Material frozenMat;
         InstancedBatch caps, wood, greyWood;
         bool oak;
+        // How much each tile's shapes are scaled across the ground to fill one tile: the shapes reach the
+        // tile's edges at plus and minus 1 (a 2 unit tile), so on a 1 unit tile they are drawn at half.
+        // The oak shapes are measured instead, so a set rebuilt at the tile's size is drawn at 1.
+        float fit = 1f;
         // Worked out with the layout: the roller at the start of each run, where nothing feeds the tile.
         Matrix4x4[] startCap = new Matrix4x4[0];
         bool[] starts = new bool[0];
@@ -106,7 +112,7 @@ namespace Hollowtide.World
                 if (cur.ItemBridge[i])
                 {
                     float tile = RenderSnapshot.TileSize;
-                    height += Rise((x - (Mathf.Floor(x / tile) + 0.5f) * tile) * dir.x + (y - (Mathf.Floor(y / tile) + 0.5f) * tile) * dir.z);
+                    height += Rise(((x - (Mathf.Floor(x / tile) + 0.5f) * tile) * dir.x + (y - (Mathf.Floor(y / tile) + 0.5f) * tile) * dir.z) / fit);
                 }
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, height), rot, look.Scale * ItemScale));
@@ -124,8 +130,9 @@ namespace Hollowtide.World
                 int side = s.BeltOut[i], from = s.BeltIn[i];
                 shape[i] = (byte)(s.BeltBridge[i] ? Over : from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft);
                 var at = WorldKit.ToWorld(s.BeltPosX[i], s.BeltPosY[i]);
-                placed[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, side * 90f, 0), Vector3.one);
-                startCap[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, from * 90f, 0), Vector3.one);   // the roller on the side items come in by
+                var scale = new Vector3(fit, 1f, fit);
+                placed[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, side * 90f, 0), scale);
+                startCap[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, from * 90f, 0), scale);   // the roller on the side items come in by
             }
             if (oak) FindStarts(s);
         }
@@ -148,12 +155,17 @@ namespace Hollowtide.World
                 outsAt[c] = mask | (1 << s.BeltOut[i]);
             }
             for (int i = 0; i < s.SplitterCount; i++) held.Add(Cell(s.SplitterX[i], s.SplitterY[i]));
-            float tile = RenderSnapshot.TileSize, half = tile / 2f;
-            // A building covers every tile its centre touches within a tile's reach: a 2 by 2 sits on even numbers.
+            float tile = RenderSnapshot.TileSize;
+            // A building covers every tile under its footprint, its centre plus and minus its half width.
             for (int i = 0; i < s.BuildingCount; i++)
-                for (int dx = -1; dx <= 1; dx += 2)
-                    for (int dy = -1; dy <= 1; dy += 2)
-                        held.Add(Cell(s.BuildingX[i] + dx * (half - 0.05f), s.BuildingY[i] + dy * (half - 0.05f)));
+            {
+                float half = s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] : tile / 2f;
+                var lo = Cell(s.BuildingX[i] - half + 0.05f, s.BuildingY[i] - half + 0.05f);
+                var hi = Cell(s.BuildingX[i] + half - 0.05f, s.BuildingY[i] + half - 0.05f);
+                for (int cx = lo.x; cx <= hi.x; cx++)
+                    for (int cy = lo.y; cy <= hi.y; cy++)
+                        held.Add(new Vector2Int(cx, cy));
+            }
             for (int i = 0; i < s.BeltCount; i++)
             {
                 int from = s.BeltIn[i];
@@ -194,6 +206,7 @@ namespace Hollowtide.World
             stripeMat = WorldKit.Toon(Color.white, Stripes(), 0f);
             stillMat = WorldKit.Toon(Color.white, Stripes(), 0f);
             float half = Width / 2f, surface = half - Inset;
+            fit = RenderSnapshot.TileSize / 2f;
             if (MakeOak(greyLow, greyHigh)) return;
             for (int k = 0; k < Shapes; k++)
             {
@@ -207,7 +220,7 @@ namespace Hollowtide.World
                 var rail = new Solid();
                 rail.Bar(Path, Seg, -half, -half + Rail, Top - 0.02f, Top + 0.08f);
                 rail.Bar(Path, Seg, half - Rail, half, Top - 0.02f, Top + 0.08f);
-                var top = new Solid(); top.Strip(Path, Seg, -surface, surface, Top + 0.005f, 2f * StripesPerUnit);
+                var top = new Solid(); top.Strip(Path, Seg, -surface, surface, Top + 0.005f, 1f);
                 var frameMesh = frame.Mesh("belt frame");
                 var railMesh = rail.Mesh("belt rails");
                 frames[k] = new InstancedBatch(frameMesh, frameMat, false);
@@ -248,6 +261,9 @@ namespace Hollowtide.World
             var end = Oak.Mesh("belt_end", "belt_end");
             if (end == null) return false;
             oak = true;
+            // The straight frame runs the whole tile along its line: its length is the tile it was made for.
+            float made = frameMeshes[Straight].bounds.size.z;
+            fit = made > 0.1f ? RenderSnapshot.TileSize / made : 1f;
             var palette = Oak.Palette();
             stripeMat = Oak.Tread();
             stillMat = Oak.Tread();

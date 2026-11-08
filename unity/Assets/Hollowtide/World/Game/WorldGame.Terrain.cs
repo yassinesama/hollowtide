@@ -22,6 +22,7 @@ namespace Hollowtide.World
         int mountainSeason = -1, rockFog = -1;
         Material rockDim;
         const float RockDimming = 0.5f;
+        const float OldTile = 2f;   // rocks and trees are laid on 2 m blocks, the tile before the grid was halved, so a 1 m grid does not draw four times as many
         const int AfterFog = 3060;   // WorldFog draws at Transparent+50 (3050)
         static readonly Color RockGrey = new Color(0.72f, 0.7f, 0.68f), Snowy = new Color(0.88f, 0.9f, 0.95f);
 
@@ -53,7 +54,8 @@ namespace Hollowtide.World
             // How many cells to the nearest open ground, so a ridge climbs toward its spine.
             var depth = new int[w * h];
             for (int i = 0; i < w * h; i++) depth[i] = map.GridTerrain[i] == 3 ? int.MaxValue : 0;
-            for (int round = 1; round < 12; round++)
+            int rounds = Mathf.CeilToInt(12 * OldTile / c);   // 24 m of ridge, as on the 2 m grid
+            for (int round = 1; round < rounds; round++)
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
                     {
@@ -67,31 +69,56 @@ namespace Hollowtide.World
                             }
                         if (next) depth[y * w + x] = round;
                     }
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
+            // The rocks are laid on a 2 m block (OldTile), as before the grid was halved: a block that is all rock
+            // gets one rock, a cell of a block that is only partly rock gets its own small rock.
+            int step = Mathf.Max(1, Mathf.RoundToInt(OldTile / c));
+            float bc = c * step;
+            bool BlockRock(int bx, int by)
+            {
+                for (int yy = by; yy < by + step; yy++)
+                    for (int xx = bx; xx < bx + step; xx++)
+                        if (!IsRock(xx, yy)) return false;
+                return true;
+            }
+            void Lay(int look, float size, float px, float py, Quaternion turn)
+            {
+                var mesh = rockBatches[look].Mesh;
+                if (mesh == null) return;
+                // Footprint = the cell (a little over, so neighbours touch with no gap of grass).
+                var b = mesh.bounds;
+                float fit = size * 1.05f / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
+                // The small rocks keep their own shape, a little uneven: stretched, they read as columns.
+                var scale = new Vector3(fit, fit * (1f + (float)rng.NextDouble() * 0.2f), fit);
+                var at = WorldKit.ToWorld(px, py);
+                var seat = turn * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
+                rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, turn, scale), X = at.x, Z = at.z });
+            }
+            for (int y = 0; y < h; y += step)
+                for (int x = 0; x < w; x += step)
                 {
-                    if (!IsRock(x, y)) continue;
-                    bool inner = IsRock(x - 1, y) && IsRock(x + 1, y) && IsRock(x, y - 1) && IsRock(x, y + 1);
-                    int deep = Mathf.Min(depth[y * w + x], 8);
+                    if (!BlockRock(x, y))
+                    {
+                        for (int yy = y; yy < y + step; yy++)
+                            for (int xx = x; xx < x + step; xx++)
+                                if (IsRock(xx, yy)) Lay(2, c, map.GridOriginX + (xx + 0.5f) * c, map.GridOriginY + (yy + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
+                        continue;
+                    }
+                    bool inner = BlockRock(x - step, y) && BlockRock(x + step, y) && BlockRock(x, y - step) && BlockRock(x, y + step);
+                    // Depth in old 2 m tiles, so the ridges climb as they did.
+                    int deep = Mathf.Min(depth[y * w + x] == int.MaxValue ? 8 : Mathf.RoundToInt(depth[y * w + x] * c / OldTile), 8);
                     var turn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
                     int look = inner ? (rng.NextDouble() < 0.5 ? 0 : 1) : 2;
-                    var mesh = rockBatches[look].Mesh;
-                    if (mesh == null) continue;
-                    // Footprint = the cell (a little over, so neighbours touch with no gap of grass).
-                    var b = mesh.bounds;
-                    float fit = c * 1.05f / Mathf.Max(0.001f, Mathf.Max(b.size.x, b.size.z));
-                    // The small rocks keep their own shape, a little uneven: stretched, they read as columns.
-                    var scale = new Vector3(fit, fit * (1f + (float)rng.NextDouble() * 0.2f), fit);
-                    var at = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
-                    var seat = turn * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
-                    rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, turn, scale), X = at.x, Z = at.z });
-                    // From just behind the valley's edge, one peak on a staggered grid of three cells,
-                    // climbing toward the spine. Its footprint stays inside the ridge: 1.5 cells each way.
-                    if (deep < 2 || (x + y / 3) % 3 != 0 || y % 3 != 0) continue;
+                    float px = map.GridOriginX + x * c + bc / 2f, py = map.GridOriginY + y * c + bc / 2f;
+                    Lay(look, bc, px, py, turn);
+                    var at = WorldKit.ToWorld(px, py);
+                    // From just behind the valley's edge, one peak on a staggered grid of three blocks,
+                    // climbing toward the spine. Its footprint stays inside the ridge: 1.5 blocks each way.
+                    int gx = x / step, gy = y / step;
+                    if (deep < 2 || (gx + gy / 3) % 3 != 0 || gy % 3 != 0) continue;
                     var peak = rockBatches[rng.NextDouble() < 0.5 ? 0 : 1];
                     if (peak.Mesh == null) continue;
                     var pb = peak.Mesh.bounds;
-                    float wide = c * 3f / Mathf.Max(0.001f, Mathf.Max(pb.size.x, pb.size.z));
+                    float wide = bc * 3f / Mathf.Max(0.001f, Mathf.Max(pb.size.x, pb.size.z));
                     var peakScale = new Vector3(wide, wide * (0.9f + deep * 0.15f + (float)rng.NextDouble() * 0.3f), wide);
                     var peakTurn = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                     var peakSeat = peakTurn * Vector3.Scale(peakScale, new Vector3(-pb.center.x, -pb.min.y, -pb.center.z));
@@ -128,19 +155,32 @@ namespace Hollowtide.World
             int w = map.GridWidth, h = map.GridHeight;
             float c = map.GridCell;
             string[] models = { "Hex/tree_single_A", "Hex/tree_single_B", "World/Hex/trees_B_large", "World/Hex/trees_A_medium" };
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
+            // One clump of trees per 2 m block (OldTile) that is all forest, one small tree per forest cell of a block that is not.
+            int step = Mathf.Max(1, Mathf.RoundToInt(OldTile / c));
+            bool Forest(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 4;
+            void Plant(float px, float py, float size)
+            {
+                if (parent == null) { parent = new GameObject("forest").transform; parent.SetParent(transform, false); }
+                var t = new GameObject("trees").transform;
+                t.SetParent(parent, false);
+                t.position = WorldKit.ToWorld(px, py);
+                t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                int k = rng.Next(models.Length);
+                // Measured across, so the crown never spreads past the cell.
+                WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), size * 1.05f);
+                tall.Add(t);
+            }
+            for (int y = 0; y < h; y += step)
+                for (int x = 0; x < w; x += step)
                 {
-                    if (map.GridTerrain[y * w + x] != 4) continue;
-                    if (parent == null) { parent = new GameObject("forest").transform; parent.SetParent(transform, false); }
-                    var t = new GameObject("trees").transform;
-                    t.SetParent(parent, false);
-                    t.position = WorldKit.ToWorld(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c);
-                    t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
-                    int k = rng.Next(models.Length);
-                    // Measured across, so the crown never spreads past the cell.
-                    WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), c * 1.05f);
-                    tall.Add(t);
+                    bool full = true;
+                    for (int yy = y; yy < y + step; yy++)
+                        for (int xx = x; xx < x + step; xx++)
+                            if (!Forest(xx, yy)) full = false;
+                    if (full) { Plant(map.GridOriginX + x * c + c * step / 2f, map.GridOriginY + y * c + c * step / 2f, c * step); continue; }
+                    for (int yy = y; yy < y + step; yy++)
+                        for (int xx = x; xx < x + step; xx++)
+                            if (Forest(xx, yy)) Plant(map.GridOriginX + (xx + 0.5f) * c, map.GridOriginY + (yy + 0.5f) * c, c);
                 }
         }
 

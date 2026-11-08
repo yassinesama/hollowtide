@@ -300,6 +300,10 @@ namespace Hollowtide.UI
             stone.mode = PlaceMode.Wall; stone.costIsPerMetre = true;
             var gate = R("Walls", "gate", "Gate", "Your people pass, monsters do not. Mend it with planks.", "wood", ("wood", 10));
             gate.mode = PlaceMode.Gate; gate.height = 2f;
+            // A plank or stone line's own gate: the gate tool becomes it in that wall (sim, 8 Nov). Never on
+            // the bar (no group), here so a selected one has its name; the bridge fills the rest from content.
+            R("", "gate_plank", "Plank gate", "Your people pass, monsters do not. Mend it with planks.", "plank", ("plank", 3)).mode = PlaceMode.Gate;
+            R("", "gate_stone", "Stone gate", "Your people pass, monsters do not. Mend it with blocks.", "stone", ("block", 5)).mode = PlaceMode.Gate;
 
             var dis = R("Tools", "dismantle", "Take down", "Removes a building, a belt, a wall or a tree. You get everything a building cost back, a tree gives nothing. Hold and sweep to take down a line.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");

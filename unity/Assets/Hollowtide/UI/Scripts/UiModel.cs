@@ -334,6 +334,8 @@ namespace Hollowtide.UI
         public Dictionary<string, int> missing;   // for GrowHearthfire and RepairWall: item to how many short, may be null
         public int? rotation;                     // for a merge: the rotation it will take on a belt, null or -1 off a belt
         public bool turned;                       // for a merge: the rotation asked for could not fit
+        public int upgraded;                      // for a wall line: weaker wall pieces it turns into this wall in place
+        public int replaced;                    // for PlaceBuilding: belt pieces under the footprint it takes the place of (refund: what they give back)
         public static UiResult Ok => new UiResult { ok = true };
         public static UiResult No(string reason) => new UiResult { ok = false, reason = reason };
     }

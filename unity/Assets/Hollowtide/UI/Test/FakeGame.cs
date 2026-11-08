@@ -451,6 +451,24 @@ namespace Hollowtide.UI.Test
                     var r = Footprint(b.pos, row.size, b.kind == "mine" || b.kind == "lumber_camp");
                     if (!r.ok) return r;
                     r = Pay(row.cost, 1, commit);
+                    // Over belts, as the sim does: the pieces under the footprint go and their price comes back.
+                    var under = b.kind == "belt_junction" ? new List<UiBelt>() : State.belts.FindAll(x =>
+                    {
+                        var mid = (x.from + x.to) / 2f;
+                        return Mathf.Abs(mid.x - b.pos.x) < row.size / 2f && Mathf.Abs(mid.y - b.pos.y) < row.size / 2f;
+                    });
+                    if (r.ok && under.Count > 0)
+                    {
+                        var beltRow = catalog.Row("belt");
+                        r.replaced = under.Count;
+                        r.refund = new Dictionary<string, int>();
+                        foreach (var kv in beltRow.cost) r.refund[kv.Key] = beltRow.LineCost(kv.Key, under.Count);
+                        if (commit)
+                        {
+                            foreach (var x in under) State.belts.Remove(x);
+                            foreach (var kv in r.refund) State.pile[kv.Key] = State.Pile(kv.Key) + kv.Value;
+                        }
+                    }
                     if (!r.ok || !commit) return r;
                     var nb = Building(b.kind, b.pos.x, b.pos.y, b.rotation);
                     nb.hp = nb.maxHp = 200;
@@ -523,9 +541,14 @@ namespace Hollowtide.UI.Test
                         if (mid.magnitude > RevealRadius) { piece.status = "blocked"; piece.reason = "out_of_fog"; }
                         else if (InsideBuilding(mid, 0f, out var hb)) { piece.status = "skipped"; piece.buildingId = hb.id; }
                         else if (State.belts.Exists(bt => Picked.DistToSegment(mid, bt.from, bt.to) < 0.6f)) piece.gate = true;
-                        else if (State.walls.Exists(wl => Picked.DistToSegment(mid, wl.from, wl.to) < 0.3f)) { piece.status = "blocked"; piece.reason = "blocked"; }
+                        else if (State.walls.Find(wl => Picked.DistToSegment(mid, wl.from, wl.to) < 0.3f) is UiWall under)
+                        {
+                            // A weaker wall turns into this one in place; as strong or stronger is skipped (8 Nov).
+                            if (Strength(w.kind) > Strength(under.kind)) piece.status = "upgrade";
+                            else { piece.status = "skipped"; piece.reason = "same_or_better"; }
+                        }
                         if (piece.status == "blocked") first ??= piece.reason;
-                        if (piece.status == "ok" && !piece.gate) wallMetres++;
+                        if ((piece.status == "ok" || piece.status == "upgrade") && !piece.gate) wallMetres++;
                         // merge with the previous piece when the same
                         if (plan.Count > 0 && plan[plan.Count - 1].status == piece.status && plan[plan.Count - 1].gate == piece.gate && piece.status != "blocked")
                         { var last = plan[plan.Count - 1]; last.to = b2; plan[plan.Count - 1] = last; }
@@ -535,12 +558,18 @@ namespace Hollowtide.UI.Test
                     foreach (var kv in row.cost) costs[kv.Key] = Mathf.CeilToInt(kv.Value * (float)wallMetres);
                     if (first != null) return new UiResult { ok = false, reason = first, plan = plan, cost = costs };
                     foreach (var kv in costs) if (State.Pile(kv.Key) < kv.Value) return new UiResult { ok = false, reason = "not_enough_" + kv.Key, plan = plan, cost = costs };
+                    int upgraded = 0;
+                    foreach (var pc in plan) if (pc.status == "upgrade") upgraded += Mathf.Max(1, Mathf.RoundToInt((pc.to - pc.from).magnitude));
                     if (commit)
                     {
                         foreach (var kv in costs) State.pile[kv.Key] -= kv.Value;
-                        foreach (var pc in plan) if (pc.status == "ok") Wall(pc.gate ? "gate" : w.kind, pc.from, pc.to, 100, 100);
+                        foreach (var pc in plan)
+                        {
+                            if (pc.status == "upgrade") CutWall(pc.from, pc.to);
+                            if (pc.status == "ok" || pc.status == "upgrade") Wall(pc.gate ? "gate" : w.kind, pc.from, pc.to, 100, 100);
+                        }
                     }
-                    return new UiResult { ok = true, plan = plan, cost = costs };
+                    return new UiResult { ok = true, plan = plan, cost = costs, upgraded = upgraded };
                 }
                 case PlaceWall w:
                 {
@@ -750,6 +779,22 @@ namespace Hollowtide.UI.Test
                     return UiResult.Ok;
             }
             return UiResult.No("unknown_kind");
+        }
+
+        static int Strength(string kind) => kind == "stone" || kind == "gate_stone" ? 2 : kind == "plank" || kind == "gate_plank" ? 1 : 0;
+
+        // Takes the stretch a to b out of the walls it lies on, keeping what is left either side.
+        void CutWall(Vector2 a, Vector2 b)
+        {
+            var mid = (a + b) / 2f;
+            var wl = State.walls.Find(x => Picked.DistToSegment(mid, x.from, x.to) < 0.3f);
+            if (wl == null) return;
+            State.walls.Remove(wl);
+            var dir = (wl.to - wl.from).normalized;
+            float ta = Vector2.Dot(a - wl.from, dir), tb = Vector2.Dot(b - wl.from, dir), len = (wl.to - wl.from).magnitude;
+            float lo = Mathf.Min(ta, tb), hi = Mathf.Max(ta, tb);
+            if (lo > 0.01f) Wall(wl.kind, wl.from, wl.from + dir * lo, wl.hp, wl.maxHp);
+            if (hi < len - 0.01f) Wall(wl.kind, wl.from + dir * hi, wl.to, wl.hp, wl.maxHp);
         }
 
         UiResult RemoveThing(int id, bool commit)

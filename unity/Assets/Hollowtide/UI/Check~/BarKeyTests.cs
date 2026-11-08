@@ -67,7 +67,8 @@ namespace Hollowtide.UI.Check
                 if (p.Name == "hearthfire" || p.Name == "belt_bridge" || !(p.Value is JObject o) || o["displayName"] == null) continue;
                 rows.Add((p.Name, (string)o["displayName"]));
             }
-            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null) rows.Add((p.Name, (string)o["displayName"]));
+            // A plank or stone line's own gate is never a bar row: the gate tool becomes it in that wall (8 Nov).
+            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null && p.Name != "gate_plank" && p.Name != "gate_stone") rows.Add((p.Name, (string)o["displayName"]));
             rows.Add(("dismantle", "Take down"));
             rows.Add(("repair", "Repair"));
             return rows;

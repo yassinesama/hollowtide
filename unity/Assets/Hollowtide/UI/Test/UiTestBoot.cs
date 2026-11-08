@@ -345,6 +345,28 @@ namespace Hollowtide.UI.Test
             ui.Placement.Cancel();
             yield return Frames(2);
 
+            // 5d. A sawmill over the belt to the frost tower: green, "Replaces 3 belt pieces, ... back".
+            ui.PickTool("sawmill");
+            Mouse(new Vector2(-5.4f, 9.6f));
+            yield return Frames(3);
+            Debug.Log("ui shot: sawmill over belts: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-05d-over-belts.png");
+            ui.Placement.Cancel();
+            yield return Frames(2);
+
+            // 5e. A plank wall dragged along the wooden wall at y 18: "Upgrades 8 pieces", green over it.
+            ui.PickTool("plank");
+            Mouse(new Vector2(-6, 18), down: true, held: true);
+            yield return Frames(1);
+            Mouse(new Vector2(-5, 18), held: true);
+            yield return Frames(2);
+            Mouse(new Vector2(2, 18), held: true);
+            yield return Frames(2);
+            Debug.Log("ui shot: plank over the wooden wall: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-05e-wall-upgrade.png");
+            ui.Placement.Cancel();
+            yield return Frames(2);
+
             // 6. Dismantle the forge: the refund floats up.
             ui.PickTool("dismantle");
             Mouse(new Vector2(13, -1));

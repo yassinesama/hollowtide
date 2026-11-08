@@ -200,7 +200,7 @@ namespace Hollowtide.UI
         {
             gateRot = -1;
             gateEdges.Clear();
-            foreach (var w in s.walls) if (w.kind != "gate") gateEdges.Add((w.from.x, w.from.y, w.to.x, w.to.y));
+            foreach (var w in s.walls) if (!w.kind.StartsWith("gate")) gateEdges.Add((w.from.x, w.from.y, w.to.x, w.to.y));
             int on = TilePlan.EdgeUnder(p.x, p.y, gateEdges, GateReach);
             if (on >= 0)
             {
@@ -377,6 +377,10 @@ namespace Hollowtide.UI
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
+            // Over belts: the pieces under the footprint go, their price comes back (8 Nov, Yassine).
+            if (check.ok && check.replaced > 0)
+                CursorText += ". Replaces " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces")
+                    + (check.refund != null && check.refund.Count > 0 ? ", " + catalog.Words.Bill(check.refund) + " back" : "");
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
         }
 
@@ -972,37 +976,46 @@ namespace Hollowtide.UI
         // The red edges are skipped and the rest is laid, like a dragged row; the hint says why.
         bool ShowWallPlan(IUiGame game, string tail)
         {
-            bool any = false; int laid = 0, skipped = 0; string firstReason = null;
+            bool any = false; int laid = 0, skipped = 0, upgraded = 0, asStrong = 0; string firstReason = null;
             var total = new Dictionary<string, int>();
             foreach (var c in cmds)
             {
                 if (!game.TryCheck(c, out var r) || r.plan == null || r.plan.Count == 0) return false;
                 any = true;
+                int upgradeEdges = 0;
                 foreach (var w in r.plan)
                 {
                     if (w.status == "skipped")
                     {
+                        // A building's gap, or a wall as strong or stronger already there: dotted grey.
+                        if (w.reason == "same_or_better") asStrong += Mathf.Max(1, Mathf.RoundToInt((w.to - w.from).magnitude / Tile));
                         var d = w.to - w.from; float len = d.magnitude; int n = Mathf.Max(1, Mathf.FloorToInt(len / 0.5f));
                         for (int i = 0; i < n; i += 2) ghost.Bar(w.from + d * (i / (float)n), w.from + d * (Mathf.Min(i + 1, n) / (float)n), 0.25f, 0.08f, SkipGhost);
                     }
+                    // A weaker wall where it stands turns into this one, in place (8 Nov, Yassine).
+                    else if (w.status == "upgrade") { upgradeEdges += Mathf.Max(1, Mathf.RoundToInt((w.to - w.from).magnitude / Tile)); ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost); }
                     else if (w.status == "blocked") { skipped++; firstReason ??= w.reason; ghost.Bar(w.from, w.to, Row.size, 1.3f, RedGhost); }
                     else { laid++; ghost.Bar(w.from, w.to, w.gate ? 0.9f : Row.size, w.gate ? 1.6f : 1.2f, w.gate ? GateGhost : GreenGhost); }
                 }
+                // The game's own count when it gives one, else the edges the plan marks.
+                upgraded += r.upgraded > 0 ? r.upgraded : upgradeEdges;
                 if (r.ok && r.cost != null) foreach (var kv in r.cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
                 if (!r.ok && firstReason == null) firstReason = r.reason;
             }
             if (!any) return false;
-            if (laid == 0)
+            if (laid == 0 && upgraded == 0)
             {
-                CursorText = "Nothing is laid: " + catalog.Words.Wall(firstReason);
+                CursorText = "Nothing is laid: " + catalog.Words.Wall(firstReason ?? (asStrong > 0 ? "same_or_better" : null));
                 CursorColor = UiKit.Bad;
                 return true;
             }
             // The game prices a line it fully accepts; for the rest, the laid edges at the row's price.
-            if (total.Count == 0) foreach (var kv in Row.cost) total[kv.Key] = Row.LineCost(kv.Key, laid);
+            if (total.Count == 0) foreach (var kv in Row.cost) total[kv.Key] = Row.LineCost(kv.Key, laid + upgraded);
             // The row rule: what can stand is laid, the red edges are skipped, the price is the laid edges.
             var sb = new System.Text.StringBuilder();
-            sb.Append(TileWords(laid));
+            if (laid > 0) sb.Append(TileWords(laid));
+            if (upgraded > 0) sb.Append(laid > 0 ? ", upgrades " : "Upgrades ").Append(upgraded).Append(upgraded == 1 ? " piece" : " pieces");
+            if (asStrong > 0) sb.Append(", ").Append(asStrong).Append(" already as strong");
             foreach (var kv in total) sb.Append(", ").Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
             if (skipped > 0) sb.Append(", ").Append(skipped).Append(" skipped: ").Append(catalog.Words.Wall(firstReason));
             CursorText = sb + StoneSoon() + tail;

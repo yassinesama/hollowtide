@@ -63,6 +63,7 @@ namespace Hollowtide.UI
         public string Wall(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + itemName(reason.Substring(11))
             : reason == "out_of_fog" ? "you cannot see that part yet"
             : reason == "bad_shape" ? "walls run straight: north, south, east or west"
+            : reason == "same_or_better" ? "that wall is already as strong or stronger"
             : reason == "blocked" || reason == null ? "something is already there, like water or another wall"
             : Text(reason).ToLower();
 

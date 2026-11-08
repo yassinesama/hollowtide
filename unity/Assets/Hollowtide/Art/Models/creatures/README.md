@@ -10,7 +10,7 @@ The script borrows its shapes from ../oak/build_oak.py. The env vars CREATURES_O
 
 ## For world
 
-There is one material, "creature", with a small palette texture (creature_palette.png, point filter). It holds the oak colours plus bone, glow, rag, feather, eel, weed, mud and plate. Swap it for the toon material the same way as the oak set, and keep the glow cells bright: the eyes and the husk's visor slit.
+There is one material, "creature", with a small palette texture (creature_palette.png, point filter). It holds the oak colours plus bone, glow, rag, feather, eel, weed, mud and plate. Swap it for the toon material the same way as the oak set. The glowing bits sit in a mesh of their own so they can be lit alone: <creature>_head_glow (the eyes, and the eyes behind the husk's visor slit). It is a child of <creature>_head, at the same pivot, so it moves with the head. CreatureLook gives any renderer named ..._glow the glow material.
 
 Axes are the oak set's: x right, y up, z forward (the way the creature faces). A creature's left is -x. Each part's node sits at its joint, and at rest every part has no rotation, so a move is a rotation about the part's own local axes.
 

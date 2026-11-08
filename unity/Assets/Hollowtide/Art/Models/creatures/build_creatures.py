@@ -431,7 +431,37 @@ def archer_draw(piv, pull):
 
 # ---- export and pictures
 
+def split_glow(shapes, piv, kids):
+    """Moves every glowing face (eyes, the visor slit) of a part into a small mesh of its own, <part>_glow, a child of the
+    part at the same pivot, so world can light it alone (the toon material has one glow colour a model)."""
+    out = []
+    for sh in shapes:
+        out.append(sh)
+        if "glow" not in sh.colour:
+            continue
+        g = Shape(sh.name + "_glow")
+        index = {}
+        keep_f, keep_c, keep_s = [], [], []
+        for f, c, sm in zip(sh.f, sh.colour, sh.smooth):
+            if c != "glow":
+                keep_f.append(f), keep_c.append(c), keep_s.append(sm)
+                continue
+            for i in f:
+                if i not in index:
+                    index[i] = len(g.v)
+                    g.v.append(sh.v[i])
+            g.f.append(tuple(index[i] for i in f))
+            g.colour.append(c)
+            g.smooth.append(sm)
+        sh.f, sh.colour, sh.smooth = keep_f, keep_c, keep_s
+        piv[g.name] = piv[sh.name]
+        kids[g.name] = sh.name
+        out.append(g)
+    return out
+
+
 def make(model, shapes, piv, kids, empties, mat):
+    shapes = split_glow(shapes, piv, kids)
     obs = [s.object(mat) for s in shapes]
     for e in empties:
         ob = bpy.data.objects.new(e, None)

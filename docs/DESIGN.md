@@ -561,3 +561,12 @@ Wood flows into sawmills, so the pile is often short of wood while planks pile u
 Amended (8 Nov 2026 evening, Yassine): the water belt costs iron too, so it opens later: one plank, one stone and one iron a tile, ring 1, level 3. The piles get iron shoes.
 
 Amended (8 Nov 2026 evening): a plain belt refuses every water tile, river included, so the afternoon's river footbridge is gone; walkers cross a river at its fords only; the water belt goes on any water and carries no walkers.
+
+### Raw and refined, the outside base, the building card (8 Nov 2026 night, Yassine)
+
+- **Raw and refined**: wood and stone buy only the day one kit (belts, junctions, lumber camp, mine, sawmill, mason, wooden wall, the arrow tower's first ammo). Everything else costs planks and blocks. Planks still pay for wood.
+- **Stone lasts 1.5 times longer** everywhere, two quarry rocks sit inside every start ring, and the rich stone and the iron sit outside the base toward the rift, so a forward camp near the spawn is worth building and defending.
+- **The rift moves further away**: Mountain hold grows longer toward the rift, with open ground between the base and the rift for a second base.
+- **More enemies** now that the catapult is in: wave counts from night 3 grow by half.
+- **The catapult crushes the small and dents the big**: a rock does its full 40 to anything with 60 health or less, then its damage shrinks with the target's full health (40 times 60 over the target's max health, never under 4). Arrows stay flat, so the arrow tower is the big game tower and the catapult the crowd tower.
+- **The building card**: a click on a building opens a floating card in the look of the review pages: pictures instead of words (the item icons, not "wood"), one number per line, the rate it makes and the rate it needs per minute, its hoppers, its range and damage, so any two buildings compare by numbers; details behind hover. On a tower, picture buttons pick what it aims at: highest health, lowest health, first toward the core, flyers first, nearest.

@@ -56,7 +56,7 @@
     "resist": {}, "immune": [], "weakTo": {}
   },
   "bone_dragon": {
-    "behaviour": "walker", "ring": 0, "boss": true, "hp": 1800, "speed": 3, "size": 4, "damage": 25, "attacksPerSecond": 0.5,
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 2400, "speed": 3, "size": 4, "damage": 25, "attacksPerSecond": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 12,
     "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathStoneScale": 0.1,
     "resist": {}, "immune": [], "weakTo": {"frost": 3.0}

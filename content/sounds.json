@@ -83,14 +83,16 @@
 
   "loops": {
     "music.day":        {"clip": "music_day.ogg", "volume": 0.35, "playIn": ["Day"], "fadeSeconds": 4, "note": "Day only: Thatched Villagers, Kevin MacLeod, CC-BY 4.0, credit line in docs/sound/CREDITS.md. Dusk fades it out over the 20 s of dusk; no music at night, on purpose"},
-    "ambience.night":   {"clip": "night_crickets_loop.mp3", "volume": 0.4, "playIn": ["Dusk", "Night"], "fadeSeconds": 4},
-    "ambience.wind":    {"clip": "winter_wind_loop.ogg", "volume": 0.3, "playIn": ["Day", "Dusk", "Night"], "season": "Winter", "fadeSeconds": 6},
+    "ambience.night":   {"clip": "night_wind_loop.ogg", "volume": 0.2, "playIn": ["Dusk", "Night"], "fadeSeconds": 6, "note": "the night bed, a soft wind at -34 dB, any season but winter (B1 of the night page, 8 Nov). No music at night, on purpose"},
+    "ambience.night.winter": {"clip": "winter_wind_loop.ogg", "volume": 0.37, "playIn": ["Dusk", "Night"], "season": "Winter", "fadeSeconds": 6, "note": "the winter night bed at -34 dB (B4); a row with a season wins over one without"},
+    "ambience.wind":    {"clip": "winter_wind_loop.ogg", "volume": 0.3, "playIn": ["Day"], "season": "Winter", "fadeSeconds": 6, "note": "winter days; at dusk and night ambience.night.winter takes over"},
     "belt.hum":         {"clip": "belt_hum.ogg", "volume": 0.15, "near": "belt", "note": "3D, only for belts on screen and moving"},
     "fire.burning":     {"clip": "fire_burning_loop.ogg", "volume": 0.3, "near": "burning", "note": "3D, only while something near the camera burns (State.Burning), louder the closer it is"},
     "tesla.idle":       {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
   },
 
   "random": {
-    "night.howl": {"clip": "night_howl.ogg", "volume": 0.25, "pitch": 0.7, "playIn": ["Night"], "everySeconds": [25, 50], "note": "far away, random side of the map"}
+    "night.sounds":        {"clip": ["night_owl.ogg", "night_creak.ogg", "night_fire_pops.ogg", "night_howl_far.ogg", "night_crickets.ogg"], "volume": 1.0, "playIn": ["Night"], "everySeconds": [10, 30], "season": "Summer", "note": "one sound at a time, picked at random from the list, one every 10 to 30 s. Each clip carries its own loudness: owl, creak and fire -24 dB, howl and crickets -28"},
+    "night.sounds.winter": {"clip": ["night_owl.ogg", "night_creak.ogg", "night_fire_pops.ogg", "night_howl_far.ogg"], "volume": 1.0, "playIn": ["Night"], "everySeconds": [10, 30], "season": "Winter", "note": "the same in winter, without the crickets"}
   }
 }

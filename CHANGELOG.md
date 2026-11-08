@@ -4,12 +4,16 @@
 
 ### Shipped
 - Yassine approved the four bosses from the round two compares and asked to see them in the game. Round two bosses in Art (content c0cbe53, b190af8, docs 2af09e1): chunkier bone pieces, each rigged boss split into <boss> and <boss>_glow skinned meshes so glTFast 6.14.1 imports them, dragon on the Apatosaurus rig, Legacy animation player on the three rigged bosses (animationMethod 1 in the metas) so BossLook plays clips by name. The colossus is now about 5.3 high. Review page with walk, melee, special and reload: https://hollowtide-docs.pages.dev/bosses.html
+- World: BossLook writes one log line per boss with its mesh count, glow mesh count and clip count, as proof the round two split files load (7ec58ca). In -feelboss test runs the camera follows the boss, so it is in every picture (1b1c008). Mac build Nov 8 09:18 at unity/build/mac/Hollowtide.app: all four bosses load (hound 12 clips, ox 13, dragon 6, colossus moved in code) and show on screen; mac-clicks skipped, screen locked.
+- Big enemies keep their body on land: a walker of size 2 or more paths only where its whole body stands on ground, and takes the old narrow road only when no wide one exists (sim 1081e54, 452 tests, baselines unchanged). Decided after feel's colossus pictures showed its legs in the lake; logged in DESIGN.md (6957cb8).
+- Feel: colossus picture run passes (dust puffs and world's ring on each smash), pictures in docs/playtest/2026-11-08-feel/boss-colossus.
 
 ### Next
-- World: bridge check on the real bosses (in flight), then the Mac build on Yassine's "free" (make mac, belt_look picture, mac-clicks) with the bosses in it; then feel's -feelboss picture runs, colossus, dragon, hound, one grant each.
+- Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.
 - The zone hit proposals on the bosses page (amber chips) still wait on his yes or no.
 
 ### Notes
+- Feel's first two picture runs launched without a test flag, so they resumed and overwrote Yassine's save slot and played with sound (world found it from "save: resumed at tick 4683" in the log). World adds the -feel flags and -switch to the test-run flags so such a run is always muted and never touches the save; feel launches through unity/tools/feel_run.sh from now on.
 - World caught before the run that the boss metas imported as Mecanim (animationMethod 2); the clip player BossLook uses only exists with Legacy import. Switched in content's commit, not after.
 
 ## 2026-11-07

@@ -74,7 +74,7 @@ Boss sounds, page bosses.html (all CC0, read on each pack page on 7 Nov 2026), b
 - qubodup, Impact: https://opengameart.org/content/impact
 - qubodup, Ghost monster voice: https://opengameart.org/content/ghost-monster-voice-moaning-growling
 
-Boss breaks, page boss-breaks.html (candidates for the 8 Nov 2026 rule where each boss breaks a basic base its own way; all CC0, read on each pack page on 8 Nov 2026), built by build_boss_breaks.py from the boss packs above and these:
+Boss breaks, page boss-breaks.html (the 8 Nov 2026 rule where each boss breaks a basic base its own way; all CC0, read on each pack page on 8 Nov 2026), built by build_boss_breaks.py from the boss packs above and these. Picked by Yassine on 8 Nov 2026: D1, F3, C3, O2, W2 and S1, cut by build_boss_break_picks.py into boss_fire_breath, fire_caught, fire_burning_loop, burnt_collapse, boss_charge, boss_charge_hit and boss_crush in the Audio folder, listed in its LICENSES.md. The old boss_smash and boss_freeze_belts clips left the game the same day.
 - rubberduck, 80 CC0 RPG SFX (fire spells, stones, knocks): https://opengameart.org/content/80-cc0-rpg-sfx
 - Julien Matthey, Fireball 1: https://opengameart.org/content/fireball-1
 - themightyglider, Catching fire: https://opengameart.org/content/catching-fire

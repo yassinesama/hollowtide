@@ -12,13 +12,14 @@ import numpy as np
 
 import build_choices as bc
 from build_bosses import BONES, PICK, WOOD, crackles, hiss, mix, rattle, speed
+from build_bosses import page as boss_page
 from measure_steps import RATE, load
 
 P = pathlib.Path(sys.argv[1])
 F = pathlib.Path(sys.argv[2])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {}
+PICKED = {"D": (1,), "F": (3,), "C": (3,), "O": (2,), "W": (2,), "S": (1,)}   # Yassine, 8 Nov 2026
 
 
 def piece(x, first, seconds):
@@ -71,7 +72,7 @@ def page():
     stones = [load(rpg / f"stones_0{i}.ogg") for i in (1, 2, 3)]
     knocks = [load(rpg / n) for n in ("wood_03.ogg", "wood_05.ogg", "item_stone_01.ogg")]
     trot = bc.slices(F / "trot/trot.ogg", 8, 0.3, 0.08)
-    smash = [load(AUDIO / f"boss_smash_{i}.ogg") for i in (1, 2, 3, 4)]
+    smash = boss_page()["groups"][0][2][2]["made"]   # card S2 of the boss page, the smash picked on 7 Nov, made from its packs
     rubber = "rubberduck, 80 CC0 RPG SFX"
     creature = "rubberduck, 80 CC0 creature SFX 2"
     indep = "Independent.nu, 35 wooden cracks, hits and destructions"
@@ -111,15 +112,15 @@ def page():
         dict(name="Burst and stones", line="Thud, crash, stones scatter", made=[mix([(speed(stone, 0.75), 0, 1), (w, 0.03, 0.8)] + debris(k + 120, 4, 0.2, 0.8, stones), 1.3, 0.4) for k, w in enumerate(wood[1:3])], source=f"qubodup, Impact (stone, played deeper); {indep}; {rubber} (stones)", licence=CC0, note="Made here. The stones say a stone wall piece took the blow. Two takes."),
     ]
     crush = [
-        dict(name="Smash today", line="The S2 smash picked on 7 Nov", files=[AUDIO / "boss_smash_2.ogg"], seconds=1.5, fade=0.3, source="boss_smash_2.ogg, picked on 7 Nov 2026", licence=CC0),
-        dict(name="Deeper smash", line="The same smash, slower, a boom under it", made=[mix([(speed(s, 0.8), 0, 1), (boom, 0, 0.6)], 1.9, 0.5) for s in smash[:3]], source=f"boss_smash, played slower; qubodup, Synthesized explosion", licence=CC0, note="Made here: bigger body, bigger sound. Three takes."),
+        dict(name="Smash today", line="The S2 smash picked on 7 Nov", made=smash[1:2], source="card S2 of the boss page, picked on 7 Nov 2026 (it was boss_smash_2.ogg in the game)", licence=CC0),
+        dict(name="Deeper smash", line="The same smash, slower, a boom under it", made=[mix([(speed(s, 0.8), 0, 1), (boom, 0, 0.6)], 1.9, 0.5) for s in smash[:3]], source=f"the S2 smash of the boss page ({indep}; {bones}), played slower; qubodup, Synthesized explosion", licence=CC0, note="Made here: bigger body, bigger sound. Three takes."),
         dict(name="Ground crush", line="A boom, wood, bones, falling stones", made=[mix([(muffled, 0, 0.9), (w, 0.04, 0.9), (BONES, 0.15, 0.5)] + debris(k + 130, 5, 0.3, 1.4, stones) + rattle(k + 140, 3, 0.2, 0.8), 1.9, 0.5) for k, w in enumerate(wood[:3])], source=f"NenadSimic, Muffled distant explosion; {indep}; {bones}; {rubber} (stones)", licence=CC0, note="Made here: the bones are the units in reach dying. Three takes."),
-        dict(name="Stomp and smash", line="A huge foot, then the S2 smash", made=[mix([(speed(stomp, 0.8), 0, 1), (s, 0.05, 0.9)] + debris(k + 150, 4, 0.4, 1.3, stones), 1.9, 0.5) for k, s in enumerate(smash[:2])], source=f"{creature} (stomp, played slower); boss_smash; {rubber} (stones)", licence=CC0, note="Mostly the S2 sound you picked, with a deeper hit in front. Two takes."),
+        dict(name="Stomp and smash", line="A huge foot, then the S2 smash", made=[mix([(speed(stomp, 0.8), 0, 1), (s, 0.05, 0.9)] + debris(k + 150, 4, 0.4, 1.3, stones), 1.9, 0.5) for k, s in enumerate(smash[:2])], source=f"{creature} (stomp, played slower); the S2 smash of the boss page; {rubber} (stones)", licence=CC0, note="Mostly the S2 sound you picked, with a deeper hit in front. Two takes."),
     ]
     for cards, keys in ((breath, PICKED.get("D", ())), (burning, PICKED.get("F", ())), (collapse, PICKED.get("C", ())), (charge, PICKED.get("O", ())), (burst, PICKED.get("W", ())), (crush, PICKED.get("S", ()))):
         for k in keys:
             cards[k]["line"] += PICK
-    sub = "New boss rule of 8 Nov 2026: each boss breaks a basic base its own way. Pick one card per row (or none). The belt freeze sound goes away with the old rule. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
+    sub = "New boss rule of 8 Nov 2026: each boss breaks a basic base its own way. Picked by Yassine on 8 Nov 2026: D1, F3, C3, O2, W2 and S1, marked picked, cut into game clips by build_boss_break_picks.py. The belt freeze sound goes away with the old rule. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
     then = [
         ("All CC0", "Every pack here is CC0, free with no credit line. Read on each pack page on 8 Nov 2026."),
         ("Many fires at once", "The dragon can light a whole row of walls. The game should play the burning sound for only a few of them at a time, or as one quiet loop near burning things."),

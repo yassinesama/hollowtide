@@ -95,6 +95,14 @@ Night sounds, page night.html (picked 8 Nov 2026: bed B1 soft wind, B4 winter wi
 - AntumDeluge, Tree creaking: https://opengameart.org/content/tree-creaking
 - Kenney, 50 RPG sound effects (creaks): https://opengameart.org/content/50-rpg-sound-effects
 
+Build sounds, page build-sounds.html (picked 8 Nov 2026: U1 three hammer taps, V1 heavy block, B3 rattle and ting, H1 stone knock, X2 crack and rubble, C1 thump and whoosh, F1 double flap, P2 latch; in the game as build_upgrade_plank, build_upgrade_stone, belts_refund, stone_hit, stone_collapse, catapult_throw, banner_flap, pause and unpause; all CC0, no new download), built by build_build_sounds.py from packs listed above, and cut by build_build_sound_picks.py:
+- rubberduck, 80 CC0 RPG SFX (wood knocks, planks, stones, gem, lock): https://opengameart.org/content/80-cc0-rpg-sfx
+- rubberduck, 100 CC0 SFX (wooden, slam, knock): https://opengameart.org/content/100-cc0-sfx
+- rubberduck, 75 CC0 breaking, falling and hit sfx (rock breaking and falling, rock hit): https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- qubodup, Impact (stone): https://opengameart.org/content/impact
+- Kenney, 50 RPG sound effects (book placed, cloth, metal latch): https://opengameart.org/content/50-rpg-sound-effects
+- artisticdude, Swishes Sound Pack (shot_frost_whoosh.wav, already in the game, played slower under the catapult thump): https://opengameart.org/content/swishes-sound-pack
+
 Music round two, page music.html (Yassine picked D7, Thatched Villagers, for the day on 8 Nov 2026, in the game as music_day.ogg; no night music at all, the night gets sound effects only; licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 - Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
 - Thatched Villagers: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720

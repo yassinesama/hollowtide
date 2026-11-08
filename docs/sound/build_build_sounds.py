@@ -22,7 +22,7 @@ F = pathlib.Path(sys.argv[2])
 N = pathlib.Path(sys.argv[3])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {}   # filled in when Yassine picks
+PICKED = {"U": (1,), "V": (1,), "B": (3,), "H": (1,), "X": (2,), "C": (1,), "F": (1,), "P": (2,)}   # Yassine, 8 Nov 2026
 
 
 def scatter(seed, count, first, last, pool, low=0.2, high=0.4):
@@ -97,7 +97,7 @@ def page():
     ]
     catapult = [
         dict(name="Throw today", line="The catapult shot now: a short swish only", made=[mix([(speed(whoosh, 0.6), 0, 1)], 1.0, 0.3)], source="shot_frost_whoosh.wav played at 0.6, the ShotFired.rock sound today, for comparison", licence=CC0),
-        dict(name="Thump and whoosh", line="The arm hits its stop, the stone flies", made=[mix([(slam, 0, 1), (speed(whoosh, r), 0.05, 0.8)], 1.0, 0.3) for r in (0.6, 0.7)], source=f"{hundred} (slam); shot_frost_whoosh.wav (Kenney), played slower", licence=CC0, note="Made here: today's whoosh with a wooden thump in front. Two takes."),
+        dict(name="Thump and whoosh", line="The arm hits its stop, the stone flies", made=[mix([(slam, 0, 1), (speed(whoosh, r), 0.05, 0.8)], 1.0, 0.3) for r in (0.6, 0.7)], source=f"{hundred} (slam); shot_frost_whoosh.wav (artisticdude, Swishes Sound Pack, CC0), played slower", licence=CC0, note="Made here: today's whoosh with a wooden thump in front. Two takes."),
         dict(name="Creak, thump, rush", line="The arm creaks back, snaps, the stone rushes", made=[mix([(speed(creak, 1.6), 0, 0.4), (wood_hit, 0.18, 1), (wooden[k], 0.18, 0.6), (hiss(k + 50, 0.7, 1800, 600), 0.22, 0.5)], 1.0, 0.3) for k in range(2)], source=f"{kenney} (creak); {breaking} (wood hit); {hundred} (wooden); a low rush made here from noise", licence=CC0, note="Made here. The rush is deeper than today's whoosh. Two takes."),
         dict(name="Deep thump only", line="Just the arm, no whoosh", made=[mix([(wood_hit, 0, 1), (slam, 0, 0.5)], 0.5, 0.2), mix([(wooden[0], 0, 1), (slam, 0, 0.6)], 0.5, 0.2)], source=f"{breaking} (wood hit); {hundred} (slam, wooden)", licence=CC0, note="If many catapults fire at once, a whoosh each piles up; a short thump does not. Two takes."),
     ]
@@ -125,7 +125,7 @@ def page():
     for key, _, cards in groups:
         for k in PICKED.get(key, ()):
             cards[k]["line"] += PICK
-    sub = "The sounds for today's building changes (8 Nov 2026): wall upgrades, building over belts, stone buildings, the catapult arm, the banner lights and pause. Pick one card per row, for example U1 V2 B1 H2 X2 C1 F1 P1. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
+    sub = "The sounds for today's building changes (8 Nov 2026): wall upgrades, building over belts, stone buildings, the catapult arm, the banner lights and pause. Picked by Yassine on 8 Nov 2026: U1 V1 B3 H1 X2 C1 F1 P2, marked picked, cut into game clips by build_build_sound_picks.py. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
     then = [
         ("All CC0", "Every sound here is CC0, free with no credit line, from packs already in CREDITS.md. No new download."),
         ("Wood keeps today's hits", "Wood and plank buildings keep building_hit.ogg and the burnt and cracked sounds; H and X are only for stone ones. The game needs to tell the sound which material was hit."),

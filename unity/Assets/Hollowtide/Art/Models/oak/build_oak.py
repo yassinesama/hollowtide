@@ -668,7 +668,8 @@ PIVOTS = {
     "tesla_tower_spark_1": (0.0, 2.3, 0.0), "tesla_tower_spark_2": (0.0, 2.3, 0.0), "tesla_tower_spark_3": (0.0, 2.3, 0.0),
     "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows_top": (-0.32, FLAME_DECK + 0.075, -0.3),
     "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -1.34),
-    "forge_hammer": (0.0, 1.72, -0.5), "forge_fire": (0.0, 0.47, 0.5), "kiln_fire": (0.0, 0.17, -0.72), "pot_maker_fire": (0.0, 0.11, -0.2), "pot_maker_chimney": POT_CHIMNEY, "combiner_vise": (0.17, 0.74, 0.0),
+    "forge_hammer": (0.0, 1.72, -0.5), "forge_fire": (0.0, 0.47, 0.5), "kiln_fire": (0.0, 0.17, -0.72), "pot_maker_fire": (0.0, 0.11, -0.2), "pot_maker_chimney": POT_CHIMNEY,
+    "outpost_fire": (0.42, 0.07, -0.42), "outpost_light": (0.86, 1.86, 0.5), "combiner_vise": (0.17, 0.74, 0.0),
 }
 
 
@@ -1151,6 +1152,54 @@ def build_pot_maker(name, stone=False):
     f = Shape(name + "_fire")      # in the fire mouth: scale it to make it breathe
     flames(f, [(-0.08, 0.0, 0.0, 0.08, 0.2), (0.07, 0.0, 0.02, 0.07, 0.16)])
     return [s, f]
+
+
+OUTPOST_FIRE = (0.42, 0.07, -0.42)
+OUTPOST_LANTERN = (0.86, 1.86, 0.5)
+
+
+def build_outpost(name, stone=False):
+    """A small camp out in the dark, 2 by 2: a plank deck (cut stone in the upgrade), a canvas tent open to the south, a
+    campfire in a ring of stones, and a lookout pole with a lantern that lights the circle."""
+    s = Shape(name + "_frame")
+    if stone:
+        flagstones(s, 0.0, 0.0, 1.9, 1.9, 0.07, 0.07, 3, 3)
+    else:
+        s.box((0.0, 0.03, 0.0), (1.9, 0.06, 1.9), "frame", chamfer=0.01)
+        for k in range(4):
+            s.box((-0.69 + k * 0.46, 0.065, 0.0), (0.44, 0.012, 1.8), "table", chamfer=0.004)
+    for sx in (-1.0, 1.0):
+        for sz in (-1.0, 1.0):
+            s.cyl((sx * 0.86, 0.0, sz * 0.86), (sx * 0.86, 0.34, sz * 0.86), 0.07, "frame", sides=8, chamfer=0.02)
+    # the tent on the west half, its ridge along z, the open end facing the camera
+    s.prism([(-0.9, 0.07), (-0.08, 0.07), (-0.49, 0.82)], -0.55, 0.62, "plank")
+    s.prism([(-0.72, 0.07), (-0.26, 0.07), (-0.49, 0.55)], -0.57, -0.55, "peg")
+    s.cyl((-0.49, 0.84, -0.66), (-0.49, 0.84, 0.72), 0.03, "frame", sides=6, chamfer=0.0)
+    for z in (-0.66, 0.72):
+        s.cyl((-0.49, 0.0, z), (-0.49, 0.86, z), 0.03, "frame", sides=6, chamfer=0.0)
+    # the campfire in front
+    fx, fy, fz = OUTPOST_FIRE
+    rng = random.Random(61)
+    for k in range(7):
+        a = 2 * math.pi * k / 7
+        s.lump((fx + math.cos(a) * 0.22, fy + 0.04, fz + math.sin(a) * 0.22), 0.07, (1.0, 0.7, 1.0), "stone" if k % 2 else "stone_dark", rng)
+    s.beam((fx - 0.16, fy + 0.03, fz - 0.06), (fx + 0.16, fy + 0.07, fz + 0.06), 0.035, "bark")
+    s.beam((fx - 0.06, fy + 0.03, fz + 0.16), (fx + 0.06, fy + 0.07, fz - 0.16), 0.035, "bark")
+    # the lookout pole and its lantern arm
+    px, pz = 0.5, 0.5
+    s.cyl((px, 0.0, pz), (px, 2.15, pz), 0.07, "frame", sides=8, chamfer=0.02)
+    s.beam((px - 0.05, 2.0, pz), (OUTPOST_LANTERN[0] + 0.04, 2.0, pz), 0.04, "frame")
+    s.beam((px, 1.6, pz), (px + 0.25, 1.98, pz), 0.03, "frame")
+    s.cyl((OUTPOST_LANTERN[0], 1.98, pz), (OUTPOST_LANTERN[0], OUTPOST_LANTERN[1] + 0.1, pz), 0.012, "iron_dark", sides=4, chamfer=0.0)
+    s.box((OUTPOST_LANTERN[0], OUTPOST_LANTERN[1] + 0.09, pz), (0.14, 0.03, 0.14), "iron_dark", chamfer=0.0)
+    s.box((OUTPOST_LANTERN[0], OUTPOST_LANTERN[1] - 0.09, pz), (0.14, 0.03, 0.14), "iron_dark", chamfer=0.0)
+    s.crate(0.62, 0.07, 0.0, 0.3, 0.3, 0.22)     # a supply crate
+
+    f = Shape(name + "_fire")      # scale it to make it breathe
+    flames(f, [(-0.04, 0.0, 0.0, 0.08, 0.26), (0.05, 0.0, 0.03, 0.06, 0.18)])
+    light = Shape(name + "_light")  # the lantern's glow: scale it to flicker, or swell it at dusk
+    light.lump((0.0, 0.0, 0.0), 0.075, (1.0, 1.2, 1.0), "holy_light", random.Random(67))
+    return [s, f, light]
 
 
 def fence(s, a, b, high=0.72):
@@ -1753,6 +1802,9 @@ def stage(models, palette_mat):
     for x in (193.5, 200.5, 207.5):
         place("saw_table", x, 3.5)
 
+    place("outpost", 290.0, 0.0)
+    place("outpost_stone", 292.5, 0.0)
+
     # The maker axis (8 Nov): each maker with its in belt at the back (north), its out belt at the front (south), an item
     # on each and one in the machine.
     for k, (maker, item_in, (my, mz), item_out) in enumerate(AXIS):
@@ -1795,7 +1847,8 @@ def stage(models, palette_mat):
     for name, x, y, far, degrees in (("oak_family", 0.0, 0.8, 22.0, 46.0), ("oak_close", 1.0, 0.0, 8.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -45.0, 0.0, 17.0, 38.0), ("oak_makers", -68.0, 0.3, 33.0, 40.0), ("oak_defence", -116.0, 0.3, 50.0, 40.0), ("oak_towers", -122.0, 0.8, 21.0, 34.0), ("oak_catapult", -113.5, 0.0, 10.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -3.75, -3.25, 5.0, 52.0),
                                      ("stone_towers", -161.0, -0.8, 34.0, 36.0), ("stone_makers", -163.0, 5.0, 36.0, 42.0),
                                      ("stone_walls_60", -201.5, -1.8, 34.0, 60.0), ("stone_walls_close", -204.0, -1.0, 14.0, 60.0),
-                                     ("axis_makers", -(AXIS_X + AXIS_GAP * 2.5), 0.0, 46.0, 60.0)) + tuple(
+                                     ("axis_makers", -(AXIS_X + AXIS_GAP * 2.5), 0.0, 46.0, 60.0),
+                                     ("oak_outpost", -291.25, -0.6, 11.0, 42.0)) + tuple(
                                      ("axis_" + m, -(AXIS_X + AXIS_GAP * k), 0.0, 12.0, 60.0) for k, (m, *_) in enumerate(AXIS)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
@@ -1828,6 +1881,7 @@ def main():
         "kiln": build_kiln("kiln"),
         "combiner": build_combiner("combiner"),
         "pot_maker": build_pot_maker("pot_maker"),
+        "outpost": build_outpost("outpost"),
         "unloader": build_unloader("unloader"),
         "hearthfire": build_hearthfire("hearthfire"),
         "catapult": build_catapult("catapult"),
@@ -1852,6 +1906,7 @@ def main():
         "kiln_stone": build_kiln("kiln", True),
         "combiner_stone": build_combiner("combiner", True),
         "pot_maker_stone": build_pot_maker("pot_maker", True),
+        "outpost_stone": build_outpost("outpost", True),
         "storehouse_rack_stone": build_rack("storehouse_rack", True),
         "lumber_camp_stone": build_lumber_camp("lumber_camp", True),
         "mine_stone": build_mine("mine", True),

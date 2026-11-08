@@ -57,6 +57,7 @@
 - Feel: a big boss treading down a tree gets a dark green needle puff at crown height, pale wood chips and the smallest shake (2aab399); not yet proven by picture.
 - UI: credits page on a solid card; the belt test shots no longer start inside the storehouse, which since the grid was halved had hidden the bridge and refused crossing shots behind a refusal (dd3b64b).
 - Yassine's night pick: bed B1 soft wind, B4 winter wind in winter, no music; the five sparse sounds stay, crickets off in winter (DESIGN.md). Sound writes the rows, world picks the loop by season.
+- Sound: the night has no music, only a quiet bed and sparse sounds (e4baee2, ad494ab, b3557e2): soft wind bed at -34 dB, winter wind in winter, both fading in over dusk; ambience.wind on winter days only; one night sound every 10 to 30 s, one at a time at random (owl, creak, fire pops at -24, far howl and crickets at -28, crickets not in winter); the old night howl row and crickets bed gone; 94 clips named. Needs world: random rows pick a random clip from their list (today only the first plays) and read the season; and the art table rebuild.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

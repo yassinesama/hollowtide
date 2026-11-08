@@ -302,7 +302,7 @@ namespace Hollowtide.World
             if (r.Id != followId) return;
             // Close enough to read a pose: on the kite's body wherever it flies, on a walker's or the eel's middle.
             var middle = r.Kind == "carrion_kite" && r.P.TryGetValue("body", out var kb) ? kb.T.position : r.Anchor.position + Vector3.up * (r.Kind == "mire_eel" ? 0.2f : 0.8f);
-            Follow(middle, r.Kind == "carrion_kite" ? 8f : 6f);
+            Follow(middle, r.Kind == "carrion_kite" ? 12f : 6f);   // at 8 m the kite filled the frame (run 4)
             if (now - r.Born < 5f) return;   // clear of the rift's rock first
             if (Walkers.ContainsKey(r.Kind) && r.Walk >= 0.99f) { Snap(r, "walk-a"); Snap(r, "walk-b", 0.3f); }
             if (r.Kind == "carrion_kite" && r.Height >= Cruise - 0.05f && r.DiedAt < 0f && moved > 0f) { Snap(r, "fly-a"); Snap(r, "fly-b", 0.3f); }

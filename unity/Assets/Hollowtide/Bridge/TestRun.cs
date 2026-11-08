@@ -9,7 +9,7 @@ namespace Hollowtide.Bridge
     // address carrying mute=1 or playtest=. A plain launch, make play, and map choices keep sound.
     public static class TestRun
     {
-        static readonly string[] Flags = { "-mute", "-batchmode", "-nographics", "-uishot", "-worldshot", "-opening", "-spawn", "-swarmshots" };
+        static readonly string[] Flags = { "-mute", "-batchmode", "-nographics", "-uishot", "-worldshot", "-opening", "-spawn", "-swarmshots", "-feelshots", "-feelboss", "-feelkind", "-feelrise", "-switch" };
 
         public static bool Muted { get; private set; }
 

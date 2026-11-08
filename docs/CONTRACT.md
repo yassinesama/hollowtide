@@ -293,3 +293,5 @@ Only one thing: Main with the real sim, built as a Mac app (`make mac`, unity/bu
 ## 8. House rules for every worker
 
 Plain beginner-friendly language in every file and reply. No em dashes, en dashes or double hyphens anywhere, including code comments and commit messages. Full absolute paths when naming a file. No hard wrapped prose. No subagents. One bash command per call, no cd chained with another command. A dated CHANGELOG.md entry at the repo root every working day (read the file first, append under today's date, never overwrite). Look at the output before saying it works: run the tests, open the build, read the screenshot. When blocked by another worker's folder, message shift-game-design, do not edit it.
+
+Moving parts obey their physics (7 Nov night, DESIGN.md "Moving parts obey their physics"): a part moves only the way its real joint allows, pivots are real joints, cords stay tied at both ends, thrown things leave from the release point at the release moment. Content names the anchors and renders rest, drawn and shot; world moves only the joint.

@@ -121,7 +121,12 @@ namespace Hollowtide.UI
             {
                 if (!catalog.Open(kind)) continue;
                 string k = kind;
-                Wide("Spawn 1 " + Singular(catalog.EnemyName(kind)), () => send(new DebugSpawnEnemy { kind = k, riftIndex = riftChoice, count = 1 }));
+                // By day the core heals every hit, so a boss jumps the clock to night first (that also starts tonight's waves).
+                Wide("Spawn 1 " + Singular(catalog.EnemyName(kind)), () =>
+                {
+                    if (catalog.IsBoss(k) && state().clock.phase != UiPhase.Night) send(new DebugSetPhase { phase = "Night" });
+                    send(new DebugSpawnEnemy { kind = k, riftIndex = riftChoice, count = 1 });
+                });
             }
 
             // Monsters per minute.

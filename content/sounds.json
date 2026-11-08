@@ -81,7 +81,7 @@
   },
 
   "loops": {
-    "music.day":        {"clip": "music_day_loop.wav", "volume": 0.35, "playIn": ["Day"], "fadeSeconds": 4, "note": "Day only. Dusk fades it out over the 20 s of dusk; no music at night"},
+    "music.day":        {"clip": "music_day.ogg", "volume": 0.35, "playIn": ["Day"], "fadeSeconds": 4, "note": "Day only: Thatched Villagers, Kevin MacLeod, CC-BY 4.0, credit line in docs/sound/CREDITS.md. Dusk fades it out over the 20 s of dusk; no music at night, on purpose"},
     "ambience.night":   {"clip": "night_crickets_loop.mp3", "volume": 0.4, "playIn": ["Dusk", "Night"], "fadeSeconds": 4},
     "ambience.wind":    {"clip": "winter_wind_loop.ogg", "volume": 0.3, "playIn": ["Day", "Dusk", "Night"], "season": "Winter", "fadeSeconds": 6},
     "belt.hum":         {"clip": "belt_hum.ogg", "volume": 0.15, "near": "belt", "note": "3D, only for belts on screen and moving"},

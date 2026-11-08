@@ -292,6 +292,15 @@ namespace Hollowtide.Bridge
         public bool IsSoundsOn => SoundsOn;
         public void SetMusicOn(bool on) { PlayerPrefs.SetInt("musicOn", on ? 1 : 0); PlayerPrefs.Save(); }
         public void SetSoundsOn(bool on) { PlayerPrefs.SetInt("soundsOn", on ? 1 : 0); PlayerPrefs.Save(); }
+        // The pause menu's sliders, 0 to 1, on top of the switches: music for the music loops, effects for every
+        // other sound. Kept in memory once read, since the sound player asks every frame.
+        static float musicLevel = -1f, effectsLevel = -1f;
+        public static float MusicLevel => musicLevel >= 0f ? musicLevel : musicLevel = PlayerPrefs.GetFloat("musicVolume", 1f);
+        public static float EffectsLevel => effectsLevel >= 0f ? effectsLevel : effectsLevel = PlayerPrefs.GetFloat("effectsVolume", 1f);
+        public float MusicVolume => MusicLevel;
+        public float EffectsVolume => EffectsLevel;
+        public void SetMusicVolume(float v) { musicLevel = Mathf.Clamp01(v); PlayerPrefs.SetFloat("musicVolume", musicLevel); PlayerPrefs.Save(); }
+        public void SetEffectsVolume(float v) { effectsLevel = Mathf.Clamp01(v); PlayerPrefs.SetFloat("effectsVolume", effectsLevel); PlayerPrefs.Save(); }
 
         // Set when a map failed to load and the first map was started instead: one line for the UI.
         public static string LastMapError;
@@ -341,8 +350,48 @@ namespace Hollowtide.Bridge
             // built is neutral until the sim answers again, never green from before.
             checks.Clear(); routes.Clear(); pointRoutes.Clear(); sockets.Clear();
             if (command is SetSpeed sp) runner.SetSpeed(sp.speed);
-            runner.SendFull(command, done);
+            runner.SendFull(command, r =>
+            {
+                // What the UI's "place" sound should say, read by the sound player while the UI handles the answer.
+                PlacedUpgrade = r.ok && command is PlaceWall w && r.upgraded > 0 ? MaterialOf(w.kind) : null;
+                PlacedOverBelts = r.ok && command is PlaceBuilding && r.replaced > 0;
+                done?.Invoke(r);
+                PlacedUpgrade = null;
+                PlacedOverBelts = false;
+            });
         }
+
+        // Box selection: the building, wall piece and unit ids (the same ids as State) whose middle is inside a
+        // screen rectangle, in pixels from the bottom left like Input.mousePosition. Any two corners do, in any
+        // order. A wall piece's middle is halfway from from to to. Ruins are in (the UI can leave them out by
+        // wrecked). False when there is no camera to look through.
+        public bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds)
+        {
+            buildingIds.Clear(); wallIds.Clear(); unitIds.Clear();
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var box = Rect.MinMaxRect(Mathf.Min(screen.xMin, screen.xMax), Mathf.Min(screen.yMin, screen.yMax), Mathf.Max(screen.xMin, screen.xMax), Mathf.Max(screen.yMin, screen.yMax));
+            var st = State;
+            foreach (var b in st.buildings) if (OnScreenIn(cam, box, b.pos, 1f)) buildingIds.Add(b.id);
+            foreach (var w in st.walls) if (OnScreenIn(cam, box, (w.from + w.to) * 0.5f, 1f)) wallIds.Add(w.id);
+            for (int i = 0; i < st.unitCount; i++) if (OnScreenIn(cam, box, st.units[i].pos, 0.8f)) unitIds.Add(st.units[i].id);
+            return true;
+        }
+
+        // The ground height at a map point, set by the world (Ground.At), so a thing on a hill is boxed where it is drawn.
+        public static Func<float, float, float> GroundAt;
+
+        static bool OnScreenIn(Camera cam, Rect box, Vector2 at, float above)
+        {
+            var p = cam.WorldToScreenPoint(new Vector3(at.x, (GroundAt != null ? GroundAt(at.x, at.y) : 0f) + above, at.y));
+            return p.z > 0f && box.Contains(new Vector2(p.x, p.y));
+        }
+
+        // Set only while the UI handles a command's answer: a wall line that turned weaker pieces into this
+        // material ("plank" or "stone"), and a building that took the place of belt pieces (their refund).
+        public static string PlacedUpgrade;
+        public static bool PlacedOverBelts;
+        static string MaterialOf(string kind) => kind == null ? null : kind.EndsWith("_stone") ? "stone" : kind.EndsWith("_plank") ? "plank" : null;
 
         // The UI's node list follows the live nodes: a tree cleared or sprouted changes the set.
         int nodeSig;

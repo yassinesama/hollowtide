@@ -44,6 +44,25 @@ namespace Hollowtide.UI
             return list;
         }
 
+        // A maker's fixed axis: belts in only at its back, out only at its front (8 Nov, Yassine). Sides
+        // are the sim's bits at rotation 0 (north 1, east 2, south 4, west 8); the rotation turns them
+        // clockwise, 90 takes north to east. Empty when either side is open (0) or any side (15).
+        public static bool HasAxis(int inSides, int outSides) => inSides > 0 && inSides < 15 && outSides > 0 && outSides < 15;
+
+        public static List<GhostArrow> ForAxis(int inSides, int outSides, int rotation)
+        {
+            var list = new List<GhostArrow>();
+            if (!HasAxis(inSides, outSides)) return list;
+            int steps = ((rotation / 90) % 4 + 4) % 4;
+            for (int side = 0; side < 4; side++)
+            {
+                int turned = SideMath.SimToAngle((side + steps) % 4);
+                if ((inSides & (1 << side)) != 0) list.Add(new GhostArrow { angle = turned, inward = true, color = ArrowColor.In });
+                if ((outSides & (1 << side)) != 0) list.Add(new GhostArrow { angle = turned, inward = false, color = ArrowColor.Out });
+            }
+            return list;
+        }
+
         // A junction links to whatever belt meets it. With the game's answer, one green arrow per link
         // (out where it feeds, in where it is fed). Without it yet: on a belt the two halves (red in
         // from upstream, blue out downstream), elsewhere nothing.

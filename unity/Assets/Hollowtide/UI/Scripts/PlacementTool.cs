@@ -363,8 +363,10 @@ namespace Hollowtide.UI
             else if (!sure && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
             DrawPointGhost(p, SpotColor(sure, check.ok));
             // R turns the model; the belts decide the sides. R does nothing for a junction.
-            bool sided = Row.mode != PlaceMode.Junction && !(Row.mode == PlaceMode.Gate && gateRot >= 0);   // a gate on a wall follows the wall: R does nothing there
-            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? ". R turns it, Escape puts it back" : ". Escape puts it back") : sided ? ". R turns it" : "") : catalog.ReasonText(check.reason, game.State, MovingId);
+            bool sided = Row.mode != PlaceMode.Junction && Row.mode != PlaceMode.Gate;   // a gate follows the wall: R does nothing there
+            // A maker's axis is fixed: the words say which arrow is which (8 Nov, Yassine).
+            string turns = GhostArrows.HasAxis(Row.inSides, Row.outSides) ? ". R turns it: belts in at the red arrow, out at the blue" : ". R turns it";
+            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? turns + ". Escape puts it back" : ". Escape puts it back") : sided ? turns : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
@@ -1359,7 +1361,20 @@ namespace Hollowtide.UI
             // Towers are drawn at 70 percent in the world, so their ghost body matches.
             float k = Row.isTower ? 0.7f : 1f;
             ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);
-            // Arrows where belts already meet it: the belts decide its sides, so alone it shows none.
+            // A maker shows its axis always, turned with R: red in at its back, blue out at its front,
+            // bigger on a 3 by 3 so it reads at normal zoom (8 Nov, Yassine).
+            if (GhostArrows.HasAxis(Row.inSides, Row.outSides))
+            {
+                float big = s >= 3f ? 1.5f : 1f;
+                foreach (var a in GhostArrows.ForAxis(Row.inSides, Row.outSides, Rot))
+                {
+                    var tint = a.inward ? InColor : OutColor;
+                    DrawSocketOn(ghost.Over, p, s, a.angle, a.inward, ArrowEdge, big, 0.2f);
+                    DrawSocketOn(ghost.Over, p, s, a.angle, a.inward, new Color(tint.r, tint.g, tint.b, 1f), big);
+                }
+                return;
+            }
+            // The rest: arrows where belts already meet it, the belts decide its sides, so alone it shows none.
             var links = linksKnown ? planLinks : null;
             foreach (var a in GhostArrows.ForLinks(links)) DrawArrow(p, s, a);
         }

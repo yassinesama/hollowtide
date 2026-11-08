@@ -80,6 +80,9 @@ namespace Hollowtide.UI
         // Rings on the ghost: a tower's range (and the catapult's dead zone inside), what it lets
         // you see (revealRadius; shown for the outpost). 0 means no ring.
         public float range, minRange, sight;
+        // The sides belts come in at and leave by, at rotation 0, in the sim's side bits (north 1, east 2,
+        // south 4, west 8). A maker has one of each, back and front (8 Nov, Yassine); 0 means any side.
+        public int inSides, outSides;
         // Its key (BarKeys): the letter, its KeyCode and where it sits in the name.
         public string key;
         public KeyCode keyCode;
@@ -316,6 +319,9 @@ namespace Hollowtide.UI
             UiRecipe Rc() => new UiRecipe();
             foreach (var row in c.rows)
             {
+                // Makers: in at the back (north at rotation 0), out at the front (south), as content
+                // has it; the bridge fills the real sides.
+                if (row.group == "Refine") { row.inSides = 1; row.outSides = 4; }
                 switch (row.kind)
                 {
                     case "lumber_camp": case "mine":

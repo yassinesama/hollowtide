@@ -93,7 +93,7 @@ namespace Hollowtide.UI.Check
         public void Beside_a_giving_side_it_leaves_the_building()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 0)).Ok);   // 3 by 3, its east column at x -31
+            Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 270)).Ok);   // 3 by 3, its east column at x -31; turned 270 so its front (out) faces east
             Assert.Equal(East, Click(sim, T(-30, 1), North));
         }
 
@@ -237,7 +237,9 @@ namespace Hollowtide.UI.Check
             Hollowtide.Game.Sim Forge()
             {
                 var s = ForkGhostSimTests.Rich();
-                Assert.True(s.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 0)).Ok);   // tiles -33..-31, 0..2, middle (-32, 1)
+                // tiles -33..-31, 0..2, middle (-32, 1). A maker gives only at its front and takes only at its
+                // back: out of it faces east at 270, into it (backwards) faces east at 90.
+                Assert.True(s.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), backwards ? 90 : 270)).Ok);
                 return s;
             }
             var sim = Forge();
@@ -273,7 +275,7 @@ namespace Hollowtide.UI.Check
         {
             var sim = ForkGhostSimTests.Rich();
             var a = T(-31, 1); var b = T(-26, 1);
-            if (fromForge) Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 0)).Ok);          // a is its east edge tile
+            if (fromForge) Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 270)).Ok);        // a is its east edge tile, its front (out) side
             if (toTower) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", Foot(-26, 1, 2), 0)).Ok);   // b is its west edge tile
             int before = BeltTiles(sim);
             Assert.Equal(expected, TilePlan.NewTiles(5f, fromForge, toTower));

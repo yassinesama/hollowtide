@@ -45,6 +45,38 @@ namespace Hollowtide.UI.Check
             Assert.Equal(new[] { 0, 1, 2, 3 }, socks.Where(s => !s.input).Select(s => (int)s.side).OrderBy(x => x));
         }
 
+        // Makers take in at the back and give out at the front (DESIGN.md, 8 Nov): for every maker in content
+        // and every turn, the ghost's axis arrows are the very sides the sim links belts to.
+        [Fact]
+        public void A_makers_axis_arrows_are_the_sims_sides_at_every_turn()
+        {
+            var content = TheSim.Value.Content;
+            int makers = 0;
+            foreach (var b in content.Tables.Buildings)
+            {
+                if (b.Role != BuildingRole.Refiner) continue;
+                makers++;
+                int ins = 0, outs = 0;
+                foreach (var (side, input) in content.Sockets(b.Name, 0)) { if (input) ins |= 1 << side; else outs |= 1 << side; }
+                Assert.True(GhostArrows.HasAxis(ins, outs), b.Name + " has no fixed axis in content");
+                foreach (var rot in new[] { 0, 90, 180, 270 })
+                {
+                    var want = content.Sockets(b.Name, rot).Select(x => new GhostArrow { angle = SideMath.SimToAngle(x.side), inward = x.input, color = x.input ? ArrowColor.In : ArrowColor.Out });
+                    Same(want, GhostArrows.ForAxis(ins, outs, rot));
+                }
+            }
+            Assert.True(makers >= 5);
+        }
+
+        [Fact]
+        public void A_turn_of_90_takes_the_back_from_north_to_east()
+        {
+            Same(new[] { new GhostArrow { angle = 0, inward = true, color = ArrowColor.In }, new GhostArrow { angle = 180, inward = false, color = ArrowColor.Out } },
+                GhostArrows.ForAxis(1, 4, 90));
+            Assert.Empty(GhostArrows.ForAxis(15, 15, 0));   // a tower takes from any side: no axis
+            Assert.Empty(GhostArrows.ForAxis(0, 0, 0));
+        }
+
         [Fact]
         public void Fork_on_empty_ground_has_no_arrows_and_says_so()
         {

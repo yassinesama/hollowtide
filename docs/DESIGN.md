@@ -428,3 +428,7 @@ Removing something is on X. Backspace keeps working as a second key. The hero's 
 ### The sawmill must cut, not hammer (8 Nov 2026, Yassine)
 
 His screenshot of the 10:57 build: a hammer hits on the sawmill, the log bundle pops onto the far side of the table and nothing is cut. This breaks the 7 Nov pick (sawmill O2 A). Restated: a maker shows its item going through it. On the sawmill the bundle rides in from the input belt along the belt line, the blade spins up, the bundle passes through the blade and splits in two, the halves ride on and leave as planks, all timed between the sim's item arrived and item produced so nothing pops. No hammer on anything that is not struck. The other makers follow the same principle, each by its own mechanism.
+
+### Raw wood builds only level 1 (8 Nov 2026, Yassine)
+
+Wood and the sawmill are easy now, so every building of level 2 and above costs planks, not wood. Raw wood stays the price of level 1 things only (belts, lumber camp, sawmill, wooden wall, the first tower, whatever else is level 1 in buildings.json). Content converts each level 2 and up wood cost to planks at about half the number (two wood make one plank), rounded to a round figure, and keeps the other materials as they are. The bot plan and the baselines follow.

@@ -32,6 +32,8 @@ namespace Hollowtide.World
             public Transform Head;
             // The ox's charge: until when, the next hoof dust.
             public float ChargeUntil = -9f, NextDust;
+            // A breath or a headbutt turns the body to it: the way (degrees about up) and until when.
+            public float FaceYaw, FaceUntil = -9f, NextLog;
             // The colossus.
             public Transform Crystal, LegFl, LegFr, LegBl, LegBr;
             public Quaternion LegFl0, LegFr0, LegBl0, LegBr0;
@@ -54,6 +56,12 @@ namespace Hollowtide.World
         // The kinds the crowd must leave alone: those with a model here.
         public HashSet<int> Kinds()
         {
+            if (TestRun.Muted)
+            {
+                var args = System.Environment.GetCommandLineArgs();
+                int at = System.Array.IndexOf(args, "-bossshots");
+                if (at >= 0 && at + 1 < args.Length) { shotFolder = args[at + 1]; System.IO.Directory.CreateDirectory(shotFolder); }
+            }
             files.Clear();
             var set = new HashSet<int>();
             if (KindNames == null) return set;
@@ -102,7 +110,19 @@ namespace Hollowtide.World
                 float moved = b.HasPos ? new Vector2(at.x - b.LastPos.x, at.z - b.LastPos.z).magnitude : 0f;
                 b.LastPos = at; b.HasPos = true;
                 b.Walked += moved;
-                b.Go.transform.SetPositionAndRotation(at, WorldKit.Facing(face));
+                // A breath or a headbutt turns the whole body to it for its moment; otherwise the sim's facing.
+                var turn = t < b.FaceUntil ? Quaternion.Euler(0f, b.FaceYaw, 0f) : WorldKit.Facing(face);
+                b.Go.transform.SetPositionAndRotation(at, turn);
+                if (TestRun.Muted && t >= b.NextLog) { b.NextLog = t + 0.5f; LogState(b, c.State[s], moved / dt, face); }
+                if (!walkShotsQueued && b.Walked > 6f && moved / dt > 0.5f && t > b.SpecialUntil)
+                {
+                    walkShotsQueued = true;
+                    // A third of a stride apart, from the clip playing and its pace, so the three poses differ.
+                    float stride = 0.9f;
+                    if (b.Anim != null && b.Playing != null) { var st = b.Anim[b.Playing]; stride = st.length / Mathf.Max(0.1f, Mathf.Abs(st.speed)); }
+                    float gap = Mathf.Clamp(stride / 3f, 0.08f, 0.5f);
+                    Due(t, "walk-1"); Due(t + gap, "walk-2"); Due(t + 2f * gap, "walk-3");
+                }
                 Tint(b, t, c.Effects[s]);
                 Animate(b, c.State[s], moved / dt, t, dt);
                 if (b.Cart != null) Tow(b, at);
@@ -114,6 +134,9 @@ namespace Hollowtide.World
                     Marks?.Spawn(GroundMarks.Kind.DustRing, at - b.Go.transform.forward * 1.2f, 0.6f, 2.2f, 0.5f, 0.5f, 0.4f);
                 }
             }
+
+            if (breathLight != null && breathLight.enabled && t > lightUntil) breathLight.enabled = false;
+            TakeDueShots(t);
 
             for (int i = dying.Count - 1; i >= 0; i--)
             {
@@ -141,6 +164,45 @@ namespace Hollowtide.World
             b.Anim.CrossFade(clip, 0.15f);
         }
 
+        const float DragonStride = 3.2f;
+
+        // Test runs with -bossshots <folder>: pictures timed on the boss's own moments. walk-1 to 3 are 0.3 s
+        // apart once it has walked 6 s; breath-side at 0.75 s into the first breath (the cone at full length),
+        // breath-above 0.2 s later from high above; headbutt 0.25 s after a charge lands. LookChecks reads
+        // WantDistance to pull the camera up for the picture from above.
+        public static float WantDistance;
+        static string shotFolder;
+        readonly List<(float at, string name, float distance)> shotsDue = new List<(float, string, float)>();
+        bool walkShotsQueued, breathShotsQueued, butShotQueued;
+        void Due(float at, string name, float distance = 0f) { if (shotFolder != null) shotsDue.Add((at, name, distance)); }
+        void TakeDueShots(float t)
+        {
+            if (shotFolder == null) return;
+            for (int i = shotsDue.Count - 1; i >= 0; i--)
+            {
+                var (at, name, distance) = shotsDue[i];
+                if (distance > 0f && t >= at - 0.15f) WantDistance = distance;   // the camera moves a few frames early
+                if (t < at) continue;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(shotFolder, name + ".png"));
+                Debug.Log("boss shot: " + name + " at " + t.ToString("F2"));
+                shotsDue.RemoveAt(i);
+                if (distance > 0f) WantDistance = 0f;
+            }
+        }
+
+        // Test runs only: what each boss does twice a second, to see why a clip does or does not play.
+        void LogState(Boss b, byte state, float speed, float face)
+        {
+            string clip = b.Playing ?? "none", bone = "";
+            if (b.Anim != null && b.Playing != null)
+            {
+                var st = b.Anim[b.Playing];
+                clip += $" playing {b.Anim.IsPlaying(b.Playing)} time {st.time:F2} pace {st.speed:F2} culling {b.Anim.cullingType}";
+            }
+            if (b.Head != null) bone = $" head {b.Head.localEulerAngles}";
+            Debug.Log($"boss state: {b.Name} at {Time.time:F1} state {state} speed {speed:F2} facing {face:F0} special {b.Special ?? "none"} clip {clip}{bone}");
+        }
+
         void Animate(Boss b, byte state, float speed, float t, float dt)
         {
             if (b.Name == "skull_colossus") { Colossus(b, t, dt); return; }
@@ -148,31 +210,73 @@ namespace Hollowtide.World
             b.Special = null;
             string clip;
             if (state == 1) clip = Clip(b.Anim, b.Name == "rift_ox" ? "Attack_Headbutt" : "Attack");
+            else if (b.Name == "bone_dragon" && speed > 0.2f) clip = Clip(b.Anim, "Run");   // its Walk is one 5.21 s step: the feet slid
             else if (speed > 3f) clip = Clip(b.Anim, "Gallop", "Run", "Walk");
             else if (speed > 0.2f) clip = Clip(b.Anim, "Walk", "Gallop", "Run");
             else clip = Clip(b.Anim, "Idle");
             Play(b, clip);
+            // The dragon's steps match the ground it covers: one Run cycle (1.46 s) per DragonStride metres.
+            if (b.Name == "bone_dragon" && clip != null && speed > 0.2f && b.Anim != null)
+                b.Anim[clip].speed = Mathf.Clamp(speed * b.Anim[clip].length / DragonStride, 0.6f, 2.5f);
         }
 
         // The fire cone: flames thrown from the head along the breath's facing, spread over its half angle,
         // flying out to its length, a burst every 0.05 s while the breath lasts.
+        // The breath, drawn whole every frame while it lasts (one-frame cards, so the cone keeps its shape):
+        // a white-yellow core at the jaws, a dense stream of flames that widens to the cone's half angle and
+        // thins out toward its length, sinking from the mouth to just over the ground, a warm glow lit on the
+        // ground under it, smoke rising off the far end, and a light that lights what it touches.
+        const int BreathRows = 16, BreathAcross = 5;
+        Light breathLight;
         void Breath(Boss b, float t)
         {
-            if (Marks == null || t < b.NextFlame) return;
-            b.NextFlame = t + 0.05f;
-            var mouth = b.Head != null ? b.Head.position + b.Go.transform.forward * 0.6f : b.Go.transform.position + Vector3.up * 2.2f + b.Go.transform.forward * 2f;
-            // Flames are upright cards 1.5 times their size: start small at the mouth and grow over their whole
-            // flight, so the fire is thin at the jaws and wide at the far end, and sink only to half the
-            // mouth's height, so the cone lies out along the ground instead of dropping as a column.
+            if (Marks == null) return;
+            var mouth = b.Head != null ? b.Head.position + b.Go.transform.forward * 0.7f : b.Go.transform.position + Vector3.up * 2.2f + b.Go.transform.forward * 2f;
             float ground = b.Go.transform.position.y;
-            for (int i = 0; i < 5; i++)
+            float left = b.BreathUntil - t, fade = Mathf.Clamp01(left / 0.25f) * Mathf.Clamp01((BreathSeconds - left) / 0.15f);
+            // Out to full length over the first 0.3 s, so the stream visibly leaves the jaws.
+            float reach = b.BreathLength * Mathf.Clamp01((BreathSeconds - left) / 0.3f);
+            var dir = new Vector3(Mathf.Cos(b.BreathAngle), 0f, Mathf.Sin(b.BreathAngle));
+            var side = new Vector3(-dir.z, 0f, dir.x);
+            for (int r = 0; r < BreathRows; r++)
             {
-                float a = b.BreathAngle + Random.Range(-b.BreathHalf, b.BreathHalf), len = b.BreathLength * Random.Range(0.6f, 1.05f);
-                const float life = 0.5f;
-                var fly = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (len / life) + Vector3.down * ((mouth.y - ground) * 0.5f / life);
-                Marks.Spawn(GroundMarks.Kind.Flame, mouth, 0.25f, 0.6f + len * 0.12f, life, life, 0.2f, fly);
+                float f = (r + 0.5f) / BreathRows, d = reach * f;
+                float width = Mathf.Tan(b.BreathHalf) * d;
+                float h = Mathf.Lerp(mouth.y, ground + 0.35f, Mathf.Sqrt(f));
+                var centre = new Vector3(mouth.x, h, mouth.z) + dir * d;
+                int across = Mathf.Max(1, Mathf.RoundToInt(1 + (BreathAcross - 1) * f));
+                for (int k = 0; k < across; k++)
+                {
+                    float u = across == 1 ? 0f : (k / (float)(across - 1)) * 2f - 1f;
+                    float jitter = Mathf.PerlinNoise(t * 9f + r * 1.7f, k * 3.1f) - 0.5f;
+                    var at = centre + side * (u * width + jitter * 0.5f) + dir * (jitter * 0.6f);
+                    float size = Mathf.Lerp(0.5f, 1.8f, f) * (0.85f + 0.3f * Mathf.PerlinNoise(t * 12f, r + k));
+                    Marks.Now(GroundMarks.Kind.Flame, at, size, fade * Mathf.Lerp(1f, 0.55f, f));
+                }
+                if (r < 4) Marks.Now(GroundMarks.Kind.Fireball, centre, Mathf.Lerp(0.5f, 0.9f, f), fade);
+                if (r % 3 == 1) Marks.Now(GroundMarks.Kind.WarmGlow, new Vector3(centre.x, ground + 0.05f, centre.z), width * 2f + 1.5f, fade * 0.8f);
             }
+            if (t >= b.NextFlame)
+            {
+                b.NextFlame = t + 0.08f;
+                var end = new Vector3(mouth.x, ground + 0.6f, mouth.z) + dir * reach + side * Random.Range(-1f, 1f) * Mathf.Tan(b.BreathHalf) * reach;
+                Marks.Spawn(GroundMarks.Kind.Smoke, end, 0.8f, 2.4f, 1.2f, 1.2f, 0.8f, default, 1.2f);
+            }
+            if (breathLight == null)
+            {
+                var go = new GameObject("breath light");
+                go.transform.SetParent(transform, false);
+                breathLight = go.AddComponent<Light>();
+                breathLight.type = LightType.Point;
+                breathLight.color = new Color(1f, 0.55f, 0.2f);
+            }
+            breathLight.enabled = true;
+            breathLight.transform.position = new Vector3(mouth.x, ground + 1.5f, mouth.z) + dir * (reach * 0.5f);
+            breathLight.range = reach + 3f;
+            breathLight.intensity = 6f * fade * (0.85f + 0.3f * Mathf.PerlinNoise(t * 15f, 0f));
+            lightUntil = Time.time + 0.05f;
         }
+        float lightUntil;
 
         // Diagonal pairs swing together, one stride every StrideMetres walked; the crystal turns.
         // Tuned for the size 6 model (Art 4d989e3): three times the first model's stride.
@@ -256,12 +360,27 @@ namespace Hollowtide.World
             b.BreathAngle = facingDeg * Mathf.Deg2Rad;
             b.BreathHalf = Mathf.Max(5f, halfDeg) * Mathf.Deg2Rad;
             b.BreathLength = Mathf.Max(2f, length);
+            // The body, and with it the head, turns to the breath for its seconds.
+            b.FaceYaw = WorldKit.Facing(facingDeg).eulerAngles.y;
+            b.FaceUntil = b.BreathUntil;
+            if (TestRun.Muted) Debug.Log($"boss breath: {b.Name} at {Time.time:F1}, facing {facingDeg:F0}, half {halfDeg:F0}, length {length:F1}");
+            if (!breathShotsQueued) { breathShotsQueued = true; Due(Time.time + 0.75f, "breath-side"); Due(Time.time + 0.95f, "breath-above", 70f); }
         }
 
         // The charge lands: a wide dust burst where it hit, wider when the piece broke.
         public void ChargeLanded(int slot, Vector3 at, bool broke)
         {
-            if (bySlot.TryGetValue(slot, out var b)) b.ChargeUntil = Time.time;
+            if (bySlot.TryGetValue(slot, out var b))
+            {
+                // The run ends in the headbutt, horns on the piece: the gallop stops and the body faces the hit.
+                b.ChargeUntil = Time.time;
+                b.Special = null;
+                Special(b, Clip(b.Anim, "Attack_Headbutt"), 0.8f);
+                var look = at - b.Go.transform.position; look.y = 0f;
+                if (look.sqrMagnitude > 0.01f) { b.FaceYaw = Quaternion.LookRotation(look).eulerAngles.y; b.FaceUntil = Time.time + 0.8f; }
+                if (TestRun.Muted) Debug.Log($"boss charge hit: {b.Name} at {Time.time:F1}, broke {broke}");
+                if (!butShotQueued) { butShotQueued = true; Due(Time.time + 0.15f, "headbutt"); }
+            }
             Marks?.Spawn(GroundMarks.Kind.DustRing, at, 0.8f, broke ? 5f : 3f, 0.8f, 0.6f, 0.4f);
         }
 
@@ -309,6 +428,9 @@ namespace Hollowtide.World
             b.Go.name = file;
             Dress(b, b.Go);
             b.Anim = b.Go.GetComponentInChildren<Animation>();
+            // Always animate: a skinned boss whose bounds read off screen must not freeze mid stride.
+            if (b.Anim != null) b.Anim.cullingType = AnimationCullingType.AlwaysAnimate;
+            if (b.Anim != null && TestRun.Muted) { var names = new List<string>(); foreach (AnimationState st in b.Anim) names.Add(st.name); Debug.Log("boss clips: " + file + ": " + string.Join(", ", names)); }
             if (b.Anim == null && file != "skull_colossus") Debug.LogWarning("boss look: " + file + " has no Animation component (glTFast imported its clips another way)");
             // One line per boss for the check log: its meshes, whether the glow mesh was found, its clips.
             int meshes = 0, glows = 0, clips = 0;

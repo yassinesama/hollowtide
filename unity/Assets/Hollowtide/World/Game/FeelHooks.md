@@ -72,7 +72,7 @@ FeelHooks.Worksites is one line per extractor and refiner, rebuilt every frame j
 
 FeelHooks.Stores is one line per tower and storehouse, rebuilt every frame just before the events, so read it from Update and do not keep the lines. Each line has BuildingId, Kind, Wrecked and Ammo: for a tower one AmmoLine per ammo it holds (Item, Shots, MaxShots), for a storehouse none.
 
-FeelHooks.TowerRoof(buildingId) is a tower's roof height in metres above its root, 0 for anything else. FeelHooks.PileTotal is everything in the Hearthfire pile, added up. FeelHooks.GameSpeed is the game's speed now: 0 when paused, else 1, 2 or 3.
+FeelHooks.TowerRoof(buildingId) is a tower's roof height in metres above its root, 0 for anything else. FeelHooks.PileTotal is everything in the Hearthfire pile, added up, and FeelHooks.PileOf("arrow") is how many of one item it holds (0 for an unknown name). FeelHooks.GameSpeed is the game's speed now: 0 when paused, else 1, 2 or 3.
 
 ## Taking over a look
 

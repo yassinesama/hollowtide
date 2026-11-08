@@ -142,6 +142,9 @@ namespace Hollowtide.World
         public static float TowerRoof(int buildingId) => towerRoof != null ? towerRoof(buildingId) : 0f;
         // Everything in the Hearthfire pile, added up.
         public static int PileTotal { get; private set; }
+        // How many of one item the pile holds ("arrow", "stone_arrow"...), 0 for an unknown name.
+        public static int PileOf(string item) => item != null && pileByName.TryGetValue(item, out var n) ? n : 0;
+        static readonly Dictionary<string, int> pileByName = new Dictionary<string, int>();
         // The game's speed now: 0 paused, else 1, 2 or 3.
         public static int GameSpeed { get; private set; } = 1;
 
@@ -198,7 +201,7 @@ namespace Hollowtide.World
             enemiesKnown = true;
         }
 
-        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); burning.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
+        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); burning.Clear(); pileByName.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
@@ -209,7 +212,13 @@ namespace Hollowtide.World
             worksites.Clear();
             stores.Clear();
             int pile = 0;
-            foreach (var count in s.Pile) pile += count;
+            pileByName.Clear();
+            for (int k = 0; k < s.Pile.Length; k++)
+            {
+                pile += s.Pile[k];
+                string name = Name(sim.ItemNames, k);
+                if (name != null) pileByName[name] = s.Pile[k];
+            }
             PileTotal = pile;
             GameSpeed = s.Speed;
             for (int i = 0; i < s.BuildingCount; i++)

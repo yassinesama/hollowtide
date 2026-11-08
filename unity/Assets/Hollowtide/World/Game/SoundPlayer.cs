@@ -113,6 +113,7 @@ namespace Hollowtide.World
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? (e.Id == s.HearthId ? -3 : e.Kind)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
+                    : e.Type == EventTypes.WallDestroyed || e.Type == EventTypes.BuildingDestroyed ? e.Other   // 1 when it burnt down
                     : -1;
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
@@ -147,6 +148,7 @@ namespace Hollowtide.World
                 float want;
                 if (l.Near == "hearthfire") want = l.Volume * Near(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
                 else if (l.Near == "belt") want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
+                else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
                 else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
                 else want = l == music || l == bed ? l.Volume : 0f;
                 // The top strip's toggles: music for the music loops, sounds for everything else.
@@ -260,6 +262,14 @@ namespace Hollowtide.World
             return best * best;
         }
 
+        // The nearest thing on fire (State.Burning), the same falloff as the belts.
+        float NearestBurning(RenderSnapshot s)
+        {
+            float best = 0f;
+            for (int i = 0; i < s.BurnCount; i++) best = Mathf.Max(best, Near(s.BurnX[i], s.BurnY[i]));
+            return best * best;
+        }
+
         // "clip" is one file name or a list of them (one is picked at random per play).
         static AudioClip[] Clips(JToken t)
         {
@@ -300,6 +310,7 @@ namespace Hollowtide.World
                 extra = "boss";
             }
             else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);
+            else if ((type == EventTypes.WallDestroyed || type == EventTypes.BuildingDestroyed) && detail == 1) extra = "burnt";
             return extra != null && shots.ContainsKey(name + "." + extra) ? name + "." + extra : name;
         }
 

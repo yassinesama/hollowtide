@@ -25,6 +25,7 @@ namespace Hollowtide.World
         BoltRenderer bolts;
         TowerMotion towers;
         OakMotion oakMotion;
+        SawPass sawPass;
         BossLook bossLook;
         BuildingLights lights;
         readonly List<Vector3> chain = new List<Vector3>();
@@ -189,6 +190,7 @@ namespace Hollowtide.World
             FeelHooks.Raise(cur, runner.Events, runner.Sim);
             towers?.Show(cur, buildings, runner.Sim.BuildingNames);
             oakMotion?.Show(cur, buildings, runner.Sim.BuildingNames);
+            sawPass?.Show(cur, buildings, runner.Sim.BuildingNames);
             lights?.Show(cur, buildings, rig.Cam);
             walls.Show(cur);
             LiftGates(cur, a);
@@ -487,6 +489,11 @@ namespace Hollowtide.World
             bossLook.Marks = marks;
             if (crowd != null) crowd.SkipKinds = bossLook.Kinds();
             oakMotion = new OakMotion();
+            // A new run disposes the old one first, so its belt hooks never stay subscribed twice.
+            sawPass?.Dispose();
+            var sawRoot = new GameObject("saw pass").transform;
+            sawRoot.SetParent(transform, false);
+            sawPass = new SawPass(sawRoot);
             lights = Add<BuildingLights>("building lights");
             lights.KindNames = sim.BuildingNames;
             booms = Add<HitEffects>("fire bursts");

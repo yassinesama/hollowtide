@@ -32,6 +32,7 @@ namespace Hollowtide.World
         readonly List<(string kind, string item)> toFeed = new List<(string, string)>();
         float feedAt = -1f;
         readonly List<(string kind, Vector2 pos)> toPlace = new List<(string, Vector2)>();
+        readonly List<(string item, int count)> toStock = new List<(string, int)>();
         readonly List<UiCommand> toLay = new List<UiCommand>();
         int coreLevel;
         bool giveForPlace = true;
@@ -93,6 +94,9 @@ namespace Hollowtide.World
                 if (k == "fill" && v == "1") fillHoppers = true;
                 // give=0: place= spends the real pile instead of being given 200 of everything.
                 if (k == "give" && v == "0") giveForPlace = false;
+                // stock=stone_arrow_25: that many of that item into the pile at three seconds. Repeatable;
+                // split at the last underscore, since item names hold underscores.
+                if (k == "stock") { int cut = v.LastIndexOf('_'); if (cut > 0 && int.TryParse(v.Substring(cut + 1), out var sc)) toStock.Add((v.Substring(0, cut), sc)); }
                 // core=2: the core at that level, before place= runs, so higher buildings can be placed.
                 if (k == "core" && int.TryParse(v, out var cl)) coreLevel = cl;
                 // press=menu+Leave: from four seconds in, press these UI buttons by name, one a second, for a look.
@@ -163,6 +167,7 @@ namespace Hollowtide.World
             if (coreLevel > 0) ui.Send(new DebugSetCoreLevel { level = coreLevel }, r => Debug.Log($"core level {coreLevel}: " + (r.ok ? "ok" : r.reason)));
             if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
+            foreach (var (item, count) in toStock) ui.Send(new DebugGive { item = item, count = count }, r => Debug.Log($"stock {item} {count}: " + (r.ok ? "ok" : r.reason)));
             foreach (var line in toLay) ui.Send(line, r => Debug.Log($"lay {line.GetType().Name}: {(r.ok ? "ok" : r.reason)}, {r.bridges?.Count ?? 0} bridges"));
             if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));
             if (toFeed.Count > 0 || fillHoppers) feedAt = Time.time + 1f;
@@ -240,7 +245,7 @@ namespace Hollowtide.World
                     if (e.Alive[s] && e.Kind[s] < names.Count && names[e.Kind[s]] == spawnKind)
                     {
                         WorldGame.LookAt = new Vector2(e.X[s], e.Y[s]);
-                        WorldGame.LookDistance = 18f;
+                        WorldGame.LookDistance = BossLook.WantDistance > 0f ? BossLook.WantDistance : 18f;
                         if (sideView) WorldGame.LookYaw = WorldKit.Facing(e.Facing[s]).eulerAngles.y + 90f;
                         break;
                     }

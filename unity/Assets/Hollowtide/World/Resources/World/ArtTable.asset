@@ -316,17 +316,25 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: af5eb7417374343ea991a301a2f8ba1f, type: 3}
   ClipNames:
   - belt_hum.ogg
-  - boss_freeze_belts_1.ogg
-  - boss_freeze_belts_2.ogg
+  - boss_charge_1.ogg
+  - boss_charge_2.ogg
+  - boss_charge_3.ogg
+  - boss_charge_hit_1.ogg
+  - boss_charge_hit_2.ogg
+  - boss_charge_hit_3.ogg
+  - boss_crush_1.ogg
+  - boss_crush_2.ogg
+  - boss_crush_3.ogg
+  - boss_fire_breath_1.ogg
+  - boss_fire_breath_2.ogg
+  - boss_fire_breath_3.ogg
   - boss_hound_land_1.ogg
   - boss_hound_land_2.ogg
   - boss_hound_land_3.ogg
   - boss_roar.ogg
-  - boss_smash_1.ogg
-  - boss_smash_2.ogg
-  - boss_smash_3.ogg
-  - boss_smash_4.ogg
   - building_hit.ogg
+  - burnt_collapse_1.ogg
+  - burnt_collapse_2.ogg
   - chop_wood_1.ogg
   - chop_wood_2.ogg
   - chop_wood_3.ogg
@@ -343,6 +351,9 @@ MonoBehaviour:
   - die_runner.ogg
   - dismantle.ogg
   - dusk_horn.ogg
+  - fire_burning_loop.ogg
+  - fire_caught_1.ogg
+  - fire_caught_2.ogg
   - fire_grow.ogg
   - fire_hit.wav
   - hearthfire_crackle.ogg
@@ -353,7 +364,7 @@ MonoBehaviour:
   - item_arrive.ogg
   - item_tick.ogg
   - lost.ogg
-  - music_day_loop.wav
+  - music_day.ogg
   - night_crickets_loop.mp3
   - night_howl.ogg
   - pick_stone.ogg
@@ -400,17 +411,25 @@ MonoBehaviour:
   - won.ogg
   Clips:
   - {fileID: 8300000, guid: 0d401d81dc7ef446e93ca43ee7219cad, type: 3}
-  - {fileID: 8300000, guid: d48aea9a89894ba08c489c01bd6c44ca, type: 3}
-  - {fileID: 8300000, guid: a2f47ca6debd40c892fb059845508043, type: 3}
+  - {fileID: 8300000, guid: 886571e7284947f18dc5ab587c20dcfb, type: 3}
+  - {fileID: 8300000, guid: a7e1be2402e749d386eff6476ba7edee, type: 3}
+  - {fileID: 8300000, guid: a9ec543804764cc3ba3684cfa36704b9, type: 3}
+  - {fileID: 8300000, guid: cce50377d6664b8eb90cbb3139beea0e, type: 3}
+  - {fileID: 8300000, guid: 19e78f7816e447c3b41ea218d0e2bd33, type: 3}
+  - {fileID: 8300000, guid: 43e17692499d4b8c8180bf43ef18551a, type: 3}
+  - {fileID: 8300000, guid: bdd657bfc23b42bea09492e3d1f074f0, type: 3}
+  - {fileID: 8300000, guid: 09f547846a8a481985e5d9364bca0536, type: 3}
+  - {fileID: 8300000, guid: 7a0a41c527754c5394a5398e48a45d56, type: 3}
+  - {fileID: 8300000, guid: 410a3c1bc8b249b1a7b8dda2246de042, type: 3}
+  - {fileID: 8300000, guid: 4b942026dcf24a4fa04006cacc1d65b0, type: 3}
+  - {fileID: 8300000, guid: c887843768ec4e319598a545ffe12b67, type: 3}
   - {fileID: 8300000, guid: 5639429abd18480680a16b9920897215, type: 3}
   - {fileID: 8300000, guid: 29f0b4b6fdb04f79897fa2786e3f7bb4, type: 3}
   - {fileID: 8300000, guid: 0769b00ce57b4722b7553774412bce94, type: 3}
   - {fileID: 8300000, guid: 3a6d99e5b379d4ba9bb960c95c93873b, type: 3}
-  - {fileID: 8300000, guid: 8f89beebbe514a03b5f3b377d158b4cb, type: 3}
-  - {fileID: 8300000, guid: a4b844f76d80491aa85b01bedb0dd5a1, type: 3}
-  - {fileID: 8300000, guid: 5a54d77ada1a4c29930bf2bfe6286740, type: 3}
-  - {fileID: 8300000, guid: 6d5a269809c34ab496b9599623119721, type: 3}
   - {fileID: 8300000, guid: e8c98003fdb584f61a95f43067efe886, type: 3}
+  - {fileID: 8300000, guid: 3c8d733e33e74123abf2440b4c5730fb, type: 3}
+  - {fileID: 8300000, guid: 9822c4dfb032480fb4fb5fe34e2a3c70, type: 3}
   - {fileID: 8300000, guid: af15b79979a84df4b9622ee3894d8b0f, type: 3}
   - {fileID: 8300000, guid: e4991ac85a6848788d95f3acfb2ff19e, type: 3}
   - {fileID: 8300000, guid: b2aa5a20223342adbb1f290254cee9fa, type: 3}
@@ -427,6 +446,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: aa46629561fe4498c887f2ea4827124c, type: 3}
   - {fileID: 8300000, guid: c09d4b656b70e477090b31dc39b476d1, type: 3}
   - {fileID: 8300000, guid: a7c35de168bf04a2380b93934872b832, type: 3}
+  - {fileID: 8300000, guid: 67f548503a5c4c1c9bc6908133c39174, type: 3}
+  - {fileID: 8300000, guid: 3537c0012143491a978120531c4cfce1, type: 3}
+  - {fileID: 8300000, guid: bd5e81ba81564e8ba07d72fc4459aedc, type: 3}
   - {fileID: 8300000, guid: 313934a1e4e1d48589d3f04c6386e3ba, type: 3}
   - {fileID: 8300000, guid: 743848a32c2cf46129845af7e1d01f0b, type: 3}
   - {fileID: 8300000, guid: 5da51132a16ad4647bb5aac4ce2a7960, type: 3}
@@ -437,7 +459,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 52af5d165850e4bb6a0690b03c05817d, type: 3}
   - {fileID: 8300000, guid: c63b4ac3e38e74f2fa7c45464380d905, type: 3}
   - {fileID: 8300000, guid: 0d2ef48ed4a354795b733d811c8447c2, type: 3}
-  - {fileID: 8300000, guid: 08e6a9eea3778432e8af9d71ac26a073, type: 3}
+  - {fileID: 8300000, guid: 4e2a15aae9b248f59664ba53f8787e0d, type: 3}
   - {fileID: 8300000, guid: dbf4f715a6f574f6b862b138ce9430c8, type: 3}
   - {fileID: 8300000, guid: b6d59cf0bb49140a9831d82a21fdac19, type: 3}
   - {fileID: 8300000, guid: ff973626a4fd47aaa8ec44234a912f6e, type: 3}

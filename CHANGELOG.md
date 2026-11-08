@@ -62,6 +62,17 @@
 - Stone picks decided (S1 D, S2 flame D and frost without frame, S3 D, S4 catapult redrawn as a tower platform with stone piers, S5 row A flagstone decks, S6 plank wall and gate as drawn, stone wall B with merlons and a pillar gate); flame and frost towers become Sauron spires with a ball of fire or frost; every wall stands higher, a little under a tower. Logged in docs/DESIGN.md, routed to content (models, S7 spire sheet) and world (model swap by stone state and wall kind).
 - cc1a299 World: stone models by material for buildings, walls and gates by the sim's kind (oak fallbacks until the files land), WorldGame.MakeWallLook for the UI wall preview.
 - Content: S7 spire sheet (three spire shapes, wood and stone, fire and frost ball) on https://hollowtide-docs.pages.dev/belt-themes for his pick.
+- 0927dcd World: oak part motion also runs under a stone model's root (<file>_stone).
+- Decision: the building status light flies a long banner from a tall pole at the building's top right corner, not a small flag (world).
+- 8ac5dad Bridge: sim stall watchdog (one log line when no step for 2 s while the speed is above 0).
+- bb5656a UI: wall ghost and upgrade preview show the real wall and gate pieces.
+- 64a8874 World: MainBoot wires hud.MakeWallLook.
+- Found: his 12:38 game 'froze' because a pause (Space or the menu) stopped the runner while the strip kept showing 1x; the sim's own speed only changes on a tick, so the pause never reached the HUD and a second Space paused again. Fix in flight: the strip reads the runner's speed.
+- b805cf4 Content: stone upgrades as models: arrow, tesla and holy towers get a cut stone body (D); the catapult gets stone piers (B); saw, mason, forge, kiln, combiner, storehouse, lumber camp and mine get a stone floor (A); each is <oak file>_stone.glb with the same parts and pivots. The catapult is redrawn as an open oak platform on four poles with the machine on top. Walls and gates stand about 1.4 high, under a tower's floor: new wall_plank, wall_stone (merlons), gate_plank and gate_stone (two stone pillars, oak bar). Pot maker, barracks and outpost stay tinted.
+- 88f4349 Content: sheet S7, three spire shapes for the flame and frost towers in wood and stone.
+- 7c82b8a Bridge: the HUD clock speed is the runner's pace, so a pause shows at once and Space unpauses.
+- ae7c8c2 World: the paused frame cap follows the runner's pace.
+- Decision: every maker has one axis, belts in at the back and out at the front, turned with R before placing; the ghost arrows show it (sim, content, feel; ui hint words).
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

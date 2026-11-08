@@ -465,3 +465,11 @@ His words: "See the eye of Sauron in Lord of the Rings, I want a flame and frost
 
 Walls are waist high today. Every wall (wood, plank, stone) and its gate stands higher, a little lower than a tower, so a defended base reads as walled from above. The camera must still see over them into the base; content checks that against the 60 degree camera before committing the models.
 
+### The building light flies a banner (8 Nov 2026, Yassine, playing the 12:38 build)
+
+The lanterns work but he cannot read them at a glance: "I need them to be more obvious. On the top right of it, higher, and showing a banner, not just a small flag." So every working building gets a tall pole at its top right corner, rising well above the roof, flying a long cloth banner in the status colour (green, amber, red), big enough to read from the normal camera height; the lantern can stay at the pole's top. Same meanings, same blink on red, same hover words.
+
+### Makers take in at the back and give out at the front (8 Nov 2026, Yassine)
+
+The sawmill's blade can only face one way, so an item fed from the side cannot be seen cut in two. His call: "force the sawmill to have an in and out straight so we know once we place it. Same for all the others." So every maker (sawmill, mason, forge, kiln, pot maker, combiner) has one axis: belts come in only on its back side and leave only on its front side, straight through the machine; the player turns it with R before placing and the ghost's red in arrow and blue out arrow show the axis. The model is built along that axis so the item visibly goes in, through the working part and out. Towers, the storehouse, the barracks, the unloader and the core keep taking from any side.
+

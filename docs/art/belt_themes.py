@@ -318,6 +318,81 @@ BOSS = {
     )},
 }
 
+# Round five, stone. Yassine, 8 Nov: "the stoned tower still looks like wood, we have to have a design for
+# them too" (DESIGN.md "A stone upgraded building looks like stone"). The KayKit sheets give the look, our own
+# golden oak render gives the wooden model each sheet starts from; every option keeps that model's shape and
+# working part and turns its base, piers and bands to stone, the oak kept where wood makes sense.
+OAK = HERE / "oak"
+STONE_STYLE = (
+    "The first two attached pictures are the look of the game: KayKit low poly packs. The third attached "
+    "picture is our own golden oak buildings in that look, the WOODEN version of what you draw. Match the look "
+    "exactly: smooth low poly, flat solid colours with soft shading, no outlines, no texture detail, rounded "
+    "chunky toy like shapes, a small palette. Stone is a light warm grey cut block in KayKit style, a few big "
+    "blocks with soft bevels and darker grey mortar lines, never photo real. "
+    "The building is upgraded from wood to stone: keep its exact shape, size and working part from the third "
+    "picture, and turn its base, its legs or piers and its bands to stone, keeping golden oak only where wood "
+    "makes sense (a deck, a rail, a frame that moves, the machine itself). From high above it must read at a "
+    "glance as the STONE one standing next to the wooden one. "
+    "Seen from a high three quarter camera looking down at about 60 degrees, one square picture, plain flat "
+    "green ground, nothing else in the background. Each option is labelled only by its place in the picture, "
+    "no text. No text, no letters, no labels, no people, no user interface. "
+)
+STONE_WAYS = (
+    "Four ways to stone it, the same four in every row: "
+    "(A) STONE FOOT: a solid cut stone plinth up to knee height, the oak frame standing on it unchanged; "
+    "(B) STONE PIERS: each oak leg replaced by a square stone pier, oak beams and braces between them; "
+    "(C) STONE BANDS: the oak frame kept, wrapped with stone blocks at the foot, a stone band at mid height and "
+    "stone corner caps on top; "
+    "(D) STONE BODY: the lower body a solid stone tower or block, only the very top and the working part in oak. "
+)
+STONE = {
+    "S1": {"name": "Arrow tower in stone", "line": "four ways: foot, piers, bands, body", "refs": ["motion_arrow_tower.png"],
+           "prompt": STONE_STYLE + STONE_WAYS + (
+               "Draw the ARROW TOWER exactly as in the third picture (an open oak platform on four poles with a big bow "
+               "on a swivel on top, no fire, no brazier, no crystal) five "
+               "times in a row: on the far left the wooden one exactly as in the third picture, then A, B, C, D in "
+               "stone. All five the same size, side by side, the crossbow on top unchanged.")},
+    "S2": {"name": "Flame and frost towers in stone", "line": "two rows: flame (brazier), frost (crystal frame)", "refs": ["oak_towers.png"],
+           "prompt": STONE_STYLE + STONE_WAYS + (
+               "Two rows. Top row: the FLAME TOWER (a low oak deck on legs with an iron brazier of fire and a "
+               "bellows) five times: the wooden one on the left, then A, B, C, D in stone. Bottom row: the FROST "
+               "TOWER (a tall open oak frame holding a big blue crystal) five times the same way. Fire and crystal "
+               "unchanged.")},
+    "S3": {"name": "Lightning and light towers in stone", "line": "two rows: copper coil mast, bell tower", "refs": ["oak_towers.png"],
+           "prompt": STONE_STYLE + STONE_WAYS + (
+               "Two rows. Top row: the LIGHTNING TOWER (an open oak frame on a grey slab with a copper coil on a "
+               "dark mast and blue sparks) five times: the wooden one on the left, then A, B, C, D in stone. Bottom "
+               "row: the LIGHT TOWER (an open oak frame on a grey slab with a white bell and a glowing light under "
+               "a small spire) five times the same way. Coil, sparks, bell and light unchanged.")},
+    "S4": {"name": "Catapult in stone", "line": "frame on stone, stone bin, stone counterweight", "refs": ["oak_defence.png"],
+           "prompt": STONE_STYLE + (
+               "Draw the CATAPULT (an oak throwing arm on a square oak frame on a three by three tile deck, a winch "
+               "at the back, a pile of grey stones) five times in a row: on the far left the wooden one, then four "
+               "stone ways: (A) the deck replaced by a cut stone platform, the frame and arm oak; (B) the frame's "
+               "four corner posts stone piers, the arm and winch oak; (C) a low stone wall round the deck edge with "
+               "a stone ammunition bin; (D) a stone platform plus a big carved stone counterweight block on the arm. "
+               "The arm keeps its pivot and throwing motion.")},
+    "S5": {"name": "Makers and storehouse in stone", "line": "deck ways on forge, kiln, mason, saw, storehouse", "refs": ["oak_makers.png"],
+           "prompt": STONE_STYLE + (
+               "The makers stand on a three by three tile oak deck with rails on each side where belts come in and "
+               "go out. Show four ways to stone the DECK, one per row, each row the same four buildings: the FORGE "
+               "(hearth and anvil), the KILN (clay dome oven), the SAW TABLE (long table with a round blade) and "
+               "the STOREHOUSE (an open rack of shelves with crates). Row A: the deck becomes cut stone flagstones, "
+               "oak rails kept. Row B: an oak deck with a stone kerb all round and stone corner blocks. Row C: the "
+               "deck raised on a low stone plinth, oak boards on top. Row D: stone flagstones plus a short stone "
+               "wall at the back of each building. The machine on each deck unchanged, every belt mouth kept open.")},
+    "S6": {"name": "Walls and gates", "line": "plank wall and gate, stone wall and gate, three stone ways", "refs": ["oak_defence.png"],
+           "prompt": STONE_STYLE + (
+               "Walls are one tile pieces in a line, a gate is three tiles wide with a bar that lifts on two posts "
+               "and lets a belt pass under it. Top row: the WOODEN wall (a waist high palisade of sharpened logs) "
+               "four pieces long with its wooden gate, then the PLANK wall (sawn planks between square oak posts) "
+               "four pieces long with a PLANK GATE in the same planks. Next three rows, one STONE way each, every "
+               "row a stone wall four pieces long with a STONE GATE: (A) low cut stone blocks with a flat top; (B) "
+               "stone with merlons like a small castle wall, the gate two stone pillars with an oak bar; (C) a "
+               "cobble wall with an oak plank cap, the gate two round stone towers with an iron banded oak bar. "
+               "Every wall waist high so the camera sees over it.")},
+}
+
 THEMES = {
     "A": {
         "name": "Lumber camp",
@@ -401,7 +476,8 @@ def newest_png(folder, since, taken):
     return best
 
 
-ALL = {**BOSS, **TOON, **OPEN, **WOOD, **THEMES}
+ALL = {**STONE, **BOSS, **TOON, **OPEN, **WOOD, **THEMES}
+FULL = {**STONE, **BOSS, **TOON, **OPEN}   # prompts complete in themselves, not added to SCENE
 
 
 def draw_one(key, effort, timeout):
@@ -409,12 +485,14 @@ def draw_one(key, effort, timeout):
     target = OUT / f"{key}.png"
     last = OUT / f".codex-{key}.last.txt"
     log = OUT / f".codex-{key}.log"
-    prompt = theme["prompt"] if key in OPEN or key in TOON or key in BOSS else SCENE + theme["prompt"]
+    prompt = theme["prompt"] if key in FULL else SCENE + theme["prompt"]
     cmd = ["codex", "exec"]
     if key in TOON:
         cmd += ["-i"] + TOON_REFS
     if key in BOSS:
         cmd += ["-i"] + BOSS_REFS
+    if key in STONE:
+        cmd += ["-i"] + TOON_REFS + [str(OAK / r) for r in theme["refs"]]
     cmd += [
         "--skip-git-repo-check", "--ephemeral", "--color", "never",
         "-s", "workspace-write", "-C", str(OUT), "-o", str(last),
@@ -442,11 +520,11 @@ def draw_one(key, effort, timeout):
 
 def cmd_draw(args):
     OUT.mkdir(parents=True, exist_ok=True)
-    keys = args.only or list(TOON)
+    keys = args.only or list(STONE)
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         results = list(pool.map(lambda k: draw_one(k, args.effort, args.timeout), keys))
     (OUT / "manifest.json").write_text(json.dumps(
-        {k: {"name": ALL[k]["name"], "prompt": ALL[k]["prompt"] if k in OPEN or k in TOON or k in BOSS else SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
+        {k: {"name": ALL[k]["name"], "prompt": ALL[k]["prompt"] if k in FULL else SCENE + ALL[k]["prompt"], "file": f"{k}.png"} for k in ALL}, indent=2))
     say(f"{sum(results)}/{len(results)} pictures in {OUT}")
     return 0 if all(results) else 1
 
@@ -496,8 +574,10 @@ def write_page():
         '.plan{background:#1c2128;border-radius:10px;padding:10px 14px;margin:16px 0;font-size:15px}.plan b{color:#d9a441}'
         '@media (max-width:1000px){.pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;font-size:15px}}'
         '</style></head><body><main><h1>Belt themes</h1>'
-        '<p class="sub">Round four, in the game\'s own look (KayKit, like the hero and the monsters): the slat belt with small rollers, the saw table, the open storehouse and the arrow tower, in six wood looks. Pick one T. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
-        f'<div class="cards">{cards_for(TOON)}</div>'
+        '<p class="sub">Round five, STONE: what a building looks like once it is upgraded with blocks. Each sheet starts from our golden oak model and shows four ways to stone it (A foot, B piers, C bands, D body), the wooden one beside them. Pick one letter per sheet, or one for all. Drawn by Codex, nothing built yet. Tap a name for the prompt.</p>'
+        f'<div class="cards">{cards_for(STONE)}</div>'
+        '<details><summary>Round four, the picks in the game\'s own look (decided: T2 golden oak)</summary>'
+        f'<div class="cards" style="margin-top:12px">{cards_for(TOON)}</div></details>'
         '<details><summary>Round three, open machines (decided: O1 yes with stone and planks into the combiner, O2 A, O3 A, O4 yes, O5 yes with the frost crystal on top and a gate that opens, O6 yes minus the loose arrowheads)</summary>'
         f'<div class="cards" style="margin-top:12px">{cards_for(OPEN)}</div></details>'
         '<details><summary>Round two, six wood themes</summary>'

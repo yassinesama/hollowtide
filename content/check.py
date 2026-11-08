@@ -141,8 +141,9 @@ def check_terrain(m, mname, errors, buildings=None):
     if m.get("lengthsIn") != "tiles":
         errors.append(f'{mname}: a map says "lengthsIn": "tiles"')
         return
+    k = TERRAIN.scale(m)  # tiles per old two metre tile: the distances below were tuned in old tiles
     check_on_tiles(m, mname, errors, buildings or {})
-    check_prebuilt_belts(m, mname, errors)
+    check_prebuilt_belts(m, mname, errors, buildings)
     check_groves(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
         return
@@ -154,12 +155,12 @@ def check_terrain(m, mname, errors, buildings=None):
         if not p.get("ramps"):
             errors.append(f"{mname} plateau {p['id']}: no ramp, nobody could get up")
         for a, b in p.get("ramps", []):
-            if math.dist(a, b) < 2:
-                errors.append(f"{mname} plateau {p['id']}: a ramp shorter than 2 tiles")
+            if math.dist(a, b) < 2 * k:
+                errors.append(f"{mname} plateau {p['id']}: a ramp shorter than {2 * k} tiles")
             if min(TERRAIN.seg_dist(a[0], a[1], q, r) for q, r in zip(p["polygon"], p["polygon"][1:] + p["polygon"][:1])) > 0.1:
                 errors.append(f"{mname} plateau {p['id']}: a ramp does not lie on the edge")
     fx, fy = m["hearthfire"]["pos"]
-    clear = m.get("fireClearTiles", 15)  # a map may hold its fire closer to rock: Mountain hold sits in a neck on purpose
+    clear = m.get("fireClearTiles", 15 * k)  # a map may hold its fire closer to rock: Mountain hold sits in a neck on purpose
     for c in t.rock:
         if (c[0] - fx) ** 2 + (c[1] - fy) ** 2 < clear ** 2:
             errors.append(f"{mname}: rock or forest at {c}, closer than {clear} tiles to the fire")
@@ -167,8 +168,12 @@ def check_terrain(m, mname, errors, buildings=None):
     solid = t.rock | t.water
     things = [(f"node {n['id']}", n["pos"]) for n in m["nodes"]] + [(f"rift {r['id']}", r["pos"]) for r in m["rifts"]]
     things += [(f"ruin {r['id']}", r["pos"]) for r in m.get("ruins", [])]
+    # On a map in one metre tiles a node sits on a tile corner, its old tile's middle, so the test is that middle point
+    # itself: a polygon edge may cut through the four small tiles round it, as it cut through the old tile.
+    solid_polys = [r["polygon"] for key in ("mountains", "forest", "water") for r in m.get(key, [])]
     for what, (x, y) in things:
-        if TERRAIN.on_tile(x, y) in solid:
+        inside = any(TERRAIN.inside(poly, x, y) for poly in solid_polys) if k == 2 else TERRAIN.on_tile(x, y) in solid
+        if inside:
             errors.append(f"{mname}: {what} is inside rock, forest or water")
     # Rock groups (2026-11-04): a mine on the middle boulder of every quarry group has at least 3 more boulders inside its
     # work circle (reach is to a node's edge), so the 3 ring rocks' regrowth keeps it running. Loose boulders are single,
@@ -191,7 +196,7 @@ def check_terrain(m, mname, errors, buildings=None):
     # The world draws bare earth round every rift (6 Nov), so no tree stands in it.
     for r in m["rifts"]:
         for n in m["nodes"]:
-            if n["kind"] == "woods" and math.dist(n["pos"], r["pos"]) <= RIFT_EARTH_TILES:
+            if n["kind"] == "woods" and math.dist(n["pos"], r["pos"]) <= RIFT_EARTH_TILES * k:
                 errors.append(f"{mname}: tree {n['id']} stands in the bare earth round rift {r['id']}")
     for season in ("summer", "winter"):
         seen = t.flood((fx, fy), season)
@@ -199,7 +204,7 @@ def check_terrain(m, mname, errors, buildings=None):
             if not t.reaches(seen, r["pos"]):
                 errors.append(f"{mname}: rift {r['id']} has no way to the fire in {season}")
         if season == "summer":
-            reached = {n["id"] for n in m["nodes"] if t.reaches(seen, n["pos"], slack=n["radius"] + 0.75)}
+            reached = {n["id"] for n in m["nodes"] if t.reaches(seen, n["pos"], slack=n["radius"] + 0.75 * k)}
             group_ok = {re.sub(r"_\d+$", "", i) for i in reached}
             for n in m["nodes"]:
                 if n["id"] in reached:
@@ -216,7 +221,7 @@ def check_terrain(m, mname, errors, buildings=None):
     # tree in sight (clusters.py NEAR, the same rule the generator fills to).
     far = CLUSTERS.far_from_trees(m, t)
     if far:
-        errors.append(f"{mname}: {len(far)} open tiles have no tree within {CLUSTERS.NEAR:g} tiles, for example {far[0]}")
+        errors.append(f"{mname}: {len(far)} open tiles have no tree within {CLUSTERS.NEAR * k:g} tiles, for example {far[0]}")
 
 
 def main():
@@ -245,6 +250,9 @@ def check_on_tiles(m, mname, errors, buildings):
     def off(p):
         return TERRAIN.on_tile(*p) != tuple(p)
 
+    # A map in one metre tiles (8 Nov) has every node, rift and ruin on a tile corner: its old tile's middle, times two.
+    off_place = (lambda p: not snaps(p, 2)) if TERRAIN.scale(m) == 2 else off
+
     def off_corner(p):
         return any(v != int(v) for v in p)
 
@@ -257,8 +265,8 @@ def check_on_tiles(m, mname, errors, buildings):
         check_footprint(f"{mname}: prebuilt", b["kind"], b["pos"], buildings, errors)
     things += [("prebuilt fork", s["pos"]) for s in pre.get("splitters", [])]
     for what, p in things:
-        if off(p):
-            errors.append(f"{mname}: {what} at {p} is not on a tile centre")
+        if what.startswith("prebuilt fork") and off(p) or not what.startswith("prebuilt fork") and off_place(p):
+            errors.append(f"{mname}: {what} at {p} is not on a tile {'corner' if off_place is not off and not what.startswith('prebuilt fork') else 'centre'}")
     seen = {}
     for n in m["nodes"]:
         key = tuple(n["pos"])
@@ -320,7 +328,9 @@ def check_swarm(row, where, errors):
 def check_groves(m, mname, errors):
     """A grove is the trees whose ids differ only by the last number (woods_n, woods_n_2, woods_n_3). The sim reads that at load:
     a new tree sprouts on a free tile touching a standing tree of its grove (6 Nov), so a grove must be one connected piece,
-    tree to tree in steps of one tile, diagonals included."""
+    tree to tree in steps of one tile, diagonals included (two tiles on a map in one metre tiles, where a tree is two by
+    two)."""
+    k = TERRAIN.scale(m)
     groves = {}
     for n in m["nodes"]:
         if n["kind"] == "woods":
@@ -332,8 +342,8 @@ def check_groves(m, mname, errors):
         seen, todo = {start}, [start]
         while todo:
             x, y = todo.pop()
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
+            for dx in (-k, 0, k):
+                for dy in (-k, 0, k):
                     p = (x + dx, y + dy)
                     if p in tiles and p not in seen:
                         seen.add(p)
@@ -342,19 +352,29 @@ def check_groves(m, mname, errors):
             errors.append(f"{mname}: grove {gid} is in pieces, {len(seen)} of its {len(tiles)} trees join up")
 
 
-def check_prebuilt_belts(m, mname, errors):
+def check_prebuilt_belts(m, mname, errors, buildings=None):
     """No tree on a tile of a map's prebuilt belts: the sim refuses to load such a map (6 Nov 20:05). The one exception is a
     belt's first tile when a building stands there: that is the building's socket, and a camp clears the tree under it."""
-    trees = {tuple(n["pos"]): n["id"] for n in m["nodes"] if n["kind"] == "woods"}
+    trees = {c: n["id"] for n in m["nodes"] if n["kind"] == "woods" for c in TERRAIN.tree_cells(n)}
     pre = m.get("prebuilt", {})
-    built = {tuple(b["pos"]) for b in pre.get("buildings", [])}
+    sides = {k: b.get("tiles", 1) for k, b in (buildings or {}).items() if isinstance(b, dict)}
+    built = set()
+    for b in pre.get("buildings", []):
+        side = sides.get(b["kind"], 1)
+        h = (side - 1) / 2
+        square = {(b["pos"][0] - h + i, b["pos"][1] - h + j) for i in range(side) for j in range(side)}
+        if square & built:
+            errors.append(f"{mname}: prebuilt {b['kind']} at {b['pos']} overlaps another building")
+        built |= square
     for line in pre.get("belts", []):
         for a, b in zip(line, line[1:]):
             steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
             for s in range(steps + 1):
                 p = (a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps)
-                if p == tuple(line[0]) and p in built:
+                if p in (tuple(line[0]), tuple(line[-1])) and p in built:
                     continue
+                if p in built:
+                    errors.append(f"{mname}: prebuilt belt from {line[0]} runs through a building at {list(p)}")
                 if p in trees:
                     errors.append(f"{mname}: prebuilt belt from {line[0]} crosses tree {trees[p]} at {list(p)}")
 
@@ -366,7 +386,7 @@ def check_tutorial(folder, items, buildings, enemies, errors):
     t = load(folder, "tutorial.json")
     places = t["places"]
     m = load(folder, os.path.join("maps", t["map"] + ".json"))
-    trees = {tuple(n["pos"]): n["id"] for n in m["nodes"] if n["kind"] == "woods"}
+    trees = {c: n["id"] for n in m["nodes"] if n["kind"] == "woods" for c in TERRAIN.tree_cells(n)}
     ores = [n for n in m["nodes"] if n["kind"] != "woods"]
 
     def must_be_free(pos, what, allow_tree=False, side=1):

@@ -25,8 +25,8 @@
     "maps/first": {
       "riftsAlwaysVisible": true,
       "ruins": [
-        {"id": "ruin_sw", "pos": [-12.5, -23.5], "reward": {"wood": 50}},
-        {"id": "ruin_n",  "pos": [7.5, 27.5],    "reward": {"wood": 70}}
+        {"id": "ruin_sw", "pos": [-25, -47], "reward": {"wood": 50}},
+        {"id": "ruin_n",  "pos": [15, 55],    "reward": {"wood": 70}}
       ]
     }
   }

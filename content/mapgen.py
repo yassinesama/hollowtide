@@ -493,8 +493,9 @@ def draw(m, roads, stem):
     png = os.path.join(REPO, "docs", "map", f"{stem}.png")
     with open(svg, "w") as f:
         f.write(dm.draw(m, roads=roads))
-    width = int(m["width"] * dm.SCALE + dm.LEGEND_W)
-    height = int(m["height"] * dm.SCALE)
+    per_tile = dm.SCALE / (2 if m.get("tileMetres") == 1 else 1)  # draw_map halves it for a map in one metre tiles
+    width = int(m["width"] * per_tile + dm.LEGEND_W)
+    height = int(m["height"] * per_tile)
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={width},{height}",
                     f"--screenshot={png}", "file://" + svg], check=True, capture_output=True)
     return png
@@ -548,6 +549,8 @@ def main():
             sys.exit(f"seed {seed}: no good map in 60 tries: {why}")
         stem = name.replace("{seed}", str(seed))
         trees = m.pop("trees_summary")
+        m = load_module(os.path.join(HERE, "halve_grid.py"), "halve_grid").grow(m)  # written in one metre tiles (8 Nov)
+        roads = {k: [(x * 2, y * 2) for x, y in v] for k, v in roads.items()}
         path = os.path.join(HERE, "maps", f"{stem}.json")
         with open(path, "w") as f:
             f.write(dump(m))

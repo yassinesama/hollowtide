@@ -121,10 +121,10 @@ def open_ground(t, m):
     return {(x + 0.5, y + 0.5) for x in range(-hw, hw) for y in range(-hh, hh)} - solid
 
 
-def exempt_from_near(m, p):
-    """Open tiles the near rule leaves alone: the fire's and the rifts' clearings."""
+def exempt_from_near(m, p, k=1):
+    """Open tiles the near rule leaves alone: the fire's and the rifts' clearings. k is tiles per old two metre tile."""
     fire = m["hearthfire"]["pos"]
-    return math.dist(p, fire) < FIRE_CLEAR or any(math.dist(p, r["pos"]) < RIFT_CLEAR for r in m["rifts"])
+    return math.dist(p, fire) < FIRE_CLEAR * k or any(math.dist(p, r["pos"]) < RIFT_CLEAR * k for r in m["rifts"])
 
 
 def roads(m, t):
@@ -145,8 +145,11 @@ def far_from_trees(m, t):
     for n in m["nodes"]:
         if n["kind"] == "woods" and n.get("amount", 1) > 0:
             trees.add(*n["pos"])
-    lanes = grow(roads(m, t), ROAD_HALF)
-    return [p for p in sorted(open_ground(t, m) - lanes) if not exempt_from_near(m, p) and not trees.near(p[0], p[1], NEAR)]
+    # A map in one metre tiles (8 Nov): the old tile distances double. The small tiles' middles sit half a tile off the
+    # old ones, so the near rule gets that one small tile of slack.
+    k = 2 if m.get("tileMetres") == 1 else 1
+    lanes = grow(roads(m, t), ROAD_HALF * k)
+    return [p for p in sorted(open_ground(t, m) - lanes) if not exempt_from_near(m, p, k) and not trees.near(p[0], p[1], NEAR * k + (k - 1))]
 
 
 def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=print):

@@ -18,7 +18,26 @@ import math
 from collections import deque
 
 
-RAMP_REACH = 0.75  # tiles, the sim's reach of a ramp
+RAMP_REACH = 0.75  # old two metre tiles, the sim's reach of a ramp
+
+
+def scale(m):
+    """Tiles per old two metre tile: 2 on a map in one metre tiles ("tileMetres": 1, the grid halved on 8 Nov), else 1.
+    Every distance tuned in old tiles is multiplied by this."""
+    return 2 if m.get("tileMetres") == 1 else 1
+
+
+def tree_cells(n):
+    """The tiles a tree blocks, the sim's rule: the tile holding its centre and every tile whose centre is within its
+    radius (one tile for an old tree on a centre, the four round its corner for a grown one)."""
+    x, y = n["pos"]
+    r = n["radius"]
+    out = {on_tile(x, y)}
+    for i in range(int(math.floor(x - r)), int(math.ceil(x + r)) + 1):
+        for j in range(int(math.floor(y - r)), int(math.ceil(y + r)) + 1):
+            if math.hypot(i + 0.5 - x, j + 0.5 - y) <= r + 1e-9:
+                out.add((i + 0.5, j + 0.5))
+    return out
 
 
 def tile(v):
@@ -80,7 +99,11 @@ class Terrain:
             for r in m.get(key, []):
                 self.rock |= cells_in(r["polygon"], self.hw, self.hh)
         # A tree blocks walkers on its own tile (Yassine, 2026-11-04). Kept apart from rock so checks can tell them apart.
-        self.trees = {on_tile(*n["pos"]) for n in m.get("nodes", []) if n.get("kind") == "woods" and n.get("amount", 1) > 0}
+        self.k = scale(m)
+        self.trees = set()
+        for n in m.get("nodes", []):
+            if n.get("kind") == "woods" and n.get("amount", 1) > 0:
+                self.trees |= tree_cells(n)
         self.water = set()
         self.ice = set()
         for w in m.get("water", []):
@@ -97,7 +120,7 @@ class Terrain:
                 box = bbox([a, b])
                 for x in range(int(math.floor(box[0] - 1)), int(math.ceil(box[2] + 1))):
                     for y in range(int(math.floor(box[1] - 1)), int(math.ceil(box[3] + 1))):
-                        if seg_dist(x + 0.5, y + 0.5, a, b) <= RAMP_REACH:
+                        if seg_dist(x + 0.5, y + 0.5, a, b) <= RAMP_REACH * self.k:
                             self.ramp_tiles.add((x + 0.5, y + 0.5))
 
     def blocked(self, season, extra=frozenset()):
@@ -129,8 +152,10 @@ class Terrain:
                 todo.append(n)
         return parent
 
-    def reaches(self, seen, pos, slack=1.5):
-        """A thing at pos counts as reached when an open tile within slack tiles of it is reached."""
+    def reaches(self, seen, pos, slack=None):
+        """A thing at pos counts as reached when an open tile within slack tiles of it is reached (1.5 old tiles)."""
+        if slack is None:
+            slack = 1.5 * self.k
         px, py = pos
         for i in range(int(math.floor(px - slack)), int(math.ceil(px + slack))):
             for j in range(int(math.floor(py - slack)), int(math.ceil(py + slack))):

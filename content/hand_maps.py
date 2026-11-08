@@ -1,4 +1,4 @@
-"""The hand-made maps, in tiles: content/maps/first.json, equilibrium.json and mountain-hold.json, with their pictures in docs/map.
+"""The hand-made maps, drawn below in the old two metre tiles and written in one metre tiles (halve_grid.py): content/maps/first.json, equilibrium.json and mountain-hold.json, with their pictures in docs/map.
 
 Usage: python3 -I -B hand_maps.py first equilibrium mountain-hold
 
@@ -34,6 +34,7 @@ terrain = load_module("terrain")
 groves = load_module("groves")
 clusters = load_module("clusters")
 mapgen = load_module("mapgen")
+halve_grid = load_module("halve_grid")
 FILLER = re.compile(r"_wood_|_loose_")
 LIGHT_GROVES = "woods_light_"  # the two groves add_light_groves puts in
 
@@ -100,7 +101,7 @@ FIRST_LIGHT_GROVES = [(1.5, 7.5, 8), (1.5, -4.5, 8)]  # x, y, trees, from find_g
 def first():
     path = os.path.join(HERE, "maps", "first.json")
     with open(path) as f:
-        m = json.load(f)
+        m = halve_grid.shrink(json.load(f))  # the tables below are in old two metre tiles
     if m.get("lengthsIn") != "tiles":
         kept = [n for n in m["nodes"] if not FILLER.search(n["id"])]
         new = {"lengthsIn": "tiles", **m}
@@ -119,7 +120,7 @@ def first():
     m["nodes"] = [n for n in m["nodes"] if not FILLER.search(n["id"]) and not n["id"].startswith(LIGHT_GROVES)]
     regroup(m)
     with open(os.path.join(HERE, "rings.json")) as f:
-        ring_ruins = [tuple(r["pos"]) for r in json.load(f)["0"]["maps/first"]["ruins"]]
+        ring_ruins = [(r["pos"][0] / 2, r["pos"][1] / 2) for r in json.load(f)["0"]["maps/first"]["ruins"]]  # rings.json is in one metre tiles
     add_light_groves(m, FIRST_LIGHT_GROVES)
     say = clusters.add(m, random.Random("first:tiles"), terrain, groves, extra_targets=ring_ruins)
     return "first", m, say
@@ -275,6 +276,8 @@ def mountain_hold():
 
 
 def write(stem, m, say):
+    """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
+    m = halve_grid.grow(m)
     path = os.path.join(HERE, "maps", f"{stem}.json")
     with open(path, "w") as f:
         f.write(mapgen.dump(m) if "prebuilt" not in m else dump_prebuilt(m))

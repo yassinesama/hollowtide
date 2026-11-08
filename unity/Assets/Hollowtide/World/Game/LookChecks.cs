@@ -46,6 +46,10 @@ namespace Hollowtide.World
         float stoneNext = 5f;
         // herogo=-14_17_3: the hero walks to (-14, 17) at three seconds. Repeatable, each at its own time.
         readonly List<(Vector2 to, float at)> heroGoes = new List<(Vector2, float)>();
+        // beltfeed=-3_14_lapis: one lapis put on the belt tile at (-3, 14) every 1.5 s from four seconds in, so a
+        // maker's back side gets real belt items with no source in reach. Repeatable (a second kind, a second belt).
+        readonly List<(Vector2 at, string item, string last)> beltFeeds = new List<(Vector2, string, string)>();
+        float beltFeedNext = 4f;
 
         public LookChecks(SimRunner runner, UiGameBridge ui, MonoBehaviour host)
         {
@@ -92,6 +96,7 @@ namespace Hollowtide.World
                 // Repeatable: every wall= line is laid at wallat.
                 if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallsToLay.Add(new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }); }
                 if (k == "stone") { var sp2 = v.Split('_'); if (sp2.Length == 2 && float.TryParse(sp2[0], out var sx2) && float.TryParse(sp2[1], out var sy2)) toStone.Add(new Vector2(sx2, sy2)); }
+                if (k == "beltfeed") { var bf = v.Split(new[] { '_' }, 3); if (bf.Length == 3 && float.TryParse(bf[0], out var fx2) && float.TryParse(bf[1], out var fy2)) beltFeeds.Add((new Vector2(fx2, fy2), bf[2], null)); }
                 if (k == "herogo") { var hg = v.Split('_'); if (hg.Length == 3 && float.TryParse(hg[0], out var hx) && float.TryParse(hg[1], out var hy) && float.TryParse(hg[2], out var ht)) heroGoes.Add((new Vector2(hx, hy), ht)); }
                 // lightshow=1: a picture-only override, the lit buildings take green, amber, red in turn
                 // (the banner's look, not the sim's judgement). Test runs only.
@@ -237,6 +242,20 @@ namespace Hollowtide.World
                     {
                         Debug.Log($"stone {target.kind} at ({spot.x:F0}, {spot.y:F0}): " + (r.ok ? "ok" : r.reason));
                         if (r.ok || r.reason == "already_stone") toStone.Remove(spot);
+                    });
+                }
+            }
+            if (beltFeeds.Count > 0 && Time.time > beltFeedNext)
+            {
+                beltFeedNext = Time.time + 1.5f;
+                for (int f = 0; f < beltFeeds.Count; f++)
+                {
+                    int n = f; var (at, item, _) = beltFeeds[f];
+                    // Logged when the answer changes (dropped, then full when the maker backs up), not every drop.
+                    runner.Ask(() => runner.Sim is RealSim real ? real.DebugBeltDrop(at.x, at.y, item) : "no sim", r =>
+                    {
+                        var said = r as string;
+                        if (said != beltFeeds[n].last) { Debug.Log($"beltfeed {item} at ({at.x:F0}, {at.y:F0}): {said}"); beltFeeds[n] = (at, item, said); }
                     });
                 }
             }

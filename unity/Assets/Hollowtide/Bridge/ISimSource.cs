@@ -96,5 +96,7 @@ namespace Hollowtide.Bridge
         public string Id;
         public bool Freezes;
         public readonly List<(float x, float y)> Polygon = new List<(float, float)>();
+        // A river's fords: the tile centres where walkers cross (content's "fords", in map metres).
+        public readonly List<(float x, float y)> Fords = new List<(float, float)>();
     }
 }

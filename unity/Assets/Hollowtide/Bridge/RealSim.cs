@@ -307,10 +307,18 @@ namespace Hollowtide.Bridge
                 if (n.Kind < 0) continue;
                 Map.Nodes.Add(new NodeView { SimId = n.Id, Id = "node" + n.Id, Kind = st.NodeKindName(n.Kind), X = n.Pos.x, Y = n.Pos.y, Radius = n.Radius, Purity = n.Purity, Amount = (int)n.Remaining });
             }
+            // The fords are read from the map file itself: the sim does not keep them (only the look needs them).
+            var rawMap = Newtonsoft.Json.Linq.JObject.Parse(mapText);
+            var rawWater = rawMap["water"] as Newtonsoft.Json.Linq.JArray;
+            float fordScale = (string)rawMap["lengthsIn"] == "tiles" ? (float?)rawMap["tileMetres"] ?? 1f : 1f;   // tiles to metres, as the polygons
             foreach (var w in mapData.Water)
             {
                 var wv = new WaterView { Id = w.Name, Freezes = w.Freezes };
                 foreach (var p in w.Polygon) wv.Polygon.Add((p.x, p.y));
+                if (rawWater != null)
+                    foreach (var rw in rawWater)
+                        if ((string)rw["id"] == w.Name && rw["fords"] is Newtonsoft.Json.Linq.JArray fords)
+                            foreach (var f in fords) if (f is Newtonsoft.Json.Linq.JArray xy && xy.Count == 2) wv.Fords.Add(((float)xy[0] * fordScale, (float)xy[1] * fordScale));
                 Map.Water.Add(wv);
             }
             foreach (var m in mapData.Mountains)

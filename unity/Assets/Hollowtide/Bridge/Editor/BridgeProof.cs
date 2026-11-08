@@ -37,13 +37,17 @@ namespace Hollowtide.Bridge.Editor
                 sim.Create(content, "maps/" + Path.GetFileNameWithoutExtension(file.Map), file.Seed, Caps.Default(false));
                 // After the first sim exists: the catalog may read its tables.
                 if (!catalogDone) { catalogDone = true; File.WriteAllText(Path.Combine(folder, "catalog.txt"), Catalog(content)); }
-                File.WriteAllText(Path.Combine(folder, name + ".txt"), Play(sim, file));
+                File.WriteAllText(Path.Combine(folder, name + ".txt"), Play(sim, file, name.StartsWith("2026-11-06-093124")));
                 Debug.Log($"bridge proof: {name} played, hash {file.Hash}");
             }
             Debug.Log("bridge proof: files in " + folder);
         }
 
-        static string Play(RealSim sim, ReplayFile file)
+        // 093124 parts from sim's headless replay between ticks 4000 and 4804 (8 Nov): its state hash and
+        // line every CloseEvery ticks there, to find the first tick that differs.
+        const int CloseFrom = 4000, CloseTo = 4804, CloseEvery = 50;
+
+        static string Play(RealSim sim, ReplayFile file, bool close)
         {
             var text = new StringBuilder();
             var shot = new RenderSnapshot(Caps.Default(false));
@@ -54,6 +58,12 @@ namespace Hollowtide.Bridge.Editor
                 sim.Tick(events);
                 sim.Fill(shot);
                 if (t % Every == 0 || file.Over) text.AppendLine(Line(shot));
+                if (close && shot.Tick >= CloseFrom && shot.Tick <= CloseTo && shot.Tick % CloseEvery == 0)
+                {
+                    string at = "state " + sim.StateHash() + " " + Line(shot);
+                    text.AppendLine(at);
+                    Debug.Log("bridge proof close: " + at);
+                }
             }
             text.AppendLine("applied " + file.Applied + " refused " + file.Refused + " hash " + file.Hash);
             return text.ToString();

@@ -502,6 +502,9 @@ namespace Hollowtide.Bridge
                 Replay.Applied = replayNext;
             }
         }
+        // The sim's whole-state hash now, for finding the first tick two replays part.
+        public string StateHash() => sim.Hash().ToString("x16");
+
         void ReplayAfter()
         {
             var cmds = Replay.Log.Commands;

@@ -495,3 +495,7 @@ Every combiner recipe takes one plank, not wood: plank and stone make a stone ar
 The skull colossus got stuck a second time after tree trampling. Rule: a big boss always has a way. It paths one tile wide and tramples every node it walks over; when no path exists it walks the straight line to the core and attacks whatever building or wall stands in the way; a boss that has not moved for 3 s takes the nearest building toward the core as its target. Proven by a sweep on every map.
 
 The dragon's breath does no burning tick to a stone building: stone does not catch fire, it takes only the direct hit. Wood and plank burn as before.
+
+### Box select and act on the group (8 Nov 2026, Yassine)
+
+A left drag with nothing in hand draws a box; every building and unit inside is selected. The panel shows the selection grouped by type with counts; a click on a group keeps only that group; Upgrade to stone, Repair, Take down, call and move act on the whole selection, with the total bill shown first. First use: repair every wall in one go.

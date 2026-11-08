@@ -110,6 +110,7 @@
 - Itch page numbers follow enemies.json: a runner has 30 health, wood arrows need 5 hits and stone arrows 2 (content f912625).
 - The combiner takes 1 plank instead of wood in every recipe: plank and stone make a stone arrow, plank and iron make 2 iron arrows, plank and coal make a fire arrow; check.py enforces it (content c2ba972).
 - Equilibrium has a sawmill between each lumber camp and its combiner, and two lumber camps per sawmill so the combiner makes 30 planks a minute and keeps up with its arrow tower; the svg is committed with the png from now on (content 5359e39, 4d38822, 2015ddd).
+- Yassine, playing: the colossus got stuck again (sim: a big boss always has a way, sweep on every map), the dragon's breath no longer burns stone buildings (sim), two junctions in a row misbehave (sim tests every pairing), a combiner fed from two sides got nothing because makers take in at the back only (three-sides proposal for two-kind makers awaits his answer), and a new feature: box select with grouped actions, repair all walls at once (ui, world query).
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

@@ -7,7 +7,7 @@ namespace Hollowtide.UI
     // 1 to 7 are the groups (BarGroups); 1 2 3 are also the speeds, so those three pick only in build mode.
     public static class BarKeyMap
     {
-        public const string TakeDownKey = "Bksp";
+        public const string TakeDownKey = "X";   // Backspace still works as a second key (8 Nov, Yassine)
 
         static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
         {
@@ -17,8 +17,8 @@ namespace Hollowtide.UI
             { "storehouse", "T" }, { "unloader", "K" }, { "barracks", "U" }, { "outpost", "Z" },
             { "gate", "G" }, { "dismantle", TakeDownKey }, { "repair", "Y" },
         };
-        // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and X (units).
-        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "X" };
+        // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and V (units).
+        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "V" };
 
         // What the core has not unlocked cannot be picked, so its key picks nothing.
         public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;

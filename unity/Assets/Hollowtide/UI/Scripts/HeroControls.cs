@@ -11,7 +11,7 @@ namespace Hollowtide.UI
     // C calls the units near him, X lets them go. Every action is a command; the sim decides.
     public class HeroControls
     {
-        public const KeyCode WeaponKey = KeyCode.Tab, CallKey = KeyCode.C, ReleaseKey = KeyCode.X, LoadKey = KeyCode.Return;
+        public const KeyCode WeaponKey = KeyCode.Tab, CallKey = KeyCode.C, ReleaseKey = KeyCode.V, LoadKey = KeyCode.Return;
         public const float CallRadius = 8f;
 
         readonly UiCatalog catalog;
@@ -101,7 +101,7 @@ namespace Hollowtide.UI
             var call = UiKit.Button("call", t, "Call units (C)", 13, () => send(new HeroCallUnits { radius = CallRadius }, null));
             callButton = call;
             call.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(108, 12), new Vector2(110, 28));
-            var rel = UiKit.Button("release", t, "Let go (X)", 13, () => send(new HeroReleaseUnits(), null));
+            var rel = UiKit.Button("release", t, "Let go (V)", 13, () => send(new HeroReleaseUnits(), null));
             releaseButton = rel;
             rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(222, 12), new Vector2(96, 28));
             var hint = UiKit.Label("hint", t, "Right click to walk, gather, load or unload", 12, UiKit.TextDim, TextAnchor.MiddleLeft);

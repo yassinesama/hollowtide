@@ -36,13 +36,22 @@ namespace Hollowtide.UI.Check
                 var pair = Regex.Replace(entry, @" \([^)]*\)$", "");
                 int gap = pair.LastIndexOf(' ');
                 string key = pair.Substring(gap + 1);
-                table[pair.Substring(0, gap)] = key == "Backspace" ? BarKeyMap.TakeDownKey : key;
+                table[pair.Substring(0, gap)] = key;
             }
             return table;
         }
 
-        // Display name to letter, from "Bar keys (...): Belt B, ... Take down Backspace."
-        static Dictionary<string, string> Table() => Pairs(Regex.Match(ContractLine, @"\): (.*?Backspace)\.").Groups[1].Value);
+        // Display name to letter, from "Bar keys (...): Belt B, ... Take down X (...), Let go V (...). Group keys".
+        // Let go is the hero's key, not a bar row, so it is kept apart.
+        static Dictionary<string, string> AllKeys() => Pairs(Regex.Match(ContractLine, @"\): (.*?)\. Group keys").Groups[1].Value);
+        static Dictionary<string, string> Table() { var t = AllKeys(); t.Remove("Let go"); return t; }
+
+        [Fact]
+        public void Let_go_has_a_key_no_bar_row_takes()
+        {
+            Assert.Contains(AllKeys()["Let go"], BarKeyMap.Taken);
+            Assert.Equal("X", Table()["Take down"]);
+        }
 
         // Group to number, from "Group keys (7 Nov): Belts 1, ... Tools 7."
         static Dictionary<string, string> GroupTable() => Pairs(Regex.Match(ContractLine, @"Group keys \([^)]*\): (.*?)\.").Groups[1].Value);

@@ -340,7 +340,7 @@ namespace Hollowtide.UI
             foreach (var s in slots)
                 if (Input.GetKeyDown(s.keyCode) && BarKeyMap.Picks(BarGroups.KeyOf(s.group), buildMode)) return PressGroup(s);
             foreach (var r in catalog.rows)
-                if (r.keyCode != KeyCode.None && Input.GetKeyDown(r.keyCode) && catalog.Shows(r)) { CloseList(); return r; }
+                if (r.keyCode != KeyCode.None && (Input.GetKeyDown(r.keyCode) || (r.mode == PlaceMode.Dismantle && Input.GetKeyDown(KeyCode.Backspace))) && catalog.Shows(r)) { CloseList(); return r; }
             return null;
         }
 

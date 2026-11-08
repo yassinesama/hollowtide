@@ -5,8 +5,8 @@ namespace Hollowtide.UI
 {
     // A member's own letter, from Yassine's table of 4 Nov (docs/CONTRACT.md section 7a), shown on the
     // icon's corner in its group's list and, when the name has that letter, highlighted in the name. The
-    // camera keeps W A S D and Q E, so no row takes those, nor R (turn), H (find the hero), Tab, C or X
-    // (hero). A row with no letter is reached through its group's number (BarGroups).
+    // camera keeps W A S D and Q E, so no row takes those, nor R (turn), H (find the hero), Tab, C or V
+    // (hero). Take down is X, and Backspace too (BuildBar.KeyPressed). A row with no letter is reached through its group's number (BarGroups).
     public static class BarKeys
     {
         // Fills key, keyCode and keyLetter on every row.
@@ -15,8 +15,7 @@ namespace Hollowtide.UI
             foreach (var r in rows)
             {
                 r.key = null; r.keyLetter = -1; r.keyCode = KeyCode.None;
-                if (r.mode == PlaceMode.Dismantle) { r.key = BarKeyMap.TakeDownKey; r.keyCode = KeyCode.Backspace; continue; }
-                string key = BarKeyMap.KeyOf(r.kind);
+                string key = r.mode == PlaceMode.Dismantle ? BarKeyMap.TakeDownKey : BarKeyMap.KeyOf(r.kind);
                 if (key == null) continue;
                 char ch = key[0];
                 r.key = key;

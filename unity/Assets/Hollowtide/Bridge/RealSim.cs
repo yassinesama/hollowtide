@@ -57,6 +57,18 @@ namespace Hollowtide.Bridge
             return list;
         }
 
+        // A maker's one in side and one out side (0 north, 1 east, 2 south, 3 west) at that rotation, from the
+        // catalog alone (Content.Sockets, which reads no world state, so any thread). Null when the kind has
+        // not exactly one of each.
+        public (int inSide, int outSide)? MakerSides(string kind, int rotation)
+        {
+            if (sim == null || kind == null) return null;
+            int ins = -1, outs = -1, nIn = 0, nOut = 0;
+            foreach (var (side, input) in sim.Content.Sockets(kind, rotation))
+                if (input) { ins = side; nIn++; } else { outs = side; nOut++; }
+            return nIn == 1 && nOut == 1 ? (ins, outs) : ((int, int)?)null;
+        }
+
         // The belts connected to a standing building, copied out of the sim's reused list. Call on the sim thread.
         public List<U.UiPieceLink> LinksOf(int buildingId)
         {

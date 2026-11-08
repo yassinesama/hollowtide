@@ -14,8 +14,8 @@ namespace Hollowtide.World
     public sealed class BossFeel
     {
         const float LandShake = 0.25f, ChargeShake = 0.35f, BrokeShake = 0.5f, CrushShake = 0.6f;
-        const float BreathSeconds = 0.4f, LickEvery = 0.15f, TrailEvery = 0.08f;
-        const int BreathPuffs = 14, RingPuffs = 18, MostLicks = 40;
+        const float BreathSeconds = 0.4f, LickEvery = 0.2f, TrailEvery = 0.08f;
+        const int BreathPuffs = 8, RingPuffs = 18, MostLicks = 24;
 
         struct Later { public float At; public Vector3 Where; public HitEffects Puff; public float Shake; }
         struct Charge { public int Enemy; public Vector3 From, To; public float Start, Seconds, Next; }
@@ -28,8 +28,10 @@ namespace Hollowtide.World
         public BossFeel(Transform parent)
         {
             dust = Make(parent, "feel: boss dust", new Color(0.55f, 0.47f, 0.38f, 0.9f), 0.45f, 2.6f, 0.8f, 0.7f);
-            flame = Make(parent, "feel: breath", new Color(1f, 0.55f, 0.12f, 0.95f), 0.3f, 0.8f, -1.2f, 0.45f);
-            lick = Make(parent, "feel: flames", new Color(1f, 0.7f, 0.2f, 0.9f), 0.14f, 0.3f, -1.6f, 0.35f);
+            // Fire is small, tight and rising (a negative fall lifts): a little flicker inside world's cone and
+            // on burning things, not a burst of orange balls (world's 8 Nov pictures read as polka dots).
+            flame = Make(parent, "feel: breath", new Color(1f, 0.62f, 0.15f, 0.85f), 0.12f, 0.25f, -2.2f, 0.4f);
+            lick = Make(parent, "feel: flames", new Color(1f, 0.75f, 0.25f, 0.85f), 0.07f, 0.12f, -2.4f, 0.3f);
             ember = Make(parent, "feel: embers", new Color(1f, 0.4f, 0.08f, 1f), 0.08f, 1.6f, -0.6f, 1.1f);
             splinter = Make(parent, "feel: splinters", new Color(0.6f, 0.42f, 0.24f, 1f), 0.12f, 3.2f, 2.5f, 0.6f);
         }
@@ -61,7 +63,7 @@ namespace Hollowtide.World
             var dir = Facing(facingDeg);
             for (int i = 0; i < BreathPuffs; i++)
             {
-                float t = (i + 0.5f) / BreathPuffs;
+                float t = Mathf.Lerp(0.25f, 1f, (i + 0.5f) / BreathPuffs);   // from a quarter out, where world's cone has widened
                 float side = Mathf.Lerp(-halfAngleDeg, halfAngleDeg, Mathf.Repeat(i * 0.618f, 1f));
                 var at = mouth + Quaternion.Euler(0f, -side, 0f) * dir * (reach * t);
                 at.y = mouth.y - 1.1f;   // the mouth is 1.5 m up; the puffs roll along the ground

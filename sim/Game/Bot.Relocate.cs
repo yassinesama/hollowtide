@@ -193,8 +193,11 @@ namespace Hollowtide.Game
             {
                 if (!step.Done) return; // the group is not finished yet
                 if (step.Command is PlaceBuilding pb && pb.Kind == "flame_tower" && pb.Pos.x > 0) towerId = step.Id;
-                if (step.Command is PlaceBuilding j && j.Kind == CommandLog.Junction && j.Pos.x < 0) splitterUp = true;
             }
+            var coal = groups.Find(x => x.Name == "coal");                                 // the coal junction stands in the coal group
+            if (coal != null)
+                foreach (var step in coal.Steps)
+                    if (step.Done && step.Command is PlaceBuilding j && j.Kind == CommandLog.Junction && Vec2.DistSq(j.Pos, splitter) < 0.01f) splitterUp = true;
             if (towerId == 0 || !splitterUp) return;
             eastCoalTried = true;
             var path = RouteBelt(splitter, 0f, Vec2.Zero, new HashSet<int>(), towerId);

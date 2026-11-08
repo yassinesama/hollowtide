@@ -101,6 +101,7 @@ namespace Hollowtide.Headless
             var times = new double[TimedTicks];
             var shotsAt = new int[TimedTicks];
             var refreshAt = new int[TimedTicks];
+            var allocAt = new long[TimedTicks];
             int peakEnemies = 0, peakProjectiles = 0, peakItems = 0;
             long allocBefore = GC.GetAllocatedBytesForCurrentThread();
             int gcBefore = GC.CollectionCount(0);
@@ -114,6 +115,7 @@ namespace Hollowtide.Headless
                 times[i] = sw.Elapsed.TotalMilliseconds;
                 shotsAt[i] = w.Stats.ShotsFired;
                 refreshAt[i] = w.Flow.Refreshes;
+                allocAt[i] = GC.GetAllocatedBytesForCurrentThread();
                 if (w.Enemies.Count > peakEnemies) peakEnemies = w.Enemies.Count;
                 if (w.Projectiles.Count > peakProjectiles) peakProjectiles = w.Projectiles.Count;
                 if (w.BeltItems.Count > peakItems) peakItems = w.BeltItems.Count;
@@ -133,6 +135,13 @@ namespace Hollowtide.Headless
                 int shown = 0;
                 for (int i = 1; i < TimedTicks && shown < 25; i++)
                     if (times[i] > 2.0) { shown++; Console.WriteLine($"  slow tick {i}: {times[i]:0.00} ms, shots this tick {shotsAt[i] - shotsAt[i - 1]}, flow refreshes so far {refreshAt[i]}"); }
+            }
+            if (print && Environment.GetEnvironmentVariable("BENCH_ALLOC") == "1")
+            {
+                // Which ticks allocate, and whether the flow field was refreshed on them: BENCH_ALLOC=1 make bench.
+                int shown = 0;
+                for (int i = 1; i < TimedTicks && shown < 25; i++)
+                    if (allocAt[i] > allocAt[i - 1]) { shown++; Console.WriteLine($"  tick {i} allocated {allocAt[i] - allocAt[i - 1]} bytes, flow refreshes this tick {refreshAt[i] - refreshAt[i - 1]}, shots {shotsAt[i] - shotsAt[i - 1]}"); }
             }
             if (print)
             {

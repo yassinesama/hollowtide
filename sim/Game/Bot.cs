@@ -92,6 +92,15 @@ namespace Hollowtide.Game
             G("stone",                                                                     // a mine on the rocks by the west lane, into the core's west side
                 new PlaceBuilding(ExtractorFor("quarry"), V(-13, 3), 270),
                 new PlaceBelt(L(V(-12.5f, 2.5f), V(-2.5f, 2.5f), V(-2.5f, 1.5f))));
+            // Planks and blocks, so the core can grow and the forge and the block towers come (the chain the sweep should measure).
+            G("planks",                                                                    // a camp on the light wood north of the core, its sawmill touching it
+                new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),                       // tiles 0..1 by 14..15
+                new PlaceBuilding("sawmill", V(0.5f, 12.5f), 0),                           // 3 by 3 on tiles -1..1 by 11..13, under the camp
+                new PlaceBelt(L(V(0.5f, 10.5f), V(0.5f, 2.5f))));                         // into the core's north side, over the arrow belt
+            G("blocks",                                                                    // a mine on the east rocks, its mason touching it
+                new PlaceBuilding(ExtractorFor("quarry"), V(13, -3), 0),                    // tiles 12..13 by -4..-3
+                new PlaceBuilding("mason", V(10.5f, -3.5f), 0),                            // 3 by 3 on tiles 9..11 by -5..-3
+                new PlaceBelt(L(V(8.5f, -3.5f), V(2.5f, -3.5f), V(2.5f, -1.5f))));        // into the core's east side
             var walls = new List<Command>();
             foreach (var d in new[] { V(-7, 9), V(9, 11) })
             {
@@ -102,6 +111,13 @@ namespace Hollowtide.Game
             }
             G("palisades", walls.ToArray());
             groups[groups.Count - 1].MinWood = 100;
+            G("coal",                                                                      // the forge burns coal: the coal comes before the iron
+                new PlaceBuilding(ExtractorFor("coal"), V(-15, 13), 0),
+                new PlaceBelt(L(V(-15.5f, 11.5f), V(-15.5f, 6.5f))),
+                new PlaceBuilding(CommandLog.Junction, V(-15.5f, 5.5f), 0),
+                new PlaceBelt(L(V(-16.5f, 5.5f), V(-16.5f, -14.5f), V(-5.5f, -14.5f), V(-5.5f, -13.5f))), // down the west side, under the south west trees, into the forge's west side
+                new PlaceBelt(L(V(-14.5f, 5.5f), V(-8.5f, 5.5f))),                       // coal onto the wood belt's tile needs a junction: see below
+                new PlaceBuilding(CommandLog.Junction, V(-7.5f, 5.5f), 0));
             G("iron",
                 new PlaceBuilding("forge", V(-3.5f, -12.5f), 0),                           // 3 by 3 on tiles -5..-3 by -14..-12
                 new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),
@@ -112,14 +128,8 @@ namespace Hollowtide.Game
                 new PlaceBuilding("frost_tower", V(19, 1), 0),
                 new PlaceBuilding(ExtractorFor("lapis"), V(19, 7), 0),
                 new PlaceBelt(L(V(18.5f, 5.5f), V(18.5f, 2.5f))));
-            G("flame",
+            G("flame",                                                                     // both lanes, fed by hand from the pile
                 new PlaceBuilding("flame_tower", V(-11, -3), 0),                           // tiles -12..-11 by -4..-3
-                new PlaceBuilding(ExtractorFor("coal"), V(-15, 13), 0),
-                new PlaceBelt(L(V(-15.5f, 11.5f), V(-15.5f, 6.5f))),
-                new PlaceBuilding(CommandLog.Junction, V(-15.5f, 5.5f), 0),
-                new PlaceBelt(L(V(-16.5f, 5.5f), V(-16.5f, -3.5f), V(-12.5f, -3.5f))),   // coal to the west flame tower, west of the rocks at (-15, 3)
-                new PlaceBelt(L(V(-14.5f, 5.5f), V(-8.5f, 5.5f))),                       // coal onto the wood belt's last tile needs a junction: see below
-                new PlaceBuilding(CommandLog.Junction, V(-7.5f, 5.5f), 0),
                 new PlaceBuilding("flame_tower", V(15, 3), 0));                            // east lane, fed by hand from the pile
         }
 

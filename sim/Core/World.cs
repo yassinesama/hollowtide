@@ -146,6 +146,7 @@ namespace Hollowtide.Core
             BeltItems = new BeltItemStore(lim.MaxBeltItems);
             Buildings = new StructStore<Building>(Ids.KindBuilding, lim.MaxBuildings);
             BeltPieces = new StructStore<BeltPiece>(Ids.KindBelt, lim.MaxBeltPieces);
+            beltGaps.Capacity = lim.MaxBeltPieces; // a gap per tile broken: sized up front so a tick never grows it
             Splitters = new StructStore<Splitter>(Ids.KindSplitter, lim.MaxSplitters);
             Walls = new StructStore<Wall>(Ids.KindWall, lim.MaxWalls);
             Nodes = new StructStore<Node>(Ids.KindStatic, lim.MaxStatics);

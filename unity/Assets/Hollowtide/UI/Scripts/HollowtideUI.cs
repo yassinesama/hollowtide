@@ -326,7 +326,7 @@ namespace Hollowtide.UI
                 if (stop) { speedBeforeMenu = Game.State.clock.speed; Send(new SetSpeed { speed = 0 }); }
                 else Send(new SetSpeed { speed = speedBeforeMenu });
             });
-            top.OnMenu = () => menu.Ask();
+            top.OnMenu = OpenMenu;
             top.OnRedBadge = NextRed;
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
@@ -380,6 +380,8 @@ namespace Hollowtide.UI
         public void OpenPickMenu(int unloaderId, Vector2 pos) => hero.OpenPickMenu(unloaderId, pos);
         public void PressPlayAgain() => PlayAgain();
         public void ToggleAdmin() => admin.Toggle();
+        // The top strip's Menu button: stop the world and ask "Leave this game?".
+        public void OpenMenu() => menu.Ask();
 
         // For the bridge: a short text that rises over a spot on the ground, like a damage number
         // from a BuildingDamaged event. Goes through the fog test like every other sign.

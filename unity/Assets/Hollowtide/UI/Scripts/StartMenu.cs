@@ -11,7 +11,15 @@ namespace Hollowtide.UI
     {
         public const string Play = "play", FirstNight = "tutorial", Sandbox = "sandbox";
 
-        readonly RectTransform root, choices, question, resume;
+        // Credit lines the licences ask for, word for word from docs/sound/CREDITS.md. Add a line here for anything new.
+        public static readonly string[] CreditLines =
+        {
+            "Thatched Villagers Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/",
+            "Grass footsteps: \"Footsteps on different surfaces\" by congusbongus (https://opengameart.org/content/footsteps-on-different-surfaces), made from \"footstep-grass.wav\" by swuing (https://freesound.org/people/swuing/sounds/38874/). Licence: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut and levelled for this game.",
+            "Models by KayKit and Quaternius, CC0",
+        };
+
+        readonly RectTransform root, choices, question, resume, credits;
         readonly System.Action<string> onStart;
         readonly System.Action<bool> onPause;   // true: stop the world, false: carry on
 
@@ -32,6 +40,18 @@ namespace Hollowtide.UI
             Choice(0, K("1") + "Play", "The first map, from level 1. The real game.", Play);
             Choice(1, K("2") + "First Night", "A short tutorial: five minutes, two nights.", FirstNight);
             Choice(2, K("3") + "Sandbox", "Everything open, try anything.", Sandbox);
+            var cb = UiKit.Button("credits", choices, "Credits", 16, ShowCredits);
+            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -230), new Vector2(160, 44));
+
+            credits = UiKit.Rect("credits", root).Fill();
+            var head = UiKit.Label("head", credits, "Credits", 30, UiKit.Gold, TextAnchor.MiddleCenter, true);
+            head.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -60), new Vector2(600, 50));
+            var body = UiKit.Label("lines", credits, string.Join("\n\n", CreditLines), 16, UiKit.Text, TextAnchor.UpperLeft);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            body.rectTransform.Place(new Vector2(0.1f, 0.2f), new Vector2(0.9f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -130), new Vector2(0, -130));
+            var back = UiKit.Button("back", credits, "Back", 22, HideCredits);
+            back.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 50), new Vector2(180, 56));
+            credits.gameObject.SetActive(false);
 
             question = UiKit.Rect("question", root).Fill();
             var words = UiKit.Label("words", question, "Leave this game?", 30, UiKit.Text, TextAnchor.MiddleCenter, true);
@@ -49,6 +69,9 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
+        void ShowCredits() { choices.gameObject.SetActive(false); credits.gameObject.SetActive(true); }
+        void HideCredits() { credits.gameObject.SetActive(false); choices.gameObject.SetActive(true); }
+
         void ResumeChoice(int i, string name, System.Action act)
         {
             var b = UiKit.Button(name, resume, name, 24, () => act());
@@ -63,6 +86,7 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(true);
             question.gameObject.SetActive(false);
             choices.gameObject.SetActive(false);
+            credits.gameObject.SetActive(false);
             resume.gameObject.SetActive(true);
         }
 
@@ -87,6 +111,7 @@ namespace Hollowtide.UI
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             resume.gameObject.SetActive(false);
+            credits.gameObject.SetActive(false);
             question.gameObject.SetActive(true);
             choices.gameObject.SetActive(false);
         }
@@ -116,6 +141,11 @@ namespace Hollowtide.UI
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1)) Stay();
                 else if (Input.GetKeyDown(KeyCode.Alpha2)) onStart(Play);
+                return;
+            }
+            if (credits.gameObject.activeSelf)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) HideCredits();
                 return;
             }
             if (question.gameObject.activeSelf)

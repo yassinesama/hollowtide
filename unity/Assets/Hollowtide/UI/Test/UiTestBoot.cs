@@ -538,6 +538,21 @@ namespace Hollowtide.UI.Test
             yield return new WaitForSeconds(0.5f);
             yield return Shot(dir, "ui-16-endless.png");
 
+            // 17. Menu, Yes, Credits: the licence lines; Back, then No carries on.
+            ui.OpenMenu();
+            yield return Frames(2);
+            Press("Yes");
+            yield return Frames(2);
+            yield return Shot(dir, "ui-17a-menu-credits-button.png");
+            Press("credits");
+            yield return Frames(2);
+            yield return Shot(dir, "ui-17b-credits.png");
+            Press("back");
+            ui.OpenMenu();
+            yield return Frames(2);
+            Press("No");
+            yield return Frames(2);
+
             // A hold swept over two buildings takes both, a press alone takes one: the log says.
             var swept = game.State.buildings.FindAll(x => !x.wrecked && x.kind != "storehouse");
             int before = game.State.buildings.Count;

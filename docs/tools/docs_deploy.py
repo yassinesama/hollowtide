@@ -22,7 +22,7 @@ PROJECT = "hollowtide-docs"
 
 # (file under docs/, title on the index, one line under it). Order = review order.
 # Folders under docs/ copied whole (model files for the live viewers).
-FOLDERS = ["oak", "bosses"]
+FOLDERS = ["oak", "bosses", "sound/moments"]
 # Shared files every page may include: the review kit (tooltips, chips, buttons) and nothing else.
 FILES = ["review.css", "review.js"]
 

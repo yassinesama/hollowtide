@@ -23,7 +23,7 @@ namespace Hollowtide.UI
         readonly UiCatalog catalog;
         readonly RectTransform root;
         public RectTransform Root => root;
-        readonly Text title;
+        readonly Text title, narrowHint;
         readonly Button[] rowButtons = new Button[MaxRows];
         readonly Text[] rowTexts = new Text[MaxRows];
         readonly Button[] actButtons = new Button[Acts.Length];
@@ -49,6 +49,9 @@ namespace Hollowtide.UI
             var t = panel.transform;
             title = UiKit.Label("title", t, "", 18, UiKit.Gold, TextAnchor.UpperLeft, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(-24, 22));
+            // Beside the count, small: what a row click does.
+            narrowHint = UiKit.Label("narrow hint", t, "click a row to keep it", 12, UiKit.TextDim, TextAnchor.UpperRight);
+            narrowHint.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -12), new Vector2(-24, 18));
             for (int i = 0; i < MaxRows; i++)
             {
                 int k = i;
@@ -200,7 +203,8 @@ namespace Hollowtide.UI
             members.RemoveAll(m => m.thing == GroupThing.Unit ? !UnitAlive(s, m.id) : m.thing == GroupThing.Wall ? !s.walls.Exists(w => w.id == m.id) : !s.buildings.Exists(b => b.id == m.id));
             if (members.Count == 0) { MoveArmed = false; root.gameObject.SetActive(false); return; }
             rows = GroupPlan.Rows(members);
-            title.text = members.Count + " selected" + (rows.Count > 1 ? ". Click a row to keep only those" : "");
+            title.text = members.Count + " selected";
+            narrowHint.enabled = rows.Count > 1;
             int shown = Mathf.Min(rows.Count, MaxRows);
             for (int i = 0; i < MaxRows; i++)
             {

@@ -16,6 +16,8 @@ Tags to pick on itch (to confirm with Yassine): Tower Defense, Automation, Strat
 
 Hollowtide is a small factory and tower defense game made in one month for Game Off 2026. By day you cut wood, dig stone and lay belts that carry everything to your towers. At dusk a horn sounds. By night the Hollow pour out of a rift and run for the core, the crystal at the heart of your camp. Your towers have no crew: they shoot whatever the belt brings them. A small hero chops by hand before the factory exists, carries a stack of wood to a tower that ran dry, and shoots with you. Deliver to the core and level it up: each level sees further, opens a new resource and new buildings. Survive the nights, and after three the season turns.
 
+Planks pay for anything that costs wood.
+
 Start with First Night: a five minute walk through the first belt, the first tower and the first wall. Then Play opens the full run.
 
 ## The three shifts

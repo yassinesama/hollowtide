@@ -37,7 +37,7 @@ DAY = [
     ("Gather", "Lumber camps cut wood, mines dig stone.", pic(os.path.join(OAK, "oak_makers.png"), (190, 460, 680, 680))),
     ("Belts", "Belts carry the items. Drag to lay one.", pic(os.path.join(OAK, "oak_family.png"), (370, 380, 980, 670))),
     ("Makers", "A maker turns wood into planks, stone into blocks.", pic(os.path.join(OAK, "axis_saw_table.png"), (300, 330, 1500, 830))),
-    ("Storehouse", "Keeps what the belts bring, for building.", pic(os.path.join(OAK, "stone_makers.png"), (1160, 400, 1500, 700))),
+    ("Storehouse", "Keeps what the belts bring. Planks pay for anything that costs wood.", pic(os.path.join(OAK, "stone_makers.png"), (1160, 400, 1500, 700))),
 ]
 NIGHT = [
     ("Towers", "A tower shoots what the belt feeds it.", pic(os.path.join(SHOTS, "towers", "towers.png"), (520, 150, 1100, 500))),

@@ -77,7 +77,7 @@ def side():
 
 
 def howto():
-    card = pic(os.path.join(HERE, "how-to-play.png"), (0, 0, 1600, 805), 1200)
+    card = pic(os.path.join(HERE, "how-to-play.png"), (0, 0, 1600, 830), 1200)
     return ('<div class="howto" style="margin-top:30px">'
             + tip(f'<img src="{card}" alt="How to play card">', "The card the game shows before the first night. "
                   "Day: gather, belts, makers, storehouse. Night: the rift, towers, walls, the Hearthfire. "

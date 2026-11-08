@@ -23,6 +23,8 @@ PROJECT = "hollowtide-docs"
 # (file under docs/, title on the index, one line under it). Order = review order.
 # Folders under docs/ copied whole (model files for the live viewers).
 FOLDERS = ["oak", "bosses"]
+# Shared files every page may include: the review kit (tooltips, chips, buttons) and nothing else.
+FILES = ["review.css", "review.js"]
 
 ORDER = [
     ("sound/boss-breaks.html", "Boss breaks sounds", "26 candidates: dragon fire breath, wood burning, burnt collapse, ox charge, wall burst, bigger crush, today's sound first in each row"),
@@ -64,6 +66,8 @@ def main():
         dst = out / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
+    for name in FILES:
+        shutil.copy2(DOCS / name, out / name)
     for folder in FOLDERS:
         src = DOCS / folder
         if src.is_dir():

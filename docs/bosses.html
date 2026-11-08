@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bosses</title>
+<link rel="stylesheet" href="review.css">
 <style>
 body { margin:0; background:#14171c; color:#e6e8eb; font:16px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
 main { max-width:1180px; margin:0 auto; padding:20px 16px 80px; position:relative; z-index:1; }
@@ -11,19 +12,11 @@ h1 { font-size:28px; margin:0 0 2px; } .sub { color:#aab2bc; margin:0 0 14px; }
 .view { aspect-ratio:4/3; width:100%; background:transparent; }
 .body { background:#1c2128; padding:10px 12px; }
 .name { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:700; font-size:18px; }
-.night { font-size:12px; font-weight:700; padding:2px 9px; border-radius:10px; background:#d9a441; color:#14171c; }
 .btns { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 6px; }
-button.b { border:0; border-radius:12px; padding:5px 12px; font:inherit; font-weight:700; font-size:14px; background:#2d343d; color:#e6e8eb; cursor:pointer; }
-button.b.on { background:#2fa35a; color:#fff; } button.b.sp { background:#3b4c7a; } button.b.sp.on { background:#4b8fc9; color:#0d1620; }
 .reload { height:8px; border-radius:4px; background:#0b0d11; overflow:hidden; margin:4px 0 8px; } .reload i { display:block; height:100%; width:0; background:#4b8fc9; }
-.chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { background:#2d343d; border-radius:12px; padding:3px 10px; font-size:13px; font-weight:600; }
-.chip.ask { background:#5a4512; color:#f3d58a; }
-.tip { position:relative; display:inline-flex; align-items:center; cursor:help; outline:none; }
-.pop { display:none; position:absolute; z-index:20; left:0; top:calc(100% + 6px); width:260px; background:#000; color:#fff; border:1px solid #6b7480; border-radius:8px; padding:9px 11px; font-size:14px; font-weight:400; line-height:1.4; box-shadow:0 6px 18px #000; }
-.tip:hover > .pop, .tip:focus > .pop { display:block; }
-details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:14px 0; } summary { cursor:pointer; font-weight:700; }
-@media (max-width:1000px) { .pop { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; font-size:15px; } }
-</style></head><body>
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+@media (max-width:1000px) { </style></head><body>
+<script src="review.js"></script>
 <canvas id="gl"></canvas>
 <main>
 <h1>Bosses</h1>
@@ -41,21 +34,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const BOSSES = [
   { key: 'bone_hound', name: 'Bone hound', night: 3, speed: 4, clips: { walk: 'Gallop', slow: 'Walk', melee: 'Attack', special: 'Gallop_Jump', death: 'Death' },
-    special: 'Leap', reload: 0, meleeNote: 'Bite, single target. It hunts the hero and the units before buildings.',
-    specialNote: 'Leaps a wooden wall in 1 s instead of breaking it. No reload: every wooden wall it meets. A stone wall it breaks.',
-    zone: 'Proposal: no zone, it stays a single target hunter.', lives: 15 },
-  { key: 'rift_ox', name: 'Rift ox', night: 5, speed: 1, clips: { walk: 'Walk', slow: 'Walk', melee: 'Attack_Kick', special: 'Attack_Headbutt', death: 'Death' }, cart: 'rift_ox_cart',
-    special: 'Headbutt', reload: 0, meleeNote: 'Kick, single target.',
-    specialNote: 'Headbutt on walls and gates: three times the damage. No reload, it is its hit on anything built. Its cart drops 5 runners when it dies.',
-    zone: 'Proposal: the headbutt also throws back anything standing in front of it, one tile wide.', lives: 40 },
-  { key: 'bone_dragon', name: 'Bone dragon', night: 7, speed: 1.5, clips: { walk: 'Stegosaurus_Walk', slow: 'Stegosaurus_Walk', melee: 'Stegosaurus_Attack', special: 'Stegosaurus_Attack', death: 'Stegosaurus_Death' },
-    special: 'Frost breath', reload: 12, meleeNote: 'Bite, single target.',
-    specialNote: 'Every 12 s its breath freezes the nearest belt line for 10 s: items stop, what it feeds says Frozen once dry.',
-    zone: 'Proposal: the breath is a cone, 3 tiles long, that also chills units in it for 2 s.', lives: 60 },
+    special: 'Leap', reload: 0, meleeNote: 'Bite, single target. It hunts the hero and the units and never stops for towers.',
+    specialNote: 'Leaps a wooden wall in 1 s instead of breaking it. No reload: every wooden wall it meets. A stone wall it breaks. Fast: it crosses the map before the towers get many shots.',
+    zone: 'No zone, it stays a single target hunter (decided 8 Nov).', lives: 1200 },
+  { key: 'rift_ox', name: 'Rift ox', night: 5, speed: 1, clips: { walk: 'Walk', slow: 'Walk', melee: 'Attack_Headbutt', special: 'Gallop', death: 'Death' }, cart: 'rift_ox_cart',
+    special: 'Charge', reload: 3, meleeNote: 'Headbutt, horns on the thing in front, every wall piece under its width.',
+    specialNote: 'With a wall in line it backs off a few tiles, gallops at twice its speed and hits: a wooden piece dies outright, a stone piece keeps about a fifth. 3 s to recover, then again. Its cart drops 5 runners when it dies.',
+    zone: 'Proposal: the charge also throws back anything standing in its line.', lives: 2000 },
+  { key: 'bone_dragon', name: 'Bone dragon', night: 7, speed: 1.5, clips: { walk: 'Apatosaurus_Run', slow: 'Apatosaurus_Walk', melee: 'Apatosaurus_Attack', special: 'Apatosaurus_Attack', death: 'Stegosaurus_Death' },
+    special: 'Fire breath', reload: 12, meleeNote: 'Bite, single target.',
+    specialNote: 'Every 12 s it breathes fire in a cone 8 tiles long and 60 degrees wide. Wooden things in it burn 6 s at 60 a second, so a palisade piece dies in 5 s; stone takes a tenth. The frost tower does three times its damage to it.',
+    zone: 'Proposal: units caught in the cone burn too, 10 a second for 3 s.', lives: 1800 },
   { key: 'skull_colossus', name: 'Skull colossus', night: 9, speed: 0.6, clips: null,
-    special: 'Stomp', reload: 8, meleeNote: 'No bite. It never stops to fight units; only towers can hurt it.',
-    specialNote: 'Every 8 s it wrecks the building or wall beside it outright, never the core.',
-    zone: 'Proposal: the stomp also shakes a ring one tile round it, knocking units down for 1 s.', lives: 120 },
+    special: 'Crush', reload: 8, meleeNote: 'No bite. It never stops to fight units; only towers can hurt it.',
+    specialNote: 'Six tiles a side. Every 8 s it crushes the ground 5 tiles round it: every unit in reach dies, wood is destroyed, stone drops to half, and the core takes it too when in reach. Its only way to break the core.',
+    zone: 'Decided 8 Nov: the crush is the zone, units in reach die.', lives: 3600 },
 ];
 const TILE = 2;
 const canvas = document.getElementById('gl');
@@ -82,8 +75,8 @@ function routePoint(d) {
 for (const B of BOSSES) {
   const card = document.createElement('div'); card.className = 'card';
   card.innerHTML = `<div class="view"></div><div class="body">
-    <div class="name">${B.name}<span class="night">night ${B.night}</span><span class="chip">${B.lives} runner lives</span></div>
-    <div class="btns"><button class="b on" data-do="walk">Walk</button><button class="b" data-do="melee">Melee</button><button class="b sp" data-do="special">${B.special}</button><button class="b" data-do="death">Death</button></div>
+    <div class="name">${B.name}<span class="night">night ${B.night}</span><span class="chip">${B.lives} lives</span></div>
+    <div class="btns"><button class="btn on" data-do="walk">Walk</button><button class="btn" data-do="melee">Melee</button><button class="btn sp" data-do="special">${B.special}</button><button class="btn" data-do="death">Death</button></div>
     <div class="reload"><i></i></div>
     <div class="chips"><span class="chip tip" tabindex="0">melee<span class="pop">${B.meleeNote}</span></span><span class="chip tip" tabindex="0">special${B.reload ? ', reload ' + B.reload + ' s' : ', no reload'}<span class="pop">${B.specialNote}</span></span><span class="chip ask tip" tabindex="0">zone?<span class="pop">${B.zone}</span></span></div>
   </div>`;
@@ -98,8 +91,8 @@ for (const B of BOSSES) {
   const cam = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 100); cam.position.set(5.5 * far, 7.5 * far, 8.5 * far);
   const st = { B, scene, cam, bar, mode: 'walk', d: 0, mixer: null, actions: {}, model: null, cart: null, trail: [], timer: 0, reloadLeft: 0, legs: [], crystal: null, dip: 0, ring: null, breath: null, dying: false, jumpT: -1 };
   views.push({ el: view, st });
-  card.querySelectorAll('button.b').forEach(b => b.addEventListener('click', () => {
-    card.querySelectorAll('button.b').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  card.querySelectorAll('button.btn').forEach(b => b.addEventListener('click', () => {
+    card.querySelectorAll('button.btn').forEach(x => x.classList.remove('on')); b.classList.add('on');
     setMode(st, b.dataset.do);
   }));
 
@@ -118,7 +111,7 @@ for (const B of BOSSES) {
 
 function play(st, name, loop, fade = 0.2) {
   const a = st.actions[name]; if (!a) return null;
-  for (const k in st.actions) if (st.actions[k] !== a && st.actions[k].isRunning()) st.actions[k].fadeOut(fade);
+  for (const k in st.actions) { const o = st.actions[k]; if (o === a) continue; if (o.isRunning()) o.fadeOut(fade); else o.stop(); }
   a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; a.fadeIn(fade).play();
   return a;
 }
@@ -133,7 +126,7 @@ function setMode(st, mode) {
 }
 function ringAt(scene, p) { const r = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.9, 32), new THREE.MeshBasicMaterial({ color: 0xc9b08a, transparent: true, opacity: 0.8, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.copy(p); r.position.y = 0.05; scene.add(r); return r; }
 function breathAt(scene, p, dir) {
-  const g = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+  const g = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
   cone.rotation.x = Math.PI / 2; cone.position.z = 3; g.add(cone); g.position.copy(p); g.position.y = 1; g.lookAt(p.clone().add(dir)); scene.add(g); return g;
 }
 
@@ -163,7 +156,7 @@ function step(st, dt) {
       if (st.mode === 'special' && B.reload) {
         st.reloadLeft = B.reload - (st.timer % B.reload); st.bar.style.width = ((B.reload - st.reloadLeft) / B.reload * 100) + '%';
         const fire = (st.timer % B.reload) < 1.2;
-        if (B.key === 'bone_dragon') { if (fire && !st.breath) st.breath = breathAt(st.scene, standAt, face); if (!fire && st.breath) { st.scene.remove(st.breath); st.breath = null; } if (fire && st.actions['Stegosaurus_Attack'] && st.timer % B.reload < 0.05) play(st, 'Stegosaurus_Attack', false); }
+        if (B.key === 'bone_dragon') { if (fire && !st.breath) st.breath = breathAt(st.scene, standAt, face); if (!fire && st.breath) { st.scene.remove(st.breath); st.breath = null; } if (fire && st.actions['Apatosaurus_Attack'] && st.timer % B.reload < 0.05) play(st, 'Apatosaurus_Attack', false); }
         if (B.key === 'skull_colossus') { st.dip = fire ? 0.5 * Math.sin(Math.min(1, (st.timer % B.reload) / 1.2) * Math.PI) : 0; st.model.position.y = -st.dip; if (fire && !st.ring) st.ring = ringAt(st.scene, standAt); if (!fire && st.ring) { st.scene.remove(st.ring); st.ring = null; } }
       } else if (st.mode !== 'death') { st.bar.style.width = (st.mode === 'special' ? 100 : 0) + '%'; }
       if (st.mode === 'melee' && !st.mixer) { st.legs.forEach((l, i) => { l.rotation.x = i < 2 ? Math.max(0, Math.sin(t * 3)) * 0.6 : 0; }); }

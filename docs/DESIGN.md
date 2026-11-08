@@ -416,3 +416,11 @@ From https://hollowtide-docs.pages.dev/sound/boss-breaks: dragon fire breath D1,
 ### Play notes on the first boss build (8 Nov 2026, Yassine)
 
 Seen in the 10:57 Mac build: the dragon slides instead of walking and never attacks; its breath is a mess that reads as nothing; the ox strikes with its back legs, which is no front attack. Decided: the ox's normal melee is the headbutt, horns visibly hitting the piece; its special is the charge, and a charge is a run up: the ox backs off a few tiles, then runs fast and hits. The dragon walks with its walk clip, turns to face what it breathes on, and the breath is a proper fire cone seen mid breath at full length. Rule for every boss from now on: nothing reaches Yassine's build until the coordinator has seen pictures of the boss walking (feet moving across frames, no slide), its melee landing on the thing it hits, and its special at full effect, from the side.
+
+### A building placed over belts takes their place (8 Nov 2026, Yassine)
+
+A sawmill or any other building can be placed on top of belt pieces: the pieces under its footprint are removed, their wood refunded in full, and the belts that ran into the footprint from outside now feed the building and carry on from it exactly as if they had been laid after it. The ghost shows the footprint as valid over belts and says how many pieces it replaces. Nothing else under a footprint changes: walls, buildings, trees and rocks still block.
+
+### Take down is X (8 Nov 2026, Yassine)
+
+Removing something is on X. Backspace keeps working as a second key. The hero's Let go, which had X, moves to V; the hero panel button says so.

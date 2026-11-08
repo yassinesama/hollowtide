@@ -135,8 +135,11 @@ namespace Hollowtide.Game
                             var t = SnapTile(p);
                             if (pts.Count == 0 || World.Grid.CellOf(pts[pts.Count - 1]) != World.Grid.CellOf(t)) pts.Add(t);
                         }
+                        var dragged = pts.Count >= 2 ? pts[pts.Count - 1] - pts[0] : Vec2.Zero;
                         TrimInsideEnds(pts);
-                        if (pts.Count == 1) pts.Add(pts[0]); // one tile: bad_shape
+                        // One tile: its way comes from what stands beside it (World.OneTileWay), the way it was dragged first; the second point stays
+                        // on the same tile, a hair that way, to carry the drag. Nothing beside it that gives and takes: bad_shape.
+                        if (pts.Count == 1) pts.Add(pts[0] + (dragged.LengthSq > 1e-6f ? dragged.Normalized * 0.01f : Vec2.Zero));
                         // It flows from what gives to what takes, whichever way it was drawn: Result.Reversed tells the screen.
                         bool reversed = World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]));
                         if (reversed) pts.Reverse();

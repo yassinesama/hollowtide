@@ -202,6 +202,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Theory]
         [InlineData(0, "fork", "fork")] [InlineData(0, "fork", "merge")] [InlineData(0, "fork", "turn")]
         [InlineData(0, "merge", "fork")] [InlineData(0, "merge", "merge")] [InlineData(0, "merge", "turn")]
+        [InlineData(1, "fork", "fork")] [InlineData(1, "fork", "merge")] [InlineData(1, "merge", "merge")] [InlineData(1, "merge", "turn")]
         [InlineData(2, "fork", "fork")] [InlineData(2, "merge", "merge")] [InlineData(2, "merge", "turn")]
         public void Two_junctions_in_a_row_pass_every_item(int gap, string first, string second)
         {
@@ -225,6 +226,25 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(past > 0, $"nothing passed the second ({first} into {second}, gap {gap})");
             Assert.Equal(6, past + own);
             if (first == "merge") Assert.Equal(6, past);
+        }
+
+        [Fact]
+        public void A_belt_one_tile_long_runs_the_way_it_was_dragged_between_two_junctions_and_alone_it_is_a_bad_shape()
+        {
+            foreach (bool east in new[] { true, false })
+            {
+                var sim = Rich();
+                int a = Junction(sim, T(6, 4)), b = Junction(sim, T(8, 4));
+                var r = sim.Apply(new PlaceBelt(east ? L(T(6, 4), T(8, 4)) : L(T(8, 4), T(6, 4))));    // dragged from one junction onto the other
+                Assert.True(r.Ok, r.ToString());
+                G.Run(sim, 1);
+                Assert.True(sim.World.BeltPieces.TryResolve(r.Id, out int p));
+                Assert.Equal(east ? 1 : 3, sim.World.BeltPieces.Items[p].Out);
+                Assert.Equal(1, Of(sim, east ? a : b).OutWayCount);
+                Assert.Equal(1, Of(sim, east ? b : a).InPieceCount);
+            }
+            var lone = Rich();
+            Assert.Equal(Reasons.BadShape, lone.Check(new PlaceBelt(L(T(12, 4), T(12, 4)))).Reason);
         }
 
         [Fact]

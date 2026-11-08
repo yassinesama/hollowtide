@@ -463,6 +463,15 @@ namespace Hollowtide.Core
         {
             cells.Clear(); outs.Clear();
             if (points == null || points.Count < 2) return false;
+            if (points.Count == 2 && Grid.CellOf(points[0]) == Grid.CellOf(points[1]))
+            {
+                // A belt one tile long (8 Nov: allowed, so two junctions can stand a tile apart): it runs from what gives beside it to what takes.
+                var drag = points[1] - points[0];
+                int one = Grid.CellOf(points[0]), way = OneTileWay(one, drag.LengthSq <= 1e-8f ? -1 : Math.Abs(drag.x) >= Math.Abs(drag.y) ? (drag.x > 0 ? 1 : 3) : (drag.y > 0 ? 0 : 2));
+                if (way < 0) return false;
+                cells.Add(one); outs.Add(way);
+                return true;
+            }
             for (int i = 0; i + 1 < points.Count; i++)
             {
                 int a = Grid.CellOf(points[i]), b = Grid.CellOf(points[i + 1]);
@@ -476,6 +485,32 @@ namespace Hollowtide.Core
         }
 
         readonly List<int> walkCells = new List<int>(), walkOuts = new List<int>();
+
+        /// <summary>
+        /// The way a one tile belt on this cell runs: toward a side where something takes (a building or junction taking on that side, a belt
+        /// starting there) with something giving on the opposite side (a building or junction giving that way, a belt ending into it). Between two
+        /// junctions the way it was dragged decides (dragged: the side, -1 none), then the way their items travel (JunctionPush), then north,
+        /// east, south, west. -1 when no side has both.
+        /// </summary>
+        int OneTileWay(int cell, int dragged)
+        {
+            int best = -1, bestScore = -1;
+            for (int d = 0; d < 4; d++)
+            {
+                int to = Neighbour(cell, d), from = Neighbour(cell, Opposite(d));
+                if (to < 0 || from < 0) continue;
+                bool takes = (buildingAt[to] > 0 && TakesOn(buildingAt[to] - 1, Opposite(d)))
+                    || (beltAt[to] > 0 && BeltPieces.items[PieceTouching(to, Opposite(d))].In == Opposite(d));
+                bool gives = (buildingAt[from] > 0 && GivesOn(buildingAt[from] - 1, d))
+                    || (beltAt[from] > 0 && BeltPieces.items[PieceTouching(from, d)].Out == d);
+                if (!takes || !gives) continue;
+                int score = d == dragged ? 4 : 0;
+                if (buildingAt[from] > 0 && buildingAt[from] - 1 < junctionPush.Length && (junctionPush[buildingAt[from] - 1] & (1 << d)) != 0) score++;
+                if (buildingAt[to] > 0 && buildingAt[to] - 1 < junctionPush.Length && (junctionPush[buildingAt[to] - 1] & (1 << d)) != 0) score++;
+                if (score > bestScore) { bestScore = score; best = d; }
+            }
+            return best;
+        }
 
         /// <summary>The tiles a belt's points walk through, in order. False for a bad shape.</summary>
         public bool BeltCells(IReadOnlyList<Vec2> points, List<int> cells) => WalkTiles(points, cells, walkOuts);

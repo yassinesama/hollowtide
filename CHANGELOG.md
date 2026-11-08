@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Ui 1ac54aa (218 tests): the gate ghost is 3 tile edges from content (gateTiles, world fills it from "width"), one PlaceWall the sim lays as 3 pieces; a drag from inside a big building starts on its edge tile like the sim (TilePlan.TrimInside), seen in unity/build/ui-shots/ui-05c-drag-from-inside.png; the junction ghost on the fake belt now says "Linked: 1 in, 1 out" (fake belts one piece per tile). The gate shot landed under the bar, rerun granted.
 - Sim 804e320 (450 tests): the first map bot builds a sawmill and a mason, grows the core to level 3 by day 3 and reaches the forge with coal first so iron flows and both flame towers stand (frost still waits on blocks); the belt gap list is sized up front, ticks allocate nothing again (215 KB to 40 bytes over 1200 ticks; the growth was broken belt tiles, four times as many on metre tiles).
 - Build 14 for the phone at https://hollowtide-4n8.pages.dev (head 57f4838, 18 MB, 176 s, 0 errors): the halved grid, oak towers with full firing loops and muzzle flashes, junction, lanterns, boss placeholders. Not seen by eye.
 - Feel be1e719: a small muzzle flash on every tower shot, a look per tower (arrow dust, catapult grit, flame sparks, frost puff, tesla crackle, holy flare), only in sight; storehouse crates and item hops follow each building's own footprint on the halved grid; the boss frost runs down a belt per metre.

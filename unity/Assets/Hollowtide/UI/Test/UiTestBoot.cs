@@ -326,7 +326,7 @@ namespace Hollowtide.UI.Test
 
             // 5b. The gate on its own: three tile edges long, centred on the edge under the cursor.
             ui.PickTool("gate");
-            Mouse(new Vector2(6.2f, -12.4f));
+            Mouse(new Vector2(8.2f, -4.4f));   // open ground in view, east of the hero
             yield return Frames(3);
             Debug.Log("ui shot: gate ghost " + ui.Catalog.Row("gate").size + " m: " + ui.Placement.CursorText);
             yield return Shot(dir, "ui-05b-gate.png");

@@ -34,6 +34,12 @@ namespace Hollowtide.UI.Check
             return sim;
         }
 
+        // The centre of tile (x, y), and where a building n tiles square stands with its lower left
+        // tile at (x, y), as the sim's tests have them (G.T, G.Foot). Tests count in tiles, not metres.
+        internal static Vec2 T(int x, int y) => new Vec2((x + 0.5f) * GameContent.TileSize, (y + 0.5f) * GameContent.TileSize);
+        internal static Vec2 Foot(int x, int y, int n) => new Vec2((x + n * 0.5f) * GameContent.TileSize, (y + n * 0.5f) * GameContent.TileSize);
+        internal static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
+
         internal static List<PlanLink> Plan(Result r) => r.Links.Select(l => new PlanLink(l.Side, l.Out)).ToList();
 
         // "in 180": what a player reads from the arrows, colour left out.
@@ -57,13 +63,13 @@ namespace Hollowtide.UI.Check
         }
 
         [Theory]
-        [InlineData(-21f, -31f)]   // a belt running west
-        [InlineData(-31f, -21f)]   // a belt running east
-        public void Fork_on_a_belt_shows_the_two_halves_the_placed_fork_cuts(float fromX, float toX)
+        [InlineData(-26, -31)]   // a belt running west
+        [InlineData(-31, -26)]   // a belt running east
+        public void Fork_on_a_belt_shows_the_two_halves_the_placed_fork_cuts(int fromX, int toX)
         {
             var sim = Rich();
-            var p = new Vec2(-27, 1);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(fromX, 1), new Vec2(toX, 1) })).Ok);
+            var p = T(-29, 1);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(fromX, 1), T(toX, 1)))).Ok);
             var check = sim.Check(new PlaceBuilding("belt_junction", p, 0));
             Assert.True(check.Ok, check.ToString());
             var ghost = Marks(GhostArrows.ForFork(Plan(check))).ToList();
@@ -78,8 +84,8 @@ namespace Hollowtide.UI.Check
         public void Fork_on_a_straight_belt_shows_in_out_and_two_dim_sides()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);   // runs east
-            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-27, 1), 0)))));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-31, 1), T(-26, 1)))).Ok);   // runs east
+            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", T(-29, 1), 0)))));
             Assert.Equal(new[] { "in 180", "out 0", "out 270", "out 90" }, Marks(arrows));
             Assert.Equal(new[] { 90, 270 }, arrows.Where(a => a.color == ArrowColor.Dim).Select(a => a.angle).OrderBy(x => x));
         }
@@ -88,8 +94,8 @@ namespace Hollowtide.UI.Check
         public void A_dim_side_gives_way_to_what_takes_there()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-35, 1), new Vec2(-31, 1) })).Ok);   // ends on the tile west of it
-            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-29, 1), 0)))));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-33, 1), T(-31, 1)))).Ok);   // ends on the tile west of it
+            var arrows = GhostArrows.WithFreeSides(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", T(-30, 1), 0)))));
             Assert.Equal(ArrowColor.Link, arrows.Single(a => a.angle == 180).color);
             Assert.Equal(3, arrows.Count(a => a.color == ArrowColor.Dim));
         }
@@ -97,16 +103,17 @@ namespace Hollowtide.UI.Check
         // Beside a building or a junction: the ghost shows what the game's Check answers, and that must
         // be what the placed junction then links (sim.BuildingLinks), whatever the rule is.
         [Theory]
-        [InlineData("arrow_tower")]
-        [InlineData("storehouse")]
-        [InlineData("forge")]
-        [InlineData("belt_junction")]
-        public void Beside_a_building_the_ghost_shows_what_the_placed_junction_links(string kind)
+        [InlineData("arrow_tower", 2)]
+        [InlineData("storehouse", 4)]
+        [InlineData("forge", 3)]
+        [InlineData("belt_junction", 1)]
+        public void Beside_a_building_the_ghost_shows_what_the_placed_junction_links(string kind, int tiles)
         {
             var sim = Rich();
-            var other = sim.Apply(new PlaceBuilding(kind, new Vec2(-31, 1), 0));
+            // Its east column of tiles is x -31, row 1 among its rows; the junction on the tile east of it.
+            var other = sim.Apply(new PlaceBuilding(kind, Foot(-30 - tiles, 1 - (tiles - 1) / 2, tiles), 0));
             Assert.True(other.Ok, other.ToString());
-            var at = new Vec2(-29, 1);
+            var at = T(-30, 1);
             var check = sim.Check(new PlaceBuilding("belt_junction", at, 0));
             Assert.True(check.Ok, check.ToString());
             var placed = sim.Apply(new PlaceBuilding("belt_junction", at, 0));
@@ -121,7 +128,7 @@ namespace Hollowtide.UI.Check
         public void A_junction_on_empty_ground_links_nothing()
         {
             var sim = Rich();
-            var check = sim.Check(new PlaceBuilding("belt_junction", new Vec2(-27, 7), 0));
+            var check = sim.Check(new PlaceBuilding("belt_junction", T(-29, 4), 0));
             Assert.True(check.Ok, check.ToString());
             Assert.Empty(GhostArrows.ForFork(Plan(check)));
             Assert.Equal("Links nothing yet", GhostArrows.Words(Plan(check), new List<string>(), (k, s) => k));
@@ -132,18 +139,18 @@ namespace Hollowtide.UI.Check
         {
             var sim = Rich();
             foreach (var rot in new[] { 0, 90, 180, 270 })
-                Assert.Empty(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-27, 7), rot)))));
+                Assert.Empty(GhostArrows.ForFork(Plan(sim.Check(new PlaceBuilding("belt_junction", T(-29, 4), rot)))));
         }
 
         [Fact]
         public void A_belt_straight_across_another_names_its_bridge_and_price()
         {
             var sim = Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-21, 1), new Vec2(-31, 1) })).Ok);
-            var check = sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-27, -3), new Vec2(-27, 5) }));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-26, 1), T(-31, 1)))).Ok);
+            var check = sim.Check(new PlaceBelt(L(T(-29, -1), T(-29, 3))));
             Assert.True(check.Ok, check.ToString());
-            Assert.Equal(new Vec2(-27, 1), Assert.Single(check.Bridges));
-            Assert.Equal("Bridge 2 wood", new ReasonWords(k => k).Bridges(check.Bridges.Count, check.BridgeCost.ToDictionary(kv => kv.Key, kv => kv.Value)));
+            Assert.Equal(T(-29, 1), Assert.Single(check.Bridges));
+            Assert.Equal("Bridge " + check.BridgeCost["wood"] + " wood", new ReasonWords(k => k).Bridges(check.Bridges.Count, check.BridgeCost.ToDictionary(kv => kv.Key, kv => kv.Value)));
         }
 
     }

@@ -13,10 +13,12 @@ namespace Hollowtide.UI
     {
         public BpKind kind;
         public string name;      // the building or wall kind
-        public int x, y;         // the tile; a wall: its first tile corner
+        public int x, y;         // the tile, a big building's lower left tile; a wall: its first tile corner
         public int x2, y2;       // a wall: its second tile corner
         public int rotation;     // a building, 0, 90, 180 or 270
         public int outSide;      // a belt tile: the side its items leave by
+        public int size;         // a building: tiles a side (2, 3, 4 on the halved grid); 0 in stamps saved before, read as 1
+        public int Side => size > 1 ? size : 1;
         // What it places: a stamp saved before the junction holds forks ("splitter") and merges, both come back as junctions.
         public string Kind => kind == BpKind.Fork || kind == BpKind.Merge ? "belt_junction" : name;
     }
@@ -48,7 +50,7 @@ namespace Hollowtide.UI
             {
                 bool wall = p.kind == BpKind.Wall;
                 x0 = Math.Min(x0, wall ? Math.Min(p.x, p.x2) : p.x); y0 = Math.Min(y0, wall ? Math.Min(p.y, p.y2) : p.y);
-                x1 = Math.Max(x1, wall ? Math.Max(p.x, p.x2) : p.x + 1); y1 = Math.Max(y1, wall ? Math.Max(p.y, p.y2) : p.y + 1);
+                x1 = Math.Max(x1, wall ? Math.Max(p.x, p.x2) : p.x + p.Side); y1 = Math.Max(y1, wall ? Math.Max(p.y, p.y2) : p.y + p.Side);
             }
             b.width = x1 - x0; b.height = y1 - y0;
             foreach (var p in found)
@@ -62,7 +64,8 @@ namespace Hollowtide.UI
         }
 
         // A quarter turn clockwise: the tile at (x, y) goes to (y, width - 1 - x), a tile corner at
-        // (x, y) goes to (y, width - x), and the block's two sides swap.
+        // (x, y) goes to (y, width - x), and the block's two sides swap. A building n tiles square
+        // keeps its lower left tile: (y, width - n - x).
         public Blueprint Turned()
         {
             var t = new Blueprint { name = name, width = height, height = width, turns = (turns + 1) % 4 };
@@ -70,7 +73,7 @@ namespace Hollowtide.UI
             {
                 var q = p;
                 if (p.kind == BpKind.Wall) { q.x = p.y; q.y = width - p.x; q.x2 = p.y2; q.y2 = width - p.x2; }
-                else { q.x = p.y; q.y = width - 1 - p.x; }
+                else { q.x = p.y; q.y = width - p.Side - p.x; }
                 q.rotation = (p.rotation + 90) % 360;
                 q.outSide = (p.outSide + 1) % 4;
                 t.pieces.Add(q);
@@ -117,7 +120,8 @@ namespace Hollowtide.UI
                 var p = pieces[i];
                 if (!kept(i)) continue;
                 if (p.kind == BpKind.Belt) belts[(p.x, p.y)] = p;
-                else if (p.kind != BpKind.Wall) solid.Add((p.x, p.y));
+                else if (p.kind != BpKind.Wall)
+                    for (int dx = 0; dx < p.Side; dx++) for (int dy = 0; dy < p.Side; dy++) solid.Add((p.x + dx, p.y + dy));
             }
             var fed = new HashSet<(int, int)>();
             foreach (var kv in belts)

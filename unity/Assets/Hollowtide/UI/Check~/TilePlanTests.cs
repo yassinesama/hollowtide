@@ -12,6 +12,9 @@ namespace Hollowtide.UI.Check
     public class TilePlanTests
     {
         const int North = 0, East = 1, South = 2, West = 3;
+        static Vec2 T(int x, int y) => ForkGhostSimTests.T(x, y);
+        static Vec2 Foot(int x, int y, int n) => ForkGhostSimTests.Foot(x, y, n);
+        static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
         // What the placement tool reads from the state, here from the same tiles in the sim.
         static TileAround[] Around(Hollowtide.Game.Sim sim, Vec2 q)
@@ -51,24 +54,24 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void On_open_ground_it_runs_the_way_R_turned_it()
         {
-            Assert.Equal(South, Click(ForkGhostSimTests.Rich(), new Vec2(-27, 7), South));
+            Assert.Equal(South, Click(ForkGhostSimTests.Rich(), T(-29, 4), South));
         }
 
         [Fact]
         public void Next_to_an_open_end_it_carries_the_belt_on()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-27, 1) })).Ok);
-            Assert.Equal(East, Click(sim, new Vec2(-25, 1), North));
-            Assert.True(sim.World.TileHasNext(sim.World.Grid.CellOf(new Vec2(-27, 1)), East));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-31, 1), T(-29, 1)))).Ok);
+            Assert.Equal(East, Click(sim, T(-28, 1), North));
+            Assert.True(sim.World.TileHasNext(sim.World.Grid.CellOf(T(-29, 1)), East));
         }
 
         [Fact]
         public void Round_a_corner_the_open_end_turns_and_feeds_the_new_tile()
         {
             var sim = ForkGhostSimTests.Rich();
-            var end = new Vec2(-27, 1); var q = new Vec2(-27, 3);
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), end })).Ok);
+            var end = T(-29, 1); var q = T(-29, 2);
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-31, 1), end))).Ok);
             Assert.Equal(North, TilePlan.PieceSide(Around(sim, q), West, out int endSide));
             Assert.Equal(South, endSide);
             var r = sim.Apply(new PlaceBelt(new List<Vec2> { end, q }));
@@ -82,25 +85,25 @@ namespace Hollowtide.UI.Check
         public void Behind_a_first_tile_it_feeds_the_belt()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-27, 1) })).Ok);
-            Assert.Equal(East, Click(sim, new Vec2(-33, 1), North));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-31, 1), T(-29, 1)))).Ok);
+            Assert.Equal(East, Click(sim, T(-32, 1), North));
         }
 
         [Fact]
         public void Beside_a_giving_side_it_leaves_the_building()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("forge", new Vec2(-31, 1), 0)).Ok);   // gives east and west
-            Assert.Equal(East, Click(sim, new Vec2(-29, 1), North));
+            Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 0)).Ok);   // 3 by 3, its east column at x -31
+            Assert.Equal(East, Click(sim, T(-30, 1), North));
         }
 
         [Fact]
         public void Beside_a_taking_side_it_feeds_the_building()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-31, 1), 0)).Ok);
-            Assert.Equal(West, Click(sim, new Vec2(-29, 1), North));
-            Assert.True(sim.World.TileHasNext(sim.World.Grid.CellOf(new Vec2(-29, 1)), West));
+            Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", Foot(-32, 1, 2), 0)).Ok);   // 2 by 2, its east column at x -31
+            Assert.Equal(West, Click(sim, T(-30, 1), North));
+            Assert.True(sim.World.TileHasNext(sim.World.Grid.CellOf(T(-30, 1)), West));
         }
 
         // The ghost finds wall corners through SnapBuilding at two tiles: it must be the sim's corner.
@@ -118,22 +121,24 @@ namespace Hollowtide.UI.Check
             Assert.Equal(corner.y, two.y);
         }
 
-        // The gate's ends as the ghost sends them: one edge, corner to corner, either way round.
+        // A gate drawn on its own is three tile edges along the line from its first corner (DESIGN.md
+        // "The grid is halved"), either way round.
         [Theory]
-        [InlineData(-28f, -25f, -28f, -27f)]   // north to south, on a tile corner's x
-        [InlineData(-27f, -24f, -25f, -24f)]   // east to west, on a tile corner's y
-        public void A_gate_is_one_edge(float x0, float y0, float x1, float y1)
+        [InlineData(-28f, -25f, -28f, -26f)]   // north to south, on a tile corner's x
+        [InlineData(-27f, -24f, -26f, -24f)]   // east to west, on a tile corner's y
+        public void A_gate_is_three_edges(float x0, float y0, float x1, float y1)
         {
             var sim = ForkGhostSimTests.Rich();
             var r = sim.Check(new PlaceWall(new Vec2(x0, y0), new Vec2(x1, y1), "gate"));
             Assert.True(r.Ok, r.ToString());
-            Assert.Single(r.Plan);
+            Assert.Equal(3, r.Plan.Count);
         }
 
         static void OnTileCentre(float x, float y)
         {
-            Assert.Equal(1f, Math.Abs(x % 2f));
-            Assert.Equal(1f, Math.Abs(y % 2f));
+            float half = GameContent.TileSize / 2f;
+            Assert.Equal(half, Math.Abs(x % GameContent.TileSize));
+            Assert.Equal(half, Math.Abs(y % GameContent.TileSize));
         }
 
         // Any cursor at all: everything planned from it lies on tile centres, legs run north, south,
@@ -192,7 +197,7 @@ namespace Hollowtide.UI.Check
             var r = sim.Check(cmd);
             Assert.True(r.Ok, r.ToString());
             int laid = r.Plan.Count(p => p.Status == WallPieceStatus.Ok);
-            Assert.Equal(2, laid);
+            Assert.Equal(4, laid);   // 2 wood a one metre piece
             Assert.Contains(r.Plan, p => p.Status == WallPieceStatus.Blocked && p.Reason == "not_enough_wood");
             Assert.Equal(8, r.Cost["wood"]);
         }
@@ -201,8 +206,8 @@ namespace Hollowtide.UI.Check
         public void A_belt_ending_against_a_belt_side_says_so()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-31, 1), new Vec2(-21, 1) })).Ok);
-            var r = sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-27, 7), new Vec2(-27, 3) }));
+            Assert.True(sim.Apply(new PlaceBelt(L(T(-31, 1), T(-26, 1)))).Ok);
+            var r = sim.Check(new PlaceBelt(L(T(-29, 4), T(-29, 2))));
             Assert.True(r.Ok, r.ToString());
             Assert.True(r.EndsBesideBelt);
         }
@@ -222,9 +227,9 @@ namespace Hollowtide.UI.Check
         public void A_drag_lays_as_many_tiles_as_the_words_say(bool fromForge, bool toTower, int expected)
         {
             var sim = ForkGhostSimTests.Rich();
-            var a = new Vec2(-31, 1); var b = new Vec2(-21, 1);
-            if (fromForge) Assert.True(sim.Apply(new PlaceBuilding("forge", a, 0)).Ok);
-            if (toTower) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", b, 0)).Ok);
+            var a = T(-31, 1); var b = T(-26, 1);
+            if (fromForge) Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 0)).Ok);          // a is its east edge tile
+            if (toTower) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", Foot(-26, 1, 2), 0)).Ok);   // b is its west edge tile
             int before = BeltTiles(sim);
             Assert.Equal(expected, TilePlan.NewTiles(5f, fromForge, toTower));
             var r = sim.Apply(new PlaceBelt(new List<Vec2> { a, b }));

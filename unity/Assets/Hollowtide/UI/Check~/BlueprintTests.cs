@@ -16,6 +16,7 @@ namespace Hollowtide.UI.Check
         static BpPiece Belt(int x, int y, int side) => new BpPiece { kind = BpKind.Belt, name = "belt", x = x, y = y, outSide = side };
         static BpPiece Fork(int x, int y) => new BpPiece { kind = BpKind.Fork, name = "belt_junction", x = x, y = y };
         static BpPiece Tower(int x, int y) => new BpPiece { kind = BpKind.Building, name = "arrow_tower", x = x, y = y };
+        static BpPiece Big(string kind, int x, int y, int n) => new BpPiece { kind = BpKind.Building, name = kind, x = x, y = y, size = n };
         static BpPiece Wall(int x, int y, int x2, int y2) => new BpPiece { kind = BpKind.Wall, name = "palisade", x = x, y = y, x2 = x2, y2 = y2 };
 
         [Fact]
@@ -45,6 +46,19 @@ namespace Hollowtide.UI.Check
             Assert.Equal(2, t.pieces[0].outSide);                   // east turns to south
             Assert.Equal((0, 0), (t.pieces[1].x, t.pieces[1].y));
             Assert.Equal(90, t.pieces[1].rotation);
+        }
+
+        // A building 2 tiles square keeps its lower left tile through the turn: in a block 3 wide and
+        // 2 high it covers (0..1, 0..1), turned it covers (0..1, 1..2) of a block 2 wide and 3 high.
+        [Fact]
+        public void A_big_building_turns_on_its_lower_left_tile()
+        {
+            var b = Blueprint.From("s", new List<BpPiece> { Big("arrow_tower", 0, 0, 2), Belt(2, 0, 1) });
+            Assert.Equal((3, 2), (b.width, b.height));
+            var t = b.Turned();
+            Assert.Equal((0, 1), (t.pieces[0].x, t.pieces[0].y));
+            Assert.Equal((0, 0), (t.pieces[1].x, t.pieces[1].y));
+            Assert.Equal(b.pieces, b.Turned().Turned().Turned().Turned().pieces);
         }
 
         [Fact]
@@ -93,7 +107,7 @@ namespace Hollowtide.UI.Check
 
         static void Lay(Hollowtide.Game.Sim sim, Blueprint b, int ox, int oy)
         {
-            Vec2 Centre(int x, int y) => new Vec2((ox + x + 0.5f) * Tile, (oy + y + 0.5f) * Tile);
+            Vec2 Centre(int x, int y) => ForkGhostSimTests.T(ox + x, oy + y);
             foreach (var step in b.Steps())
             {
                 var p = step.piece;
@@ -101,7 +115,7 @@ namespace Hollowtide.UI.Check
                 if (step.points != null) r = sim.Apply(new PlaceBelt(step.points.Select(q => Centre(q.x, q.y)).ToList()));
                 else if (p.kind == BpKind.Belt) r = sim.Apply(new PlaceBeltPiece(Centre(p.x, p.y), p.outSide));
                 else if (p.kind == BpKind.Fork) r = sim.Apply(new PlaceBuilding("belt_junction", Centre(p.x, p.y), 0));
-                else r = sim.Apply(new PlaceBuilding(p.name, Centre(p.x, p.y), p.rotation));
+                else r = sim.Apply(new PlaceBuilding(p.name, ForkGhostSimTests.Foot(ox + p.x, oy + p.y, p.Side), p.rotation));
                 Assert.True(r.Ok, p.kind + " " + r);
             }
             sim.Tick();
@@ -122,7 +136,8 @@ namespace Hollowtide.UI.Check
             throw new System.Exception("no clear ground found");
         }
 
-        // A little line copied by hand from the sim's tiles, laid again turned, in the open.
+        // A little line copied by hand from the sim's tiles, laid again turned, in the open: a 3 by 3
+        // forge, belts out of its east side and north to a junction, a 2 by 2 tower east of that.
         [Theory]
         [InlineData(0)]
         [InlineData(1)]
@@ -131,14 +146,14 @@ namespace Hollowtide.UI.Check
         public void A_stamp_lands_in_the_sim_as_it_shows(int turns)
         {
             var sim = ForkGhostSimTests.Rich();
-            var b = Blueprint.From("s", new List<BpPiece> { new BpPiece { kind = BpKind.Building, name = "forge", x = 0, y = 2, rotation = 0 }, Belt(1, 2, 1), Belt(2, 2, 0), Belt(2, 3, 0), Fork(2, 4), Tower(3, 4) });
+            var b = Blueprint.From("s", new List<BpPiece> { Big("forge", 0, 1, 3), Belt(3, 2, 1), Belt(4, 2, 0), Belt(4, 3, 0), Fork(4, 4), Big("arrow_tower", 5, 4, 2) });
             for (int i = 0; i < turns; i++) b = b.Turned();
-            var (ox, oy) = ClearBlock(sim, 6);
+            var (ox, oy) = ClearBlock(sim, 8);
             Lay(sim, b, ox, oy);
             foreach (var p in b.pieces.Where(q => q.kind == BpKind.Belt))
-                Assert.Equal(p.outSide, sim.World.TileOut(sim.World.Grid.CellOf(new Vec2((ox + p.x + 0.5f) * Tile, (oy + p.y + 0.5f) * Tile))));
+                Assert.Equal(p.outSide, sim.World.TileOut(sim.World.Grid.CellOf(ForkGhostSimTests.T(ox + p.x, oy + p.y))));
             foreach (var p in b.pieces.Where(q => q.kind == BpKind.Fork))
-                Assert.True(sim.World.BuildingOn(sim.World.Grid.CellOf(new Vec2((ox + p.x + 0.5f) * Tile, (oy + p.y + 0.5f) * Tile))) >= 0);   // the junction
+                Assert.True(sim.World.BuildingOn(sim.World.Grid.CellOf(ForkGhostSimTests.T(ox + p.x, oy + p.y))) >= 0);   // the junction
         }
 
         [Fact]

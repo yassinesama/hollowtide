@@ -26,6 +26,8 @@ namespace Hollowtide.UI
 
         static int TileIndex(float v) => Mathf.FloorToInt(v / Tile);
         static Vector2 TileCentre(int x, int y) => new Vector2((x + 0.5f) * Tile, (y + 0.5f) * Tile);
+        // Where a building n tiles square stands when its lower left tile is (x, y): an even side on a tile corner, an odd one on a centre.
+        static Vector2 Foot(int x, int y, int n) => new Vector2((x + n * 0.5f) * Tile, (y + n * 0.5f) * Tile);
 
         void StampFrame(UiInput input, Vector2 g, IUiGame game)
         {
@@ -71,7 +73,7 @@ namespace Hollowtide.UI
         (Vector2, Vector2) PieceAtMap(BpPiece p, int ox, int oy)
         {
             if (p.kind == BpKind.Wall) return (new Vector2((ox + p.x) * Tile, (oy + p.y) * Tile), new Vector2((ox + p.x2) * Tile, (oy + p.y2) * Tile));
-            var c = TileCentre(ox + p.x, oy + p.y);
+            var c = Foot(ox + p.x, oy + p.y, p.Side);
             return (c, c);
         }
 
@@ -128,7 +130,8 @@ namespace Hollowtide.UI
                 case BpKind.Wall: ghost.Bar(a, b, 0.5f, 1.2f, col); break;
                 case BpKind.Belt: DrawTile(ghost, new UiTile { pos = a, fromSide = (p.outSide + 2) % 4, toSide = p.outSide }, BeltWidth, 0.25f, col); break;
                 default:
-                    ghost.Box(Ghost.Ground(a, 0.3f), new Vector3(t * 0.9f, p.kind == BpKind.Building ? 0.9f : 0.55f, t * 0.9f), p.rotation, col);
+                    float side = p.Side * t - 0.1f * t;
+                    ghost.Box(Ghost.Ground(a, 0.3f), new Vector3(side, p.kind == BpKind.Building ? 0.9f : 0.55f, side), p.rotation, col);
                     break;
             }
         }
@@ -221,10 +224,12 @@ namespace Hollowtide.UI
             bool Inside(int x, int y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
             foreach (var b in s.buildings)
             {
-                int x = TileIndex(b.pos.x), y = TileIndex(b.pos.y);
-                if (b.wrecked || !Inside(x, y)) continue;
+                int n = catalog.Row(b.kind)?.tiles ?? 1;
+                // Its lower left tile; a building counts as in the box when its middle is.
+                int x = Mathf.RoundToInt(b.pos.x / Tile - n * 0.5f), y = Mathf.RoundToInt(b.pos.y / Tile - n * 0.5f);
+                if (b.wrecked || !Inside(TileIndex(b.pos.x), TileIndex(b.pos.y))) continue;
                 var kind = b.kind == "belt_junction" ? BpKind.Fork : BpKind.Building;
-                found.Add(new BpPiece { kind = kind, name = b.kind, x = x, y = y, rotation = b.rotation });   // a reinforced building copies as plain
+                found.Add(new BpPiece { kind = kind, name = b.kind, x = x, y = y, rotation = b.rotation, size = n });   // a reinforced building copies as plain
             }
             foreach (var b in s.belts)
             {

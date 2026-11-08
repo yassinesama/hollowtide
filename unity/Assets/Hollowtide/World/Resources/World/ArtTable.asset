@@ -116,7 +116,11 @@ MonoBehaviour:
   - mason_stone
   - mine
   - mine_stone
+  - outpost
+  - outpost_stone
   - palisade
+  - pot_maker
+  - pot_maker_stone
   - saw_table
   - saw_table_stone
   - storehouse_rack
@@ -230,7 +234,11 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: 106e4fe97734f4de59c58f73d854a05e, type: 3}
   - {fileID: 8771091787928289351, guid: eb93c9f0b1f29454da361e6d01c5d6a0, type: 3}
   - {fileID: 8771091787928289351, guid: 0e7edb85c251148f3884751137166fc8, type: 3}
+  - {fileID: 8771091787928289351, guid: e47736b180a874ef7a55cd96440b4855, type: 3}
+  - {fileID: 8771091787928289351, guid: e826e63dcac094bceb88c88981660ae8, type: 3}
   - {fileID: -2879493467237723761, guid: 84659456642a743f3b01f87624dec3d0, type: 3}
+  - {fileID: 8771091787928289351, guid: 4332d06848479467da0b4059c3cf4296, type: 3}
+  - {fileID: 8771091787928289351, guid: ef5f72df73d8c4edfa29418479713e45, type: 3}
   - {fileID: 8771091787928289351, guid: ee5bce49932b34fa7b0ad0bde3de8008, type: 3}
   - {fileID: 8771091787928289351, guid: 18d2fdb6ad6ef446b9306ca5c439ddc5, type: 3}
   - {fileID: 8771091787928289351, guid: d898bff5ec5af4347906c02651e212a9, type: 3}
@@ -299,7 +307,11 @@ MonoBehaviour:
   - mine_stone
   - oak_palette
   - oak_slats
+  - outpost
+  - outpost_stone
   - palisade
+  - pot_maker
+  - pot_maker_stone
   - saw_table
   - saw_table_stone
   - storehouse_rack
@@ -368,7 +380,11 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 0e7edb85c251148f3884751137166fc8, type: 3}
   - {fileID: 2800000, guid: 5e43d6611c6624db0957fb47121a43b3, type: 3}
   - {fileID: 2800000, guid: 167ec7188f9624157b5e3352ae5b3b17, type: 3}
+  - {fileID: 1889088186296702588, guid: e47736b180a874ef7a55cd96440b4855, type: 3}
+  - {fileID: 1889088186296702588, guid: e826e63dcac094bceb88c88981660ae8, type: 3}
   - {fileID: 1889088186296702588, guid: 84659456642a743f3b01f87624dec3d0, type: 3}
+  - {fileID: 1889088186296702588, guid: 4332d06848479467da0b4059c3cf4296, type: 3}
+  - {fileID: 1889088186296702588, guid: ef5f72df73d8c4edfa29418479713e45, type: 3}
   - {fileID: 1889088186296702588, guid: ee5bce49932b34fa7b0ad0bde3de8008, type: 3}
   - {fileID: 1889088186296702588, guid: 18d2fdb6ad6ef446b9306ca5c439ddc5, type: 3}
   - {fileID: 1889088186296702588, guid: d898bff5ec5af4347906c02651e212a9, type: 3}

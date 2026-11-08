@@ -103,6 +103,8 @@ Build sounds, page build-sounds.html (picked 8 Nov 2026: U1 three hammer taps, V
 - Kenney, 50 RPG sound effects (book placed, cloth, metal latch): https://opengameart.org/content/50-rpg-sound-effects
 - artisticdude, Swishes Sound Pack (shot_frost_whoosh.wav, already in the game, played slower under the catapult thump): https://opengameart.org/content/swishes-sound-pack
 
+Second wave sounds, page second-wave.html (picked 8 Nov 2026: B2 low spring, H1 whoosh and chain, R1 wood burst, K0 screech; in the game as ballista_shot, harpoon_shot, barrel_burst and kite_screech; the other rows wait for a page that shows each game moment; all CC0, no new download), built by build_second_wave.py from packs listed above (rubberduck 80 CC0 creature SFX 1 and 2, 100 CC0 SFX, 75 breaking sounds and 80 CC0 RPG SFX; Independent.nu wooden cracks; qubodup Impact; AntumDeluge and congusbongus bones; Kenney 50 RPG sound effects; artisticdude Swishes Sound Pack), and cut by build_second_wave_picks.py.
+
 Music round two, page music.html (Yassine picked D7, Thatched Villagers, for the day on 8 Nov 2026, in the game as music_day.ogg; no night music at all, the night gets sound effects only; licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 - Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
 - Thatched Villagers: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720

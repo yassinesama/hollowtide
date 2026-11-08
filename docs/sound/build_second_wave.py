@@ -21,7 +21,7 @@ F = pathlib.Path(sys.argv[2])
 N = pathlib.Path(sys.argv[3])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {}   # filled in when Yassine picks
+PICKED = {"B": (2,), "H": (1,), "R": (1,), "K": (0,)}   # Yassine, 8 Nov 2026; the other rows wait for the game moment clips
 
 
 def page():
@@ -135,7 +135,7 @@ def page():
     for key, _, cards in groups:
         for k in PICKED.get(key, ()):
             cards[k]["line"] += PICK
-    sub = "The sounds for the second wave (8 Nov 2026): two new towers, the barrel, and the new enemies. Pick one card per row, for example B1 H1 R0 K0 S0 E0 W1 A0 D1 U0. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
+    sub = "The sounds for the second wave (8 Nov 2026): two new towers, the barrel, and the new enemies. Picked by Yassine on 8 Nov 2026: B2 H1 R1 K0, marked picked, cut into game clips by build_second_wave_picks.py. The other rows are still to pick. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
     then = [
         ("All CC0", "Every sound here is CC0, free with no credit line, from packs already in CREDITS.md. No new download."),
         ("Towers at tower level", "The ballista and harpoon shots play at -20 dB like every tower shot; the enemy sounds sit a little under."),

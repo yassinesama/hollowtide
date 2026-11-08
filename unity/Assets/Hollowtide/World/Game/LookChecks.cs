@@ -225,6 +225,19 @@ namespace Hollowtide.World
                 }
                 ui.Send(new DebugSpawnEnemy { kind = spawnKind, riftIndex = rift, count = spawnCount }, r => Debug.Log($"spawn {spawnKind} x{spawnCount} at rift {rift}: " + (r.ok ? "ok" : r.reason)));
             }
+            // -feelboss: the camera follows the boss once it is out, so it stays in every picture.
+            if (feelBoss && spawned && runner.Sim != null && runner.Cur != null)
+            {
+                var e = runner.Cur.Enemies;
+                var names = runner.Sim.EnemyNames;
+                for (int s = 0; s < e.High; s++)
+                    if (e.Alive[s] && e.Kind[s] < names.Count && names[e.Kind[s]] == spawnKind)
+                    {
+                        WorldGame.LookAt = new Vector2(e.X[s], e.Y[s]);
+                        WorldGame.LookDistance = 18f;
+                        break;
+                    }
+            }
             if (shotPath != null && !shot && Time.time > shotAt)
             {
                 shot = true;

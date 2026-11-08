@@ -12,7 +12,8 @@ namespace Hollowtide.World
     // stays with the crowd, which draws the golem three times as big.
     public sealed class BossLook : MonoBehaviour
     {
-        const float DeathSeconds = 3f, FlashSeconds = 0.1f, TowBack = 2.4f, WheelRadius = 0.42f;
+        // The hit flash is soft, short and rare: towers hit a boss every 0.2 s, and a full flash on each kept it white all fight.
+        const float DeathSeconds = 3f, FlashSeconds = 0.06f, FlashEvery = 0.4f, TowBack = 2.4f, WheelRadius = 0.42f;
 
         sealed class Boss
         {
@@ -43,7 +44,7 @@ namespace Hollowtide.World
         readonly Dictionary<int, Boss> bySlot = new Dictionary<int, Boss>();
         readonly List<Boss> dying = new List<Boss>();
         readonly List<int> gone = new List<int>();
-        static readonly Color Frozen = new Color(0.55f, 0.85f, 1.6f, 1f), Flash = new Color(3f, 3f, 3f, 1f);
+        static readonly Color Frozen = new Color(0.55f, 0.85f, 1.6f, 1f), Flash = new Color(1.5f, 1.5f, 1.5f, 1f);
 
         // The kinds the crowd must leave alone: those with a model here.
         public HashSet<int> Kinds()
@@ -186,7 +187,7 @@ namespace Hollowtide.World
         public void Hit(int slot)
         {
             if (!bySlot.TryGetValue(slot, out var b)) return;
-            b.HitAt = Time.time;
+            if (Time.time - b.HitAt >= FlashEvery) b.HitAt = Time.time;
             if (LogHits) Debug.Log("boss hit: " + b.Name + " at " + Time.time.ToString("F2"));
         }
         // Test runs only (TestRun.Muted): every hit in the log, to tell the white flash from a lost picture.

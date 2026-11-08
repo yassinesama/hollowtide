@@ -397,3 +397,14 @@ Feel's first picture of the skull colossus in the game had two metres of its bod
 ### A hit flash never hides a boss (8 Nov 2026)
 
 The first in game pictures of the ox, the hound and the dragon came out pure white. The cause was the hit flash: every arrow made the boss white (three times its colour) for a tenth of a second, and two towers each hitting every 0.22 s kept the boss white for most of a fight. The models Yassine approved were never on screen. Decided: a boss flashes at 1.5 times its colour for 0.06 s and at most once every 0.4 s. A hit still reads, feel's puffs carry the rest, and the boss keeps its look.
+
+### Each boss breaks a basic base its own way; better materials hold it (8 Nov 2026, Yassine)
+
+Yassine's rule: thrown at a basic defence (wooden palisade, two arrow towers with wood arrows) every boss must get through and wreck the base, the colossus fast, the others slower. Thrown at a late defence (stone walls, frost, tesla or holy towers, better arrows) the base should hold or the boss should take far longer. Each boss has one special that does the breaking, and the sim proves both ends with a boss bench. This replaces the 7 Nov "breath freezes a belt" rule.
+
+- Every boss hits wide: one blow lands on every wall piece or building under its own width (its size in tiles), not one piece.
+- Bone hound (night 3): fast, leaps wooden walls, never stops for towers; it goes for units and the core, so towers get few shots. The basic base falls to it quickly.
+- Rift ox (night 5): charges. With a wall in line within a few tiles it runs at double speed and the charge destroys a wooden wall piece outright; a stone piece survives heavily damaged. Short recovery, then it charges again.
+- Bone dragon (night 7): breathes fire in a cone. Wooden things it touches (walls, towers, buildings, belts) catch fire and burn for seconds, taking damage per second until a wooden wall dies in a few seconds; stone barely burns. Flames show on burning things. The frost tower does heavy extra damage to the dragon. Its breath is the pack's attack clip.
+- Skull colossus (night 9): bigger than the round two model. Every 8 s it crushes the ground: every unit within its reach dies, walls and towers in reach take heavy damage, wood destroyed and stone left at about half.
+- Numbers belong to content's enemies.json and the sim's boss bench, which runs each boss against both defences headless and reports time to the core broken or the boss dead. Targets: basic base broken by the colossus in about a minute, by the others within two; late base holds every boss or stretches the fight three times over.

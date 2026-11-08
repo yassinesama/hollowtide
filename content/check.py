@@ -599,6 +599,18 @@ def check_view(folder, label, walk_maps):
             spi = feed.get("shotsPerItem", 1)
             if not (isinstance(spi, int) and spi >= 1):
                 errors.append(f"{bname} feed {item}: shotsPerItem must be a whole number, 1 or more")
+        # Maker axis (8 Nov, CONTRACT.md): a refiner takes belts only on its "in" sides and gives only on its "out" sides,
+        # named at rotation 0. Every refiner has both; nothing else has either (it keeps every side).
+        sides = ("north", "east", "south", "west")
+        for key in ("in", "out"):
+            if key in b and b.get("kind") != "refiner":
+                errors.append(f"{bname}: only a refiner has \"{key}\" sides")
+            if b.get("kind") == "refiner":
+                got = b.get(key)
+                if not isinstance(got, list) or not got or any(x not in sides for x in got):
+                    errors.append(f"{bname}: a refiner needs \"{key}\", a list of sides from {sides}")
+        if b.get("kind") == "refiner" and isinstance(b.get("in"), list) and isinstance(b.get("out"), list) and set(b["in"]) & set(b["out"]):
+            errors.append(f"{bname}: a side cannot be both in and out")
         for r in b.get("recipes", []):
             for k in r["in"]:
                 need_item(k, f"{bname} recipe in")

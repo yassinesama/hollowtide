@@ -72,35 +72,35 @@
 
   "sawmill": {
     "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks build the better things.",
-    "kind": "refiner", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
     ]
   },
   "mason": {
     "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things.",
-    "kind": "refiner", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"stone": 2}, "out": {"block": 1}, "seconds": 2.0}
     ]
   },
   "forge": {
     "displayName": "Iron forge", "what": "Iron ore and coal in, iron out.", 
-    "kind": "refiner", "revealRadius": 8, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 8}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 8}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"iron_ore": 1, "coal": 1}, "out": {"iron": 1}, "seconds": 2.0}
     ]
   },
   "kiln": {
     "displayName": "Crystal kiln", "what": "Lapis and coal in, frost crystal out.", 
-    "kind": "refiner", "revealRadius": 8, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 10, "iron": 5}, "stoneUpgradeCost": {"block": 13}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 10, "iron": 5}, "stoneUpgradeCost": {"block": 13}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"lapis": 1, "coal": 1}, "out": {"frost_crystal": 1}, "seconds": 2.0}
     ]
   },
   "pot_maker": {
     "displayName": "Pot maker", "what": "Stone and coal in, fire pots out. Stone and lapis in, ice pots out.", 
-    "kind": "refiner", "revealRadius": 8, "level": 5, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "block": 10}, "stoneUpgradeCost": {"block": 15}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 5, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "block": 10}, "stoneUpgradeCost": {"block": 15}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"stone": 1, "coal": 1},  "out": {"fire_pot": 1}, "seconds": 2.0},
       {"in": {"stone": 1, "lapis": 1}, "out": {"ice_pot": 1},  "seconds": 2.0}
@@ -109,7 +109,7 @@
 
   "combiner": {
     "displayName": "Combiner", "what": "Any belts in, any out. What arrives decides what it makes: wood and stone make stone arrows, wood and iron make iron arrows, and so on.", 
-    "kind": "refiner", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"plank": 10}, "stoneUpgradeCost": {"block": 8}, "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 3, "stone": 1},  "out": {"stone_arrow": 1},  "seconds": 2.0},
       {"in": {"wood": 1, "iron": 1},   "out": {"iron_arrow": 2},    "seconds": 2.0},

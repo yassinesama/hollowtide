@@ -30,6 +30,7 @@ namespace Hollowtide.Bridge.Editor
             bool catalogDone = false;
             foreach (var name in RunLogs)
             {
+                earlyLogged = false;
                 string path = Path.Combine(runs, name + ".jsonl");
                 if (!File.Exists(path)) { Debug.LogError("bridge proof: no run log " + path); continue; }
                 var file = ReplayFile.Load(path);
@@ -38,7 +39,7 @@ namespace Hollowtide.Bridge.Editor
                 // After the first sim exists: the catalog may read its tables.
                 if (!catalogDone) { catalogDone = true; File.WriteAllText(Path.Combine(folder, "catalog.txt"), Catalog(content)); }
                 File.WriteAllText(Path.Combine(folder, name + ".txt"), Play(sim, file, name.StartsWith("2026-11-06-093124")));
-                Debug.Log($"bridge proof: {name} played, hash {file.Hash}");
+                Debug.Log($"bridge proof: {name} played, hash {file.Hash}, state at tick {Every} {earlyHash}");
             }
             Debug.Log("bridge proof: files in " + folder);
         }
@@ -46,6 +47,8 @@ namespace Hollowtide.Bridge.Editor
         // 093124 parts from sim's headless replay between ticks 4000 and 4804 (8 Nov): its state hash and
         // line every CloseEvery ticks there, to find the first tick that differs.
         const int CloseFrom = 4000, CloseTo = 4804, CloseEvery = 50;
+        static bool earlyLogged;
+        static string earlyHash = "none";
 
         static string Play(RealSim sim, ReplayFile file, bool close)
         {
@@ -57,7 +60,14 @@ namespace Hollowtide.Bridge.Editor
                 events.Clear();
                 sim.Tick(events);
                 sim.Fill(shot);
-                if (t % Every == 0 || file.Over) text.AppendLine(Line(shot));
+                // Each line opens with the sim's state hash, so sim can confirm the early ticks match its headless
+                // replay before the float split (Mono and .NET 8 drift apart later; the bridge keeps its own baselines).
+                if (t % Every == 0 || file.Over)
+                {
+                    string state = sim.StateHash().ToString();
+                    if (!earlyLogged && t == Every) { earlyLogged = true; earlyHash = state; }
+                    text.AppendLine("state " + state + " " + Line(shot));
+                }
                 if (close && shot.Tick >= CloseFrom && shot.Tick <= CloseTo && shot.Tick % CloseEvery == 0)
                 {
                     string at = "state " + sim.StateHash() + " " + Line(shot);

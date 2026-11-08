@@ -119,7 +119,7 @@
 
   "storehouse": {
     "displayName": "Storehouse", "what": "Everything that arrives is yours to build with.", 
-    "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 80}, "stoneUpgradeCost": {"block": 10}, "hp": 1200, "tiles": 4
+    "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"plank": 80}, "stoneUpgradeCost": {"block": 10}, "hp": 1200, "tiles": 4
   },
   "unloader": {
     "displayName": "Unloader", "what": "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.",
@@ -128,7 +128,7 @@
   },
   "barracks": {
     "displayName": "Barracks", "what": "Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.", 
-    "kind": "barracks", "revealRadius": 8, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"plank": 15, "block": 10}, "stoneUpgradeCost": {"block": 25}, "hp": 300, "tiles": 3, "hopperMax": 20,
+    "kind": "barracks", "revealRadius": 8, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"plank": 15, "block": 10}, "stoneUpgradeCost": {"block": 25}, "hp": 300, "tiles": 3, "hopperMax": 20, "maxPerMap": 1,
     "recipes": [
       {"in": {"wood": 5, "iron": 5},  "unit": "archer",     "seconds": 20},
       {"in": {"iron": 5, "stone": 5}, "unit": "knight",     "seconds": 20},

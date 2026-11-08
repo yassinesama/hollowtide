@@ -2,6 +2,7 @@
   "models": [
     "arrow_tower",
     "arrow_tower_stone",
+    "ballista_mast",
     "belt_bridge",
     "belt_end",
     "belt_junction",
@@ -19,6 +20,7 @@
     "gate",
     "gate_plank",
     "gate_stone",
+    "harpoon_pier",
     "hearthfire",
     "holy_tower",
     "holy_tower_stone",
@@ -62,6 +64,6 @@
     "wall_plank",
     "wall_stone"
   ],
-  "written": "2026-11-08 14:36",
+  "written": "2026-11-08 18:13",
   "source": "unity/Assets/Hollowtide/Art/Models/oak"
 }

@@ -1,0 +1,11 @@
+{
+  "models": [
+    "bone_archer",
+    "carrion_kite",
+    "drowned",
+    "mire_eel",
+    "shield_husk"
+  ],
+  "written": "2026-11-08 18:13",
+  "source": "unity/Assets/Hollowtide/Art/Models/creatures"
+}

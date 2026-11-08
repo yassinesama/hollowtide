@@ -16,7 +16,8 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MODELS = ROOT / "unity" / "Assets" / "Hollowtide" / "Art" / "Models"
 # (source folder under Art/Models, folder under docs/): the oak pieces and the bosses, same recipe.
-PAIRS = [(MODELS / "oak", ROOT / "docs" / "oak"), (MODELS / "bosses", ROOT / "docs" / "bosses")]
+PAIRS = [(MODELS / "oak", ROOT / "docs" / "oak"), (MODELS / "bosses", ROOT / "docs" / "bosses"),
+         (MODELS / "creatures", ROOT / "docs" / "creatures")]   # the second wave enemies (8 Nov evening)
 
 
 def main():

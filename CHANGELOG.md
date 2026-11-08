@@ -31,6 +31,7 @@
 - The zone hit proposals on the bosses page (amber chips) still wait on his yes or no.
 
 ### Notes
+- Known gap, found 8 Nov while confirming the 093124 baseline: the Unity bridge check and the headless replay of the same log on the same tree agree line for line to tick 4000 and end two enemies and two walls apart (bridge bbf65383adbfbb97, headless feba4b6b504f1c22). The gap predates the boss rules (bc5df5c already differed) and 092727 matches exactly, so the tools hash the same way; sim's guess is float math in a crowded night fight under the two compilers. Both baselines are kept, world prints the proof every 50 ticks between 4000 and 4804 on its next check so sim can find the tick. Sim's replay tool now plays a log the way the bridge does, REPLAY_LINES=1 prints the proof lines (e3de3db).
 - Feel's first two picture runs launched without a test flag, so they resumed and overwrote Yassine's save slot and played with sound (world found it from "save: resumed at tick 4683" in the log). World adds the -feel flags and -switch to the test-run flags so such a run is always muted and never touches the save; feel launches through unity/tools/feel_run.sh from now on.
 - World caught before the run that the boss metas imported as Mecanim (animationMethod 2); the clip player BossLook uses only exists with Legacy import. Switched in content's commit, not after.
 

@@ -241,6 +241,11 @@ namespace Hollowtide.World
             Dress(b, b.Go);
             b.Anim = b.Go.GetComponentInChildren<Animation>();
             if (b.Anim == null && file != "skull_colossus") Debug.LogWarning("boss look: " + file + " has no Animation component (glTFast imported its clips another way)");
+            // One line per boss for the check log: its meshes, whether the glow mesh was found, its clips.
+            int meshes = 0, glows = 0, clips = 0;
+            foreach (var r in b.Go.GetComponentsInChildren<Renderer>(true)) { meshes++; if (r.name.EndsWith("_glow")) glows++; }
+            if (b.Anim != null) foreach (AnimationState _ in b.Anim) clips++;
+            Debug.Log("boss look: " + file + " meshes " + meshes + ", glow meshes " + glows + ", clips " + clips);
             if (file == "skull_colossus")
             {
                 var r = b.Go.transform;

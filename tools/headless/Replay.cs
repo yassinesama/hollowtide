@@ -16,20 +16,39 @@ namespace Hollowtide.Headless
             var log = CommandLog.Read(File.ReadAllLines(file));
             foreach (var p in log.Problems) Console.WriteLine("UNREAD " + p);
             string mapPath = Path.IsPathRooted(log.Map) || File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, CrowdSpacingScale = 1f } /* the game's crowd spacing, as the bridge plays it */);
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands");
             int refused = 0;
+            int after = 0;
             foreach (var (tick, cmd) in log.Commands)
             {
-                while (sim.TickCount < tick && sim.Outcome == Outcome.Running) sim.Tick();
+                while (sim.TickCount < tick && sim.Outcome == Outcome.Running) { sim.Tick(); if (Lines && sim.TickCount % 1000 == 0) Line(sim); }
+                if (sim.Outcome != Outcome.Running) { after++; continue; } // the game ended here: what the log holds after it is not played (as the bridge does)
                 var r = sim.Apply(cmd);
                 if (!r.Ok) { refused++; Console.WriteLine($"t={tick / 20,5}s REFUSED {r.Reason}: {cmd}"); }
             }
-            sim.Tick();
+            if (sim.Outcome == Outcome.Running) sim.Tick();
+            if (Lines) Line(sim);
+            if (after > 0) Console.WriteLine($"the run ended ({sim.Outcome}) at tick {sim.TickCount}; {after} later commands not played");
             Console.WriteLine($"{refused} refused of {log.Commands.Count}");
             Layout(sim);
             Console.WriteLine($"hash {sim.Hash():x16} after {sim.TickCount} ticks");
             return 0;
+        }
+
+        /// <summary>REPLAY_LINES=1: a line every 1,000 ticks in the shape of the bridge proof's (unity/Logs/proof), to find where two runs part.</summary>
+        static readonly bool Lines = Environment.GetEnvironmentVariable("REPLAY_LINES") == "1";
+
+        static void Line(Hollowtide.Game.Sim sim)
+        {
+            var w = sim.World;
+            int enemies = 0, pile = 0;
+            float enemySum = 0;
+            for (int i = 0; i < w.Enemies.High; i++) if (w.Enemies.IsAlive(i)) { enemies++; enemySum += w.Enemies.X[i] + w.Enemies.Y[i] + w.Enemies.Hp[i] / w.Enemies.MaxHp[i]; }
+            foreach (int count in sim.State.PileByItem) pile += count;
+            var h = sim.State.Hero;
+            Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "tick {0} phase {1} hero {2:F3} {3:F3} hearth {4:F2} pile {5} enemies {6} {7:F3} walls {8} units {9}",
+                sim.TickCount, (int)sim.State.Clock.Phase, h.Pos.x, h.Pos.y, sim.State.Hearthfire.Hp, pile, enemies, enemySum, w.Walls.Count, w.Units.Count));
         }
 
         static void Layout(Hollowtide.Game.Sim sim)

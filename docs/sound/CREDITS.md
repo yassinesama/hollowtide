@@ -88,7 +88,7 @@ Boss breaks, page boss-breaks.html (the 8 Nov 2026 rule where each boss breaks a
 - qubodup, Synthesized explosion: https://opengameart.org/content/synthesized-explosion
 - NenadSimic, Muffled distant explosion: https://opengameart.org/content/muffled-distant-explosion
 
-Night sounds, page night.html (candidates for the night with no music, 8 Nov 2026; all CC0, read on each pack page on 8 Nov 2026), built by build_night.py from these, the fire crackling above, and three clips already in the game (night_crickets_loop.mp3, night_howl.ogg, winter_wind_loop.ogg):
+Night sounds, page night.html (picked 8 Nov 2026: bed B1 soft wind, B4 winter wind in winter, all five sounds one at a time; in the game as night_wind_loop, night_owl, night_creak, night_fire_pops, night_howl_far and night_crickets; all CC0, read on each pack page on 8 Nov 2026), built by build_night.py from these, the fire crackling above, and three clips already in the game (night_crickets_loop.mp3, night_howl.ogg, winter_wind_loop.ogg):
 - Luke.RUSTLTD, wind1 (five 60 s wind recordings): https://opengameart.org/content/wind1
 - JaggedStone, Loopable dungeon ambience: https://opengameart.org/content/loopable-dungeon-ambience
 - Aj_, Bird, cricket, frog and mosquito sounds: https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds

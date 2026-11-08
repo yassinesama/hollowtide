@@ -22,7 +22,7 @@ N = pathlib.Path(sys.argv[1])
 F = pathlib.Path(sys.argv[2])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {}
+PICKED = {"B": (1, 4), "S": (0, 1, 2, 3, 4)}   # 8 Nov 2026: B1, B4 in winter, all five sounds, one at a time
 BED_DB = -34.0        # the bed in the game: very quiet
 SOUND_DB = -24.0      # a night sound in the game: near, but well under a tower shot (-20) and a boss (-12)
 FAR_DB = -28.0        # the howl and the crickets, further off
@@ -110,7 +110,7 @@ def page():
     for cards, keys in ((beds, PICKED.get("B", ())), (sounds, PICKED.get("S", ())), (mixes, PICKED.get("M", ()))):
         for k in keys:
             cards[k]["line"] += " (picked)"
-    sub = "Night with no music, as you asked: a very quiet bed and one sound every 10 to 30 s. Start with the two M cards, they are a whole night in 45 s. Then pick one bed (B) and say which sounds (S) to keep or drop. The words come from the pack names and from measuring each sound, since the page was made without listening."
+    sub = "Night with no music: a very quiet bed and one sound every 10 to 30 s. Picked on 8 Nov 2026: bed B1 soft wind, B4 winter wind in winter, and all five sounds, one at a time at random (crickets not in winter); cut into game clips by build_night_picks.py. The words come from the pack names and from measuring each sound, since the page was made without listening."
     then = [
         ("All CC0", "Every sound here is CC0, free with no credit line. Read on each pack page on 8 Nov 2026."),
         ("Boss and wave sounds stay on top", "The dusk horn, the boss roars and the fight play over this as today. The night sounds sit 4 to 8 dB under a tower shot, so they never cover the fight."),

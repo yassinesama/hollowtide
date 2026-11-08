@@ -22,7 +22,7 @@ namespace Hollowtide.Headless
 
         public static int Run(string contentDir)
         {
-            Console.WriteLine($"boss bench: each boss alone from 30 tiles south, core level {CoreLevel}, towers kept fed, cut at {MaxSeconds} s");
+            Console.WriteLine($"boss bench, at night: each boss alone from 30 tiles south, core level {CoreLevel}, towers kept fed, cut at {MaxSeconds} s");
             Console.WriteLine($"{"boss",-16}{"base",-7}{"result",-24}{"walls lost",-12}{"towers lost",-13}{"units lost",-12}core hp left");
             ulong hash = 1469598103934665603UL;
             foreach (var boss in Bosses)
@@ -57,6 +57,7 @@ namespace Hollowtide.Headless
             var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(MapJson(), "maps/boss_bench"), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron", "lapis", "copper", "silver", "frost_crystal" }) sim.Apply(new DebugGive(item, 5000));
             sim.Apply(new DebugWaveMultiplier(0));
+            sim.Apply(new DebugSetPhase("Night")); // bosses come at night: the core does not heal (by day a hit to 0 is healed before it counts)
             sim.Apply(new DebugBuildRadius(0));
             return sim;
         }
@@ -121,6 +122,7 @@ namespace Hollowtide.Headless
                 }
                 if (r.Outcome == 0 && !w.Enemies.TryResolve(bossId, out _)) r.Outcome = 2;
                 if (t % 20 == 0) Feed(sim, late);
+                if (sim.State.Clock.Phase != Phase.Night && r.Outcome == 0) sim.Apply(new DebugSetPhase("Night")); // a long fight stays in the night
                 if (Trace && t % 200 == 0 && w.Enemies.TryResolve(bossId, out int bs))
                     Console.WriteLine($"  {boss} {(late ? "late" : "basic")} t={t / 20}s at ({w.Enemies.x[bs]:0.0}, {w.Enemies.y[bs]:0.0}) hp {w.Enemies.Hp[bs]:0} state {w.Enemies.state[bs]} core {sim.State.Hearthfire.Hp:0} walls {w.Walls.Count} units {w.Units.Count}");
                 r.Ticks = t;

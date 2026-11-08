@@ -21,7 +21,7 @@ Start with First Night: a five minute walk through the first belt, the first tow
 ## The three shifts
 
 - Day to night. By day a factory game, you build and the belts run. By night a tower defense, the Hollow come and what you built must hold. At dawn anything of theirs still standing burns away.
-- What the belt carries. A tower shoots what it is fed. Wood is plain arrows. Stone arrows from the combiner hit three times harder and kill a runner in one shot. Change what rolls down the belt and you change the fight.
+- What the belt carries. A tower shoots what it is fed. Wood is plain arrows. Stone arrows from the combiner hit four times harder: a runner falls in 2 hits instead of 5. Change what rolls down the belt and you change the fight.
 - Summer to winter. After three nights the season turns: shorter days, longer nights, slower belts, and the lake freezes so the Hollow walk straight over it. The wall you built on the shore is suddenly beside the road.
 
 The second and third shift are written for the full game. Ring 0 today has summer only and one rift; see "to confirm" at the end.
@@ -94,7 +94,7 @@ One GIF, 60 seconds, recorded from the Mac app on a seed replayed in the build s
 | 21 to 25 | A wooden wall dragged across the road in one gesture, the gate dropped in it | shaping the lane |
 | 25 to 29 | Dusk. The light turns cold, the horn, the wave preview icons appear over the rift | "they come" |
 | 29 to 37 | Night. A batch of ten runners pours out together, hits the wall, arrows fly, runners fall | the fight, long enough to read |
-| 37 to 42 | A runner takes four wood arrows; cut to a stone arrow dropping one in a single hit, the combiner making them in between | the ammo shift in two beats |
+| 37 to 42 | A runner takes five wood arrows; cut to stone arrows dropping one in two hits, the combiner making them in between | the ammo shift in two beats |
 | 42 to 47 | The core panel, Level up pressed, the sight ring grows, the Mine appears on the bar | levels, the reward for delivering |
 | 47 to 53 | Winter: snow, the lake freezes, the Hollow walk straight over it; or, if winter is not built, the phone build with the zoom window while drawing a belt | the third shift, or the phone |
 | 53 to 58 | Dawn: the last Hollow burn away in the sun, the core still glowing | you held |

@@ -108,6 +108,8 @@
 - Itch page draft: SHIFT line, three 8 Nov shots, the card, wood then stone, banners, the four bosses, bar keys 1 to 7; docs/art/itch_page_extras.py replaces its own blocks on rerun (content b9f1603).
 - Yassine, playing the 14:51 build: the combiner takes 1 plank instead of wood in all three recipes (content changes buildings.json and re-lays the equilibrium map, sim follows in bot and tests); the banner cloth goes to half width, same height (world); the sawmill blade tumbled because both spinners turned it about x while its axle runs along z since the 14:34 oak build (feel fixed MakerPass, world fixes OakMotion); a mason fed by two mines reads amber because it works a third of the time, rule change proposed.
 - Itch page numbers follow enemies.json: a runner has 30 health, wood arrows need 5 hits and stone arrows 2 (content f912625).
+- The combiner takes 1 plank instead of wood in every recipe: plank and stone make a stone arrow, plank and iron make 2 iron arrows, plank and coal make a fire arrow; check.py enforces it (content c2ba972).
+- Equilibrium has a sawmill between each lumber camp and its combiner, and two lumber camps per sawmill so the combiner makes 30 planks a minute and keeps up with its arrow tower; the svg is committed with the png from now on (content 5359e39, 4d38822, 2015ddd).
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

@@ -37,7 +37,7 @@ namespace Hollowtide.World
         // fast (degrees a second for a spin, cycles a second otherwise) and how far.
         static readonly (string end, Job job, Vector3 axis, float rate, float reach)[] Jobs =
         {
-            ("_blade", Job.Spin, Vector3.right, 900f, 0f),
+            ("_blade", Job.Spin, Vector3.forward, 900f, 0f),   // the axle runs along local z since the 14:34 oak build
             ("_wheel", Job.Spin, Vector3.right, 240f, 0f),
             ("_windlass", Job.Spin, Vector3.right, 120f, 0f),
             ("_dummy", Job.Spin, Vector3.up, 90f, 0f),

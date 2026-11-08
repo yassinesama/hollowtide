@@ -110,11 +110,16 @@ namespace Hollowtide.World
                 // The sound key for this event and its detail, worked out once and reused (no strings
                 // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
                 // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").
+                // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
+                int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
                 int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? (e.Id == s.HearthId ? -3 : e.Kind)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
-                    : e.Type == EventTypes.WallDestroyed || e.Type == EventTypes.BuildingDestroyed ? e.Other   // 1 when it burnt down
+                    : e.Type == EventTypes.WallDestroyed ? e.Other   // 1 when it burnt down
+                    : e.Type == EventTypes.BuildingDestroyed ? e.Other + stone   // 1 burnt down, 2 stone
+                    : e.Type == EventTypes.BuildingDamaged ? stone
+                    : e.Type == EventTypes.BuildingUpgraded ? e.Other   // the new Material, 1 stone
                     : -1;
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
@@ -126,6 +131,12 @@ namespace Hollowtide.World
             }
             for (int i = later.Count - 1; i >= 0; i--)
                 if (now >= later[i].at) { Play(later[i].key, later[i].volume); later.RemoveAt(i); }
+
+            Banners(s, sim);
+            // The pause toggle (menu or Space): the runner's pace going to 0 and back, not the first look at it.
+            int speed = runner.Speed;
+            if (lastSpeed >= 0 && (lastSpeed == 0) != (speed == 0)) Play(speed == 0 ? "Paused" : "Unpaused", 1f);
+            lastSpeed = speed;
 
             Footsteps(s);
 
@@ -155,6 +166,7 @@ namespace Hollowtide.World
                 // The top strip's toggles: music for the music loops, sounds for everything else.
                 bool isMusic = l.Name.StartsWith("music.");
                 if (!(isMusic ? musicOn : soundsOn)) want = 0f;
+                want *= isMusic ? UiGameBridge.MusicLevel : UiGameBridge.EffectsLevel;   // the pause menu's sliders
                 if (want > 0f && !l.Src.isPlaying)
                 {
                     l.Src.Play();
@@ -176,6 +188,34 @@ namespace Hollowtide.World
                     r.Last = pick;
                     PlayClip(null, r.Clips[pick], r.Volume, r.Pitch, 0f, 0f);
                 }
+        }
+
+        // Per tick, each building's banner (its light, or grace) and its stone, by id. BannerChanged when a
+        // banner seen last tick has another colour now; a building seen for the first time says nothing.
+        int lastSpeed = -1, bannerTick = -1;
+        ISimSource bannerSim;
+        Dictionary<int, byte> banners = new Dictionary<int, byte>(), bannersNext = new Dictionary<int, byte>();
+        readonly HashSet<int> stoneIds = new HashSet<int>();
+        const byte GraceBanner = 255;
+
+        void Banners(RenderSnapshot s, ISimSource sim)
+        {
+            if (sim != bannerSim) { bannerSim = sim; banners.Clear(); stoneIds.Clear(); bannerTick = -1; lastSpeed = -1; }
+            if (s.Tick == bannerTick) return;
+            bannerTick = s.Tick;
+            bannersNext.Clear();
+            stoneIds.Clear();
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                int id = s.BuildingId[i];
+                if (s.BuildingStone[i]) stoneIds.Add(id);
+                byte light = s.BuildingLight[i];
+                if (light == RenderSnapshot.LightNone) { if (s.BuildingLightReason[i] != RenderSnapshot.LightGrace) continue; light = GraceBanner; }
+                bannersNext[id] = light;
+                if (banners.TryGetValue(id, out var was) && was != light && FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i]))
+                    Play("BannerChanged", Near(s.BuildingX[i], s.BuildingY[i]));
+            }
+            (banners, bannersNext) = (bannersNext, banners);
         }
 
         // One step per stretch walked, so the steps keep up with any speed and stop when he does.
@@ -208,7 +248,14 @@ namespace Hollowtide.World
             switch (name)
             {
                 case "click": Play("UiClick", 1f); break;
-                case "place": if (Time.time - lastPlaced > 0.3f) Play("BuildingPlaced", 1f); break;
+                case "place":
+                    // A wall line that changed weaker pieces' material says so instead of BuildingPlaced (until
+                    // its clip lands, BuildingPlaced); a building over belts adds one BeltsRefunded, not one a piece.
+                    string up = UiGameBridge.PlacedUpgrade;
+                    if (up != null) Play(shots.ContainsKey("BuildingUpgraded." + up) ? "BuildingUpgraded." + up : "BuildingPlaced", 1f);
+                    else if (Time.time - lastPlaced > 0.3f) Play("BuildingPlaced", 1f);
+                    if (UiGameBridge.PlacedOverBelts) Play("BeltsRefunded", 1f);
+                    break;
                 case "refused": Play(shots.ContainsKey("Refused") ? "Refused" : "UiClick", 1f); break;
                 case "dismantle": Play("Dismantled", 1f); break;
                 case "hopper_empty": Play("HopperEmptyAtNight", Mathf.Max(0.5f, near)); break;
@@ -238,7 +285,7 @@ namespace Hollowtide.World
             if (voiceKey[best] != null) { playingPerKey[voiceKey[best]]--; voiceKey[best] = null; }
             var v = voices[best];
             v.clip = clip;
-            v.volume = volume;
+            v.volume = volume * UiGameBridge.EffectsLevel;   // every one shot is an effect: the pause menu's slider
             v.pitch = pitch * (1f + Random.Range(-jitter, jitter));
             v.Play();
             voiceEnds[best] = Time.time + clip.length / Mathf.Max(0.1f, v.pitch);
@@ -315,7 +362,20 @@ namespace Hollowtide.World
                 extra = "boss";
             }
             else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);
-            else if ((type == EventTypes.WallDestroyed || type == EventTypes.BuildingDestroyed) && detail == 1) extra = "burnt";
+            else if (type == EventTypes.WallDestroyed && detail == 1) extra = "burnt";
+            else if (type == EventTypes.BuildingDestroyed)
+            {
+                // Burnt down first, then stone (wood and plank keep the plain sound).
+                if ((detail & 1) != 0 && shots.ContainsKey(name + ".burnt")) return name + ".burnt";
+                if ((detail & 2) != 0) extra = "stone";
+            }
+            else if (type == EventTypes.BuildingDamaged && detail == 2) extra = "stone";
+            else if (type == EventTypes.BuildingUpgraded)
+            {
+                // The stone upgrade; BuildingPlaced until its clip lands, so it is never silent.
+                string k = detail == 1 ? name + ".stone" : name;
+                return shots.ContainsKey(k) ? k : "BuildingPlaced";
+            }
             return extra != null && shots.ContainsKey(name + "." + extra) ? name + "." + extra : name;
         }
 

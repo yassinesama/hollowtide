@@ -31,7 +31,7 @@ namespace Hollowtide.World
         float fxLogAt, heroLogAt;
         readonly List<(string kind, string item)> toFeed = new List<(string, string)>();
         float feedAt = -1f;
-        readonly List<(string kind, Vector2 pos)> toPlace = new List<(string, Vector2)>();
+        readonly List<(string kind, Vector2 pos, int turn)> toPlace = new List<(string, Vector2, int)>();
         readonly List<(string item, int count)> toStock = new List<(string, int)>();
         readonly List<UiCommand> toLay = new List<UiCommand>();
         int coreLevel;
@@ -108,7 +108,14 @@ namespace Hollowtide.World
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
                 // unitat=-1_12: the unit= units stand there instead of beside the fire (a boss's path, say).
                 if (k == "unitat") { var ua = v.Split('_'); if (ua.Length == 2 && float.TryParse(ua[0], out var ux) && float.TryParse(ua[1], out var uy)) unitAt = new Vector2(ux, uy); }
-                if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py))); }
+                if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py), 0)); }
+                // placeturn=sawmill_4_-6_2: as place=, turned r quarter turns (0 to 3), to picture a maker at each turn.
+                if (k == "placeturn")
+                {
+                    int c0 = v.LastIndexOf('_'), c1 = c0 > 0 ? v.LastIndexOf('_', c0 - 1) : -1, c2 = c1 > 0 ? v.LastIndexOf('_', c1 - 1) : -1;
+                    if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var tx) && float.TryParse(v.Substring(c1 + 1, c0 - c1 - 1), out var ty) && int.TryParse(v.Substring(c0 + 1), out var tr))
+                        toPlace.Add((v.Substring(0, c2), new Vector2(tx, ty), ((tr % 4) + 4) % 4 * 90));   // the sim's rotation is in degrees
+                }
                 if (k == "fill" && v == "1") fillHoppers = true;
                 // give=0: place= spends the real pile instead of being given 200 of everything.
                 if (k == "give" && v == "0") giveForPlace = false;
@@ -184,7 +191,7 @@ namespace Hollowtide.World
             var st = ui.State;
             if (coreLevel > 0) ui.Send(new DebugSetCoreLevel { level = coreLevel }, r => Debug.Log($"core level {coreLevel}: " + (r.ok ? "ok" : r.reason)));
             if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal", "plank", "block" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
-            foreach (var (kind, pos) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos }, r => Debug.Log($"place {kind}: " + (r.ok ? "ok" : r.reason)));
+            foreach (var (kind, pos, turn) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos, rotation = turn }, r => Debug.Log($"place {kind} turn {turn}: " + (r.ok ? "ok" : r.reason)));
             foreach (var (item, count) in toStock) ui.Send(new DebugGive { item = item, count = count }, r => Debug.Log($"stock {item} {count}: " + (r.ok ? "ok" : r.reason)));
             foreach (var line in toLay) ui.Send(line, r => Debug.Log($"lay {line.GetType().Name}: {(r.ok ? "ok" : r.reason)}, {r.bridges?.Count ?? 0} bridges"));
             if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));

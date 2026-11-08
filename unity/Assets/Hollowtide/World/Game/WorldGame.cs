@@ -382,7 +382,7 @@ namespace Hollowtide.World
             };
             // A drill on woods is the lumber camp: the lumber mill. On any other node, the mine.
             buildings.Makers["belt_merge"] = root => MergeLook(root, hexTex, 1f, false);   // its arrows: ShowSplitters
-            // The upgrade to stone: a dust burst and a sound where it stands.
+            // The upgrade to stone: a dust burst where it stands (the sound is the sim's BuildingUpgraded, SoundPlayer).
             buildings.Upgraded = at =>
             {
                 marks.Spawn(GroundMarks.Kind.DustRing, at, 1f, 5f, 0.6f, 0.4f, 0.3f);
@@ -391,7 +391,6 @@ namespace Hollowtide.World
                     float a = i * Mathf.PI / 3f;
                     marks.Spawn(GroundMarks.Kind.Chip, at + Vector3.up * 1.5f, 0.25f, 0.25f, 0.6f, 0f, 0.3f, new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * 2.5f);
                 }
-                Sounds?.PlayUi("place", new Vector2(at.x, at.z));
             };
             buildings.Makers["lumber_camp"] = root => CampLook(root, hexTex, Size("lumber_camp"));
             buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("mine"));

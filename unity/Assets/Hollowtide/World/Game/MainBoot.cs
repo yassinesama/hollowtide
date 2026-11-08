@@ -102,6 +102,7 @@ namespace Hollowtide.World
             }
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
             ui = new UiGameBridge(runner);
+            UiGameBridge.GroundAt = Ground.At;   // box selection boxes things on hills where they are drawn
             // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
             gameObject.AddComponent<FrameCap>();
             FrameCap.Paused = () => runner.Speed == 0;   // the runner's pace: the snapshot's speed cannot change while paused

@@ -32,8 +32,9 @@ namespace Hollowtide.World
         // metres over the roof, the lantern on its top, and a long cloth in the status colour hanging from a
         // crossbar toward the roof, turned to face the camera. Static for now; feel can add the sway.
         const float Rise = 2.4f, MastThick = 0.09f, CornerIn = 0.85f;
-        // Sized to read at the normal camera distance (40 m): about 40 by 60 pixels on a 1600 by 900 window.
-        const float BannerWide = 1.3f, BannerLong = 2.1f, Cloth = 0.04f, BarThick = 0.08f, BannerDrop = 0.12f;
+        // Sized to read at the normal camera distance (40 m): about 20 by 60 pixels on a 1600 by 900 window.
+        // Half as wide as first made (Yassine playing, 8 Nov: 1.3 to 0.65 m), the same height.
+        const float BannerWide = 0.65f, BannerLong = 2.1f, Cloth = 0.04f, BarThick = 0.08f, BannerDrop = 0.12f;
         // Close up the cloth would hide what is behind it (feel's maker pictures at 9 m, 8 Nov): full size from
         // FullFrom metres, never taller than MostOfScreen of the screen; the grace cloth IdleSize of that.
         const float FullFrom = 30f, MostOfScreen = 0.1f, IdleSize = 0.5f;

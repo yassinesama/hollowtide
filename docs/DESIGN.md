@@ -547,3 +547,9 @@ The sawmill's disk is turned 90 degrees from today: its plane lies along the ite
 ### The catapult turns on a turntable (8 Nov 2026 evening, Yassine, playing the 19:45 build)
 
 The catapult has no wheels. The machine sits on a round turntable on its platform and turns about that pivot toward whatever it throws at, then the arm swings about its axle. Wood and stone alike.
+
+### Water belts, and stone at the start (8 Nov 2026 evening, Yassine, playing the 19:45 build)
+
+A belt can cross water on piles: the water belt, a second member of the Belts group, laid tile by tile like a belt but only over river or lake water (and the shore tiles it leaves from), costing one plank and one stone a tile. Ordinary belts refuse water. The belt bridge (a belt over a belt) stays as it is.
+
+Mountain hold starts with too little stone for walls and stone upgrades. The start pile carries 40 stone beside the 40 wood, and the four quarry rocks south of the core grow from 60 stone each to 300 and radius 1.5, so a mine on them lasts.

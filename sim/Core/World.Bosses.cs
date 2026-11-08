@@ -78,6 +78,28 @@ namespace Hollowtide.Core
             return true;
         }
 
+        // ----- trampling (DESIGN.md, 8 Nov, "Big bosses trample trees") -----
+
+        /// <summary>A walker of size 4 tiles or more treads trees down: only rock, water and the map's edge stop its wide road.</summary>
+        bool Tramples(EnemyKind k) => !k.Flies && !k.Ethereal && k.Radius * 2f >= 4f * Grid.CellSize - 0.01f;
+
+        /// <summary>Every standing tree under its body goes: TreeTrampled and NodeRemoved, no wood. Allocates nothing.</summary>
+        void Trample(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            if (treeCount == 0) return;
+            bool any = false;
+            for (int i = 0; i < Nodes.High; i++)
+            {
+                if (!Nodes.IsAlive(i)) continue;
+                ref readonly Node n = ref Nodes.items[i];
+                if (!TreeStands(n) || Vec2.Dist(pos, n.Pos) > k.Radius + n.Radius) continue;
+                events.Add(CoreEvents.TreeTrampled, n.Id, n.Item, Enemies.IdOf(s), 0, n.Pos);
+                RemoveNode(i, events);
+                any = true;
+            }
+            if (any) StructureChanged();
+        }
+
         // ----- wide hits -----
 
         /// <summary>

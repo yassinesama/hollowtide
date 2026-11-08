@@ -135,6 +135,51 @@ namespace Hollowtide.Headless
             return r;
         }
 
+        /// <summary>
+        /// boss-trace map boss [seconds]: one boss from the map's first rift at night (no waves, the fire cannot go out), its place, state,
+        /// heading and the road it walks by every second. For a boss seen stuck in a real game.
+        /// </summary>
+        public static int TraceOne(string contentDir, string mapName, string boss, int seconds)
+        {
+            var c = ContentSet.FromDirectory(contentDir);
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var map = MapData.FromFile(System.IO.Path.Combine(contentDir, "maps", mapName.EndsWith(".json") ? mapName : mapName + ".json"));
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            sim.Apply(new DebugWaveMultiplier(0));
+            sim.Apply(new DebugSetPhase("Night"));
+            var r = sim.Apply(new DebugSpawnEnemy(boss, 0, 1));
+            if (!r.Ok) { Console.WriteLine("spawn refused: " + r); return 1; }
+            var w = sim.World;
+            int kind = sim.Content.Tables.FindEnemy(boss);
+            Vec2 last = default;
+            int still = 0;
+            for (int t = 1; t <= seconds * 20; t++)
+            {
+                int trampled = 0;
+                foreach (var e in sim.Tick()) if (e.Type == CoreEvents.TreeTrampled) trampled++;
+                if (sim.State.Clock.Phase != Phase.Night) sim.Apply(new DebugSetPhase("Night"));
+                if (t % 20 != 0) continue;
+                int s = -1;
+                for (int i = 0; i < w.Enemies.High; i++) if (w.Enemies.IsAlive(i) && w.Enemies.Kind[i] == kind) { s = i; break; }
+                if (s < 0) { Console.WriteLine($"t={t / 20}s the boss is gone"); break; }
+                var pos = new Vec2(w.Enemies.X[s], w.Enemies.Y[s]);
+                int cell = w.Grid.CellOf(pos);
+                var field = w.FieldAt(kind, cell);
+                bool wide = field == w.FieldFor(kind) && field.Fallback != null;
+                still = Vec2.Dist(pos, last) < 0.05f ? still + 1 : 0;
+                last = pos;
+                Console.WriteLine($"t={t / 20,3}s at ({pos.x:0.0}, {pos.y:0.0}) state {w.Enemies.state[s]} facing {w.Enemies.Facing[s]:0} road {(wide ? "wide" : "point")} dist {(field.Distance[cell] == FlowField.Unreachable ? "none" : field.Distance[cell].ToString())} next {field.NextCell(cell)} terrain {w.Grid.terrain[cell]} tree {(w.Grid.tree[cell] ? 1 : 0)}{(still > 0 ? $" STILL {still}s" : "")}{Why(w, cell, field.NextCell(cell))}");
+            }
+            return 0;
+        }
+
+        static string Why(World w, int cell, int next)
+        {
+            if (next < 0) return "";
+            int south = cell - w.Grid.Width;
+            return $" | south: terrain {w.Grid.terrain[south]} tree {(w.Grid.tree[south] ? 1 : 0)} solid {(w.Grid.Solid(south, false) ? 1 : 0)} cliff {(w.Grid.CliffBetween(cell, south) ? 1 : 0)} | next: terrain {w.Grid.terrain[next]} tree {(w.Grid.tree[next] ? 1 : 0)} cliff {(w.Grid.CliffBetween(cell, next) ? 1 : 0)} wall {w.Grid.WallBetween(cell, next)} blocker {w.Grid.blocker[next]}";
+        }
+
         static int Towers(Hollowtide.Game.Sim sim)
         {
             var b = sim.World.Buildings;

@@ -265,6 +265,7 @@ namespace Hollowtide.Core
         public const int CaughtFire = 34;        // Id the wall piece, building or belt tile, Kind 0 wall piece, 1 building, 2 belt tile, Other the enemy that lit it, Amount burn seconds, Pos its centre
         public const int ChargeStarted = 35;     // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for
         public const int ChargeHit = 36;         // Id the ox, Kind 1 the piece broke outright, 0 it still stands, Other the wall piece, Amount the damage, Pos where it hit
+        public const int TreeTrampled = 38;      // Id the tree (node), Kind its item, Other the enemy that trod it down, Pos the tree (NodeRemoved fires too; no wood)
         public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 

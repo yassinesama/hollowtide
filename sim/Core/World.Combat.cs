@@ -595,6 +595,7 @@ namespace Hollowtide.Core
                 // A leap in the air, a breath, a smash (World.Bosses.cs).
                 if (StepAbilities(s, k, pos, events)) continue;
                 pos = new Vec2(e.x[s], e.y[s]);
+                if (Tramples(k)) Trample(s, k, pos, events); // a big boss treads down the trees under it
 
                 // A broodmother drops more enemies as she walks.
                 if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)
@@ -781,6 +782,8 @@ namespace Hollowtide.Core
                         else
                         {
                             dir = inLane ? laneDir : BlendedDirection(field, pos, c);
+                            // The blend of the four cells around can point into a tree or rock beside the road: then the road's own next cell.
+                            if (!k.Flies && !CanStep(k, pos, pos + dir * (cell * 0.5f))) dir = (Grid.CellCentre(next) - pos).Normalized;
                         }
                     }
                 }

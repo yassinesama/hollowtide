@@ -330,11 +330,11 @@ namespace Hollowtide.Core
                 if (r < 1f) continue;
                 int point = kindClass[i], found = -1;
                 for (int j = 0; j < classFields.Count; j++)
-                    if (classFields[j].Fallback == classFields[point] && classFields[j].ClearRadius == r) { found = j; break; }
+                    if (classFields[j].Fallback == classFields[point] && classFields[j].ClearRadius == r && classFields[j].IgnoreTrees == Tramples(k)) { found = j; break; }
                 if (found < 0)
                 {
                     found = classFields.Count;
-                    classFields.Add(new FlowField(Grid) { Climbs = classFields[point].Climbs, ClearRadius = r, Fallback = classFields[point] });
+                    classFields.Add(new FlowField(Grid) { Climbs = classFields[point].Climbs, ClearRadius = r, Fallback = classFields[point], IgnoreTrees = Tramples(k) });
                     classCostPerHp.Add(classCostPerHp[point]); classSeeksWeakSpot.Add(classSeeksWeakSpot[point]);
                 }
                 kindClass[i] = found;

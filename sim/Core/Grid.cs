@@ -362,8 +362,11 @@ namespace Hollowtide.Core
         bool Ground(int cell, bool lakesFrozen)
         {
             byte t = grid.terrain[cell];
-            return (t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen)) && !grid.tree[cell];
+            return (t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen)) && (IgnoreTrees || !grid.tree[cell]);
         }
+
+        /// <summary>A wide field for a walker that treads trees down (size 4 or more): trees do not close its road, only rock, water and the edge.</summary>
+        public bool IgnoreTrees;
 
         /// <summary>
         /// For a walker wider than a tile: its body's half width in cells. A cell is open to it only when every cell whose centre lies within that

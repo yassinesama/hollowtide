@@ -452,3 +452,16 @@ His night 4 picture: the size 6 colossus stood still on the north road of Mounta
 ### Night sounds (8 Nov 2026, Yassine)
 
 No music at night. The bed is B1 soft wind, and in winter B4 winter wind. Over it, sparse night sounds, one every 20 s or so in all: owl, a distant howl, creaks, crickets (not in winter), fire pops. Picked from https://hollowtide-docs.pages.dev/sound/night
+
+### The stone picks (8 Nov 2026, Yassine, from https://hollowtide-docs.pages.dev/belt-themes)
+
+Round five decided. Arrow tower S1: D, stone body (the lower body a solid stone tower, only the top deck and the bow in oak). Flame tower S2: D, stone body. Frost tower S2: no open frame around the crystal any more. Lightning and light towers S3: D, stone body. Catapult S4: redrawn as the arrow tower (an open oak platform on four poles) with the catapult on top instead of the bow; its stone version is B, stone piers. Makers and storehouse S5: row A, the deck becomes cut stone flagstones, oak rails kept, machine unchanged. Walls S6: plank wall and plank gate as drawn; stone wall B, blocks with merlons like a small castle wall, the stone gate two stone pillars with an oak bar.
+
+### Flame and frost towers are Sauron towers (8 Nov 2026, Yassine)
+
+His words: "See the eye of Sauron in Lord of the Rings, I want a flame and frost tower like that where the eye is replaced by a ball of fire or ball of frost." So both towers are a tall slim spire ending in two prongs that cradle a floating ball: a ball of fire on the flame tower, a ball of frost on the frost tower. The ball is the working part (the fire lights, the frost glows). Stone version: the spire in cut stone. Content draws the spire first (a sheet with two or three spire shapes, wood and stone side by side) for his pick, then Blender.
+
+### Walls stand higher (8 Nov 2026, Yassine)
+
+Walls are waist high today. Every wall (wood, plank, stone) and its gate stands higher, a little lower than a tower, so a defended base reads as walled from above. The camera must still see over them into the base; content checks that against the 60 degree camera before committing the models.
+

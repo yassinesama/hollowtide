@@ -5,14 +5,23 @@ namespace Hollowtide.World
 {
     // What a building holds, seen on the building. An arrow tower keeps a tub of arrows on its roof rim,
     // one tub per kind of ammo, from 1 to 8 arrows by how full that store is: empty, no tub. A stone
-    // arrow's tub is stone and its arrows grey, so the two read apart. A storehouse has no stock of its
-    // own (all goes to the one pile), so crates stand on its tile by the size of the pile: one per
-    // 50 items, up to 6. Everything is drawn instanced, read fresh from the sim every frame.
+    // arrow's tub is stone and its arrows grey, so the two read apart. A wood arrow is all wood, the
+    // others carry their material's colour on the head (7 Nov rule). A storehouse has no stock of its
+    // own (all goes to the one pile), so it shows the pile: one tub per kind of arrow in the pile along
+    // its front edge, 1 to 8 arrows by count (one more per 5 arrows), and crates for everything else,
+    // one per 50 items, up to 6. Everything is drawn instanced, read fresh from the sim every frame.
     public sealed class StoreLooks
     {
         const int MostArrows = 8, MostCrates = 6, ItemsPerCrate = 50;
         const float TubRadius = 0.17f, TubHeight = 0.2f, ArrowLength = 0.62f, ArrowWidth = 0.05f, TipWidth = 0.07f, TipLength = 0.17f, Spread = 0.09f, Lean = 9f;
         const float CrateSize = 0.5f;
+        const int ArrowsPerShown = 5;
+
+        // The arrows a storehouse can hold, in the order their tubs stand along its front edge.
+        static readonly string[] ArrowKinds = { "arrow", "stone_arrow", "iron_arrow", "fire_arrow" };
+        // A tub's spot on the front edge, for a storehouse of half width 1 (a bigger one spreads them):
+        // between the two front crates, a little inside the edge.
+        static readonly Vector2[] FrontTubs = { new Vector2(-0.38f, -0.72f), new Vector2(-0.13f, -0.72f), new Vector2(0.13f, -0.72f), new Vector2(0.38f, -0.72f) };
 
         // The four spots on a roof rim, front ones first, so a first tub faces the usual camera.
         static readonly Vector2[] Rim = { new Vector2(-0.5f, -0.55f), new Vector2(0.5f, -0.55f), new Vector2(-0.5f, 0.55f), new Vector2(0.5f, 0.55f) };
@@ -33,12 +42,21 @@ namespace Hollowtide.World
 
         public static int CratesShown(int pile) => Mathf.Clamp(Mathf.CeilToInt(pile / (float)ItemsPerCrate), 0, MostCrates);
 
+        public static int PileArrowsShown(int count) => count <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(count / (float)ArrowsPerShown), 1, MostArrows);
+
+        Bundle BundleOf(string item)
+        {
+            if (!bundles.TryGetValue(item, out var bundle)) { bundle = Make(item); bundles[item] = bundle; }
+            return bundle;
+        }
+
         public bool IsStorehouse(int building) => stores.Contains(building);
 
         static Bundle Make(string item)
         {
             var tubWood = new Color(0.45f, 0.3f, 0.18f);
-            Color tub = tubWood, shaft = new Color(0.82f, 0.66f, 0.42f), tip = new Color(0.93f, 0.93f, 0.9f);
+            // A wood arrow is all wood, head included; the others carry their material on the head.
+            Color tub = tubWood, shaft = new Color(0.82f, 0.66f, 0.42f), tip = new Color(0.6f, 0.43f, 0.24f);
             if (item == "stone_arrow") { tub = new Color(0.55f, 0.56f, 0.6f); shaft = new Color(0.48f, 0.48f, 0.52f); tip = new Color(0.72f, 0.73f, 0.76f); }
             else if (item == "iron_arrow") { shaft = new Color(0.4f, 0.42f, 0.5f); tip = new Color(0.6f, 0.72f, 0.9f); }
             else if (item == "fire_arrow") { tip = new Color(1f, 0.45f, 0.1f); }
@@ -73,7 +91,9 @@ namespace Hollowtide.World
             crate?.Clear();
             stores.Clear();
             var lines = FeelHooks.Stores;
-            int crates = CratesShown(FeelHooks.PileTotal);
+            int arrowsInPile = 0;
+            foreach (var kind in ArrowKinds) arrowsInPile += FeelHooks.PileOf(kind);
+            int crates = CratesShown(FeelHooks.PileTotal - arrowsInPile);
             for (int i = 0; i < lines.Count; i++)
             {
                 var line = lines[i];
@@ -87,11 +107,19 @@ namespace Hollowtide.World
                 if (!view.Contains(new Vector2(at.x, at.z))) continue;
                 if (line.Kind == "storehouse")
                 {
-                    if (crates == 0) continue;
-                    crate ??= new ModelStamp("World/Hex/crate_A_small", ArtTable.Texture("hexagons_medieval"), Color.white, CrateSize);
                     // The spots are laid out for a 2 m storehouse (half width 1); a bigger one spreads them.
                     float half = FeelHooks.BuildingHalf(line.BuildingId);
                     if (half <= 0f) half = 1f;
+                    int tubs = 0;
+                    foreach (var kind in ArrowKinds)
+                    {
+                        int shown = PileArrowsShown(FeelHooks.PileOf(kind));
+                        if (shown == 0) continue;
+                        var front = FrontTubs[tubs++];
+                        Tub(BundleOf(kind), at + new Vector3(front.x * half, 0f, front.y * half), shown);
+                    }
+                    if (crates == 0) continue;
+                    crate ??= new ModelStamp("World/Hex/crate_A_small", ArtTable.Texture("hexagons_medieval"), Color.white, CrateSize);
                     for (int k = 0; k < crates; k++)
                     {
                         var spot = CrateSpots[k];
@@ -107,8 +135,7 @@ namespace Hollowtide.World
                     if (string.IsNullOrEmpty(ammo.Item)) continue;
                     int arrows = ArrowsShown(ammo.Shots, ammo.MaxShots);
                     if (arrows == 0) continue;
-                    if (!bundles.TryGetValue(ammo.Item, out var bundle)) { bundle = Make(ammo.Item); bundles[ammo.Item] = bundle; }
-                    Tub(bundle, at + new Vector3(Rim[k].x, roof, Rim[k].y), arrows);
+                    Tub(BundleOf(ammo.Item), at + new Vector3(Rim[k].x, roof, Rim[k].y), arrows);
                 }
             }
             foreach (var b in bundles.Values) { b.Tub.Draw(); b.Shaft.Draw(); b.Tip.Draw(); }

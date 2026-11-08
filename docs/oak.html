@@ -32,8 +32,8 @@ details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:12px
 <div class="view chain" id="chain"></div>
 <div class="chips">
   <button class="chip on" id="play">Running</button>
-  <span class="chip tip" tabindex="0">Belt 0.75 tiles a second<span class="pop">The speed in content/buildings.json. One bundle every 0.375 tiles, so a new one every half second.</span></span>
-  <span class="chip tip" tabindex="0">Tile is 2 units<span class="pop">Everything is measured against the game tile: a belt frame is 0.9 units of a 2 unit tile.</span></span>
+  <span class="chip tip" tabindex="0">Belt 1.5 m a second<span class="pop">Same speed on the ground as before the grid change. One bundle every 0.75 m, so a new one every half second.</span></span>
+  <span class="chip tip" tabindex="0">Tile is 1 metre<span class="pop">Since 7 Nov night a tile is one metre, half of before: a belt frame is 0.9 m on a 1 m tile, the makers stand on 3 by 3, the rack on 4 by 4.</span></span>
 </div>
 
 <h3>Every piece</h3>
@@ -50,7 +50,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const TILE = 2, SPEED = 0.75 * TILE, SPACING = 0.375 * TILE;
+const TILE = 1, SPEED = 1.5 * TILE, SPACING = 0.75 * TILE; // one metre tiles since 7 Nov night; belt 0.75 tiles a second, a bundle every 0.75 tiles
 const OAK = 0xd9a25a, OAK_DARK = 0x8c5a2b, PLANK = 0xf0d9a8;
 const PIECES = [
   ['belt_straight', 'Belt', 'One tile of belt, slats over small rollers. Tileable end to end.'],
@@ -181,10 +181,10 @@ for (const [name, label, why] of PIECES) {
 const chainEl = document.getElementById('chain');
 const chain = new THREE.Scene(); lights(chain);
 const ccam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 200);
-ccam.position.set(6 * TILE, 11 * TILE, 8 * TILE);
-const controls = new OrbitControls(ccam, chainEl); controls.target.set(6 * TILE, 0, -0.5 * TILE); controls.maxPolarAngle = Math.PI / 2.2; controls.update();
+ccam.position.set(13, 22, 16);
+const controls = new OrbitControls(ccam, chainEl); controls.target.set(13, 0, -0.5); controls.maxPolarAngle = Math.PI / 2.2; controls.update();
 addView(chainEl, chain, ccam, controls);
-const g = ground(40, 30); g.position.set(6 * TILE, -0.01, -0.5 * TILE); chain.add(g);
+const g = ground(60, 40); g.position.set(12, -0.01, -0.5); chain.add(g);
 
 const R = { E: Math.PI / 2, S: 0, W: -Math.PI / 2, N: Math.PI }; // rotation about Y so local +Z (the belt's forward) points that way
 // A turn file is picked by where items come in: from_left takes them in at local +x, from_right at local -x,
@@ -206,13 +206,13 @@ function put(name, tx, tz, dir, extra) {
     return obj;
   });
 }
-// Main line: camp, belt east into a fork that sends north and south (the sim's splitter).
+// Main line in one metre tiles: camp (2 by 2), belt east into the junction that sends north and south.
 put('lumber_camp', 0, 0, 'E');
-for (let x = 1; x <= 5; x++) put('belt_straight', x, 0, 'E');
-put('belt_end', 1, 0, 'W'); // the roller sits at the +z edge, so a run's start is the piece turned round
+for (let x = 2; x <= 11; x++) put('belt_straight', x, 0, 'E');
+put('belt_end', 2, 0, 'W'); // the roller sits at the +z edge, so a run's start is the piece turned round
 // The junction at rotation 0: in the glb, n is +z (world S at rotation 0), s is -z (N), e is -x (W), w is +x (E).
 const JSIDE = { S: 'n', N: 's', W: 'e', E: 'w' };
-put('belt_junction', 6, 0, 'S', o => {
+put('belt_junction', 12, 0, 'S', o => {
   const show = new Set([`arm_${JSIDE.W}_in`, `arrow_${JSIDE.W}_in`, `arm_${JSIDE.N}_out`, `arrow_${JSIDE.N}_out`, `arm_${JSIDE.S}_out`, `arrow_${JSIDE.S}_out`]);
   const used = new Set([JSIDE.W, JSIDE.N, JSIDE.S]);
   o.traverse(c => {
@@ -220,30 +220,31 @@ put('belt_junction', 6, 0, 'S', o => {
     const f = c.name.match(/^belt_junction_arm_([nesw])$/); if (f) c.visible = used.has(f[1]);
   });
 });
-// North branch: turn east, under the bridge, sawmill, belt, turn south, storehouse.
-turn(6, -1, 'S', 'E');
-put('belt_straight', 7, -1, 'E');
-put('belt_straight', 8, -1, 'E');
-put('belt_bridge', 8, -1, 'N');
-let saw = null; put('saw_table', 9, -1, 'E').then(o => { saw = o; o.traverse(c => { c.userData.inChain = true; }); });
-put('belt_straight', 10, -1, 'E'); put('belt_straight', 11, -1, 'E');
-turn(12, -1, 'W', 'S');
-put('belt_straight', 12, 0, 'S'); put('belt_straight', 12, 1, 'S');
-put('storehouse_rack', 12, 2, 'E');
-// South branch: turn east, turn north, over the bridge to the tower.
-put('belt_straight', 6, 1, 'S');
-turn(6, 2, 'N', 'E');
-put('belt_straight', 7, 2, 'E');
-turn(8, 2, 'W', 'N');
-put('belt_straight', 8, 1, 'N'); put('belt_straight', 8, 0, 'N');
-put('belt_straight', 8, -2, 'N');
-put('belt_end', 8, -2, 'N');
-let tower = null; put('arrow_tower', 8, -3, 'S').then(o => { tower = o; });
+// North branch: turn east, under the bridge, the 3 by 3 saw table, belt, turn south, the 4 by 4 rack.
+turn(12, -1, 'S', 'E');
+put('belt_straight', 13, -1, 'E');
+put('belt_straight', 14, -1, 'E');
+put('belt_bridge', 14, -1, 'N');
+put('belt_straight', 15, -1, 'E'); put('belt_straight', 16, -1, 'E');
+let saw = null; put('saw_table', 18, -1, 'E').then(o => { saw = o; o.traverse(c => { c.userData.inChain = true; }); });
+for (let x = 20; x <= 23; x++) put('belt_straight', x, -1, 'E');
+turn(24, -1, 'W', 'S');
+put('belt_straight', 24, 0, 'S'); put('belt_straight', 24, 1, 'S');
+put('storehouse_rack', 24, 3, 'E', o => { o.position.x += 0.5; o.position.z += 0.5; });
+// South branch: down, turn east, turn north, over the bridge to the 2 by 2 tower.
+put('belt_straight', 12, 1, 'S'); put('belt_straight', 12, 2, 'S'); put('belt_straight', 12, 3, 'S');
+turn(12, 4, 'N', 'E');
+put('belt_straight', 13, 4, 'E');
+turn(14, 4, 'W', 'N');
+for (let z = 3; z >= 0; z--) put('belt_straight', 14, z, 'N');
+put('belt_straight', 14, -2, 'N'); put('belt_straight', 14, -3, 'N');
+put('belt_end', 14, -3, 'N');
+let tower = null; put('arrow_tower', 14, -5, 'S').then(o => { tower = o; });
 
 // Items ride polylines of tile centres. The sawmill swaps wood for planks.
 const P = (pts) => pts.map(([x, z, y]) => new THREE.Vector3(x * TILE, (y || 0), z * TILE));
-const pathMain = P([[0.5, 0], [6, 0], [6, -1], [9, -1], [12, -1], [12, 2]]);
-const pathBranch = P([[0.5, 0], [6, 0], [6, 2], [8, 2], [8, -0.4], [8, -0.4, 0.65], [8, -1.6, 0.65], [8, -1.6], [8, -3]]);
+const pathMain = P([[1.5, 0], [12, 0], [12, -1], [18, -1], [24, -1], [24, 2]]);
+const pathBranch = P([[1.5, 0], [12, 0], [12, 4], [14, 4], [14, -0.4], [14, -0.4, 0.65], [14, -1.6, 0.65], [14, -1.6], [14, -4]]);
 function lengthOf(path) { let L = 0; for (let i = 1; i < path.length; i++) L += path[i].distanceTo(path[i - 1]); return L; }
 function at(path, d) {
   for (let i = 1; i < path.length; i++) { const seg = path[i].distanceTo(path[i - 1]); if (d <= seg) return path[i - 1].clone().lerp(path[i], d / seg); d -= seg; }
@@ -295,9 +296,9 @@ function frame() {
     it.d += SPEED * dt;
     const pos = at(it.path, it.d); it.m.position.copy(pos); it.m.position.y += 0.3;
     if (it.path === pathMain) {
-      const inSaw = Math.abs(pos.x - 9 * TILE) < TILE * 0.5 && Math.abs(pos.z + TILE) < 0.1;
+      const inSaw = Math.abs(pos.x - 18 * TILE) < TILE * 1.5 && Math.abs(pos.z + TILE) < 0.1;
       if (inSaw) cutting = true;
-      if (!it.planks && plankProto && pos.x > 9 * TILE) { chain.remove(it.m); it.m = plankProto.clone(true); it.m.position.copy(pos); it.m.position.y += 0.3; chain.add(it.m); it.planks = true; }
+      if (!it.planks && plankProto && pos.x > 18 * TILE) { chain.remove(it.m); it.m = plankProto.clone(true); it.m.position.copy(pos); it.m.position.y += 0.3; chain.add(it.m); it.planks = true; }
     }
   }
   for (let i = items.length - 1; i >= 0; i--) if (items[i].d >= lengthOf(items[i].path) - TILE * 0.4) { chain.remove(items[i].m); items.splice(i, 1); }

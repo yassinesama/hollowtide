@@ -30,8 +30,6 @@ namespace Hollowtide.World
             DontDestroyOnLoad(go);
             me = go.AddComponent<WorkLayer>();
             me.bosses = new BossFeel(go.transform);
-            FeelHooks.FireBreath -= Breath;
-            FeelHooks.FireBreath += Breath;
             FeelHooks.ChargeStarted -= ChargeStarted;
             FeelHooks.ChargeStarted += ChargeStarted;
             FeelHooks.ChargeHit -= ChargeHit;
@@ -73,7 +71,6 @@ namespace Hollowtide.World
             me.flashes.Clear();
         }
 
-        static void Breath(int enemy, Vector3 mouth, float facing, float halfAngle, float reach) { if (me != null) me.bosses.Breath(enemy, mouth, facing, halfAngle, reach); }
         static void ChargeStarted(int enemy, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.ChargeStarted(enemy, from, to, seconds); }
         static void ChargeHit(int enemy, Vector3 at, bool broke) { if (me != null) me.bosses.ChargeHit(enemy, at, broke); }
         static void Crushed(int enemy, Vector3 at, float reach, Vector3[] units) { if (me != null) me.bosses.Crushed(enemy, at, reach, units); }
@@ -201,7 +198,7 @@ namespace Hollowtide.World
             if (shop == null)
             {
                 if (!building.gameObject.activeInHierarchy || building.localScale.y < 1f) return;
-                shop = new Workshop(building, FeelHooks.BuildingHalf(site.BuildingId));
+                shop = new Workshop(building, FeelHooks.BuildingHalf(site.BuildingId), site.Kind);
                 shops[site.BuildingId] = shop;
             }
             shop.Tick(site);

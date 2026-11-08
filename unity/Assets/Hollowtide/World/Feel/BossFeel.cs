@@ -4,33 +4,32 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // The bosses' blows (shift-feel), by the 8 Nov rule "each boss breaks a basic base its own way".
-    // Dragon: fire puffs thrown down its breath cone, small flames licking on every burning thing (read
-    // from the sim's burning list each frame, so they stop when the fire does), embers when a burning
-    // thing collapses. Ox: a dust trail behind its charge, a burst of splinters and dust plus a shake on
+    // Dragon: small flames licking on every burning thing (read from the sim's burning list each frame,
+    // so they stop when the fire does), embers when a burning thing collapses. The breath itself is
+    // world's fire stream alone (8 Nov: one fire, not two). Ox: a dust trail behind its charge, a burst of splinters and dust plus a shake on
     // the hit, bigger when the wall piece breaks. Colossus: a shake, a ring of dust at the full reach of
     // its crush, a puff where each unit fell. Hound: dust and a thud where it lands. World draws the
-    // cone, the charge, the crush ring and the bosses; this only adds the puffs and the shake. Nothing
+    // breath, the charge, the crush ring and the bosses; this only adds the puffs and the shake. Nothing
     // shows or shakes out of sight. Delays run on game time, so they wait on pause and hurry at 2x.
     public sealed class BossFeel
     {
         const float LandShake = 0.25f, ChargeShake = 0.35f, BrokeShake = 0.5f, CrushShake = 0.6f;
-        const float BreathSeconds = 0.4f, LickEvery = 0.2f, TrailEvery = 0.08f;
-        const int BreathPuffs = 8, RingPuffs = 18, MostLicks = 24;
+        const float LickEvery = 0.2f, TrailEvery = 0.08f;
+        const int RingPuffs = 18, MostLicks = 24;
 
         struct Later { public float At; public Vector3 Where; public HitEffects Puff; public float Shake; }
         struct Charge { public int Enemy; public Vector3 From, To; public float Start, Seconds, Next; }
 
         readonly List<Later> waiting = new List<Later>();
         readonly List<Charge> charges = new List<Charge>();
-        readonly HitEffects dust, flame, lick, ember, splinter;
+        readonly HitEffects dust, lick, ember, splinter;
         float clock, nextLick;
 
         public BossFeel(Transform parent)
         {
             dust = Make(parent, "feel: boss dust", new Color(0.55f, 0.47f, 0.38f, 0.9f), 0.45f, 2.6f, 0.8f, 0.7f);
-            // Fire is small, tight and rising (a negative fall lifts): a little flicker inside world's cone and
-            // on burning things, not a burst of orange balls (world's 8 Nov pictures read as polka dots).
-            flame = Make(parent, "feel: breath", new Color(1f, 0.62f, 0.15f, 0.85f), 0.12f, 0.25f, -2.2f, 0.4f);
+            // Fire is small, tight and rising (a negative fall lifts): a little flicker on burning things, not a
+            // burst of orange balls (world's 8 Nov pictures read as polka dots).
             lick = Make(parent, "feel: flames", new Color(1f, 0.75f, 0.25f, 0.85f), 0.07f, 0.12f, -2.4f, 0.3f);
             ember = Make(parent, "feel: embers", new Color(1f, 0.4f, 0.08f, 1f), 0.08f, 1.6f, -0.6f, 1.1f);
             splinter = Make(parent, "feel: splinters", new Color(0.6f, 0.42f, 0.24f, 1f), 0.12f, 3.2f, 2.5f, 0.6f);
@@ -48,28 +47,6 @@ namespace Hollowtide.World
         public void Clear() { waiting.Clear(); charges.Clear(); }
 
         static bool Seen(Vector3 p) => FeelHooks.InSight(p.x, p.z);
-
-        // The sim's facing (degrees, 0 east, counter-clockwise seen from above) as a world direction:
-        // the sim's y is the world's z, so 90 points to +z.
-        static Vector3 Facing(float degrees)
-        {
-            float r = degrees * Mathf.Deg2Rad;
-            return new Vector3(Mathf.Cos(r), 0f, Mathf.Sin(r));
-        }
-
-        // The dragon: puffs thrown down the cone over BreathSeconds, near ones first, spread across its width.
-        public void Breath(int enemy, Vector3 mouth, float facingDeg, float halfAngleDeg, float reach)
-        {
-            var dir = Facing(facingDeg);
-            for (int i = 0; i < BreathPuffs; i++)
-            {
-                float t = Mathf.Lerp(0.25f, 1f, (i + 0.5f) / BreathPuffs);   // from a quarter out, where world's cone has widened
-                float side = Mathf.Lerp(-halfAngleDeg, halfAngleDeg, Mathf.Repeat(i * 0.618f, 1f));
-                var at = mouth + Quaternion.Euler(0f, -side, 0f) * dir * (reach * t);
-                at.y = mouth.y - 1.1f;   // the mouth is 1.5 m up; the puffs roll along the ground
-                if (Seen(at)) Wait(t * BreathSeconds, at, flame, 0f);
-            }
-        }
 
         // Anything destroyed: if it burnt down, embers fly up.
         public void Destroyed(int id, string kind, Vector3 at, bool burnt)

@@ -355,8 +355,43 @@ namespace Hollowtide.Core
         bool Walkable(int cell, bool lakesFrozen)
         {
             if (solidMode) return grid.OpenForUnits(cell, lakesFrozen, ignoreId);
+            if (wide != null) return wide[cell];
+            return Ground(cell, lakesFrozen);
+        }
+
+        bool Ground(int cell, bool lakesFrozen)
+        {
             byte t = grid.terrain[cell];
             return (t == Grid.Ground || (t == Grid.FreezingWater && lakesFrozen)) && !grid.tree[cell];
+        }
+
+        /// <summary>
+        /// For a walker wider than a tile: its body's half width in cells. A cell is open to it only when every cell whose centre lies within that
+        /// distance is ground (water, rock, woods and the map's edge count as closed; walls and buildings stay things to break). 0 for a point walker.
+        /// </summary>
+        public float ClearRadius;
+        /// <summary>The point walker's field to use where this wide field has no road (a wide body is never stuck).</summary>
+        public FlowField Fallback;
+        bool[] wide;
+
+        void MarkWide(bool lakesFrozen)
+        {
+            int w = grid.Width, h = grid.Height, r = (int)Math.Floor(ClearRadius);
+            if (wide == null) wide = new bool[grid.CellCount];
+            float r2 = ClearRadius * ClearRadius;
+            for (int cy = 0; cy < h; cy++)
+                for (int cx = 0; cx < w; cx++)
+                {
+                    bool ok = true;
+                    for (int dy = -r; dy <= r && ok; dy++)
+                        for (int dx = -r; dx <= r; dx++)
+                        {
+                            if (dx * dx + dy * dy > r2) continue;
+                            int x = cx + dx, y = cy + dy;
+                            if (x < 0 || y < 0 || x >= w || y >= h || !Ground(y * w + x, lakesFrozen)) { ok = false; break; }
+                        }
+                    wide[cy * w + cx] = ok;
+                }
         }
 
         /// <summary>
@@ -381,6 +416,7 @@ namespace Hollowtide.Core
         {
             Refreshes++;
             ignoreId = ignoreBlockerId;
+            if (ClearRadius >= 1f && !solidMode) MarkWide(lakesFrozen);
             int w = grid.Width, h = grid.Height;
             for (int i = 0; i < dist.Length; i++) { dist[i] = Unreachable; dir[i] = NoDirection; }
             heapCount = 0;

@@ -320,6 +320,25 @@ namespace Hollowtide.Core
                 first = false;
                 kindClass[i] = found;
             }
+            // A walker wider than a tile keeps its whole body on ground: its own field, with the point walkers' field of its class to fall back on.
+            for (int i = 0; i < kindClass.Length; i++)
+            {
+                if (kindClass[i] < 0) continue;
+                var k = Tables.Enemies[i];
+                if (k.Flies || k.Stationary) continue;
+                float r = k.Radius / Grid.CellSize;
+                if (r < 1f) continue;
+                int point = kindClass[i], found = -1;
+                for (int j = 0; j < classFields.Count; j++)
+                    if (classFields[j].Fallback == classFields[point] && classFields[j].ClearRadius == r) { found = j; break; }
+                if (found < 0)
+                {
+                    found = classFields.Count;
+                    classFields.Add(new FlowField(Grid) { Climbs = classFields[point].Climbs, ClearRadius = r, Fallback = classFields[point] });
+                    classCostPerHp.Add(classCostPerHp[point]); classSeeksWeakSpot.Add(classSeeksWeakSpot[point]);
+                }
+                kindClass[i] = found;
+            }
             // Ghosts pass through walls and buildings (they cost nothing to cross) but go round water and mountains like walkers.
             ghostClass = -1;
             for (int i = 0; i < kindClass.Length; i++)
@@ -332,6 +351,13 @@ namespace Hollowtide.Core
 
         /// <summary>The field this enemy kind walks by.</summary>
         public FlowField FieldFor(int enemyKind) => classFields[kindClass[enemyKind]];
+
+        /// <summary>The field an enemy of this kind standing in this cell walks by: a wide body's own, or the point walkers' where its own has no road.</summary>
+        public FlowField FieldAt(int enemyKind, int cell)
+        {
+            var f = classFields[kindClass[enemyKind]];
+            return f.Fallback != null && f.dist[cell] == FlowField.Unreachable ? f.Fallback : f;
+        }
         public int BreakClassCount => classFields.Count;
 
         /// <summary>Marks the flow field for a refresh at the start of the next tick.</summary>
@@ -455,7 +481,7 @@ namespace Hollowtide.Core
             if (Tables.Enemies[kind].Flies) return true;
             if (!Grid.InMap(p)) return false;
             int c = Grid.CellOf(p);
-            return !Grid.Solid(c, lakesFrozen) && FieldFor(kind).Distance[c] != FlowField.Unreachable;
+            return !Grid.Solid(c, lakesFrozen) && FieldAt(kind, c).Distance[c] != FlowField.Unreachable;
         }
 
         /// <summary>Spawns count enemies of a kind at a point, spread evenly over the given seconds. With a facing the point is a portal's centre: see PortalSpot.</summary>

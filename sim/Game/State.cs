@@ -335,7 +335,7 @@ namespace Hollowtide.Game
                 only.RiftId = 0; only.Open = sim.phase == Phase.Night; only.Known = true;
                 if (sim.World.FlowVersion == roadVersion && runner == roadKind) return;
                 roadVersion = sim.World.FlowVersion; roadKind = runner;
-                (runner >= 0 ? sim.World.FieldFor(runner) : sim.World.Flow).Trace(start, only.Points);
+                (runner >= 0 ? sim.World.FieldAt(runner, sim.World.Grid.CellOf(start)) : sim.World.Flow).Trace(start, only.Points);
                 EnemyRoadVersion++;
                 return;
             }
@@ -346,8 +346,7 @@ namespace Hollowtide.Game
             var world = sim.World;
             if (world.FlowVersion == roadVersion && kind == roadKind) return;
             roadVersion = world.FlowVersion; roadKind = kind;
-            var field = kind >= 0 ? world.FieldFor(kind) : world.Flow;
-            for (int i = 0; i < rifts.Count; i++) field.Trace(rifts[i].Pos, enemyRoad[i].Points);
+            for (int i = 0; i < rifts.Count; i++) (kind >= 0 ? world.FieldAt(kind, world.Grid.CellOf(rifts[i].Pos)) : world.Flow).Trace(rifts[i].Pos, enemyRoad[i].Points);
             EnemyRoadVersion++;
         }
 

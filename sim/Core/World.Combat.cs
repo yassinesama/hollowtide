@@ -734,8 +734,8 @@ namespace Hollowtide.Core
                 else
                 {
                     // The quickest road in time for this kind: going round costs walking, a wall or building in the way costs the time to break it.
-                    var field = FieldFor(e.kind[s]);
                     int c = Grid.CellOf(pos);
+                    var field = FieldAt(e.kind[s], c);
                     int distHere = field.dist[c];
                     int next = field.NextCell(c);
                     e.goalDistance[s] = distHere == FlowField.Unreachable ? float.MaxValue : distHere;

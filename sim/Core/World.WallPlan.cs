@@ -249,7 +249,7 @@ namespace Hollowtide.Core
         public System.Collections.Generic.List<Vec2> WalkerRoad(int enemyKind, Vec2 from)
         {
             if (flowDirty) RefreshFlow();
-            var field = FieldFor(enemyKind);
+            var field = FieldAt(enemyKind, Grid.CellOf(from));
             var road = new System.Collections.Generic.List<Vec2>();
             int c = Grid.CellOf(from);
             for (int guard = 0; guard < Grid.CellCount && c >= 0; guard++)

@@ -155,6 +155,7 @@ namespace Hollowtide.Bridge
         public int BuildingCount;
         public readonly int[] BuildingId, BuildingKind, BuildingRotation, BuildingHopper, BuildingHopperMax, BuildingHopperItem;
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
+        public readonly float[] BuildingHalf;   // half its width in world units: the footprint is its centre plus and minus this (a 3 by 3 on 1 m tiles is 1.5)
         public readonly bool[] BuildingWrecked;
         public readonly byte[] BuildingStall;
         // The lantern on the roof: Hollowtide.Core.BuildingLight (None, Green, Amber, Red) and LightReason, as bytes.
@@ -234,7 +235,7 @@ namespace Hollowtide.Bridge
             BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];
             BuildingAmmoItem = new int[caps.Buildings * MaxAmmo]; BuildingAmmoShots = new int[caps.Buildings * MaxAmmo]; BuildingAmmoMaxShots = new int[caps.Buildings * MaxAmmo];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
-            BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings];
+            BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings]; BuildingHalf = new float[caps.Buildings];
             BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
         }
     }

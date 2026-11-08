@@ -806,6 +806,8 @@ namespace Hollowtide.Bridge
 
         public static UiCatalog MakeCatalog(IReadOnlyDictionary<string, string> content, int maxRing = int.MaxValue)
         {
+            // The UI cannot see the sim: give it the sim's tile size before any row is sized in tiles.
+            PlacementTool.Tile = Hollowtide.Game.GameContent.TileSize;
             var c = HollowtideCatalog.Create();
             c.maxRing = maxRing;
             // Rings for the admin panel: every item, enemy and unit kind, from content (missing means 0).

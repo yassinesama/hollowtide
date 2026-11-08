@@ -892,7 +892,7 @@ namespace Hollowtide.Bridge
                 s.HopperN[bc] = hn;
                 bool tower = st.IsTower(b);
                 s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
-                s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
+                s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHalf[bc] = b.Half; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
                 // Hopper size for every building that takes items in (towers, refiners, barracks), not only towers.
                 s.BuildingHopper[bc] = tower ? b.StockTotal : 0; s.BuildingHopperMax[bc] = st.BuildingKindOf(b).HopperMax;
                 s.BuildingMaxHp[bc] = b.MaxHp; s.BuildingRule[bc] = (byte)b.Rule; s.BuildingRallyX[bc] = b.Rally.x; s.BuildingRallyY[bc] = b.Rally.y;

@@ -88,6 +88,13 @@ Boss breaks, page boss-breaks.html (the 8 Nov 2026 rule where each boss breaks a
 - qubodup, Synthesized explosion: https://opengameart.org/content/synthesized-explosion
 - NenadSimic, Muffled distant explosion: https://opengameart.org/content/muffled-distant-explosion
 
+Night sounds, page night.html (candidates for the night with no music, 8 Nov 2026; all CC0, read on each pack page on 8 Nov 2026), built by build_night.py from these, the fire crackling above, and three clips already in the game (night_crickets_loop.mp3, night_howl.ogg, winter_wind_loop.ogg):
+- Luke.RUSTLTD, wind1 (five 60 s wind recordings): https://opengameart.org/content/wind1
+- JaggedStone, Loopable dungeon ambience: https://opengameart.org/content/loopable-dungeon-ambience
+- Aj_, Bird, cricket, frog and mosquito sounds: https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds
+- AntumDeluge, Tree creaking: https://opengameart.org/content/tree-creaking
+- Kenney, 50 RPG sound effects (creaks): https://opengameart.org/content/50-rpg-sound-effects
+
 Music round two, page music.html (Yassine picked D7, Thatched Villagers, for the day on 8 Nov 2026, in the game as music_day.ogg; no night music at all, the night gets sound effects only; licence read on https://incompetech.com/music/royalty-free/faq.html on 7 Nov 2026). All six are by Kevin MacLeod under CC-BY 4.0 and need a credit line in the game and on the itch page, in this shape: Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 - Village Consort: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007
 - Thatched Villagers: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100720

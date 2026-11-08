@@ -319,6 +319,8 @@ namespace Hollowtide.Core
         public float RepairPerItem = 10f;
         /// <summary>Above 0 for a piece drawn on its own (a gate): one tile edge whatever the drag. 0 means a line of edges from point to point.</summary>
         public float FixedLength;
+        /// <summary>A wall line of this kind: the gate kind laid in it over a belt, of its material (Tables.Walls index), or -1 for the plain gate.</summary>
+        public int GateKind = -1;
     }
 
     public sealed class BeltSpec

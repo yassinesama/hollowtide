@@ -591,7 +591,7 @@ namespace Hollowtide.Game
                     {
                         var wo = (JObject)w.Value;
                         if (J.I(wo, "ring", 1) > maxRing) continue;
-                        bool gate = w.Name == "gate";
+                        bool gate = w.Name == "gate" || J.B(wo, "beltsCross", false) || w.Name.EndsWith("_gate");
                         t.Walls.Add(new WallKind
                         {
                             Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
@@ -601,6 +601,13 @@ namespace Hollowtide.Game
                         // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                         var wk = t.Walls[t.Walls.Count - 1];
                         wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerTile.Items.Length > 0 ? wk.CostPerTile.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
+                    }
+                    // Each wall's own gate, of its material: the row's "gate" key, else the row named gate_<wall> (gate_plank, gate_stone).
+                    foreach (var w in ((JObject)p.Value).Properties())
+                    {
+                        int wi = t.FindWall(w.Name);
+                        if (wi < 0 || t.Walls[wi].BeltsCross) continue;
+                        t.Walls[wi].GateKind = J.S((JObject)w.Value, "gate") is string gname ? t.FindWall(gname) : t.FindWall("gate_" + w.Name);
                     }
                     continue;
                 }

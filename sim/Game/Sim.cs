@@ -687,7 +687,7 @@ namespace Hollowtide.Game
                     if (why != null) throw new ContentException($"prebuilt walls[{i}] {kind} from {from} to {to}: {why}");
                     foreach (var piece in plan)
                     {
-                        if (piece.Status != WallPieceStatus.Ok) continue;
+                        if (!WallPieces.Lays(piece.Status)) continue;
                         if (piece.ReplacesWall != 0) World.Remove(piece.ReplacesWall, false, events); // a gate listed after the line it stands in
                         int id = World.AddWall(k, piece.From, piece.To);
                         if (hp > 0) World.SetWallHealth(id, hp);

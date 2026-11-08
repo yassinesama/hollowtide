@@ -11,6 +11,16 @@ namespace Hollowtide.Core
         Blocked = 1,
         /// <summary>A building stands here: the line stops at its edges and the building closes the gap. Nothing is laid, BuildingId says which.</summary>
         SkippedBuilding = 2,
+        /// <summary>A weaker wall (or gate) stands on this edge: it becomes this kind in place, at this kind's price; ReplacesWall says which (DESIGN.md, 8 Nov).</summary>
+        Upgrade = 3,
+        /// <summary>A wall as strong or stronger already stands here: nothing is laid, Reason same_or_better.</summary>
+        Skipped = 4,
+    }
+
+    public static class WallPieces
+    {
+        /// <summary>True for a piece that will be laid or upgraded and paid for.</summary>
+        public static bool Lays(WallPieceStatus s) => s == WallPieceStatus.Ok || s == WallPieceStatus.Upgrade;
     }
 
     /// <summary>One stretch of a drawn wall line, in order from its start: a wall piece, a gate over a belt, or a building it skips.</summary>
@@ -111,23 +121,33 @@ namespace Hollowtide.Core
                         continue;
                     }
                     int onEdge = Grid.EdgeWall(cell, other);
-                    if (onEdge != 0 && !ReplacesEdge(k, onEdge))
+                    if (onEdge != 0)
                     {
-                        piece.Kind = -1; piece.Status = WallPieceStatus.SkippedBuilding;
-                        into.Add(piece);
-                        continue;
+                        int becomes = OnWallBecomes(kind, onEdge);
+                        if (becomes < 0)
+                        {
+                            piece.Kind = -1; piece.Status = WallPieceStatus.Skipped; piece.Reason = "same_or_better";
+                            into.Add(piece);
+                            continue;
+                        }
+                        piece.Kind = becomes;
+                        piece.Gate = Tables.Walls[becomes].BeltsCross;
+                        // A stronger wall (or its gate) over a weaker one is an upgrade; a gate dropped into a wall takes its place.
+                        if (!k.BeltsCross) piece.Status = WallPieceStatus.Upgrade;
                     }
                     piece.ReplacesWall = onEdge;
                     if (onEdge == 0 && nearCrossing)
                     {
-                        if (gateKind >= 0) { piece.Kind = gateKind; piece.Gate = true; }
+                        int gk = k.GateKind >= 0 ? k.GateKind : gateKind; // a plank or stone line gets its own material's gate
+                        if (gk >= 0) { piece.Kind = gk; piece.Gate = true; }
                         else if (crossing[i]) { piece.Status = WallPieceStatus.Blocked; piece.Reason = "needs_gate"; }
                     }
                 }
-                if (piece.Status == WallPieceStatus.Ok)
+                if (piece.Status == WallPieceStatus.Upgrade && OnSite(piece.ReplacesWall)) { piece.Status = WallPieceStatus.Blocked; piece.Reason = "busy"; }
+                if (WallPieces.Lays(piece.Status))
                 {
                     laid++;
-                    string why = CheckWall(piece.Kind, a, b);
+                    string why = piece.ReplacesWall != 0 ? null : CheckWall(piece.Kind, a, b);
                     if (why != null) { piece.Status = WallPieceStatus.Blocked; piece.Reason = why; }
                 }
                 if (piece.Status == WallPieceStatus.Blocked) first = first ?? piece.Reason;
@@ -137,20 +157,28 @@ namespace Hollowtide.Core
             return first;
         }
 
-        /// <summary>A gate takes any wall's place; a wall takes the place of a weaker wall, never of a gate or a stronger one.</summary>
-        bool ReplacesEdge(WallKind k, int wallId)
+        /// <summary>
+        /// What a piece of this kind becomes on an edge where a wall already stands, or -1 (skipped, same_or_better). A gate takes a wall's
+        /// place as that wall's material's gate (never another gate's). A wall takes a weaker wall's place; over a gate it upgrades the gate
+        /// to its own material's gate when that is stronger (DESIGN.md, 8 Nov, "Walls upgrade in place").
+        /// </summary>
+        int OnWallBecomes(int kind, int wallId)
         {
-            if (!Walls.TryResolve(wallId, out int s)) return false;
+            if (!Walls.TryResolve(wallId, out int s)) return -1;
+            var k = Tables.Walls[kind];
             var there = Tables.Walls[Walls.items[s].Kind];
-            return !there.BeltsCross && (k.BeltsCross || k.Hp > there.Hp);
+            if (k.BeltsCross) return there.BeltsCross ? -1 : (there.GateKind >= 0 ? there.GateKind : kind);
+            if (!there.BeltsCross) return k.Hp > there.Hp ? kind : -1;
+            return k.GateKind >= 0 && Tables.Walls[k.GateKind].Hp > there.Hp ? k.GateKind : -1;
         }
 
         /// <summary>Adds what one piece costs to totals (by item). A skipped building costs nothing. A gate over a wall counts that wall's price off its own, item by item, down to 0.</summary>
         public void AddPieceCost(WallPiece p, int[] totals)
         {
-            if (p.Status == WallPieceStatus.SkippedBuilding) return;
+            if (p.Status == WallPieceStatus.SkippedBuilding || p.Status == WallPieceStatus.Skipped || p.Kind < 0) return;
             var c = WallCost(p.Kind, p.From, p.To, out float scale);
-            bool countOff = Tables.Walls[p.Kind].BeltsCross && p.ReplacesWall != 0 && Walls.TryResolve(p.ReplacesWall, out _);
+            // A gate dropped into a wall counts the wall's price off; an upgrade (a gate's too) pays its own price in full.
+            bool countOff = Tables.Walls[p.Kind].BeltsCross && p.Status != WallPieceStatus.Upgrade && p.ReplacesWall != 0 && Walls.TryResolve(p.ReplacesWall, out _);
             for (int i = 0; i < c.Items.Length; i++)
             {
                 int need = Need(c.Counts[i], scale);
@@ -170,7 +198,7 @@ namespace Hollowtide.Core
             Array.Clear(totals, 0, totals.Length);
             foreach (var p in pieces)
             {
-                if (p.Status == WallPieceStatus.Ok) AddPieceCost(p, totals);
+                if (WallPieces.Lays(p.Status)) AddPieceCost(p, totals);
             }
         }
     }

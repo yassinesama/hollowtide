@@ -145,6 +145,8 @@ namespace Hollowtide.Game
         public bool Turned { get; internal set; }
         /// <summary>PlaceBuilding (Check and Apply): the belt pieces under the footprint it takes the place of (Apply refunds them in Refund). 0 otherwise.</summary>
         public int Replaced { get; internal set; }
+        /// <summary>PlaceWall (Check and Apply): the pieces of the line that upgrade a weaker wall in place (Status Upgrade); Cost covers them. 0 otherwise.</summary>
+        public int Upgraded { get; internal set; }
         /// <summary>GrowHearthfire refused: what the pile lacks of the bill, item name to count. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Missing { get; internal set; }
         /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>

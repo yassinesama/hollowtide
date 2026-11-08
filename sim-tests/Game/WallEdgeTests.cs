@@ -27,38 +27,26 @@ namespace Hollowtide.Sim.Tests.Game
             return (w.FixedCost.IsFree ? w.CostPerTile : w.FixedCost).Count(s.Content.Tables.Items.Find(item));
         }
 
-        [Fact]
-        public void A_gate_on_an_edge_of_the_same_material_replaces_it_for_the_gate_price_less_the_wall()
+        [Theory]
+        [InlineData("palisade", "gate", "wood")]
+        [InlineData("plank", "gate_plank", "plank")]
+        [InlineData("stone", "gate_stone", "block")]
+        public void A_gate_dropped_into_a_wall_is_of_that_wall_and_costs_its_price_less_the_wall(string wall, string gateKind, string item)
         {
             var sim = G.Rich();
-            var ids = Line(sim, "plank");
-            int planks = Pile(sim, "plank"), net = Price(sim, "gate", "plank") - Price(sim, "plank", "plank");
-            Assert.True(net > 0);
+            var ids = Line(sim, wall);
+            int have = Pile(sim, item), net = Price(sim, gateKind, item) - Price(sim, wall, item);
             var gate = new PlaceWall(A, B, "gate");
             var check = sim.Check(gate);
             Assert.True(check.Ok, check.Reason);
-            Assert.Equal(3 * net, check.Cost["plank"]);                                 // three pieces
+            Assert.Equal(System.Math.Max(0, 3 * net), check.Cost.TryGetValue(item, out int c) ? c : 0); // three pieces
             Assert.Equal(WallPieceStatus.Ok, check.Plan[0].Status);
             var r = sim.Apply(gate);
             Assert.True(r.Ok, r.Reason);
-            Assert.Equal(planks - 3 * net, Pile(sim, "plank"));
+            Assert.Equal(have - System.Math.Max(0, 3 * net), Pile(sim, item));
             Assert.False(sim.World.Walls.TryResolve(ids[0], out _));
-            Assert.Equal("gate", sim.State.WallKindName(At(sim, r.Id).Kind));
+            Assert.Equal(gateKind, sim.State.WallKindName(At(sim, r.Id).Kind));
             Assert.Equal(3, sim.World.Walls.Count);
-        }
-
-        [Theory]
-        [InlineData("palisade", "wood")]
-        [InlineData("stone", "block")]
-        public void A_gate_on_an_edge_of_another_material_counts_nothing_off_and_gives_nothing_back(string wall, string item)
-        {
-            var sim = G.Rich();
-            Line(sim, wall);
-            int planks = Pile(sim, "plank"), other = Pile(sim, item), price = 3 * Price(sim, "gate", "plank");
-            var r = sim.Apply(new PlaceWall(A, B, "gate"));
-            Assert.True(r.Ok, r.Reason);
-            Assert.Equal(price, r.Cost["plank"]);
-            Assert.Equal((planks - price, other), (Pile(sim, "plank"), Pile(sim, item)));
         }
 
         [Fact]
@@ -80,7 +68,7 @@ namespace Hollowtide.Sim.Tests.Game
             int wood = Pile(sim, "wood"), blocks = Pile(sim, "block"), price = 3 * Price(sim, "stone", "block");
             var line = new PlaceWall(A, B, "stone");
             var check = sim.Check(line);
-            Assert.Equal(new[] { WallPieceStatus.Ok, WallPieceStatus.Ok, WallPieceStatus.Ok }, check.Plan.Select(p => p.Status));
+            Assert.Equal(new[] { WallPieceStatus.Upgrade, WallPieceStatus.Upgrade, WallPieceStatus.Upgrade }, check.Plan.Select(p => p.Status)); // DESIGN.md, 8 Nov: upgraded in place
             Assert.All(check.Plan, p => Assert.NotEqual(0, p.ReplacesWall));
             Assert.Equal(price, check.Cost["block"]);
             var r = sim.Apply(line);
@@ -98,16 +86,19 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.Rich();
             Line(sim, "stone");
-            Assert.All(sim.Check(new PlaceWall(A, B, "palisade")).Plan, p => Assert.Equal(WallPieceStatus.SkippedBuilding, p.Status));
-            Assert.All(sim.Check(new PlaceWall(A, B, "stone")).Plan, p => Assert.Equal(WallPieceStatus.SkippedBuilding, p.Status));
+            Assert.All(sim.Check(new PlaceWall(A, B, "palisade")).Plan, p => { Assert.Equal(WallPieceStatus.Skipped, p.Status); Assert.Equal("same_or_better", p.Reason); });
+            Assert.All(sim.Check(new PlaceWall(A, B, "stone")).Plan, p => { Assert.Equal(WallPieceStatus.Skipped, p.Status); Assert.Equal("same_or_better", p.Reason); });
         }
 
         [Fact]
-        public void Stone_is_not_laid_over_a_gate()
+        public void Stone_over_a_wooden_gate_upgrades_it_to_the_stone_gate()
         {
             var sim = G.Rich();
-            sim.Apply(new PlaceWall(A, B, "gate"));
-            Assert.Equal(WallPieceStatus.SkippedBuilding, sim.Check(new PlaceWall(A, B, "stone")).Plan[0].Status);
+            Assert.True(sim.Apply(new PlaceWall(A, B, "gate")).Ok);
+            var r = sim.Apply(new PlaceWall(A, B, "stone"));
+            Assert.True(r.Ok, r.Reason);
+            Assert.All(r.Plan, p => Assert.Equal(WallPieceStatus.Upgrade, p.Status));
+            Assert.Equal("gate_stone", sim.State.WallKindName(At(sim, r.Id).Kind));
         }
 
         [Fact]

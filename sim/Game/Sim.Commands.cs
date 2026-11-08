@@ -495,7 +495,7 @@ namespace Hollowtide.Game
             for (int k = 0; k < pieces.Count; k++)
             {
                 var piece = pieces[k];
-                if (piece.Status != WallPieceStatus.Ok || InBuildCircle((piece.From + piece.To) * 0.5f)) continue;
+                if (!WallPieces.Lays(piece.Status) || InBuildCircle((piece.From + piece.To) * 0.5f)) continue;
                 piece.Status = WallPieceStatus.Blocked;
                 piece.Reason = Reasons.TooFar;
                 pieces[k] = piece;
@@ -512,7 +512,7 @@ namespace Hollowtide.Game
             for (int k = 0; k < pieces.Count; k++)
             {
                 var piece = pieces[k];
-                if (piece.Status != WallPieceStatus.Ok) continue;
+                if (!WallPieces.Lays(piece.Status)) continue;
                 World.AddPieceCost(piece, running);
                 for (int i = 0; i < running.Length; i++)
                     if (running[i] > World.PileOf(i))
@@ -525,22 +525,23 @@ namespace Hollowtide.Game
                     }
             }
             int toLay = 0;
-            foreach (var p in pieces) if (p.Status == WallPieceStatus.Ok) toLay++;
+            int upgraded = 0;
+            foreach (var p in pieces) { if (WallPieces.Lays(p.Status)) toLay++; if (p.Status == WallPieceStatus.Upgrade) upgraded++; }
             if (toLay == 0) return new Result(false, shortOf ?? why ?? Reasons.Blocked) { Plan = pieces, Cost = cost };
             // The line lays what it can: the price is the pieces laid.
             World.PlanCost(pieces, totals);
             cost = new Dictionary<string, int>();
             for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
-            if (!apply) return new Result(true, null) { Plan = pieces, Cost = cost };
+            if (!apply) return new Result(true, null) { Plan = pieces, Cost = cost, Upgraded = upgraded };
             int first = 0;
             foreach (var p in pieces)
             {
-                if (p.Status != WallPieceStatus.Ok) continue; // skipped buildings lay nothing
+                if (!WallPieces.Lays(p.Status)) continue; // skipped buildings and walls lay nothing
                 int wid = p.ReplacesWall != 0 ? ReplaceWallEdge(p) : LayWall(p);
                 World.StartFrame(wid, events);
                 if (first == 0) first = wid;
             }
-            return new Result(true, null, null, first) { Plan = pieces, Cost = cost };
+            return new Result(true, null, null, first) { Plan = pieces, Cost = cost, Upgraded = upgraded };
         }
 
         int LayWall(WallPiece p)
@@ -559,7 +560,7 @@ namespace Hollowtide.Game
             World.Walls.TryResolve(p.ReplacesWall, out int old);
             int oldKind = World.Walls.items[old].Kind;
             int wid;
-            if (p.Gate) { World.Remove(p.ReplacesWall, false, events); wid = World.AddWall(p.Kind, p.From, p.To); }
+            if (p.Gate && p.Status != WallPieceStatus.Upgrade) { World.Remove(p.ReplacesWall, false, events); wid = World.AddWall(p.Kind, p.From, p.To); }
             else
             {
                 wid = World.SwapWall(p.ReplacesWall, p.Kind);

@@ -65,5 +65,32 @@
     "behaviour": "walker", "ring": 0, "boss": true, "hp": 3600, "speed": 1.2, "size": 6, "damage": 0, "attacksPerSecond": 0.25,
     "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "smashTiles": 5, "smashDamage": 600, "smashKillsUnits": true, "onlyTowersHurt": true,
     "resist": {}, "immune": [], "weakTo": {}
+  },
+  "carrion_kite": {
+    "behaviour": "walker", "ring": 2, "hp": 90, "speed": 4.5, "size": 1.0, "damage": 10, "attacksPerSecond": 0.5,
+    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "nearest_building",
+    "dives": {"targets": ["belt", "refiner"], "takesItems": 3, "everySeconds": 6},
+    "resist": {}, "immune": ["rock", "frost"], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
+  },
+  "mire_eel": {
+    "behaviour": "walker", "ring": 1, "hp": 60, "speed": 6, "size": 0.9, "damage": 8, "attacksPerSecond": 1.0,
+    "flies": false, "swims": "only", "ethereal": false, "armor": 0, "targets": "nearest_building", "landsAtShoreNearest": "hearthfire",
+    "resist": {}, "immune": [], "weakTo": {"pierce": 1.5, "lightning": 1.5}
+  },
+  "drowned": {
+    "behaviour": "walker", "ring": 2, "hp": 140, "speed": 1.5, "size": 1.1, "damage": 15, "attacksPerSecond": 0.5,
+    "flies": false, "swims": "also", "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "pierce": 1.5}
+  },
+  "bone_archer": {
+    "behaviour": "walker", "ring": 1, "hp": 40, "speed": 3, "size": 0.8, "damage": 6, "attacksPerSecond": 0.5,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "range": 10, "shootsOverWalls": true, "damageToBuildings": 6,
+    "resist": {}, "immune": [], "weakTo": {"rock": 2.0, "physical": 1.5}
+  },
+  "shield_husk": {
+    "behaviour": "breaker", "ring": 2, "hp": 200, "speed": 1.4, "size": 1.1, "damage": 20, "attacksPerSecond": 0.5,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"]},
+    "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "lightning": 1.5}
   }
 }

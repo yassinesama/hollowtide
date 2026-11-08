@@ -69,6 +69,27 @@ MATRIX = {
         "dies": [("catapult", "stone"), ("holy_tower", "silver"), ("flame_tower", "coal"), ("frost_tower", "lapis")],
         "shrugs": [],
     },
+    # Second wave (8 Nov evening). The shield husk's shield is directional, so arrows from the front are not in this table.
+    "carrion_kite": {
+        "dies": [("arrow_tower", "wood"), ("tesla_tower", "copper")],
+        "shrugs": [("catapult", "stone"), ("frost_tower", "lapis")],
+    },
+    "mire_eel": {
+        "dies": [("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
+        "shrugs": [],
+    },
+    "drowned": {
+        "dies": [("flame_tower", "coal"), ("arrow_tower", "iron_arrow")],
+        "shrugs": [],
+    },
+    "bone_archer": {
+        "dies": [("catapult", "stone"), ("arrow_tower", "wood")],
+        "shrugs": [],
+    },
+    "shield_husk": {
+        "dies": [("flame_tower", "coal"), ("tesla_tower", "copper")],
+        "shrugs": [],
+    },
 }
 
 

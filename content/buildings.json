@@ -59,6 +59,24 @@
     }
   },
 
+  "ballista_mast": {
+    "displayName": "Ballista mast", "what": "Shoots only flyers. 1 plank is 5 bolts; iron bolts hit harder and go through two flyers in a line.", 
+    "kind": "tower", "revealRadius": 27, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"plank": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 200, "tiles": 2,
+    "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": false, "feedPriority": ["iron", "plank"],
+    "feeds": {
+      "plank": {"projectile": "bolt",     "damageKind": "physical", "damage": 25, "shotsPerSecond": 0.667, "effect": null,     "shotsPerItem": 5, "storeMax": 50},
+      "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 40, "shotsPerSecond": 0.667, "effect": "pierce", "shotsPerItem": 5, "storeMax": 50, "pierceCount": 2}
+    }
+  },
+  "harpoon_pier": {
+    "displayName": "Harpoon pier", "what": "Built on the shore, half over the water. Harpoons swimmers with iron; fire pots become barrels that skim the water and burst.", 
+    "kind": "tower", "revealRadius": 20, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"plank": 20}, "stoneUpgradeCost": {"block": 8}, "hp": 200, "tiles": 2,
+    "placement": "shore", "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": false, "hitsWaterOnly": true, "feedPriority": ["fire_pot", "iron"],
+    "feeds": {
+      "iron":     {"projectile": "harpoon", "damageKind": "pierce", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "shotsPerItem": 5, "storeMax": 50},
+      "fire_pot": {"projectile": "barrel",  "damageKind": "fire",   "damage": 40, "shotsPerSecond": 0.5, "effect": null, "skims": true, "splashRadius": 3}
+    }
+  },
   "lumber_camp": {
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
     "kind": "extractor", "nodeKinds": ["woods"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 15}, "stoneUpgradeCost": {"block": 8}, "hp": 400, "tiles": 2,

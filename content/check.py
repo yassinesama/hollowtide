@@ -71,20 +71,20 @@ MATRIX = {
     },
     # Second wave (8 Nov evening). The shield husk's shield is directional, so arrows from the front are not in this table.
     "carrion_kite": {
-        "dies": [("arrow_tower", "wood"), ("tesla_tower", "copper")],
-        "shrugs": [("catapult", "stone"), ("frost_tower", "lapis")],
+        "dies": [("ballista_mast", "plank"), ("arrow_tower", "wood"), ("tesla_tower", "copper")],
+        "shrugs": [("catapult", "stone"), ("frost_tower", "lapis"), ("harpoon_pier", "iron")],
     },
     "mire_eel": {
-        "dies": [("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
-        "shrugs": [],
+        "dies": [("harpoon_pier", "iron"), ("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
+        "shrugs": [("ballista_mast", "plank")],
     },
     "drowned": {
-        "dies": [("flame_tower", "coal"), ("arrow_tower", "iron_arrow")],
-        "shrugs": [],
+        "dies": [("harpoon_pier", "fire_pot"), ("flame_tower", "coal"), ("arrow_tower", "iron_arrow")],
+        "shrugs": [("ballista_mast", "plank")],
     },
     "bone_archer": {
         "dies": [("catapult", "stone"), ("arrow_tower", "wood")],
-        "shrugs": [],
+        "shrugs": [("ballista_mast", "plank"), ("harpoon_pier", "iron")],
     },
     "shield_husk": {
         "dies": [("flame_tower", "coal"), ("tesla_tower", "copper")],
@@ -785,7 +785,9 @@ def check_view(folder, label, walk_maps):
             for tower, feed_item in rows[verdict]:
                 t = buildings[tower]
                 feed = t["feeds"][feed_item]
-                reach = t["hitsAir"] or not e["flies"]
+                # A flyer needs a tower that hits the air, a walker one that hits the ground (the ballista mast does not), and
+                # a water only tower (the harpoon pier) reaches swimmers alone.
+                reach = (t["hitsAir"] if e["flies"] else t.get("hitsGround", True)) and (not t.get("hitsWaterOnly") or bool(e.get("swims")))
                 m = multiplier(e, feed["damageKind"]) if reach else 0.0
                 ok = m >= 1.5 if verdict == "dies" else m == 0.0
                 if verdict == "dies" and ename == "rift_mother":

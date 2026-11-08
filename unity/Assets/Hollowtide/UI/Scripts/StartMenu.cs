@@ -44,6 +44,9 @@ namespace Hollowtide.UI
             cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -230), new Vector2(160, 44));
 
             credits = UiKit.Rect("credits", root).Fill();
+            // A solid card behind the lines, so nothing of the game shows through the shade.
+            var card = UiKit.Image("card", credits, new Color(0.07f, 0.06f, 0.05f, 0.97f));
+            card.rectTransform.Place(new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.96f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             var head = UiKit.Label("head", credits, "Credits", 30, UiKit.Gold, TextAnchor.MiddleCenter, true);
             head.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -60), new Vector2(600, 50));
             var body = UiKit.Label("lines", credits, string.Join("\n\n", CreditLines), 16, UiKit.Text, TextAnchor.UpperLeft);

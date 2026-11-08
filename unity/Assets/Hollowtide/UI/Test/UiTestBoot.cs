@@ -282,33 +282,34 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(-2, 6));
             yield return Frames(3);
             ui.PickTool("belt");
-            Mouse(new Vector2(-2.5f, -5.5f), down: true, held: true);
+            // On open ground west of the storehouse (its 4 by 4 now reaches (-2.5, -5.5), which refused the drag).
+            Mouse(new Vector2(-6.5f, -5.5f), down: true, held: true);
             yield return Frames(2);
-            for (int i = 1; i <= 8; i++) { Mouse(Vector2.Lerp(new Vector2(-2.5f, -5.5f), new Vector2(-12f, 5f), i / 8f), held: true); yield return null; }
+            for (int i = 1; i <= 8; i++) { Mouse(Vector2.Lerp(new Vector2(-6.5f, -5.5f), new Vector2(-12.5f, 4.5f), i / 8f), held: true); yield return null; }
             yield return Shot(dir, "ui-04-belt-drag.png");
 
             // 4b. The faint build circle, and the same belt stopping at it.
-            game.State.buildCircles.Add(new UiBuildCircle { pos = new Vector2(-2.5f, -5.5f), radius = 12f });
+            game.State.buildCircles.Add(new UiBuildCircle { pos = new Vector2(-6.5f, -5.5f), radius = 8f });
             yield return Frames(2);
             yield return Shot(dir, "ui-04b-belt-cut.png");
             game.State.buildCircles.Clear();
 
             // 4c. The same belt crossing another: its tile shows as a bridge, the price in the hint.
-            game.BridgesOnLine = new System.Collections.Generic.List<Vector2> { new Vector2(-7f, -5.5f) };
+            game.BridgesOnLine = new System.Collections.Generic.List<Vector2> { new Vector2(-6.5f, -1.5f) };
             yield return Frames(2);
             Debug.Log("ui shot: bridge hint: " + ui.Placement.CursorText);
             yield return Shot(dir, "ui-04c-bridge.png");
             game.BridgesOnLine = null;
 
             // 4d. A crossing the game refuses: its words and the red tile.
-            game.CrossRefused = new Vector2(-7f, -5.5f);
+            game.CrossRefused = new Vector2(-6.5f, -1.5f);
             yield return Frames(2);
             Debug.Log("ui shot: refused crossing hint: " + ui.Placement.CursorText);
             yield return Shot(dir, "ui-04d-no-cross.png");
             game.CrossRefused = null;
-            Mouse(new Vector2(-12f, 5f), up: true);
+            Mouse(new Vector2(-12.5f, 4.5f), up: true);
             yield return Frames(2);
-            Mouse(new Vector2(-12f, 5f));
+            Mouse(new Vector2(-12.5f, 4.5f));
             yield return Frames(2);
 
             // 5. A palisade dragged round the arrow tower at (2, 12), across two belts: gates where it

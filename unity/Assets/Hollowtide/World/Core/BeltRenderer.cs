@@ -22,6 +22,20 @@ namespace Hollowtide.World
         public const float ItemScale = 1f;   // the oak items are made at belt size (0.6 long); was 0.6 for the old ones
         public const float Top = 0.24f;
 
+        // Short-lived spots where belt items are not drawn: a maker that draws its own item leaving (the sawmill's
+        // planks sliding off the table) hides the sim's copy on the first output tile until its own reaches it.
+        static readonly List<(Vector2 at, float radius, float until)> hidden = new List<(Vector2, float, float)>();
+        public static void Hide(Vector2 at, float radius, float seconds) => hidden.Add((at, radius, Time.time + seconds));
+        static bool Hidden(float x, float y)
+        {
+            for (int h = hidden.Count - 1; h >= 0; h--)
+            {
+                if (Time.time > hidden[h].until) { hidden.RemoveAt(h); continue; }
+                if ((new Vector2(x, y) - hidden[h].at).sqrMagnitude <= hidden[h].radius * hidden[h].radius) return true;
+            }
+            return false;
+        }
+
         // Per item kind: the mesh and material to draw it with, and its size. Filled by the game layer.
         public readonly List<ItemLook> Looks = new List<ItemLook>();
 
@@ -102,6 +116,7 @@ namespace Hollowtide.World
                 float x = Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), y = Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha);
                 if (!view.Contains(new Vector2(x, y))) continue;
                 if (!FogRenderer.Revealed(cur, x, y)) continue;   // seen before but not in sight: nothing moving
+                if (hidden.Count > 0 && Hidden(x, y)) continue;
                 var look = Looks[k];
                 var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
                 float height = Top + look.Lift * ItemScale;

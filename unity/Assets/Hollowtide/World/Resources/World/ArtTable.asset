@@ -365,8 +365,14 @@ MonoBehaviour:
   - item_tick.ogg
   - lost.ogg
   - music_day.ogg
+  - night_creak.ogg
+  - night_crickets.ogg
   - night_crickets_loop.mp3
+  - night_fire_pops.ogg
   - night_howl.ogg
+  - night_howl_far.ogg
+  - night_owl.ogg
+  - night_wind_loop.ogg
   - pick_stone.ogg
   - place_building.ogg
   - roar_bone_dragon.ogg
@@ -461,8 +467,14 @@ MonoBehaviour:
   - {fileID: 8300000, guid: c63b4ac3e38e74f2fa7c45464380d905, type: 3}
   - {fileID: 8300000, guid: 0d2ef48ed4a354795b733d811c8447c2, type: 3}
   - {fileID: 8300000, guid: 4e2a15aae9b248f59664ba53f8787e0d, type: 3}
+  - {fileID: 8300000, guid: bef6c16f8bdb4d4eae4063e6362b4e87, type: 3}
+  - {fileID: 8300000, guid: 4bccb9a8824e4609b02eb19b8140c151, type: 3}
   - {fileID: 8300000, guid: dbf4f715a6f574f6b862b138ce9430c8, type: 3}
+  - {fileID: 8300000, guid: 9a1f544f0b1b4dbd94fd6fe9c539b10c, type: 3}
   - {fileID: 8300000, guid: b6d59cf0bb49140a9831d82a21fdac19, type: 3}
+  - {fileID: 8300000, guid: 49c7d27477d64d30b48cc245681b7f53, type: 3}
+  - {fileID: 8300000, guid: 6d5664018a6c42dca4a1a305531b3c19, type: 3}
+  - {fileID: 8300000, guid: 45d737fe46e0440bac88fb1e55dc6555, type: 3}
   - {fileID: 8300000, guid: ff973626a4fd47aaa8ec44234a912f6e, type: 3}
   - {fileID: 8300000, guid: 2f0fe0ad99327423b9a6b8efd741807d, type: 3}
   - {fileID: 8300000, guid: cb99103c624c4cc2ae4808ba8401cc48, type: 3}

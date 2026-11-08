@@ -17,7 +17,9 @@ namespace Hollowtide.World
         // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
         readonly List<(float at, string key, float volume)> later = new List<(float, string, float)>();
         sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
-        sealed class RandomSound { public AudioClip Clip; public float Volume, Pitch, Min, Max, Next; public HashSet<string> In = new HashSet<string>(); }
+        // A random sound: one of its clips per play, never the same twice running; only in its phases and, when it
+        // names one, its season.
+        sealed class RandomSound { public AudioClip[] Clips; public int Last = -1; public float Volume, Pitch, Min, Max, Next; public string Season; public HashSet<string> In = new HashSet<string>(); }
 
         const int Voices = 16;
         const float Hearing = 70f;   // metres from the camera's focus where a sound fades to nothing
@@ -78,9 +80,8 @@ namespace Hollowtide.World
                 {
                     var found = Clips(p.Value["clip"]);
                     if (found.Length == 0) continue;
-                    var clip = found[0];
                     var every = p.Value["everySeconds"] as JArray;
-                    var r = new RandomSound { Clip = clip, Volume = (float?)p.Value["volume"] ?? defaultVolume, Pitch = (float?)p.Value["pitch"] ?? 1f, Min = every != null ? (float)every[0] : 30f, Max = every != null ? (float)every[1] : 60f };
+                    var r = new RandomSound { Clips = found, Season = (string)p.Value["season"], Volume = (float?)p.Value["volume"] ?? defaultVolume, Pitch = (float?)p.Value["pitch"] ?? 1f, Min = every != null ? (float)every[0] : 30f, Max = every != null ? (float)every[1] : 60f };
                     if (p.Value["playIn"] is JArray pin) foreach (var s in pin) r.In.Add((string)s);
                     r.Next = Time.time + Random.Range(r.Min, r.Max);
                     randoms.Add(r);
@@ -169,7 +170,11 @@ namespace Hollowtide.World
                 if (now >= r.Next)
                 {
                     r.Next = now + Random.Range(r.Min, r.Max);
-                    if (soundsOn && (r.In.Count == 0 || r.In.Contains(phase))) PlayClip(null, r.Clip, r.Volume, r.Pitch, 0f, 0f);
+                    if (!soundsOn || (r.In.Count > 0 && !r.In.Contains(phase)) || (r.Season != null && r.Season != season)) continue;
+                    int pick = Random.Range(0, r.Clips.Length);
+                    if (r.Clips.Length > 1 && pick == r.Last) pick = (pick + 1 + Random.Range(0, r.Clips.Length - 1)) % r.Clips.Length;
+                    r.Last = pick;
+                    PlayClip(null, r.Clips[pick], r.Volume, r.Pitch, 0f, 0f);
                 }
         }
 

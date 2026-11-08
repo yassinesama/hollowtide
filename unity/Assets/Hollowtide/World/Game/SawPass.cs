@@ -219,6 +219,9 @@ namespace Hollowtide.World
                 b.Along = Mathf.Max(b.Along, saw.Half - 0.05f * cut);
                 b.SplitAt = b.Along;
                 b.OutSpeed = (saw.Half * 2f - b.Along) / OutSeconds;
+                // The sim's plank is already on the first output tile: hide it there until the halves arrive.
+                var exitTile = saw.Root.position + saw.OutDir * (saw.Half + 0.5f);
+                BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
                 var half = Make("plank", 1f);
                 if (half != null) { Object.Destroy(b.A.gameObject); b.A = half; b.B = Make("plank", 1f); }
                 else b.B = Make("wood", 0.5f);

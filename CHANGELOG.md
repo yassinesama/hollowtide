@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Sim 804e320 (450 tests): the first map bot builds a sawmill and a mason, grows the core to level 3 by day 3 and reaches the forge with coal first so iron flows and both flame towers stand (frost still waits on blocks); the belt gap list is sized up front, ticks allocate nothing again (215 KB to 40 bytes over 1200 ticks; the growth was broken belt tiles, four times as many on metre tiles).
 - Build 14 for the phone at https://hollowtide-4n8.pages.dev (head 57f4838, 18 MB, 176 s, 0 errors): the halved grid, oak towers with full firing loops and muzzle flashes, junction, lanterns, boss placeholders. Not seen by eye.
 - Feel be1e719: a small muzzle flash on every tower shot, a look per tower (arrow dust, catapult grit, flame sparks, frost puff, tesla crackle, holy flare), only in sight; storehouse crates and item hops follow each building's own footprint on the halved grid; the boss frost runs down a belt per metre.
 - World a36cea3 (0 errors, proof hashes unchanged): the tower firing loop on every oak tower, load, draw, shoot, recover timed from content's shots per second for the ammo held (measured gap as fallback and under the hero's aura), bolt on the cord, bow kick, catapult winch and stone, fireball with bellows, frost shard, tesla sparks, holy light, every drawn shot from the muzzle blending into the sim path over 3 m; FeelHooks TowerShot and BuildingHalf. Web build 14 granted.

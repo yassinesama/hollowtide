@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: bosses quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -238,3 +238,8 @@ owner-check:
 # The week one benchmark: 2000 runners, 3000 projectiles, 40 towers, prints ms per tick, p99, GC count, hash twice.
 bench:
 	$(DOTNET) run -c Release --project tools/headless -- bench
+
+# The boss bench: each boss alone against a basic base (wood palisade, two arrow towers) and a late base
+# (stone walls, frost and tesla towers), headless, prints time to the core broken or the boss dead. BOSS_TRACE=1 prints the boss every 10 s.
+bosses:
+	$(DOTNET) run -c Release --project tools/headless -- bosses

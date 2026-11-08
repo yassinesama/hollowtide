@@ -854,6 +854,8 @@ namespace Hollowtide.Bridge
                     row.costIsPerMetre = spec["costPerTile"] != null || (spec["costPerMetre"] != null && spec["cost"] == null);
                 }
                 { var tiles = spec["tiles"] != null ? (float)spec["tiles"] : row.kind == "hearthfire" ? 2f : 1f; row.size = tiles * Hollowtide.Game.GameContent.TileSize; }
+                // A wall kind's width in tile edges (the gate: 3), so its ghost is as long as content says.
+                if (spec["width"] != null) row.gateTiles = (int)spec["width"];
                 // Price per metre with its decimals (belt wood 0.5); the UI rounds up like the sim.
                 if (perLength is JObject pm) { row.perMetre.Clear(); foreach (var p in pm.Properties()) row.perMetre[p.Name] = (float)p.Value; }
                 // The ring the row belongs to; walls carry it per kind, the rest at the top level.

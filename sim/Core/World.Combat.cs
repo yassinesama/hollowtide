@@ -796,7 +796,12 @@ namespace Hollowtide.Core
                     if (!e.landed[s] && LandingCell >= 0 && Vec2.Dist(pos, Grid.CellCentre(LandingCell)) <= cell * 1.5f + k.Radius) e.landed[s] = true;
                     targets = e.landed[s] ? EnemyTarget.AnyBuilding : EnemyTarget.Goal; // in the water it follows its own road to the landing tile
                 }
-                if (Tramples(k))
+                if (k.DiveEverySeconds > 0 && DiveSpot(k, pos, EnemyKind.DiveSight, out var loot))
+                {
+                    // The carrion kite (8 Nov): belts and makers holding items first, a tower only when none is in sight.
+                    dest = loot; destBuilding = -1; destHalf = 0; chasing = true;
+                }
+                else if (Tramples(k))
                 {
                     // A big boss walks the road to the core; it only turns aside for what its stall guard picked.
                     int cid = e.chaseId[s];
@@ -808,7 +813,8 @@ namespace Hollowtide.Core
                     e.retargetIn[s] -= dt;
                     if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
                     {
-                        e.chaseId[s] = FindChase(targets, pos);
+                        // The archer (tower_or_refiner) only turns to one within its range; till then it walks the road to the core like a runner.
+                        e.chaseId[s] = FindChase(targets, pos, targets == EnemyTarget.TowerOrRefiner ? k.AttackRange + k.Radius : float.MaxValue);
                         e.retargetIn[s] = 1f;
                     }
                     int cid = e.chaseId[s];
@@ -1201,7 +1207,7 @@ namespace Hollowtide.Core
         bool ChaseAlive(int id) => id != 0 && ((Buildings.TryResolve(id, out int b) && !Buildings.items[b].Wrecked) || Units.TryResolve(id, out _));
 
         /// <summary>The id of the nearest thing of the hunted sort, or 0 (then it goes for the goal).</summary>
-        int FindChase(EnemyTarget t, Vec2 pos)
+        int FindChase(EnemyTarget t, Vec2 pos, float within = float.MaxValue)
         {
             int best = 0;
             float bestD = float.MaxValue;
@@ -1222,6 +1228,7 @@ namespace Hollowtide.Core
                 if (t == EnemyTarget.Extractors && Tables.Buildings[b.Kind].Role != BuildingRole.Extractor) continue;
                 if (t == EnemyTarget.TowerOrRefiner && Tables.Buildings[b.Kind].Role != BuildingRole.Tower && Tables.Buildings[b.Kind].Role != BuildingRole.Refiner) continue;
                 if (t == EnemyTarget.Refiners && Tables.Buildings[b.Kind].Role != BuildingRole.Refiner) continue;
+                if (within < float.MaxValue && RectGap(pos, b) > within) continue;
                 float d2 = Vec2.DistSq(pos, b.Pos);
                 if (d2 < bestD) { bestD = d2; best = b.Id; }
             }

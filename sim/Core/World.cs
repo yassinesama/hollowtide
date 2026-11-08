@@ -504,7 +504,35 @@ namespace Hollowtide.Core
                 if (CanStartAt(kind, p)) return p;
                 if (tries == 0) back = PortalNear; else off *= 0.5f;
             }
-            return centre;
+            return StartSpotNear(kind, centre);
+        }
+
+        /// <summary>
+        /// The nearest place to p where this kind can start (open ground with a road, water for a swimmer), searching rings of tiles out to 16:
+        /// a walker never starts in a river beside its spawn point (8 Nov, a ranged walker seen standing in one). p itself when nothing nearer is found.
+        /// </summary>
+        Vec2 StartSpotNear(int kind, Vec2 p)
+        {
+            if (CanStartAt(kind, p)) return p;
+            int c0 = Grid.CellOf(p), cx = c0 % Grid.Width, cy = c0 / Grid.Width;
+            for (int r = 1; r <= 16; r++)
+            {
+                int best = -1;
+                float bestD = float.MaxValue;
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                        int x = cx + dx, y = cy + dy;
+                        if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
+                        var at = Grid.CellCentre(y * Grid.Width + x);
+                        if (!CanStartAt(kind, at)) continue;
+                        float d = Vec2.DistSq(at, p);
+                        if (d < bestD) { bestD = d; best = y * Grid.Width + x; }
+                    }
+                if (best >= 0) return Grid.CellCentre(best);
+            }
+            return p;
         }
 
         /// <summary>One enemy out of a portal now, at PortalSpot, keeping its place across the width as its lane. Returns its id, or 0 when the store is full.</summary>
@@ -525,7 +553,8 @@ namespace Hollowtide.Core
             if (Tables.Enemies[kind].Flies) return true;
             if (!Grid.InMap(p)) return false;
             int c = Grid.CellOf(p);
-            return !Grid.Solid(c, lakesFrozen) && FieldAt(kind, c).Distance[c] != FlowField.Unreachable;
+            bool ground = !Grid.Solid(c, lakesFrozen) || (Tables.Enemies[kind].Swims != 0 && Grid.Swimmable(c));
+            return ground && FieldAt(kind, c).Distance[c] != FlowField.Unreachable;
         }
 
         /// <summary>Spawns count enemies of a kind at a point, spread evenly over the given seconds. With a facing the point is a portal's centre: see PortalSpot.</summary>
@@ -595,7 +624,7 @@ namespace Hollowtide.Core
                     else
                     {
                         float a = Rng.Range(0f, 6.2831853f), r = Rng.Range(0f, 0.5f);
-                        made = SpawnEnemy(jobKind[j], new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r), jobTag[j]);
+                        made = SpawnEnemy(jobKind[j], StartSpotNear(jobKind[j], new Vec2(jobX[j] + DetMath.Cos(a) * r, jobY[j] + DetMath.Sin(a) * r)), jobTag[j]);
                     }
                     if (made == 0) { Stats.SpawnsDelayed++; break; }
                     jobLeft[j]--;

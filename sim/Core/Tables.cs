@@ -151,6 +151,8 @@ namespace Hollowtide.Core
         public int DiveTakes = 1;
         public bool DiveBelts, DiveRefiners;
         public const float DiveReach = 1.5f;
+        /// <summary>How far a diver looks for a belt or maker holding items (8 Nov): it flies there; only with none in sight does it go for its own target.</summary>
+        public const float DiveSight = 20f;
         /// <summary>A ranged enemy's own projectile at buildings (the bone archer's boneArrow): it flies and the damage lands on arrival. Null: the hit lands at once.</summary>
         public ShotKind Shot;
         /// <summary>The crush: every SmashEverySeconds, once something is within SmashRadius metres of its centre, every unit there dies (SmashKillsUnits) and every wall piece and building there takes SmashDamage. 0: none.</summary>

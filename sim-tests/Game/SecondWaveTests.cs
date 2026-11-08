@@ -256,15 +256,15 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_bone_archer_stops_at_range_and_shoots_a_tower_over_a_wall()
         {
             var sim = Wet();
-            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 4, 2), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(1, 10, 2), 0));           // beside the road the archer walks in on (x -1.5)
             Assert.True(tower.Ok, tower.ToString());
-            var wall = sim.Apply(new PlaceWall(G.T(4, 9) - new Vec2(0.5f, 0.5f), G.T(16, 9) - new Vec2(0.5f, 0.5f), "stone"));
+            var wall = sim.Apply(new PlaceWall(G.T(-6, 15) - new Vec2(0.5f, 0.5f), G.T(8, 15) - new Vec2(0.5f, 0.5f), "stone"));
             Assert.True(wall.Ok, wall.ToString());
             int archer = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("bone_archer"), G.T(11, 26), -1);
             var ev = G.Run(sim, 20 * 20);
             var shots = ev.Where(e => e.Type == CoreEvents.EnemyShot && e.Id == archer).ToList();
             Assert.NotEmpty(shots);
-            Assert.All(shots, e => Assert.Equal(tower.Id, e.Other));
+            Assert.True(shots.All(e => e.Other == tower.Id), $"shot at {string.Join(", ", shots.Select(e => e.Other).Distinct())}, tower {tower.Id}, core {sim.State.Hearthfire.Id}");
             Assert.All(shots, e => Assert.Equal(6f, e.Amount));
             int bone = sim.Content.Tables.Projectiles.Find("boneArrow");
             Assert.True(bone >= 0);
@@ -294,6 +294,70 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(wind >= 0 && wind < ev.FindIndex(e => e.Type == CoreEvents.ItemLost), "the dive winds up first");
             Assert.True(sim.World.Enemies.TryResolve(kite, out int ks));
             Assert.Equal(wood, sim.World.Enemies.CarryItem[ks]);
+        }
+
+        [Fact]
+        public void A_wave_dropped_on_the_river_puts_its_walkers_on_the_bank_and_its_swimmers_in_the_water()
+        {
+            var sim = Wet();
+            var t = sim.Content.Tables;
+            sim.World.AddSpawnJob(G.T(24, 5), t.FindEnemy("bone_archer"), 3, 0, -1);
+            sim.World.AddSpawnJob(G.T(24, 5), t.FindEnemy("drowned"), 2, 0, -1);
+            G.Run(sim, 2);
+            var e = sim.World.Enemies;
+            int walkers = 0, swimmers = 0;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s)) continue;
+                var at = new Vec2(e.X[s], e.Y[s]);
+                if (e.Kind[s] == t.FindEnemy("bone_archer")) { walkers++; Assert.False(Wet(sim, at), $"an archer started in the river at {at}"); }
+                else if (e.Kind[s] == t.FindEnemy("drowned")) swimmers++;
+            }
+            Assert.Equal(3, walkers);
+            Assert.Equal(2, swimmers);
+        }
+
+        [Fact]
+        public void An_archer_with_nothing_in_range_walks_the_road_and_turns_to_a_tower_once_in_range()
+        {
+            var sim = Wet();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(1, 18, 2), 0));          // beside the road (x -1.5), well short of the core
+            Assert.True(tower.Ok, tower.ToString());
+            int archer = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("bone_archer"), G.T(11, 45), -1);
+            G.Run(sim, 20 * 2);
+            Assert.True(sim.World.Enemies.TryResolve(archer, out int s));
+            Assert.Equal(0, sim.World.Enemies.chaseId[s]);                                         // 40 m off: nothing in range yet
+            float y0 = sim.World.Enemies.Y[s];
+            var ev = new List<SimEvent>();
+            var trace = new System.Text.StringBuilder();
+            for (int t = 0; t < 30; t++)
+            {
+                ev.AddRange(G.Run(sim, 20));
+                if (sim.World.Enemies.TryResolve(archer, out int ts2)) trace.Append($" ({sim.World.Enemies.X[ts2]:0.0},{sim.World.Enemies.Y[ts2]:0.0} c{sim.World.Enemies.chaseId[ts2]} t{sim.World.Enemies.TargetId[ts2]})");
+            }
+            Assert.True(ev.Any(e => e.Type == CoreEvents.EnemyShot && e.Id == archer && e.Other == tower.Id), "path:" + trace);
+            Assert.True(sim.World.Enemies.TryResolve(archer, out s));
+            Assert.True(sim.World.Enemies.Y[s] < y0 - 5f, "it walked on toward the core");
+            Assert.Contains(ev, e => e.Type == CoreEvents.EnemyShot && e.Id == archer && e.Other == tower.Id);
+        }
+
+        [Fact]
+        public void The_kite_goes_for_a_belt_with_wood_and_leaves_the_tower_beside_it_alone()
+        {
+            var sim = Wet();
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 20, 2), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { G.T(18, 14), G.T(26, 14) }.Select(p => p - new Vec2(4, 0)).ToList()));
+            Assert.True(belt.Ok, belt.ToString());
+            G.Run(sim, 2);
+            Assert.True(sim.World.BeltPieces.TryResolve(belt.Id, out int bp));
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 5; i++) { sim.World.AppendItem(bp, wood, 0f); G.Run(sim, 10); }
+            int kite = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("carrion_kite"), G.T(11, 23), -1);  // right over the tower, the belt 10 m off
+            var ev = G.Run(sim, 20 * 10);
+            Assert.Contains(ev, e => e.Type == CoreEvents.ItemLost && e.Other == kite);
+            Assert.True(sim.World.Buildings.TryResolve(tower.Id, out int ts));
+            Assert.Equal(sim.World.Buildings.Items[ts].MaxHp, sim.World.Buildings.Items[ts].Hp);   // the tower was left alone
         }
     }
 }

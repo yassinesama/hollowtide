@@ -57,16 +57,16 @@ namespace Hollowtide.Core
                 e.abilityIn[s] = k.DiveEverySeconds;
                 return;
             }
-            if (!DiveSpot(k, pos, out var at)) return;
+            if (!DiveSpot(k, pos, k.Radius + EnemyKind.DiveReach, out var at)) return;
             e.diveIn[s] = wind;
             events.Add(CoreEvents.AttackWindup, e.IdOf(s), e.kind[s], (int)Math.Round(wind * SimTime.TicksPerSecond), wind, at);
         }
 
-        /// <summary>The nearest thing with an item in dive reach (a belt tile or a maker), or false.</summary>
-        bool DiveSpot(EnemyKind k, Vec2 pos, out Vec2 at)
+        /// <summary>The nearest thing holding an item within reach metres (a belt tile or a maker), or false.</summary>
+        internal bool DiveSpot(EnemyKind k, Vec2 pos, float reach, out Vec2 at)
         {
             at = default;
-            float reach = k.Radius + EnemyKind.DiveReach, best = float.MaxValue;
+            float best = float.MaxValue;
             if (k.DiveBelts)
                 for (int p = 0; p < BeltPieces.High; p++)
                 {

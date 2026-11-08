@@ -405,6 +405,7 @@ MonoBehaviour:
   - step_road_5.ogg
   - step_road_6.ogg
   - tesla_crackle_loop.wav
+  - tree_trampled.ogg
   - ui_click.ogg
   - unit_made.ogg
   - winter_wind_loop.ogg
@@ -500,6 +501,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 52b219a7fac8410791d64fc9ab530df3, type: 3}
   - {fileID: 8300000, guid: 44e843bf38d8468bb471cc548bda5a73, type: 3}
   - {fileID: 8300000, guid: a170bceadb5d74f0dab39b23b634c1a0, type: 3}
+  - {fileID: 8300000, guid: 5d06b62fcbb94a5db26f6940e3002888, type: 3}
   - {fileID: 8300000, guid: 0534a72d22b484ee8aed183011349e1e, type: 3}
   - {fileID: 8300000, guid: 001681a6729554d08b9c75c6b9a501b6, type: 3}
   - {fileID: 8300000, guid: 7e73736f205094057b24b7e5733dcae8, type: 3}

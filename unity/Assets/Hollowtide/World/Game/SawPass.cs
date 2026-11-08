@@ -12,10 +12,10 @@ namespace Hollowtide.World
     // +z, the blade at the middle. Feel draws no hops on the sawmill (Workshop keeps it on its list).
     public sealed class SawPass
     {
-        const float Spacing = 0.7f, AtBlade = 0.35f, SplitApart = 0.14f, FastBlade = 1400f, IdleBlade = 60f;
+        const float Spacing = 0.7f, AtBlade = 0.35f, SplitApart = 0.35f, OutSeconds = 0.3f, FastBlade = 1400f, IdleBlade = 60f;
         const int MostShown = 3;
 
-        sealed class Bundle { public Transform A, B; public float Along; public bool Split; public float SplitAt; }
+        sealed class Bundle { public Transform A, B; public float Along, OutSpeed; public bool Split; public float SplitAt; }
         sealed class Saw
         {
             public Transform Root, Blade;
@@ -119,7 +119,7 @@ namespace Hollowtide.World
                 var b = saw.Bundles[n];
                 if (b.Split)
                 {
-                    b.Along += speed * dt;
+                    b.Along += Mathf.Max(speed, b.OutSpeed) * dt;
                     if (b.Along - blade < 0.5f) cutting = true;
                 }
                 else
@@ -143,8 +143,8 @@ namespace Hollowtide.World
                     WorldGame.LookDistance = 9f;
                     if (shotsTaken == 0 && watched.Along >= 0.3f) Shot("saw-1-entering");
                     else if (shotsTaken == 1 && !watched.Split && blade - watched.Along < 0.1f) Shot("saw-2-at-blade");
-                    else if (shotsTaken == 2 && watched.Split && watched.Along - watched.SplitAt > 0.25f) Shot("saw-3-split");
-                    else if (shotsTaken == 3 && watched.Split && exit - watched.Along < 0.35f) Shot("saw-4-leaving");
+                    else if (shotsTaken == 2 && watched.Split && watched.Along - watched.SplitAt > 0.15f) Shot("saw-3-split");
+                    else if (shotsTaken == 3 && watched.Split && exit - watched.Along < 0.25f) Shot("saw-4-leaving");
                 }
             }
             if (saw.Blade != null)
@@ -157,7 +157,7 @@ namespace Hollowtide.World
         // Along runs 0 at the entry edge, Half at the centre (the blade), 2 Half at the exit edge.
         void Place(Saw saw, Bundle b)
         {
-            var look = FeelHooks.Item("wood");
+            var look = FeelHooks.Item(b.Split ? "plank" : "wood") ?? FeelHooks.Item("wood");
             float lift = BeltRenderer.Top + (look.HasValue ? look.Value.Lift : 0f);
             var centre = saw.Root.position + Vector3.up * lift;
             bool inHalf = b.Along < saw.Half;
@@ -166,7 +166,7 @@ namespace Hollowtide.World
             var turn = Quaternion.LookRotation(way, Vector3.up) * (look.HasValue ? look.Value.Turn : Quaternion.identity);
             if (!b.Split) { b.A.SetPositionAndRotation(at, turn); return; }
             // The halves ease apart over the first 0.2 m after the cut.
-            var side = Vector3.Cross(Vector3.up, way).normalized * (SplitApart * Mathf.Clamp01((b.Along - b.SplitAt) / 0.2f));
+            var side = Vector3.Cross(Vector3.up, way).normalized * (SplitApart * Mathf.Clamp01((b.Along - b.SplitAt) / 0.15f));
             b.A.SetPositionAndRotation(at - side, turn);
             b.B.SetPositionAndRotation(at + side, turn);
         }
@@ -218,8 +218,10 @@ namespace Hollowtide.World
                 b.Split = true;
                 b.Along = Mathf.Max(b.Along, saw.Half - 0.05f * cut);
                 b.SplitAt = b.Along;
-                b.A.localScale = new Vector3(b.A.localScale.x * 0.5f, b.A.localScale.y, b.A.localScale.z);
-                b.B = Make("wood", 0.5f);
+                b.OutSpeed = (saw.Half * 2f - b.Along) / OutSeconds;
+                var half = Make("plank", 1f);
+                if (half != null) { Object.Destroy(b.A.gameObject); b.A = half; b.B = Make("plank", 1f); }
+                else b.B = Make("wood", 0.5f);
                 cut++;
             }
         }

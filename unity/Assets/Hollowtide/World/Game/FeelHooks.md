@@ -31,6 +31,7 @@ Subscribe once, for example in `Awake`, and keep the handler on a static method 
 | ChargeStarted | enemy id, from (the ox now), to (the target point), seconds the run takes | the rift ox charges a wall piece. shift-world plays its gallop |
 | ChargeHit | enemy id, where, true when the piece broke outright | the charge lands |
 | GroundCrushed | enemy id, its centre, reach in metres, where each unit it killed stood | the skull colossus crushes the ground. shift-world drops its body and draws a dust ring out to the reach |
+| TreeTrampled | the tree's node id, where it stood (on the ground) | a boss of size 4 or more trod it down. NodeRemoved removes the tree the same tick; this comes first |
 | Destroyed | building or wall id, its kind, where, true when it burnt down | a building or wall piece died, from any cause |
 | EnemyLeapt | enemy id, kind, from, where it lands, seconds in the air | the bone hound leaps a wall. shift-world plays its jump on an arc over the wall; the landing sound plays after the air time |
 | TowerShot | tower kind (arrow_tower, catapult, flame_tower, frost_tower, tesla_tower, holy_tower), muzzle, direction | the drawn shot leaves an oak tower: in the frame the tower's firing loop releases it, which is the sim's shot. Muzzle is where it leaves in the world (the bolt, the stone at the top of the throw, the fireball, the shard, the coil, the light), direction a unit vector toward the target. The drawn shot starts at the muzzle and joins the sim's path within 3 m |

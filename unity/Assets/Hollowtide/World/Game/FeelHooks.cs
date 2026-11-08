@@ -65,6 +65,9 @@ namespace Hollowtide.World
         public static event Action<int, Vector3, bool> ChargeHit;
         // The skull colossus crushes the ground: (enemy id, its centre, reach in metres, where each unit it killed stood).
         public static event Action<int, Vector3, float, Vector3[]> GroundCrushed;
+        // A boss of size 4 or more trod a tree down: (the tree's node id, where it stood, on the ground).
+        // Raised in the sim's order, so before that tree's NodeRemoved; its look may already be gone.
+        public static event Action<int, Vector3> TreeTrampled;
         // A building or wall piece died: (id, kind, where, true when it burnt down).
         public static event Action<int, string, Vector3, bool> Destroyed;
         // The bone hound leaps a wall: (enemy id, kind, from, where it lands, seconds in the air).
@@ -325,6 +328,9 @@ namespace Hollowtide.World
                     }
                     case EventTypes.ChargeHit:
                         ChargeHit?.Invoke(e.Id, at, e.Kind == 1);
+                        break;
+                    case EventTypes.TreeTrampled:
+                        TreeTrampled?.Invoke(e.Id, at);
                         break;
                     case EventTypes.GroundCrushed:
                         if (GroundCrushed != null) GroundCrushed(e.Id, at, e.Amount, KilledWith(events, e));

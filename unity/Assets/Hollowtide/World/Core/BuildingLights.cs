@@ -4,40 +4,54 @@ using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // The small oil lantern on the roof of every standing building: its glass says how the building is
-    // doing, as the sim judged it. Green dim and steady, amber brighter and steady, red bright and
-    // blinking. Dark glass during the sim's grace. When far, only the glass is left, kept big enough to
-    // read as a dot. Drawn in batches, nothing is made per building. The sim says which buildings have
-    // one: None with the reason NotLit (belts, walls, gates, merges, outposts, frames, ruins) is none.
+    // Every standing building's status mast: a banner and an oil lantern on a tall pole at its top right
+    // corner, saying how the building is doing, as the sim judged it. Green steady, amber steady, red
+    // blinking. Dark during the sim's grace. When far, the lantern's glass is kept big enough to read as
+    // a dot. Drawn in batches, nothing is made per building. The sim says which buildings have one: None
+    // with the reason NotLit (belts, walls, gates, merges, outposts, frames, ruins) is none.
     public sealed class BuildingLights : MonoBehaviour
     {
-        // The sizes, in metres (one world unit is a metre): pole .3 plus head .4, the same on any tile size.
-        const float Pole = 0.3f, PoleThick = 0.05f, Sink = 0.08f;
+        // The lantern's sizes, in metres (one world unit is a metre).
         const float GlassWide = 0.26f, GlassTall = 0.24f, GlassFoot = 0.05f;
         const float DotPixels = 6f;     // the glass never gets smaller on screen than this
         const int BlinkTicks = 20;      // red: on 10 ticks, off 10 ticks, a second at 20 ticks a second
 
-        // Where it stands on a model whose middle is taken: x and z in world units in the model's own
-        // turn, and how far down the pole runs to reach something solid. Tuned from the pictures.
-        struct Spot { public float X, Z, Reach; }
-        static readonly Dictionary<string, Spot> Spots = new Dictionary<string, Spot>
-        {
-            { "unloader", new Spot { X = 0.6f, Z = -0.5f, Reach = 0.6f } },   // the board and the crate fill the middle
-        };
-
         public IReadOnlyList<string> KindNames;
+        // Picture-only (the lightshow=1 look-check switch): lit buildings take green, amber, red in turn by
+        // their order in the snapshot, to show the three banners side by side. Never set in play.
+        public static bool Cycle;
+        // Feel's banner sway: a building id to the cloth's swing about its crossbar, in degrees, asked every
+        // frame. The cloth is drawn by instancing (no object to move), so this is the only way in.
+        public static System.Func<int, float> Sway;
 
         InstancedBatch heads, poles, green, amber, red, dark;
+        InstancedBatch clothGreen, clothAmber, clothRed, clothRedDim, clothDark;
+
+        // The banner (Yassine, 8 Nov: "on the top right of it, higher, and showing a banner, not just a small
+        // flag"): a tall pole standing at the building's top right corner as the camera sees it, rising Rise
+        // metres over the roof, the lantern on its top, and a long cloth in the status colour hanging from a
+        // crossbar toward the roof, turned to face the camera. Static for now; feel can add the sway.
+        const float Rise = 2.4f, MastThick = 0.09f, CornerIn = 0.85f;
+        // Sized to read at the normal camera distance (40 m): about 40 by 60 pixels on a 1600 by 900 window.
+        const float BannerWide = 1.3f, BannerLong = 2.1f, Cloth = 0.04f, BarThick = 0.08f, BannerDrop = 0.12f;
 
         public void Show(RenderSnapshot s, BuildingRenderer buildings, Camera cam)
         {
             if (cam == null || buildings == null) return;
             if (heads == null) Make();
             heads.Clear(); poles.Clear(); green.Clear(); amber.Clear(); red.Clear(); dark.Clear();
+            clothGreen.Clear(); clothAmber.Clear(); clothRed.Clear(); clothRedDim.Clear(); clothDark.Clear();
 
             var seen = WorldKit.GroundRect(cam);
             bool redOn = s.Tick % BlinkTicks < BlinkTicks / 2;
             float perMetre = cam.pixelHeight / (2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));   // pixels of a metre at distance 1
+            // The camera's right and away, flat on the ground: "top right" is right plus away.
+            var right = Vector3.ProjectOnPlane(cam.transform.right, Vector3.up).normalized;
+            var away = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+            if (away.sqrMagnitude < 0.0001f) away = Vector3.ProjectOnPlane(cam.transform.up, Vector3.up);
+            away.Normalize();
+            var facing = Quaternion.LookRotation(away, Vector3.up);   // the cloth's flat side to the camera
+            int cycled = 0;
 
             for (int i = 0; i < s.BuildingCount; i++)
             {
@@ -47,10 +61,23 @@ namespace Hollowtide.World
                 byte light = s.BuildingLight[i];
                 if (light == RenderSnapshot.LightNone && s.BuildingLightReason[i] != RenderSnapshot.LightGrace) continue;   // NotLit: no lantern at all
                 if (!buildings.Roof(s.BuildingId[i], out var mid, out float top, out var turn)) continue;
+                if (Cycle) light = (byte)(RenderSnapshot.LightGreen + (cycled++ % 3));
 
-                Spots.TryGetValue(kind, out var spot);
-                var foot = new Vector3(mid.x, top - Sink, mid.z) + turn * new Vector3(spot.X, 0f, spot.Z);
-                var head = foot + Vector3.up * (Pole + Sink);
+                float half = (s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] : RenderSnapshot.TileSize / 2f) * CornerIn;
+                var ground = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+                var corner = new Vector3(ground.x, 0f, ground.z) + (right + away) * half;
+                var head = corner + Vector3.up * (top + Rise);
+                // The mast, ground to lantern.
+                poles.Add(Matrix4x4.TRS(corner + Vector3.up * (head.y / 2f), Quaternion.identity, new Vector3(MastThick, head.y, MastThick)));
+                // The crossbar toward the roof, and the cloth hanging from it.
+                var barAt = head + Vector3.down * BannerDrop - right * (BannerWide / 2f + MastThick / 2f);
+                poles.Add(Matrix4x4.TRS(barAt, facing, new Vector3(BannerWide + 0.15f, BarThick, BarThick)));
+                // The swing about the crossbar, degrees, from feel's Sway (0 when unset): toward and away from the camera.
+                var swung = facing * Quaternion.Euler(Sway != null ? Sway(s.BuildingId[i]) : 0f, 0f, 0f);
+                var clothAt = barAt + swung * (Vector3.down * (BarThick / 2f + BannerLong / 2f));
+                var cloth = light == RenderSnapshot.LightGreen ? clothGreen : light == RenderSnapshot.LightAmber ? clothAmber
+                    : light == RenderSnapshot.LightRed ? (redOn ? clothRed : clothRedDim) : clothDark;
+                cloth.Add(Matrix4x4.TRS(clothAt, swung, new Vector3(BannerWide, BannerLong, Cloth)));
 
                 float pixels = perMetre / Mathf.Max(0.1f, Vector3.Distance(cam.transform.position, head));
                 float glassPixels = GlassTall * pixels;
@@ -63,11 +90,10 @@ namespace Hollowtide.World
 
                 if (dot) continue;
                 heads.Add(Matrix4x4.Translate(head));
-                float runs = Pole + Sink + spot.Reach;
-                poles.Add(Matrix4x4.TRS(head + Vector3.down * (runs / 2f), Quaternion.identity, new Vector3(PoleThick, runs, PoleThick)));
             }
 
             heads.Draw(); poles.Draw(); green.Draw(); amber.Draw(); red.Draw(); dark.Draw();
+            clothGreen.Draw(); clothAmber.Draw(); clothRed.Draw(); clothRedDim.Draw(); clothDark.Draw();
         }
 
         void Make()
@@ -75,7 +101,13 @@ namespace Hollowtide.World
             var brass = WorldKit.Toon(new Color(0.54f, 0.42f, 0.23f), null, 2f);
             var cube = WorldKit.Primitive(PrimitiveType.Cube);
             heads = new InstancedBatch(HeadMesh(), brass, false);
-            poles = new InstancedBatch(cube, brass, false);
+            poles = new InstancedBatch(cube, WorldKit.Toon(new Color(0.36f, 0.24f, 0.14f), null, 2f), false);   // the mast and crossbar, dark wood
+            // The cloth: the status colour, a little glow so it reads at night; red's off half is a darker red.
+            clothGreen = new InstancedBatch(cube, Glass(new Color(0.2f, 0.7f, 0.36f), 0.15f), false);
+            clothAmber = new InstancedBatch(cube, Glass(new Color(0.93f, 0.62f, 0.16f), 0.3f), false);
+            clothRed = new InstancedBatch(cube, Glass(new Color(0.88f, 0.22f, 0.16f), 0.6f), false);
+            clothRedDim = new InstancedBatch(cube, Glass(new Color(0.45f, 0.1f, 0.08f), 0f), false);
+            clothDark = new InstancedBatch(cube, WorldKit.Toon(new Color(0.3f, 0.31f, 0.33f), null, 0f), false);
             // One material a colour, not one a building: every lantern of a colour is one batch.
             green = new InstancedBatch(cube, Glass(new Color(0.18f, 0.64f, 0.35f), 0.25f), false);
             amber = new InstancedBatch(cube, Glass(new Color(0.88f, 0.59f, 0.17f), 0.7f), false);

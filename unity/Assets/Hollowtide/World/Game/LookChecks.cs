@@ -37,8 +37,15 @@ namespace Hollowtide.World
         int coreLevel;
         bool giveForPlace = true;
 
-        PlaceWall wallToLay;
+        readonly List<PlaceWall> wallsToLay = new List<PlaceWall>();
         float wallAt = 6f;
+        // stone=3_20: the building standing there is upgraded to stone at five seconds. Repeatable.
+        readonly List<Vector2> toStone = new List<Vector2>();
+        bool stoneDone;
+        int stoneTries;
+        float stoneNext = 5f;
+        // herogo=-14_17_3: the hero walks to (-14, 17) at three seconds. Repeatable, each at its own time.
+        readonly List<(Vector2 to, float at)> heroGoes = new List<(Vector2, float)>();
 
         public LookChecks(SimRunner runner, UiGameBridge ui, MonoBehaviour host)
         {
@@ -82,7 +89,13 @@ namespace Hollowtide.World
                 if (k == "splitter") { var xy = v.Split('_'); if (xy.Length == 2 && float.TryParse(xy[0], out var sx) && float.TryParse(xy[1], out var sy)) { ui.Send(new DebugGive { item = "wood", count = 50 }, null); ui.Send(new PlaceBuilding { kind = "belt_junction", pos = new Vector2(sx, sy), rotation = 0 }, r => Debug.Log("splitter: " + (r.ok ? "ok" : r.reason))); } }
                 // wall=palisade_-11_8_-5_8: a wall from (-11, 8) to (-5, 8) six seconds in, for a look at a gate.
                 if (k == "wallat" && float.TryParse(v, out var wat)) wallAt = wat;
-                if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallToLay = new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }; }
+                // Repeatable: every wall= line is laid at wallat.
+                if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallsToLay.Add(new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }); }
+                if (k == "stone") { var sp2 = v.Split('_'); if (sp2.Length == 2 && float.TryParse(sp2[0], out var sx2) && float.TryParse(sp2[1], out var sy2)) toStone.Add(new Vector2(sx2, sy2)); }
+                if (k == "herogo") { var hg = v.Split('_'); if (hg.Length == 3 && float.TryParse(hg[0], out var hx) && float.TryParse(hg[1], out var hy) && float.TryParse(hg[2], out var ht)) heroGoes.Add((new Vector2(hx, hy), ht)); }
+                // lightshow=1: a picture-only override, the lit buildings take green, amber, red in turn
+                // (the banner's look, not the sim's judgement). Test runs only.
+                if (k == "lightshow" && v == "1") BuildingLights.Cycle = true;
                 // Look checks: gather=1 sends the hero to the nearest node of woods (or gather=stone);
                 // unit=knight_4 drops units beside the fire; place=flame_tower_8_-6 gives what it costs and
                 // places it; fill=1 fills every tower; reveal=1 lifts the fog. All at three seconds.
@@ -209,15 +222,45 @@ namespace Hollowtide.World
                     runner.Ask(() => runner.Sim is RealSim real ? real.DebugFeed(fk, fi) : "no sim", r => Debug.Log($"feed {fk} {fi}: {r}"));
                 }
             }
-            if (wallToLay != null && Time.time > wallAt)
+            // Tried at 5 s, then every 2 s up to six times, so a building still going up gets it once it stands.
+            if (toStone.Count > 0 && stoneTries < 6 && Time.time > stoneNext)
             {
-                var w = wallToLay; wallToLay = null;
-                ui.Send(new DebugGive { item = "wood", count = 100 }, null);
-                ui.Send(new DebugGive { item = "stone", count = 100 }, null);
+                stoneTries++; stoneNext = Time.time + 2f;
+                if (!stoneDone) { stoneDone = true; ui.Send(new DebugGive { item = "stone", count = 300 }, null); ui.Send(new DebugGive { item = "block", count = 300 }, null); }   // most upgrades cost cut stone
+                foreach (var at in toStone.ToArray())
+                {
+                    UiBuilding best = null; float bd = 4f;
+                    foreach (var b in ui.State.buildings) { float d = (b.pos - at).sqrMagnitude; if (d < bd) { bd = d; best = b; } }
+                    if (best == null) { Debug.Log($"stone at ({at.x:F0}, {at.y:F0}): no building yet"); continue; }
+                    var target = best; var spot = at;
+                    ui.Send(new UpgradeBuilding { id = target.id }, r =>
+                    {
+                        Debug.Log($"stone {target.kind} at ({spot.x:F0}, {spot.y:F0}): " + (r.ok ? "ok" : r.reason));
+                        if (r.ok || r.reason == "already_stone") toStone.Remove(spot);
+                    });
+                }
+            }
+            for (int h = heroGoes.Count - 1; h >= 0; h--)
+                if (Time.time > heroGoes[h].at)
+                {
+                    var to = heroGoes[h].to; heroGoes.RemoveAt(h);
+                    ui.Send(new HeroMove { pos = to }, r => Debug.Log($"hero to ({to.x:F0}, {to.y:F0}): " + (r.ok ? "ok" : r.reason)));
+                }
+            if (wallsToLay.Count > 0 && Time.time > wallAt)
+            {
+                ui.Send(new DebugGive { item = "wood", count = 100 * wallsToLay.Count }, null);
+                ui.Send(new DebugGive { item = "stone", count = 100 * wallsToLay.Count }, null);
+                ui.Send(new DebugGive { item = "plank", count = 100 * wallsToLay.Count }, null);
+            }
+            foreach (var w in wallsToLay)
+            {
+                if (Time.time <= wallAt) break;
                 if (ui.TryCheck(w, out var check) && check.plan != null)
                     foreach (var piece in check.plan) Debug.Log($"wall plan: ({piece.from.x:F0}, {piece.from.y:F0}) to ({piece.to.x:F0}, {piece.to.y:F0}) {(piece.gate ? "gate " : "")}{piece.status} {piece.reason}");
-                ui.Send(w, r => Debug.Log($"wall: {(r.ok ? "ok" : r.reason)}, {r.plan?.Count ?? 0} pieces, gates {r.plan?.FindAll(x => x.gate).Count ?? 0}"));
+                var kind = w.kind;
+                ui.Send(w, r => Debug.Log($"wall {kind}: {(r.ok ? "ok" : r.reason)}, {r.plan?.Count ?? 0} pieces, gates {r.plan?.FindAll(x => x.gate).Count ?? 0}"));
             }
+            if (Time.time > wallAt) wallsToLay.Clear();
             if (spawnKind != null && !spawned && Time.time > 3f)
             {
                 spawned = true;

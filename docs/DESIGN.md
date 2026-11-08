@@ -412,3 +412,7 @@ Yassine's rule: thrown at a basic defence (wooden palisade, two arrow towers wit
 ### Boss breaks sound picks (8 Nov 2026, Yassine)
 
 From https://hollowtide-docs.pages.dev/sound/boss-breaks: dragon fire breath D1, wood burning F3, burnt thing falls C3, ox charge hoof thunder O2, ox bursts a wall W2, bigger colossus crush S1. Burning plays once per thing catching fire plus a quiet 3D loop near burning things, like the belt hum. The belt freeze sound goes with the rule.
+
+### Play notes on the first boss build (8 Nov 2026, Yassine)
+
+Seen in the 10:57 Mac build: the dragon slides instead of walking and never attacks; its breath is a mess that reads as nothing; the ox strikes with its back legs, which is no front attack. Decided: the ox's normal melee is the headbutt, horns visibly hitting the piece; its special is the charge, and a charge is a run up: the ox backs off a few tiles, then runs fast and hits. The dragon walks with its walk clip, turns to face what it breathes on, and the breath is a proper fire cone seen mid breath at full length. Rule for every boss from now on: nothing reaches Yassine's build until the coordinator has seen pictures of the boss walking (feet moving across frames, no slide), its melee landing on the thing it hits, and its special at full effect, from the side.

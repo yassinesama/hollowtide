@@ -106,11 +106,14 @@ class Terrain:
                 self.trees |= tree_cells(n)
         self.water = set()
         self.ice = set()
+        self.fords = set()
         for w in m.get("water", []):
             c = cells_in(w["polygon"], self.hw, self.hh)
             self.water |= c
             if w.get("freezes", False):
                 self.ice |= c
+            # A ford tile is water a walker can cross (8 Nov evening, the river on Mountain hold).
+            self.fords |= {tuple(f) for f in w.get("fords", [])}
         self.plateau_of = {}
         self.ramp_tiles = set()
         for i, p in enumerate(m.get("plateaus", [])):
@@ -125,7 +128,7 @@ class Terrain:
 
     def blocked(self, season, extra=frozenset()):
         b = self.rock | self.trees | set(extra)
-        b |= self.water if season == "summer" else (self.water - self.ice)
+        b |= (self.water if season == "summer" else (self.water - self.ice)) - self.fords
         return b
 
     def step_ok(self, a, b):

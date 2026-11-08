@@ -762,6 +762,11 @@ def check_view(folder, label, walk_maps):
             m = load(folder, os.path.join("maps", mname))
             if "waves" in m:
                 check_nights(m["waves"].get("nights", []), enemies, len(m["rifts"]), f"{mname} ", errors)
+                # Swimmers only on maps with water (8 Nov evening).
+                swimmers = {g["enemy"] for nt in m["waves"].get("nights", []) for g in nt.get("perRift", [])
+                            if enemies.get(g["enemy"], {}).get("swims")}
+                if swimmers and not m.get("water"):
+                    errors.append(f"{mname}: {sorted(swimmers)} swim but the map has no water")
                 if not m["waves"].get("nights"):
                     errors.append(f"{mname}: a waves key with no nights")
 

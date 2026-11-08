@@ -241,6 +241,11 @@ RIDGE_SOUTH = [(-25, -18), (-12, -17.6), (-6, -18), (-1, -17.6), (3, -18), (8, -
 # The front (Yassine, 6 Nov): a lake on the west and forest then rock on the east close the valley, so the only way in is
 # the entrance, x -3 to 3 on the line y -3. Both sides reach past that line so no monster can step round a wall end.
 HOLD_LAKE = [(-16, -4), (-9, -4.5), (-3, -4), (-3, -1), (-5, 1), (-9, 2.5), (-13, 2), (-16, 2.5)]
+# The river (8 Nov evening): two metre tiles wide, from the north edge past the rift down to the lake, so swimmers come out of the rift
+# like everyone and take the water. Walkers and the hero cross only at the ford (or, later, a belt over the water); the
+# ford is on the way from the gate to the iron north of the wall. Ford tiles are metre tile centres, in old tiles here.
+HOLD_RIVER = [(-3, 20.5), (-3, 16), (-3.5, 12), (-4.5, 6), (-5.5, 0.5), (-4.5, -0.5), (-3.5, 6), (-2.5, 12), (-2, 16), (-2, 20.5)]
+HOLD_FORD = [(-3.75, 9.25), (-3.25, 9.25)]
 HOLD_FOREST = [(3, -4), (8.5, -4), (8.5, 1.5), (6, 2.5), (3.5, 0.5), (3, -1)]
 HOLD_SPUR = [(8, -4), (13, -4.5), (16, -4.5), (16, 2.5), (12, 3), (8, 1.5)]
 HOLD_WALL_Y = -3
@@ -251,6 +256,12 @@ HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towe
 # the Admin slider). What the sweep said at a quarter of these: 1 holds on the towers' own arrows, 2 needs the belt, 3 needs
 # three fed towers. Nothing here is swept at this size.
 HOLD_NIGHTS = [(1, 2, 40, 20), (2, 3, 40, 20), (3, 3, 80, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
+# The second wave (8 Nov evening): from night 3 the new enemies come with the runners, ring 1 first, ring 2 from night 4.
+# (enemy, count) a night, one group each, after the runners.
+HOLD_EXTRAS = {3: [("bone_archer", 6), ("mire_eel", 6)],
+               4: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 4)],
+               5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("drowned", 6), ("shield_husk", 4)],
+               6: [("bone_archer", 10), ("mire_eel", 10), ("carrion_kite", 8), ("drowned", 8), ("shield_husk", 6)]}
 HOLD_LIGHT_GROVES = [(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
 HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
 HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
@@ -277,13 +288,17 @@ def mountain_hold():
     m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40},
          "riftsAlwaysVisible": True, "nodes": nodes,
-         "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]}],
+         "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]},
+                   {"id": "river_north", "kind": "river", "freezes": False, "polygon": [list(p) for p in HOLD_RIVER],
+                    "fords": [list(p) for p in HOLD_FORD]}],
          "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25), south,
                        {"id": "spur_east", "passable": False, "polygon": [list(p) for p in HOLD_SPUR]}],
          "forest": [{"id": "forest_east", "polygon": [list(p) for p in HOLD_FOREST]}],
          "rifts": [{"id": "rift_north", "pos": [-0.5, 17.5]}], "ruins": [],
          "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
-                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": size * b, "groups": b, "secondsApart": gap}]} for n, b, size, gap in HOLD_NIGHTS]}}
+                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": size * b, "groups": b, "secondsApart": gap}]
+                               + [{"enemy": e, "count": c, "groups": 1} for e, c in HOLD_EXTRAS.get(n, [])]}
+                              for n, b, size, gap in HOLD_NIGHTS]}}
     add_light_groves(m, HOLD_LIGHT_GROVES)
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked

@@ -59,7 +59,8 @@ def grow(m):
     for key in ("water", "mountains", "forest", "plateaus"):
         if key in m:
             g[key] = [{**row, "polygon": _poly(row["polygon"], k),
-                       **({"ramps": [_poly(r, k) for r in row["ramps"]]} if "ramps" in row else {})} for row in m[key]]
+                       **({"ramps": [_poly(r, k) for r in row["ramps"]]} if "ramps" in row else {}),
+                       **({"fords": [_pt(f) for f in row["fords"]]} if "fords" in row else {})} for row in m[key]]
     if "prebuilt" in m:
         sides = _sides()
         pre = m["prebuilt"]

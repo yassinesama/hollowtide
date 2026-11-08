@@ -59,7 +59,7 @@ namespace Hollowtide.World
             {
                 int k = s.BuildingKind[i];
                 string kind = k >= 0 && k < kindNames.Count ? kindNames[k] : null;
-                if (kind == null || s.BuildingWrecked[i] || kind == "hearthfire" || TowerMotion.IsTower(kind)) continue;
+                if (kind == null || s.BuildingWrecked[i] || kind == "hearthfire" || TowerMotion.IsTower(kind) || TowerMotion.FeelMoves(kind)) continue;
                 var root = buildings.Find(s.BuildingId[i]);
                 if (root == null) continue;
                 int id = s.BuildingId[i];

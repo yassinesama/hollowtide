@@ -27,6 +27,7 @@ namespace Hollowtide.World
         OakMotion oakMotion;
         MakerPass makerPass;
         BossLook bossLook;
+        CreatureLook creatures;
         BuildingLights lights;
         readonly List<Vector3> chain = new List<Vector3>();
         ProjectileRenderer shots;
@@ -197,6 +198,7 @@ namespace Hollowtide.World
             belts.Show(cur, a, view2);
             crowd.Show(prev, cur, a, view2);
             bossLook?.Show(prev, cur, a);
+            creatures?.Show(prev, cur, a);
             units.Show(prev, cur, a, view2);
             shots.Show(cur, a, view2);
             bars.Show(prev, cur, a, view2, rig.Cam);
@@ -501,11 +503,17 @@ namespace Hollowtide.World
                 if (rate <= 0f) foreach (var f in feeds.Properties()) { rate = (float?)f.Value["shotsPerSecond"] ?? 0f; if (rate > 0f) break; }
                 return rate > 0f ? 1f / rate : 0f;
             };
+            FeelHooks.secondsPerShot = towers.SecondsPerShot;   // feel's draws in step with the shots
             // The bosses with a model of their own are drawn by BossLook, the crowd leaves them alone.
             bossLook = Add<BossLook>("bosses");
             bossLook.KindNames = sim.EnemyNames;
             bossLook.Marks = marks;
-            if (crowd != null) crowd.SkipKinds = bossLook.Kinds();
+            // The second wave's creatures: anchors here, every part inside them moved by feel (CreatureMotion).
+            creatures = Add<CreatureLook>("creatures");
+            creatures.KindNames = sim.EnemyNames;
+            creatures.Water = sim.Map.Water;
+            FeelHooks.creatures = creatures;
+            if (crowd != null) { var skip = bossLook.Kinds(); skip.UnionWith(creatures.Kinds()); crowd.SkipKinds = skip; }
             oakMotion = new OakMotion();
             // A new run disposes the old one first, so its belt hooks never stay subscribed twice.
             makerPass?.Dispose();
@@ -1209,7 +1217,7 @@ namespace Hollowtide.World
         static readonly (string kind, string file)[] OakBuildings =
         {
             ("lumber_camp", "lumber_camp"), ("mine", "mine"), ("sawmill", "saw_table"), ("mason", "mason"), ("forge", "forge"), ("kiln", "kiln"),
-            ("combiner", "combiner"), ("pot_maker", "pot_maker"), ("outpost", "outpost"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
+            ("combiner", "combiner"), ("pot_maker", "pot_maker"), ("outpost", "outpost"), ("ballista_mast", "ballista_mast"), ("harpoon_pier", "harpoon_pier"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
             ("arrow_tower", "arrow_tower"), ("flame_tower", "flame_tower"), ("frost_tower", "frost_tower"), ("catapult", "catapult"),
             ("tesla_tower", "tesla_tower"), ("holy_tower", "holy_tower"),
         };

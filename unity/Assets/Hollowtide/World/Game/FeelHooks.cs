@@ -193,6 +193,20 @@ namespace Hollowtide.World
         static readonly Dictionary<int, (string kind, int rotation)> buildingTurn = new Dictionary<int, (string, int)>();
         static readonly Dictionary<(string kind, int rotation), (int inSide, int outSide)?> sidesCache = new Dictionary<(string, int), (int, int)?>();
         internal static Func<string, int, (int inSide, int outSide)?> makerSides;
+
+        // The second wave's creatures (CreatureLook), live and dying, for this frame. Each row: Id (the enemy
+        // id the sim's events carry), Name (kind), Anchor (on the ground or the water's surface, turned to its
+        // facing: move only the parts inside it), State (the snapshot's byte, CreatureLook.Dying for 2 s after
+        // death, then the row and anchor go), Effects (frozen, stunned bits), InWater. Filled before LateUpdate.
+        internal static CreatureLook creatures;
+        static readonly List<CreatureLook.Creature> noCreatures = new List<CreatureLook.Creature>();
+        public static IReadOnlyList<CreatureLook.Creature> Creatures => creatures != null ? creatures.All : noCreatures;
+        // One creature's anchor by enemy id, or null.
+        public static Transform Creature(int id) => creatures != null ? creatures.Anchor(id) : null;
+        // Seconds between shots of a tower kind fed with this item (an index in item names; -1 for its first
+        // feed), from content's shotsPerSecond, so a draw runs in step with the sim's shots. 0 when unknown.
+        internal static Func<string, int, float> secondsPerShot;
+        public static float SecondsPerShot(string towerKind, int item = -1) => secondsPerShot != null ? secondsPerShot(towerKind, item) : 0f;
         static readonly Dictionary<int, int> towerAmmo = new Dictionary<int, int>();
         static string StallName(byte stall) => RenderSnapshot.StallName(stall) ?? "";
         static readonly List<Worksite> worksites = new List<Worksite>();

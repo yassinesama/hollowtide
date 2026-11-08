@@ -18,6 +18,11 @@ MonoBehaviour:
   - rift_ox
   - rift_ox_cart
   - skull_colossus
+  - bone_archer
+  - carrion_kite
+  - drowned
+  - mire_eel
+  - shield_husk
   - chest
   - rubble_large
   - arch
@@ -71,6 +76,7 @@ MonoBehaviour:
   - waterplant_A
   - arrow_tower
   - arrow_tower_stone
+  - ballista_mast
   - belt_bridge
   - belt_end
   - belt_junction
@@ -88,6 +94,7 @@ MonoBehaviour:
   - gate
   - gate_plank
   - gate_stone
+  - harpoon_pier
   - hearthfire
   - holy_tower
   - holy_tower_stone
@@ -136,6 +143,11 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: a166d17e15c9141b888e8893a6ce46e8, type: 3}
   - {fileID: 8771091787928289351, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
   - {fileID: 8771091787928289351, guid: b4b5a53a1269948f7b6ea62c4372e2a9, type: 3}
+  - {fileID: 6734695002299961821, guid: f9a30cbb7d69f42ceb1b0f40e52fc926, type: 3}
+  - {fileID: 2110455273285194724, guid: 582b90500d0164124bd6f3813c317d65, type: 3}
+  - {fileID: 1411521181349924767, guid: c770f95ce57f045b9957fd94b8e9840b, type: 3}
+  - {fileID: -4565422287931778766, guid: 813a29fef78e146abbfbde95857c5ee5, type: 3}
+  - {fileID: 3024037921988049816, guid: e6faee30560d94726843d12a942fe483, type: 3}
   - {fileID: -3175522730760737897, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
   - {fileID: -873618719359055413, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
   - {fileID: 269739549682438202, guid: 178172fd6d12143828886c1a912ce60b, type: 3}
@@ -189,6 +201,7 @@ MonoBehaviour:
   - {fileID: 3674941571650558426, guid: 26a65e34ef72444728411191122d69c2, type: 3}
   - {fileID: 8771091787928289351, guid: 6c47d87a15b3146e89917ab00b53c272, type: 3}
   - {fileID: 8771091787928289351, guid: 58cc15677401b446eb2c99ceafece543, type: 3}
+  - {fileID: 8771091787928289351, guid: c540fc02a1ee944f69315030da9f90aa, type: 3}
   - {fileID: 8771091787928289351, guid: 2fd3b2db1b1534fe1a04a5054e0ce774, type: 3}
   - {fileID: -3997253081920356976, guid: 72ed21b3f1ed94e53bd59d962a97f7b7, type: 3}
   - {fileID: 8771091787928289351, guid: de681655a133144dda86092170f113b5, type: 3}
@@ -206,6 +219,7 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
   - {fileID: 8771091787928289351, guid: 458233f6fbdc045848f31ee9058118b1, type: 3}
   - {fileID: 8771091787928289351, guid: 2a779e5401e6842759ccc1c72aaf2e5a, type: 3}
+  - {fileID: 8771091787928289351, guid: b4c8e702ccaaa41f5ad58d6d874e8031, type: 3}
   - {fileID: 8771091787928289351, guid: bb2b9d4897a8b4fdab7c9dfe6cb81278, type: 3}
   - {fileID: 8771091787928289351, guid: 90308194959ee41fb9361c091b4c8b23, type: 3}
   - {fileID: 8771091787928289351, guid: 533ff2ab8f1e24d9b883746d65c5a879, type: 3}
@@ -254,12 +268,19 @@ MonoBehaviour:
   - rift_ox
   - rift_ox_cart
   - skull_colossus
+  - bone_archer
+  - carrion_kite
+  - creature_palette
+  - drowned
+  - mire_eel
+  - shield_husk
   - chest
   - rubble_large
   - halloweenbits_texture
   - hexagons_medieval
   - arrow_tower
   - arrow_tower_stone
+  - ballista_mast
   - belt_bridge
   - belt_end
   - belt_junction
@@ -277,6 +298,7 @@ MonoBehaviour:
   - gate
   - gate_plank
   - gate_stone
+  - harpoon_pier
   - hearthfire
   - holy_tower
   - holy_tower_stone
@@ -327,12 +349,19 @@ MonoBehaviour:
   - {fileID: -4491038712689858836, guid: a166d17e15c9141b888e8893a6ce46e8, type: 3}
   - {fileID: -4491038712689858836, guid: c5b97b2bc30f64e0a941621155c385e5, type: 3}
   - {fileID: -4491038712689858836, guid: b4b5a53a1269948f7b6ea62c4372e2a9, type: 3}
+  - {fileID: 566454183269474178, guid: f9a30cbb7d69f42ceb1b0f40e52fc926, type: 3}
+  - {fileID: 566454183269474178, guid: 582b90500d0164124bd6f3813c317d65, type: 3}
+  - {fileID: 2800000, guid: 288984abf2f9245fd94e0619fa4d1699, type: 3}
+  - {fileID: 566454183269474178, guid: c770f95ce57f045b9957fd94b8e9840b, type: 3}
+  - {fileID: 566454183269474178, guid: 813a29fef78e146abbfbde95857c5ee5, type: 3}
+  - {fileID: 566454183269474178, guid: e6faee30560d94726843d12a942fe483, type: 3}
   - {fileID: -5896859550113696748, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
   - {fileID: -5896859550113696748, guid: 91d70fc385f454ebb8b19ee7ae4bf1e5, type: 3}
   - {fileID: 2800000, guid: 66ee8933058754bb99747ef20dd020c2, type: 3}
   - {fileID: 2800000, guid: d03638de7d9534cf2b05bd620bfe5fe3, type: 3}
   - {fileID: 1889088186296702588, guid: 6c47d87a15b3146e89917ab00b53c272, type: 3}
   - {fileID: 1889088186296702588, guid: 58cc15677401b446eb2c99ceafece543, type: 3}
+  - {fileID: 1889088186296702588, guid: c540fc02a1ee944f69315030da9f90aa, type: 3}
   - {fileID: 1889088186296702588, guid: 2fd3b2db1b1534fe1a04a5054e0ce774, type: 3}
   - {fileID: 1889088186296702588, guid: 72ed21b3f1ed94e53bd59d962a97f7b7, type: 3}
   - {fileID: 1889088186296702588, guid: de681655a133144dda86092170f113b5, type: 3}
@@ -350,6 +379,7 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
   - {fileID: 1889088186296702588, guid: 458233f6fbdc045848f31ee9058118b1, type: 3}
   - {fileID: 1889088186296702588, guid: 2a779e5401e6842759ccc1c72aaf2e5a, type: 3}
+  - {fileID: 1889088186296702588, guid: b4c8e702ccaaa41f5ad58d6d874e8031, type: 3}
   - {fileID: 1889088186296702588, guid: bb2b9d4897a8b4fdab7c9dfe6cb81278, type: 3}
   - {fileID: 1889088186296702588, guid: 90308194959ee41fb9361c091b4c8b23, type: 3}
   - {fileID: 1889088186296702588, guid: 533ff2ab8f1e24d9b883746d65c5a879, type: 3}

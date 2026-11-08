@@ -20,7 +20,7 @@ namespace Hollowtide.World
         string spawnKind, shotPath;
         int spawnCount;
         float shotAt;
-        bool spawned, shot;
+        bool spawned, shot, pair, shot2;   // -pair: a second picture 0.3 s after the first, nothing paused
         bool feelBoss;   // -feelboss: the spawn is one boss from the rift nearest the hero, the camera on it
         bool sideView, pausedForShot;   // side=1: the -feelboss camera looks at the boss's flank
 
@@ -167,6 +167,8 @@ namespace Hollowtide.World
                 // so feel can take its shot without waiting for night 3.
                 if (a == "-feelboss" && n1 != null) { spawnKind = n1; spawnCount = 1; feelBoss = true; }
                 if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }
+                // -pair: with -worldshot, a second picture 0.3 s later (<name>-b.png), to see what moves between them.
+                if (a == "-pair") pair = true;
             }
         }
 
@@ -320,7 +322,7 @@ namespace Hollowtide.World
                         break;
                     }
                 // A second before the picture the game stops, so no new hit flashes the boss white in it.
-                if (shotPath != null && !pausedForShot && Time.time > shotAt - 1f)
+                if (shotPath != null && !pair && !pausedForShot && Time.time > shotAt - 1f)
                 {
                     pausedForShot = true;
                     ui.Send(new SetSpeed { speed = 0 }, null);
@@ -332,6 +334,14 @@ namespace Hollowtide.World
                 shot = true;
                 ScreenCapture.CaptureScreenshot(shotPath);
                 Debug.Log("worldshot saved: " + shotPath);
+                if (!pair) host.StartCoroutine(QuitSoon());
+            }
+            if (pair && shot && !shot2 && Time.time > shotAt + 0.3f)
+            {
+                shot2 = true;
+                string second = shotPath.EndsWith(".png") ? shotPath.Substring(0, shotPath.Length - 4) + "-b.png" : shotPath + "-b.png";
+                ScreenCapture.CaptureScreenshot(second);
+                Debug.Log("worldshot saved: " + second);
                 host.StartCoroutine(QuitSoon());
             }
         }

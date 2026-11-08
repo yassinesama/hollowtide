@@ -23,13 +23,14 @@ namespace Hollowtide.World
                     if (e.Other == 3) continue;   // the hero has his own look and respawn
                     if (e.Other == 1) EnemyDeath(e);
                     if (e.Other == 1 && bossLook != null && bossLook.Owns(e.Kind)) bossLook.Died(SimIds.Slot(e.Id));
+                    if (e.Other == 1 && creatures != null && creatures.Owns(e.Kind)) creatures.Died(SimIds.Slot(e.Id));
                     var movers = e.Other == 2 ? prev.Units : prev.Enemies;
                     int slot = SimIds.Slot(e.Id);
                     float face = slot < movers.High && movers.Alive[slot] ? movers.Facing[slot] : 0f;
                     (e.Other == 2 ? units : crowd).AddCorpse(e.Kind, e.X, e.Y, face);
                 }
                 // An enemy hit: flash and flinch (an enemy id has kind 1 in bits 16 to 19, its slot in the low 16).
-                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) bossLook?.Hit(SimIds.Slot(e.Id));
+                if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id)) { bossLook?.Hit(SimIds.Slot(e.Id)); creatures?.Hit(SimIds.Slot(e.Id)); }
                 // The bosses: the hound's leap, the dragon's fire breath, the ox's charge, the colossus's crush.
                 if (e.Type == EventTypes.EnemyLeapt) bossLook?.Leapt(SimIds.Slot(e.Id), e.Amount);
                 if (e.Type == EventTypes.FireBreath) bossLook?.Breathed(SimIds.Slot(e.Id), e.Kind, e.Other, e.Amount);

@@ -57,6 +57,25 @@ namespace Hollowtide.World
             var m = WorldKit.Toon(WaterColor, null, 0f);
             go.AddComponent<MeshRenderer>().sharedMaterial = m;
             if (w.Freezes) water.Add(m);
+            foreach (var (fx, fy) in w.Fords) BuildFord(go.transform, fx, fy);
+        }
+
+        // A ford tile: sandy shallows just over the water, and a few flat stepping stones across it, so the
+        // one crossing of a river reads from the usual camera height.
+        static Material shallows, stepStone;
+        static void BuildFord(Transform parent, float x, float y)
+        {
+            shallows ??= WorldKit.Toon(new Color(0.62f, 0.56f, 0.40f), null, 0f);
+            stepStone ??= WorldKit.Toon(new Color(0.55f, 0.55f, 0.52f), null, 1f);
+            var sand = WorldKit.Box(parent, new Vector3(x, 0.03f, y), Quaternion.identity, new Vector3(1f, 0.02f, 1f), shallows);
+            sand.name = "ford";
+            // Four stones in a staggered line, the same on every ford tile (no random: the map looks the same each run).
+            for (int i = 0; i < 4; i++)
+            {
+                float u = -0.36f + i * 0.24f, v = (i % 2 == 0 ? 0.1f : -0.1f);
+                var st = WorldKit.Box(parent, new Vector3(x + u, 0.07f, y + v), Quaternion.Euler(0f, 20f * i, 0f), new Vector3(0.2f, 0.07f, 0.16f), stepStone);
+                st.name = "ford stone";
+            }
         }
 
         // A node that came up during the run: same path as the ones the map started with.

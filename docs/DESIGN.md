@@ -432,3 +432,19 @@ His screenshot of the 10:57 build: a hammer hits on the sawmill, the log bundle 
 ### Raw wood builds only level 1 (8 Nov 2026, Yassine)
 
 Wood and the sawmill are easy now, so every building of level 2 and above costs planks, not wood. Raw wood stays the price of level 1 things only (belts, lumber camp, sawmill, wooden wall, the first tower, whatever else is level 1 in buildings.json). Content converts each level 2 and up wood cost to planks at about half the number (two wood make one plank), rounded to a round figure, and keeps the other materials as they are. The bot plan and the baselines follow.
+
+### A stone upgraded building looks like stone (8 Nov 2026, Yassine)
+
+A tower or building upgraded with blocks still looks like golden oak. Every building that has a stone upgrade gets its own stone look in the same toon family: stone base, piers and bands, the oak kept where wood makes sense (the roof, the machine itself), so that from above you tell a stoned tower from a wooden one at a glance. Content draws the options first (a sheet per family: towers, makers, walls), Yassine picks, then Blender.
+
+### Walls upgrade in place (8 Nov 2026, Yassine)
+
+A wall is upgraded, not torn down: dragging the plank wall or the stone wall tool over an existing lower wall turns those pieces into the higher wall in place, at the higher wall's own price per piece, keeping the line, the gate and whatever is mending. A piece already of that material or higher is skipped and the ghost says so. Same for towers later if he asks; today their stone upgrade is the block bill they already have.
+
+### The gate matches its wall (8 Nov 2026, Yassine)
+
+A gate placed in a plank wall is a plank gate, in a stone wall a stone gate: the same resistance as the wall (a 3 m gate has the lives of three wall pieces of its material), its cost and mend material as that wall's pieces, and a matching look (content builds gate_plank and gate_stone beside the oak gate). When a wall upgrades in place, its gate upgrades with it.
+
+### Big bosses trample trees (8 Nov 2026, after Yassine's picture of a stuck colossus)
+
+His night 4 picture: the size 6 colossus stood still on the north road of Mountain hold, where the cliff and the forest leave no six tile wide way. A boss must never stand stuck. Decided: a walker of size 4 or more treads trees down, the tree is removed where its body passes (world drops it with a puff, no wood), so for it only rock, water and the map edge block the wide road; and whenever the wide road still has no way, the walker takes the point road at once rather than waiting.

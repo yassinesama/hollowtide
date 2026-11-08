@@ -633,7 +633,7 @@ namespace Hollowtide.Core
                     else e.futile[s] = 0;
                     e.state[s] = (byte)EnemyState.Attacking;
                     e.targetId[s] = Units.IdOf(victim);
-                    e.facing[s] = new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y).AngleDegrees;
+                    FaceEnemy(s, new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y));
                     if (ReadyToStrike(s, k, new Vec2(Units.x[victim], Units.y[victim]), events))
                     {
                         if (!Units.invulnerable[victim]) Units.hp[victim] -= k.Damage;
@@ -859,7 +859,7 @@ namespace Hollowtide.Core
             e.x[s] = to.x;
             e.y[s] = to.y;
             if (k.IgnitesOnTouch) IgniteBelts(new Vec2(e.x[s], e.y[s]), k.Radius + 0.4f, e.IdOf(s), events);
-            if (dir.LengthSq > 0) e.facing[s] = dir.AngleDegrees;
+            FaceEnemy(s, dir);
             e.state[s] = (byte)EnemyState.Walking;
             e.targetId[s] = 0;
         }
@@ -1205,7 +1205,7 @@ namespace Hollowtide.Core
             if (k.AttacksNothing || b.Wrecked) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = b.Id;
-            Enemies.facing[s] = new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]).AngleDegrees;
+            FaceEnemy(s, new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]));
             if (!ReadyToStrike(s, k, b.Pos, events)) return;
             HurtBuilding(ref b, k.Damage);
             WideHit(k, ClosestOnRect(new Vec2(Enemies.x[s], Enemies.y[s]), b), k.Damage, b.Id);

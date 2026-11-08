@@ -83,7 +83,7 @@ namespace Hollowtide.Sim.Tests.Game
                 var sim = Sim();
                 var walls = Walls(sim, new Vec2(14, 12), new Vec2(24, 12), kind);
                 int ox = Spawn(sim, "test_ox", new Vec2(19, 17));
-                sim.World.Enemies.facing[Slot(sim, ox)] = 270;                                 // looking south, at the wall 5 m away
+                sim.World.FaceEnemy(Slot(sim, ox), new Vec2(0, -1));                           // looking south, at the wall 5 m away
                 var seen = new List<SimEvent>();
                 for (int t = 0; t < 20 * 4 && !seen.Any(e => e.Type == CoreEvents.ChargeHit); t++) seen.AddRange(G.Run(sim, 1)); // up to the hit
                 var start = seen.Single(e => e.Type == CoreEvents.ChargeStarted && e.Id == ox);
@@ -151,7 +151,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(belt.Ok, belt.ToString());
             var behind = Walls(sim, new Vec2(5, 22), new Vec2(9, 22), "palisade").Except(wood).Except(stone).ToList();
             int dragon = Spawn(sim, "test_dragon", new Vec2(7, 17));
-            sim.World.Enemies.facing[Slot(sim, dragon)] = 270;                                 // looking south
+            sim.World.FaceEnemy(Slot(sim, dragon), new Vec2(0, -1));                           // looking south
             var first = G.Run(sim, 2);
             var breath = first.Single(e => e.Type == CoreEvents.FireBreath);
             Assert.Equal(dragon, breath.Id);

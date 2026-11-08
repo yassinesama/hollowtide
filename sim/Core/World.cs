@@ -584,7 +584,7 @@ namespace Hollowtide.Core
             e.kind[s] = kind;
             e.x[s] = pos.x; e.y[s] = pos.y;
             e.hp[s] = k.Hp; e.maxHp[s] = k.Hp;
-            e.facing[s] = 0;
+            e.facing[s] = 0; e.headX[s] = 1; e.headY[s] = 0;
             e.attackCooldown[s] = 0; e.spawnCooldown[s] = k.SpawnEverySeconds;
             e.burnLeft[s] = 0; e.burnDps[s] = 0; e.slowLeft[s] = 0; e.slowFactor[s] = 1f; e.freezeLeft[s] = 0; e.stunLeft[s] = 0;
             e.goalDistance[s] = float.MaxValue;

@@ -37,10 +37,16 @@ namespace Hollowtide.Core
             return false;
         }
 
-        Vec2 Facing(int s)
+        /// <summary>The way it heads, for the rules (the breath's cone, a charge, a leap): a unit vector kept beside the screen's facing angle.</summary>
+        Vec2 Facing(int s) => new Vec2(Enemies.headX[s], Enemies.headY[s]);
+
+        /// <summary>Turns an enemy toward d: the rules' heading and the screen's facing. Nothing when d is zero.</summary>
+        internal void FaceEnemy(int s, Vec2 d)
         {
-            float a = Enemies.facing[s] * 3.14159265f / 180f;
-            return new Vec2(DetMath.Cos(a), DetMath.Sin(a));
+            if (d.LengthSq <= 1e-12f) return;
+            var n = d.Normalized;
+            Enemies.headX[s] = n.x; Enemies.headY[s] = n.y;
+            Enemies.facing[s] = d.AngleDegrees;
         }
 
         /// <summary>
@@ -62,7 +68,7 @@ namespace Hollowtide.Core
             e.leapLeft[s] = Math.Max(SimTime.Dt, k.LeapSeconds);
             e.leapFromX[s] = pos.x; e.leapFromY[s] = pos.y;
             e.leapToX[s] = land.x; e.leapToY[s] = land.y;
-            e.facing[s] = away.AngleDegrees;
+            FaceEnemy(s, away);
             e.state[s] = (byte)EnemyState.Walking;
             e.targetId[s] = 0;
             e.windup[s] = 0;
@@ -207,7 +213,7 @@ namespace Hollowtide.Core
             if (!any) return false;
 
             int id = Enemies.IdOf(s);
-            events.Add(CoreEvents.FireBreath, id, (int)Math.Round(Enemies.facing[s]), (int)Math.Round(k.BreathHalfAngle), len, mouth);
+            events.Add(CoreEvents.FireBreath, id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), len, mouth);
             float secs = k.BreathBurnSeconds, dps = k.BreathBurnPerSecond, stone = secs * dps * k.BreathStoneScale;
             for (int w = 0; w < Walls.High; w++)
             {

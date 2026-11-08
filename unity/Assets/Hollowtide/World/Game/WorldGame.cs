@@ -551,6 +551,7 @@ namespace Hollowtide.World
                 if (role is "tower" or "storehouse") FeelHooks.storeKinds.Add(name);
             }
             FeelHooks.towerRoof = id => towers != null ? towers.RoofOf(id) : 0f;
+            FeelHooks.makerSides = (kind, rotation) => runner.Sim is RealSim real ? real.MakerSides(kind, rotation) : null;
             FeelHooks.shake = amount => rig?.Shake(amount);
             FeelHooks.itemNames = runner.Sim.ItemNames;
             FeelHooks.itemLooks = belts.Looks;
@@ -1209,7 +1210,7 @@ namespace Hollowtide.World
         static readonly (string kind, string file)[] OakBuildings =
         {
             ("lumber_camp", "lumber_camp"), ("mine", "mine"), ("sawmill", "saw_table"), ("mason", "mason"), ("forge", "forge"), ("kiln", "kiln"),
-            ("combiner", "combiner"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
+            ("combiner", "combiner"), ("pot_maker", "pot_maker"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
             ("arrow_tower", "arrow_tower"), ("flame_tower", "flame_tower"), ("frost_tower", "frost_tower"), ("catapult", "catapult"),
             ("tesla_tower", "tesla_tower"), ("holy_tower", "holy_tower"),
         };

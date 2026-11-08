@@ -236,7 +236,7 @@ namespace Hollowtide.World
             if (p.LimbL != null) p.LimbLRot = p.LimbL.localRotation;
             if (p.LimbR != null) p.LimbRRot = p.LimbR.localRotation;
             p.Bolt = Oak.Find(root, kind + "_bolt");
-            p.Stone = Oak.Find(root, kind + "_stone");
+            p.Stone = Deepest(root, kind + "_stone");   // not the stone model's own top object, which has the same name
             p.Winch = Oak.Find(root, kind + "_winch");
             p.Ball = Oak.Find(root, kind + "_ball");
             p.Shard = Oak.Find(root, kind + "_shard");
@@ -286,6 +286,22 @@ namespace Hollowtide.World
 
         const float BellowsOpen = 19.5f;   // the top board's rest opening, degrees
         const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
+
+        // The deepest object of that name under root. The stone catapult's file is catapult_stone, so its own top
+        // object carries the ammo's name; the ammo sits below it (8 Nov, the stone catapult hidden while unloaded).
+        static Transform Deepest(Transform root, string name)
+        {
+            Transform best = null; int bestDepth = -1;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != name) continue;
+                int depth = 0;
+                for (var up = t; up != null && up != root; up = up.parent) depth++;
+                if (depth > bestDepth) { best = t; bestDepth = depth; }
+            }
+            // Only the model's top object: that is not the ammo (a stone model without its own ammo node).
+            return best != null && best.GetComponent<Renderer>() == null && best.childCount > 1 ? null : best;
+        }
 
         // From a cord half's tie (its pivot) to the nock, in the cord's parent's space.
         static Vector3 ToNock(Transform cord, Transform nock)

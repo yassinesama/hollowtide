@@ -86,6 +86,23 @@ namespace Hollowtide.World
         // Half a building's width in metres, its footprint is its centre plus and minus this (a 4 by 4
         // storehouse is 2, a 3 by 3 refiner 1.5, a tower 1). 0 when it is not on the map.
         public static float BuildingHalf(int id) => buildingHalf.TryGetValue(id, out var h) ? h : 0f;
+
+        // A maker's way through: flat unit vectors from its centre toward the middle of its in side and of its
+        // out side, from Content.Sockets with the building's rotation (side 0 north +z, 1 east +x, 2 south -z,
+        // 3 west -x). False when the kind has not exactly one in side and one out side, or the building is unknown.
+        public static bool MakerAxis(int building, out Vector3 inSide, out Vector3 outSide)
+        {
+            inSide = outSide = Vector3.zero;
+            if (!buildingTurn.TryGetValue(building, out var turn) || makerSides == null) return false;
+            if (!sidesCache.TryGetValue(turn, out var sides)) sidesCache[turn] = sides = makerSides(turn.kind, turn.rotation);
+            if (!sides.HasValue) return false;
+            inSide = SideWay(sides.Value.inSide); outSide = SideWay(sides.Value.outSide);
+            return true;
+        }
+        static Vector3 SideWay(int side) => side == 0 ? Vector3.forward : side == 1 ? Vector3.right : side == 2 ? Vector3.back : Vector3.left;
+
+        // The snapshot's belt speed scale (1 normal; lower on a frozen or slowed belt day).
+        public static float BeltSpeedScale { get; private set; } = 1f;
         public static Transform Node(int simNodeId) => node?.Invoke(simNodeId);
         // The item's look on belts and on the hero: mesh, material, scale, lift above the belt.
         public static BeltRenderer.ItemLook? Item(string name)
@@ -173,6 +190,9 @@ namespace Hollowtide.World
         static readonly Dictionary<int, byte> stallBefore = new Dictionary<int, byte>();
         static readonly Dictionary<int, Vector3> buildingAt = new Dictionary<int, Vector3>();
         static readonly Dictionary<int, float> buildingHalf = new Dictionary<int, float>();
+        static readonly Dictionary<int, (string kind, int rotation)> buildingTurn = new Dictionary<int, (string, int)>();
+        static readonly Dictionary<(string kind, int rotation), (int inSide, int outSide)?> sidesCache = new Dictionary<(string, int), (int, int)?>();
+        internal static Func<string, int, (int inSide, int outSide)?> makerSides;
         static readonly Dictionary<int, int> towerAmmo = new Dictionary<int, int>();
         static string StallName(byte stall) => RenderSnapshot.StallName(stall) ?? "";
         static readonly List<Worksite> worksites = new List<Worksite>();
@@ -204,7 +224,7 @@ namespace Hollowtide.World
             enemiesKnown = true;
         }
 
-        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); burning.Clear(); pileByName.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
+        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); buildingTurn.Clear(); sidesCache.Clear(); towerAmmo.Clear(); worksites.Clear(); stores.Clear(); burning.Clear(); pileByName.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
@@ -212,6 +232,8 @@ namespace Hollowtide.World
             NewEnemies(s, sim);
             buildingAt.Clear();
             buildingHalf.Clear();
+            buildingTurn.Clear();
+            BeltSpeedScale = s.BeltSpeedScale;
             worksites.Clear();
             stores.Clear();
             int pile = 0;
@@ -229,6 +251,7 @@ namespace Hollowtide.World
                 buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
                 buildingHalf[s.BuildingId[i]] = s.BuildingHalf[i];
                 string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
+                if (kind != null) buildingTurn[s.BuildingId[i]] = (kind, s.BuildingRotation[i]);
                 if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
                     worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i], Rising = s.BuildingRising[i] });
                 if (kind != null && storeKinds != null && storeKinds.Contains(kind))

@@ -424,3 +424,7 @@ A sawmill or any other building can be placed on top of belt pieces: the pieces 
 ### Take down is X (8 Nov 2026, Yassine)
 
 Removing something is on X. Backspace keeps working as a second key. The hero's Let go, which had X, moves to V; the hero panel button says so.
+
+### The sawmill must cut, not hammer (8 Nov 2026, Yassine)
+
+His screenshot of the 10:57 build: a hammer hits on the sawmill, the log bundle pops onto the far side of the table and nothing is cut. This breaks the 7 Nov pick (sawmill O2 A). Restated: a maker shows its item going through it. On the sawmill the bundle rides in from the input belt along the belt line, the blade spins up, the bundle passes through the blade and splits in two, the halves ride on and leave as planks, all timed between the sim's item arrived and item produced so nothing pops. No hammer on anything that is not struck. The other makers follow the same principle, each by its own mechanism.

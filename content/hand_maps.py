@@ -252,6 +252,7 @@ HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towe
 # three fed towers. Nothing here is swept at this size.
 HOLD_NIGHTS = [(1, 2, 40, 20), (2, 3, 40, 20), (3, 3, 80, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
 HOLD_LIGHT_GROVES = [(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
+HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
 HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
 
 
@@ -268,8 +269,12 @@ def mountain_hold():
     nodes += groves.rock_nodes("quarry_south", 5, -15, groves.ROCK_STONE, 1.0)
     nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0})
     nodes.append({"id": "iron_north", "kind": "iron", "pos": [-6.5, 7.5], "radius": 1.25, "amount": 500, "purity": 1.0})
+    # Rings 1 and 2 open here (8 Nov evening): lapis for the frost tower and kiln, copper for the lightning tower, a second
+    # coal for the forge, kiln and pot maker, all inside the wall so the player reaches them by day.
+    for nid, kind, x, y in HOLD_RING_NODES:
+        nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": 500, "purity": 1.0})
     south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -20], [-25, -20]]}
-    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre",
+    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40},
          "riftsAlwaysVisible": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]}],

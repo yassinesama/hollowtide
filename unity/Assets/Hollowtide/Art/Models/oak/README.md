@@ -38,34 +38,38 @@ File for each content key, where the two differ:
 
 Still KayKit, oak versions to come: pot_maker, outpost, walls.plank, walls.stone.
 
-Moving parts. Each is its own object sitting at its pivot, the only objects with a position. Each pivot is the object's local position inside its model. Name is <file>_<job>.
+Moving parts obey their physics (DESIGN.md "Moving parts obey their physics", 8 Nov). Every moving part is its own node whose origin is its real joint: the axle it spins on, the hinge it swings on, the knot a cord is tied at. Each moves one way only, written below, and nothing slides away from what holds it. Pivots are in the model's own axes; a child node's pivot is written from the model's origin too, and the glb holds it as seen from its parent. Rest is the pose in the file. The pictures docs/art/oak/motion_<name>.png show each mechanism at rest, drawn (or loaded) and shot, side by side, made by build_oak.py from the poses in its STRIPS table.
 
-- belt_junction_paddle: pivot 0, 0.24, 0, the middle of the plate, 0.2 long. Lies along +z. Turn about local y to point at the out it sends to.
-- saw_table_blade: pivot 0, 0.42, 0. Spin about local x, fast while a bundle goes through.
-- mason_wheel: pivot 0, 0.42, 0. Spin about local x. The crank is part of it.
-- lumber_camp_axe: pivot -0.3, 0.46, 0.3. Rock about local x. The head stays in the block.
-- mine_windlass: pivot 0, 0.92, 0. Spin about local x. The crank is part of it. Rope and bucket stay still, in the frame.
-- forge_hammer: pivot 0.5, 1.72, 0. Swing about local z, the head drops onto the anvil.
-- forge_fire: pivot -0.3, 0.47, 0. Scale it to breathe.
-- kiln_fire: pivot 0, 0.17, -0.72. Scale it to breathe.
-- combiner_vise: pivot 0.17, 0.74, 0. Slide along local x.
-- unloader_crate: pivot 0, 0.66, 0.08, its low edge above the chute. Rests tipped at 26 degrees. Rock about local x.
-- hearthfire_crystal: pivot 0, 3.5, 0. Spin about local y.
-- catapult_arm: pivot 0, 0.52, 0.05. Rest angle 0: the arm lies level, cocked, spoon to the south. The throw swings it up about local x, the spoon rising over the top beam, then it comes back down to level.
-- catapult_stone: the loaded stone in the spoon, a child node of catapult_arm at its origin, so it rides the throw. Show it while loaded, hide it on the shot (at the top of the swing).
-- catapult_winch: pivot 0, 0.38, 0.58, the rope drum on the back cross beam with four spokes on its east end. Spin it about local x while the arm winds back down to level.
-- arrow_tower_bow: pivot 0, 1.55, 0. Turn about local y to aim. Shoots along +z.
-- arrow_tower_cord: the bow string, a thin bar straight across the bow at the string line (z 0.09 from the bow's centre) with a nock block in its middle. A child node of arrow_tower_bow at its origin, so it aims with the bow. Rest: in place, string straight. Draw: slide it back along local -z, about 0.2. Shoot: snap it back to 0.
-- arrow_tower_bolt: the loaded bolt, its tail in the nock, lying along +z. A child node of arrow_tower_cord at its origin, so it rides the draw. Show it while loaded, hide it on the shot.
-- flame_tower_fire: pivot 0, 1.85, 0. Scale it to breathe.
-- flame_tower_bellows: pivot -0.52, 1.33, -0.3. Scale local y to press it.
-- flame_tower_ball: pivot 0, 2.25, 0, a fireball (two flame coloured lumps, 0.2 across) over the brazier. Rest: scale 0. Load: grow it to 1 over the brazier. Shoot: throw it at the target and set it back to scale 0.
-- frost_tower_crystal: pivot 0, 2.35, 0. Spin about local y.
-- frost_tower_shard: pivot 0, 3.1, 0, a small pale crystal at the big crystal's tip, point up. Rest: in place. Shoot: fly it out to the target, then hide it until the next load.
-- tesla_tower_coil: pivot 0, 2.3, 0, copper rings and a ball on the top of the iron mast. Charge: spin it about local y or pulse its scale.
-- tesla_tower_spark_1, _2, _3: pivot 0, 2.3, 0 each (the coil's middle), a little zig-zag of light beside the coil, a third of a turn apart. Rest: hidden. Charge: show them in turn; flick or turn them about local y; hide them on the shot.
-- holy_tower_light: pivot 0, 1.74, 0, a pale gold glow sphere 0.28 across in the silver bell's mouth. Rest: scale 0. Pulse: swell it, then back to 0. The bell itself is part of the frame and does not move.
-- gate_bar: pivot 0, 0.95, -1.34, the hinge at the tall post. Lies along +z when shut. Swing up about local x.
+- arrow_tower_bow: joint the swivel in the floor's middle, pivot 0, 1.55, 0. Turns about local y to aim; shoots along +z.
+- arrow_tower_limb_l and _r: joint the pin at the grip, pivot 0, 1.925, 0.42, children of the bow. Each turns a little about local y as the bow is drawn, its tip coming in toward the middle so the cord, which does not stretch, reaches the drawn nock: right limb positive, left limb negative, 4.75 degrees at the full draw of 0.22. Rest 0.
+- arrow_tower_cord_l and _r: joint the knot at its limb's tip, pivot -0.547 or 0.547, 1.925, 0.091, children of the limbs. Each half is a straight bar from its tip to the middle of the bow. Turn each about local y so it points from its tip at the nock (with the limbs bent as above the cord keeps its length, 0.547 a half): a straight line at rest, a V when drawn, straight again once shot. The cord never leaves the tips.
+- arrow_tower_nock: an empty node, the middle of the cord where the bolt sits, pivot 0, 1.925, 0.091, a child of the bow. Draw: move it back along local -z, up to 0.22. Shoot: snap it back to 0.
+- arrow_tower_bolt: a child of the nock at its origin, lying along +z with its tail in the nock. Rides the draw; hide it on the shot.
+- catapult_arm: joint the axle across the frame, pivot 0, 0.52, 0.05. Swings about local x only: rest level and cocked, spoon south; the throw swings it up to about 78 degrees where it stops on the top beam; the winch brings it back down to 0.
+- catapult_stone: a child of the arm at its origin, in the spoon. Rides the throw; hide it (world releases it) at the top of the swing.
+- catapult_winch: joint the drum's axle on the back beam, pivot 0, 0.38, 0.58. Spins about local x only, while the arm comes back down. Nothing else moves with it.
+- flame_tower_bellows_top: the top board, joint the hinge pin at the nozzle end, pivot -0.32, 1.405, -0.3. Swings about local z only: rest open, back end up 19.5 degrees; blow: swing it down 19.5 degrees onto the bottom board, then back up. The bottom board, nozzle and pin are part of the frame. The hinge is at the nozzle end, where real bellows hinge, so the back end with the handle is the end that opens.
+- flame_tower_fire: pivot -0.3 (x mirrored as the file holds it), on the brazier. Scale it to breathe; it is flame, so scale is its motion.
+- flame_tower_ball: pivot 0, 2.25, 0, over the brazier. Rest scale 0; load: grow it to 1 there; shoot: throw it at the target, then scale 0. It is a fireball, not a part of the tower.
+- frost_tower_crystal: joint its own centre, pivot 0, 2.35, 0. Spins about local y.
+- frost_tower_shard: pivot 0, 3.1, 0, at the crystal's tip. Rest in place; shoot: fly it to the target, hide it until the next load.
+- tesla_tower_coil: joint the mast top, pivot 0, 2.3, 0. Spins about local y (or pulses its scale) as it charges.
+- tesla_tower_spark_1 to _3: pivot 0, 2.3, 0, the coil's middle. Light, not parts: rest hidden, show and flick them about local y while charging, hide on the shot.
+- holy_tower_light: pivot 0, 1.74, 0, the bell's mouth. Light: rest scale 0, swell on the pulse, back to 0. The bell does not move.
+- mine_windlass: joint the drum's axle, pivot 0, 0.92, 0. Spins about local x only; the crank turns with it.
+- mine_rope: joint the knot on the drum's side, pivot 0, 0.92, 0.1, hanging straight down 0.52. Scale local y by the rope still out: (0.52 minus the bucket's rise) over 0.52. It stays tied at the drum.
+- mine_bucket: joint the rope's end at its handle, pivot 0, 0.40, 0.1. Moves along local y only, up as the drum winds: rise = drum radius 0.1 times the drum's turn in radians, from 0 at rest up to 0.44 under the drum.
+- saw_table_blade: joint its axle, pivot 0, 0.42, 0. Spins about local x only.
+- mason_wheel: joint its axle, pivot 0, 0.42, 0. Spins about local x; the crank turns with it.
+- lumber_camp_axe: joint the head in the block, pivot -0.3, 0.46, 0.3. Rocks about local x.
+- forge_hammer: joint the pin on the beam, pivot 0.5, 1.72, 0. Swings about local z only: up to about -40 degrees, down onto the anvil at 0.
+- forge_fire and kiln_fire: flame, scale them to breathe. forge_fire pivot -0.3, 0.47, 0; kiln_fire pivot 0, 0.17, -0.72.
+- combiner_vise: joint the screw, pivot 0.17, 0.74, 0. Slides along local x only, the jaw riding its screw.
+- unloader_crate: joint its tilt axis on the low front edge, pivot 0, 0.66, 0.08. Rocks about local x only: rest tipped 26 degrees; tip it further down the chute to pour, back to stand it up.
+- hearthfire_crystal: pivot 0, 3.5, 0. Spins about local y.
+- belt_junction_paddle: joint its post in the plate's middle, pivot 0, 0.24, 0. Turns about local y to point at the out it sends to.
+- gate_bar: joint the hinge at the tall post, pivot 0, 0.95, -1.34. Swings about local x only: shut along +z, up to about 80 degrees to open.
+- Boss cart (Art/Models/bosses): rift_ox_cart_wheel_l and _r sit on their axle at y 0.42, x 0.74 and -0.74, and spin about local x only.
 
 Facing at rotation 0: the working side looks south (-z), the side the camera sees. That covers the kiln's fire mouth, the forge, the unloader's chute (it ends at the tile's south edge on a belt) and the catapult's spoon.
 
@@ -94,9 +98,9 @@ Each mesh is named after its file. Frame and tread meshes are apart, so world ca
 - belt_end: one small roller at the +z edge of a tile. Same rotation as the tile for the end of a run, turned 180 degrees for the start.
 - saw_table: _frame, _blade. The table top is at belt height, so bundles ride straight on. The blade object sits on its axle at y 0.42: spin it about local x.
 - storehouse_rack: _frame, _goods, 4 by 4. Goods apart, so a rack can stand empty.
-- arrow_tower: _frame, _bow, _cord (child of the bow), _bolt (child of the cord). The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
-- lumber_camp: _frame, _axe (head in the block, rock about local x). mine: _frame, _windlass (spin about local x). mason: _frame, _wheel (grindstone and crank, spin about local x). forge: _frame, _fire (scale it), _hammer (hangs from the beam, swing about local z). kiln: _frame, _fire. combiner: _frame, _vise (the moving jaw, slide along local x).
-- unloader: _frame, _crate (rock about local x to tip it down the chute, which ends on a belt at -z). hearthfire: 4 by 4 units, origin where its four tiles meet, _frame, _crystal (spin about local y), gaps in the fence for belts. catapult: _frame, _arm (level at rest, the throw swings it up about local x), _stone (child of the arm, in the spoon), _winch. flame_tower: _frame, _fire, _bellows (scale local y), _ball. frost_tower: _frame, _crystal at the top of the cage (spin about local y), _shard. tesla_tower: an open frame of four poles on a stone footing, an iron mast, _frame, _coil, _spark_1 to _3. holy_tower: the same pole frame with a roof beam and a silver bell hanging under it, _frame, _light. Both 2 by 2.
+- arrow_tower: _frame, _bow, _limb_l and _r (children of the bow), _cord_l and _r (children of their limbs), the empty _nock (child of the bow), _bolt (child of the nock). The bow object sits in the middle of the floor at y 1.55 and shoots along +z: turn it about local y to aim. The crate on the floor holds wood arrows.
+- lumber_camp: _frame, _axe (head in the block, rock about local x). mine: _frame, _windlass (spin about local x), _rope, _bucket. mason: _frame, _wheel (grindstone and crank, spin about local x). forge: _frame, _fire (scale it), _hammer (hangs from the beam, swing about local z). kiln: _frame, _fire. combiner: _frame, _vise (the moving jaw, slide along local x).
+- unloader: _frame, _crate (rock about local x to tip it down the chute, which ends on a belt at -z). hearthfire: 4 by 4 units, origin where its four tiles meet, _frame, _crystal (spin about local y), gaps in the fence for belts. catapult: _frame, _arm (level at rest, the throw swings it up about local x), _stone (child of the arm, in the spoon), _winch. flame_tower: _frame, _fire, _bellows_top (the hinged top board), _ball. frost_tower: _frame, _crystal at the top of the cage (spin about local y), _shard. tesla_tower: an open frame of four poles on a stone footing, an iron mast, _frame, _coil, _spark_1 to _3. holy_tower: the same pole frame with a roof beam and a silver bell hanging under it, _frame, _light. Both 2 by 2.
 - palisade: one tile of wall, long along z, 1 long, 0.5 thick. gate: the whole 3 long gate on the same line, _frame, gate_bar (hinged at the tall post, lies along +z, swing up about local x).
 - item_<id>: one file for each key in content/items.json, and check_oak.py fails if one is missing. One mesh, standing on y 0, long side along z, about 0.6 units long at scale 1, at most 0.42 high so it passes under a bridge. Arrows point to +z, and their head and feathers carry the material's colour. Draw at scale 1, without BeltRenderer.ItemScale.
 

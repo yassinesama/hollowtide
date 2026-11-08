@@ -16,7 +16,7 @@ HALF_SIDE = {"lumber_camp": 1.0, "mine": 1.0, "unloader": 1.0, "arrow_tower": 1.
              "tesla_tower": 1.0, "holy_tower": 1.0,
              "saw_table": 1.5, "mason": 1.5, "forge": 1.5, "kiln": 1.5, "combiner": 1.5, "catapult": 1.5,
              "storehouse_rack": 2.0, "hearthfire": 2.0, "gate": 1.5}
-JOBS = ("paddle", "blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar", "bolt", "stone", "cord", "winch", "ball", "shard", "coil", "spark", "light")
+JOBS = ("paddle", "blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar", "bolt", "stone", "cord", "winch", "ball", "shard", "coil", "spark", "light", "limb", "top", "rope", "bucket")
 
 
 def read(path):
@@ -42,12 +42,22 @@ for path in sorted(glob.glob(os.path.join(HERE, "*.glb"))):
     doc, blob = read(path)
     tris, low, high = 0, [9e9] * 3, [-9e9] * 3
     parts = []
-    for node in doc["nodes"]:
+    # A child part's node holds its pivot as seen from its parent's: add the parents up to place it in the model.
+    parent = {c: i for i, n in enumerate(doc["nodes"]) for c in n.get("children", [])}
+
+    def placed(i):
+        at = list(doc["nodes"][i].get("translation", [0.0, 0.0, 0.0]))
+        while i in parent:
+            i = parent[i]
+            at = [a + b for a, b in zip(at, doc["nodes"][i].get("translation", [0.0, 0.0, 0.0]))]
+        return at
+
+    for index, node in enumerate(doc["nodes"]):
         if "mesh" not in node:
             continue
         # A moving part sits at its pivot, and is the only thing with a position.
-        at = node.get("translation", [0.0, 0.0, 0.0])
-        assert "translation" not in node or re.sub(r"_\d+$", "", node["name"]).rsplit("_", 1)[1] in JOBS, (name, node)
+        at = placed(index)
+        assert "translation" not in node or re.sub(r"_(\d+|l|r)$", "", node["name"]).rsplit("_", 1)[1] in JOBS, (name, node)
         assert "rotation" not in node and "scale" not in node, (name, node)
         for prim in doc["meshes"][node["mesh"]]["primitives"]:
             tris += doc["accessors"][prim["indices"]]["count"] // 3

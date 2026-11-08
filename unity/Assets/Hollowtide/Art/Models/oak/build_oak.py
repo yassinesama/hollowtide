@@ -637,15 +637,29 @@ BLADE_R = 0.42
 BLADE_Y = BLADE_R          # the rim just clears the ground
 DECK_Y = 1.55              # the tower's floor
 FLAME_DECK = 1.3
+BOW_ARC, BOW_FRONT, BOW_SPREAD, BOW_Y = 0.62, 0.42, math.radians(62), 0.375   # the bow's arc, from the bow's own origin
+
+
+def bow_tip():
+    """The right limb's tip, from the bow's origin; the left one is the same with x turned."""
+    return (BOW_ARC * math.sin(BOW_SPREAD), BOW_Y, BOW_FRONT + BOW_ARC * (math.cos(BOW_SPREAD) - 1.0))
+
+
+MINE_ROPE = 0.52   # rope from the drum's side (y 0.92, z 0.1) down to the bucket's handle at y 0.40
+
+
 PIVOTS = {
     "belt_junction_paddle": (0.0, TOP, 0.0),
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
-    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05), "catapult_stone": (0.0, 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y, 0.0),
-    "arrow_tower_cord": (0.0, DECK_Y, 0.0), "catapult_winch": (0.0, 0.38, 0.58), "flame_tower_ball": (0.0, FLAME_DECK + 0.95, 0.0),
+    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05), "catapult_stone": (0.0, 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
+    "arrow_tower_limb_l": (0.0, DECK_Y + BOW_Y, BOW_FRONT), "arrow_tower_limb_r": (0.0, DECK_Y + BOW_Y, BOW_FRONT),
+    "arrow_tower_cord_l": (-bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]), "arrow_tower_cord_r": (bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]),
+    "arrow_tower_nock": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
+    "mine_rope": (0.0, 0.92, 0.1), "mine_bucket": (0.0, 0.92 - MINE_ROPE, 0.1), "catapult_winch": (0.0, 0.38, 0.58), "flame_tower_ball": (0.0, FLAME_DECK + 0.95, 0.0),
     "frost_tower_shard": (0.0, 3.1, 0.0), "tesla_tower_coil": (0.0, 2.3, 0.0), "holy_tower_light": (0.0, 1.74, 0.0),  # HOLY_TOP - 0.36, the bell's mouth
     "tesla_tower_spark_1": (0.0, 2.3, 0.0), "tesla_tower_spark_2": (0.0, 2.3, 0.0), "tesla_tower_spark_3": (0.0, 2.3, 0.0),
-    "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows": (-0.52, FLAME_DECK + 0.03, -0.3),
+    "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows_top": (-0.32, FLAME_DECK + 0.075, -0.3),
     "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -1.34),
     "forge_hammer": (0.5, 1.72, 0.0), "forge_fire": (-0.3, 0.47, 0.0), "kiln_fire": (0.0, 0.17, -0.72), "combiner_vise": (0.17, 0.74, 0.0),
 }
@@ -655,7 +669,11 @@ TABLE_LONG = 1.98          # the saw and mason tables keep their two metre lengt
 
 
 # Parts that move with another part: the glb holds them as its child node, at its origin.
-CHILDREN = {"arrow_tower_cord": "arrow_tower_bow", "arrow_tower_bolt": "arrow_tower_cord", "catapult_stone": "catapult_arm"}
+CHILDREN = {"arrow_tower_limb_l": "arrow_tower_bow", "arrow_tower_limb_r": "arrow_tower_bow",
+            "arrow_tower_cord_l": "arrow_tower_limb_l", "arrow_tower_cord_r": "arrow_tower_limb_r",
+            "arrow_tower_nock": "arrow_tower_bow", "arrow_tower_bolt": "arrow_tower_nock", "catapult_stone": "catapult_arm"}
+# Joints with no mesh of their own: an empty node at the pivot, for world to move.
+EMPTIES = {"arrow_tower_nock": "arrow_tower"}
 
 
 def table_frame(name, slot):
@@ -778,21 +796,24 @@ def build_tower(name):
     b.lathe((0.0, 0.0, 0.0), (0.0, 0.08, 0.0), [(0, 0.26), (1, 0.22)], "peg", sides=10)
     b.box((0.0, 0.2, 0.0), (0.18, 0.26, 0.26), "peg", chamfer=0.02)
     b.box((0.0, 0.37, 0.08), (0.14, 0.09, 0.9), "frame", chamfer=0.015)
-    arc, front, spread = 0.62, 0.42, math.radians(62)
-
-    def limb(u):
-        a = -spread + 2 * spread * u
-        return (arc * math.sin(a), 0.0, front + arc * (math.cos(a) - 1.0)), (math.cos(a), 0.0, -math.sin(a))
-
-    b.sweep(limb, 10, -0.04, 0.04, 0.33, 0.42, "iron", chamfer=0.012)
-    tip = limb(1.0)[0]             # the string line at rest: straight across between the two limb tips
-    c = Shape(name + "_cord")      # child of the bow at its centre: slide it back along -z to draw, forward to shoot
-    c.cyl((-tip[0], 0.375, tip[2]), (tip[0], 0.375, tip[2]), 0.014, "rope", sides=6, chamfer=0.0)
-    c.box((0.0, 0.375, tip[2]), (0.05, 0.05, 0.04), "peg", chamfer=0.0)       # the nock block the bolt sits in
-    d = Shape(name + "_bolt")      # child of the cord, its tail on the string: it rides the draw. Hide it on the shot.
-    d.cyl((0.0, 0.44, tip[2]), (0.0, 0.44, tip[2] + 0.58), 0.022, "cut", sides=6, chamfer=0.0)
-    d.lathe((0.0, 0.44, tip[2] + 0.57), (0.0, 0.44, tip[2] + 0.7), [(0, 0.05), (1, 0)], "iron", sides=6, smooth=False)
-    return [t, b, c, d]
+    b.box((0.0, BOW_Y, BOW_FRONT - 0.02), (0.1, 0.12, 0.08), "peg", chamfer=0.01)     # the grip block the limbs are pinned in
+    shapes = [t, b]
+    for side, a0, a1 in (("l", -BOW_SPREAD, 0.0), ("r", 0.0, BOW_SPREAD)):
+        def half(u, a0=a0, a1=a1):
+            a = a0 + (a1 - a0) * u
+            return (BOW_ARC * math.sin(a), 0.0, BOW_ARC * (math.cos(a) - 1.0)), (math.cos(a), 0.0, -math.sin(a))
+        limb = Shape(f"{name}_limb_{side}")   # pinned at the grip: turn it a little about local y to bend it on the draw
+        limb.sweep(half, 5, -0.04, 0.04, -0.045, 0.045, "iron", chamfer=0.012)
+        cord = Shape(f"{name}_cord_{side}")   # tied at its limb's tip (its origin), running to the middle: point it at the nock
+        sign = 1.0 if side == "l" else -1.0
+        cord.cyl((0.0, 0.0, 0.0), (sign * bow_tip()[0], 0.0, 0.0), 0.012, "rope", sides=6, chamfer=0.0)
+        cord.lathe((-sign * 0.02, 0.0, 0.0), (sign * 0.03, 0.0, 0.0), [(0, 0.025), (1, 0.025)], "rope", sides=6, smooth=False)  # the knot
+        shapes += [limb, cord]
+    d = Shape(name + "_bolt")      # child of the nock, its tail in the nock: it rides the draw. Hide it on the shot.
+    d.cyl((0.0, 0.065, 0.0), (0.0, 0.065, 0.58), 0.022, "cut", sides=6, chamfer=0.0)
+    d.lathe((0.0, 0.065, 0.57), (0.0, 0.065, 0.7), [(0, 0.05), (1, 0)], "iron", sides=6, smooth=False)
+    d.box((0.0, 0.03, 0.0), (0.05, 0.05, 0.04), "peg", chamfer=0.0)      # the nock block on the bolt's tail, on the string
+    return shapes + [d]
 
 
 def bench(s, wide, deep, top):
@@ -879,8 +900,7 @@ def build_mine(name):
         s.beam((x, 0.08, -0.3), (x, high + 0.04, 0.0), 0.08, "frame")
         s.beam((x, 0.08, 0.3), (x, high + 0.04, 0.0), 0.08, "frame")
         s.cyl((x - 0.05, high, 0.0), (x + 0.05, high, 0.0), PEG_R + 0.03, "peg", chamfer=0.01)
-    s.cyl((0.0, 0.14, 0.0), (0.0, high - 0.1, 0.0), 0.012, "rope", sides=4, chamfer=0.0)
-    s.lathe((0.0, 0.06, 0.0), (0.0, 0.26, 0.0), [(0, 0.1), (1, 0.14)], "frame", sides=8)
+
     s.beam((0.8, 0.06, -0.8), (0.42, 0.6, -0.62), 0.035, "cut")        # the pick, leaning on the rocks
     s.box((0.42, 0.62, -0.62), (0.38, 0.07, 0.07), "iron", chamfer=0.01, turn=0.4)
 
@@ -890,7 +910,13 @@ def build_mine(name):
     w.beam((0.74, 0.0, 0.0), (0.74, 0.26, 0.0), 0.04, "frame")
     w.cyl((0.58, 0.0, 0.0), (0.76, 0.0, 0.0), 0.04, "frame", sides=6, chamfer=0.0)
     w.cyl((0.74, 0.26, 0.0), (0.92, 0.26, 0.0), 0.035, "peg", sides=6, chamfer=0.0)
-    return [s, w]
+    rope = Shape(name + "_rope")   # tied to the drum's side, hanging straight down: scale local y as the drum winds it in
+    rope.cyl((0.0, 0.0, 0.0), (0.0, -MINE_ROPE, 0.0), 0.012, "rope", sides=4, chamfer=0.0)
+    bucket = Shape(name + "_bucket")   # on the rope's end (its origin, the handle): raise it as the drum turns
+    bucket.beam((-0.1, -0.04, 0.0), (0.0, 0.0, 0.0), 0.012, "iron_dark")
+    bucket.beam((0.1, -0.04, 0.0), (0.0, 0.0, 0.0), 0.012, "iron_dark")
+    bucket.lathe((0.0, -0.24, 0.0), (0.0, -0.04, 0.0), [(0, 0.1), (1, 0.14)], "frame", sides=8)
+    return [s, w, rope, bucket]
 
 
 def build_mason(name):
@@ -1068,6 +1094,10 @@ def build_catapult(name):
     return [s, a, st, w]
 
 
+BELLOWS_OPEN = 19.5          # degrees the top board stands open at rest, back end up
+BELLOWS = (-0.52, FLAME_DECK + 0.03, -0.3)
+
+
 def build_flame_tower(name):
     t = tower_base(name, FLAME_DECK, FLAME_DECK + 0.42)
     y = FLAME_DECK
@@ -1079,11 +1109,17 @@ def build_flame_tower(name):
     f = Shape(name + "_fire")      # scale it to make it breathe
     flames(f, [(-0.13, 0.0, 0.03, 0.14, 0.42), (0.03, 0.0, -0.07, 0.18, 0.6), (0.14, 0.0, 0.09, 0.12, 0.36)])
 
-    b = Shape(name + "_bellows")   # press it by scaling local y, its nose toward the brazier
-    b.prism([(-0.28, 0.0), (0.2, 0.0), (0.2, 0.03), (-0.28, 0.03)], -0.16, 0.16, "frame")
-    b.prism([(-0.25, 0.03), (0.2, 0.03), (0.2, 0.06), (-0.25, 0.21)], -0.14, 0.14, "clay_dark")
-    b.prism([(-0.28, 0.21), (0.2, 0.05), (0.2, 0.08), (-0.28, 0.24)], -0.16, 0.16, "frame")
-    b.cyl((0.18, 0.05, 0.0), (0.34, 0.08, 0.0), 0.035, "iron_dark", sides=6, chamfer=0.0)
+    # The bellows: the bottom board, the nozzle and the hinge pin are part of the frame, at BELLOWS (the bottom board's middle).
+    bx, by, bz = BELLOWS
+    t.prism([(bx - 0.28, by), (bx + 0.2, by), (bx + 0.2, by + 0.03), (bx - 0.28, by + 0.03)], bz - 0.16, bz + 0.16, "frame")
+    t.cyl((bx + 0.18, by + 0.05, bz), (bx + 0.34, by + 0.08, bz), 0.035, "iron_dark", sides=6, chamfer=0.0)
+    t.cyl((bx + 0.2, by + 0.045, bz - 0.17), (bx + 0.2, by + 0.045, bz + 0.17), 0.02, "iron_dark", sides=6, chamfer=0.0)
+    b = Shape(name + "_bellows_top")   # the top board, on the hinge pin at the nozzle end: swing it about local z, down to blow, up to fill
+    open_deg = math.radians(BELLOWS_OPEN)
+    long = 0.48
+    ex, ey = -long * math.cos(open_deg), long * math.sin(open_deg)
+    b.prism([(0.0, -0.015), (ex, ey - 0.015), (ex, ey + 0.015), (0.0, 0.015)], -0.16, 0.16, "frame")
+    b.cyl((ex - 0.02, ey, 0.0), (ex - 0.12, ey + 0.02, 0.0), 0.025, "peg", sides=6, chamfer=0.0)   # the handle at the back
     ball = Shape(name + "_ball")   # the fireball over the brazier: scale 0 at rest, world grows it and throws it
     rng = random.Random(41)
     ball.lump((0.0, 0.0, 0.0), 0.2, (1.0, 1.0, 1.0), "flame", rng)
@@ -1223,6 +1259,135 @@ def export(path, objects):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_apply=False, export_materials="EXPORT", export_animations=False, export_cameras=False, export_lights=False)
 
 
+
+# ---- Motion strips: each mechanism in its rest, drawn (or loaded) and shot poses, side by side, to check every part
+# turns on its real joint. A pose is {part: [moves]}, each move in the game's axes about the part's own pivot:
+# ("rx" | "ry" | "rz", degrees), ("move", (x, y, z)), ("scale", s), ("sx" | "sy", s) along one local axis, ("hide",).
+
+GAME = Matrix(((-1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0)))   # game to Blender, as game_to_blender
+
+
+def game_matrix(moves):
+    m = Matrix.Identity(3)
+    t = Vector((0.0, 0.0, 0.0))
+    for move in moves:
+        kind = move[0]
+        if kind in ("rx", "ry", "rz"):
+            a = math.radians(move[1])
+            c, sn = math.cos(a), math.sin(a)
+            r = {"rx": ((1, 0, 0), (0, c, -sn), (0, sn, c)), "ry": ((c, 0, sn), (0, 1, 0), (-sn, 0, c)),
+                 "rz": ((c, -sn, 0), (sn, c, 0), (0, 0, 1))}[kind]
+            m = m @ Matrix(r)
+        elif kind == "move":
+            t += Vector(move[1])
+        elif kind == "scale":
+            m = m @ Matrix.Diagonal((move[1],) * 3)
+        elif kind in ("sx", "sy"):
+            d = [1.0, 1.0, 1.0]
+            d["xy".index(kind[1])] = move[1]
+            m = m @ Matrix.Diagonal(d)
+    b = GAME @ m @ GAME.inverted()
+    out = b.to_4x4()
+    out.translation = GAME @ t
+    return out
+
+
+def bow_draw(pull):
+    """The arrow tower drawn by pull: the nock back along -z, each limb bent at the grip so its tip comes in just enough
+    that the cord, which does not stretch, still reaches the nock; each half cord pointed from its tip at the nock."""
+    tip = Vector(bow_tip())
+    grip = Vector((0.0, BOW_Y, BOW_FRONT))
+    nock = Vector((0.0, BOW_Y, tip.z - pull))
+    long = abs(tip.x)
+    best = 0.0
+    for k in range(0, 600):
+        bend = math.radians(k * 0.05)
+        rel = tip - grip
+        c, sn = math.cos(bend), math.sin(bend)      # the right limb bends at the grip, its tip in toward the middle and back
+        moved = grip + Vector((c * rel.x + sn * rel.z, rel.y, -sn * rel.x + c * rel.z))
+        if (nock - moved).length <= long:
+            best = bend
+            break
+        best = bend
+    rel = tip - grip
+    c, sn = math.cos(best), math.sin(best)
+    t_r = grip + Vector((c * rel.x + sn * rel.z, rel.y, -sn * rel.x + c * rel.z))
+    d = nock - t_r
+    # the right cord runs along local -x at rest; in the bent limb's frame it must point along d
+    phi_world = math.atan2(d.z, -d.x)            # ry by phi maps -x to (-cos, 0, sin)
+    phi = phi_world - best
+    deg_bend, deg_phi = math.degrees(best), math.degrees(phi)
+    return {"arrow_tower_nock": [("move", (0.0, 0.0, -pull))],
+            "arrow_tower_limb_r": [("ry", deg_bend)], "arrow_tower_limb_l": [("ry", -deg_bend)],
+            "arrow_tower_cord_r": [("ry", deg_phi), ("sx", d.length / long)],
+            "arrow_tower_cord_l": [("ry", -deg_phi), ("sx", d.length / long)]}
+
+
+HIDE = [("hide",)]
+STRIPS = [
+    ("motion_arrow_tower", "arrow_tower", [{}, bow_draw(0.22), {"arrow_tower_bolt": HIDE}], 2.0, 1.95, 6.8, 62.0),
+    ("motion_catapult", "catapult", [{}, {"catapult_arm": [("rx", 78.0)], "catapult_stone": HIDE},
+                                     {"catapult_arm": [("rx", 40.0)], "catapult_stone": HIDE, "catapult_winch": [("rx", 160.0)]}], 3.6, 0.6, 12.0, 30.0),
+    ("motion_flame_tower", "flame_tower", [{"flame_tower_ball": [("scale", 0.0)]},
+                                           {"flame_tower_bellows_top": [("rz", BELLOWS_OPEN)], "flame_tower_ball": [("scale", 1.0)]},
+                                           {"flame_tower_ball": [("move", (0.0, -0.3, 1.4))]}], 2.6, 1.6, 8.0, 32.0),
+    ("motion_frost_tower", "frost_tower", [{}, {"frost_tower_crystal": [("ry", 30.0)]},
+                                           {"frost_tower_crystal": [("ry", 60.0)], "frost_tower_shard": [("move", (0.0, -0.2, 1.4)), ("rx", 90.0)]}], 2.6, 2.2, 9.0, 28.0),
+    ("motion_tesla_tower", "tesla_tower", [{f"tesla_tower_spark_{k}": HIDE for k in (1, 2, 3)},
+                                           {"tesla_tower_coil": [("ry", 30.0)]},
+                                           {"tesla_tower_coil": [("ry", 60.0)], "tesla_tower_spark_1": [("ry", 40.0), ("scale", 1.4)],
+                                            "tesla_tower_spark_2": HIDE, "tesla_tower_spark_3": HIDE}], 2.4, 2.0, 8.0, 28.0),
+    ("motion_holy_tower", "holy_tower", [{"holy_tower_light": [("scale", 0.0)]}, {"holy_tower_light": [("scale", 0.6)]},
+                                         {"holy_tower_light": [("scale", 1.6)]}], 2.4, 1.8, 7.5, 28.0),
+    ("motion_forge", "forge", [{}, {"forge_hammer": [("rz", -40.0)]}, {"forge_hammer": [("rz", 8.0)]}], 3.4, 1.0, 12.0, 28.0),
+    ("motion_saw_and_mason", "saw_table", [{}, {"saw_table_blade": [("rx", 15.0)]}, {"saw_table_blade": [("rx", 30.0)]}], 3.4, 0.4, 11.0, 40.0),
+    ("motion_mine", "mine", [{}, {"mine_windlass": [("rx", 140.0)], "mine_rope": [("sy", (MINE_ROPE - 0.24) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.24, 0.0))]},
+                             {"mine_windlass": [("rx", 260.0)], "mine_rope": [("sy", (MINE_ROPE - 0.44) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.44, 0.0))]}], 2.4, 0.6, 8.0, 30.0),
+    ("motion_gate", "gate", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
+    ("motion_unloader", "unloader", [{}, {"unloader_crate": [("rx", -20.0)]}, {"unloader_crate": [("rx", 25.0)]}], 2.4, 0.6, 7.5, 30.0),
+]
+
+
+YAW = {"motion_gate": 90.0, "motion_unloader": 90.0}   # turned so the camera sees the swing from the side
+
+
+def render_strips(models, scene, cam):
+    root_x = -150.0   # on the ground, apart from the other pictures
+    for k, (file, model, poses, gap, high, far, degrees) in enumerate(STRIPS):
+        base = root_x - k * 14.0
+        yaw = YAW.get(file, 0.0)
+        made = []
+        for i, pose in enumerate(poses):
+            holder = bpy.data.objects.new(f"{file}_{i}", None)
+            holder.location = game_to_blender((base + i * gap, 0.0, 0.0))
+            holder.rotation_euler = (0.0, 0.0, -math.radians(yaw))
+            scene.collection.objects.link(holder)
+            made.append(holder)
+            copies = {}
+            for ob in models[model]:
+                c = ob.copy()
+                c.hide_render = False
+                c.hide_viewport = False
+                scene.collection.objects.link(c)
+                copies[ob] = c
+                made.append(c)
+            for ob, c in copies.items():
+                c.parent = copies[ob.parent] if ob.parent in copies else holder
+                if ob.name in pose:
+                    if ("hide",) in pose[ob.name]:
+                        c.hide_render = True
+                    c.matrix_basis = ob.matrix_basis @ game_matrix(pose[ob.name])
+        bpy.context.view_layer.update()
+        target = Vector(game_to_blender((base + gap, high, 0.0)))
+        pitch = math.radians(degrees)
+        cam.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far * 1.3
+        cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
+        scene.render.filepath = os.path.join(RENDERS, file + ".png")
+        bpy.ops.render.render(write_still=True)
+        for ob in made:
+            ob.hide_render = True
+
+
 def stage(models, palette_mat):
     """Everything laid out in a single picture from the game's camera: Yaw 0, pitch 50."""
     scene = bpy.context.scene
@@ -1340,6 +1505,7 @@ def stage(models, palette_mat):
         c.rotation_quaternion = (target - c.location).to_track_quat("-Z", "Y")
         scene.render.filepath = os.path.join(RENDERS, name + ".png")
         bpy.ops.render.render(write_still=True)
+    render_strips(models, scene, c)
 
 
 def main():
@@ -1398,15 +1564,22 @@ def main():
             squash = min(1.0, ITEM_HIGH / high)   # low enough to pass under a bridge deck
             shapes[0].v = [(p[0], (p[1] - low) * squash, p[2]) for p in shapes[0].v]
         models[name] = [s.object(band if s.vuv is not None else oak, tread=s.vuv is not None) for s in shapes]
+        for empty, owner in EMPTIES.items():
+            if owner == name:
+                e = bpy.data.objects.new(empty, None)
+                e.empty_display_size = 0.05
+                bpy.context.scene.collection.objects.link(e)
+                models[name].append(e)
         for ob in models[name]:
             if ob.name in PIVOTS:
                 ob.location = game_to_blender(PIVOTS[ob.name])
-        bpy.context.view_layer.update()
         for child, parent in CHILDREN.items():
             if child in bpy.data.objects and bpy.data.objects[child] in models[name]:
                 c, p = bpy.data.objects[child], bpy.data.objects[parent]
                 c.parent = p
-                c.matrix_parent_inverse = p.matrix_world.inverted()   # same pivot: the child sits at the parent's origin
+                c.matrix_parent_inverse = Matrix()   # the child's node holds its pivot as seen from its parent's pivot
+                c.location = Vector(game_to_blender(PIVOTS[child])) - Vector(game_to_blender(PIVOTS[parent]))
+        bpy.context.view_layer.update()
         export(os.path.join(HERE, name + ".glb"), models[name])
     stage(models, oak)
 

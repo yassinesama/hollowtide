@@ -84,3 +84,7 @@ music_day.ogg is CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), so cr
 | banner_flap_1.ogg and _2 | a building's banner light changes colour: a double cloth flap | Kenney, 50 RPG sound effects (cloth), layered here | https://opengameart.org/content/50-rpg-sound-effects |
 | pause.ogg | the game pauses: a metal latch | Kenney, 50 RPG sound effects (metalLatch), played a bit slower | https://opengameart.org/content/50-rpg-sound-effects |
 | unpause.ogg | the game unpauses: a lock click | rubberduck, 80 CC0 RPG SFX (lock_02), played a bit faster | https://opengameart.org/content/80-cc0-rpg-sfx |
+| ballista_shot_1.ogg and _2 | the ballista looses a bolt: a deep thrumming string and a rush | rubberduck, 100 CC0 SFX (spring_05); artisticdude, Swishes Sound Pack (shot_frost_whoosh.wav, played slower), layered here | https://opengameart.org/content/100-cc0-sfx |
+| harpoon_shot_1.ogg and _2 | the harpoon pier shoots: a heavy rush with a rattling chain | artisticdude, Swishes Sound Pack (played slower); rubberduck, 80 CC0 RPG SFX (chain); rubberduck, 100 CC0 SFX (metal_07), layered here | https://opengameart.org/content/80-cc0-rpg-sfx |
+| barrel_burst_1.ogg to _3 | a skimming barrel bursts: a hard crack of staves | Independent.nu, 35 wooden cracks, hits and destructions (impactwood, crack), layered here | https://opengameart.org/content/35-wooden-crackshitsdestructions |
+| kite_screech_1.ogg and _2 | the carrion kite screeches as it dives | rubberduck, 80 CC0 creature SFX (scream, played faster) | https://opengameart.org/content/80-cc0-creature-sfx |

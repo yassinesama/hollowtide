@@ -89,8 +89,14 @@ namespace Hollowtide.World
                 {
                     if (crates == 0) continue;
                     crate ??= new ModelStamp("World/Hex/crate_A_small", ArtTable.Texture("hexagons_medieval"), Color.white, CrateSize);
+                    // The spots are laid out for a 2 m storehouse (half width 1); a bigger one spreads them.
+                    float half = FeelHooks.BuildingHalf(line.BuildingId);
+                    if (half <= 0f) half = 1f;
                     for (int k = 0; k < crates; k++)
-                        crate.Add(Matrix4x4.TRS(at + CrateSpots[k], Quaternion.Euler(0f, 12f * k, 0f), Vector3.one));
+                    {
+                        var spot = CrateSpots[k];
+                        crate.Add(Matrix4x4.TRS(at + new Vector3(spot.x * half, spot.y, spot.z * half), Quaternion.Euler(0f, 12f * k, 0f), Vector3.one));
+                    }
                     continue;
                 }
                 float roof = FeelHooks.TowerRoof(line.BuildingId);

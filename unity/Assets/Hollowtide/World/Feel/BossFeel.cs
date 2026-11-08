@@ -11,7 +11,8 @@ namespace Hollowtide.World
     // shakes or puffs out of sight. Delays run on game time, so they wait on pause and hurry at 2x.
     public sealed class BossFeel
     {
-        const float SmashShake = 0.5f, LandShake = 0.25f, SecondPuff = 0.15f, FrostStep = 0.04f;
+        // The frost runs down the belt at FrostPerMetre seconds a metre, whatever the tile size.
+        const float SmashShake = 0.5f, LandShake = 0.25f, SecondPuff = 0.15f, FrostPerMetre = 0.02f;
 
         struct Later { public float At; public Vector3 Where; public HitEffects Puff; public float Shake; }
         readonly List<Later> waiting = new List<Later>();
@@ -49,11 +50,13 @@ namespace Hollowtide.World
         public void Frozen(Vector3[] tiles, float seconds)
         {
             if (tiles == null) return;
+            float along = 0f;
             for (int i = 0; i < tiles.Length; i++)
             {
+                if (i > 0) along += Vector3.Distance(tiles[i - 1], tiles[i]);
                 if (!Seen(tiles[i])) continue;
-                Wait(i * FrostStep, tiles[i] + Vector3.up * 0.3f, frost, 0f);
-                Wait(seconds + i * FrostStep, tiles[i] + Vector3.up * 0.2f, thaw, 0f);
+                Wait(along * FrostPerMetre, tiles[i] + Vector3.up * 0.3f, frost, 0f);
+                Wait(seconds + along * FrostPerMetre, tiles[i] + Vector3.up * 0.2f, thaw, 0f);
             }
         }
 

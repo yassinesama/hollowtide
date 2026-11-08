@@ -10,19 +10,21 @@ namespace Hollowtide.World
     public sealed class Workshop
     {
         const float RestAngle = 50f, RaisedAngle = 55f, Blows = 3f, Sharpness = 3f, SettleSpeed = 120f;
-        // How far from the middle an item starts or lands: the tile's edge.
-        const float Edge = 1f, InScale = 1f, HopSeconds = 0.35f;
+        const float InScale = 1f, HopSeconds = 0.35f;
 
         readonly Transform home, frame, arm;
         readonly Dictionary<string, int> sides = new Dictionary<string, int>();
         readonly float roof;
+        // How far from the middle an item starts or lands: the building's edge, its half width.
+        readonly float edge;
         float angle = RestAngle;
 
         public Transform Home => home;
 
-        public Workshop(Transform building)
+        public Workshop(Transform building, float half)
         {
             home = building;
+            edge = half > 0f ? half : 1f;
             roof = WorldKit.Bounds(building).max.y - building.position.y;
             var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f), null, 2f);
             var iron = WorldKit.Toon(new Color(0.58f, 0.6f, 0.64f), null, 2f);
@@ -53,12 +55,12 @@ namespace Hollowtide.World
         {
             if (!sides.TryGetValue(item, out int side)) { side = sides.Count % 3; sides[item] = side; }
             var from = side == 0 ? home.forward : side == 1 ? -home.forward : -home.right;
-            hops.Add(item, at + from * Edge + Vector3.up * 0.3f, at + Vector3.up * roof, HopSeconds, InScale, InScale * 0.5f);
+            hops.Add(item, at + from * edge + Vector3.up * 0.3f, at + Vector3.up * roof, HopSeconds, InScale, InScale * 0.5f);
         }
 
         // An item out, toward the giving side.
         public void GiveOut(ItemHops hops, string item, Vector3 at) =>
-            hops.Add(item, at + Vector3.up * roof, at + home.right * Edge + Vector3.up * 0.3f, HopSeconds, InScale * 0.5f, InScale);
+            hops.Add(item, at + Vector3.up * roof, at + home.right * edge + Vector3.up * 0.3f, HopSeconds, InScale * 0.5f, InScale);
 
         public void Remove() { if (frame != null) Object.Destroy(frame.gameObject); }
     }

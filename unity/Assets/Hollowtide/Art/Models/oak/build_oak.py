@@ -72,6 +72,10 @@ COLOURS = {
     "clay_dark": (0.52, 0.28, 0.19),
     "straw": (0.90, 0.78, 0.40),
     "holy_light": (1.00, 0.95, 0.70),
+    # Cut stone for the stone upgrade (8 Nov, DESIGN.md "The stone picks"): light warm grey blocks, darker mortar.
+    "cut_stone": (0.80, 0.77, 0.72),
+    "cut_stone_dark": (0.70, 0.67, 0.63),
+    "mortar": (0.45, 0.43, 0.41),
 }
 CELL = 16
 GRID = 8
@@ -637,6 +641,8 @@ BLADE_R = 0.42
 BLADE_Y = BLADE_R          # the rim just clears the ground
 DECK_Y = 1.55              # the tower's floor
 FLAME_DECK = 1.3
+CAT_DECK = 1.2              # the catapult's platform floor since 8 Nov (DESIGN.md "The stone picks", S4)
+CAT_POST = 1.2              # its four poles, off the middle on each axis
 BOW_ARC, BOW_FRONT, BOW_SPREAD, BOW_Y = 0.62, 0.42, math.radians(62), 0.375   # the bow's arc, from the bow's own origin
 
 
@@ -652,11 +658,11 @@ PIVOTS = {
     "belt_junction_paddle": (0.0, TOP, 0.0),
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
-    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, 0.52, 0.05), "catapult_stone": (0.0, 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
+    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, CAT_DECK + 0.52, 0.05), "catapult_stone": (0.0, CAT_DECK + 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
     "arrow_tower_limb_l": (0.0, DECK_Y + BOW_Y, BOW_FRONT), "arrow_tower_limb_r": (0.0, DECK_Y + BOW_Y, BOW_FRONT),
     "arrow_tower_cord_l": (-bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]), "arrow_tower_cord_r": (bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]),
     "arrow_tower_nock": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
-    "mine_rope": (0.0, 0.92, 0.1), "mine_bucket": (0.0, 0.92 - MINE_ROPE, 0.1), "catapult_winch": (0.0, 0.38, 0.58), "flame_tower_ball": (0.0, FLAME_DECK + 0.95, 0.0),
+    "mine_rope": (0.0, 0.92, 0.1), "mine_bucket": (0.0, 0.92 - MINE_ROPE, 0.1), "catapult_winch": (0.0, CAT_DECK + 0.38, 0.58), "flame_tower_ball": (0.0, FLAME_DECK + 0.95, 0.0),
     "frost_tower_shard": (0.0, 3.1, 0.0), "tesla_tower_coil": (0.0, 2.3, 0.0), "holy_tower_light": (0.0, 1.74, 0.0),  # HOLY_TOP - 0.36, the bell's mouth
     "tesla_tower_spark_1": (0.0, 2.3, 0.0), "tesla_tower_spark_2": (0.0, 2.3, 0.0), "tesla_tower_spark_3": (0.0, 2.3, 0.0),
     "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows_top": (-0.32, FLAME_DECK + 0.075, -0.3),
@@ -666,6 +672,11 @@ PIVOTS = {
 
 
 TABLE_LONG = 1.98          # the saw and mason tables keep their two metre length, in the middle of a 3 by 3 deck
+
+
+# A variant whose part sits elsewhere than the oak model's: the stone gate's bar hinges on its south pillar's inner face.
+STONE_GATE_HINGE = 0.86     # 1.5 - 0.34 - 0.3, the south pillar's inner face
+VARIANT_PIVOTS = {"gate_stone": {"gate_bar": (0.0, 0.95, -STONE_GATE_HINGE)}}
 
 
 # Parts that move with another part: the glb holds them as its child node, at its origin.
@@ -694,9 +705,9 @@ def table_frame(name, slot):
     return t
 
 
-def build_saw_table(name):
+def build_saw_table(name, stone=False):
     t = table_frame(name, 0.05)
-    maker_deck(t)
+    maker_deck(t, stone)
     b = Shape(name + "_blade")     # round its own axle, the x axis: spin it about local x
     teeth = 12
     ring = []
@@ -713,8 +724,10 @@ def build_saw_table(name):
     return [t, b]
 
 
-def build_rack(name):
+def build_rack(name, stone=False):
     r = Shape(name + "_frame")
+    if stone:                # row A, 8 Nov: the rack stands on a cut stone floor
+        flagstones(r, 0.0, 0.0, 3.9, 3.4, 0.06, 0.06, 5, 4)
     px, pz = 1.75, 1.45      # four tiles a side since the grid was halved (8 Nov): a 4 by 4 storehouse
     high = 2.1
     for x in (-px, px):
@@ -760,8 +773,49 @@ def build_rack(name):
     return [r, g]
 
 
-def tower_base(name, deck, top):
-    """The wooden tower: four round posts, X braces, a plank floor at this height, posts up to top."""
+MORTAR_GAP = 0.03
+
+
+def masonry(s, cx, cz, wide, deep, y0, y1, course=0.28, block=0.5):
+    """A solid block of cut stone: a dark mortar core and courses of light blocks with thin gaps between them, so the
+    mortar shows as lines. Courses take turns lying across x and across z, so every face shows joints."""
+    gap = MORTAR_GAP
+    s.box((cx, (y0 + y1) / 2, cz), (wide - 0.05, y1 - y0 - 0.01, deep - 0.05), "mortar", chamfer=0.0)
+    n = max(1, round((y1 - y0) / course))
+    h = (y1 - y0) / n
+    for i in range(n):
+        yc, hh = y0 + h * (i + 0.5), h - gap
+        across_x = i % 2 == 0
+        span = wide if across_x else deep
+        k = max(1, round(span / block))
+        step = span / k
+        for j in range(k):
+            off = -span / 2 + step * (j + 0.5)
+            colour = "cut_stone_dark" if (i + 2 * j) % 3 == 0 else "cut_stone"
+            if across_x:
+                s.box((cx + off, yc, cz), (step - gap, hh, deep), colour, chamfer=0.025)
+            else:
+                s.box((cx, yc, cz + off), (wide, hh, step - gap), colour, chamfer=0.025)
+
+
+def flagstones(s, cx, cz, wide, deep, top, thick, nx, nz):
+    """A floor of cut stone slabs on a mortar bed, its top at this height. Every other row is shifted half a slab."""
+    gap = MORTAR_GAP
+    s.box((cx, top - thick / 2 - 0.005, cz), (wide - 0.02, thick - 0.01, deep - 0.02), "mortar", chamfer=0.0)
+    sx, sz = wide / nx, deep / nz
+    for r in range(nz):
+        z = cz - deep / 2 + sz * (r + 0.5)
+        cuts = [-wide / 2 + sx * j for j in range(nx + 1)] if r % 2 == 0 else [-wide / 2] + [-wide / 2 + sx * (j + 0.5) for j in range(nx)] + [wide / 2]
+        for j, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            colour = "cut_stone_dark" if (r + j) % 3 == 1 else "cut_stone"
+            s.box((cx + (a + b) / 2, top - thick / 2, z), (b - a - gap, thick, sz - gap), colour, chamfer=0.015)
+
+
+def tower_base(name, deck, top, stone=False):
+    """The wooden tower: four round posts, X braces, a plank floor at this height, posts up to top. In stone (option D,
+    8 Nov) the body under the floor is a solid stone tower with a door, and only the floor and the posts above it stay oak."""
+    if stone:
+        return stone_tower_base(name, deck, top)
     t = Shape(name + "_frame")
     p = 0.68
     posts = [(-p, -p), (p, -p), (p, p), (-p, p)]
@@ -782,8 +836,37 @@ def tower_base(name, deck, top):
     return t
 
 
-def build_tower(name):
-    t = tower_base(name, DECK_Y, DECK_Y + 0.42)
+def stone_body(t, top, wide=1.5, door=True):
+    """The lower body of a stone tower: a wider plinth course, the cut stone body up to top, a plank door facing south."""
+    t.box((0.0, 0.1, 0.0), (wide + 0.2, 0.2, wide + 0.2), "cut_stone_dark", chamfer=0.035)
+    masonry(t, 0.0, 0.0, wide, wide, 0.2, top)
+    t.box((0.0, top + 0.03, 0.0), (wide + 0.08, 0.06, wide + 0.08), "cut_stone", chamfer=0.02)   # a cap course under the oak
+    if door:
+        h = min(0.72, top - 0.35)
+        t.box((0.0, 0.2 + h / 2, -wide / 2 - 0.015), (0.4, h, 0.05), "peg", chamfer=0.01)
+        for y in (0.2 + h * 0.3, 0.2 + h * 0.75):
+            t.box((0.0, y, -wide / 2 - 0.045), (0.44, 0.04, 0.02), "iron_dark", chamfer=0.0)
+
+
+def stone_tower_base(name, deck, top):
+    t = Shape(name + "_frame")
+    body = deck - 0.28
+    stone_body(t, body)
+    p = 0.68
+    posts = [(-p, -p), (p, -p), (p, p), (-p, p)]
+    for x, z in posts:
+        t.cyl((x, body + 0.06, z), (x, top, z), 0.11, "frame", sides=10, chamfer=0.03)
+    t.box((0.0, deck - 0.13, 0.0), (1.7, 0.18, 1.7), "frame", chamfer=0.015)
+    for k in (-1, 0, 1):
+        t.box((k * 0.46, deck - 0.02, 0.0), (0.44, 0.05, 1.62), "table", chamfer=0.008)
+    for x, z in posts:
+        for dx, dz in ((1.0 if x > 0 else -1.0, 0.0), (0.0, 1.0 if z > 0 else -1.0)):
+            t.cyl((x + dx * 0.1, deck - 0.13, z + dz * 0.1), (x + dx * 0.15, deck - 0.13, z + dz * 0.15), PEG_R + 0.015, "peg", chamfer=0.01)
+    return t
+
+
+def build_tower(name, stone=False):
+    t = tower_base(name, DECK_Y, DECK_Y + 0.42, stone)
     cx, cz = 0.42, -0.42
     t.crate(cx, DECK_Y, cz, 0.34, 0.34, 0.2)
     for dx, dz in ((-0.08, -0.08), (0.08, -0.08), (-0.08, 0.08), (0.08, 0.08)):
@@ -852,13 +935,17 @@ def mouth_path(direction):
     return path
 
 
-def maker_deck(s):
+def maker_deck(s, stone=False):
     """The 3 by 3 floor every maker stands on: a low plank deck, a short post with a peg at each corner, and a belt
-    mouth in the middle of each side (two rails and a plank lip at belt height), where a belt meets it."""
+    mouth in the middle of each side (two rails and a plank lip at belt height), where a belt meets it. In stone (row A,
+    8 Nov) the deck is cut stone flagstones at the same height; posts, rails and mouths stay oak."""
     edge = MAKER / 2
-    s.box((0.0, 0.03, 0.0), (MAKER - 0.06, 0.06, MAKER - 0.06), "frame", chamfer=0.01)
-    for k in (-1, 0, 1):
-        s.box((k * 0.96, 0.065, 0.0), (0.92, 0.012, MAKER - 0.16), "table", chamfer=0.004)
+    if stone:
+        flagstones(s, 0.0, 0.0, MAKER - 0.06, MAKER - 0.06, 0.071, 0.071, 4, 4)
+    else:
+        s.box((0.0, 0.03, 0.0), (MAKER - 0.06, 0.06, MAKER - 0.06), "frame", chamfer=0.01)
+        for k in (-1, 0, 1):
+            s.box((k * 0.96, 0.065, 0.0), (0.92, 0.012, MAKER - 0.16), "table", chamfer=0.004)
     c = edge - 0.1
     for sx in (-1.0, 1.0):
         for sz in (-1.0, 1.0):
@@ -871,8 +958,10 @@ def maker_deck(s):
         s.box((x, TOP - 0.02, z), (0.5 if direction[0] else WIDTH - 2 * RAIL, 0.02, WIDTH - 2 * RAIL if direction[0] else 0.5), "slat", chamfer=0.0)
 
 
-def build_lumber_camp(name):
+def build_lumber_camp(name, stone=False):
     s = Shape(name + "_frame")
+    if stone:                # a thin cut stone pad under the yard
+        flagstones(s, 0.0, 0.0, 1.94, 1.94, 0.03, 0.03, 3, 3)
     stump(s, -0.3, 0.3, 0.34, 0.46)
     stump(s, 0.5, 0.62, 0.2, 0.22)
     wood = build_wood("x")[0]
@@ -885,8 +974,10 @@ def build_lumber_camp(name):
     return [s, a]
 
 
-def build_mine(name):
+def build_mine(name, stone=False):
     s = Shape(name + "_frame")
+    if stone:                # a thin cut stone pad round the shaft
+        flagstones(s, 0.0, 0.0, 1.94, 1.94, 0.03, 0.03, 3, 3)
     s.lathe((0.0, 0.0, 0.0), (0.0, 0.07, 0.0), [(0, 0.9), (1, 0.84)], "stone_dark", sides=12, smooth=False)
     s.lathe((0.0, 0.069, 0.0), (0.0, 0.074, 0.0), [(0, 0.42), (1, 0.42)], "coal", sides=12, smooth=False)
     rng = random.Random(17)
@@ -919,9 +1010,9 @@ def build_mine(name):
     return [s, w, rope, bucket]
 
 
-def build_mason(name):
+def build_mason(name, stone=False):
     t = table_frame(name, 0.14)
-    maker_deck(t)
+    maker_deck(t, stone)
     for sign in (-1.0, 1.0):
         t.box((sign * 0.2, 0.34, 0.0), (0.09, 0.32, 0.16), "frame", chamfer=0.012)
     t.merge(build_stone("x")[0], (-0.42, TOP, -0.66))
@@ -937,9 +1028,9 @@ def build_mason(name):
     return [t, w]
 
 
-def build_forge(name):
+def build_forge(name, stone=False):
     s = Shape(name + "_frame")
-    maker_deck(s)
+    maker_deck(s, stone)
     s.box((-0.3, 0.23, 0.0), (0.84, 0.46, 1.5), "stone_dark", chamfer=0.03)
     s.box((-0.3, 0.47, 0.0), (0.62, 0.04, 1.22), "coal", chamfer=0.01)
     rng = random.Random(23)
@@ -967,9 +1058,9 @@ def build_forge(name):
     return [s, f, h]
 
 
-def build_kiln(name):
+def build_kiln(name, stone=False):
     s = Shape(name + "_frame")
-    maker_deck(s)
+    maker_deck(s, stone)
     s.lathe((0.0, 0.0, 0.0), (0.0, 0.17, 0.0), [(0, 0.92), (1, 0.86)], "stone", sides=12, smooth=False)
     s.lathe((0.0, 0.17, 0.0), (0.0, 1.24, 0.0), [(0, 0.8), (0.4, 0.76), (0.75, 0.52), (1, 0.24)], "clay", sides=12)
     s.lathe((0.0, 1.2, 0.0), (0.0, 1.34, 0.0), [(0, 0.27), (1, 0.25)], "clay_dark", sides=10, smooth=False)
@@ -988,9 +1079,9 @@ def build_kiln(name):
     return [s, f]
 
 
-def build_combiner(name):
+def build_combiner(name, stone=False):
     s = Shape(name + "_frame")
-    maker_deck(s)
+    maker_deck(s, stone)
     top = 0.55
     bench(s, 1.7, 1.5, top)
     s.box((0.0, top + 0.05, 0.0), (0.74, 0.1, 0.34), "iron_dark", chamfer=0.012)
@@ -1056,9 +1147,42 @@ def build_hearthfire(name):
     return [s, g]
 
 
-def build_catapult(name):
+
+
+def catapult_platform(s, stone=False):
+    """An open oak platform on four poles, like the arrow tower but on 3 by 3 tiles: a beam ring under the floor, knee
+    braces in the corners only so a belt can reach the middle of any side, a low rail round the top. In stone (option B)
+    the poles are square cut stone piers and only the beams, floor and rail stay oak."""
+    p, d = CAT_POST, CAT_DECK
+    corners = [(-p, -p), (p, -p), (p, p), (-p, p)]
+    ring = d - 0.22
+    for x, z in corners:
+        if stone:
+            masonry(s, x, z, 0.46, 0.46, 0.0, ring - 0.06, course=0.3, block=0.46)
+            s.box((x, ring - 0.03, z), (0.52, 0.06, 0.52), "cut_stone", chamfer=0.02)
+            s.cyl((x, ring, z), (x, d + 0.4, z), 0.11, "frame", sides=10, chamfer=0.03)
+        else:
+            s.cyl((x, 0.0, z), (x, d + 0.4, z), 0.12, "frame", sides=10, chamfer=0.03)
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        s.beam((a[0], ring, a[1]), (b[0], ring, b[1]), 0.08, "frame")
+        s.beam((a[0], d + 0.3, a[1]), (b[0], d + 0.3, b[1]), 0.06, "table")
+        if not stone:
+            for (x, z), (ox, oz) in ((a, b), (b, a)):      # a knee brace from each pole toward the other, in the corner only
+                ux, uz = (ox - x) * 0.25, (oz - z) * 0.25
+                s.beam((x, ring - 0.75, z), (x + ux, ring, z + uz), 0.06, "frame")
+    s.box((0.0, d - 0.1, 0.0), (2.62, 0.14, 2.62), "frame", chamfer=0.015)
+    for k in range(5):
+        s.box((-1.04 + k * 0.52, d - 0.02, 0.0), (0.5, 0.05, 2.54), "table", chamfer=0.008)
+    for x, z in corners:
+        for dx, dz in ((1.0 if x > 0 else -1.0, 0.0), (0.0, 1.0 if z > 0 else -1.0)):
+            s.cyl((x + dx * 0.11, d - 0.1, z + dz * 0.11), (x + dx * 0.16, d - 0.1, z + dz * 0.16), PEG_R + 0.015, "peg", chamfer=0.01)
+
+
+def build_catapult(name, stone=False):
     s = Shape(name + "_frame")
-    maker_deck(s)
+    catapult_platform(s, stone)
+    m = Shape("machine")            # the machine as it stood on the ground, lifted onto the platform below
+    s, frame = m, s
     for x in (-0.42, 0.42):
         s.box((x, 0.27, 0.0), (0.13, 0.15, 1.78), "frame", chamfer=0.015)
         for z in (-0.62, 0.62):
@@ -1077,6 +1201,8 @@ def build_catapult(name):
     rng = random.Random(29)
     for z in (-0.36, -0.1):
         s.lump((0.79, 0.24, z), 0.12, (1.0, 0.9, 1.0), "stone", rng)
+    frame.merge(m, (0.0, CAT_DECK, 0.0))
+    s = frame
 
     a = Shape(name + "_arm")       # at rest level and cocked, spoon to the south: the throw swings it up about local x, then back to level
     a.beam((0.0, 0.0, 0.14), (0.0, 0.0, -0.8), 0.07, "table")
@@ -1145,15 +1271,20 @@ def build_frost_tower(name):
     return [t, c, sh]
 
 
-def pole_frame(s, top, p=0.6):
-    """An open frame of four round poles on a stone footing, X braces on each side, a ring of beams at the top."""
-    s.box((0.0, 0.08, 0.0), (1.6, 0.16, 1.6), "stone", chamfer=0.03)
+def pole_frame(s, top, p=0.6, body=None):
+    """An open frame of four round poles on a stone footing, X braces on each side, a ring of beams at the top.
+    With body, the stone version (option D): a cut stone tower up to body, short oak posts from there to the top ring."""
+    if body is None:
+        s.box((0.0, 0.08, 0.0), (1.6, 0.16, 1.6), "stone", chamfer=0.03)
+    else:
+        stone_body(s, body, wide=1.4)
     posts = [(-p, -p), (p, -p), (p, p), (-p, p)]
     for x, z in posts:
-        s.cyl((x, 0.0, z), (x, top, z), 0.09, "frame", sides=10, chamfer=0.03)
+        s.cyl((x, 0.0 if body is None else body + 0.06, z), (x, top, z), 0.09, "frame", sides=10, chamfer=0.03)
     for a, b in zip(posts, posts[1:] + posts[:1]):
-        s.beam((a[0], 0.3, a[1]), (b[0], top - 0.3, b[1]), 0.06, "frame")
-        s.beam((b[0], 0.3, b[1]), (a[0], top - 0.3, a[1]), 0.06, "frame")
+        if body is None:
+            s.beam((a[0], 0.3, a[1]), (b[0], top - 0.3, b[1]), 0.06, "frame")
+            s.beam((b[0], 0.3, b[1]), (a[0], top - 0.3, a[1]), 0.06, "frame")
         s.beam((a[0], top - 0.06, a[1]), (b[0], top - 0.06, b[1]), 0.07, "frame")
         mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
         s.cyl((mid[0] * 1.08, top - 0.06, mid[1] * 1.08), (mid[0] * 1.16, top - 0.06, mid[1] * 1.16), PEG_R + 0.012, "peg", chamfer=0.01)
@@ -1162,11 +1293,12 @@ def pole_frame(s, top, p=0.6):
 TESLA_TOP = 1.8
 
 
-def build_tesla_tower(name):
+def build_tesla_tower(name, stone=False):
     """The lightning tower: an open pole frame, an iron mast up the middle, a copper coil on top, three sparks round it."""
     t = Shape(name + "_frame")
-    pole_frame(t, TESLA_TOP)
-    t.cyl((0.0, 0.16, 0.0), (0.0, 2.0, 0.0), 0.07, "iron_dark", sides=8, chamfer=0.0)
+    body = 1.3 if stone else None
+    pole_frame(t, TESLA_TOP, body=body)
+    t.cyl((0.0, 0.16 if body is None else body + 0.06, 0.0), (0.0, 2.0, 0.0), 0.07, "iron_dark", sides=8, chamfer=0.0)
     for x, z in ((-0.6, -0.6), (0.6, -0.6), (0.6, 0.6), (-0.6, 0.6)):
         t.beam((x, TESLA_TOP - 0.06, z), (0.0, TESLA_TOP + 0.05, 0.0), 0.05, "frame")
     t.lathe((0.0, TESLA_TOP, 0.0), (0.0, 2.02, 0.0), [(0, 0.2), (1, 0.14)], "iron_dark", sides=10, smooth=False)
@@ -1194,10 +1326,10 @@ def build_tesla_tower(name):
 HOLY_TOP = 2.1
 
 
-def build_holy_tower(name):
+def build_holy_tower(name, stone=False):
     """The light tower: an open pole frame, a roof beam across the top, a silver bell hanging under it, a light inside."""
     t = Shape(name + "_frame")
-    pole_frame(t, HOLY_TOP)
+    pole_frame(t, HOLY_TOP, body=1.15 if stone else None)
     t.box((0.0, HOLY_TOP + 0.08, 0.0), (1.42, 0.12, 0.14), "frame", chamfer=0.015)
     for sign in (-1.0, 1.0):
         t.beam((sign * 0.6, HOLY_TOP - 0.06, -0.6), (sign * 0.3, HOLY_TOP + 0.36, 0.0), 0.06, "frame")
@@ -1214,42 +1346,106 @@ def build_holy_tower(name):
     return [t, light]
 
 
+WALL_HIGH = 1.4             # walls stand higher since 8 Nov (DESIGN.md "Walls stand higher"): a little under a tower's floor at 1.55
+
+
 def build_palisade(name):
-    """One tile of wall, long along z as WallRenderer lays it, 0.5 thick, waist high."""
+    """One tile of wall, long along z as WallRenderer lays it, 0.5 thick, a little lower than a tower."""
     s = Shape(name)
     logs = 4
     r = 0.12
-    high = 0.92
     for k in range(logs):
         z = -HALF + TILE * (k + 0.5) / logs
-        top = high + (0.05 if k % 2 else 0.0)
-        s.lathe((0.03, 0.0, z), (0.03, top, z), [(0, r), (0.8, r), (1, 0.03)], "frame" if k % 3 else "table", sides=6)
-    for y in (0.3, 0.64):
+        top = WALL_HIGH + (0.07 if k % 2 else 0.0)
+        s.lathe((0.03, 0.0, z), (0.03, top, z), [(0, r), (0.86, r), (1, 0.03)], "frame" if k % 3 else "table", sides=6)
+    for y in (0.36, 0.98):
         s.box((-0.15, y, 0.0), (0.07, 0.1, TILE), "peg", chamfer=0.012)
         for z in (-0.3, 0.3):
             s.cyl((-0.18, y, z), (-0.22, y, z), PEG_R, "frame", sides=6, chamfer=0.0)
     return [s]
 
 
+def build_wall_plank(name):
+    """One tile of plank wall (S6 top row): sawn boards laid flat along z, a square oak post through the middle, a cap rail."""
+    s = Shape(name)
+    boards, low = 5, 0.06
+    h = (WALL_HIGH - 0.06 - low) / boards
+    for k in range(boards):
+        s.box((0.0, low + h * (k + 0.5), 0.0), (0.08, h - 0.025, TILE), "frame" if k % 3 == 1 else "table", chamfer=0.012)
+    s.box((0.0, WALL_HIGH - 0.03, 0.0), (0.14, 0.06, TILE), "frame", chamfer=0.012)
+    s.box((0.0, (WALL_HIGH + 0.12) / 2, 0.0), (0.17, WALL_HIGH + 0.12, 0.17), "frame", chamfer=0.02)
+    pyramid(s, 0.0, WALL_HIGH + 0.12, 0.0, 0.1, 0.09, "peg")
+    for y in (0.35, WALL_HIGH - 0.35):
+        for x in (-0.09, 0.09):
+            s.cyl((x, y, 0.0), (x * 1.5, y, 0.0), PEG_R - 0.01, "peg", sides=6, chamfer=0.0)
+    return [s]
+
+
+def build_wall_stone(name):
+    """One tile of stone wall (S6 option B): cut blocks, a coping course, one merlon a tile, so a run reads as battlements."""
+    s = Shape(name)
+    body = WALL_HIGH - 0.3
+    masonry(s, 0.0, 0.0, 0.44, TILE, 0.0, body, course=0.27, block=0.5)
+    s.box((0.0, body + 0.04, 0.0), (0.5, 0.08, TILE), "cut_stone", chamfer=0.02)
+    s.box((0.0, body + 0.08 + 0.13, -0.25), (0.44, 0.26, 0.42), "cut_stone_dark", chamfer=0.03)
+    return [s]
+
+
 GATE_LONG = 3.0             # the whole gate, three wall pieces long since the grid was halved (8 Nov)
+GATE_HINGE = 1.34           # the bar's hinge, off the middle along z
 
 
-def build_gate(name):
-    """The whole gate, 3 long along z like the wall, origin in its middle."""
-    s = Shape(name + "_frame")
-    end = GATE_LONG / 2 - 0.16
-    for z, high in ((-end, 1.2), (end, 0.88)):
-        s.cyl((0.0, 0.0, z), (0.0, high, z), 0.12, "frame", sides=10, chamfer=0.03)
-    s.cyl((-0.1, 0.95, -end), (0.1, 0.95, -end), 0.04, "peg", sides=6, chamfer=0.0)
-    for x in (-0.09, 0.09):
-        s.box((x, 0.98, end), (0.04, 0.2, 0.1), "frame", chamfer=0.0)   # the fork the bar rests in
+def pyramid(s, x, y, z, half, high, colour):
+    """A square pointed cap, its sides along x and z."""
+    verts = [(x - half, y, z - half), (x + half, y, z - half), (x + half, y, z + half), (x - half, y, z + half), (x, y + high, z)]
+    s.add(verts, [(0, 1, 2, 3), (0, 4, 1), (1, 4, 2), (2, 4, 3), (3, 4, 0)], colour)
 
-    b = Shape(name + "_bar")       # on the hinge at the tall post, lying along +z: swing it up about local x
-    long = 2 * end + 0.18
-    b.box((0.0, 0.0, long / 2 - 0.09), (0.1, 0.16, long), "table", chamfer=0.015)
+
+def gate_bar(name, z0, z1, colour):
+    """The bar, on its hinge at z0 and lying along +z to z1 where it rests: swing it up about local x to open."""
+    b = Shape(name + "_bar")
+    long = z1 - z0
+    b.box((0.0, 0.0, long / 2), (0.1, 0.16, long + 0.04), colour, chamfer=0.015)
     for k in range(5):
-        b.box((0.0, 0.0, 0.3 + k * (long - 0.6) / 4), (0.12, 0.18, 0.1), "peg", chamfer=0.01)
-    return [s, b]
+        b.box((0.0, 0.0, 0.25 + k * (long - 0.5) / 4), (0.12, 0.18, 0.08), "iron_dark" if colour != "table" else "peg", chamfer=0.01)
+    return b
+
+
+def build_gate(name, kind="wood"):
+    """The whole gate, 3 long along z like the wall, origin in its middle. kind: wood (logs), plank (square oak posts),
+    stone (two cut stone pillars, an oak bar). Every one keeps its nodes named gate_frame and gate_bar, so world swaps them."""
+    s = Shape(name + "_frame")
+    end = GATE_HINGE
+    if kind == "wood":
+        for z, high in ((-end, WALL_HIGH + 0.3), (end, WALL_HIGH + 0.15)):
+            s.lathe((0.0, 0.0, z), (0.0, high, z), [(0, 0.13), (0.9, 0.13), (1, 0.04)], "frame", sides=10)
+            for y in (0.4, 1.2):
+                s.lathe((0.0, y, z), (0.0, y + 0.07, z), [(0, 0.145), (1, 0.145)], "rope", sides=10, smooth=False)
+        s.cyl((-0.1, 0.95, -end), (0.1, 0.95, -end), 0.04, "peg", sides=6, chamfer=0.0)
+        for x in (-0.09, 0.09):
+            s.box((x, 0.98, end), (0.04, 0.2, 0.1), "frame", chamfer=0.0)   # the fork the bar rests in
+        return [s, gate_bar(name, -end, end + 0.09, "table")]
+    if kind == "plank":
+        for z in (-end, end):
+            s.box((0.0, (WALL_HIGH + 0.25) / 2, z), (0.24, WALL_HIGH + 0.25, 0.24), "frame", chamfer=0.025)
+            pyramid(s, 0.0, WALL_HIGH + 0.25, z, 0.13, 0.12, "peg")
+            for y in (0.3, WALL_HIGH - 0.1):
+                s.box((0.0, y, z), (0.26, 0.05, 0.26), "iron_dark", chamfer=0.0)
+        s.cyl((-0.14, 0.95, -end), (0.14, 0.95, -end), 0.04, "iron_dark", sides=6, chamfer=0.0)
+        for x in (-0.09, 0.09):
+            s.box((x, 0.98, end - 0.17), (0.04, 0.2, 0.1), "iron_dark", chamfer=0.0)
+        return [s, gate_bar(name, -end, end - 0.12, "table")]
+    # stone: the pillars stand at the gate's ends; the bar hinges on the inner face of the south pillar
+    half, c = 0.3, GATE_LONG / 2 - 0.34      # the cap course, 0.68 wide, ends on the gate's end line
+    for z in (-c, c):
+        masonry(s, 0.0, z, 0.6, 0.6, 0.0, WALL_HIGH + 0.2, course=0.3, block=0.6)
+        s.box((0.0, WALL_HIGH + 0.25, z), (0.68, 0.1, 0.68), "cut_stone", chamfer=0.025)
+        pyramid(s, 0.0, WALL_HIGH + 0.3, z, 0.33, 0.24, "cut_stone_dark")
+    inner = STONE_GATE_HINGE
+    s.box((0.0, 0.95, -inner - 0.04), (0.2, 0.2, 0.08), "iron_dark", chamfer=0.01)   # the hinge plate
+    for x in (-0.09, 0.09):
+        s.box((x, 0.98, inner + 0.05), (0.04, 0.2, 0.1), "iron_dark", chamfer=0.0)
+    return [s, gate_bar(name, -inner, inner, "table")]
 
 
 def export(path, objects):
@@ -1327,7 +1523,7 @@ HIDE = [("hide",)]
 STRIPS = [
     ("motion_arrow_tower", "arrow_tower", [{}, bow_draw(0.22), {"arrow_tower_bolt": HIDE}], 2.0, 1.95, 6.8, 62.0),
     ("motion_catapult", "catapult", [{}, {"catapult_arm": [("rx", 78.0)], "catapult_stone": HIDE},
-                                     {"catapult_arm": [("rx", 40.0)], "catapult_stone": HIDE, "catapult_winch": [("rx", 160.0)]}], 3.6, 0.6, 12.0, 30.0),
+                                     {"catapult_arm": [("rx", 40.0)], "catapult_stone": HIDE, "catapult_winch": [("rx", 160.0)]}], 3.6, CAT_DECK + 0.6, 12.0, 30.0),
     ("motion_flame_tower", "flame_tower", [{"flame_tower_ball": [("scale", 0.0)]},
                                            {"flame_tower_bellows_top": [("rz", BELLOWS_OPEN)], "flame_tower_ball": [("scale", 1.0)]},
                                            {"flame_tower_ball": [("move", (0.0, -0.3, 1.4))]}], 2.6, 1.6, 8.0, 32.0),
@@ -1344,11 +1540,15 @@ STRIPS = [
     ("motion_mine", "mine", [{}, {"mine_windlass": [("rx", 140.0)], "mine_rope": [("sy", (MINE_ROPE - 0.24) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.24, 0.0))]},
                              {"mine_windlass": [("rx", 260.0)], "mine_rope": [("sy", (MINE_ROPE - 0.44) / MINE_ROPE)], "mine_bucket": [("move", (0.0, 0.44, 0.0))]}], 2.4, 0.6, 8.0, 30.0),
     ("motion_gate", "gate", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
+    ("motion_gate_plank", "gate_plank", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
+    ("motion_gate_stone", "gate_stone", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
+    ("motion_catapult_stone", "catapult_stone", [{}, {"catapult_arm": [("rx", 78.0)], "catapult_stone": HIDE},
+                                                 {"catapult_arm": [("rx", 40.0)], "catapult_stone": HIDE, "catapult_winch": [("rx", 160.0)]}], 3.6, CAT_DECK + 0.6, 12.0, 30.0),
     ("motion_unloader", "unloader", [{}, {"unloader_crate": [("rx", -20.0)]}, {"unloader_crate": [("rx", 25.0)]}], 2.4, 0.6, 7.5, 30.0),
 ]
 
 
-YAW = {"motion_gate": 90.0, "motion_unloader": 90.0}   # turned so the camera sees the swing from the side
+YAW = {"motion_gate": 90.0, "motion_gate_plank": 90.0, "motion_gate_stone": 90.0, "motion_unloader": 90.0}   # turned so the camera sees the swing from the side
 
 
 def render_strips(models, scene, cam):
@@ -1373,10 +1573,11 @@ def render_strips(models, scene, cam):
                 made.append(c)
             for ob, c in copies.items():
                 c.parent = copies[ob.parent] if ob.parent in copies else holder
-                if ob.name in pose:
-                    if ("hide",) in pose[ob.name]:
+                part = ob.name.split("#")[0]
+                if part in pose:
+                    if ("hide",) in pose[part]:
                         c.hide_render = True
-                    c.matrix_basis = ob.matrix_basis @ game_matrix(pose[ob.name])
+                    c.matrix_basis = ob.matrix_basis @ game_matrix(pose[part])
         bpy.context.view_layer.update()
         target = Vector(game_to_blender((base + gap, high, 0.0)))
         pitch = math.radians(degrees)
@@ -1470,6 +1671,29 @@ def stage(models, palette_mat):
         place("palisade", 129.5, float(z))
     place("gate", 129.5, 1.0)
 
+    # Stone upgrades beside their oak model: towers and the catapult, then the makers on stone decks.
+    for name, x in (("arrow_tower", 150), ("arrow_tower_stone", 152.5), ("tesla_tower", 155.5), ("tesla_tower_stone", 158),
+                    ("holy_tower", 161), ("holy_tower_stone", 163.5), ("catapult", 167.5), ("catapult_stone", 171.5)):
+        place(name, float(x), 0)
+    for name, x in (("saw_table_stone", 150), ("mason_stone", 153.6), ("forge_stone", 157.2), ("kiln_stone", 160.8),
+                    ("combiner_stone", 164.4), ("storehouse_rack_stone", 169), ("lumber_camp_stone", 173.5), ("mine_stone", 176)):
+        place(name, float(x), -5.0)
+
+    # The wall check: each wall a run of three pieces and its gate, across the camera's view, a base behind it, a tower beside.
+    for k, (wall, gate) in enumerate((("palisade", "gate"), ("wall_plank", "gate_plank"), ("wall_stone", "gate_stone"))):
+        x0 = 190.0 + k * 7.0
+        for i in range(3):
+            place(wall, x0 + i + 0.5, 0.0, 90)
+        place(gate, x0 + 4.5, 0.0, 90)
+    place("arrow_tower", 212.5, 0.0)
+    place("arrow_tower_stone", 212.5, 3.0)
+    for x in range(190, 211):
+        place("belt_straight", float(x) + 0.5, 1.5, 90)
+        if x % 2 == 0:
+            place("item_wood" if x % 4 else "item_block", float(x) + 0.5, 1.5, 90, TOP)
+    for x in (193.5, 200.5, 207.5):
+        place("saw_table", x, 3.5)
+
     for obs in models.values():
         for ob in obs:
             ob.hide_render = True
@@ -1498,7 +1722,9 @@ def stage(models, palette_mat):
     scene.render.engine = "BLENDER_EEVEE"
     cam.lens = 50
     # File, spot looked at (Blender x, y), distance, pitch. The camera's pitch goes from 34 close up to 68 far out.
-    for name, x, y, far, degrees in (("oak_family", 0.0, 0.8, 22.0, 46.0), ("oak_close", 1.0, 0.0, 8.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -45.0, 0.0, 17.0, 38.0), ("oak_makers", -68.0, 0.3, 33.0, 40.0), ("oak_defence", -116.0, 0.3, 50.0, 40.0), ("oak_towers", -122.0, 0.8, 21.0, 34.0), ("oak_catapult", -113.5, 0.0, 10.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -3.75, -3.25, 5.0, 52.0)):
+    for name, x, y, far, degrees in (("oak_family", 0.0, 0.8, 22.0, 46.0), ("oak_close", 1.0, 0.0, 8.0, 34.0), ("oak_items", 0.0, 5.8, 22.0, 40.0), ("oak_machines", -45.0, 0.0, 17.0, 38.0), ("oak_makers", -68.0, 0.3, 33.0, 40.0), ("oak_defence", -116.0, 0.3, 50.0, 40.0), ("oak_towers", -122.0, 0.8, 21.0, 34.0), ("oak_catapult", -113.5, 0.0, 10.0, 36.0), ("oak_unloader", -103.0, 0.0, 9.0, 36.0), ("oak_router", -3.75, -3.25, 5.0, 52.0),
+                                     ("stone_towers", -161.0, -0.8, 34.0, 36.0), ("stone_makers", -163.0, 5.0, 36.0, 42.0),
+                                     ("stone_walls_60", -201.5, -1.8, 34.0, 60.0), ("stone_walls_close", -204.0, -1.0, 14.0, 60.0)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
         c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * far
@@ -1538,6 +1764,23 @@ def main():
         "holy_tower": build_holy_tower("holy_tower"),
         "palisade": build_palisade("palisade"),
         "gate": build_gate("gate"),
+        "wall_plank": build_wall_plank("wall_plank"),
+        "wall_stone": build_wall_stone("wall_stone"),
+        "gate_plank": build_gate("gate", "plank"),
+        "gate_stone": build_gate("gate", "stone"),
+        # Stone upgrades (8 Nov, DESIGN.md "The stone picks"): the same part names and pivots as the oak model.
+        "arrow_tower_stone": build_tower("arrow_tower", True),
+        "tesla_tower_stone": build_tesla_tower("tesla_tower", True),
+        "holy_tower_stone": build_holy_tower("holy_tower", True),
+        "catapult_stone": build_catapult("catapult", True),
+        "saw_table_stone": build_saw_table("saw_table", True),
+        "mason_stone": build_mason("mason", True),
+        "forge_stone": build_forge("forge", True),
+        "kiln_stone": build_kiln("kiln", True),
+        "combiner_stone": build_combiner("combiner", True),
+        "storehouse_rack_stone": build_rack("storehouse_rack", True),
+        "lumber_camp_stone": build_lumber_camp("lumber_camp", True),
+        "mine_stone": build_mine("mine", True),
         "item_wood": build_wood("item_wood"),
         "item_plank": build_plank("item_plank"),
         "item_stone": build_stone("item_stone"),
@@ -1563,24 +1806,43 @@ def main():
             high = max(p[1] for p in shapes[0].v) - low
             squash = min(1.0, ITEM_HIGH / high)   # low enough to pass under a bridge deck
             shapes[0].v = [(p[0], (p[1] - low) * squash, p[2]) for p in shapes[0].v]
+        # A variant file (a stone upgrade, the plank or stone gate) uses the oak model's part names. Blender names must be
+        # unique, so the oak objects step aside while the variant is made and exported, then the variant steps aside.
+        base = name[:-len("_stone")] if name.endswith("_stone") and name not in ("item_stone", "wall_stone") else name
+        base = "gate" if name in ("gate_plank", "gate_stone") else base
+        taken = [sh.name for sh in shapes] + [e for e, owner in EMPTIES.items() if owner == base]
+        held = []
+        for n in taken if base != name else []:
+            for store in (bpy.data.objects, bpy.data.meshes):
+                if n in store:
+                    store[n].name = n + "#held"
+                    held.append((store[n + "#held"], n))
         models[name] = [s.object(band if s.vuv is not None else oak, tread=s.vuv is not None) for s in shapes]
         for empty, owner in EMPTIES.items():
-            if owner == name:
+            if owner == base:
                 e = bpy.data.objects.new(empty, None)
                 e.empty_display_size = 0.05
                 bpy.context.scene.collection.objects.link(e)
                 models[name].append(e)
+        pivots = {**PIVOTS, **VARIANT_PIVOTS.get(name, {})}
         for ob in models[name]:
-            if ob.name in PIVOTS:
-                ob.location = game_to_blender(PIVOTS[ob.name])
+            if ob.name in pivots:
+                ob.location = game_to_blender(pivots[ob.name])
         for child, parent in CHILDREN.items():
             if child in bpy.data.objects and bpy.data.objects[child] in models[name]:
                 c, p = bpy.data.objects[child], bpy.data.objects[parent]
                 c.parent = p
                 c.matrix_parent_inverse = Matrix()   # the child's node holds its pivot as seen from its parent's pivot
-                c.location = Vector(game_to_blender(PIVOTS[child])) - Vector(game_to_blender(PIVOTS[parent]))
+                c.location = Vector(game_to_blender(pivots[child])) - Vector(game_to_blender(pivots[parent]))
         bpy.context.view_layer.update()
         export(os.path.join(HERE, name + ".glb"), models[name])
+        if base != name:
+            for ob in models[name]:
+                if ob.data is not None:
+                    ob.data.name = ob.data.name + "#" + name
+                ob.name = ob.name + "#" + name
+            for thing, n in held:
+                thing.name = n
     stage(models, oak)
 
 

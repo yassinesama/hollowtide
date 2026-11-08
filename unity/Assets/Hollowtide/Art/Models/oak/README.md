@@ -36,7 +36,11 @@ File for each content key, where the two differ:
 - barracks: none, it stays the KayKit model (Yassine, 7 Nov).
 - Every other key has a file of the same name. Items are item_<id>.
 
-Still KayKit, oak versions to come: pot_maker, outpost, walls.plank, walls.stone.
+- walls.plank: wall_plank. walls.stone: wall_stone. walls.gate_plank: gate_plank. walls.gate_stone: gate_stone.
+
+Still KayKit, oak versions to come: pot_maker, outpost. barracks stays KayKit.
+
+Stone upgrades (8 Nov, DESIGN.md "The stone picks"), one file beside its oak model, named <oak file>_stone: arrow_tower_stone, tesla_tower_stone, holy_tower_stone (option D, a cut stone body under an oak top); catapult_stone (option B, square stone piers under the oak platform); saw_table_stone, mason_stone, forge_stone, kiln_stone, combiner_stone, storehouse_rack_stone, lumber_camp_stone, mine_stone (row A, a cut stone floor, oak rails and machine kept). Every part keeps the oak model's node name, pivot and motion, so the oak file's root name is not a prefix of its parts here (saw_table_stone holds saw_table_blade). The one pivot that differs is gate_stone's bar, below. flame_tower and frost_tower have no stone file: they are being redrawn as spires (sheet S7). pot_maker, barracks and outpost have a stone cost but no oak model, so they stay tinted.
 
 Moving parts obey their physics (DESIGN.md "Moving parts obey their physics", 8 Nov). Every moving part is its own node whose origin is its real joint: the axle it spins on, the hinge it swings on, the knot a cord is tied at. Each moves one way only, written below, and nothing slides away from what holds it. Pivots are in the model's own axes; a child node's pivot is written from the model's origin too, and the glb holds it as seen from its parent. Rest is the pose in the file. The pictures docs/art/oak/motion_<name>.png show each mechanism at rest, drawn (or loaded) and shot, side by side, made by build_oak.py from the poses in its STRIPS table.
 
@@ -45,9 +49,9 @@ Moving parts obey their physics (DESIGN.md "Moving parts obey their physics", 8 
 - arrow_tower_cord_l and _r: joint the knot at its limb's tip, pivot -0.547 or 0.547, 1.925, 0.091, children of the limbs. Each half is a straight bar from its tip to the middle of the bow. Turn each about local y so it points from its tip at the nock (with the limbs bent as above the cord keeps its length, 0.547 a half): a straight line at rest, a V when drawn, straight again once shot. The cord never leaves the tips.
 - arrow_tower_nock: an empty node, the middle of the cord where the bolt sits, pivot 0, 1.925, 0.091, a child of the bow. Draw: move it back along local -z, up to 0.22. Shoot: snap it back to 0.
 - arrow_tower_bolt: a child of the nock at its origin, lying along +z with its tail in the nock. Rides the draw; hide it on the shot.
-- catapult_arm: joint the axle across the frame, pivot 0, 0.52, 0.05. Swings about local x only: rest level and cocked, spoon south; the throw swings it up to about 78 degrees where it stops on the top beam; the winch brings it back down to 0.
-- catapult_stone: a child of the arm at its origin, in the spoon. Rides the throw; hide it (world releases it) at the top of the swing.
-- catapult_winch: joint the drum's axle on the back beam, pivot 0, 0.38, 0.58. Spins about local x only, while the arm comes back down. Nothing else moves with it.
+- catapult_arm: joint the axle across the frame, pivot 0, 1.72, 0.05 (the machine stands on its platform at 1.2 since 8 Nov). Swings about local x only: rest level and cocked, spoon south; the throw swings it up to about 78 degrees where it stops on the top beam; the winch brings it back down to 0.
+- catapult_stone (a node in catapult.glb and catapult_stone.glb, not the file): a child of the arm at its origin, in the spoon. Rides the throw; hide it (world releases it) at the top of the swing.
+- catapult_winch: joint the drum's axle on the back beam, pivot 0, 1.58, 0.58. Spins about local x only, while the arm comes back down. Nothing else moves with it.
 - flame_tower_bellows_top: the top board, joint the hinge pin at the nozzle end, pivot -0.32, 1.405, -0.3. Swings about local z only: rest open, back end up 19.5 degrees; blow: swing it down 19.5 degrees onto the bottom board, then back up. The bottom board, nozzle and pin are part of the frame. The hinge is at the nozzle end, where real bellows hinge, so the back end with the handle is the end that opens.
 - flame_tower_fire: pivot -0.3 (x mirrored as the file holds it), on the brazier. Scale it to breathe; it is flame, so scale is its motion.
 - flame_tower_ball: pivot 0, 2.25, 0, over the brazier. Rest scale 0; load: grow it to 1 there; shoot: throw it at the target, then scale 0. It is a fireball, not a part of the tower.
@@ -68,7 +72,7 @@ Moving parts obey their physics (DESIGN.md "Moving parts obey their physics", 8 
 - unloader_crate: joint its tilt axis on the low front edge, pivot 0, 0.66, 0.08. Rocks about local x only: rest tipped 26 degrees; tip it further down the chute to pour, back to stand it up.
 - hearthfire_crystal: pivot 0, 3.5, 0. Spins about local y.
 - belt_junction_paddle: joint its post in the plate's middle, pivot 0, 0.24, 0. Turns about local y to point at the out it sends to.
-- gate_bar: joint the hinge at the tall post, pivot 0, 0.95, -1.34. Swings about local x only: shut along +z, up to about 80 degrees to open.
+- gate_bar: joint the hinge at the tall post, pivot 0, 0.95, -1.34 in gate and gate_plank, 0, 0.95, -0.86 in gate_stone (the south pillar's inner face). Swings about local x only: shut along +z, up to about 80 degrees to open.
 - Boss cart (Art/Models/bosses): rift_ox_cart_wheel_l and _r sit on their axle at y 0.42, x 0.74 and -0.74, and spin about local x only.
 
 Facing at rotation 0: the working side looks south (-z), the side the camera sees. That covers the kiln's fire mouth, the forge, the unloader's chute (it ends at the tile's south edge on a belt) and the catapult's spoon.
@@ -76,10 +80,10 @@ Facing at rotation 0: the working side looks south (-z), the side the camera see
 Sizes that differ from the tile rule:
 
 - Footprints since the grid was halved, origin always in the middle: lumber_camp, mine, unloader and the towers 2 by 2 (their old size, unchanged); saw_table, mason, forge, kiln, combiner and catapult 3 by 3; storehouse_rack and hearthfire 4 by 4. A 2 by 2 or 4 by 4 model goes on a tile corner, a 3 by 3 on a tile centre, as the sim snaps them.
-- The 3 by 3 makers and the catapult stand on a low plank deck with a short post at each corner. The working part is in the middle, and each side has a belt mouth in its middle: two rails and a lip at belt height, 0.5 deep, so a belt meeting any side looks fed. The saw and mason tables keep their 2 m length inside the deck.
+- The catapult is an open oak platform on four poles, floor at 1.2, the machine on top; belts reach any side's middle under it. The 3 by 3 makers stand on a low plank deck with a short post at each corner. The working part is in the middle, and each side has a belt mouth in its middle: two rails and a lip at belt height, 0.5 deep, so a belt meeting any side looks fed. The saw and mason tables keep their 2 m length inside the deck.
 - hearthfire: each fence side has a gap in its middle, 1.24 wide, for a belt.
-- palisade lies along z, 1 long, 0.5 thick at most, one wall piece a tile: set WallRenderer's PieceLength to 1.
-- gate is the whole gate, 3 long along z (three wall pieces), origin in its middle: draw one gate model per gate, not one per piece.
+- palisade, wall_plank and wall_stone lie along z, 1 long, 0.5 thick at most, one wall piece a tile: set WallRenderer's PieceLength to 1. Walls stand about 1.4 high since 8 Nov (DESIGN.md "Walls stand higher"), a little under a tower's floor at 1.55; docs/art/oak/stone_walls_60.png shows the 60 degree camera still sees a belt 1.5 behind each of them.
+- gate, gate_plank and gate_stone are the whole gate, 3 long along z (three wall pieces), origin in its middle: draw one gate model per gate, not one per piece. Each holds gate_frame and gate_bar.
 - Items are 0.6 long at scale 1: drop BeltRenderer.ItemScale for them, or they come out 0.36 long.
 
 Loading: the art table's menu in MainScene.cs lists every model under Art/Models by file name, so rerun it and these come through ArtTable.Model.

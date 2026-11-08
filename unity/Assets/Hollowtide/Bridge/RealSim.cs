@@ -733,9 +733,21 @@ namespace Hollowtide.Bridge
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
                     s.BeltGrey[b] = anySite && (p.Rising || st.TakeDownProgress(p.Id) > 0f);
-                    s.BeltFrozen[b] = p.FrozenLeft > 0f;
-                    s.BeltStopped[b++] = p.Stopped || p.BurnLeft > 0f || p.FrozenLeft > 0f;
+                    s.BeltStopped[b++] = p.Stopped || p.BurnLeft > 0f;
                 }
+            }
+            // Everything on fire, for the flames.
+            {
+                var burning = st.Burning;
+                int n = 0;
+                for (int i = 0; i < burning.Count && n < s.BurnId.Length; i++)
+                {
+                    var f = burning[i];
+                    s.BurnId[n] = f.Id; s.BurnThing[n] = (byte)f.Thing;
+                    s.BurnX[n] = f.Pos.x; s.BurnY[n] = f.Pos.y; s.BurnHalf[n] = f.HalfWidth; s.BurnLeft[n] = f.SecondsLeft;
+                    n++;
+                }
+                s.BurnCount = n;
             }
             var bi = st.BeltItems;
             int ic = 0;

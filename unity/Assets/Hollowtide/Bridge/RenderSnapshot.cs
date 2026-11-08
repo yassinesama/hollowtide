@@ -113,7 +113,13 @@ namespace Hollowtide.Bridge
         public readonly bool[] BeltDeadEnd;
         public readonly bool[] BeltBridge;   // rides over another belt: that tile has a second row at the same place
         public readonly bool[] BeltStopped;   // per tile, every tick: backed up or burning, nothing moves on it
-        public readonly bool[] BeltFrozen;    // per tile, every tick: frozen by a breath, its items stand still until it thaws
+        // Everything on fire this tick (walls, buildings, belt tiles), from the sim's State.Burning.
+        // Thing: 0 wall piece, 1 building, 2 belt tile. Half: half its width in metres.
+        public int BurnCount;
+        public const int MaxBurningWalls = 4096;
+        public readonly int[] BurnId;
+        public readonly byte[] BurnThing;
+        public readonly float[] BurnX, BurnY, BurnHalf, BurnLeft;
         public readonly bool[] BeltGrey;      // per tile, every tick: a frame rising or a tile coming down
         public readonly int[] BeltId;   // the sim's belt piece id (what Remove takes), not the list position
         // The season's belt speed (1 normal, 0.8 in winter).
@@ -220,7 +226,9 @@ namespace Hollowtide.Bridge
             ItemKind = new int[caps.BeltItems]; ItemBridge = new bool[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces]; BeltFrozen = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
+            int burns = caps.BeltPieces + caps.Buildings + MaxBurningWalls;
+            BurnId = new int[burns]; BurnThing = new byte[burns]; BurnX = new float[burns]; BurnY = new float[burns]; BurnHalf = new float[burns]; BurnLeft = new float[burns];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];
             BeltToX = new float[caps.BeltPieces]; BeltToY = new float[caps.BeltPieces];
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
@@ -313,10 +321,16 @@ namespace Hollowtide.Bridge
         public const int Died = (int)Hollowtide.Game.EventType.Died;
         // The bosses: Id enemy, Kind its kind, Other the wall, Amount seconds in the air, Pos where it lands.
         public const int EnemyLeapt = (int)Hollowtide.Game.EventType.EnemyLeapt;
-        // Id the belt tile nearest the breather, Kind tiles frozen, Other the enemy, Amount seconds, Pos that tile.
-        public const int BeltsFrozen = (int)Hollowtide.Game.EventType.BeltsFrozen;
-        // Id the building or wall wrecked outright, Kind its kind, Other the enemy, Pos it.
-        public const int Smashed = (int)Hollowtide.Game.EventType.Smashed;
+        // Id the dragon, Kind facing in degrees (0 east, counter-clockwise), Other half angle in degrees, Amount cone length in metres, Pos the mouth.
+        public const int FireBreath = (int)Hollowtide.Game.EventType.FireBreath;
+        // Id the thing, Kind 0 wall piece, 1 building, 2 belt tile, Other the enemy, Amount burn seconds, Pos its centre.
+        public const int CaughtFire = (int)Hollowtide.Game.EventType.CaughtFire;
+        // Id the ox, Kind its kind, Other the wall piece, Amount seconds the run takes, Pos the target point.
+        public const int ChargeStarted = (int)Hollowtide.Game.EventType.ChargeStarted;
+        // Id the ox, Kind 1 the piece broke outright, 0 it stands, Other the piece, Amount damage, Pos where it hit.
+        public const int ChargeHit = (int)Hollowtide.Game.EventType.ChargeHit;
+        // Id the colossus, Kind units killed (each also raises Died), Amount reach in metres, Pos its centre.
+        public const int GroundCrushed = (int)Hollowtide.Game.EventType.GroundCrushed;
         public const int ItemArrived = (int)Hollowtide.Game.EventType.ItemArrived;
         public const int ItemProduced = (int)Hollowtide.Game.EventType.ItemProduced;
         public const int UnitMade = (int)Hollowtide.Game.EventType.UnitMade;

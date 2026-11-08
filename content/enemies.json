@@ -46,12 +46,12 @@
     "resist": {}, "immune": [], "weakTo": {}
   },
   "bone_hound": {
-    "behaviour": "walker", "ring": 0, "boss": true, "hp": 450, "speed": 8, "size": 2.4, "damage": 20, "attacksPerSecond": 1.0,
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 1200, "speed": 8, "size": 2.4, "damage": 20, "attacksPerSecond": 1.0,
     "flies": false, "ethereal": false, "armor": 0, "targets": "units", "leapsWallLevel": 1, "leapSeconds": 1, "ignoresTowers": true,
     "resist": {}, "immune": [], "weakTo": {}
   },
   "rift_ox": {
-    "behaviour": "breaker", "ring": 0, "boss": true, "hp": 1200, "speed": 2.5, "size": 3.6, "damage": 30, "attacksPerSecond": 0.5,
+    "behaviour": "walker", "ring": 0, "boss": true, "hp": 2000, "speed": 2.5, "size": 3.6, "damage": 30, "attacksPerSecond": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "onDeath": {"enemy": "runner", "count": 5},
     "resist": {}, "immune": [], "weakTo": {}
   },

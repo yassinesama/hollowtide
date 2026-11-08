@@ -331,6 +331,8 @@ namespace Hollowtide.Bridge
         public const int ChargeHit = (int)Hollowtide.Game.EventType.ChargeHit;
         // Id the colossus, Kind units killed (each also raises Died), Amount reach in metres, Pos its centre.
         public const int GroundCrushed = (int)Hollowtide.Game.EventType.GroundCrushed;
+        // Id the tree (node), Kind its item, Other the boss, Pos the tree. NodeRemoved fires for it the same tick.
+        public const int TreeTrampled = (int)Hollowtide.Game.EventType.TreeTrampled;
         public const int ItemArrived = (int)Hollowtide.Game.EventType.ItemArrived;
         public const int ItemProduced = (int)Hollowtide.Game.EventType.ItemProduced;
         public const int UnitMade = (int)Hollowtide.Game.EventType.UnitMade;

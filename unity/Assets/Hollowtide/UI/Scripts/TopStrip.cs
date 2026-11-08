@@ -239,7 +239,7 @@ namespace Hollowtide.UI
             // Music and Sounds, left of Full screen: a red bar across means off.
             musicBar = Toggle(t, "Mus", -332, () => OnMusic?.Invoke());
             soundsBar = Toggle(t, "Snd", -374, () => OnSounds?.Invoke());
-            var menu = UiKit.Button("menu", t, "Menu", 13, () => OnMenu?.Invoke());
+            var menu = UiKit.Button("menu", t, "Menu", 13, () => OnMenu?.Invoke(), click: false);   // the pause it opens plays the sound
             menu.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-416, 0), new Vector2(44, 30));
 
             // Full screen, left of the speed buttons. On the web this asks the browser for the whole

@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Hollowtide.UI
+{
+    // A box selection with no Unity in it, so a plain dotnet test can check it (make ui-check).
+    // Many things at once, grouped by type with counts ("12 plank walls, 3 arrow towers, 8 archers"),
+    // and the summed bill of one action over every member it applies to.
+    public enum GroupThing { Building, Wall, Unit }
+
+    public struct GroupMember
+    {
+        public int id;
+        public GroupThing thing;
+        public string type;    // the kind, plus "ruin:" in front for a ruined building
+        public string label;   // one of them, in words: "Plank wall"
+        public GroupMember(int id, GroupThing thing, string type, string label) { this.id = id; this.thing = thing; this.type = type; this.label = label; }
+    }
+
+    public struct GroupRow
+    {
+        public string type, label;
+        public GroupThing thing;
+        public int count;
+        public string Words => GroupPlan.Counted(count, label);
+    }
+
+    // One action over the members it applies to: how many, the summed price, and how many said no.
+    public class GroupBill
+    {
+        public int asked, refused, pending;
+        public string firstReason;
+        public readonly Dictionary<string, int> cost = new Dictionary<string, int>();
+        public int Doable => asked - refused - pending;
+    }
+
+    public static class GroupPlan
+    {
+        // The rows, biggest group first, ties in the order they came.
+        public static List<GroupRow> Rows(IList<GroupMember> members)
+        {
+            var rows = new List<GroupRow>();
+            foreach (var m in members)
+            {
+                int i = rows.FindIndex(r => r.type == m.type && r.thing == m.thing);
+                if (i < 0) rows.Add(new GroupRow { type = m.type, label = m.label, thing = m.thing, count = 1 });
+                else { var r = rows[i]; r.count++; rows[i] = r; }
+            }
+            var order = new List<GroupRow>(rows);
+            order.Sort((a, b) => b.count != a.count ? b.count.CompareTo(a.count) : rows.IndexOf(a).CompareTo(rows.IndexOf(b)));
+            return order;
+        }
+
+        // Only the members of one row (a click on that row narrows the selection to it).
+        public static List<GroupMember> Narrow(IList<GroupMember> members, string type, GroupThing thing)
+        {
+            var list = new List<GroupMember>();
+            foreach (var m in members) if (m.type == type && m.thing == thing) list.Add(m);
+            return list;
+        }
+
+        // "1 arrow tower", "12 plank walls": the label lower case, an s on more than one.
+        public static string Counted(int n, string label)
+        {
+            string l = string.IsNullOrEmpty(label) ? "thing" : char.ToLowerInvariant(label[0]) + label.Substring(1);
+            if (n == 1) return "1 " + l;
+            if (l.EndsWith("s")) return n + " " + l;
+            if (l.EndsWith("y") && l.Length > 1 && "aeiou".IndexOf(l[l.Length - 2]) < 0) return n + " " + l.Substring(0, l.Length - 1) + "ies";
+            return n + " " + l + "s";
+        }
+
+        // Adds one member's answer to the bill. ok false is a refusal with its reason; a null cost
+        // with known false means the game has not answered yet.
+        public static void Add(GroupBill bill, bool known, bool ok, string reason, IDictionary<string, int> cost)
+        {
+            bill.asked++;
+            if (!known) { bill.pending++; return; }
+            if (!ok) { bill.refused++; if (bill.firstReason == null) bill.firstReason = reason; return; }
+            if (cost == null) return;
+            foreach (var kv in cost)
+            {
+                if (kv.Value <= 0) continue;
+                bill.cost.TryGetValue(kv.Key, out int had);
+                bill.cost[kv.Key] = had + kv.Value;
+            }
+        }
+
+        // "45 wood, 6 stone", or "" for a free action.
+        public static string CostWords(IDictionary<string, int> cost, Func<string, string> itemName)
+        {
+            var sb = new StringBuilder();
+            foreach (var kv in cost)
+            {
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append(kv.Value).Append(' ').Append(itemName != null ? itemName(kv.Key) : kv.Key);
+            }
+            return sb.ToString();
+        }
+
+        // Can the pile pay the whole bill? pile(item) is what it holds.
+        public static bool CanPay(IDictionary<string, int> cost, Func<string, int> pile)
+        {
+            foreach (var kv in cost) if (pile(kv.Key) < kv.Value) return false;
+            return true;
+        }
+
+        // The words on an action button: "Repair 9 (45 wood)", "Repair 9 of 12 (45 wood)" when some
+        // say no, "Repair 12 ..." while answers are still coming.
+        public static string ButtonWords(string verb, GroupBill bill, Func<string, string> itemName)
+        {
+            string n = bill.refused > 0 ? bill.Doable + bill.pending + " of " + bill.asked : bill.asked.ToString();
+            string cost = CostWords(bill.cost, itemName);
+            string tail = bill.pending > 0 ? " ..." : cost.Length > 0 ? " (" + cost + ")" : "";
+            return verb + " " + n + tail;
+        }
+    }
+}

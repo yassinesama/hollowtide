@@ -346,6 +346,13 @@ namespace Hollowtide.UI
             return check;
         }
 
+        static bool OverNode(UiState s, Vector2 p, float size)
+        {
+            if (s.nodes == null) return false;
+            foreach (var n in s.nodes) if ((n.pos - p).magnitude <= n.radius + size * 0.5f) return true;
+            return false;
+        }
+
         Color SpotColor(bool sure, bool yes)
         {
             return !sure ? PlainGhost : yes ? GreenGhost : RedGhost;
@@ -368,6 +375,8 @@ namespace Hollowtide.UI
             string turns = GhostArrows.HasAxis(Row.inSides, Row.outSides) ? ". R turns it: belts in at the red arrow, out at the blue" : ". R turns it";
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? turns + ". Escape puts it back" : ". Escape puts it back") : sided ? turns : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
+            // A mine on a rock the map has not opened yet: the sim says unknown_kind until it has resource_locked (8 Nov).
+            if (!check.ok && check.reason == "unknown_kind" && Row.kind == "mine" && OverNode(game.State, p, Row.size)) CursorText += ": this rock is not open on this map yet";
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // A gate's price is the game's own answer: on a wall it knows what that wall gives back.
             if (Row.mode == PlaceMode.Gate && check.ok) CursorText += Priced(sure && check.cost != null ? check.cost : Row.cost);

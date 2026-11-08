@@ -40,11 +40,13 @@ namespace Hollowtide.UI
         StampPanel stamps;
         TutorialCard tutorial;
         StartMenu menu;
+        PauseMenu pause;
         int speedBeforeMenu = 1;
         string builtStepBar = "";
         TopStrip top;
         WorldOverlay overlay;
         SelectionPanel selection;
+        GroupPanel group;
         CursorLabel cursor;
         Banners banners;
         HeroControls hero;
@@ -69,7 +71,7 @@ namespace Hollowtide.UI
         // The UI owns the current left drag (drawing a line): no panning. Never on touch, where the
         // finger always slides the map and the tools aim at the middle of the screen.
         public bool UsingPointer => Placement != null && touch == null
-            && (Placement.Dragging || (Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall));
+            && (boxOn || Placement.Dragging || (Placement.Active && Placement.Row.mode != PlaceMode.Belt && Placement.Row.mode != PlaceMode.Wall));
         // The small Find hero button: shift-world re-locks the camera on the hero.
         public System.Action OnFindHero;
         // A tap on the minimap: move the camera to this sim position and detach it from the hero.
@@ -311,6 +313,9 @@ namespace Hollowtide.UI
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
+            group = new GroupPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f);
+            group.Check = cmd => Game.TryCheck(cmd, out var gr) ? gr : (UiResult?)null;
+            group.Send = (cmd, at) => Send(cmd, at);
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at), SayNo);
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
@@ -325,12 +330,14 @@ namespace Hollowtide.UI
             {
                 banners.SetRestarting(true);
                 Game.StartGame(mode, () => { menu.Close(); NewRunReady(); });
-            }, stop =>
-            {
-                if (stop) { speedBeforeMenu = Game.State.clock.speed; Send(new SetSpeed { speed = 0 }); }
-                else Send(new SetSpeed { speed = speedBeforeMenu });
-            });
-            top.OnMenu = OpenMenu;
+            }, HoldWorld);
+            pause = new PauseMenu(safeRoot);
+            pause.OnResume = ClosePause;
+            pause.OnRestart = () => { ClosePause(); PlayAgain(); };
+            pause.OnMainMenu = () => { pause.Hide(); menu.Ask(); };   // "Leave this game?"; No carries on playing
+            pause.OnMusic = v => Game.SetMusicVolume(v);
+            pause.OnEffects = v => Game.SetEffectsVolume(v);
+            top.OnMenu = OpenPause;
             top.OnRedBadge = NextRed;
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
@@ -338,6 +345,10 @@ namespace Hollowtide.UI
             tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
             banners = new Banners(safeRoot, Catalog);
             banners.OnPlayAgain = PlayAgain;
+            // A desktop build quits; the web has nothing to quit to, so it goes to the start menu.
+            bool web = Application.platform == RuntimePlatform.WebGLPlayer;
+            banners.QuitWords = web ? "Main menu" : "Quit";
+            banners.OnQuit = () => { if (web) menu.Ask(); else Application.Quit(); };
             cursor = new CursorLabel(canvas);
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
@@ -374,6 +385,9 @@ namespace Hollowtide.UI
 
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
         public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
+        // For the screenshot run: what the group panel holds.
+        public int GroupCount => group.Members.Count;
+        public void ClearGroup() => group.Clear();
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void ShowBarList(string kind) => bar.ShowList(kind);
         public void CloseBarList() => bar.CloseList();
@@ -384,8 +398,35 @@ namespace Hollowtide.UI
         public void OpenPickMenu(int unloaderId, Vector2 pos) => hero.OpenPickMenu(unloaderId, pos);
         public void PressPlayAgain() => PlayAgain();
         public void ToggleAdmin() => admin.Toggle();
-        // The top strip's Menu button: stop the world and ask "Leave this game?".
+        // "Leave this game?" straight away (the pause menu's Main menu goes through here).
         public void OpenMenu() => menu.Ask();
+
+        // Stops or restarts the world through the same pause as Space (SetSpeed 0), so the game's
+        // Paused and Unpaused sounds play. A second stop while already stopped keeps the speed it had
+        // before, and coming back never lands on a paused game.
+        void HoldWorld(bool stop)
+        {
+            int now = Game.State.clock.speed;
+            if (stop) { if (now > 0) { speedBeforeMenu = now; Send(new SetSpeed { speed = 0 }); } }
+            else Send(new SetSpeed { speed = Mathf.Max(1, speedBeforeMenu) });
+        }
+
+        // The pause menu: the top strip's Menu button, or Escape with nothing in hand.
+        public bool PauseOpen => pause != null && pause.Open;
+        public void OpenPause()
+        {
+            if (pause.Open || menu.Open) return;
+            HoldWorld(true);
+            pause.Show(Game.MusicVolume, Game.EffectsVolume);
+        }
+        public void ClosePause()
+        {
+            if (!pause.Open) return;
+            pause.Hide();
+            HoldWorld(false);
+        }
+        // For the screenshot run: drag the sliders.
+        public void SetPauseSliders(float music, float effects) { pause.SetMusicSlider(music); pause.SetEffectsSlider(effects); }
 
         // For the bridge: a short text that rises over a spot on the ground, like a damage number
         // from a BuildingDamaged event. Goes through the fog test like every other sign.
@@ -405,7 +446,9 @@ namespace Hollowtide.UI
         {
             Placement.Cancel();
             selection.Clear();
+            group.Clear();
             hero.CloseLoadMenu();
+            pause.Hide();
             seenPhase = (UiPhase)(-1);
             speedBeforePause = 1;
             banners.ResetRun();
@@ -513,6 +556,13 @@ namespace Hollowtide.UI
             if (!Game.State.resumedOld) resumeAsked = false;
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
+            // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
+            if (pause.Open)
+            {
+                hints.Hide();
+                if (ScriptedInput == null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space))) ClosePause();
+                return;
+            }
             var input = ScriptedInput ?? UiInput.FromMouse();
             // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
             if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
@@ -532,7 +582,7 @@ namespace Hollowtide.UI
             if (!ended && input.speedKey > 0 && !numbersPickGroups) Send(new SetSpeed { speed = input.speedKey });
             if (BuildMode) input.load = false;   // Enter confirms a line there; it opens the load menu only outside it
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
-            if (escapeToMenu) menu.Ask();
+            if (escapeToMenu) { if (ended) menu.Ask(); else OpenPause(); }
             if (!ended && input.undo) UndoLast();
             if (!ended && input.copy) PickTool("stamp");
             if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
@@ -584,7 +634,8 @@ namespace Hollowtide.UI
                 bar.Root.localScale = new Vector3(k, k, 1);
             }
             selection.Refresh(s);
-            hero.Refresh(s, Cam, selection.SelectedId == 0 && !ended);
+            group.Refresh(s);
+            hero.Refresh(s, Cam, selection.SelectedId == 0 && !group.Active && !ended);
             admin.Refresh(s, s.hearthfire.pos);
             // The admin panel uses the same corner: the minimap steps aside while it is open.
             minimap.Root.gameObject.SetActive(!admin.Open);
@@ -748,7 +799,10 @@ namespace Hollowtide.UI
         {
             // E, or the panel's Edit: the selected building in hand as a ghost.
             if (input.edit && !input.overUi && EditKeyTaken) EditSelected();
-            if (input.cancel && !hero.LoadMenuOpen) selection.Clear();
+            if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); }
+            if (BoxDrag(input, s)) return;
+            if (input.rightDown && ground != null && !input.overUi && group.TryMove(ground.Value)) return;
+            if (group.MoveArmed) cursorText = "Right click where they should stand";
             var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
             bool rallyClick = false;
             if (selection.SelectedId != 0 && !selection.SelectedIsUnit)
@@ -767,6 +821,7 @@ namespace Hollowtide.UI
             if (input.leftDown)
             {
                 hero.CloseLoadMenu();
+                group.Clear();
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
                 else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall) selection.Select(hit.id, false);
                 else selection.Clear();
@@ -806,6 +861,74 @@ namespace Hollowtide.UI
             var heroInput = input;
             if (rallyClick) heroInput.rightDown = false;
             hero.World(heroInput, ground, hit, s, ref cursorText);
+        }
+
+        // ----- the box selection: left drag with nothing in hand -----
+        bool boxArmed, boxOn;
+        Vector2 boxStart;
+        Image boxImage;
+        readonly List<int> boxBuildings = new List<int>(), boxWalls = new List<int>(), boxUnits = new List<int>();
+        public bool BoxSelecting => boxOn;
+
+        // True while the drag is a box (the click under it is not a click then). On release, the
+        // things inside: one becomes the normal selection, several the group panel.
+        bool BoxDrag(UiInput input, UiState s)
+        {
+            if (touch != null) return false;   // a finger slides the map
+            if (input.leftDown && !input.overUi) { boxArmed = true; boxStart = input.mouse; }
+            if (!boxArmed) { ShowBox(false, default); return false; }
+            if (input.leftHeld && !boxOn && (input.mouse - boxStart).magnitude > 10f) boxOn = true;
+            var r = Rect.MinMaxRect(Mathf.Min(boxStart.x, input.mouse.x), Mathf.Min(boxStart.y, input.mouse.y), Mathf.Max(boxStart.x, input.mouse.x), Mathf.Max(boxStart.y, input.mouse.y));
+            if (boxOn) ShowBox(true, r);
+            if (input.leftUp || !input.leftHeld)
+            {
+                bool was = boxOn;
+                boxArmed = boxOn = false;
+                ShowBox(false, default);
+                if (was) { PickInBox(r, s); return true; }
+            }
+            return boxOn;
+        }
+
+        void PickInBox(Rect r, UiState s)
+        {
+            if (!Game.TryPickInRect(r, boxBuildings, boxWalls, boxUnits)) ProjectInBox(r, s);
+            var list = GroupPanel.From(s, Catalog, boxBuildings, boxWalls, boxUnits, IsSeen);
+            selection.Clear(); group.Clear();
+            if (list.Count == 1) selection.Select(list[0].id, list[0].thing == GroupThing.Unit);
+            else if (list.Count > 1) group.Set(list);
+        }
+
+        // The game could not tell: the middles through our own camera, on flat ground.
+        void ProjectInBox(Rect r, UiState s)
+        {
+            boxBuildings.Clear(); boxWalls.Clear(); boxUnits.Clear();
+            var cam = Cam;
+            if (cam == null) return;
+            bool In(Vector2 p, float up) { var q = cam.WorldToScreenPoint(Ghost.Ground(p, up)); return q.z > 0 && r.Contains(new Vector2(q.x, q.y)); }
+            foreach (var b in s.buildings) if (In(b.pos, 1f)) boxBuildings.Add(b.id);
+            foreach (var w in s.walls) if (In((w.from + w.to) / 2f, 1f)) boxWalls.Add(w.id);
+            for (int i = 0; i < s.unitCount; i++) if (In(s.units[i].pos, 0.8f)) boxUnits.Add(s.units[i].id);
+        }
+
+        void ShowBox(bool on, Rect r)
+        {
+            if (boxImage == null)
+            {
+                if (!on) return;
+                boxImage = UiKit.Image("SelectBox", transform, new Color(0.4f, 1f, 0.4f, 0.12f));
+                boxImage.raycastTarget = false;
+                var o = boxImage.gameObject.AddComponent<Outline>();
+                o.effectColor = new Color(0.4f, 1f, 0.4f, 0.9f); o.effectDistance = new Vector2(2, -2);
+                var rt = boxImage.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
+            }
+            boxImage.gameObject.SetActive(on);
+            if (!on) return;
+            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            boxImage.rectTransform.anchoredPosition = r.min / k;
+            boxImage.rectTransform.sizeDelta = r.size / k;
+            boxImage.rectTransform.SetAsLastSibling();
         }
 
         // When what the hero carries of an item goes down and the pile of that item goes up in the
@@ -883,7 +1006,14 @@ namespace Hollowtide.UI
                 marks.Square(hero.MoveMarker, 0.6f + 0.8f * k, new Color(0.4f, 1f, 0.4f, k));
             }
             // The hero's ground ring belongs to the world renderer; the UI only says when it is on.
-            HeroRingOn = !s.hero.dead && selection.SelectedId == 0;
+            // A box selection: every member marked, a wall piece along its length.
+            foreach (var m in group.Members)
+            {
+                if (m.thing == GroupThing.Wall) { var w = s.walls.Find(x => x.id == m.id); if (w != null) marks.Bar(w.from, w.to, 0.7f, 0.06f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
+                else if (m.thing == GroupThing.Unit) { for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == m.id) marks.Square(s.units[i].pos, 1.2f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
+                else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); marks.Square(b.pos, (row != null ? row.size : PlacementTool.Tile) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
+            }
+            HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;
             marks.End();
         }
     }

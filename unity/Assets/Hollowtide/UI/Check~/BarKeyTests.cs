@@ -75,7 +75,7 @@ namespace Hollowtide.UI.Check
         }
 
         // Reached through their group's number only (Yassine, 7 Nov).
-        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "palisade", "plank", "stone", "sawmill", "mason" };
+        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "palisade", "plank", "stone", "sawmill", "mason" };
 
         static readonly string[] Towers = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult" };
         static readonly string[] Walls = { "palisade", "plank", "stone", "gate" };

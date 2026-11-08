@@ -53,6 +53,13 @@ namespace Hollowtide.UI
         {
             if (string.IsNullOrEmpty(reason)) return "";
             if (Table.TryGetValue(reason, out var t)) return t;
+            // resource_locked_iron_ore: a rock whose item the map has not opened yet (sim, 8 Nov).
+            if (reason.StartsWith("resource_locked"))
+            {
+                if (reason.Length <= "resource_locked_".Length) return "This rock is not open on this map yet";
+                var item = itemName(reason.Substring("resource_locked_".Length));
+                return char.ToUpper(item[0]) + item.Substring(1) + " is not open on this map yet";
+            }
             if (reason.StartsWith("locked")) return reason.Length > 7 ? "Needs level " + reason.Substring(7) : "Not unlocked yet";   // locked_2
             if (reason.StartsWith("not_enough_")) return "Not enough " + itemName(reason.Substring("not_enough_".Length));
             var s = reason.Replace('_', ' ');

@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // A box selection (left drag with nothing in hand): many buildings, wall pieces and units at
+    // once. The panel lists them by type with counts ("12 plank walls"); a click on a row keeps only
+    // that row. Each action applies to every member it fits, one command each, with the whole bill
+    // on the button before the click (the game's Check per member, added up): Repair, Rebuild,
+    // Reinforce, Take down for buildings and walls; Call and Move for units.
+    public class GroupPanel
+    {
+        public enum Act { Repair, Rebuild, Reinforce, TakeDown, Call, Move }
+        static readonly (Act act, string verb)[] Acts =
+        {
+            (Act.Repair, "Repair"), (Act.Rebuild, "Rebuild"), (Act.Reinforce, "Reinforce"),
+            (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"),
+        };
+        const int MaxRows = 6;
+        const string StoneWall = "stone";
+
+        readonly UiCatalog catalog;
+        readonly RectTransform root;
+        public RectTransform Root => root;
+        readonly Text title;
+        readonly Button[] rowButtons = new Button[MaxRows];
+        readonly Text[] rowTexts = new Text[MaxRows];
+        readonly Button[] actButtons = new Button[Acts.Length];
+        readonly Text[] actTexts = new Text[Acts.Length];
+        readonly List<GroupMember> members = new List<GroupMember>();
+        List<GroupRow> rows = new List<GroupRow>();
+
+        public bool Active => members.Count > 0;
+        public IReadOnlyList<GroupMember> Members => members;
+        // Move pressed: the next right click on the ground sends the units there.
+        public bool MoveArmed { get; private set; }
+        // Asks the game (read only) whether a command would work; null when it cannot tell yet.
+        public System.Func<UiCommand, UiResult?> Check;
+        // Sends one command; the position is where its answer floats.
+        public System.Action<UiCommand, Vector2?> Send;
+
+        public GroupPanel(Transform canvas, UiCatalog catalog, float bottom)
+        {
+            this.catalog = catalog;
+            var panel = UiKit.Framed("Group", canvas, UiKit.Panel);
+            panel.raycastTarget = true;
+            root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, bottom), new Vector2(330, 200));
+            var t = panel.transform;
+            title = UiKit.Label("title", t, "", 18, UiKit.Gold, TextAnchor.UpperLeft, true);
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(-24, 22));
+            for (int i = 0; i < MaxRows; i++)
+            {
+                int k = i;
+                var b = UiKit.Button("group row " + i, t, "", 14, () => NarrowTo(k));
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -36 - i * 28), new Vector2(-24, 24));
+                rowButtons[i] = b;
+                rowTexts[i] = b.GetComponentInChildren<Text>();
+                rowTexts[i].alignment = TextAnchor.MiddleLeft;
+                rowTexts[i].rectTransform.offsetMin = new Vector2(10, 0);
+            }
+            for (int i = 0; i < Acts.Length; i++)
+            {
+                var act = Acts[i].act;
+                var b = UiKit.Button("group " + Acts[i].verb.ToLowerInvariant(), t, Acts[i].verb, 13, () => Do(act));
+                actButtons[i] = b;
+                actTexts[i] = b.GetComponentInChildren<Text>();
+            }
+            root.gameObject.SetActive(false);
+        }
+
+        public void Set(List<GroupMember> list) { members.Clear(); members.AddRange(list); MoveArmed = false; }
+        public void Clear() { members.Clear(); MoveArmed = false; }
+
+        void NarrowTo(int row)
+        {
+            if (row >= rows.Count) return;
+            var keep = GroupPlan.Narrow(members, rows[row].type, rows[row].thing);
+            Set(keep);
+        }
+
+        // Builds the members from the ids a box caught. Hidden things (fog) and the core stay out.
+        public static List<GroupMember> From(UiState s, UiCatalog catalog, List<int> buildingIds, List<int> wallIds, List<int> unitIds, System.Func<Vector2, bool> isSeen)
+        {
+            var list = new List<GroupMember>();
+            foreach (var id in buildingIds)
+            {
+                var b = s.buildings.Find(x => x.id == id);
+                if (b == null || id == s.hearthfire.id || (isSeen != null && !isSeen(b.pos))) continue;
+                var row = catalog.Row(b.kind);
+                string label = row != null ? row.label : b.kind;
+                if (b.wrecked) list.Add(new GroupMember(id, GroupThing.Building, "ruin:" + b.kind, "Ruined " + label.ToLowerInvariant()));
+                else list.Add(new GroupMember(id, GroupThing.Building, b.kind, label));
+            }
+            foreach (var id in wallIds)
+            {
+                var w = s.walls.Find(x => x.id == id);
+                if (w == null || (isSeen != null && !isSeen((w.from + w.to) / 2f))) continue;
+                var row = catalog.Row(w.kind);
+                list.Add(new GroupMember(id, GroupThing.Wall, w.kind, row != null ? row.label : w.kind));
+            }
+            foreach (var id in unitIds)
+                for (int i = 0; i < s.unitCount; i++)
+                    if (s.units[i].id == id)
+                    {
+                        var k = s.units[i].kind ?? "unit";
+                        list.Add(new GroupMember(id, GroupThing.Unit, k, char.ToUpperInvariant(k[0]) + k.Substring(1)));
+                        break;
+                    }
+            return list;
+        }
+
+        // One command per member the action fits, with where its answer floats.
+        public List<(UiCommand cmd, Vector2 at)> Commands(Act act, UiState s)
+        {
+            var list = new List<(UiCommand, Vector2)>();
+            var unitIds = new List<int>();
+            Vector2 unitsAt = Vector2.zero;
+            foreach (var m in members)
+            {
+                if (m.thing == GroupThing.Unit)
+                {
+                    for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == m.id) { unitIds.Add(m.id); unitsAt = s.units[i].pos; }
+                    continue;
+                }
+                if (m.thing == GroupThing.Wall)
+                {
+                    var w = s.walls.Find(x => x.id == m.id);
+                    if (w == null) continue;
+                    var mid = (w.from + w.to) / 2f;
+                    if (act == Act.Repair && w.hp < w.maxHp) list.Add((new RepairWall { id = w.id }, mid));
+                    else if (act == Act.Reinforce && w.kind != StoneWall && !w.kind.StartsWith("gate"))
+                    {
+                        var pw = new PlaceWall { kind = StoneWall, from = w.from, to = w.to };
+                        pw.points.Add(w.from); pw.points.Add(w.to);
+                        list.Add((pw, mid));
+                    }
+                    else if (act == Act.TakeDown) list.Add((new Remove { id = w.id }, mid));
+                    continue;
+                }
+                var b = s.buildings.Find(x => x.id == m.id);
+                if (b == null) continue;
+                if (act == Act.Rebuild && b.wrecked) list.Add((new Rebuild { id = b.id }, b.pos));
+                else if (act == Act.Reinforce && !b.wrecked && !b.stone && HasUpgrade(b)) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
+                else if (act == Act.TakeDown) list.Add((new Remove { id = b.id }, b.pos));
+            }
+            if (unitIds.Count > 0 && act == Act.Call) { var c = new CallUnits(); c.ids.AddRange(unitIds); list.Add((c, unitsAt)); }
+            return list;
+        }
+
+        bool HasUpgrade(UiBuilding b)
+        {
+            if (b.upgradeCost.Count > 0) return true;
+            var row = catalog.Row(b.kind);
+            return row != null && row.upgradeCost != null && row.upgradeCost.Count > 0;
+        }
+
+        int UnitCount() { int n = 0; foreach (var m in members) if (m.thing == GroupThing.Unit) n++; return n; }
+
+        // The summed bill of one action: every member's Check, added up.
+        public GroupBill Bill(Act act, UiState s)
+        {
+            var bill = new GroupBill();
+            foreach (var (cmd, _) in Commands(act, s))
+            {
+                var r = Check?.Invoke(cmd);
+                bool known = r != null && r.Value.reason != "unchecked";
+                // Take down gives back, it costs nothing: only its yes and no count.
+                GroupPlan.Add(bill, known, known && r.Value.ok, known ? r.Value.reason : null, act == Act.TakeDown ? null : known ? r.Value.cost : null);
+            }
+            return bill;
+        }
+
+        void Do(Act act)
+        {
+            var s = lastState;
+            if (s == null) return;
+            if (act == Act.Move) { MoveArmed = !MoveArmed; return; }
+            foreach (var (cmd, at) in Commands(act, s)) Send?.Invoke(cmd, at);
+            if (act == Act.TakeDown) Clear();
+        }
+
+        // Move armed and a right click on the ground: every unit of the group walks there.
+        public bool TryMove(Vector2 ground)
+        {
+            if (!MoveArmed) return false;
+            var mv = new MoveUnits { pos = ground };
+            foreach (var m in members) if (m.thing == GroupThing.Unit) mv.ids.Add(m.id);
+            MoveArmed = false;
+            if (mv.ids.Count > 0) Send?.Invoke(mv, ground);
+            return true;
+        }
+
+        UiState lastState;
+
+        public void Refresh(UiState s)
+        {
+            lastState = s;
+            // Gone since the box (taken down, killed): out of the group.
+            members.RemoveAll(m => m.thing == GroupThing.Unit ? !UnitAlive(s, m.id) : m.thing == GroupThing.Wall ? !s.walls.Exists(w => w.id == m.id) : !s.buildings.Exists(b => b.id == m.id));
+            if (members.Count == 0) { MoveArmed = false; root.gameObject.SetActive(false); return; }
+            rows = GroupPlan.Rows(members);
+            title.text = members.Count + " selected" + (rows.Count > 1 ? ". Click a row to keep only those" : "");
+            int shown = Mathf.Min(rows.Count, MaxRows);
+            for (int i = 0; i < MaxRows; i++)
+            {
+                bool on = i < shown;
+                rowButtons[i].gameObject.SetActive(on);
+                if (on) rowTexts[i].text = rows[i].Words;
+                rowButtons[i].interactable = rows.Count > 1;
+            }
+            float y = 36 + shown * 28 + 8;
+            int placed = 0;
+            for (int i = 0; i < Acts.Length; i++)
+            {
+                var act = Acts[i].act;
+                var b = actButtons[i];
+                bool show; string words; bool can;
+                if (act == Act.Move || act == Act.Call)
+                {
+                    int n = UnitCount();
+                    show = n > 0;
+                    words = act == Act.Move ? (MoveArmed ? "Right click the ground" : "Move " + n) : "Call " + n;
+                    can = true;
+                }
+                else
+                {
+                    var bill = Bill(act, s);
+                    show = bill.asked > 0;
+                    words = GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName);
+                    bool pays = GroupPlan.CanPay(bill.cost, s.Pile);
+                    if (bill.pending == 0 && bill.Doable == 0 && bill.firstReason != null) words = Acts[i].verb + ": " + catalog.ReasonText(bill.firstReason).ToLowerInvariant();
+                    else if (!pays) words += ", not enough";
+                    can = bill.pending == 0 && bill.Doable > 0 && pays;
+                }
+                b.gameObject.SetActive(show);
+                if (!show) continue;
+                actTexts[i].text = words;
+                b.interactable = can;
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -y - placed * 32), new Vector2(-24, 28));
+                placed++;
+            }
+            root.sizeDelta = new Vector2(330, y + placed * 32 + 8);
+            root.gameObject.SetActive(true);
+        }
+
+        static bool UnitAlive(UiState s, int id)
+        {
+            for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == id) return true;
+            return false;
+        }
+    }
+}

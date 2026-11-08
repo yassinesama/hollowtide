@@ -53,6 +53,12 @@ namespace Hollowtide.UI.Test
         public void RestartOnMap(string mapId, System.Action done) { map = mapId; Restart(done); }
         public void RestartOnMapAtRing(string mapId, int ring, System.Action done) { map = mapId; catalog.maxRing = ring; Restart(done); }
 
+        // The pause menu's sliders: kept here like the real game keeps them, logged when they move.
+        public float MusicVolume { get; private set; } = 0.7f;
+        public float EffectsVolume { get; private set; } = 1f;
+        public void SetMusicVolume(float v) { MusicVolume = v; Debug.Log("[fake game] music volume " + v.ToString("0.00")); }
+        public void SetEffectsVolume(float v) { EffectsVolume = v; Debug.Log("[fake game] effects volume " + v.ToString("0.00")); }
+
         public void Restart(System.Action done)
         {
             Debug.Log("[fake game] restart");
@@ -776,6 +782,16 @@ namespace Hollowtide.UI.Test
                     return UiResult.Ok;
                 case HeroReleaseUnits _:
                     if (commit) State.hero.leadingUnits = false;
+                    return UiResult.Ok;
+                case CallUnits cu:
+                    if (cu.ids.Count == 0) return UiResult.No("no_units");
+                    if (commit) State.hero.leadingUnits = true;
+                    return UiResult.Ok;
+                case MoveUnits mu:
+                    if (mu.ids.Count == 0) return UiResult.No("no_units");
+                    if (commit)
+                        for (int i = 0, n = 0; i < State.unitCount; i++)
+                            if (mu.ids.Contains(State.units[i].id)) { State.units[i].pos = mu.pos + new Vector2((n % 4) * 0.9f, (n / 4) * 0.9f); n++; }
                     return UiResult.Ok;
             }
             return UiResult.No("unknown_kind");

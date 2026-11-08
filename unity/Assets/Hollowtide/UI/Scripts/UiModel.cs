@@ -258,6 +258,10 @@ namespace Hollowtide.UI
     public sealed class HeroToggleWeapon : UiCommand { }
     public sealed class HeroCallUnits : UiCommand { public float radius; }
     public sealed class HeroReleaseUnits : UiCommand { }
+    // A box selection of units: these follow the hero (CallUnits), or walk to pos and stand there
+    // (MoveUnits). New for the sim (8 Nov); until it knows them the answer is unknown_command.
+    public sealed class CallUnits : UiCommand { public List<int> ids = new List<int>(); }
+    public sealed class MoveUnits : UiCommand { public List<int> ids = new List<int>(); public Vector2 pos; }
     public sealed class GrowHearthfire : UiCommand { }
     public sealed class SkipTutorial : UiCommand { }
     public sealed class StartRealGame : UiCommand { }
@@ -363,6 +367,16 @@ namespace Hollowtide.UI
         bool IsSoundsOn => true;
         void SetMusicOn(bool on) { }
         void SetSoundsOn(bool on) { }
+        // The pause menu's two sliders, 0 (silent) to 1 (full), remembered between runs by the game.
+        // Effects is every sound that is not music. The defaults follow the on and off switches.
+        float MusicVolume => IsMusicOn ? 1f : 0f;
+        float EffectsVolume => IsSoundsOn ? 1f : 0f;
+        void SetMusicVolume(float v) { }
+        void SetEffectsVolume(float v) { }
+        // A box drag with nothing in hand (shift-world's pick): the ids of the buildings (ruins too),
+        // wall pieces and units whose middle is inside the screen rectangle, pixels from the bottom
+        // left. False when the game cannot tell; the UI then projects the middles through its camera.
+        bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Play, FirstNight or Sandbox.
         void StartGame(string mode, System.Action done) { UnityEngine.Debug.LogWarning("StartGame is not wired in this IUiGame yet"); done?.Invoke(); }
         // Belt auto-connect: the shortest straight-line belt from a free output of one building to a

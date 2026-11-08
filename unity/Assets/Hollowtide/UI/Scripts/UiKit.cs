@@ -115,7 +115,9 @@ namespace Hollowtide.UI
         // Called on every button press made with UiKit.Button, for the click sound.
         public static System.Action OnAnyClick;
 
-        public static Button Button(string name, Transform parent, string text, int size, System.Action onClick)
+        // click false: no click sound, for a button whose own sound comes from the game (the pause menu
+        // opens and closes on the pause toggle, which plays Paused and Unpaused).
+        public static Button Button(string name, Transform parent, string text, int size, System.Action onClick, bool click = true)
         {
             var bg = Framed(name, parent, PanelLight);
             bg.raycastTarget = true;
@@ -125,7 +127,7 @@ namespace Hollowtide.UI
             colors.highlightedColor = new Color(1f, 0.95f, 0.7f);
             colors.pressedColor = new Color(0.7f, 0.6f, 0.4f);
             b.colors = colors;
-            b.onClick.AddListener(() => OnAnyClick?.Invoke());
+            if (click) b.onClick.AddListener(() => OnAnyClick?.Invoke());
             if (onClick != null) b.onClick.AddListener(() => onClick());
             if (text != null) Label("text", bg.transform, text, size, Text, TextAnchor.MiddleCenter, true).rectTransform.Fill();
             return b;

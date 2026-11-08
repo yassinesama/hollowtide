@@ -468,6 +468,38 @@ namespace Hollowtide.UI.Test
             hurt.hp = hurtHp;   // 8f still wants it damaged
             ui.Placement.Cancel();
 
+            // 6e, 6f, 6g. A box over the wall line: the drag, the grouped panel with the summed
+            // Repair bill, then Repair all mends every piece.
+            {
+                var walls = game.State.walls;
+                var hpBefore = new System.Collections.Generic.Dictionary<int, float>();
+                foreach (var w in walls) { hpBefore[w.id] = w.hp; w.hp = w.maxHp * 0.6f; }
+                game.State.pile["wood"] = 600;
+                Vector2 lo = new Vector2(float.MaxValue, float.MaxValue), hi = new Vector2(float.MinValue, float.MinValue);
+                foreach (var w in walls) { var m = (w.from + w.to) / 2f; lo = Vector2.Min(lo, m); hi = Vector2.Max(hi, m); }
+                lo -= new Vector2(1.5f, 1.5f); hi += new Vector2(1.5f, 1.5f);
+                var a = new Vector2(lo.x, hi.y); var b = new Vector2(hi.x, lo.y);
+                Mouse(a);
+                yield return Frames(1);
+                Mouse(a, down: true, held: true);
+                yield return Frames(2);
+                Mouse(b, held: true);
+                yield return Frames(3);
+                yield return Shot(dir, "ui-06e-box-drag.png");
+                Mouse(b, up: true);
+                yield return Frames(2);
+                Mouse(b + new Vector2(30, 30));
+                yield return new WaitForSeconds(0.4f);
+                Debug.Log("ui shot: box took " + ui.GroupCount + " things, walls hurt " + walls.FindAll(w => w.hp < w.maxHp).Count);
+                yield return Shot(dir, "ui-06f-group-panel.png");
+                Press("group repair");
+                yield return new WaitForSeconds(0.6f);
+                Debug.Log("ui shot: after Repair all, walls hurt " + walls.FindAll(w => w.hp < w.maxHp).Count + ", wood " + game.State.Pile("wood"));
+                yield return Shot(dir, "ui-06g-repaired.png");
+                ui.ClearGroup();
+                foreach (var w in walls) if (hpBefore.TryGetValue(w.id, out var hp)) w.hp = hp;
+            }
+
             // 7. The hero: the load menu over the storehouse.
             var store = game.State.buildings.Find(x => x.kind == "storehouse");
             ui.OpenLoadMenu(store.id, store.pos);
@@ -598,6 +630,18 @@ namespace Hollowtide.UI.Test
             game.SetPhase(UiPhase.Dusk, 30f);
             yield return new WaitForSeconds(0.5f);
             yield return Shot(dir, "ui-16-endless.png");
+
+            // 16b. The pause menu: Escape or the Menu button. The world stops on SetSpeed 0, the sliders
+            // move the fake's volumes, Resume brings the speed back.
+            ui.OpenPause();
+            yield return new WaitForSeconds(0.3f);
+            ui.SetPauseSliders(0.4f, 0.85f);
+            yield return Frames(2);
+            Debug.Log("ui shot: paused speed " + game.State.clock.speed + ", music " + game.MusicVolume.ToString("0.00") + ", effects " + game.EffectsVolume.ToString("0.00"));
+            yield return Shot(dir, "ui-16b-pause.png");
+            Press("resume");
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: after Resume speed " + game.State.clock.speed + ", pause open " + ui.PauseOpen);
 
             // 17. Menu, Yes, Credits: the licence lines; Back, then No carries on.
             ui.OpenMenu();

@@ -418,6 +418,10 @@ namespace Hollowtide.UI
         readonly Dictionary<string, int> waveTotal = new Dictionary<string, int>();
         readonly List<string> waveOrder = new List<string>();
         public System.Action OnPlayAgain;
+        // The end screen's second button: leave the game (Quit), or the start menu on the web (Main menu).
+        public System.Action OnQuit;
+        public string QuitWords = "Quit";
+        Text quitText;
         // Under a taller top strip (the phone's two rows).
         public void BelowStrip(float stripHeight) => banner.anchoredPosition = new Vector2(0, -stripHeight - 12f);
         Text againText;
@@ -429,7 +433,7 @@ namespace Hollowtide.UI
         {
             restarting = on;
             againButton.interactable = !on;
-            againText.text = on ? "Restarting..." : "Play again";
+            againText.text = on ? "Restarting..." : "Restart";
         }
 
         // Back to a fresh run: no banner left over from the old one.
@@ -468,10 +472,13 @@ namespace Hollowtide.UI
             endStats = UiKit.Label("stats", panel.transform, "", 17, UiKit.Text, TextAnchor.UpperLeft);
             endStats.lineSpacing = 1.25f;
             endStats.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(260, 190));
-            var again = UiKit.Button("again", panel.transform, "Play again", 18, () => { if (!restarting) OnPlayAgain?.Invoke(); });
+            var again = UiKit.Button("again", panel.transform, "Restart", 18, () => { if (!restarting) OnPlayAgain?.Invoke(); });
             againButton = again;
             againText = again.GetComponentInChildren<Text>();
-            again.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(180, 40));
+            again.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-100, 22), new Vector2(180, 40));
+            var quit = UiKit.Button("quit", panel.transform, "Quit", 18, () => { if (!restarting) OnQuit?.Invoke(); });
+            quitText = quit.GetComponentInChildren<Text>();
+            quit.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(100, 22), new Vector2(180, 40));
             endRoot.gameObject.SetActive(false);
         }
 
@@ -563,6 +570,7 @@ namespace Hollowtide.UI
             endRoot.gameObject.SetActive(end);
             if (!end) return;
             endRoot.SetAsLastSibling();
+            quitText.text = QuitWords;
             int Stat(string k) => s.stats.TryGetValue(k, out var v) ? v : 0;
             if (s.result == UiRunResult.Lost)
             {
@@ -577,11 +585,12 @@ namespace Hollowtide.UI
                 endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The core still stands.";
             }
             int nights = s.stats.ContainsKey("nightsSurvived") ? Stat("nightsSurvived") : (s.result == UiRunResult.Won ? c.day : c.day - 1);
-            endStats.text = "Nights survived:  " + nights
+            endStats.text = "Night reached:  " + c.day
+                + "\nBuildings lost:  " + (s.stats.ContainsKey("buildingsLost") ? Stat("buildingsLost") : Stat("towersLost"))
+                + "\nNights survived:  " + nights
                 + "\nEnemies killed:  " + Stat("enemiesKilled")
                 + "\nShots fired:  " + Stat("shotsFired")
                 + "\nItems produced:  " + Stat("itemsProduced")
-                + "\nBuildings lost:  " + (s.stats.ContainsKey("buildingsLost") ? Stat("buildingsLost") : Stat("towersLost"))
                 + "\nRuins rebuilt:  " + Stat("wreckedRebuilt")
                 + "\nCore level:  " + s.hearthfire.level;
         }

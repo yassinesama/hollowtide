@@ -3,6 +3,7 @@
 ## 2026-11-07
 
 ### Shipped
+- Decided late night, logged in docs/DESIGN.md: every tower plays a full firing loop paced by its attack time (load, draw, shoot from the muzzle, recover), with the bow cord, bolt, catapult stone, fireball, frost shard, tesla sparks and holy light as moving parts; content models the parts (tesla and holy in oak too), world drives the loop from the last shot and the interval.
 - Content 3af6304, a728161: the oak arrow tower and catapult carry their loaded bolt and stone as child nodes of the bow and the arm (arrow_tower_bolt, catapult_stone), for world to hide on the shot.
 - Content 05536f2, c2b0b37: oak models at the halved grid, 1 m belt pieces (0.9 wide, two slats a tile), the junction plate 0.5 with 0.25 arms, the makers and catapult on a 3 by 3 deck with a belt mouth mid side, the storehouse rack 4 by 4, 1 m palisade, one 3 m gate model. Content's three steps of the halved grid are done.
 - Content 6dfa119, 4a18661: every map in one metre tiles with the same real layout (the map makers still draw in two metre tiles and halve_grid.py doubles what they make), first map 200 by 140, trees radius 1 on tile corners, nodes, rifts and ruins on corners, prebuilt buildings snapped by footprint, the mountain hold gate 3 pieces; before and after pictures in docs/map/halved-grid, layout unchanged in all 8. Models at the new sizes next.

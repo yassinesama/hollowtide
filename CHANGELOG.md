@@ -157,6 +157,7 @@
 - Sim 1b6cb19 (525 tests, replays 2c042b1): planks pay for wood everywhere wood is asked; the catapult's rock scales down on big targets (fullUpToHp 60, floor 4); towers can target flyers first or the nearest; buildings report made and used per minute, towers their shots, range and damage. Baselines unchanged. Bridge proof parts on 0ecaf39 equal in every part but unit and enemy positions (Mono against .NET float rounding); rule recorded.
 - The catapult's shots fly slower, 7 m a second on its stone, fire pot and ice pot feeds (content 0e9f67b); the sim gives them a high arc with the hurt on landing.
 - Overflow junction row: belts in on any side, everything out the front (south at rotation 0, like a maker's out side), the rest only when the front is full (content 14fd20d); ui's ghost, sim's behaviour and the model follow.
+- The combiner, forge and kiln take belts in at the back and both sides, so two inputs can arrive side by side; out stays at the front (content 48e5741, after Yassine's combiner stalled on a side belt); ui's ghost shows three red arrows and one blue from the row.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

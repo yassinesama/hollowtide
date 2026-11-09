@@ -198,6 +198,8 @@ namespace Hollowtide.Game
     public static class Reasons
     {
         public const string Blocked = "blocked";
+        /// <summary>A building's footprint covers a belt tile (9 Nov): the player takes the belt down first.</summary>
+        public const string BeltInTheWay = "belt_in_the_way";
         public const string OutOfFog = "out_of_fog";
         public const string NotANode = "not_a_node";
         public const string NightNoBuild = "night_no_build";

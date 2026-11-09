@@ -379,38 +379,22 @@ namespace Hollowtide.Game
                     return Result.Made(mid);
                 }
             }
-            // Over belts: the pieces under the footprint give way (DESIGN.md, 8 Nov).
+            // A building never sits on a belt (9 Nov, his 09:27 game: a sawmill dropped on the stone belt cut it): any belt tile under the
+            // footprint refuses it, belt_in_the_way; the player takes the belt down first. Walls, trees and the rest keep their own reasons first.
             string why = World.CheckBuildingOverBelts(kind, c.Pos, out int nodeSlot, out int replaced);
             if (why != null) return Result.Fail(why);
+            if (replaced > 0) return Result.Fail(Reasons.BeltInTheWay);
             // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
             why = World.MissingReason(k.Cost);
             if (why != null) return Result.Fail(why);
-            if (!apply)
-            {
-                if (replaced == 0) return new Result(true, null) { Pays = PaysFor(k.Cost) };
-                var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
-                World.BeltsUnderRefund(kind, c.Pos, back);
-                var preview = new Dictionary<string, int>();
-                for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
-                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(k.Cost) };
-            }
-            Dictionary<string, int> refund = null;
-            if (replaced > 0)
-            {
-                var before = World.Pile.ToArray();
-                World.ClearBeltsUnder(kind, c.Pos, events);
-                refund = new Dictionary<string, int>();
-                var after = World.Pile;
-                for (int i = 0; i < after.Length; i++)
-                    if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
-            }
+            if (!apply) return new Result(true, null) { Pays = PaysFor(k.Cost) };
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
             World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             World.StartFrame(id, events);
             UpdateSight();
-            return new Result(true, null, refund, id) { Replaced = replaced };
+            return Result.Made(id);
         }
 
         Result DoPlaceBelt(PlaceBelt c, bool apply)

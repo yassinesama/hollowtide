@@ -295,14 +295,19 @@ namespace Hollowtide.Core
         }
 
         /// <summary>A belt laid along these points would end against the flank of a running belt: it stops there until a merge goes on that tile.</summary>
-        public bool BeltEndsBesideBelt(IReadOnlyList<Vec2> points)
+        public bool BeltEndsBesideBelt(IReadOnlyList<Vec2> points) => BeltEndsBesideBelt(points, out _);
+
+        /// <summary>The same, with the tile of the belt it ends against (where a merge would join them), or -1.</summary>
+        public bool BeltEndsBesideBelt(IReadOnlyList<Vec2> points, out int flank)
         {
+            flank = -1;
             if (!WalkTiles(points, walkCells, walkOuts)) return false;
             int count = walkCells.Count, last = walkCells[count - 1];
             int arriving = walkOuts[count - 1], n = Neighbour(last, arriving);
             if (TileOut(last) >= 0 && count > 1) { arriving = walkOuts[count - 2]; n = last; }
             else if (!TileEmpty(last)) return false;
             if (n < 0) return false;
+            flank = n;
             int o = OutOn(n, Opposite(arriving));
             return o >= 0 && o != Opposite(arriving) && !BeltTakesFrom(n, Opposite(arriving));
         }
@@ -579,7 +584,10 @@ namespace Hollowtide.Core
                 newTiles++;
             }
             bool turnsEnd = walkCells.Count == 2 && TileOut(walkCells[0]) >= 0 && TileOut(walkCells[0]) != walkOuts[0];
-            return newTiles > 0 || bridgeCells.Count > 0 || turnsEnd ? null : "bad_shape";
+            // A cut belt rejoined (9 Nov, his 09:27 game): its open end dragged onto the belt or building right after it lays no tile, it links them.
+            int head = walkCells[0], tail = walkCells[walkCells.Count - 1];
+            bool rejoins = TileOut(head) >= 0 && !TileHasNext(head, TileOut(head)) && (TileOut(tail) >= 0 || buildingAt[tail] > 0);
+            return newTiles > 0 || bridgeCells.Count > 0 || turnsEnd || rejoins ? null : "bad_shape";
         }
 
         readonly List<int> bridgeCells = new List<int>(), underCells = new List<int>();

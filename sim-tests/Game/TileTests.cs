@@ -149,14 +149,13 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_building_on_a_belt_replaces_its_pieces_and_a_junction_takes_one_tile()
+        public void A_building_on_a_belt_is_refused_and_a_junction_takes_one_tile()
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
-            var tower = sim.Check(new PlaceBuilding("arrow_tower", G.Foot(6, 6, 2), 0));       // DESIGN.md, 8 Nov: over belts it takes their place
-            Assert.True(tower.Ok, tower.ToString());
-            Assert.Equal(2, tower.Replaced);
-            Assert.True(sim.Check(new PlaceBuilding("belt_junction", T(6, 6), 0)).Ok);
+            var tower = sim.Check(new PlaceBuilding("arrow_tower", G.Foot(6, 6, 2), 0));       // 9 Nov: a building never sits on a belt
+            Assert.Equal("belt_in_the_way", tower.Reason);
+            Assert.True(sim.Check(new PlaceBuilding("belt_junction", T(6, 6), 0)).Ok);          // a junction still drops onto one belt tile
         }
 
         [Fact]

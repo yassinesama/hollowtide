@@ -53,6 +53,7 @@
 - Yassine's golden belt test: a flat test bed map (content), an Endless pile admin switch (sim, ui, world) and make belt-golden LOG= NAME= BLESS=1 (sim's headless mode, Makefile target added) that replays a play log and names the storehouse, item and minute that drift from the blessed numbers.
 - Picture 7 (docs/playtest/2026-11-09-build2b/barracks-25 and -70): the built app on maps/barracks.json gives one pyromancer by 70 s, wood packed, little iron, no stone; sim's headless run of the same map gave three kinds. The app and headless disagree; sim works out why from the app's log.
 - UI (saved): admin Endless pile switch (DebugEndlessPile on) and a purple endless tag on the strip read from the game's flag; shot ui-01a2. World maps it to sim's EndlessPile and fills UiState.endlessPile.
+- Content 564b364 and f8f4a28: the test bed map (docs/map/testbed.png), every node in a row south of the core, river with a ford north, lake, no rift, dayOnly. World compile clean on 6b71ddf with the jet aim fix, ember red pyromancer, golem swap; the barracks app log for sim is at ~/Library/Logs/hollowtide/runs/2026-11-09-102825-barracks.jsonl.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

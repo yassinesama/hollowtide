@@ -25,6 +25,7 @@ namespace Hollowtide.Bridge
         public int SeasonCount = 1, NightsInRun;   // seasons in content's list; nights in the run (0: endless or unknown)
         public bool Winter => string.Equals(SeasonName, "winter", System.StringComparison.OrdinalIgnoreCase);
         public bool LakesFrozen;
+        public bool EndlessPile;    // admin EndlessPile on: the pile never runs out (recordings)
         public int Speed = 1;
         public byte Outcome;        // 0 running, 1 won, 2 lost
 

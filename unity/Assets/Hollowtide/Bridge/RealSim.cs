@@ -441,6 +441,8 @@ namespace Hollowtide.Bridge
                 case U.HeroToggleWeapon _: return new G.HeroToggleWeapon();
                 case U.HeroCallUnits h: return new G.HeroCallUnits(h.radius);
                 case U.CallUnits cu: return new G.CallUnits(new List<int>(cu.ids));
+                case U.RebuildAll ra: return new G.RebuildAll(new List<int>(ra.ids));   // sim 839a70d, one answer per ruin (perId)
+                case U.DebugEndlessPile ep: return new G.EndlessPile(ep.on);
                 case U.MoveUnits mu: return new G.MoveUnits(new List<int>(mu.ids), new Vec2(mu.pos.x, mu.pos.y));
                 case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
                 case U.GrowHearthfire _: return new G.GrowHearthfire();
@@ -492,7 +494,7 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r) };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r), warning = r.Warning };
         }
         float outpostSees = 14f;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
@@ -686,7 +688,7 @@ namespace Hollowtide.Bridge
             var st = sim.State;
             var clock = st.Clock;
             s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase;
-            s.Season = (byte)clock.SeasonIndex; s.SeasonName = st.SeasonName(clock.SeasonIndex); s.SeasonCount = sim.Content.Calendar.Seasons.Count; s.NightsInRun = sim.Map.Endless != null ? 0 : clock.TotalNights; s.Speed = clock.Speed; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
+            s.Season = (byte)clock.SeasonIndex; s.SeasonName = st.SeasonName(clock.SeasonIndex); s.SeasonCount = sim.Content.Calendar.Seasons.Count; s.NightsInRun = sim.Map.Endless != null ? 0 : clock.TotalNights; s.Speed = clock.Speed; s.EndlessPile = sim.World.EndlessPile; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
 
             var pile = st.PileByItem;
             for (int i = 0; i < s.Pile.Length; i++) s.Pile[i] = i < pile.Length ? pile[i] : 0;

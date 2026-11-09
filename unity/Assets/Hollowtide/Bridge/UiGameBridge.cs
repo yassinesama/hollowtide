@@ -384,8 +384,10 @@ namespace Hollowtide.Bridge
             {
                 // What the UI's "place" sound should say, read by the sound player while the UI handles the answer.
                 PlacedUpgrade = r.ok && command is PlaceWall w && r.upgraded > 0 ? MaterialOf(w.kind) : null;
+                PlacedOverBelts = r.ok && command is PlaceBuilding && r.replaced > 0;
                 done?.Invoke(r);
                 PlacedUpgrade = null;
+                PlacedOverBelts = false;
             });
         }
 
@@ -416,8 +418,10 @@ namespace Hollowtide.Bridge
         }
 
         // Set only while the UI handles a command's answer: a wall line that turned weaker pieces into this
-        // material ("plank" or "stone"). A building never sits on a belt (sim: belt_in_the_way), so no refund sound.
+        // material ("plank" or "stone"), and a building spliced onto a belt line (sim f17f0da) that took the place of
+        // belt pieces (their refund).
         public static string PlacedUpgrade;
+        public static bool PlacedOverBelts;
         // Content's wall kinds are palisade, plank, stone and gate, gate_plank, gate_stone.
         static string MaterialOf(string kind) => kind == null ? null : kind == "stone" || kind.EndsWith("_stone") ? "stone" : kind == "plank" || kind.EndsWith("_plank") ? "plank" : null;
 
@@ -531,6 +535,7 @@ namespace Hollowtide.Bridge
             st.clock.day = s.Day;
             st.clock.phase = (UiPhase)s.Phase;
             st.clock.secondsLeftInPhase = s.SecondsLeftInPhase;
+            st.endlessPile = s.EndlessPile;
             st.clock.seasonName = s.SeasonName; st.clock.seasonCount = s.SeasonCount; st.clock.nightCount = s.NightsInRun;
             // The runner's pace, not the snapshot's: a pause stops the ticks, so the sim's own speed would
             // keep saying 1x for the whole pause (the 8 Nov "stall"). So Space after a pause sends play.

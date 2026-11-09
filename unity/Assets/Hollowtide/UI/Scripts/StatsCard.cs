@@ -1,0 +1,368 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // The building card (DESIGN.md "the building card", 8 Nov): a click on a building opens it beside
+    // the building. Pictures, not words: item icons, one number a line, colour that means something
+    // (green made, amber needed, the health bar green, amber or red), the words in hover tips only.
+    // The same shape for every kind: icon and name, health, eats, makes, the tower block, the target
+    // picture buttons. Rates come from the game (IUiGame.TryBuildingStats); until it answers the
+    // numbers read "...".
+    public class StatsCard
+    {
+        const float W = 250f, Pad = 10f, RowH = 24f;
+        static readonly Color Made = new Color(0.5f, 0.9f, 0.4f), Needed = new Color(1f, 0.7f, 0.3f), Dim = new Color(0.66f, 0.6f, 0.5f);
+        static readonly Color BarBack = new Color(0f, 0f, 0f, 0.55f);
+
+        readonly UiCatalog catalog;
+        readonly RectTransform root, body;
+        readonly Image icon;
+        readonly Text title;
+        readonly UiBuildingStats stats = new UiBuildingStats();
+        string builtKey;
+        int shownId;
+
+        // Live pieces, filled again every frame.
+        Image healthFill; Text healthText;
+        readonly Dictionary<string, Text> eatNumbers = new Dictionary<string, Text>(), makeNumbers = new Dictionary<string, Text>();
+        readonly Dictionary<string, Image> eatFills = new Dictionary<string, Image>();
+        readonly Dictionary<string, Image> ammoFills = new Dictionary<string, Image>();
+        readonly Dictionary<string, Text> ammoNumbers = new Dictionary<string, Text>();
+        Text rangeText, shotsText;
+        readonly Image[] ruleFrames = new Image[5];
+        readonly Button[] ruleButtons = new Button[5];
+
+        public bool Open => root.gameObject.activeSelf;
+        public string HoverTip { get; private set; }
+        // Sends SetTargetRule for the shown building.
+        public System.Action<int, UiTargetRule> OnRule;
+        // Flyers first and Nearest light up once the game answers TryBuildingStats (the same sim
+        // commit brings both); until then they show grey.
+        public bool NewRulesLive;
+
+        public StatsCard(Transform parent, UiCatalog catalog)
+        {
+            this.catalog = catalog;
+            var panel = UiKit.Framed("StatsCard", parent, UiKit.Panel);
+            panel.raycastTarget = true;
+            root = panel.rectTransform;
+            root.anchorMin = root.anchorMax = root.pivot = Vector2.zero;
+            root.sizeDelta = new Vector2(W, 100);
+            icon = UiKit.Image("icon", root, Color.white);
+            icon.preserveAspect = true;
+            icon.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad, -Pad), new Vector2(36, 36));
+            title = UiKit.Label("name", root, "", 17, UiKit.Gold, TextAnchor.MiddleLeft, true);
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad + 44, -Pad), new Vector2(-Pad * 2 - 44, 36));
+            body = UiKit.Rect("body", root);
+            body.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -Pad - 42), new Vector2(0, 10));
+            root.gameObject.SetActive(false);
+        }
+
+        public void Hide() { root.gameObject.SetActive(false); shownId = 0; HoverTip = null; }
+
+        // A hover tip on any piece: its words show at the cursor while the mouse is on it.
+        void Tip(GameObject go, string words)
+        {
+            var g = go.GetComponent<Graphic>();
+            if (g != null) g.raycastTarget = true;
+            var trig = go.GetComponent<EventTrigger>() ?? go.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => HoverTip = words);
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => { if (HoverTip == words) HoverTip = null; });
+            trig.triggers.Add(enter); trig.triggers.Add(exit);
+        }
+
+        float y;   // where the next row goes, down from the top of the body
+
+        Image Bar(Transform parent, float x, float yy, float w, float h, Color c, out Image fill)
+        {
+            var back = UiKit.Image("bar", parent, BarBack);
+            back.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, yy), new Vector2(w, h));
+            fill = UiKit.Image("fill", back.transform, c);
+            fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(1, 1);
+            fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+            fill.raycastTarget = false;
+            return back;
+        }
+
+        static void SetFill(Image fill, float f)
+        {
+            var r = fill.rectTransform;
+            r.anchorMax = new Vector2(Mathf.Clamp01(f), 1);
+            r.offsetMax = Vector2.zero;
+        }
+
+        Text Number(Transform parent, float yy, Color c)
+        {
+            var t = UiKit.Label("number", parent, "", 14, c, TextAnchor.MiddleRight, true);
+            t.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Pad, yy), new Vector2(80, RowH));
+            return t;
+        }
+
+        Image ItemIcon(Transform parent, string item, float x, float yy)
+        {
+            var img = UiKit.Image("item " + item, parent, Color.white);
+            img.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, yy - 2), new Vector2(20, 20));
+            UiIcons.Apply(img, UiIcons.Group.Items, item, catalog.ItemColor(item));
+            return img;
+        }
+
+        void Line()
+        {
+            var l = UiKit.Image("line", body, new Color(0.8f, 0.63f, 0.28f, 0.35f));
+            l.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad, y - 3), new Vector2(-Pad * 2, 1));
+            l.raycastTarget = false;
+            y -= 7;
+        }
+
+        // Lays out the rows once per building (and when its item lists change).
+        void Build(UiBuilding b, BarRow row, List<string> eats, List<string> makes, bool tower)
+        {
+            for (int i = body.childCount - 1; i >= 0; i--) Object.Destroy(body.GetChild(i).gameObject);
+            eatNumbers.Clear(); makeNumbers.Clear(); eatFills.Clear(); ammoFills.Clear(); ammoNumbers.Clear();
+            rangeText = shotsText = null;
+            for (int i = 0; i < 5; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
+            y = 0;
+
+            // Health: the bar, its number at the right.
+            var hb = Bar(body, Pad, y - 7, W - Pad * 2 - 90, 10, Made, out healthFill);
+            Tip(hb.gameObject, "Health");
+            healthText = Number(body, y, UiKit.Text);
+            y -= RowH;
+
+            if (eats.Count > 0)
+            {
+                Line();
+                foreach (var item in eats)
+                {
+                    var ic = ItemIcon(body, item, Pad, y);
+                    Tip(ic.gameObject, "Eats " + catalog.ItemName(item) + ". The bar is how full it is, the number how much it needs a minute");
+                    var bb = Bar(body, Pad + 28, y - 8, 90, 8, Needed, out var f);
+                    bb.raycastTarget = false;
+                    eatFills[item] = f;
+                    eatNumbers[item] = Number(body, y, Needed);
+                    y -= RowH;
+                }
+            }
+            if (makes.Count > 0)
+            {
+                Line();
+                foreach (var item in makes)
+                {
+                    var ic = ItemIcon(body, item, Pad, y);
+                    Tip(ic.gameObject, "Makes " + catalog.ItemName(item) + ", this many a minute");
+                    makeNumbers[item] = Number(body, y, Made);
+                    y -= RowH;
+                }
+            }
+            if (tower)
+            {
+                Line();
+                rangeText = TowerLine("range", "Range: how far it shoots");
+                shotsText = TowerLine("shots", "Shots a minute now, and the most it can fire");
+                // One line per ammo it can hold: the icon, how full, the damage a shot.
+                var ammoItems = new List<string>();
+                foreach (var a in b.ammo) if (!ammoItems.Contains(a.item)) ammoItems.Add(a.item);
+                if (row != null) foreach (var k in row.eats) if (!ammoItems.Contains(k)) ammoItems.Add(k);
+                foreach (var item in ammoItems)
+                {
+                    var ic = ItemIcon(body, item, Pad, y);
+                    Tip(ic.gameObject, catalog.ItemName(item) + ": shots inside, and the damage of one shot");
+                    var bb = Bar(body, Pad + 28, y - 8, 90, 8, UiKit.Gold, out var f);
+                    bb.raycastTarget = false;
+                    ammoFills[item] = f;
+                    ammoNumbers[item] = Number(body, y, UiKit.Bad);
+                    y -= RowH;
+                }
+            }
+            if (tower && row != null && row.hasTargetRule)
+            {
+                Line();
+                for (int i = 0; i < 5; i++)
+                {
+                    var rule = (UiTargetRule)i;
+                    var btn = UiKit.Button("rule pic " + i, body, null, 12, () => OnRule?.Invoke(shownId, rule));
+                    btn.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + i * 46, y - 2), new Vector2(42, 34));
+                    RulePicture(btn.transform, rule);
+                    Tip(btn.gameObject, CardPlan.RuleTips[i]);
+                    ruleButtons[i] = btn;
+                    ruleFrames[i] = btn.GetComponent<Image>();
+                }
+                y -= 42;
+            }
+            root.sizeDelta = new Vector2(W, Pad + 42 - y + Pad);
+        }
+
+        Text TowerLine(string name, string tip)
+        {
+            // A small grey mark at the left says which number it is: a ring for the reach, a dot
+            // trail for the shots. The words are in the tip.
+            var mark = UiKit.Image(name + " mark", body, Dim, UiKit.Circle);
+            mark.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 2, y - 4), name == "range" ? new Vector2(16, 16) : new Vector2(8, 8));
+            if (name == "range")
+            {
+                var hole = UiKit.Image("hole", mark.transform, UiKit.Panel, UiKit.Circle);
+                hole.rectTransform.Fill(3f);
+                hole.raycastTarget = false;
+            }
+            else
+                for (int k = 1; k < 3; k++)
+                {
+                    var dot = UiKit.Image("dot", body, Dim, UiKit.Circle);
+                    dot.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 2 + k * 6, y - 8), new Vector2(5, 5));
+                    dot.raycastTarget = false;
+                }
+            Tip(mark.gameObject, tip);
+            var t = UiKit.Label(name, body, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
+            t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad + 28, y), new Vector2(-Pad * 2 - 28, RowH));
+            Tip(t.gameObject, tip);
+            y -= RowH;
+            return t;
+        }
+
+        // The picture on each target button.
+        void RulePicture(Transform t, UiTargetRule rule)
+        {
+            switch (rule)
+            {
+                case UiTargetRule.Strongest:
+                case UiTargetRule.Weakest:
+                {
+                    // A health bar: full for the highest health, a sliver for the lowest.
+                    var back = UiKit.Image("hp", t, BarBack);
+                    back.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28, 8));
+                    var fill = UiKit.Image("fill", back.transform, UiKit.Bad);
+                    fill.rectTransform.Place(new Vector2(0, 0), new Vector2(rule == UiTargetRule.Strongest ? 1f : 0.2f, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+                    back.raycastTarget = fill.raycastTarget = false;
+                    break;
+                }
+                case UiTargetRule.ClosestToHearthfire:
+                {
+                    // The core's gem, the way the top strip draws it.
+                    var gem = UiKit.Image("gem", t, UiKit.Gem);
+                    gem.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14, 14));
+                    gem.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+                    gem.raycastTarget = false;
+                    break;
+                }
+                case UiTargetRule.FlyersFirst:
+                {
+                    var bat = UiKit.Image("bat", t, Color.white);
+                    bat.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26));
+                    UiIcons.Apply(bat, UiIcons.Group.Enemies, "bat", new Color(0.5f, 0.4f, 0.6f));
+                    bat.raycastTarget = false;
+                    break;
+                }
+                default:
+                {
+                    // Nearest: a ring with a dot in it.
+                    var ring = UiKit.Image("ring", t, UiKit.Text, UiKit.Circle);
+                    ring.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22, 22));
+                    var hole = UiKit.Image("hole", ring.transform, UiKit.PanelLight, UiKit.Circle);
+                    hole.rectTransform.Fill(3f);
+                    var dot = UiKit.Image("dot", ring.transform, UiKit.Bad, UiKit.Circle);
+                    dot.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6, 6));
+                    ring.raycastTarget = hole.raycastTarget = dot.raycastTarget = false;
+                    break;
+                }
+            }
+        }
+
+        // Shows the card for building b beside its spot on screen (pixels), or hides it.
+        public void Refresh(UiBuilding b, IUiGame game, Vector2? screenAt, float uiScale, Vector2 area)
+        {
+            if (b == null || b.wrecked) { Hide(); return; }
+            var row = catalog.Row(b.kind);
+            var eats = CardPlan.Eats(row != null ? row.eats : null, row != null ? row.recipes.ConvertAll(r => (IDictionary<string, int>)r.input) : null, HopperItems(b));
+            var makes = CardPlan.Makes(row != null ? row.makes : null, row != null ? row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output) : null);
+            bool tower = row != null && (row.isTower || b.showsAmmo);
+            if (tower) eats.Clear();   // a tower's food is its ammo: the tower block shows it
+            string key = b.id + "|" + string.Join(",", eats) + "|" + string.Join(",", makes) + "|" + tower + "|" + b.ammo.Count;
+            if (key != builtKey || shownId != b.id)
+            {
+                builtKey = key;
+                shownId = b.id;
+                title.text = row != null ? row.label : b.kind;
+                var pic = UiIcons.Get(UiIcons.Group.Buildings, b.kind);
+                icon.enabled = pic != null; if (pic != null) icon.sprite = pic;
+                Build(b, row, eats, makes, tower);
+            }
+
+            bool known = game != null && game.TryBuildingStats(b.id, stats);
+            if (known) NewRulesLive = true;
+
+            // Health.
+            float f = b.maxHp > 0 ? b.hp / b.maxHp : 0f;
+            SetFill(healthFill, f);
+            int band = CardPlan.HealthBand(b.hp, b.maxHp);
+            healthFill.color = band == 0 ? Made : band == 1 ? Needed : UiKit.Bad;
+            healthText.text = Mathf.CeilToInt(b.hp) + "/" + Mathf.CeilToInt(b.maxHp);
+
+            foreach (var kv in eatNumbers)
+            {
+                kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, false) : (float?)null);
+                var h = HopperOf(b, kv.Key);
+                eatFills[kv.Key].transform.parent.gameObject.SetActive(h != null);
+                if (h != null) SetFill(eatFills[kv.Key], h.max > 0 ? (float)h.count / h.max : 0f);
+            }
+            foreach (var kv in makeNumbers) kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, true) : (float?)null);
+            if (rangeText != null)
+            {
+                float range = known && stats.range > 0 ? stats.range : row != null ? row.range : 0f;
+                rangeText.text = range > 0 ? Mathf.RoundToInt(range) + " m" : "...";
+                shotsText.text = known ? Mathf.RoundToInt(stats.shotsPerMinute) + " of " + Mathf.RoundToInt(stats.maxShotsPerMinute) + "/min" : "...";
+                foreach (var kv in ammoNumbers)
+                {
+                    float dmg = row != null && row.damage.TryGetValue(kv.Key, out var d) ? d : 0f;
+                    if (dmg <= 0 && known && b.ammo.Count > 0 && b.ammo[0].item == kv.Key) dmg = stats.damagePerShot;
+                    kv.Value.text = dmg > 0 ? Mathf.RoundToInt(dmg).ToString() : "...";
+                    UiAmmoLine? line = null;
+                    foreach (var a in b.ammo) if (a.item == kv.Key) line = a;
+                    SetFill(ammoFills[kv.Key], line != null && line.Value.maxShots > 0 ? (float)line.Value.shots / line.Value.maxShots : 0f);
+                }
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                if (ruleButtons[i] == null) continue;
+                bool on = (int)b.targetRule == i;
+                bool live = i < 3 || NewRulesLive;
+                ruleButtons[i].interactable = live;
+                ruleFrames[i].color = on ? Color.white : live ? UiKit.Gold : new Color(0.4f, 0.38f, 0.35f);
+                ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;
+            }
+
+            // Beside the building, kept on screen.
+            var size = root.sizeDelta;
+            Vector2 at = screenAt.HasValue ? screenAt.Value / Mathf.Max(0.01f, uiScale) + new Vector2(40, -size.y / 2f) : new Vector2(area.x - size.x - 12, area.y / 2f);
+            at.x = Mathf.Clamp(at.x, 8, area.x - size.x - 8);
+            at.y = Mathf.Clamp(at.y, 150, area.y - size.y - 60);
+            root.anchoredPosition = at;
+            root.gameObject.SetActive(true);
+        }
+
+        float Rate(string item, bool made)
+        {
+            foreach (var r in stats.rates) if (r.item == item) return made ? r.madePerMinute : r.neededPerMinute;
+            return 0f;
+        }
+
+        static List<string> HopperItems(UiBuilding b)
+        {
+            var list = new List<string>();
+            if (b.hasHopper && b.hopper.item != null) list.Add(b.hopper.item);
+            foreach (var h in b.moreHoppers) if (h.item != null) list.Add(h.item);
+            return list;
+        }
+
+        static UiHopper HopperOf(UiBuilding b, string item)
+        {
+            if (b.hasHopper && b.hopper.item == item) return b.hopper;
+            foreach (var h in b.moreHoppers) if (h.item == item) return h;
+            return null;
+        }
+    }
+}

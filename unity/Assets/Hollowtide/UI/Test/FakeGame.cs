@@ -33,6 +33,9 @@ namespace Hollowtide.UI.Test
             if (store != null) store.cost["wood"] = 80;
             var belt = catalog.Row("belt");
             if (belt != null) belt.perMetre["wood"] = 0.25f;
+            // Damage a shot per ammo, as the bridge fills it from content's feed rows.
+            var arrows = catalog.Row("arrow_tower");
+            if (arrows != null) { arrows.damage["wood"] = 10; arrows.damage["stone"] = 20; }
             Fill();
         }
 
@@ -58,6 +61,27 @@ namespace Hollowtide.UI.Test
         public float EffectsVolume { get; private set; } = 1f;
         public void SetMusicVolume(float v) { MusicVolume = v; Debug.Log("[fake game] music volume " + v.ToString("0.00")); }
         public void SetEffectsVolume(float v) { EffectsVolume = v; Debug.Log("[fake game] effects volume " + v.ToString("0.00")); }
+
+        // The building card's numbers, made up but steady: each item a maker eats 4 a minute, each it
+        // makes 6; a tower fires 30 of 60 a minute at its catalog range, 10 a shot.
+        public bool TryBuildingStats(int buildingId, UiBuildingStats into)
+        {
+            var b = State.buildings.Find(x => x.id == buildingId);
+            if (b == null) return false;
+            var row = catalog.Row(b.kind);
+            into.rates.Clear();
+            if (row != null)
+            {
+                foreach (var k in CardPlan.Eats(row.eats, row.recipes.ConvertAll(r => (IDictionary<string, int>)r.input), null)) into.rates.Add(new UiItemRate { item = k, neededPerMinute = 4f });
+                foreach (var k in CardPlan.Makes(row.makes, row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output))) into.rates.Add(new UiItemRate { item = k, madePerMinute = 6f });
+            }
+            into.isTower = row != null && row.isTower;
+            into.shotsPerMinute = into.isTower ? 30f : 0f;
+            into.maxShotsPerMinute = into.isTower ? 60f : 0f;
+            into.range = row != null ? row.range : 0f;
+            into.damagePerShot = into.isTower ? 10f : 0f;
+            return true;
+        }
 
         public void Restart(System.Action done)
         {

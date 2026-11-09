@@ -30,6 +30,7 @@
     <Compile Include="../Scripts/GroupPlan.cs" />
     <Compile Include="../Scripts/TechPlan.cs" />
     <Compile Include="../Scripts/WoodPay.cs" />
+    <Compile Include="../Scripts/CardPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

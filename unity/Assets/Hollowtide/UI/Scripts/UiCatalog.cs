@@ -72,6 +72,8 @@ namespace Hollowtide.UI
         public List<UiRecipe> recipes = new List<UiRecipe>();
         public List<string> eats = new List<string>(), makes = new List<string>();
         public Dictionary<string, int> shotsPerItem = new Dictionary<string, int>();
+        // A tower's damage a shot per ammo item (content's feed rows, the bridge fills it): the building card's numbers.
+        public Dictionary<string, float> damage = new Dictionary<string, float>();
         public bool takesAnything;
         // A lumber camp or mine works the trees or rocks inside this circle (metres); 0 for the rest.
         public float workRadius;

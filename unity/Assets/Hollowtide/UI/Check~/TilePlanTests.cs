@@ -208,6 +208,8 @@ namespace Hollowtide.UI.Check
         {
             var sim = ForkGhostSimTests.Rich();
             sim.Apply(new DebugGive("wood", 8 - sim.World.PileOf(sim.Content.Tables.Items.Find("wood"))));
+            // No planks: since 8 Nov planks pay for wood, and the rich pile holds plenty.
+            sim.Apply(new DebugGive("plank", -sim.World.PileOf(sim.Content.Tables.Items.Find("plank"))));
             var cmd = new PlaceWall(new Vec2(-28, 8), new Vec2(-8, 8), "palisade");
             var r = sim.Check(cmd);
             Assert.True(r.Ok, r.ToString());

@@ -704,6 +704,31 @@ namespace Hollowtide.UI.Test
             ui.CloseTech();
             yield return Frames(2);
 
+            // 19. The building card beside the selected building: a maker (eats, makes, rates a minute)
+            // and a tower (range, shots, damage per ammo, the target picture buttons).
+            {
+                var maker = game.State.buildings.Find(x => !x.wrecked && ui.Catalog.Row(x.kind) != null && ui.Catalog.Row(x.kind).recipes.Count > 0);
+                if (maker != null)
+                {
+                    ui.Select(maker.id);
+                    yield return Frames(3);
+                    Debug.Log("ui shot: card for " + maker.kind + ", open " + ui.CardOpen);
+                    yield return Shot(dir, "ui-19a-card-maker.png");
+                }
+                var tower = game.State.buildings.Find(x => !x.wrecked && x.kind == "arrow_tower");
+                if (tower != null)
+                {
+                    ui.Select(tower.id);
+                    yield return Frames(3);
+                    Press("rule pic 2");
+                    yield return new WaitForSeconds(0.3f);
+                    Debug.Log("ui shot: card for the arrow tower, rule now " + tower.targetRule);
+                    yield return Shot(dir, "ui-19b-card-tower.png");
+                }
+                ui.Select(0);
+                yield return Frames(2);
+            }
+
             // A hold swept over two buildings takes both, a press alone takes one: the log says.
             var swept = game.State.buildings.FindAll(x => !x.wrecked && x.kind != "storehouse");
             int before = game.State.buildings.Count;

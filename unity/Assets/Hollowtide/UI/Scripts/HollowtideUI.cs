@@ -48,6 +48,7 @@ namespace Hollowtide.UI
         WorldOverlay overlay;
         SelectionPanel selection;
         GroupPanel group;
+        StatsCard statsCard;
         CursorLabel cursor;
         Banners banners;
         HeroControls hero;
@@ -314,6 +315,9 @@ namespace Hollowtide.UI
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
+            statsCard = new StatsCard(safeRoot, Catalog);
+            statsCard.OnRule = (id, rule) => { var tb = Game.State.buildings.Find(x => x.id == id); Send(new SetTargetRule { id = id, rule = rule }, tb != null ? tb.pos : (Vector2?)null); };
+            selection.RulesOnCard = true;
             group = new GroupPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f);
             group.Check = cmd => Game.TryCheck(cmd, out var gr) ? gr : (UiResult?)null;
             group.Send = (cmd, at) => Send(cmd, at);
@@ -393,6 +397,7 @@ namespace Hollowtide.UI
         public int GroupCount => group.Members.Count;
         public void ClearGroup() => group.Clear();
         public void OpenTech() => tech.Show();
+        public bool CardOpen => statsCard.Open;
         public void CloseTech() => tech.Hide();
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void ShowBarList(string kind) => bar.ShowList(kind);
@@ -646,6 +651,16 @@ namespace Hollowtide.UI
             }
             selection.Refresh(s);
             group.Refresh(s);
+            // The building card beside the selected building.
+            var cardFor = selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open ? s.buildings.Find(x => x.id == selection.SelectedId) : null;
+            if (cardFor != null)
+            {
+                var cam = Cam;
+                Vector2? spot = null;
+                if (cam != null) { var q = cam.WorldToScreenPoint(Ghost.Ground(cardFor.pos, 1f)); if (q.z > 0) spot = new Vector2(q.x, q.y); }
+                statsCard.Refresh(cardFor, Game, spot, canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f, safeRoot.rect.size);
+            }
+            else statsCard.Hide();
             hero.Refresh(s, Cam, selection.SelectedId == 0 && !group.Active && !ended);
             admin.Refresh(s, s.hearthfire.pos);
             // The admin panel uses the same corner: the minimap steps aside while it is open.
@@ -658,6 +673,7 @@ namespace Hollowtide.UI
             // A finger does not hover: on touch, hints under the finger only while placing.
             if (IsTouch && !Placement.Active) cursorText = null;
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
+            if (input.overUi && statsCard.HoverTip != null && !IsTouch) { cursor.Show(statsCard.HoverTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
             HoverCard(s, input);
@@ -754,7 +770,7 @@ namespace Hollowtide.UI
         {
             if (hoverCard == null) return;
             var b = hoverBuilding;
-            if (b == null || IsTouch || input.overUi || Placement.Active) { hoverCard.Hide(); return; }
+            if (b == null || IsTouch || input.overUi || Placement.Active || tech.Open || pause.Open) { hoverCard.Hide(); return; }
             var row = Catalog.Row(b.kind);
             string live = BuildingCard.LiveLine(b, row, Catalog);
             var why = LightWords.Text(b.light, b.lightReason, b.kind);

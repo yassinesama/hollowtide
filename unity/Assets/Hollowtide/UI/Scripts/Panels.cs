@@ -36,6 +36,8 @@ namespace Hollowtide.UI
         readonly Text upgradeText;
         public System.Action<int> OnUpgrade;
         public bool SelectedIsUnit { get; private set; }
+        // True when the building card (StatsCard) shows the target picture buttons: the panel's own row hides for buildings.
+        public bool RulesOnCard;
         // An unloader: what it gives, and Pick, which opens the pile's list beside it.
         readonly RectTransform pickRow;
         readonly Image pickIcon;
@@ -261,7 +263,7 @@ namespace Hollowtide.UI
                     rebuildText.text = cost.Length > 0 ? "Rebuild (" + cost + ")" : "Rebuild";
                     rebuild.interactable = afford;
                     rebuild.gameObject.SetActive(true);
-                    string refund = CostText(back, s, out _);
+                    string refund = WoodPay.Words(WoodPay.Of(back), null, catalog.ItemName);   // a refund comes back as itself: no planks standing in
                     dismantleText.text = refund.Length > 0 ? "Clear (+" + refund + ")" : "Clear";
                     info.text = "Destroyed. Rebuild or clear: half the cost.";
                     hint.text = afford ? "" : "Not enough to rebuild yet.";
@@ -299,7 +301,7 @@ namespace Hollowtide.UI
                 var fed = FedText(b);
                 if (fed.Length > 0) sb.Append(",  ").Append(fed);
                 info.text = sb.ToString();
-                showRules = row != null && row.hasTargetRule;
+                showRules = row != null && row.hasTargetRule && !RulesOnCard;   // the building card carries them as pictures
                 rule = b.targetRule;
                 hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null && !row.hasTargetRule ? row.hint : "";
                 dismantle.SetActive(true);

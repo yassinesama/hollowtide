@@ -639,3 +639,7 @@ Yassine placed a sawmill across the stone belt that ran from the mine to the com
 ### Rebuilding over ruins (9 Nov 2026, morning)
 
 Yassine's wrecked forward base (eight ruined arrow towers, four ruined junctions) refused a belt drag with "No way through, even round the obstacles", and the box over it offered Reinforce and Take down but no Rebuild. Rules: a belt drawn over ruined belt pieces or junctions rebuilds them in place as part of the line, at the piece's price, a junction coming back a junction; a ruined building still blocks a belt like the building did, and the reason names it; a box selection with ruins in it gets a Rebuild button for all of them at once.
+
+### Too far walks the hero there (9 Nov 2026, morning)
+
+A box over his wrecked forward base read "Rebuild: too far: walk closer" while the hero stood in the main base. The hero still builds within his range, but a button refused for distance is never dead: it reads "Rebuild 2 (walk 60 m)" and a click sends the hero to the nearest point in range, then does the action on arrival. Any new order to the hero on the way drops it. Same for Take down, Reinforce and Repair.

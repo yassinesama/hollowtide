@@ -375,9 +375,7 @@ def mountain_hold():
 # tiles, then grown; the prebuilt block below is in one metre tiles (tile centres).
 # Fix (9 Nov, sim's probe): a mine on iron gives iron ore and the barracks wants iron, so the ore now goes through a forge
 # with its own coal mine, and every mined node is rich (purity 2, twice as fast). The barracks also starts stocked
-# ("fill"), since three units cook one after the other, 20 s each, and all three are wanted out by 70 s. No belt brings
-# coal to the barracks (sim, fcef569): the fill holds the fire mage's 10 coal, and a coal belt refilled it by 60 s so the
-# barracks, taking the strongest ready recipe, made a second fire mage instead of the archer. coal_test is left unmined.
+# ("fill"), since three units cook one after the other, 20 s each, and all three are wanted out by 70 s.
 BARRACKS_NODES = [("iron_test", "iron", -4, -7, 1.25), ("coal_test", "coal", 5, -7, 1.25), ("quarry_test", "quarry", 0, -9, groves.ROCK_R),
                   ("coal_forge", "coal", -7, -6, 1.25),
                   ("quarry_spare", "quarry", 2, -10, groves.ROCK_R)]  # the start ring wants 2 rocks; the hero can pick at this one
@@ -405,10 +403,11 @@ def barracks():
     m["nodes"] = [n for n in m["nodes"] if n["kind"] != "quarry" or n["id"] in ("quarry_test", "quarry_spare")]
     m = halve_grid.grow(m)
     camp = [m["nodes"][0]["pos"][0], m["nodes"][0]["pos"][1]]  # the grove's first tree, the camp spot
-    mines = {nid: next(n["pos"] for n in m["nodes"] if n["id"] == nid) for nid, *_ in BARRACKS_NODES if nid not in ("quarry_spare", "coal_test")}
+    mines = {nid: next(n["pos"] for n in m["nodes"] if n["id"] == nid) for nid, *_ in BARRACKS_NODES if nid != "quarry_spare"}
     bx, by = 0.5, -8.5   # barracks, 3 by 3: tiles x -0.5 to 1.5, y -9.5 to -7.5
     cx, cy = camp
     ix, iy = mines["iron_test"]
+    kx, ky = mines["coal_test"]
     qx, qy = mines["quarry_test"]
     fx, fy = mines["coal_forge"]
     belts = [
@@ -416,6 +415,7 @@ def barracks():
         [[ix + 0.5, iy + 0.5], [ix + 0.5, -11.5]],                                             # iron ore, into the forge's south side
         [[fx + 0.5, fy + 0.5], [-8.5, fy + 0.5]],                                              # the forge's coal, into its west side
         [[-7.5, -9.5], [-7.5, -8.5], [-0.5, -8.5]],                                            # iron out of the forge's north side, into the barracks' west side
+        [[kx - 0.5, ky + 0.5], [kx - 0.5, -8.5], [1.5, -8.5]],                                 # coal, into the east side
         [[qx + 0.5, qy + 0.5], [qx + 0.5, -9.5]],                                              # stone, into the south side
     ]
     buildings = [{"kind": "barracks", "pos": [bx, by], "rotation": 0, "fill": 1.0, "rally": BARRACKS_RALLY},

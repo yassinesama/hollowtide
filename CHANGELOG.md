@@ -25,6 +25,7 @@
 - Sound 88f49d5, a0a3be0, 05c7785: the belts refund sound and its row are gone with the rule that let a building sit on a belt; build sounds page rebuilt without row B (world drops the BeltsRefunded call).
 - UI (saved): a building over a belt is refused with words, and a refused belt drag always says why (Nothing laid, Checking the line, Cannot do that here); shot ui-05d-over-belts. World (saved): PlacedOverBelts and the BeltsRefunded play are gone.
 - Review pages redeployed at https://hollowtide-docs.pages.dev/ (build sounds page without row B).
+- From his 09:35 game: junctions one tile apart under the arrow towers show a hole between them and break the item animation; world fixes the junction look and item carrier so a belt through junctions reads as one belt, picture in its next run.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

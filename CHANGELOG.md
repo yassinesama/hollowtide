@@ -62,6 +62,7 @@
 - Jet retake (docs/playtest/2026-11-09-build3/jet) still a blob: the flame tower records no target, so the first fix fell back to the tower again; second fix saved (a shot naming no enemy aims at the nearest live enemy within 9 m of its firing point), one more compile and rebuild.
 - Units retake (docs/playtest/2026-11-09-build3/pyro-shot): three ember red pyromancers with the staff glow beside the archer and knight, their shot caught as flame puffs on burning husks, pass; a short staff jet rides the next compile with the tower jet. Barracks 70 s run cut off at 8 s from outside, retaken on the rebuilt app.
 - Mac rebuild 10:49: 0 errors, smoke passed. World f8b521e: flame shots that name no enemy (flame tower, pyromancer) aim at the nearest enemy so the jet and cone reach the husks; the pyromancer shoots a short jet from its staff tip (UnitJets).
+- Build4 retakes (docs/playtest/2026-11-09-build4): the pyromancer's staff jet passes (a clear flame from the staff to the front husks); the tower jet now leaves the top sideways toward a husk, close retake owed (camera= came out at 26.7 m, world looks into the zoom); the barracks map in the app still gives one pyromancer at 70 s against headless's three kinds, sim replays both logs on the same content next slot.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

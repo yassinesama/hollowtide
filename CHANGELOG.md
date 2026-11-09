@@ -23,6 +23,8 @@
 - Sim 951ec70 (565 tests): the barracks takes turns between the units it can make, least recent first (stronger on a tie); fed for everything it goes pyromancer, knight, archer, pyromancer, knight.
 - Decision from his 09:27 game: a building never sits on a belt (ghost says belt in the way), and a cut belt can be redrawn round a building and rejoined; sim replays his log for the refused redraw, ui shows a reason on every refused drag.
 - Sound 88f49d5, a0a3be0, 05c7785: the belts refund sound and its row are gone with the rule that let a building sit on a belt; build sounds page rebuilt without row B (world drops the BeltsRefunded call).
+- UI (saved): a building over a belt is refused with words, and a refused belt drag always says why (Nothing laid, Checking the line, Cannot do that here); shot ui-05d-over-belts. World (saved): PlacedOverBelts and the BeltsRefunded play are gone.
+- Review pages redeployed at https://hollowtide-docs.pages.dev/ (build sounds page without row B).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -132,7 +132,7 @@ def first():
 # give out at the front"): every input reaches a maker through one fork behind it, and its product leaves the other way.
 WEST = [("arrow_tower", -6, 2), ("flame_tower", -4, -2), ("frost_tower", -8, -2), ("lumber_camp", -13, 12),
         ("mine", -7, 12), ("mine", -4, 12), ("forge", -7, 8), ("combiner", -11, 4), ("sawmill", -13, 9),
-        ("lumber_camp", -16, 11)]
+        ("lumber_camp", -16, 11), ("mine", -13, 6)]   # the last: stone into the combiner's free side (9 Nov)
 EAST = [(k, -1 - i, j) for k, i, j in WEST]
 MIDDLE = [("tesla_tower", 0, 3), ("holy_tower", 0, -3), ("catapult", 2, -6), ("mine", 0, 13), ("mine", -19, 7),
           ("storehouse", -15, 3), ("kiln", -8, -7), ("pot_maker", 2, -9)]
@@ -147,7 +147,7 @@ ORES = [("iron_w", "iron", -7, 12), ("copper", "copper", 0, 13), ("iron_e", "iro
         ("coal_kiln", "coal", -11, -13), ("lapis_w", "lapis", -8, -13), ("coal_w", "coal", -4, -13),
         ("silver", "silver", 0, -13), ("coal_e", "coal", 5, -13), ("lapis_e", "lapis", 7, -13),
         ("coal_forge_w", "coal", -4, 12), ("coal_forge_e", "coal", 3, 12)]
-ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13)]
+ROCKS = [("quarry_store", -19, 7), ("quarry_pot", 2, -13), ("quarry_comb_w", -13, 6), ("quarry_comb_e", 12, 6)]
 CAMPS = [("woods_w", -13, 12), ("woods_e", 12, 12), ("woods_w2", -16, 11), ("woods_e2", 15, 11)]  # two camps a sawmill, 60 wood a minute
 ENDLESS = 1000000
 LANE_WALL_HP = 24000  # 20 stone walls: no wall is unbreakable, so monsters never hit one forever
@@ -170,6 +170,7 @@ def belts():
         [(-7, 8), (-7, 6), (-9, 6), (-9, 7), COMBINER_FORK],       # iron out of the forge's front (south) to the same fork
         [COMBINER_FORK, (-11, 4)],                                 # both into the combiner's back
         [(-11, 4), (-11, 2), (-6, 2)],                             # arrows out of its front to the tower
+        [(-13, 6), (-13, 4), (-11, 4)],                            # stone into the combiner's west side (9 Nov: none reached it)
     ]
     return west + [mirror(p) for p in west] + [
         [(-19, 7), (-19, 3), (-15, 3)],                            # stone to the storehouse
@@ -226,8 +227,79 @@ def equilibrium():
             steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
             avoid += [(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps, 1.5) for s in range(steps + 1)]
     add_light_groves(m, [(-14.5, -4.5, 9), (14.5, -4.5, 9)], ENDLESS)
+    extra_buildings, extra_belts = sandbox_extras()
+    for b in extra_buildings:
+        avoid.append((b["pos"][0] / 2, b["pos"][1] / 2, 2.0))
+    for line in extra_belts:
+        for a, b in zip(line, line[1:]):
+            steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
+            avoid += [((a[0] + (b[0] - a[0]) * k / steps) / 2, (a[1] + (b[1] - a[1]) * k / steps) / 2, 1.0) for k in range(steps + 1)]
     say = clusters.add(m, random.Random("equilibrium:tiles"), terrain, groves, avoid=avoid)
+    m = halve_grid.grow(m)
+    add_sandbox_extras(m, extra_buildings, extra_belts)
     return "equilibrium", m, say
+
+
+# The sandbox's barracks corner (9 Nov, in one metre tiles, after the grow): he asked to see a barracks fed with wood, forge
+# iron, stone and coal, an unloader and an overflow junction at work. The west forge's iron goes through an overflow
+# junction whose front (east, rotation 270) feeds the barracks; only when the barracks is full does iron go on to the
+# combiner. Coal, wood and stone come from the pile through unloaders on two storehouses. Barracks sides: iron west,
+# coal north, wood east, stone south. New units walk to a rally spot just west of the fire.
+SANDBOX_OVERFLOW = (-13.5, 12.5)       # the corner of the west forge's output line
+SANDBOX_BARRACKS = (-6.5, 9.5)         # tiles x -8 to -5, y 8 to 11
+SANDBOX_RALLY = [-4.5, 0.5]
+SANDBOX_START_COAL = 200
+SANDBOX_ENDLESS_FROM_MINUTE = 3        # the swarm waits three minutes, so the belts run before it comes (sim's "fromMinute")
+
+
+def sandbox_extras():
+    bx, by = SANDBOX_BARRACKS
+    ox, oy = SANDBOX_OVERFLOW
+    buildings = [
+        {"kind": "storehouse", "pos": [-7.0, 17.0], "rotation": 0},     # north store: x -9 to -5, y 15 to 19
+        {"kind": "storehouse", "pos": [-7.0, 3.0], "rotation": 0},      # south store: x -9 to -5, y 1 to 5
+        {"kind": "unloader", "pos": [-7.0, 14.0], "rotation": 0, "item": "coal"},    # under the north store
+        {"kind": "unloader", "pos": [-4.0, 16.0], "rotation": 0, "item": "wood"},    # east of the north store
+        {"kind": "unloader", "pos": [-7.0, 6.0], "rotation": 0, "item": "stone"},    # over the south store
+        {"kind": "belt_overflow", "pos": [ox, oy], "rotation": 270},
+        {"kind": "barracks", "pos": [bx, by], "rotation": 0, "fill": 1.0, "rally": SANDBOX_RALLY},
+    ]
+    belts = [
+        [[ox, oy], [-9.5, oy], [-9.5, by], [bx - 1.0, by]],            # forge iron, the overflow's front, into the west side
+        [[-6.5, 13.5], [-6.5, by + 1.0]],                              # coal into the north side
+        [[-3.5, 15.5], [-3.5, by], [bx + 1.0, by]],                    # wood into the east side
+        [[-6.5, 6.5], [-6.5, by - 1.0]],                               # stone into the south side
+    ]
+    return buildings, belts
+
+
+def add_sandbox_extras(m, buildings, belts):
+    pre = m["prebuilt"]
+    ox, oy = SANDBOX_OVERFLOW
+    # Cut the west forge's output line at its corner, where the overflow junction now stands.
+    for k, line in enumerate(pre["belts"]):
+        if [ox, oy] in line[1:-1]:
+            i = line.index([ox, oy])
+            pre["belts"][k:k + 1] = [line[:i + 1], line[i:]]
+            break
+    else:
+        raise SystemExit("equilibrium: the west forge's output line has no corner at the overflow spot")
+    pre["buildings"] += buildings
+    pre["belts"] += belts
+    m["startPile"] = {**m["startPile"], "coal": SANDBOX_START_COAL}
+    if "endless" in m:
+        m["endless"] = {**m["endless"], "fromMinute": SANDBOX_ENDLESS_FROM_MINUTE}
+    sides = {"storehouse": 4, "unloader": 2, "belt_overflow": 1, "barracks": 3}
+    taken = set()
+    for line in belts:
+        for a, b in zip(line, line[1:]):
+            steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
+            taken |= {(a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps) for k in range(steps + 1)}
+    for b in buildings:
+        side = sides[b["kind"]]
+        h = (side - 1) / 2
+        taken |= {(b["pos"][0] - h + i, b["pos"][1] - h + j) for i in range(side) for j in range(side)}
+    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or not (terrain.tree_cells(n) & taken)]
 
 
 # ---- mountain-hold: a base in the mountains (Yassine, 5 Nov) ----

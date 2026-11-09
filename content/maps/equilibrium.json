@@ -9,7 +9,7 @@
   "hearthfire": {"pos": [0.0, 0.0]},
   "startRevealRadius": 60,
   "startLevel": 5,
-  "startPile": {"wood": 100, "stone": 100},
+  "startPile": {"wood": 100, "stone": 100, "coal": 200},
   "riftsAlwaysVisible": true,
   "nodes": [
     {"id": "iron_w", "kind": "iron", "pos": [-13.0, 25.0], "radius": 2.5, "amount": 1000000, "purity": 1.0},
@@ -25,6 +25,8 @@
     {"id": "coal_forge_e", "kind": "coal", "pos": [7.0, 25.0], "radius": 2.5, "amount": 1000000, "purity": 1.0},
     {"id": "quarry_store", "kind": "quarry", "pos": [-37.0, 15.0], "radius": 1.0, "amount": 1000000, "purity": 1.0},
     {"id": "quarry_pot", "kind": "quarry", "pos": [5.0, -25.0], "radius": 1.0, "amount": 1000000, "purity": 1.0},
+    {"id": "quarry_comb_w", "kind": "quarry", "pos": [-25.0, 13.0], "radius": 1.0, "amount": 1000000, "purity": 1.0},
+    {"id": "quarry_comb_e", "kind": "quarry", "pos": [25.0, 13.0], "radius": 1.0, "amount": 1000000, "purity": 1.0},
     {"id": "woods_w_2", "kind": "woods", "pos": [-27.0, 25.0], "radius": 1.0, "amount": 1000000, "purity": 1.0},
     {"id": "woods_w_3", "kind": "woods", "pos": [-25.0, 27.0], "radius": 1.0, "amount": 1000000, "purity": 1.0},
     {"id": "woods_w_4", "kind": "woods", "pos": [-25.0, 29.0], "radius": 1.0, "amount": 1000000, "purity": 1.0},
@@ -1445,6 +1447,7 @@
       {"kind": "combiner", "pos": [-21.5, 8.5], "rotation": 0},
       {"kind": "sawmill", "pos": [-25.5, 18.5], "rotation": 0},
       {"kind": "lumber_camp", "pos": [-31.0, 23.0], "rotation": 0},
+      {"kind": "mine", "pos": [-25.0, 13.0], "rotation": 0},
       {"kind": "arrow_tower", "pos": [11.0, 5.0], "rotation": 0},
       {"kind": "flame_tower", "pos": [7.0, -3.0], "rotation": 0},
       {"kind": "frost_tower", "pos": [15.0, -3.0], "rotation": 0},
@@ -1455,6 +1458,7 @@
       {"kind": "combiner", "pos": [20.5, 8.5], "rotation": 0},
       {"kind": "sawmill", "pos": [24.5, 18.5], "rotation": 0},
       {"kind": "lumber_camp", "pos": [31.0, 23.0], "rotation": 0},
+      {"kind": "mine", "pos": [25.0, 13.0], "rotation": 0},
       {"kind": "tesla_tower", "pos": [1.0, 7.0], "rotation": 0},
       {"kind": "holy_tower", "pos": [1.0, -5.0], "rotation": 0},
       {"kind": "catapult", "pos": [4.5, -11.5], "rotation": 0},
@@ -1478,7 +1482,14 @@
       {"kind": "belt_junction", "pos": [-21.5, 14.5], "rotation": 0},
       {"kind": "belt_junction", "pos": [20.5, 14.5], "rotation": 0},
       {"kind": "belt_junction", "pos": [-25.5, 22.5], "rotation": 0},
-      {"kind": "belt_junction", "pos": [24.5, 22.5], "rotation": 0}
+      {"kind": "belt_junction", "pos": [24.5, 22.5], "rotation": 0},
+      {"kind": "storehouse", "pos": [-7.0, 17.0], "rotation": 0},
+      {"kind": "storehouse", "pos": [-7.0, 3.0], "rotation": 0},
+      {"kind": "unloader", "pos": [-7.0, 14.0], "rotation": 0, "item": "coal"},
+      {"kind": "unloader", "pos": [-4.0, 16.0], "rotation": 0, "item": "wood"},
+      {"kind": "unloader", "pos": [-7.0, 6.0], "rotation": 0, "item": "stone"},
+      {"kind": "belt_overflow", "pos": [-13.5, 12.5], "rotation": 270},
+      {"kind": "barracks", "pos": [-6.5, 9.5], "rotation": 0, "fill": 1.0, "rally": [-4.5, 0.5]}
     ],
     "splitters": [
 
@@ -1491,9 +1502,11 @@
       [[-30.5, 22.5], [-25.5, 22.5]],
       [[-25.5, 22.5], [-25.5, 19.5]],
       [[-25.5, 17.5], [-25.5, 14.5], [-21.5, 14.5]],
-      [[-13.5, 15.5], [-13.5, 12.5], [-17.5, 12.5], [-17.5, 14.5], [-21.5, 14.5]],
+      [[-13.5, 15.5], [-13.5, 12.5]],
+      [[-13.5, 12.5], [-17.5, 12.5], [-17.5, 14.5], [-21.5, 14.5]],
       [[-21.5, 14.5], [-21.5, 9.5]],
       [[-21.5, 7.5], [-21.5, 4.5], [-11.5, 4.5]],
+      [[-25.5, 12.5], [-25.5, 8.5], [-22.5, 8.5]],
       [[12.5, 24.5], [12.5, 20.5]],
       [[6.5, 24.5], [6.5, 20.5], [12.5, 20.5]],
       [[12.5, 20.5], [12.5, 17.5]],
@@ -1504,6 +1517,7 @@
       [[12.5, 15.5], [12.5, 12.5], [16.5, 12.5], [16.5, 14.5], [20.5, 14.5]],
       [[20.5, 14.5], [20.5, 9.5]],
       [[20.5, 7.5], [20.5, 4.5], [11.5, 4.5]],
+      [[24.5, 12.5], [24.5, 8.5], [21.5, 8.5]],
       [[-37.5, 14.5], [-37.5, 6.5], [-30.5, 6.5]],
       [[0.5, 26.5], [0.5, 7.5]],
       [[-15.5, -24.5], [-15.5, -19.5]],
@@ -1518,7 +1532,11 @@
       [[10.5, -21.5], [4.5, -21.5]],
       [[4.5, -21.5], [4.5, -18.5]],
       [[4.5, -16.5], [4.5, -12.5]],
-      [[14.5, -24.5], [14.5, -3.5]]
+      [[14.5, -24.5], [14.5, -3.5]],
+      [[-13.5, 12.5], [-9.5, 12.5], [-9.5, 9.5], [-7.5, 9.5]],
+      [[-6.5, 13.5], [-6.5, 10.5]],
+      [[-3.5, 15.5], [-3.5, 9.5], [-5.5, 9.5]],
+      [[-6.5, 6.5], [-6.5, 8.5]]
     ],
     "walls": [
       {"from": [-44.0, 4.0], "to": [-44.0, 10.0], "kind": "stone", "hp": 24000},
@@ -1527,5 +1545,5 @@
       {"from": [44.0, -4.0], "to": [44.0, -10.0], "kind": "stone", "hp": 24000}
     ]
   },
-  "endless": {"perMinute": 80, "mix": {"runner": 6, "bat": 1, "fire_elemental": 1, "ice_elemental": 1, "ghost": 1, "husk": 1}, "breakerShare": 0.05}
+  "endless": {"perMinute": 80, "mix": {"runner": 6, "bat": 1, "fire_elemental": 1, "ice_elemental": 1, "ghost": 1, "husk": 1}, "breakerShare": 0.05, "fromMinute": 3}
 }

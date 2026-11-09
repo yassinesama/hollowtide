@@ -4,7 +4,7 @@
   "stackMax": 10,
   "auraRadius": 6,
   "auraSpeedBonus": 0.5,
-  "bowDamage": 10,
+  "bowDamage": 20,
   "bowRange": 9,
   "bowShotsPerSecond": 1.0,
   "bowDamageKind": "pierce",

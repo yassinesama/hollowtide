@@ -19,7 +19,7 @@ namespace Hollowtide.World
     // Show every frame after OakMotion (this sets the blade's and the wheel's turn over their spin).
     public sealed class MakerPass
     {
-        const float Spacing = 0.7f, AtSpot = 0.35f, SplitApart = 0.35f, OutSeconds = 0.3f, Lane = 0.16f;
+        const float Spacing = 0.7f, AtSpot = 0.35f, OutSeconds = 0.3f, Lane = 0.16f;
         const float FastSpin = 1400f, IdleSpin = 60f, WheelFast = 600f, DustEvery = 0.3f, WorkSeconds = 2f, DomeReach = 0.6f;
         const int MostShown = 3;
 
@@ -28,14 +28,15 @@ namespace Hollowtide.World
             public Transform A, B;
             public string Item;
             public float Along, OutSpeed, MadeAt, Work, Side;
-            public bool Made;
+            public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
+            public float PoppedAt = -1f;   // real time the half logs turned into plank stacks (their bounce)
         }
 
         sealed class Maker
         {
             public Transform Root, Spinner;
             public string Kind, Stall = "";
-            public float Half, SpinAngle, NextDust, OutQueue;
+            public float Half, SpinAngle, NextDust, OutQueue, Progress;   // Progress: the sim's, 0 to 1 toward the next item
             public Vector3 InDir, OutDir, SpinAxis;
             public readonly List<Piece> Pieces = new List<Piece>();
         }
@@ -123,14 +124,16 @@ namespace Hollowtide.World
                     if (m != null) foreach (var p in m.Pieces) Drop(p);
                     m = new Maker { Root = root, Kind = site.Kind, Half = Mathf.Max(0.5f, FeelHooks.BuildingHalf(site.BuildingId)) };
                     m.Spinner = site.Kind == "sawmill" ? Oak.Find(root, "saw_table_blade") : site.Kind == "mason" ? Oak.Find(root, "mason_wheel") : null;
-                    // The oak README: the saw blade stands across the items' path, round its axle along local z
-                    // (8 Nov); the mason's wheel turns about local x. Both rest unturned in their file, and OakMotion
+                    // A wheel turns on its axle, its thinnest way: read from its mesh, so the saw blade turns right
+                    // whichever way content stands it (across the path, axle z, 8 Nov afternoon; along it, axle x, 8 Nov
+                    // evening). The mason's wheel turns about local x. Both rest unturned in their file, and OakMotion
                     // has already turned them this frame, so their rest is not read back from the object.
-                    m.SpinAxis = site.Kind == "sawmill" ? Vector3.forward : Vector3.right;
+                    m.SpinAxis = site.Kind == "sawmill" ? Thinnest(m.Spinner, Vector3.forward) : Vector3.right;
                     makers[site.BuildingId] = m;
                 }
                 seen.Add(site.BuildingId);
                 m.Stall = site.Stall ?? "";
+                m.Progress = site.Progress;
                 Axis(m, site.BuildingId);
                 Step(m, speed, dt);
             }
@@ -170,6 +173,7 @@ namespace Hollowtide.World
             for (int n = m.Pieces.Count - 1; n >= 0; n--)
                 if (m.Pieces[n].Made && m.Pieces[n].Along >= exit) { if (m.Pieces[n] == watched) watched = null; Drop(m.Pieces[n]); m.Pieces.RemoveAt(n); }
             m.OutQueue = Mathf.Max(0f, m.OutQueue - dt);
+            if (m.Kind == "sawmill") Cut(m, spot);
             foreach (var p in m.Pieces) Place(m, p);
             Spin(m, working, dt);
             if (working && m.Kind == "mason" && Time.time >= m.NextDust)
@@ -192,6 +196,15 @@ namespace Hollowtide.World
                     Debug.Log($"maker count: {m.Kind} at {Time.time:F0}: {waiting} waiting, {made} riding out");
                 }
             }
+        }
+
+        // The local axis a part's mesh is thinnest along (a disk's axle), or fallback when it has no mesh.
+        static Vector3 Thinnest(Transform part, Vector3 fallback)
+        {
+            var mf = part != null ? part.GetComponentInChildren<MeshFilter>() : null;
+            if (mf == null || mf.sharedMesh == null) return fallback;
+            var s = mf.sharedMesh.bounds.size;
+            return s.x <= s.y && s.x <= s.z ? Vector3.right : s.y <= s.z ? Vector3.up : Vector3.forward;
         }
 
         void Spin(Maker m, bool working, float dt)
@@ -220,13 +233,27 @@ namespace Hollowtide.World
             if (m.Kind == "kiln")
                 size = p.Made ? Mathf.Clamp01((p.Along - m.Half) / DomeReach) : Mathf.Clamp01((m.Half - p.Along) / DomeReach);
             if (m.Kind == "forge" && !p.Made && p.Item == "coal") size = 1f - 0.5f * Mathf.Clamp01(p.Work / WorkSeconds);
-            Set(p.A, at, turn, size);
-            if (m.Kind == "sawmill" && p.Made && p.B != null)
+            if (m.Kind == "sawmill" && p.Split && !p.Made)
             {
-                var apart = across * (SplitApart * Mathf.Clamp01((p.Along - p.MadeAt) / 0.15f));
-                p.A.position = at - apart;
-                Set(p.B, at + apart, turn, size);
+                // Cut: two half logs, flat faces together at first (one log), sliding apart as the sim's work goes on
+                // until half a log width parts them. Their mesh runs along local z, so they take the path's own turn.
+                float opened = Mathf.Clamp01((m.Progress - 0.5f) / 0.5f);
+                var halves = Quaternion.LookRotation(way, Vector3.up);
+                var gap = across * (LogWidth() / 4f * opened);
+                Set(p.A, at - gap, halves, 1f);
+                Set(p.B, at + gap, halves, 1f);
             }
+            else if (m.Kind == "sawmill" && p.B != null)
+            {
+                // Made: two plank stacks riding out half a log width apart, popping up a hand's breadth as the half
+                // logs turn into them. One made without being seen cut parts in its first 0.15 m out.
+                float w = LogWidth(), opened = p.Split ? 1f : Mathf.Clamp01((p.Along - p.MadeAt) / 0.15f);
+                float pop = p.PoppedAt < 0f ? 0f : Mathf.Sin(Mathf.Clamp01((Time.time - p.PoppedAt) / 0.25f) * Mathf.PI) * 0.12f;
+                var apart = across * (w / 4f + w / 4f * opened);
+                Set(p.A, at - apart + Vector3.up * pop, turn, size);
+                Set(p.B, at + apart + Vector3.up * pop, turn, size);
+            }
+            else Set(p.A, at, turn, size);
             if (m.Kind == "forge") Glow(p, m);
         }
 
@@ -323,7 +350,111 @@ namespace Hollowtide.World
             }
         }
 
-        // The saw as world drew it: the bundles at the blade (two wood make one plank) split and ride out.
+        // The bundle at the blade is cut once the sim's work is half done (Yassine, 8 Nov: "cut in two and bam, planks
+        // at the end"): it becomes two half logs, split faces inward, round bark outside, as long as the log, which
+        // then part (Place) as the work goes on. Never two smaller bundles.
+        void Cut(Maker m, float spot)
+        {
+            if (m.Progress < 0.5f) return;
+            foreach (var p in m.Pieces)
+            {
+                if (p.Made || p.Split || spot - p.Along > 0.05f) continue;
+                bases.Remove(p.A); Object.Destroy(p.A.gameObject);
+                p.A = HalfLog(false); p.B = HalfLog(true); p.Split = true;
+                return;   // one bundle at the blade at a time
+            }
+        }
+
+        // A half log: a half round of bark along local z, its flat split face at x = 0 facing -x (right) or +x
+        // (left), standing on y = 0. As wide together as the wood bundle, as long as it.
+        static Mesh halfRight, halfLeft;
+        static Material bark, cutFace;
+        Transform HalfLog(bool right)
+        {
+            if (halfRight == null)
+            {
+                var look = FeelHooks.Item("wood");
+                var size = look.HasValue && look.Value.Mesh != null ? Vector3.Scale(look.Value.Mesh.bounds.size, look.Value.Scale) : new Vector3(0.4f, 0.3f, 0.6f);
+                float r = Mathf.Max(0.05f, LogWidth() / 2f), length = Mathf.Max(0.2f, size.z);
+                halfRight = HalfLogMesh(r, length, 1f);
+                halfLeft = HalfLogMesh(r, length, -1f);
+                bark = WorldKit.Toon(new Color(0.45f, 0.29f, 0.16f), null, 2f);
+                cutFace = WorldKit.Toon(new Color(0.93f, 0.79f, 0.55f), null, 2f);
+            }
+            var go = new GameObject(right ? "maker half log right" : "maker half log left");
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = right ? halfRight : halfLeft;
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { bark, cutFace };
+            return go.transform;
+        }
+
+        // side 1: the round side toward +x; -1: toward -x. Submesh 0 the bark, 1 the split face and the two ends.
+        static Mesh HalfLogMesh(float r, float length, float side)
+        {
+            const int Steps = 8;
+            var v = new List<Vector3>();
+            var barkTris = new List<int>();
+            var cutTris = new List<int>();
+            float z0 = -length / 2f, z1 = length / 2f;
+            // The bark: the half round from the top of the split face over to its bottom, both ends.
+            for (int k = 0; k <= Steps; k++)
+            {
+                float a = Mathf.PI * k / Steps;   // 0 top, pi bottom
+                var p = new Vector3(side * Mathf.Sin(a) * r, r + Mathf.Cos(a) * r, 0f);
+                v.Add(new Vector3(p.x, p.y, z0)); v.Add(new Vector3(p.x, p.y, z1));
+            }
+            for (int k = 0; k < Steps; k++)
+            {
+                int a = 2 * k, b = a + 2;
+                if (side > 0f) { barkTris.AddRange(new[] { a, a + 1, b, b, a + 1, b + 1 }); }
+                else { barkTris.AddRange(new[] { a, b, a + 1, b, b + 1, a + 1 }); }
+            }
+            // The split face: a flat rectangle at x = 0, facing away from the bark.
+            int f = v.Count;
+            v.Add(new Vector3(0f, 2f * r, z0)); v.Add(new Vector3(0f, 2f * r, z1)); v.Add(new Vector3(0f, 0f, z0)); v.Add(new Vector3(0f, 0f, z1));
+            if (side > 0f) cutTris.AddRange(new[] { f, f + 2, f + 1, f + 1, f + 2, f + 3 });
+            else cutTris.AddRange(new[] { f, f + 1, f + 2, f + 1, f + 3, f + 2 });
+            // The two ends: half discs, the cut wood colour.
+            foreach (var (z, front) in new[] { (z0, false), (z1, true) })
+            {
+                int c = v.Count;
+                v.Add(new Vector3(0f, r, z));
+                for (int k = 0; k <= Steps; k++)
+                {
+                    float a = Mathf.PI * k / Steps;
+                    v.Add(new Vector3(side * Mathf.Sin(a) * r, r + Mathf.Cos(a) * r, z));
+                }
+                for (int k = 0; k < Steps; k++)
+                {
+                    // Unity draws the face whose corners run clockwise as seen: worked out by hand per end and side.
+                    bool flip = front ^ (side < 0f);
+                    if (flip) cutTris.AddRange(new[] { c, c + 2 + k, c + 1 + k });
+                    else cutTris.AddRange(new[] { c, c + 1 + k, c + 2 + k });
+                }
+            }
+            var mesh = new Mesh { name = side > 0f ? "half log right" : "half log left" };
+            mesh.SetVertices(v);
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(barkTris, 0);
+            mesh.SetTriangles(cutTris, 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // The width of one log bundle across the belt, from the wood item's own mesh (0.4 when it has none).
+        static float logWidth = -1f;
+        static float LogWidth()
+        {
+            if (logWidth > 0f) return logWidth;
+            var look = FeelHooks.Item("wood");
+            logWidth = look.HasValue && look.Value.Mesh != null ? look.Value.Mesh.bounds.size.x * look.Value.Scale.x : 0.4f;
+            if (logWidth <= 0.01f) logWidth = 0.4f;
+            return logWidth;
+        }
+
+        // The saw as world drew it: the bundles at the blade (two wood make one plank) leave as two plank stacks,
+        // the halves of a cut bundle turning into planks where they are.
         void Saw(Maker m)
         {
             int cut = 0;
@@ -336,9 +467,21 @@ namespace Hollowtide.World
                 p.OutSpeed = (m.Half * 2f - p.Along) / OutSeconds;
                 var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
                 BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
-                var half = Make("plank", 1f);
-                if (half != null) { bases.Remove(p.A); Object.Destroy(p.A.gameObject); p.A = half; p.Item = "plank"; p.B = Make("plank", 1f); }
-                else p.B = Make("wood", 0.5f);
+                var plank = Make("plank", 1f);
+                if (p.Split)
+                {
+                    // Bam: the half logs pop into plank stacks with a puff of sawdust at the blade.
+                    p.PoppedAt = Time.time;
+                    var at = m.Root.position + Vector3.up * 0.5f;
+                    if (FeelHooks.InSight(at.x, at.z)) { dust.Spawn(at); dust.Spawn(at + m.OutDir * 0.2f); }
+                }
+                if (plank != null)
+                {
+                    bases.Remove(p.A); Object.Destroy(p.A.gameObject);
+                    if (p.B != null) { bases.Remove(p.B); Object.Destroy(p.B.gameObject); }
+                    p.A = plank; p.Item = "plank"; p.B = Make("plank", 1f);
+                }
+                else if (p.B == null) p.B = Make("wood", 0.5f);
                 cut++;
             }
         }
@@ -354,7 +497,7 @@ namespace Hollowtide.World
                 if ((turned > 8f && turned < 22f) || Time.time >= secondFrom + 0.3f)
                 {
                     Shot("2b-at-work-later", false);
-                    Debug.Log($"maker spin: {m.Kind} turned {Mathf.Repeat(m.SpinAngle - firstAngle, 360f):F0} degrees between the at-work pictures, about local {(m.SpinAxis == Vector3.forward ? "z" : "x")}");
+                    Debug.Log($"maker spin: {m.Kind} turned {Mathf.Repeat(m.SpinAngle - firstAngle, 360f):F0} degrees between the at-work pictures, about local {(m.SpinAxis == Vector3.forward ? "z" : m.SpinAxis == Vector3.up ? "y" : "x")}");
                     secondFrom = -1f;
                 }
             }
@@ -383,7 +526,7 @@ namespace Hollowtide.World
         {
             switch (m.Kind)
             {
-                case "sawmill": return spot - w.Along < 0.1f;
+                case "sawmill": return w.Split;   // just cut: 2b, 0.3 s on, shows the halves further apart
                 case "kiln": return w.Along >= spot - DomeReach / 2f;
                 case "mason": return w.Work >= 0.4f;
                 default: return w.Work >= WorkSeconds / 2f;

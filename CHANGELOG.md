@@ -80,6 +80,7 @@
 - Sim's sandbox probe to content: no load errors, but coal reaches no maker, stone no combiner, most towers unfed, 207 of 260 belt tiles empty at 60 s; content relays the map. Admin spawn of a dropped kind already answers unknown_kind, ui floats it.
 - World compile on f17f0da: one error in ui's PlacementTool.cs(406) (PlaceMode.Building), ui fixes first; world's own work compiles. The belts refund sound and PlacedOverBelts come back with the splice (world two lines, sound restores the row and clips from git, feel records a clip next cycle).
 - World bridge check on sim f17f0da passed (0 errors with UI/Test, baselines unchanged). Mac build next; beltfeedto= held for the next cycle so nothing unproven rides this build.
+- Sound 4aaab82 and 088c419: the belts refund row and page row B are back (clips and metas under unity/ wait for the window).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

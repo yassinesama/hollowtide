@@ -17,6 +17,8 @@
 - Content 0ac991b and 00db269: the barracks test map runs its iron ore through a forge with its own coal mine, rich nodes, barracks starts stocked (fill 1.0, sim to confirm). Content is baked into the app at build time (Bridge/Resources/Content), so this map fix needs the next build.
 - UI (saved): TopStrip.cs CS0136 fixed (chipTrig, chipEnter, chipExit).
 - Handover 00:35, head 8cc761d, app unity/build/mac/Hollowtide.app opened with make play: Mountain hold full ring with silver, four seasons and twelve nights with five bosses and golems, waves a quarter bigger and 6 percent stronger a night, the hero's arrow kills a runner, fire mage at ring 2, hunters walk round the river and no enemy stuck, gates reinforce, one shot rock arc, wall shields the hero, building card with cooking row and target modes, ember tree, planks pay for wood, overflow junction rule (model next build), season strip. Known: make play-barracks loads the old map (ore not smelted) until the next build; flame jet, catapult landing frame, golem walk and overflow look are next build pictures.
+- Sim fcef569 (564 tests): a prebuilt maker or barracks with fill starts with what its recipes need; the barracks map turns out its first unit at 20 s (pyromancer, knight, pyromancer: the strongest ready recipe won every time).
+- Decision: the barracks takes turns between the units it can make, least recent first (sim codes it; makers keep strongest first).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

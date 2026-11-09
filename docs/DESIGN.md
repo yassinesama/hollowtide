@@ -624,3 +624,7 @@ Mountain hold got the silver node it lacked for ring 3 (silver_far, past the for
 ### A barracks test map (8 Nov 2026, late evening)
 
 Yassine asked for a small map to try the barracks. content/maps/barracks.json: 50 by 50, core level 3, everything prebuilt and fed: a barracks with belts from a lumber camp, an iron mine, a quarry mine and a coal mine, so it cooks archer, knight and fire mage in turn from the first minute. One rift with light waves gives the units work. Launched with make play-barracks (the Mac app with -map maps/barracks.json).
+
+### The barracks takes turns (9 Nov 2026, night)
+
+Among the units whose inputs are all in its hopper, the barracks makes the one it made least recently, so a player who feeds wood and iron, iron and stone, and coal gets archers, knights and fire mages in turn. Before this it always picked the strongest ready recipe, and on the barracks test map the fire mage beat the archer every time. Makers (sawmill, forge, combiner) keep the strongest-first pick. A prebuilt maker or barracks with "fill" starts with what its recipes need (sim fcef569).

@@ -580,3 +580,7 @@ The rock hit too fast. It now flies at 7 m a second in a high arc (apex about a 
 ### No enemy is ever stuck (8 Nov 2026 night, Yassine, two shield husks boxed in by trees on the river bank)
 
 The colossus rule becomes every enemy's rule. An enemy that has not moved for 3 s looks for a new road; with none, it walks straight to the nearest road tile, passing through whatever boxed it in (a tree, a rock, a bank), and carries on; a spawn never lands in a pocket with no road to the core. Proven by a sweep: every enemy kind from every rift on every map reaches the core or dies, no stall over 3 s.
+
+### Every building shows what is cooking (8 Nov 2026 night, Yassine, at the barracks)
+
+The building card shows what the building has taken in (each item icon with its count in the hopper) and what it is making right now: the picture of the thing being made (a plank, a block, an archer) with a progress ring filling round it, and, when nothing cooks, the icons it still waits for ("needs 5 iron"). The barracks says which unit it is making and why not when it is idle.

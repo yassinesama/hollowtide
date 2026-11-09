@@ -53,6 +53,9 @@ namespace Hollowtide.World.Editor
             made += Shoot(cam, stage, Path.Combine(buildings, "mason.png"), r => WorkBenches.Mason(r, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "unloader.png"), r => WorkBenches.Unloader(r, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "plank.png"), PlankRow);
+            // Content's oak pieces with no hex look (design, 9 Nov): the overflow junction and a water belt piece, as built.
+            if (Oak.Has("belt_overflow")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_overflow.png"), r => Oak.Make(r, "belt_overflow"));
+            if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight"));
 
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
             foreach (var p in colors.Properties())

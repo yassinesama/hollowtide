@@ -307,7 +307,7 @@ namespace Hollowtide.World
 
         // The catapult's turntable: a quarter turn in 0.6 s. The fire's lean on the shot, degrees. The breath: out
         // this long after the shot; the model's cone length at rest (content e75ab32).
-        const float JetSeconds = 0.3f, JetWide = 0.45f;
+        const float JetSeconds = 0.3f, JetWide = 0.45f, ConeReach = 2f;
         static Material jetMat;
         const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f, BreathWide = 1.2f, BreathDip = 0.35f;
         const float CatWind = 0.7f;   // the catapult winds its arm down over this share of the reload (9 Nov: 5 s shots, no 3 s freeze)
@@ -450,7 +450,9 @@ namespace Hollowtide.World
                     var dir = p.ShotAt - p.Breath.position;
                     float flat = new Vector2(dir.x, dir.z).magnitude;
                     if (flat > 0.01f) dir.y = Mathf.Max(dir.y, -BreathDip * flat);
-                    float reach = dir.magnitude * Mathf.Clamp01(since / 0.08f);
+                    // A short flare at the mouth (at most ConeReach m); the narrow jet below carries the flame on to the aim
+                    // point (9 Nov: stretched to the full 4.5 m, the cone became a fat wedge past the husks).
+                    float reach = Mathf.Min(dir.magnitude, ConeReach) * Mathf.Clamp01(since / 0.08f);
                     if (dir.sqrMagnitude > 0.01f) p.Breath.rotation = Quaternion.LookRotation(dir);
                     float fade = 1f - 0.3f * Smooth((since - 0.2f) / (BreathSeconds - 0.2f));
                     float along = Mathf.Max(0.05f, reach / BreathLength), wide = Mathf.Min(along, BreathWide);

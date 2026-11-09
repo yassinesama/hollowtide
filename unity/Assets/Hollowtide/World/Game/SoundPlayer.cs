@@ -143,7 +143,7 @@ namespace Hollowtide.World
 
             // Loops: fade toward their target volume.
             string phase = s.Phase < 3 ? Phases[s.Phase] : "Day";
-            string season = s.Season == 1 ? "Winter" : "Summer";
+            string season = s.SeasonName;   // content's name; rows match it ignoring case
             // One music and one ambience at a time: of the music loops (names "music.") and of the
             // ambience beds (the others with no "near"), only the best match for now is wanted: a loop
             // for this season beats one for any season, the later one in the file wins a tie. The
@@ -152,7 +152,7 @@ namespace Hollowtide.World
             Loop music = null, bed = null;
             foreach (var l in loops)
             {
-                if (l.Near != null || !l.In.Contains(phase) || (l.Season != null && l.Season != season)) continue;
+                if (l.Near != null || !l.In.Contains(phase) || (l.Season != null && !string.Equals(l.Season, season, System.StringComparison.OrdinalIgnoreCase))) continue;
                 if (l.Name.StartsWith("music.")) { if (music == null || l.Season != null || music.Season == null) music = l; }
                 else if (bed == null || l.Season != null || bed.Season == null) bed = l;
             }
@@ -183,7 +183,7 @@ namespace Hollowtide.World
                 if (now >= r.Next)
                 {
                     r.Next = now + Random.Range(r.Min, r.Max);
-                    if (!soundsOn || (r.In.Count > 0 && !r.In.Contains(phase)) || (r.Season != null && r.Season != season)) continue;
+                    if (!soundsOn || (r.In.Count > 0 && !r.In.Contains(phase)) || (r.Season != null && !string.Equals(r.Season, season, System.StringComparison.OrdinalIgnoreCase))) continue;
                     int pick = Random.Range(0, r.Clips.Length);
                     if (r.Clips.Length > 1 && pick == r.Last) pick = (pick + 1 + Random.Range(0, r.Clips.Length - 1)) % r.Clips.Length;
                     r.Last = pick;

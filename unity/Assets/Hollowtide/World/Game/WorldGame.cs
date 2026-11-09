@@ -1550,7 +1550,7 @@ namespace Hollowtide.World
             if (name == "firePot") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Fireball = 0.7f, Hidden = true };
             if (name == "arc") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // drawn as a bolt on landing
             if (name == "flame") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Hidden = true };
-            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light };
+            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = name == "rock" ? 0.25f : 0f };
         }
 
         static Mesh MeshOf(string path)
@@ -1569,7 +1569,7 @@ namespace Hollowtide.World
             float dt = Time.deltaTime;
             dayness = Mathf.MoveTowards(dayness, s.Phase == 0 ? 1f : s.Phase == 1 ? 0.55f : 0f, dt / 3f);
             duskness = Mathf.MoveTowards(duskness, s.Phase == 1 ? 1f : 0f, dt / 3f);
-            winter = Mathf.MoveTowards(winter, s.Season == 1 ? 1f : 0f, dt / 4f);
+            winter = Mathf.MoveTowards(winter, s.Winter ? 1f : 0f, dt / 4f);
             var daySun = new Color(1f, 0.95f, 0.85f);
             var duskSun = new Color(1f, 0.6f, 0.35f);
             var nightSun = new Color(0.45f, 0.55f, 1f);

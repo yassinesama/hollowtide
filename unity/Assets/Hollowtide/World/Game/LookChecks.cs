@@ -179,6 +179,8 @@ namespace Hollowtide.World
                 if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }
                 // -pair: with -worldshot, a second picture 0.3 s later (<name>-b.png), to see what moves between them.
                 if (a == "-pair") pair = true;
+                // -noshotlight: the shots light nothing, so a picture shows a tower's own fire (the flame breath) alone.
+                if (a == "-noshotlight") ProjectileRenderer.LightsOff = true;
                 // -shotonfire flame 20: the picture waits for the first shot of that projectile kind after 20 s and is
                 // taken 0.1 s after it (with -pair, the second 0.3 s later), so a tower is caught firing. Map towers that
                 // shoot something else do not set it off.

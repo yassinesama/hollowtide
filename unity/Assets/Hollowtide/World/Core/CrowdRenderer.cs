@@ -320,9 +320,13 @@ namespace Hollowtide.World
     // trail of shrinking balls; the brightest few carry a point light.
     public sealed class ProjectileRenderer : MonoBehaviour
     {
+        // Look checks only (-noshotlight): no point light on the shots, to see a tower's own fire without the glow.
+        public static bool LightsOff;
         public sealed class Look
         {
             public Mesh Mesh; public Material Material; public Vector3 Scale = Vector3.one; public Quaternion Turn = Quaternion.identity; public float Speed = 18f;
+            // The arc's top as a part of the throw's length (the sim's rock: a quarter, 8 Nov night); 0: Arc in metres.
+            public float ArcOfThrow;
             public float Arc = 2.5f;            // metres above the straight line at the middle of the flight
             public Material Trail;              // null: no trail
             public Color Light;                 // alpha 0: no light
@@ -369,7 +373,7 @@ namespace Hollowtide.World
                 float done = Vector2.Distance(new Vector2(sx, sy), new Vector2(x, y));
                 float total = done + Vector2.Distance(new Vector2(x, y), new Vector2(cur.ProjTargetX[i], cur.ProjTargetY[i]));
                 float t = total > 0.01f ? Mathf.Clamp01(done / total) : 1f;
-                float arc = look.Arc * Mathf.Min(1f, total / 12f);   // short shots arc less
+                float arc = look.ArcOfThrow > 0f ? total * look.ArcOfThrow : look.Arc * Mathf.Min(1f, total / 12f);   // short shots arc less
                 float h = Height + arc * 4f * t * (1f - t);
                 // Turned along the arc: the climb or fall per metre, from the curve's slope.
                 var dir = new Vector3(cur.ProjDirX[i], 0, cur.ProjDirY[i]);
@@ -401,7 +405,7 @@ namespace Hollowtide.World
                     for (int b = 1; b <= TrailBalls; b++)
                         tb.Add(Matrix4x4.TRS(pos - along * (0.35f * b), Quaternion.identity, Vector3.one * (0.26f - 0.05f * b)));
                 }
-                if (look.Light.a > 0f && lit < Lights)
+                if (look.Light.a > 0f && lit < Lights && !LightsOff)
                 {
                     lights[lit].enabled = true;
                     lights[lit].color = look.Light;

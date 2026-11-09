@@ -316,7 +316,7 @@ namespace Hollowtide.World
             DrawRocks(s);
             if (mountainMats.Count == 0 || s.Season == mountainSeason) return;   // (tall pieces handled above)
             mountainSeason = s.Season;
-            var c = s.Season == 1 ? Snowy : RockGrey;   // winter: snow over the ridges
+            var c = s.Winter ? Snowy : RockGrey;   // winter: snow over the ridges
             foreach (var m in mountainMats) if (m != null && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (rockDim != null) rockDim.SetColor("_BaseColor", c * RockDimming);
         }

@@ -655,3 +655,7 @@ Two screenshots from Yassine's play overturn two rules. His lumber camp belt end
 The barracks test map was right all along: at 70 s all three units were out, standing on one rally spot with the fire mage hiding the other two. Units arriving at a rally point now spread a little apart, as moved units do, and picture runs go by the game's own tick.
 
 Lesson for the design desk, from Yassine's "why do you remove things that work?": a bug report is fixed by narrowing the bad case, never by removing the behaviour the player relied on. The morning's sawmill stealing a stone line called for "refuse a sideways crossing", not "no building on belts".
+
+### The catapult reloads in 5 s (9 Nov 2026, 13:35)
+
+Yassine: "the catapult should have 5 sec of reload time". One rock every five seconds (shotsPerSecond 0.2, was 0.5), both for stone and fire pots. The arm winds back slowly over the wait and the next rock is loaded, so the reload reads on the machine.

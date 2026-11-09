@@ -96,7 +96,7 @@ def nodes(gid, cx, cy, n, amount, purity, turn=0.0):
 # so the 3 ring rocks feed one mine at its rate of 1 every 6 s. The mine sits on the middle rock and keeps it.
 ROCK_R = 0.5         # radius of one boulder
 ROCK_RING_R = 2.0    # the 3 ring rocks, this far from the middle one (inside the mine's 3 tile circle)
-ROCK_STONE = 60      # stone in a full boulder (nodes.json maxAmount)
+ROCK_STONE = 90      # stone in a full boulder (nodes.json maxAmount); 60 until stone was made to last 1.5 times longer (8 Nov night)
 ROCK_GROUP_R = ROCK_RING_R + ROCK_R
 
 

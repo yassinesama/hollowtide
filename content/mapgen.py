@@ -73,6 +73,7 @@ def blob(rng, cx, cy, radius, n):
     return pts
 
 
+ORE_LASTS = 1.5   # every ore node holds this much more than its listed amount (DESIGN.md "Raw and refined")
 DEFAULT_KNOBS = {"barrier": (21, 26), "forest_share": None, "plateaus": (1, 2), "plateau_size": (3.5, 4.75), "lake": "any", "trees": 0.33}
 
 
@@ -250,6 +251,8 @@ def make(seed, attempt, knobs=None):
         return shapes[0]
 
     def add_node(kind, x, y, radius, amount, purity, tag):
+        if kind != "woods":
+            amount = int(math.ceil(amount * ORE_LASTS))   # stone and ore last 1.5 times longer (8 Nov night)
         counter[kind] = counter.get(kind, 0) + 1
         if kind == "woods":
             # A cluster of 7 to 9 touching trees (Yassine, 6 Nov, build 8), with a camp spot on its edge facing the fire. Each

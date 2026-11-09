@@ -470,6 +470,24 @@ def check_tech(tech, errors):
             errors.append(f"tech.json column {c}: tiers must be 1, 2, 3 and 4 once each, found {sorted(ts)}")
 
 
+# Raw and refined (8 Nov night, DESIGN.md "Raw and refined"): wood and stone buy only the day one kit; the rest costs
+# planks and blocks. The arrow tower is in the kit: First Night builds it from the start pile's wood, before any sawmill.
+RAW = {"wood", "stone"}
+RAW_KIT = {"belt", "belt_junction", "lumber_camp", "mine", "sawmill", "mason", "palisade", "gate", "arrow_tower"}
+
+
+def check_raw_costs(buildings, errors):
+    rows = dict(buildings)
+    rows.update({k: v for k, v in buildings.get("walls", {}).items() if isinstance(v, dict)})
+    for name, row in rows.items():
+        if not isinstance(row, dict) or name in RAW_KIT:
+            continue
+        for key in ("cost", "costPerTile", "stoneUpgradeCost"):
+            raw = RAW & set(row.get(key, {}))
+            if raw:
+                errors.append(f"{name}: {key} takes {sorted(raw)}; only the day one kit is bought with wood or stone, pay in planks and blocks")
+
+
 def check_tutorial(folder, items, buildings, enemies, errors):
     """First Night (content/tutorial.json, decided 5 Nov 14:50): every step has one short instruction, a trigger the sim
     can check, what happens next and a helper for a stalled player; names exist; the planned time fits; the prebuilt
@@ -719,6 +737,7 @@ def check_view(folder, label, walk_maps):
                     errors.append(f"{bname}: recipe {sorted(rj['in'])} is listed after {sorted(ri['in'])} and would always win; list it first")
     check_levels(folder, items, buildings, errors)
     check_tutorial(folder, items, buildings, enemies, errors)
+    check_raw_costs(buildings, errors)
     if os.path.exists(os.path.join(folder, "tech.json")):
         check_tech(load(folder, "tech.json"), errors)
     # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.
@@ -825,6 +844,14 @@ def check_view(folder, label, walk_maps):
     for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
         if mname.endswith(".json") and (walk_maps is None or mname in walk_maps):
             check_terrain(load(folder, os.path.join("maps", mname)), mname, errors, buildings)
+    # Two quarry rocks inside every start ring (8 Nov night, DESIGN.md "Raw and refined"): stone from the first day.
+    for mname in sorted(os.listdir(os.path.join(folder, "maps"))):
+        if mname.endswith(".json"):
+            m = load(folder, os.path.join("maps", mname))
+            c, r = m["hearthfire"]["pos"], m.get("startRevealRadius", 0)
+            near = [n for n in m["nodes"] if n["kind"] == "quarry" and math.dist(n["pos"], c) <= r]
+            if len(near) < 2:
+                errors.append(f"{mname}: {len(near)} quarry rocks inside the start ring, at least 2 wanted")
 
     # The counter matrix.
     print("Counter matrix (damage multiplier, 0 means nothing happens):")

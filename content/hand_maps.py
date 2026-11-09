@@ -233,8 +233,13 @@ def equilibrium():
 # ---- mountain-hold: a base in the mountains (Yassine, 5 Nov) ----
 
 # Inner edge of each ridge, south to north, as (x, y).
-RIDGE_WEST = [(-15, -20), (-15, -9), (-12, -7), (-12, -5), (-14, -2), (-15, 2), (-13.5, 6), (-14.5, 10), (-13, 14), (-14, 18), (-13.5, 20)]
-RIDGE_EAST = [(15, -20), (15, -9), (12, -7), (12, -5), (14.5, -2), (14, 2), (15, 6), (13.5, 10), (14.5, 14), (13, 18), (14, 20)]
+# The valley runs on north past y 20 since 8 Nov night (DESIGN.md "Raw and refined, the outside base"): the rift moved
+# 12 tiles further away, leaving open ground between the base and the rift for a second base.
+HOLD_NORTH = 32.5   # the map's north and south edges, in old tiles from the middle (the map is 65 high)
+RIDGE_WEST = [(-15, -20), (-15, -9), (-12, -7), (-12, -5), (-14, -2), (-15, 2), (-13.5, 6), (-14.5, 10), (-13, 14), (-14, 18), (-13.5, 20),
+              (-13, 24), (-14.5, 28), (-13.5, HOLD_NORTH)]
+RIDGE_EAST = [(15, -20), (15, -9), (12, -7), (12, -5), (14.5, -2), (14, 2), (15, 6), (13.5, 10), (14.5, 14), (13, 18), (14, 20),
+              (13.5, 24), (14.5, 28), (13, HOLD_NORTH)]
 # Inner foot of the south ridge, west to east: about y -18, so the core at y -10 stands 8 tiles from it. The map grew 2
 # tiles each way (36 to 40) for this, so nothing else had to move.
 RIDGE_SOUTH = [(-25, -18), (-12, -17.6), (-6, -18), (-1, -17.6), (3, -18), (8, -18), (13, -17.6), (25, -18)]
@@ -244,8 +249,11 @@ HOLD_LAKE = [(-16, -4), (-9, -4.5), (-3, -4), (-3, -1), (-5, 1), (-9, 2.5), (-13
 # The river (8 Nov evening): two metre tiles wide, from the north edge past the rift down to the lake, so swimmers come out of the rift
 # like everyone and take the water. Walkers and the hero cross only at the ford (or, later, a belt over the water); the
 # ford is on the way from the gate to the iron north of the wall. Ford tiles are metre tile centres, in old tiles here.
-HOLD_RIVER = [(-3, 20.5), (-3, 16), (-3.5, 12), (-4.5, 6), (-5.5, 0.5), (-4.5, -0.5), (-3.5, 6), (-2.5, 12), (-2, 16), (-2, 20.5)]
-HOLD_FORD = [(-3.75, 9.25), (-3.25, 9.25)]
+HOLD_RIVER = [(-3, HOLD_NORTH + 0.5), (-3, 16), (-3.5, 12), (-4.5, 6), (-5.5, 0.5), (-4.5, -0.5), (-3.5, 6), (-2.5, 12), (-2, 16), (-2, HOLD_NORTH + 0.5)]
+HOLD_FORD = [(-3.25, 13.25), (-2.75, 13.25)]
+HOLD_RIFT = (-0.5, 29.5)
+HOLD_GROWTH = 1.5   # every wave from night 3 is half again as big (8 Nov night, now that the catapult is in)
+STONE_LASTS = 1.5   # stone and ore hold half again as much (8 Nov night)
 HOLD_FOREST = [(3, -4), (8.5, -4), (8.5, 1.5), (6, 2.5), (3.5, 0.5), (3, -1)]
 HOLD_SPUR = [(8, -4), (13, -4.5), (16, -4.5), (16, 2.5), (12, 3), (8, 1.5)]
 HOLD_WALL_Y = -3
@@ -264,30 +272,41 @@ HOLD_EXTRAS = {3: [("bone_archer", 6), ("mire_eel", 6)],
                6: [("bone_archer", 10), ("mire_eel", 10), ("carrion_kite", 8), ("drowned", 8), ("shield_husk", 6)]}
 HOLD_LIGHT_GROVES = [(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
 HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
+# Outside the base toward the rift: the iron across the river by the ford, and a rich stone group on the open ground where a
+# second base can stand, with a grove beside it.
+HOLD_IRON = (-8, 14)
+HOLD_RICH_STONE = (6, 16)
+HOLD_FAR_GROVE = (9, 22, 8)
 HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
 
 
 def ridge(rid, edge, outer):
     """A full height ridge: its inner edge, closed along the map's side."""
-    return {"id": rid, "passable": False, "polygon": [[x, y] for x, y in edge] + [[outer, 20], [outer, -20]]}
+    return {"id": rid, "passable": False, "polygon": [[x, y] for x, y in edge] + [[outer, HOLD_NORTH], [outer, -HOLD_NORTH]]}
+
+
+def grown(night, count):
+    return int(math.ceil(count * HOLD_GROWTH)) if night >= 3 else count
 
 
 def mountain_hold():
     fire = [0, -10]
     nodes = []
-    for gid, x, y, size in (("woods_west", -10, -14, 9), ("woods_east", 10, -14, 8), ("woods_north", 8, 7, 9), ("woods_hold", *HOLD_CAMP_GROVE, 9)):
+    for gid, x, y, size in (("woods_west", -10, -14, 9), ("woods_east", 10, -14, 8), ("woods_north", 8, 7, 9), ("woods_hold", *HOLD_CAMP_GROVE, 9),
+                            ("woods_far", *HOLD_FAR_GROVE)):
         nodes += groves.nodes(gid, x, y, size, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
     # The quarry south of the core (8 Nov evening): 300 stone a rock and bigger rocks, 1.5 m across in one metre tiles, so a
     # mine on it lasts; 0.75 here, before the grid is halved.
-    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_south", 5, -15, 300, 1.0)]
-    nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": 400, "purity": 1.0})
-    nodes.append({"id": "iron_north", "kind": "iron", "pos": [-6.5, 7.5], "radius": 1.25, "amount": 500, "purity": 1.0})
+    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_south", 5, -15, int(300 * STONE_LASTS), 1.0)]
+    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_rich", *HOLD_RICH_STONE, int(300 * STONE_LASTS), 2.0)]
+    nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": int(400 * STONE_LASTS), "purity": 1.0})
+    nodes.append({"id": "iron_north", "kind": "iron", "pos": list(HOLD_IRON), "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0})
     # Rings 1 and 2 open here (8 Nov evening): lapis for the frost tower and kiln, copper for the lightning tower, a second
     # coal for the forge, kiln and pot maker, all inside the wall so the player reaches them by day.
     for nid, kind, x, y in HOLD_RING_NODES:
-        nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": 500, "purity": 1.0})
-    south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -20], [-25, -20]]}
-    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": 40, "origin": "centre", "maxRing": 2,
+        nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0})
+    south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -HOLD_NORTH], [-25, -HOLD_NORTH]]}
+    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": int(HOLD_NORTH * 2), "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
          "riftsAlwaysVisible": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]},
@@ -296,10 +315,10 @@ def mountain_hold():
          "mountains": [ridge("ridge_west", RIDGE_WEST, -25), ridge("ridge_east", RIDGE_EAST, 25), south,
                        {"id": "spur_east", "passable": False, "polygon": [list(p) for p in HOLD_SPUR]}],
          "forest": [{"id": "forest_east", "polygon": [list(p) for p in HOLD_FOREST]}],
-         "rifts": [{"id": "rift_north", "pos": [-0.5, 17.5]}], "ruins": [],
+         "rifts": [{"id": "rift_north", "pos": list(HOLD_RIFT)}], "ruins": [],
          "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
-                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": size * b, "groups": b, "secondsApart": gap}]
-                               + [{"enemy": e, "count": c, "groups": 1} for e, c in HOLD_EXTRAS.get(n, [])]}
+                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": grown(n, size * b), "groups": b, "secondsApart": gap}]
+                               + [{"enemy": e, "count": grown(n, c), "groups": 1} for e, c in HOLD_EXTRAS.get(n, [])]}
                               for n, b, size, gap in HOLD_NIGHTS]}}
     add_light_groves(m, HOLD_LIGHT_GROVES)
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)

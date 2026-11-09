@@ -53,9 +53,9 @@
     "kind": "tower", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"plank": 5, "block": 8}, "stoneUpgradeCost": {"block": 13}, "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
-      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.5, "effect": null,     "splashRadius": 2.5, "fullUpToHp": 60},
-      "fire_pot": {"projectile": "firePot", "speed": 7, "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.5, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3},
-      "ice_pot":  {"projectile": "icePot", "speed": 7,  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 3}
+      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "effect": null,     "splashRadius": 2.5, "fullUpToHp": 60},
+      "fire_pot": {"projectile": "firePot", "speed": 7, "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.2, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3},
+      "ice_pot":  {"projectile": "icePot", "speed": 7,  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.2, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 3}
     }
   },
 

@@ -114,6 +114,7 @@ namespace Hollowtide.Bridge
         public int BeltVersion;
         // One tile in world units, for the world and the UI, which do not reference the sim.
         public const float TileSize = Hollowtide.Game.GameContent.TileSize;
+        public const float TickSeconds = Hollowtide.Core.SimTime.Dt;   // one sim tick, for the world (it cannot see the sim's types)
         public int BeltCount;
         // One entry per tile: its centre, the sides items come in and leave by (0 north, 1 east, 2 south,
         // 3 west), and the middles of those two sides (on a tile that turns, not a straight line).
@@ -275,13 +276,15 @@ namespace Hollowtide.Bridge
         // carrion kite), in lake or river water now (a swimmer). Units leave them at 0, -1, false.
         public readonly int[] Target, Carry;
         public readonly bool[] InWater;
+        // Units: the building that made it (the sim's MadeBy, c4f5e2f), 0 when none. Enemies leave it at 0.
+        public readonly int[] Home;
 
         public Movers(int cap)
         {
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap];
         }
 
         public int Capacity => Alive.Length;

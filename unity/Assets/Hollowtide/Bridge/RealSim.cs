@@ -797,7 +797,7 @@ namespace Hollowtide.Bridge
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
-                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false;
+                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.Home[i] = un.MadeBy[i];
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;

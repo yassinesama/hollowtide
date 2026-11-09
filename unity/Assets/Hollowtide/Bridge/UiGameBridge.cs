@@ -727,6 +727,7 @@ namespace Hollowtide.Bridge
                 st.units[n].maxHp = u.MaxHp[i] > 0 ? u.MaxHp[i] : 1f;
                 st.units[n].hp = u.Hp01[i] * st.units[n].maxHp;
                 st.units[n].targetRule = RuleOf(u.Rule[i]);
+                st.units[n].homeId = u.Home[i];   // the barracks that made it, 0 when none
                 n++;
             }
             st.unitCount = n;

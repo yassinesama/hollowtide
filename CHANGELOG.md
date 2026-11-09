@@ -50,6 +50,8 @@
 - Content 7818765 (golem glb and creature palette) and 2e36e42 (oak palette gets its gold cells, so the overflow arrow shows gold, not magenta; the builder paints empty palette cells magenta on purpose).
 - Picture 5 retake (docs/playtest/2026-11-09-build2b/junctions-6s): a log slides onto the junction's hub, drawn on top, no vanish or jump, pass. Picture 6 (units): all five spawned and the mage baked, but at 28 s only the knight was in frame (ranged units hold back); retake at 8 s and 24 s with a wider camera.
 - Picture 6 retake (docs/playtest/2026-11-09-build2b/units-8s): three pyromancers, the archer and the knight stand side by side, all drawn; the pyromancer reads as a purple witch, so world tints it ember red next compile, and its flame cone still needs a -shotonfire picture.
+- Yassine's golden belt test: a flat test bed map (content), an Endless pile admin switch (sim, ui, world) and make belt-golden LOG= NAME= BLESS=1 (sim's headless mode, Makefile target added) that replays a play log and names the storehouse, item and minute that drift from the blessed numbers.
+- Picture 7 (docs/playtest/2026-11-09-build2b/barracks-25 and -70): the built app on maps/barracks.json gives one pyromancer by 70 s, wood packed, little iron, no stone; sim's headless run of the same map gave three kinds. The app and headless disagree; sim works out why from the app's log.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

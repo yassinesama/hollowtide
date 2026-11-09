@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: play-barracks bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: play-barracks play-testbed belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -144,6 +144,16 @@ play:
 play-barracks:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/barracks.json
+
+# The flat test bed: every node in a row, no nights, for building belt tests by hand (Endless pile on the admin panel).
+play-testbed:
+	bash tools/one-game.sh
+	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/testbed.json
+
+# Golden belt test from a play log. Bless once: make belt-golden LOG=<log> NAME=<name> BLESS=1
+# Check later: make belt-golden LOG=<log> NAME=<name>  (fails naming the storehouse, item and minute that drift)
+belt-golden:
+	$(DOTNET) run -c Release --project tools/headless -- belt-golden $(LOG) $(NAME) $(if $(BLESS),--bless,)
 
 # The last version Yassine accepted (copied by shift-game-design when he says keep this one).
 play-accepted:

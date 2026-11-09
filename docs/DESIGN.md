@@ -643,3 +643,7 @@ Yassine's wrecked forward base (eight ruined arrow towers, four ruined junctions
 ### Too far walks the hero there (9 Nov 2026, morning)
 
 A box over his wrecked forward base read "Rebuild: too far: walk closer" while the hero stood in the main base. The hero still builds within his range, but a button refused for distance is never dead: it reads "Rebuild 2 (walk 60 m)" and a click sends the hero to the nearest point in range, then does the action on arrival. Any new order to the hero on the way drops it. Same for Take down, Reinforce and Repair.
+
+### The golden belt test (9 Nov 2026, morning)
+
+Yassine's idea: give him endless resources on a test map, he builds belt networks in weird shapes into several storehouses, and the numbers that land in each storehouse become the test, so a later change that breaks a belt rule shows up as a wrong count at a known minute. Built on the play log: a flat test bed map (every node in a row, no nights, everything unlocked), an Endless pile switch on the admin panel, and make belt-golden, which replays a play log and records what every storehouse and maker holds each minute (bless once), then fails naming the storehouse, item and minute that drift. One storehouse per trick (a bend by a junction, an overflow, two junctions, a water belt, a forge chain) so a failure names the trick. When a rule changes on purpose, re-bless.

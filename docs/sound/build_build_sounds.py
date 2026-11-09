@@ -23,6 +23,13 @@ N = pathlib.Path(sys.argv[3])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
 PICKED = {"U": (1,), "V": (1,), "H": (1,), "X": (2,), "C": (1,), "F": (1,), "P": (2,)}   # Yassine, 8 Nov 2026
+MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands, from feel's moment.txt at 10 frames a second); a row shows it only once the file is there; the banner (F) waits for feel's retake, pause (P) is a button, no clip
+    "U": ("buildingupgraded_plank.webm", 0.3),
+    "V": ("buildingupgraded_stone.webm", 0.2),
+    "H": ("buildingdamaged_stone.webm", 0.3),
+    "X": ("buildingdestroyed_stone.webm", 0.3),
+    "C": ("shotfired_rock.webm", 0.2),
+}
 
 
 def scatter(seed, count, first, last, pool, low=0.2, high=0.4):
@@ -109,13 +116,13 @@ def page():
         ("H", "A stone building is hit", hit),
         ("X", "A stone building is broken", broken),
         ("C", "The catapult throws", catapult),
-        ("F", "A building's banner light changes colour", banner),
+        ("F", "A building's banner light changes colour (no game clip yet: it comes with feel's retake)", banner),
         ("P", "Pause and unpause", pause),
     ]
     for key, _, cards in groups:
         for k in PICKED.get(key, ()):
             cards[k]["line"] += PICK
-    sub = "The sounds for today's building changes (8 Nov 2026): wall upgrades, stone buildings, the catapult arm, the banner lights and pause. Picked by Yassine on 8 Nov 2026: U1 V1 H1 X2 C1 F1 P2, marked picked (the belts row B is gone since 9 Nov: a building can no longer be placed over a belt), cut into game clips by build_build_sound_picks.py. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
+    sub = "The sounds for today's building changes (8 Nov 2026): wall upgrades, stone buildings, the catapult arm, the banner lights and pause. Picked by Yassine on 8 Nov 2026: U1 V1 H1 X2 C1 F1 P2, marked picked (the belts row B is gone since 9 Nov: a building can no longer be placed over a belt), cut into game clips by build_build_sound_picks.py. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source. On rows with a short muted game clip, each button plays the clip and the sound lands at the moment it happens in the game."
     then = [
         ("All CC0", "Every sound here is CC0, free with no credit line, from packs already in CREDITS.md. No new download."),
         ("Wood keeps today's hits", "Wood and plank buildings keep building_hit.ogg and the burnt and cracked sounds; H and X are only for stone ones. The game needs to tell the sound which material was hit."),
@@ -123,7 +130,8 @@ def page():
         ("Pause has two takes", "On the P cards, take 1 is pause and take 2 is unpause."),
         ("Catapult volume", "The C cards sit at tower level, -20 dB, like every tower shot."),
     ]
-    return dict(title="Build sounds", sub=sub, seconds=0.8, fade=0.2, then=then, groups=groups)
+    moments = {g: (f"moments/{name}", at) for g, (name, at) in MOMENTS.items() if (bc.HERE / "moments" / name).exists()}
+    return dict(title="Build sounds", sub=sub, seconds=0.8, fade=0.2, then=then, groups=groups, moments=moments)
 
 
 def main():

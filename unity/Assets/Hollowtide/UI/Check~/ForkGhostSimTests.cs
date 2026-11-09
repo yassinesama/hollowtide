@@ -150,7 +150,9 @@ namespace Hollowtide.UI.Check
             var check = sim.Check(new PlaceBelt(L(T(-29, -1), T(-29, 3))));
             Assert.True(check.Ok, check.ToString());
             Assert.Equal(T(-29, 1), Assert.Single(check.Bridges));
-            Assert.Equal("Bridge " + check.BridgeCost["wood"] + " wood", new ReasonWords(k => k).Bridges(check.Bridges.Count, check.BridgeCost.ToDictionary(kv => kv.Key, kv => kv.Value)));
+            // Whatever content prices the bridge in (planks since 8 Nov), the words name it.
+            var price = check.BridgeCost.First();
+            Assert.Equal("Bridge " + price.Value + " " + price.Key, new ReasonWords(k => k).Bridges(check.Bridges.Count, check.BridgeCost.ToDictionary(kv => kv.Key, kv => kv.Value)));
         }
 
     }

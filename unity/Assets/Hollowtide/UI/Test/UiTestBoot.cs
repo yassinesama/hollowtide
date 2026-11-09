@@ -338,6 +338,26 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(-12.5f, 4.5f));
             yield return Frames(2);
 
+            // 4e and 4f. The water belt: red with its words over land, blue over the lake.
+            ui.PickTool("belt_water");
+            Mouse(new Vector2(-6.5f, -5.5f), down: true, held: true);
+            yield return Frames(2);
+            for (int i = 1; i <= 6; i++) { Mouse(Vector2.Lerp(new Vector2(-6.5f, -5.5f), new Vector2(-12.5f, -5.5f), i / 6f), held: true); yield return null; }
+            yield return Frames(2);
+            Debug.Log("ui shot: water belt on land: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-04e-water-belt-land.png");
+            ui.Placement.Cancel();
+            ui.PickTool("belt_water");
+            Mouse(new Vector2(-22f, 4.5f), down: true, held: true);
+            yield return Frames(2);
+            for (int i = 1; i <= 6; i++) { Mouse(Vector2.Lerp(new Vector2(-22f, 4.5f), new Vector2(-22f, 11.5f), i / 6f), held: true); yield return null; }
+            yield return Frames(2);
+            Debug.Log("ui shot: water belt on the lake: " + ui.Placement.CursorText);
+            yield return Shot(dir, "ui-04f-water-belt-lake.png");
+            ui.Placement.Cancel();
+            Mouse(new Vector2(-12.5f, 4.5f));
+            yield return Frames(2);
+
             // 5. A palisade dragged round the arrow tower at (2, 12), across two belts: gates where it
             //    crosses them, a gap round the tower, the start hugging the frost tower's edge.
             ui.PickTool("palisade");
@@ -542,6 +562,14 @@ namespace Hollowtide.UI.Test
             // 8d is below. 8c. A ruined arrow tower selected: Rebuild and Clear.
             ui.Select(game.State.buildings.Find(x => x.wrecked).id);
             yield return Shot(dir, "ui-08c-ruin.png");
+            // 8c2. Planks pay for wood: 1 wood and 20 planks, the ruin's Rebuild says how many planks fill in.
+            {
+                int woodWas = game.State.Pile("wood"), plankWas = game.State.Pile("plank");
+                game.State.pile["wood"] = 1; game.State.pile["plank"] = 20;
+                yield return Frames(2);
+                yield return Shot(dir, "ui-08c2-rebuild-planks.png");
+                game.State.pile["wood"] = woodWas; game.State.pile["plank"] = plankWas;
+            }
             ui.Select(0);
 
             // 8f: the damaged palisade selected, with how to mend it. 8e is the mine hover below. 8d. The mouse on a broken belt piece: dashed red and the repair hint.
@@ -656,6 +684,24 @@ namespace Hollowtide.UI.Test
             ui.OpenMenu();
             yield return Frames(2);
             Press("No");
+            yield return Frames(2);
+
+            // 18. The ember tree: two learnt (gold), the next of each lit, the rest grey; the
+            // badge on Tech says 2. Then a click buys Long sight: one ember left.
+            game.State.researched.Clear();
+            game.State.researched.Add("sharp_arrows"); game.State.researched.Add("big_pack");
+            game.State.embers = 2;
+            game.AnswerDelay = 0f;
+            yield return Frames(2);
+            yield return Shot(dir, "ui-18a-tech-button.png");
+            ui.OpenTech();
+            yield return Frames(2);
+            yield return Shot(dir, "ui-18b-tech-tree.png");
+            Press("tech long_sight");
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: after buying, embers " + game.State.embers + ", learnt " + string.Join(",", game.State.researched));
+            yield return Shot(dir, "ui-18c-tech-bought.png");
+            ui.CloseTech();
             yield return Frames(2);
 
             // A hold swept over two buildings takes both, a press alone takes one: the log says.

@@ -72,6 +72,7 @@ namespace Hollowtide.UI.Test
             queue.Clear();
             heroTarget = new Vector2(3, -3); gatherNode = null;
             var s = State;
+            s.embers = 2;   // two embers to spend, so the tree shows a choice
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
             foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
             s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
@@ -485,6 +486,21 @@ namespace Hollowtide.UI.Test
                 case PlaceBelt pb:
                 {
                     if (pb.points.Count < 2) return UiResult.No("bad_shape");
+                    // The water belt, like the sim: every stretch over the lake, the two ends may sit on its shore.
+                    if (pb.kind == "belt_water")
+                    {
+                        var wLake = new Vector2(-30, 8);
+                        float wLen = 0f;
+                        for (int i = 1; i < pb.points.Count; i++)
+                        {
+                            var wa = pb.points[i - 1]; var wb = pb.points[i];
+                            wLen += (wb - wa).magnitude;
+                            for (float wt = 0.25f; wt <= 0.75f; wt += 0.25f) if ((Vector2.Lerp(wa, wb, wt) - wLake).magnitude > 9.5f) return UiResult.No("not_water");
+                        }
+                        int wTiles = Mathf.Max(1, Mathf.RoundToInt(wLen));
+                        var waterCost = new Dictionary<string, int> { ["plank"] = wTiles, ["block"] = Mathf.CeilToInt(wTiles * 0.5f), ["iron"] = wTiles };
+                        return new UiResult { ok = true, cost = waterCost, points = new List<Vector2>(pb.points) };
+                    }
                     var r = Line(pb.points, true);
                     if (!r.ok) return r;
                     if (!commit && CrossRefused.HasValue) return new UiResult { reason = "no_cross", crossAt = CrossRefused };
@@ -783,6 +799,17 @@ namespace Hollowtide.UI.Test
                 case HeroReleaseUnits _:
                     if (commit) State.hero.leadingUnits = false;
                     return UiResult.Ok;
+                case Research rs:
+                {
+                    var t = catalog.techs.Find(x => x.id == rs.id);
+                    if (t == null) return UiResult.No("unknown_kind");
+                    var look = TechPlan.Look(t, catalog.techs, State.researched, State.embers);
+                    if (look == TechLook.Bought) return UiResult.No("already");
+                    if (look == TechLook.Locked) return UiResult.No("locked");
+                    if (look == TechLook.NoEmber) return UiResult.No("no_ember");
+                    if (commit) { State.researched.Add(t.id); State.embers--; }
+                    return UiResult.Ok;
+                }
                 case CallUnits cu:
                     if (cu.ids.Count == 0) return UiResult.No("no_units");
                     if (commit) State.hero.leadingUnits = true;

@@ -84,15 +84,15 @@ namespace Hollowtide.UI
                 fullRect.anchoredPosition = new Vector2(-10, fullRect.anchoredPosition.y);
                 adminRect.anchoredPosition = new Vector2(-280, adminRect.anchoredPosition.y);
                 // Clear of Admin there: Mus, Snd and Menu step left.
-                foreach (var name in new[] { "Mus", "Snd", "menu" })
+                foreach (var name in new[] { "Mus", "Snd", "menu", "tech" })
                 {
                     var r = stripRect.Find(name) as RectTransform;
-                    if (r != null) r.anchoredPosition += new Vector2(-24, 0);
+                    if (r != null) r.anchoredPosition += new Vector2(-56, 0);
                 }
                 foreach (var name in new[] { "gem", "fire" })
                 {
                     var r = stripRect.Find(name) as RectTransform;
-                    if (r != null) r.anchoredPosition += new Vector2(-40, 0);
+                    if (r != null) r.anchoredPosition += new Vector2(-64, 0);
                 }
                 for (int i = 0; i < 4; i++)
                 {
@@ -115,7 +115,17 @@ namespace Hollowtide.UI
             if (nightLine.gameObject.activeSelf != on) nightLine.gameObject.SetActive(on);
         }
 
-        public System.Action OnMusic, OnSounds, OnMenu;
+        public System.Action OnMusic, OnSounds, OnMenu, OnTech;
+        // The Tech button's badge: the embers not spent yet, hidden at zero.
+        RectTransform emberBadge;
+        Text emberCount;
+        public void ShowEmbers(int embers)
+        {
+            bool on = embers > 0;
+            if (emberBadge.gameObject.activeSelf != on) emberBadge.gameObject.SetActive(on);
+            var words = embers.ToString();
+            if (on && emberCount.text != words) emberCount.text = words;
+        }
         readonly GameObject musicBar, soundsBar;
         public void ShowSound(bool music, bool sounds) { musicBar.SetActive(!music); soundsBar.SetActive(!sounds); }
 
@@ -237,26 +247,36 @@ namespace Hollowtide.UI
             admin.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(64, 30));
 
             // Music and Sounds, left of Full screen: a red bar across means off.
-            musicBar = Toggle(t, "Mus", -332, () => OnMusic?.Invoke());
-            soundsBar = Toggle(t, "Snd", -374, () => OnSounds?.Invoke());
+            musicBar = Toggle(t, "Mus", -300, () => OnMusic?.Invoke());
+            soundsBar = Toggle(t, "Snd", -342, () => OnSounds?.Invoke());
             var menu = UiKit.Button("menu", t, "Menu", 13, () => OnMenu?.Invoke(), click: false);   // the pause it opens plays the sound
-            menu.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-416, 0), new Vector2(44, 30));
+            menu.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-384, 0), new Vector2(44, 30));
+            // Tech, left of Menu: the ember tree. An orange badge counts the embers not spent yet.
+            var tech = UiKit.Button("tech", t, "Tech", 13, () => OnTech?.Invoke());
+            tech.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-432, 0), new Vector2(44, 30));
+            emberBadge = UiKit.Image("embers", tech.transform, UiKit.Flame, UiKit.Circle).rectTransform;
+            emberBadge.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-2, -2), new Vector2(18, 18));
+            emberBadge.GetComponent<Image>().raycastTarget = false;
+            emberCount = UiKit.Label("count", emberBadge, "0", 12, Color.black, TextAnchor.MiddleCenter, true);
+            emberCount.rectTransform.Fill();
+            emberBadge.gameObject.SetActive(false);
 
             // Full screen, left of the speed buttons. On the web this asks the browser for the whole
             // screen (it only allows that from a click), on the desktop it fills the screen.
             // Edge panning only works when the game has the whole screen.
-            var full = UiKit.Button("fullscreen", t, "Full screen", 13, () => Screen.fullScreen = !Screen.fullScreen);
-            full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(76, 30));
+            // "Full" and not "Full screen" since 8 Nov: the Tech button needed the room.
+            var full = UiKit.Button("fullscreen", t, "Full", 13, () => Screen.fullScreen = !Screen.fullScreen);   // 50 wide: "Window" fits too
+            full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(50, 30));
             fullText = full.GetComponentInChildren<Text>();
 
             // The core's level, right of the pile: a small cyan gem, a square stood on its corner.
             flame = UiKit.Image("gem", t, UiKit.Gem);
-            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-566, 0), new Vector2(18, 18));
+            flame.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-580, 0), new Vector2(18, 18));
             flame.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
             var shine = UiKit.Image("shine", flame.transform, new Color(0.8f, 0.98f, 1f));
             shine.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8, 8));
             fireText = UiKit.Label("fire", t, "Level 1", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
-            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-536, 0), new Vector2(70, 24));
+            fireText.rectTransform.Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(-550, 0), new Vector2(70, 24));
         }
 
         // A new run: its start pile is not income.
@@ -333,7 +353,7 @@ namespace Hollowtide.UI
             flame.rectTransform.localScale = hf.lit ? new Vector3(pulse, pulse, 1) : Vector3.one * 0.6f;
             flame.color = hf.lit ? UiKit.Gem : new Color(0.3f, 0.3f, 0.3f);
 
-            fullText.text = Screen.fullScreen ? "Window" : "Full screen";
+            fullText.text = Screen.fullScreen ? "Window" : "Full";
 
             for (int i = 0; i < 4; i++)
             {

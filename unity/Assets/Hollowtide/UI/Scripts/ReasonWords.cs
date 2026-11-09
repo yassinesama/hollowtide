@@ -41,7 +41,11 @@ namespace Hollowtide.UI
             ["no_store"] = "It must touch a storehouse",
             ["not_enough_item"] = "Not enough in your pile",
             ["too_far"] = "Too far: walk closer",
-            ["busy"] = "Still building"
+            ["busy"] = "Still building",
+            ["no_ember"] = "No ember to spend: level up the core",
+            ["already"] = "Already learnt",
+            ["not_water"] = "A water belt lays only over water",
+            ["water"] = "Belts cannot cross water: use a water belt"
         };
 
         readonly Func<string, string> itemName;

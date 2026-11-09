@@ -72,8 +72,9 @@ namespace Hollowtide.UI.Check
         public void Paying_checks_every_item_against_the_pile()
         {
             var cost = new Dictionary<string, int> { ["wood"] = 45, ["stone"] = 6 };
-            Assert.True(GroupPlan.CanPay(cost, k => k == "wood" ? 50 : 6));
-            Assert.False(GroupPlan.CanPay(cost, k => k == "wood" ? 44 : 6));
+            Assert.True(GroupPlan.CanPay(cost, k => k == "wood" ? 50 : k == "plank" ? 0 : 6));
+            Assert.False(GroupPlan.CanPay(cost, k => k == "wood" ? 44 : k == "plank" ? 0 : 6));
+            Assert.True(GroupPlan.CanPay(cost, k => k == "wood" ? 44 : k == "plank" ? 1 : 6));   // a plank fills in for the last wood
         }
     }
 }

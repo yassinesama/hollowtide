@@ -170,8 +170,8 @@ namespace Hollowtide.UI.Check
         {
             var bill = new StampBill();
             var one = new[] { new KeyValuePair<string, float>("wood", 1f) };
-            Assert.True(bill.Pay(one, _ => 1, out _));
-            Assert.False(bill.Pay(one, _ => 1, out string missing));
+            Assert.True(bill.Pay(one, k => k == "wood" ? 1 : 0, out _));
+            Assert.False(bill.Pay(one, k => k == "wood" ? 1 : 0, out string missing));
             Assert.Equal("wood", missing);
         }
 

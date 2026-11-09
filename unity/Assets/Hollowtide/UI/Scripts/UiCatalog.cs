@@ -114,6 +114,9 @@ namespace Hollowtide.UI
     public class UiCatalog
     {
         public List<BarRow> rows = new List<BarRow>();
+        // The ember tree's twelve technologies. The defaults are DESIGN.md's; the bridge replaces
+        // them from content/tech.json when content has it.
+        public List<TechRow> techs = TechPlan.Defaults();
         // Rows with a higher ring than this do not appear on the bar (the sim's MaxRing, set by the bridge).
         public int maxRing = int.MaxValue;
         // Every building kind this run loaded (the sim's State.LoadedBuildings, filled by the bridge).
@@ -264,6 +267,9 @@ namespace Hollowtide.UI
             belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.perMetre["wood"] = 0.5f;
             var junction = R("Belts", "belt_junction", "Junction", "Belts in on any side, belts out on any side, fair share.", "wood", ("wood", 1));
             junction.mode = PlaceMode.Junction; junction.height = 1f;
+            // A belt that lays only over water (8 Nov): the same drag, blue where the game says yes.
+            var water = R("Belts", "belt_water", "Water belt", "Lays only over water. A plank, half a block and an iron a tile.", "plank", ("plank", 1), ("block", 1), ("iron", 1));
+            water.mode = PlaceMode.Belt; water.costIsPerMetre = true; water.level = 3; water.perMetre["block"] = 0.5f;   // ring 1 (not in the first set below), level 3
 
             R("Gather", "lumber_camp", "Lumber camp", "Put it on trees. Makes wood.", "iron_ore", ("wood", 10), ("stone", 5));
             R("Gather", "mine", "Mine", "Put it on rocks. Makes stone, iron, coal, copper, lapis or silver.", "iron_ore", ("wood", 10), ("stone", 5));

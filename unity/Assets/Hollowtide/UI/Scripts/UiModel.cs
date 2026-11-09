@@ -9,7 +9,9 @@ namespace Hollowtide.UI
 {
     public enum UiPhase { Day, Dusk, Night }
     public enum UiSeason { Summer, Winter }
-    public enum UiTargetRule { Strongest, ClosestToHearthfire, Weakest }
+    // What a tower aims at. Mapped by name to sim's rule: Strongest is HighestHp, ClosestToHearthfire
+    // is First, Weakest is LowestHp; FlyersFirst and Nearest are new (8 Nov).
+    public enum UiTargetRule { Strongest, ClosestToHearthfire, Weakest, FlyersFirst, Nearest }
     public enum UiRunResult { Playing, Won, Lost }
     public enum UiWeapon { Bow, Sword }
 
@@ -91,6 +93,16 @@ namespace Hollowtide.UI
         public bool deadEnd;   // the "to" end touches nothing: items will pile up there
         public bool bridge;    // rides over another belt on this tile: the tile below has its own row at the same place
     }
+    // One item a building eats or makes, over the last minute (sim's ItemRate).
+    public class UiItemRate { public string item; public float madePerMinute, neededPerMinute; }
+    // The building card's numbers (IUiGame.TryBuildingStats). The tower lines only when isTower.
+    public class UiBuildingStats
+    {
+        public List<UiItemRate> rates = new List<UiItemRate>();
+        public bool isTower;
+        public float shotsPerMinute, maxShotsPerMinute, range, damagePerShot;
+    }
+
     public class UiWall
     {
         public int id; public Vector2 from, to; public string kind; public float hp, maxHp;
@@ -199,6 +211,9 @@ namespace Hollowtide.UI
         public Dictionary<string, int> pile = new Dictionary<string, int>();
         public UiHearthfire hearthfire = new UiHearthfire();
         public UiHero hero = new UiHero();
+        // The ember tree: embers not spent yet, and the technologies bought this run (ids as in content/tech.json).
+        public int embers;
+        public List<string> researched = new List<string>();
         public List<UiNode> nodes = new List<UiNode>();
         public List<UiBuilding> buildings = new List<UiBuilding>();
         public List<UiBelt> belts = new List<UiBelt>();
@@ -240,7 +255,8 @@ namespace Hollowtide.UI
 
     public abstract class UiCommand { }
     public sealed class PlaceBuilding : UiCommand { public string kind; public Vector2 pos; public int rotation; }
-    public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); }
+    // kind null is a plain belt; "belt_water" lays only over water (8 Nov).
+    public sealed class PlaceBelt : UiCommand { public List<Vector2> points = new List<Vector2>(); public string kind; }
     // A wall line: points is the whole line with its corners (two or more points, straight
     // north, south, east or west), planned, paid and laid as one; from and to are a gate's ends.
     public sealed class PlaceWall : UiCommand { public Vector2 from, to; public string kind; public List<Vector2> points = new List<Vector2>(); }
@@ -260,6 +276,8 @@ namespace Hollowtide.UI
     public sealed class HeroReleaseUnits : UiCommand { }
     // A box selection of units: these follow the hero (CallUnits), or walk to pos and stand there
     // (MoveUnits). New for the sim (8 Nov); until it knows them the answer is unknown_command.
+    // Buy one technology of the ember tree with an ember; refusals no_ember, locked, already (sim, 8 Nov).
+    public sealed class Research : UiCommand { public string id; }
     public sealed class CallUnits : UiCommand { public List<int> ids = new List<int>(); }
     public sealed class MoveUnits : UiCommand { public List<int> ids = new List<int>(); public Vector2 pos; }
     public sealed class GrowHearthfire : UiCommand { }
@@ -288,7 +306,7 @@ namespace Hollowtide.UI
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.
     public sealed class UpgradeBuilding : UiCommand { public int id; }
-    public sealed class PlaceBeltPiece : UiCommand { public Vector2 pos; public int toSide; }
+    public sealed class PlaceBeltPiece : UiCommand { public Vector2 pos; public int toSide; public string kind; }   // kind as PlaceBelt
     // Edit mode: pick a placed building up and drop it elsewhere, turned (the sim's Move).
     public sealed class MoveBuilding : UiCommand { public int id; public Vector2 pos; public int rotation; }
 
@@ -376,6 +394,9 @@ namespace Hollowtide.UI
         // A box drag with nothing in hand (shift-world's pick): the ids of the buildings (ruins too),
         // wall pieces and units whose middle is inside the screen rectangle, pixels from the bottom
         // left. False when the game cannot tell; the UI then projects the middles through its camera.
+        // The building card's numbers for one building (sim's BuildingStats and TowerStats), asked
+        // again every half second. False while the game cannot answer: the card hides those lines.
+        bool TryBuildingStats(int buildingId, UiBuildingStats into) => false;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Play, FirstNight or Sandbox.
         void StartGame(string mode, System.Action done) { UnityEngine.Debug.LogWarning("StartGame is not wired in this IUiGame yet"); done?.Invoke(); }

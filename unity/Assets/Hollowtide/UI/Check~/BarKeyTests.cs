@@ -75,11 +75,11 @@ namespace Hollowtide.UI.Check
         }
 
         // Reached through their group's number only (Yassine, 7 Nov).
-        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "palisade", "plank", "stone", "sawmill", "mason" };
+        static readonly string[] NoLetter = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult", "ballista_mast", "harpoon_pier", "belt_water", "palisade", "plank", "stone", "sawmill", "mason" };
 
         static readonly string[] Towers = { "arrow_tower", "flame_tower", "frost_tower", "tesla_tower", "holy_tower", "catapult" };
         static readonly string[] Walls = { "palisade", "plank", "stone", "gate" };
-        static readonly string[] Belts = { "belt", "belt_junction" };
+        static readonly string[] Belts = { "belt", "belt_junction", "belt_water" };
 
         // The core level that unlocks a row, from content; rows without one are there from the start.
         static int LevelOf(string kind)
@@ -167,6 +167,8 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("belt", BarGroups.Current("Belts", Belts, k => true, null));
             Assert.Equal("belt_junction", BarGroups.Current("Belts", Belts, k => k != "belt", null));
+            // The water belt is a member, never the one the button shows first (8 Nov).
+            Assert.Equal("belt", BarGroups.Current("Belts", Belts, k => true, null));
         }
 
         [Fact]

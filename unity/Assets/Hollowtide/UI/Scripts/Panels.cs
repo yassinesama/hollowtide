@@ -130,17 +130,12 @@ namespace Hollowtide.UI
         public void Select(int id, bool isUnit) { SelectedId = id; SelectedIsUnit = isUnit; }
         public void Clear() => SelectedId = 0;
 
+        // "3 wood (2 from planks), 2 stone": planks stand in for wood (WoodPay, 8 Nov).
         string CostText(Dictionary<string, int> cost, UiState s, out bool canPay)
         {
-            canPay = true;
-            var sb = new StringBuilder();
-            foreach (var kv in cost)
-            {
-                if (sb.Length > 0) sb.Append(", ");
-                sb.Append(kv.Value).Append(' ').Append(catalog.ItemName(kv.Key));
-                if (s.Pile(kv.Key) < kv.Value) canPay = false;
-            }
-            return sb.ToString();
+            var d = WoodPay.Of(cost);
+            canPay = WoodPay.CanPay(d, s.Pile);
+            return WoodPay.Words(d, s.Pile, catalog.ItemName);
         }
 
         // Half of a cost: rounded up for a price, down for a refund, as a guess until the bridge fills the real numbers.
@@ -152,11 +147,7 @@ namespace Hollowtide.UI
             return h;
         }
 
-        static bool Affordable(Dictionary<string, int> cost, UiState s)
-        {
-            foreach (var kv in cost) if (s.Pile(kv.Key) < kv.Value) return false;
-            return true;
-        }
+        static bool Affordable(Dictionary<string, int> cost, UiState s) => WoodPay.CanPay(WoodPay.Of(cost), s.Pile);
 
         // "Repair: bring wood, 1 wood mends 10", or that it is whole.
         public static string WallRepairLine(UiWall w, UiCatalog catalog)

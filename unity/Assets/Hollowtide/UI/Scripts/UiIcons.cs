@@ -11,7 +11,7 @@ namespace Hollowtide.UI
     // logs one warning, so a missing icon is visible but never breaks the screen.
     public static class UiIcons
     {
-        public enum Group { Buildings, Items, Enemies }
+        public enum Group { Buildings, Items, Enemies, Tech }   // Tech: the ember tree, Icons/Tech/<id> (content, 8 Nov)
 
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static readonly HashSet<string> warned = new HashSet<string>();

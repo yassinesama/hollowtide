@@ -231,7 +231,7 @@ namespace Hollowtide.UI
                 {
                     var bill = Bill(act, s);
                     show = bill.asked > 0;
-                    words = GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName);
+                    words = GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName, s.Pile);
                     bool pays = GroupPlan.CanPay(bill.cost, s.Pile);
                     if (bill.pending == 0 && bill.Doable == 0 && bill.firstReason != null) words = Acts[i].verb + ": " + catalog.ReasonText(bill.firstReason).ToLowerInvariant();
                     else if (!pays) words += ", not enough";

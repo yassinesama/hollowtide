@@ -41,6 +41,7 @@ namespace Hollowtide.UI
         TutorialCard tutorial;
         StartMenu menu;
         PauseMenu pause;
+        TechPage tech;
         int speedBeforeMenu = 1;
         string builtStepBar = "";
         TopStrip top;
@@ -338,6 +339,9 @@ namespace Hollowtide.UI
             pause.OnMusic = v => Game.SetMusicVolume(v);
             pause.OnEffects = v => Game.SetEffectsVolume(v);
             top.OnMenu = OpenPause;
+            tech = new TechPage(safeRoot, Catalog);
+            tech.OnBuy = row => Game.Send(new Research { id = row.id }, r => Say(r.ok ? row.name + " learnt" : Catalog.ReasonText(r.reason)));
+            top.OnTech = tech.Toggle;
             top.OnRedBadge = NextRed;
             tutorial.OnSkip = () => Send(new SkipTutorial());
             tutorial.OnRealGame = () => Send(new StartRealGame());
@@ -388,6 +392,8 @@ namespace Hollowtide.UI
         // For the screenshot run: what the group panel holds.
         public int GroupCount => group.Members.Count;
         public void ClearGroup() => group.Clear();
+        public void OpenTech() => tech.Show();
+        public void CloseTech() => tech.Hide();
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void ShowBarList(string kind) => bar.ShowList(kind);
         public void CloseBarList() => bar.CloseList();
@@ -449,6 +455,7 @@ namespace Hollowtide.UI
             group.Clear();
             hero.CloseLoadMenu();
             pause.Hide();
+            tech.Hide();
             seenPhase = (UiPhase)(-1);
             speedBeforePause = 1;
             banners.ResetRun();
@@ -564,6 +571,8 @@ namespace Hollowtide.UI
                 return;
             }
             var input = ScriptedInput ?? UiInput.FromMouse();
+            // The ember tree is open: Escape closes it and does nothing else.
+            if (tech.Open && input.cancel) { tech.Hide(); input.cancel = false; }
             // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
             if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
@@ -619,6 +628,8 @@ namespace Hollowtide.UI
             top.Refresh(s, phaseLength);
             CountReds(s);
             top.ShowSound(Game.IsMusicOn, Game.IsSoundsOn);
+            top.ShowEmbers(s.embers);
+            tech.Refresh(s);
             // The tutorial card sits where this line goes, and it says what comes itself.
             if (Time.frameCount % 30 == 0) top.ShowNight(s.clock.phase == UiPhase.Night || s.tutorial.active ? "" : NightWords.Line(s.nextNight, Catalog.EnemyName));
             bar.Refresh(s);
@@ -682,6 +693,7 @@ namespace Hollowtide.UI
         {
             ToastFrame();
             toast.text = words;
+            toast.transform.SetAsLastSibling();   // above the ember tree and the menus
             toastShowAt = Time.unscaledTime;
             toastUntil = toastShowAt + 2f;
         }

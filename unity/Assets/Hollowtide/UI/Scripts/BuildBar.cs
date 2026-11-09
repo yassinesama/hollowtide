@@ -368,14 +368,13 @@ namespace Hollowtide.UI
         // What the pile is short of for this row, or null when it can pay.
         public static string Missing(BarRow row, UiState state, UiCatalog catalog, out int shortBy)
         {
+            // Planks stand in for wood (WoodPay, 8 Nov): short only when both fall short.
             shortBy = 0;
-            foreach (var kv in row.cost)
-            {
-                int have = state.Pile(kv.Key);
-                int need = Need(row, kv.Key);
-                if (have < need) { shortBy = need - have; return kv.Key; }
-            }
-            return null;
+            var need = new Dictionary<string, double>();
+            foreach (var kv in row.cost) need[kv.Key] = Need(row, kv.Key);
+            var item = WoodPay.FirstShort(need, state.Pile);
+            if (item != null) shortBy = Mathf.CeilToInt((float)WoodPay.ShortBy(need, state.Pile, item));
+            return item;
         }
 
         public void Refresh(UiState state)
@@ -402,7 +401,7 @@ namespace Hollowtide.UI
             string builds = ReasonWords.BuildTime(tipRow.buildSeconds);
             if (builds.Length > 0) words.Append(' ').Append(builds).Append('.');
             string m = Missing(tipRow, state, catalog, out int shortBy);
-            string live = !catalog.Unlocked(tipRow.kind) ? catalog.ReasonText("locked_" + tipRow.level) : m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + ", need " + Need(tipRow, m) : null;
+            string live = !catalog.Unlocked(tipRow.kind) ? catalog.ReasonText("locked_" + tipRow.level) : m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + (m == WoodPay.Wood && state.Pile(WoodPay.Plank) > 0 ? " and " + state.Pile(WoodPay.Plank) + " " + catalog.ItemName(WoodPay.Plank) : "") + ", need " + Need(tipRow, m) : null;
             card.Show(tipRow, tipRow.label, words.ToString(), true, live, UiKit.Bad);
             // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
             float k = Root.localScale.x;

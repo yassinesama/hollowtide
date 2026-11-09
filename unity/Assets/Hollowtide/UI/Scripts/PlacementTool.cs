@@ -84,6 +84,11 @@ namespace Hollowtide.UI
         public const float ForkSize = 1f;       // the square of a fork or merge, the world's BeltRenderer.ForkSize
         static Color Tint((float r, float g, float b, float a) t) => new Color(t.r, t.g, t.b, t.a);
         static readonly Color GreenGhost = Tint(GhostTint.Belt);
+        // A water belt where the game says yes: blue, so "over water" reads at a glance (8 Nov).
+        static readonly Color WaterGhost = new Color(0.3f, 0.6f, 1f, 0.55f);
+        // The kind a belt command carries: null for the plain belt, the row's kind for any other (belt_water).
+        string BeltKind => Row != null && Row.mode == PlaceMode.Belt && Row.kind != "belt" ? Row.kind : null;
+        Color YesGhost => BeltKind != null ? WaterGhost : GreenGhost;
         static readonly Color RedGhost = Tint(GhostTint.Refused);
         static readonly Color BridgeGhost = Tint(GhostTint.Bridge);
         static readonly Color PlainGhost = new Color(0.95f, 0.95f, 0.85f, 0.4f);
@@ -246,6 +251,9 @@ namespace Hollowtide.UI
 
         // One frame. ground is where the mouse ray meets the ground, null when it misses.
         UiState lastState;   // for a corner swap between frames
+
+        // The pile as last seen, for cost words that say when planks fill in for wood.
+        int PileNow(string item) => lastState != null ? lastState.Pile(item) : 0;
 
         public void Update(UiInput input, Vector2? ground, IUiGame game)
         {
@@ -713,7 +721,7 @@ namespace Hollowtide.UI
         // socket it stands at, or point the way R turned it.
         PlaceBeltPiece PieceAt(Vector2 q, IUiGame game)
         {
-            return new PlaceBeltPiece { pos = q, toSide = TilePlan.PieceSide(Around(q, game), SideOf(Facing2(Rotation))) };
+            return new PlaceBeltPiece { pos = q, toSide = TilePlan.PieceSide(Around(q, game), SideOf(Facing2(Rotation))), kind = BeltKind };
         }
 
         readonly TileAround[] around = new TileAround[4];
@@ -757,7 +765,7 @@ namespace Hollowtide.UI
             TilePlan.PieceSide(Around(piece.pos, game), piece.toSide, out int endSide);
             if (endSide >= 0)
             {
-                var turn = new PlaceBelt();
+                var turn = new PlaceBelt { kind = piece.kind };
                 turn.points.Add(piece.pos + SideVec(endSide) * Tile); turn.points.Add(piece.pos);
                 var line = new Pending { line = true, size = Row.size, height = 0.25f };
                 line.pts.AddRange(turn.points);
@@ -776,7 +784,7 @@ namespace Hollowtide.UI
         void ShowPiece(IUiGame game, PlaceBeltPiece piece)
         {
             var r = Ask(game, piece, out bool known);
-            var col = !known ? PlainGhost : r.ok ? GreenGhost : RedGhost;
+            var col = !known ? PlainGhost : r.ok ? YesGhost : RedGhost;
             if (known && r.tiles != null && r.tiles.Count > 0)
                 foreach (var tile in r.tiles) DrawTile(ghost, tile, Row.size, 0.25f, tile.isNew ? col : (r.ok ? ChangedGhost : col));
             else
@@ -1099,7 +1107,7 @@ namespace Hollowtide.UI
         {
             if (Row.mode == PlaceMode.Wall && ShowWallPlan(game, tail)) return;
             var res = CheckAll(game, out bool known);
-            var col = !known ? PlainGhost : res.ok ? GreenGhost : RedGhost;
+            var col = !known ? PlainGhost : res.ok ? YesGhost : RedGhost;
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
             // Past the build circle only the stretch inside is laid: that is what shows solid, and what is priced.
             var laid = LaidPart(game);
@@ -1225,7 +1233,9 @@ namespace Hollowtide.UI
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(TileWords(tiles));
-            foreach (var kv in Row.cost) sb.Append(", ").Append(Row.LineCost(kv.Key, priced)).Append(' ').Append(catalog.ItemName(kv.Key));
+            var bill = new Dictionary<string, double>();
+            foreach (var kv in Row.cost) bill[kv.Key] = Row.LineCost(kv.Key, priced);
+            if (bill.Count > 0) sb.Append(", ").Append(WoodPay.Words(bill, PileNow, catalog.ItemName));   // "(2 from planks)" when planks fill in
             return sb.ToString();
         }
 
@@ -1264,7 +1274,7 @@ namespace Hollowtide.UI
             cmds.Clear();
             if (Row.mode == PlaceMode.Belt)
             {
-                var belt = new PlaceBelt();
+                var belt = new PlaceBelt { kind = BeltKind };
                 belt.points.AddRange(pts);
                 cmds.Add(belt);
             }
@@ -1547,7 +1557,7 @@ namespace Hollowtide.UI
             var check = Ask(game, new RepairWall { id = hit.id }, out _);
             ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, check.ok ? new Color(0.3f, 1f, 0.45f, 0.55f) : new Color(1f, 0.25f, 0.2f, 0.55f));
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
-            CursorText = check.ok ? "Mend: " + catalog.Words.Bill(check.cost)
+            CursorText = check.ok ? "Mend: " + WoodPay.Words(WoodPay.Of(check.cost), PileNow, catalog.ItemName)
                 : check.missing != null && check.missing.Count > 0 ? "Mend: " + catalog.Words.Short(check.missing)
                 : catalog.ReasonText(check.reason, game.State, hit.id);
             if (mend || (sweep && check.ok && !sweepDone.Contains(hit.id)))

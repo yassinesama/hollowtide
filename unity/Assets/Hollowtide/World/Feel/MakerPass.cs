@@ -22,6 +22,9 @@ namespace Hollowtide.World
         const float Spacing = 0.7f, AtSpot = 0.35f, OutSeconds = 0.3f, Lane = 0.16f;
         const float FastSpin = 1400f, IdleSpin = 60f, WheelFast = 600f, DustEvery = 0.3f, WorkSeconds = 2f, DomeReach = 0.6f;
         const int MostShown = 3;
+        // The saw cuts a bundle when the sim's work is CutAt done, and its halves are fully apart OpenOver later
+        // (first pictures: cut at half and apart at the end, the parting too slow to see in 0.3 s).
+        const float CutAt = 0.3f, OpenOver = 0.3f;
 
         sealed class Piece
         {
@@ -237,7 +240,7 @@ namespace Hollowtide.World
             {
                 // Cut: two half logs, flat faces together at first (one log), sliding apart as the sim's work goes on
                 // until half a log width parts them. Their mesh runs along local z, so they take the path's own turn.
-                float opened = Mathf.Clamp01((m.Progress - 0.5f) / 0.5f);
+                float opened = Mathf.Clamp01((m.Progress - CutAt) / OpenOver);
                 var halves = Quaternion.LookRotation(way, Vector3.up);
                 var gap = across * (LogWidth() / 4f * opened);
                 Set(p.A, at - gap, halves, 1f);
@@ -350,12 +353,12 @@ namespace Hollowtide.World
             }
         }
 
-        // The bundle at the blade is cut once the sim's work is half done (Yassine, 8 Nov: "cut in two and bam, planks
+        // The bundle at the blade is cut once the sim's work is CutAt done (Yassine, 8 Nov: "cut in two and bam, planks
         // at the end"): it becomes two half logs, split faces inward, round bark outside, as long as the log, which
         // then part (Place) as the work goes on. Never two smaller bundles.
         void Cut(Maker m, float spot)
         {
-            if (m.Progress < 0.5f) return;
+            if (m.Progress < CutAt) return;
             foreach (var p in m.Pieces)
             {
                 if (p.Made || p.Split || spot - p.Along > 0.05f) continue;

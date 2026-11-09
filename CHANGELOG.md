@@ -34,6 +34,7 @@
 - UI (saved): a box over ruins offers Rebuild first (RebuildAll ids, perId answers floated as Rebuilt 10, 2 not), no Reinforce on ruins; shots ui-06j, ui-06k. Contract for ruins written in docs/CONTRACT.md (world wires RebuildAll and perId).
 - World (saved): sim's Result.PerUnit now reaches ui as perId on every answer; found that ui's CallUnits and MoveUnits were never mapped in the bridge and came back unknown_command (so group unit orders did nothing in the 8cc761d build), fixed; RebuildAll mapping added when sim's commit lands.
 - From his 10:06 game: Rebuild and Take down on a far box read too far, walk closer. Rule: a too far action walks the hero there and then does it (ui, with the hero move command).
+- From his play: the sandbox's prebuilt belts no longer connect (laid before the maker side rules); content redoes them and adds a fed barracks, unloader and overflow junction, sim gives the headless check. Pyromancers he spawned were invisible: his game had dropped the row at ring 2 (fixed), and world proves the mage look with a picture and makes a missing clip loud; admin spawn of a dropped kind says unknown_kind.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

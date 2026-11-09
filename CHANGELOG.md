@@ -170,6 +170,10 @@
 - Decision: a small barracks test map, content/maps/barracks.json, everything prebuilt and fed; make play-barracks launches it (Makefile).
 - World: the season reaches the world by name from content (was hard coded to two); -map maps/barracks.json already reaches the Mac player; ui gets seasonName and seasonCount for the top strip; content adds autumn and spring night sound rows.
 - UI (saved, uncompiled): top strip shows Night x of 12 and the season word tinted per name (summer gold, autumn orange, winter frost blue, spring green) from seasonName, seasonCount and nightCount; admin panel has four season buttons.
+- Content 5429548: four seasons (summer, autumn, winter, spring, three nights each).
+- Content 2d94646: Mountain hold twelve nights, nights 7 to 12 each x1.25 (runners 900 to 2747), golems 6 to 19 from night 7, bosses hound 3, ox 5, mother 7, dragon 9, skull colossus 12; nightlyStrength 1.06 on the map, 1.0 in waves.json.
+- Content 7589e24 and 88c528d: barracks test map and picture (docs/map/barracks.png), barracks fed from four sides, rift 20 m north; a prebuilt rally is written but the sim does not read it yet (sim).
+- Sound de26558: autumn and spring nights play the summer night sounds for now.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

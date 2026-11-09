@@ -128,7 +128,13 @@ namespace Hollowtide.Core
             if (cur.UnitKind >= 0)
             {
                 if (OrdinaryUnitCount >= UnitCap) { b.Stall = StallReason.OutputFull; return; } // wait for room
-                int id = SpawnUnit(cur.UnitKind, b.Pos, b.Rally);
+                // Spread at the rally point (9 Nov: three units on one spot looked like one): the n-th of this building's living units stands on a spiral round it.
+                int made = 0;
+                for (int s = 0; s < Units.High; s++) if (Units.IsAlive(s) && Units.madeBy[s] == b.Id) made++;
+                float angle = made * 2.3999632f, radius = made == 0 ? 0f : 0.8f + 0.3f * (made / 6);
+                var spot = new Vec2(b.Rally.x + DetMath.Cos(angle) * radius, b.Rally.y + DetMath.Sin(angle) * radius);
+                if (!Grid.InMap(spot) || Grid.Solid(Grid.CellOf(spot), lakesFrozen)) spot = b.Rally;
+                int id = SpawnUnit(cur.UnitKind, b.Pos, spot);
                 if (id == 0) return;
                 Units.TryResolve(id, out int us);
                 Units.madeBy[us] = b.Id;

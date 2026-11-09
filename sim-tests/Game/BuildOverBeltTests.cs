@@ -39,21 +39,81 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_building_never_sits_on_a_belt_the_ghost_says_belt_in_the_way()
+        public void A_sawmill_dropped_on_a_line_along_its_axis_splices_in()
         {
-            // 9 Nov (his 09:27 game: a sawmill dropped on the stone belt cut it and starved the combiner): the belt stays, the building is refused.
+            // Yassine, 9 Nov 11:00: the sawmill on the camp to core line. Turned 270 it takes on the west and gives on the east, so the line passes in and out.
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 6), T(12, 6)))).Ok);
+            G.Run(sim, 2);
+            var check = sim.Check(Sawmill(sim));
+            Assert.True(check.Ok, check.ToString());
+            Assert.Equal(3, check.Replaced);
+            Assert.Null(check.Warning);
+            var r = sim.Apply(Sawmill(sim));
+            Assert.True(r.Ok, r.ToString());
+            Assert.True(r.Refund != null && r.Refund.ContainsKey("wood"), "the pieces under it are refunded");
+            G.Run(sim, 20 * 6);
+            Assert.Equal("Building", Links(sim)[sim.World.Grid.CellOf(T(5, 6))]);              // the line upstream feeds the mill
+            int first = -1, last = -1;
+            var w = sim.World;
+            for (int p = 0; p < w.BeltPieces.High; p++)
+                if (w.BeltPieces.IsAlive(p))
+                {
+                    if (w.Grid.CellOf(w.BeltPieces.Items[p].Pos) == w.Grid.CellOf(T(2, 6))) first = p;
+                    if (w.Grid.CellOf(w.BeltPieces.Items[p].Pos) == w.Grid.CellOf(T(12, 6))) last = p;
+                }
+            int wood = sim.State.ItemIndex("wood"), plank = sim.State.ItemIndex("plank");
+            bool planks = false;
+            for (int t = 0; t < 20 * 40 && !planks; t++)
+            {
+                if (t % 20 == 0) w.AppendItem(first, wood, 0f);
+                sim.Tick();
+                for (int it = w.BeltPieces.Items[last].Head; it != -1; it = w.BeltItems.next[it]) if (w.BeltItems.item[it] == plank) planks = true;
+            }
+            Assert.True(planks, "planks come out on the line downstream");
+        }
+
+        [Fact]
+        public void A_belt_crossing_a_maker_sideways_refuses_naming_it()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 6), T(12, 6)))).Ok);
+            G.Run(sim, 2);
+            var kind = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("sawmill")];
+            var across = sim.Check(new PlaceBuilding("sawmill", sim.SnapBuilding(Mill, kind.Size), 0));   // in on the north, out on the south: the belt runs east
+            Assert.False(across.Ok);
+            Assert.Equal("belt_crosses_sawmill", across.Reason);
+        }
+
+        [Fact]
+        public void A_tower_takes_a_line_that_ends_in_it_and_refuses_one_that_would_pass_through()
+        {
+            var sim = Rich();
+            Assert.True(sim.Apply(new PlaceBelt(L(T(2, 6), T(12, 6)))).Ok);
+            G.Run(sim, 2);
+            var through = sim.Check(new PlaceBuilding("arrow_tower", G.Foot(6, 5, 2), 0));
+            Assert.Equal("belt_crosses_arrow_tower", through.Reason);
+            var ends = Rich();
+            Assert.True(ends.Apply(new PlaceBelt(L(T(2, 6), T(7, 6)))).Ok);                    // the line ends on the tower's tile
+            G.Run(ends, 2);
+            var r = ends.Apply(new PlaceBuilding("arrow_tower", G.Foot(6, 5, 2), 0));
+            Assert.True(r.Ok, r.ToString());
+        }
+
+        [Fact]
+        public void A_splice_onto_a_line_carrying_what_it_does_not_take_warns()
+        {
             var sim = Rich();
             var belt = sim.Apply(new PlaceBelt(L(T(2, 6), T(12, 6))));
-            Assert.True(belt.Ok, belt.ToString());
+            Assert.True(belt.Ok);
             G.Run(sim, 2);
-            var before = Links(sim);
+            var w = sim.World;
+            for (int p = 0; p < w.BeltPieces.High; p++)
+                if (w.BeltPieces.IsAlive(p) && w.Grid.CellOf(w.BeltPieces.Items[p].Pos) == w.Grid.CellOf(T(7, 6))) w.AppendItem(p, sim.State.ItemIndex("stone"), 0f);
             var check = sim.Check(Sawmill(sim));
-            Assert.False(check.Ok);
-            Assert.Equal("belt_in_the_way", check.Reason);
-            var r = sim.Apply(Sawmill(sim));
-            Assert.Equal("belt_in_the_way", r.Reason);
-            G.Run(sim, 2);
-            Assert.Equal(before.OrderBy(kv => kv.Key), Links(sim).OrderBy(kv => kv.Key));       // every piece still there
+            Assert.True(check.Ok, check.ToString());
+            int onLine = 0; for (int p = 0; p < w.BeltPieces.High; p++) if (w.BeltPieces.IsAlive(p)) onLine += w.BeltPieces.Items[p].ItemCount;
+            Assert.True("belt_item_not_taken_stone" == check.Warning, $"warning {check.Warning}, replaced {check.Replaced}, items on the line {onLine}"); // "this belt carries stone, the sawmill takes wood"
         }
 
         /// <summary>Items put on the belt piece at the first tile: how many ever reach the piece at the last tile within the seconds.</summary>

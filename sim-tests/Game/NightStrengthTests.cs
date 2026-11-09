@@ -102,6 +102,21 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void Units_from_one_barracks_stand_apart_at_its_rally_point()
+        {
+            // World's 70 s picture, 9 Nov: archer, knight and pyromancer stood on one spot and looked like one pyromancer.
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "barracks.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 3 });
+            G.Run(sim, 20 * 90);
+            var u = sim.State.Units;
+            var spots = Enumerable.Range(0, u.High).Where(s => u.IsAlive(s) && !u.Special[s]).Select(s => new Vec2(u.X[s], u.Y[s])).ToList();
+            Assert.True(spots.Count >= 3, $"{spots.Count} units");
+            for (int a = 0; a < spots.Count; a++)
+                for (int b = a + 1; b < spots.Count; b++)
+                    Assert.True(Vec2.Dist(spots[a], spots[b]) > 0.5f, $"units {a} and {b} stand on one spot at {spots[a]}");
+        }
+
+        [Fact]
         public void A_barracks_fed_for_every_unit_takes_turns_least_recent_first()
         {
             // Game design, 9 Nov: of the recipes ready, the barracks starts the one it made least recently; the coal is topped up all along,

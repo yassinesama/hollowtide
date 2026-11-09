@@ -171,6 +171,8 @@ namespace Hollowtide.Game
         public IReadOnlyDictionary<string, int> Missing { get; internal set; }
         /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>
         public bool EndsBesideBelt { get; internal set; }
+        /// <summary>Done, but worth saying (9 Nov): belt_item_not_taken_<item> when a building spliced onto a belt line does not take what the line carries.</summary>
+        public string Warning { get; internal set; }
         /// <summary>PlaceBelt: the line ran past the build circle: Points is only the stretch inside it, which is all that is laid.</summary>
         public bool CutAtCircle { get; internal set; }
         /// <summary>PlaceBelt (Check and Apply, also when it is refused for no_cross or the price): the tiles that ride over a belt, in order along the line. Empty otherwise.</summary>

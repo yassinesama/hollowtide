@@ -153,8 +153,8 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
-            var tower = sim.Check(new PlaceBuilding("arrow_tower", G.Foot(6, 6, 2), 0));       // 9 Nov: a building never sits on a belt
-            Assert.Equal("belt_in_the_way", tower.Reason);
+            var tower = sim.Check(new PlaceBuilding("arrow_tower", G.Foot(6, 6, 2), 0));       // 9 Nov: a line would pass through the tower
+            Assert.Equal("belt_crosses_arrow_tower", tower.Reason);
             Assert.True(sim.Check(new PlaceBuilding("belt_junction", T(6, 6), 0)).Ok);          // a junction still drops onto one belt tile
         }
 

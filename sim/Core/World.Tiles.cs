@@ -927,6 +927,60 @@ namespace Hollowtide.Core
             return why;
         }
 
+        /// <summary>
+        /// A building dropped on a belt line splices into it (Yassine, 9 Nov): null when every belt under the footprint comes in through one of
+        /// its in sides and leaves through its out side (a tower or store, with no out side, only where the line ends in it); otherwise
+        /// "belt_crosses_<kind>". A bridge tile under it never splices. notTaken gets the first item on the line the building would not take, or -1.
+        /// </summary>
+        public string SpliceWhy(int kind, Vec2 pos, int rotation, out int notTaken)
+        {
+            notTaken = -1;
+            var k = Tables.Buildings[kind];
+            string crosses = "belt_crosses_" + k.Name;
+            int ins = Sides.Rotate(InSidesFor(k), rotation), outs = Sides.Rotate(OutSidesFor(k), rotation);
+            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            bool Inside(int cell) { int x = cell % Grid.Width, y = cell / Grid.Width; return x >= x0 && x <= x1 && y >= y0 && y <= y1; }
+            bool entered = false;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = y * Grid.Width + x;
+                    if (bridgeAt[c] > 0) return crosses;
+                    if (beltAt[c] == 0) continue;
+                    ref readonly BeltPiece p = ref BeltPieces.items[beltAt[c] - 1];
+                    for (int it = p.Head; it != -1; it = BeltItems.next[it]) if (notTaken < 0 && !KindTakes(k, BeltItems.item[it])) notTaken = BeltItems.item[it];
+                    int from = Neighbour(c, p.In), to = Neighbour(c, p.Out);
+                    if (from >= 0 && !Inside(from) && (beltAt[from] > 0 || buildingAt[from] > 0 || forkAt[from] > 0))
+                    {
+                        if ((ins & (1 << p.In)) == 0) return crosses;     // it comes in where the building does not take
+                        entered = true;
+                        if (beltAt[from] > 0)
+                        {
+                            ref readonly BeltPiece up = ref BeltPieces.items[beltAt[from] - 1];
+                            for (int it = up.Head; it != -1; it = BeltItems.next[it]) if (notTaken < 0 && !KindTakes(k, BeltItems.item[it])) notTaken = BeltItems.item[it];
+                        }
+                    }
+                    if (to >= 0 && !Inside(to) && (beltAt[to] > 0 || buildingAt[to] > 0 || forkAt[to] > 0) && (outs & (1 << p.Out)) == 0) return crosses; // it would leave where the building gives nothing
+                }
+            return entered || outs != 0 ? null : crosses;
+        }
+
+        /// <summary>Would a building of this kind take this item at all (a maker's open recipes, a tower's feeds, a store anything)?</summary>
+        bool KindTakes(BuildingKind k, int item)
+        {
+            switch (k.Role)
+            {
+                case BuildingRole.Refiner:
+                case BuildingRole.Barracks:
+                    foreach (var r in k.Recipes) if (r.Uses(item) && RecipeOpen(r)) return true;
+                    return false;
+                case BuildingRole.Tower: return k.FeedByItem[item] != null;
+                case BuildingRole.Storehouse: return true;
+                case BuildingRole.Sink: foreach (int a in k.Accepts) if (a == item) return true; return false;
+                default: return false;
+            }
+        }
+
         /// <summary>Takes up every belt piece under this footprint at once: full refund, the items on them to the pile, as Remove does. Returns how many.</summary>
         public int ClearBeltsUnder(int kind, Vec2 pos, EventBuffer events)
         {

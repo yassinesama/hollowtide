@@ -221,7 +221,7 @@ namespace Hollowtide.Game
                         var r = DoPlaceBuilding(c, apply);
                         if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation), Pays = r.Pays };
                         if (pk < 0) return r;
-                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0, Pays = r.Pays }; // the ghost's "7 trees in reach"
+                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, Warning = r.Warning, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0, Pays = r.Pays }; // the ghost's "7 trees in reach"
                     }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
@@ -413,18 +413,44 @@ namespace Hollowtide.Game
             // footprint refuses it, belt_in_the_way; the player takes the belt down first. Walls, trees and the rest keep their own reasons first.
             string why = World.CheckBuildingOverBelts(kind, c.Pos, out int nodeSlot, out int replaced);
             if (why != null) return Result.Fail(why);
-            if (replaced > 0) return Result.Fail(Reasons.BeltInTheWay);
+            // On a belt line it splices in (Yassine, 9 Nov, overturning the morning's belt_in_the_way): only along its in and out sides; a belt
+            // crossing it sideways refuses with belt_crosses_<kind>. An item on the line it does not take is a warning, not a refusal.
+            int notTaken = -1;
+            if (replaced > 0)
+            {
+                string splice = World.SpliceWhy(kind, c.Pos, Rotation(c.Rotation), out notTaken);
+                if (splice != null) return Result.Fail(splice);
+            }
+            string warning = notTaken >= 0 ? "belt_item_not_taken_" + t.Items[notTaken] : null;
             // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
             why = World.MissingReason(k.Cost);
             if (why != null) return Result.Fail(why);
-            if (!apply) return new Result(true, null) { Pays = PaysFor(k.Cost) };
+            if (!apply)
+            {
+                if (replaced == 0) return new Result(true, null) { Pays = PaysFor(k.Cost) };
+                var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
+                World.BeltsUnderRefund(kind, c.Pos, back);
+                var preview = new Dictionary<string, int>();
+                for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
+                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(k.Cost), Warning = warning };
+            }
+            Dictionary<string, int> refund = null;
+            if (replaced > 0)
+            {
+                var before = World.Pile.ToArray();
+                World.ClearBeltsUnder(kind, c.Pos, events);
+                refund = new Dictionary<string, int>();
+                var after = World.Pile;
+                for (int i = 0; i < after.Length; i++)
+                    if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            }
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
             World.Pay(k.Cost, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             World.StartFrame(id, events);
             UpdateSight();
-            return Result.Made(id);
+            return new Result(true, null, refund, id) { Replaced = replaced, Warning = warning };
         }
 
         Result DoPlaceBelt(PlaceBelt c, bool apply)

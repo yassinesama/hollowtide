@@ -292,11 +292,22 @@ namespace Hollowtide.UI
         // A new run starts with every cheat off.
         public void ResetRun() { fireImmortal = revealAll = godMode = endlessPile = false; riftChoice = -1; }
 
-        public void ShowResult(UiCommand cmd, UiResult r)
+        // Returns the words of a no, so the caller can float them over the map too (never a silent zero).
+        public string ShowResult(UiCommand cmd, UiResult r)
         {
             string name = Names.TryGetValue(cmd.GetType().Name, out var n) ? n : cmd.GetType().Name;
-            status.text = r.ok ? name + ": done" : name + ": " + catalog.ReasonText(r.reason);
+            string why = r.ok ? null : NoWords(cmd, r.reason);
+            status.text = r.ok ? name + ": done" : name + ": " + why;
             status.color = r.ok ? UiKit.Good : UiKit.Bad;
+            return why;
+        }
+
+        // A unit or monster kind the map dropped answers unknown_kind (9 Nov): say which, in words.
+        string NoWords(UiCommand cmd, string reason)
+        {
+            string kind = cmd is DebugSpawnUnit su ? su.kind : cmd is DebugSpawnEnemy se ? se.kind : null;
+            if (reason == "unknown_kind" && kind != null) return "The map has no " + kind.Replace('_', ' ') + " at this ring";
+            return catalog.Words.Refused(reason);
         }
 
         // Called every frame while open: rift buttons follow the map, toggles show on or off.

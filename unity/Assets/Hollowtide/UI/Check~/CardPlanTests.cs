@@ -42,5 +42,21 @@ namespace Hollowtide.UI.Check
 
         [Fact]
         public void A_tip_for_every_target_rule() => Assert.Equal(5, CardPlan.RuleTips.Length);
+
+        // Idle (9 Nov): the card shows what it makes next, greyed, and what it lacks in words.
+        [Fact]
+        public void Idle_shows_the_next_unit_or_item_and_what_it_needs()
+        {
+            var barracks = new List<(string unit, IDictionary<string, int> output)> { ("archer", new Dictionary<string, int>()) };
+            Assert.Equal(("archer", true), CardPlan.Next(barracks));
+            var forge = new List<(string unit, IDictionary<string, int> output)> { (null, new Dictionary<string, int> { ["iron"] = 1 }) };
+            Assert.Equal(("iron", false), CardPlan.Next(forge));
+            Assert.Equal(((string)null, false), CardPlan.Next(null));
+
+            Assert.Equal("needs 5 stone", CardPlan.Needs(new Dictionary<string, int> { ["stone"] = 5 }, k => k));
+            Assert.Equal("needs 5 stone and 2 wood", CardPlan.Needs(new List<KeyValuePair<string, int>> { new("stone", 5), new("wood", 2) }, k => k));
+            Assert.Equal("needs 5 stone, 2 wood and 1 iron", CardPlan.Needs(new List<KeyValuePair<string, int>> { new("stone", 5), new("wood", 2), new("iron", 1) }, k => k));
+            Assert.Equal("", CardPlan.Needs(new Dictionary<string, int> { ["stone"] = 0 }, k => k));
+        }
     }
 }

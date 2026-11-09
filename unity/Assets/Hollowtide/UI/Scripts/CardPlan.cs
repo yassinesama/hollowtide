@@ -45,6 +45,29 @@ namespace Hollowtide.UI
             return f > 0.6f ? 0 : f >= 0.3f ? 1 : 2;
         }
 
+        // What it makes next while it waits (9 Nov): the first recipe's unit, else its first output item.
+        // isUnit tells which picture to use; kind null when it makes nothing.
+        public static (string kind, bool isUnit) Next(IEnumerable<(string unit, IDictionary<string, int> output)> recipes)
+        {
+            if (recipes == null) return (null, false);
+            foreach (var r in recipes)
+            {
+                if (!string.IsNullOrEmpty(r.unit)) return (r.unit, true);
+                if (r.output != null) foreach (var k in r.output.Keys) if (!string.IsNullOrEmpty(k)) return (k, false);
+            }
+            return (null, false);
+        }
+
+        // "needs 5 stone", "needs 5 stone and 2 wood", "needs 5 stone, 2 wood and 1 iron"; "" when nothing lacks.
+        public static string Needs(IEnumerable<KeyValuePair<string, int>> missing, System.Func<string, string> itemName)
+        {
+            var parts = new List<string>();
+            if (missing != null) foreach (var kv in missing) if (kv.Value > 0) parts.Add(kv.Value + " " + (itemName != null ? itemName(kv.Key) : kv.Key));
+            if (parts.Count == 0) return "";
+            string last = parts[parts.Count - 1];
+            return "needs " + (parts.Count == 1 ? last : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " and " + last);
+        }
+
         // The words behind each target button's picture (hover tips), in UiTargetRule order.
         public static readonly string[] RuleTips =
         {

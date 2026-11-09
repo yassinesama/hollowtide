@@ -188,7 +188,7 @@ namespace Hollowtide.UI
                 bool wasOpen = admin.Open;
                 admin.Destroy();
                 admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                    cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
+                    cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) SayNo(no, Game.State.hero.pos); }), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             admin.game = Game;
                 if (wasOpen) admin.Toggle();
@@ -327,7 +327,7 @@ namespace Hollowtide.UI
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
+                cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) SayNo(no, Game.State.hero.pos); }), RestartWith, IsTouch);
             admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
             admin.game = Game;
             stamps = new StampPanel(safeRoot, Placement);
@@ -528,6 +528,7 @@ namespace Hollowtide.UI
             }
             if (cmd is RepairWall) { Sound("place", at); overlay.Float("Mended", at, UiKit.Good); return; }
             if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall) Sound("place", at);
+            if (!string.IsNullOrEmpty(r.warning)) overlay.Float(Catalog.ReasonText(r.warning), at, UiKit.Flame);   // placed, with a caution (9 Nov)
             if (cmd is Remove || cmd is RemoveBeltRun)
             {
                 Sound("dismantle", at);
@@ -596,7 +597,7 @@ namespace Hollowtide.UI
             if (h.hasMoveTo) errand.moving = true;
             // He walked off to somewhere else (a right click on the ground): drop it.
             if (h.hasMoveTo && (h.moveTo - errand.stop).sqrMagnitude > 9f) { errand = null; return; }
-            bool there = (h.pos - errand.stop).sqrMagnitude < 2.25f;
+            bool there = (h.pos - errand.stop).sqrMagnitude < 0.25f;   // half a metre: 1.5 m short could leave the nearest thing out of reach
             bool stopped = errand.moving && !h.hasMoveTo;   // stopped as close as the ground lets him
             // Never set off (the ground gave him no road): send it anyway after a moment, so the game
             // answers with its words instead of the click doing nothing.

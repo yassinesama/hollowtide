@@ -38,6 +38,8 @@ namespace Hollowtide.UI
         Image cookRing, cookIcon;
         readonly List<Image> waitIcons = new List<Image>();
         readonly List<Text> waitNumbers = new List<Text>();
+        Text cookNeeds;     // idle: "needs 5 stone" beside the greyed picture of what it makes next (9 Nov)
+        BarRow cardRow;
         readonly Dictionary<string, Text> eatCounts = new Dictionary<string, Text>();
         readonly Image[] ruleFrames = new Image[5];
         readonly Button[] ruleButtons = new Button[5];
@@ -145,7 +147,8 @@ namespace Hollowtide.UI
         {
             for (int i = body.childCount - 1; i >= 0; i--) Object.Destroy(body.GetChild(i).gameObject);
             eatNumbers.Clear(); makeNumbers.Clear(); eatFills.Clear(); ammoFills.Clear(); ammoNumbers.Clear(); eatCounts.Clear();
-            cookRow = null; cookRing = cookIcon = null; waitIcons.Clear(); waitNumbers.Clear();
+            cookRow = null; cookRing = cookIcon = null; cookNeeds = null; waitIcons.Clear(); waitNumbers.Clear();
+            cardRow = row;
             rangeText = shotsText = null;
             for (int i = 0; i < 5; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
             y = 0;
@@ -256,6 +259,8 @@ namespace Hollowtide.UI
                 n.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 62 + i * 50, -4), new Vector2(28, 24));
                 waitIcons.Add(ic); waitNumbers.Add(n);
             }
+            cookNeeds = UiKit.Label("needs", cookRow, "", 13, Needed, TextAnchor.MiddleLeft, true);
+            cookNeeds.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad + 40, -4), new Vector2(-Pad - 44, 24));
             y -= 38;
         }
 
@@ -266,27 +271,33 @@ namespace Hollowtide.UI
             if (cookRow == null) return;
             bool cooking = known && (!string.IsNullOrEmpty(stats.cookingItem) || !string.IsNullOrEmpty(stats.cookingUnit));
             cookRing.fillAmount = cooking ? Mathf.Clamp01(stats.progress) : 0f;
-            cookIcon.enabled = cooking;
+            // Idle: the picture of what it makes next, greyed, and what it lacks in words (9 Nov).
+            var next = cooking || cardRow == null ? (null, false) : CardPlan.Next(cardRow.recipes.ConvertAll(r => (r.unit, (IDictionary<string, int>)r.output)));
+            cookIcon.enabled = cooking || next.kind != null;
             string tip;
             if (cooking)
             {
+                cookIcon.color = Color.white;
                 if (!string.IsNullOrEmpty(stats.cookingItem)) UiIcons.Apply(cookIcon, UiIcons.Group.Items, stats.cookingItem, catalog.ItemColor(stats.cookingItem));
                 else UiIcons.Apply(cookIcon, UiIcons.Group.Buildings, stats.cookingUnit, UiKit.Gold, UiKit.Circle);
                 string what = !string.IsNullOrEmpty(stats.cookingItem) ? catalog.ItemName(stats.cookingItem) : stats.cookingUnit;
                 tip = "Making " + what + ", " + Mathf.RoundToInt(stats.progress * 100f) + " percent" + (stats.secondsLeft > 0 ? ", " + Mathf.CeilToInt(stats.secondsLeft) + " s left" : "");
             }
-            else tip = known && stats.missing.Count > 0 ? "Waiting: it needs these before it can start" : "Idle";
-            int i = 0;
-            if (!cooking && known)
-                foreach (var kv in stats.missing)
+            else
+            {
+                if (next.kind != null)
                 {
-                    if (i >= waitIcons.Count) break;
-                    waitIcons[i].enabled = true;
-                    UiIcons.Apply(waitIcons[i], UiIcons.Group.Items, kv.Key, catalog.ItemColor(kv.Key));
-                    waitNumbers[i].text = kv.Value.ToString();
-                    i++;
+                    if (next.isUnit) UiIcons.Apply(cookIcon, UiIcons.Group.Buildings, next.kind, UiKit.Gold, UiKit.Circle);
+                    else UiIcons.Apply(cookIcon, UiIcons.Group.Items, next.kind, catalog.ItemColor(next.kind));
+                    cookIcon.color = new Color(0.55f, 0.55f, 0.55f, 0.6f);   // greyed: not started
                 }
-            for (; i < waitIcons.Count; i++) { waitIcons[i].enabled = false; waitNumbers[i].text = ""; }
+                string nextName = next.kind == null ? null : next.isUnit ? next.kind : catalog.ItemName(next.kind);
+                string needs = known ? CardPlan.Needs(stats.missing, catalog.ItemName) : "";
+                tip = needs.Length > 0 ? (nextName != null ? "Next: " + nextName + ", " : "") + "it " + needs + " before it can start" : nextName != null ? "Next: " + nextName + ", idle" : "Idle";
+            }
+            cookNeeds.text = !cooking && known ? CardPlan.Needs(stats.missing, catalog.ItemName) : "";
+            // The words carry the shortfall now; the old icon row stays hidden.
+            for (int i = 0; i < waitIcons.Count; i++) { waitIcons[i].enabled = false; waitNumbers[i].text = ""; }
             cookTip = tip;
         }
         string cookTip;

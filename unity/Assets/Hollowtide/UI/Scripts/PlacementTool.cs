@@ -152,7 +152,12 @@ namespace Hollowtide.UI
                 cornerFlip = !cornerFlip;
                 if (linePending && !routed && !usingRoad && pts.Count >= 2) { LinePoints(pts[0], pts[pts.Count - 1], cornerFlip, pts); TrimInside(lastState); BuildLineCommands(); }
             }
-            else Rotation = (Rotation + 90) % 360;
+            else
+            {
+                // Over a belt the ghost had turned itself: R carries on from the turn it shows.
+                if (fitRot >= 0 && Row.mode == PlaceMode.Point) { Rotation = fitRot; spliceByHand = true; }
+                Rotation = (Rotation + 90) % 360;
+            }
         }
 
         // Something was placed with this tool: the Cancel button then reads Done.
@@ -307,10 +312,32 @@ namespace Hollowtide.UI
             forkOn = -1; fitRot = -1;
             if (Row.mode == PlaceMode.Gate) return GateSpot(ground, game.State);
             var q = SnapBuilding(ground, Row.size);
+            if (Row.mode == PlaceMode.Point) SpliceFit(q, game.State);
             if (Row.mode != PlaceMode.Junction) return q;
             forkBelt = BeltOnTile(game.State, q);
             if (forkBelt != null) forkOn = forkBelt.id;
             return q;
+        }
+
+        // Over a belt line the ghost turns itself so the belt comes in at an in side and leaves by the
+        // out side (9 Nov, after the 11:00 game); R turns it by hand from there until it leaves the belt.
+        // No turn fits (a line through a tower): the player's rotation stays and the game's words say why.
+        bool spliceByHand, spliceTurned;
+        void SpliceFit(Vector2 q, UiState s)
+        {
+            spliceTurned = false;
+            UiBelt under = null;
+            if (MovingId == 0 && GhostArrows.HasAxis(Row.inSides, Row.outSides))
+                foreach (var bl in s.belts)
+                {
+                    var m = (bl.from + bl.to) / 2f;
+                    if (Mathf.Abs(m.x - q.x) < Row.size / 2f && Mathf.Abs(m.y - q.y) < Row.size / 2f) { under = bl; break; }
+                }
+            if (under == null) { spliceByHand = false; return; }
+            if (spliceByHand) return;
+            var run = BeltRun(under);
+            int turn = SideMath.SpliceTurn(Row.inSides, Row.outSides, SideOf(-run), SideOf(run), Rotation);
+            if (turn >= 0) { fitRot = turn; spliceTurned = turn != Rotation; }
         }
 
         static int Angle(Vector2 d) => SideMath.AngleOf(d.x, d.y);
@@ -401,6 +428,38 @@ namespace Hollowtide.UI
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
+            // Over a belt line (11:00 rule, 9 Nov): a building splices in, belt in at its back and out at
+            // its front; the game warns, still allowing it, when the belt carries what it does not take.
+            if (check.ok && sure && MovingId == 0 && Row.mode == PlaceMode.Point && OverBelt(game.State, p, Row.size))
+            {
+                // The pieces under it go and their price comes back (sim's Replaced and Refund for a splice).
+                CursorText += (spliceTurned ? ". Turned to fit the belt" : "") + ". Splices into the belt" + (check.replaced > 0 && check.refund != null && check.refund.Count > 0 ? ", " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces") + " give back " + catalog.Words.Bill(check.refund) : "");
+                CursorColor = UiKit.Good;
+            }
+            if (check.ok && sure && !string.IsNullOrEmpty(check.warning)) { CursorText += ". " + WarningWords(check.warning); CursorColor = UiKit.Flame; }
+        }
+
+        // "This belt carries stone, the sawmill takes wood": the game's code plus this row's name and inputs.
+        string WarningWords(string warning)
+        {
+            const string NotTaken = "belt_item_not_taken_";
+            if (!warning.StartsWith(NotTaken)) return catalog.ReasonText(warning);
+            var takes = CardPlan.Eats(Row.eats, Row.recipes.ConvertAll(r => (IDictionary<string, int>)r.input), null);
+            string carried = catalog.ItemName(warning.Substring(NotTaken.Length));
+            if (takes.Count == 0) return catalog.ReasonText(warning);
+            return "This belt carries " + carried + ", the " + Row.label.ToLower() + " takes " + string.Join(" and ", takes.ConvertAll(catalog.ItemName));
+        }
+
+        // Any belt piece under the footprint of a building this size at p.
+        static bool OverBelt(UiState s, Vector2 p, float size)
+        {
+            float h = size / 2f;
+            foreach (var bl in s.belts)
+            {
+                var m = (bl.from + bl.to) / 2f;
+                if (Mathf.Abs(m.x - p.x) < h && Mathf.Abs(m.y - p.y) < h) return true;
+            }
+            return false;
         }
 
         string Priced(Dictionary<string, int> cost)
@@ -1139,13 +1198,7 @@ namespace Hollowtide.UI
                 var before = line[lineInFlowOrder || !back ? line.Count - 2 : 1];
                 FlowHead(last, before);
                 if (back && res.ok) CursorText += ". " + RunsToward(dragFrom, game);
-                // Against another belt's side it stops: items wait there until a merge joins them.
-                if (answered && flow.endsBesideBelt && res.ok)
-                {
-                    var post = last + (last - before).normalized * (Tile / 2f - 0.15f);   // at the tile's far edge, clear of the arrow head
-                    ghost.Over.Box(Ghost.Ground(post, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, new Color(1f, 0.8f, 0.2f, 1f));
-                    CursorText += ". Ends here. Drop a belt merge on the other belt to join";
-                }
+                // A belt ending on another belt's side joins it now (side join, 9 Nov): no merge words.
             }
         }
 

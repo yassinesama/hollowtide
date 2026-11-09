@@ -220,13 +220,15 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void A_belt_ending_against_a_belt_side_says_so()
+        public void A_belt_ending_against_a_belt_side_joins_it()
         {
+            // Side joins (sim 839a70d, 9 Nov): a belt ending on another belt's side joins it, so the
+            // sim no longer flags it as stopping there, and the ghost has no merge words for it.
             var sim = ForkGhostSimTests.Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(-31, 1), T(-26, 1)))).Ok);
             var r = sim.Check(new PlaceBelt(L(T(-29, 4), T(-29, 2))));
             Assert.True(r.Ok, r.ToString());
-            Assert.True(r.EndsBesideBelt);
+            Assert.False(r.EndsBesideBelt);
         }
 
         // A drag from the middle of a 3 by 3 forge: the ghost's line starts on its east edge tile, and

@@ -96,6 +96,34 @@ namespace Hollowtide.UI.Check
             Assert.Equal(270, at0.Find(a => a.color == ArrowColor.Out).angle);
         }
 
+        // Splicing into a belt (9 Nov): the turn the ghost picks lets the sim link the belt in at an in
+        // side and out at the out side, for every maker and every way the belt can run.
+        [Fact]
+        public void A_maker_over_a_belt_turns_so_the_sim_takes_it_in_and_gives_it_on()
+        {
+            var content = TheSim.Value.Content;
+            foreach (var b in content.Tables.Buildings)
+            {
+                if (b.Role != BuildingRole.Refiner) continue;
+                int ins = 0, outs = 0;
+                foreach (var (side, input) in content.Sockets(b.Name, 0)) { if (input) ins |= 1 << side; else outs |= 1 << side; }
+                for (int enter = 0; enter < 4; enter++)
+                {
+                    int exit = (enter + 2) % 4;   // a straight belt
+                    int rot = SideMath.SpliceTurn(ins, outs, enter, exit);
+                    if (rot < 0) continue;
+                    var socks = content.Sockets(b.Name, rot);
+                    Assert.Contains(socks, x => x.input && x.side == enter);
+                    Assert.Contains(socks, x => !x.input && x.side == exit);
+                }
+            }
+            // The sawmill over an east to west belt: in from the east (1), out to the west (3).
+            int sIn = 0, sOut = 0;
+            foreach (var (side, input) in content.Sockets("sawmill", 0)) { if (input) sIn |= 1 << side; else sOut |= 1 << side; }
+            Assert.True(SideMath.SpliceTurn(sIn, sOut, 1, 3) >= 0);
+            Assert.Equal(-1, SideMath.SpliceTurn(0, 0, 1, 3));   // a tower: no turn fits
+        }
+
         [Fact]
         public void Fork_on_empty_ground_has_no_arrows_and_says_so()
         {

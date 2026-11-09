@@ -366,6 +366,7 @@ namespace Hollowtide.UI
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
         public bool cutAtCircle;                  // for PlaceBelt: it ran past the build circle, points is only the stretch inside
         public List<Vector2> bridges;             // for PlaceBelt and PlaceBeltPiece: the tile centres that become bridges, in line order, may be null
+        public string warning;                    // a yes with a caution (sim, 9 Nov), e.g. belt_item_not_taken_stone: shown amber, still allowed
         public List<UiIdAnswer> perId;            // for RebuildAll, CallUnits, MoveUnits: one answer per id (sim's Result.PerUnit, reason null when it went), may be null
         public Dictionary<string, int> bridgeCost; // the same: what those bridge tiles cost, item to count, may be null
         public Vector2? crossAt;                  // refused "no_cross": the tile that cannot be crossed, for a red mark

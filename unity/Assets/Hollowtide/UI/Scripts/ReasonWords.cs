@@ -69,6 +69,14 @@ namespace Hollowtide.UI
                 var item = itemName(reason.Substring("resource_locked_".Length));
                 return char.ToUpper(item[0]) + item.Substring(1) + " is not open on this map yet";
             }
+            // belt_crosses_sawmill: a belt passes a building sideways and cannot feed it (sim, 9 Nov).
+            if (reason.StartsWith("belt_crosses_")) return "A belt crosses here sideways, it cannot feed the " + reason.Substring("belt_crosses_".Length).Replace('_', ' ');
+            // belt_item_not_taken_stone: a warning, the building is still placed (sim, 9 Nov).
+            if (reason.StartsWith("belt_item_not_taken_"))
+            {
+                string what = itemName(reason.Substring("belt_item_not_taken_".Length));
+                return "This belt carries " + what + ", the building does not take it";
+            }
             // ruin_in_the_way_arrow_tower: a ruin under a belt drag (sim, 9 Nov).
             if (reason.StartsWith("ruin_in_the_way"))
             {

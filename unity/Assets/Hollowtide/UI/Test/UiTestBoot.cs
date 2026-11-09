@@ -419,13 +419,33 @@ namespace Hollowtide.UI.Test
             ui.Placement.Cancel();
             yield return Frames(2);
 
-            // 5d. A sawmill over the belt to the frost tower: red, "A belt is in the way, take it down first" (9 Nov).
+            // 5d. A sawmill over the belt to the frost tower: "Splices into the belt", with the amber warning that the belt carries stone (9 Nov, 11:00 rule).
             ui.PickTool("sawmill");
             Mouse(new Vector2(-5.4f, 9.6f));
             yield return Frames(3);
             Debug.Log("ui shot: sawmill over belts: " + ui.Placement.CursorText);
             yield return Shot(dir, "ui-05d-over-belts.png");
             ui.Placement.Cancel();
+
+            // 5d2. A sawmill ghost over a belt running east to west, left at rotation 0: it turns itself so
+            // the belt enters an in side and leaves by its out side (9 Nov, after the 11:00 game).
+            {
+                var line = new System.Collections.Generic.List<UiBelt>();
+                for (int i = 0; i < 9; i++)
+                {
+                    var c = new Vector2(13.5f - i, -8.5f);
+                    line.Add(new UiBelt { id = 9100 + i, from = c + new Vector2(0.5f, 0f), to = c - new Vector2(0.5f, 0f) });
+                }
+                game.State.belts.AddRange(line);
+                ui.PickTool("sawmill");
+                Mouse(new Vector2(9.5f, -8.5f));
+                yield return Frames(4);
+                Debug.Log("ui shot: sawmill snapped onto an east to west belt: " + ui.Placement.CursorText);
+                yield return Shot(dir, "ui-05d2-splice-turn.png");
+                ui.Placement.Cancel();
+                foreach (var bl in line) game.State.belts.Remove(bl);
+                yield return Frames(2);
+            }
             yield return Frames(2);
 
             // 5e. A plank wall dragged along the wooden wall at y 18: "Upgrades 8 pieces", green over it.

@@ -16,6 +16,26 @@ namespace Hollowtide.UI
         public static int AngleToSim(int angle) { angle = ((angle % 360) + 360) % 360; return angle == 90 ? 0 : angle == 0 ? 1 : angle == 270 ? 2 : 3; }
         public static int SideOf(float dx, float dy) => System.Math.Abs(dx) >= System.Math.Abs(dy) ? (dx >= 0 ? 1 : 3) : (dy >= 0 ? 0 : 2);
         public static int AngleOf(float dx, float dy) => System.Math.Abs(dx) >= System.Math.Abs(dy) ? (dx >= 0 ? 0 : 180) : (dy >= 0 ? 90 : 270);
+        // A building's side bits (N1 E2 S4 W8 at rotation 0) after a clockwise turn of rotation degrees.
+        public static int TurnBits(int bits, int rotation)
+        {
+            int k = ((rotation / 90) % 4 + 4) % 4, o = 0;
+            for (int s = 0; s < 4; s++) if ((bits & (1 << s)) != 0) o |= 1 << ((s + k) % 4);
+            return o;
+        }
+
+        // Splicing into a belt (9 Nov): the turn that takes the belt in at an in side (enter, the
+        // upstream end) and out at the out side (exit), trying `prefer` first; -1 when none does.
+        public static int SpliceTurn(int ins, int outs, int enter, int exit, int prefer = 0)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int rot = (((prefer / 90) + i) % 4) * 90;
+                if ((TurnBits(ins, rot) & (1 << enter)) != 0 && (TurnBits(outs, rot) & (1 << exit)) != 0) return rot;
+            }
+            return -1;
+        }
+
         // One tile towards this sim side.
         public static (int x, int y) Step(int side) => side == 0 ? (0, 1) : side == 1 ? (1, 0) : side == 2 ? (0, -1) : (-1, 0);
     }

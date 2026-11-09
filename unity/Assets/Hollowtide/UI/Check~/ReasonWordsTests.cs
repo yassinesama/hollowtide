@@ -25,6 +25,8 @@ namespace Hollowtide.UI.Check
         [InlineData("no_cross", "Cannot cross here")]
         [InlineData("belt_crossing", "Crosses your belt, use a merge")]
         [InlineData("belt_in_the_way", "A belt is in the way, take it down first")]
+        [InlineData("belt_crosses_sawmill", "A belt crosses here sideways, it cannot feed the sawmill")]
+        [InlineData("belt_item_not_taken_iron", "This belt carries iron ore, the building does not take it")]
         [InlineData("ruin_in_the_way_arrow_tower", "A ruined arrow tower is in the way: rebuild or take it down")]
         [InlineData("ruin_in_the_way", "A ruined building is in the way: rebuild or take it down")]
         public void One_refusal_reads_as_words(string reason, string words) => Assert.Equal(words, W.Text(reason));

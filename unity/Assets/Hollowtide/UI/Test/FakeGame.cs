@@ -506,12 +506,13 @@ namespace Hollowtide.UI.Test
                     if (row == null) return UiResult.No("unknown_kind");
                     var r = Footprint(b.pos, row.size, b.kind == "mine" || b.kind == "lumber_camp");
                     if (!r.ok) return r;
-                    // Over a belt, as the sim does since 9 Nov: refused, the belt comes down first.
-                    if (b.kind != "belt_junction" && b.kind != "belt_overflow" && State.belts.Exists(x =>
+                    // Over a belt (11:00 rule, 9 Nov): it splices in. The fake's belts carry stone, so a
+                    // sawmill gets the sim's warning and is still allowed.
+                    bool onBelt = b.kind != "belt_junction" && b.kind != "belt_overflow" && State.belts.Exists(x =>
                     {
                         var beltMid = (x.from + x.to) / 2f;
                         return Mathf.Abs(beltMid.x - b.pos.x) < row.size / 2f && Mathf.Abs(beltMid.y - b.pos.y) < row.size / 2f;
-                    })) return UiResult.No("belt_in_the_way");
+                    });
                     r = Pay(row.cost, 1, commit);
                     var under = b.kind == "belt_junction" ? new List<UiBelt>() : State.belts.FindAll(x =>
                     {
@@ -530,6 +531,7 @@ namespace Hollowtide.UI.Test
                             foreach (var kv in r.refund) State.pile[kv.Key] = State.Pile(kv.Key) + kv.Value;
                         }
                     }
+                    if (r.ok && onBelt && b.kind == "sawmill") r.warning = "belt_item_not_taken_stone";
                     if (!r.ok || !commit) return r;
                     var nb = Building(b.kind, b.pos.x, b.pos.y, b.rotation);
                     nb.hp = nb.maxHp = 200;

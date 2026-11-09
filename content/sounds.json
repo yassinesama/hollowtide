@@ -107,6 +107,8 @@
 
   "random": {
     "night.sounds":        {"clip": ["night_owl.ogg", "night_creak.ogg", "night_fire_pops.ogg", "night_howl_far.ogg", "night_crickets.ogg"], "volume": 1.0, "playIn": ["Night"], "everySeconds": [10, 30], "season": "Summer", "note": "one sound at a time, picked at random from the list, one every 10 to 30 s. Each clip carries its own loudness: owl, creak and fire -24 dB, howl and crickets -28"},
-    "night.sounds.winter": {"clip": ["night_owl.ogg", "night_creak.ogg", "night_fire_pops.ogg", "night_howl_far.ogg"], "volume": 1.0, "playIn": ["Night"], "everySeconds": [10, 30], "season": "Winter", "note": "the same in winter, without the crickets"}
+    "night.sounds.winter": {"clip": ["night_owl.ogg", "night_creak.ogg", "night_fire_pops.ogg", "night_howl_far.ogg"], "volume": 1.0, "playIn": ["Night"], "everySeconds": [10, 30], "season": "Winter", "note": "the same in winter, without the crickets"},
+    "night.sounds.autumn": {"clip": ["night_owl.ogg", "night_creak.ogg", "night_fire_pops.ogg", "night_howl_far.ogg", "night_crickets.ogg"], "volume": 1.0, "playIn": ["Night"], "everySeconds": [10, 30], "season": "Autumn", "note": "the summer night sounds for now, so autumn nights are not silent (8 Nov)"},
+    "night.sounds.spring": {"clip": ["night_owl.ogg", "night_creak.ogg", "night_fire_pops.ogg", "night_howl_far.ogg", "night_crickets.ogg"], "volume": 1.0, "playIn": ["Night"], "everySeconds": [10, 30], "season": "Spring", "note": "the summer night sounds for now, so spring nights are not silent (8 Nov)"}
   }
 }

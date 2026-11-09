@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -58,6 +59,18 @@ namespace Hollowtide.World
             FeelHooks.RunStarted += NewRun;
             BuildingLights.Sway = BannerSway.Angle;
             FeelShots.StartIfAsked();
+            if (FeelClips.On) me.StartCoroutine(ClipFrames());
+        }
+
+        // Test runs with -clips: a frame for the moment clips once each frame is drawn.
+        static IEnumerator ClipFrames()
+        {
+            var drawn = new WaitForEndOfFrame();
+            while (true)
+            {
+                yield return drawn;
+                FeelClips.EndOfFrame();
+            }
         }
 
         // A new world: ids can repeat, so nothing keyed by an old id stays.
@@ -74,6 +87,7 @@ namespace Hollowtide.World
             me.emerge.Clear();
             me.bosses.Clear();
             me.creatures.Clear();
+            FeelClips.Clear();
             me.flashes.Clear();
         }
 

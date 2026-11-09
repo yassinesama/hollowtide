@@ -107,12 +107,37 @@ namespace Hollowtide.World
         {
             if (shotFolder == null || r.Kind != shotKind || r.Id != followId || !taken.Add(name)) return;
             due.Add((Time.time + delay, name));
+            Clip(r.Kind, name, delay);
         }
 
         void Snap(Launcher l, string name, float delay = 0f)
         {
             if (shotFolder == null || l.Kind != shotKind || l.Id != followId || !taken.Add(name)) return;
             due.Add((Time.time + delay, name));
+            Clip(l.Kind, name, delay);
+        }
+
+        // With -clips, the moments the sound pages play get a clip too, under the names shift-sound asked for (8 Nov).
+        // A still is taken a little after its moment (lead): the clip's moment is the event itself, the grab for the
+        // kite's snatch, the hit for a bite, the bounce for a block.
+        void Clip(string kind, string moment, float delay)
+        {
+            var (name, lead) = (kind, moment) switch
+            {
+                ("carrion_kite", "carry") => ("kite_snatch", 0.6f),
+                ("carrion_kite", "attack-up") => ("kite_dive", -0.05f),
+                ("mire_eel", "attack-hit") => ("eel_bite", 0.25f),
+                ("mire_eel", "surfaced") => ("eel_surface", 0.1f),
+                ("bone_archer", "loosed") => ("archer_loose", 0.05f),
+                ("shield_husk", "block") => ("husk_block", 0.17f),
+                ("shield_husk", "attack-hit") => ("husk_mace", 0.25f),
+                ("drowned", "surfaced") => ("drowned_rise", 0.1f),
+                ("drowned", "attack-hit") => ("drowned_grab", 0.25f),
+                ("ballista_mast", "loosed") => ("ballista_loose", 0.1f),
+                ("harpoon_pier", "loosed") => ("harpoon_loose", 0.1f),
+                _ => ((string)null, 0f),
+            };
+            if (name != null) FeelClips.Record(shotFolder, name, Time.time + delay - lead);
         }
 
         void TakeDue()
@@ -321,21 +346,6 @@ namespace Hollowtide.World
             {
                 var t = Oak.Find(anchor, kind + "_" + n);
                 if (t != null) r.P[n] = new Part { T = t, R0 = t.localRotation, P0 = t.localPosition, S0 = t.localScale };
-            }
-            // The model's top node is its root part (the kite's body, the eel's head, a walker's hips), and Oak.Make
-            // names it after the file and sets it to the anchor's own place: its joint, up at hip height, is lost.
-            // So find it by the file's name and take its rest pose from the model as content built it.
-            string rootPart = kind == "carrion_kite" ? "body" : kind == "mire_eel" ? "head" : "hips";
-            var model = ArtTable.Model(kind);
-            if (!r.P.ContainsKey(rootPart) && model != null)
-            {
-                var t = Oak.Find(anchor, kind);
-                if (t != null)
-                {
-                    var m = model.transform;
-                    r.P[rootPart] = new Part { T = t, R0 = m.localRotation, P0 = m.localPosition, S0 = m.localScale };
-                    t.localPosition = m.localPosition; t.localRotation = m.localRotation;
-                }
             }
             if (kind == "bone_archer")
             {

@@ -1,0 +1,86 @@
+using System.Collections.Generic;
+using Hollowtide.Bridge;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // Short clips of a moment for the sound choice pages (8 Nov, Yassine: "show the move with the sound"). In a
+    // muted test run with -clips, a picture switch (-creatureshots, later others) names a moment and this writes the
+    // frames around it: Before seconds ahead of it (from a small store of the last frames, so a moment nobody saw
+    // coming still gets its lead in) to After seconds past, a frame every Every seconds, as
+    // <folder>/clips/<name>/frame_000.png and on, plus moment.txt: the frame the moment lands on.
+    // unity/tools/clips_to_webm.py then makes one muted webm per moment. Frames are read at the end of the frame,
+    // once everything is drawn (WorkLayer runs EndOfFrame after WaitForEndOfFrame).
+    public static class FeelClips
+    {
+        const float Before = 0.3f, After = 1.2f, Every = 0.1f;
+        const int Kept = 4;   // 0.4 s of frames held for the lead in
+
+        sealed class Frame { public Texture2D Tex; public float At; }
+        sealed class Clip { public string Dir, Name; public float At, To, LastAt = -1f; public int Frames, MomentFrame = -1; }
+
+        static readonly List<Frame> kept = new List<Frame>();
+        static readonly List<Clip> clips = new List<Clip>();
+        static float nextGrab;
+        static bool? on;
+
+        public static bool On
+        {
+            get
+            {
+                if (!on.HasValue) on = TestRun.Muted && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-clips") >= 0;
+                return on.Value;
+            }
+        }
+
+        // Record a clip named <name> under folder of a moment at the time at (Time.time; now or a little ahead).
+        public static void Record(string folder, string name, float at)
+        {
+            if (!On || folder == null) return;
+            foreach (var c in clips) if (c.Name == name) return;
+            var clip = new Clip { Name = name, Dir = System.IO.Path.Combine(folder, "clips", name), At = at, To = at + After };
+            System.IO.Directory.CreateDirectory(clip.Dir);
+            clips.Add(clip);
+            Debug.Log($"clip: {name}, moment at {at:F2}");
+        }
+
+        // Every frame once it is drawn: every Every seconds a frame goes to the store and to each clip that wants it.
+        public static void EndOfFrame()
+        {
+            if (!On || Time.time < nextGrab) return;
+            nextGrab = Time.time + Every;
+            var now = new Frame { Tex = ScreenCapture.CaptureScreenshotAsTexture(), At = Time.time };
+            foreach (var c in clips)
+            {
+                foreach (var old in kept) Write(c, old);   // the lead in, the first time a clip is due
+                Write(c, now);
+            }
+            kept.Add(now);
+            while (kept.Count > Kept) { Object.Destroy(kept[0].Tex); kept.RemoveAt(0); }
+            for (int i = clips.Count - 1; i >= 0; i--)
+            {
+                var c = clips[i];
+                if (Time.time < c.To) continue;
+                System.IO.File.WriteAllText(System.IO.Path.Combine(c.Dir, "moment.txt"), c.MomentFrame.ToString());
+                Debug.Log($"clip done: {c.Name}, {c.Frames} frames, the moment on frame {c.MomentFrame}");
+                clips.RemoveAt(i);
+            }
+        }
+
+        static void Write(Clip c, Frame f)
+        {
+            if (f.At <= c.LastAt || f.At < c.At - Before - 0.01f) return;
+            if (c.MomentFrame < 0 && f.At >= c.At - 0.05f) c.MomentFrame = c.Frames;
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(c.Dir, $"frame_{c.Frames:000}.png"), f.Tex.EncodeToPNG());
+            c.Frames++;
+            c.LastAt = f.At;
+        }
+
+        public static void Clear()
+        {
+            clips.Clear();
+            foreach (var f in kept) Object.Destroy(f.Tex);
+            kept.Clear();
+        }
+    }
+}

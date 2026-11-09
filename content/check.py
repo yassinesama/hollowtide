@@ -435,13 +435,14 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
 
 # The ember tree (8 Nov evening, DESIGN.md "The ember tree"), effect keys agreed with sim.
 TECH_EFFECTS = {"arrowDamagePct", "towerRangeAdd", "towerReloadPct", "ballistaBoltsPerShot", "heroCarry", "heroSpeedPct",
-                "heroBowDamageMul", "heroRespawnMul", "refinerSpeedPct", "mineSpeedPct", "treeRegrowMul", "beltSpeedPct"}
+                "heroBowDamageMul", "heroRespawnMul", "refinerSpeedPct", "mineSpeedPct", "treeRegrowMul", "beltSpeedPct",
+                "catapultLeadShot"}   # lead shot (9 Nov)
 TECH_COLUMNS = ("towers", "hero", "works")
 
 
 def check_tech(tech, errors):
-    """Twelve technologies in three columns, each column tiers 1 to 4 once, known effect keys, a positive amount, an icon
-    in UI/Resources/Icons/Tech."""
+    """Technologies in three columns, each column a ladder of tiers 1 to n once each (the towers column is five long since
+    lead shot, 9 Nov), known effect keys, a positive amount, an icon in UI/Resources/Icons/Tech."""
     if not (isinstance(tech.get("embersFromLevel"), int) and tech["embersFromLevel"] >= 1):
         errors.append("tech.json: embersFromLevel must be a whole number of at least 1")
     seen = set()
@@ -466,8 +467,8 @@ def check_tech(tech, errors):
         if not os.path.exists(os.path.join(icons, t["icon"] + ".png")):
             errors.append(f"{where}: no icon at UI/Resources/Icons/{t['icon']}.png")
     for c, ts in tiers.items():
-        if sorted(ts) != [1, 2, 3, 4]:
-            errors.append(f"tech.json column {c}: tiers must be 1, 2, 3 and 4 once each, found {sorted(ts)}")
+        if len(ts) < 4 or sorted(ts) != list(range(1, len(ts) + 1)):
+            errors.append(f"tech.json column {c}: tiers must run 1, 2, 3 and on, once each, at least 4, found {sorted(ts)}")
 
 
 # Raw and refined (8 Nov night, DESIGN.md "Raw and refined"): wood and stone buy only the day one kit; the rest costs

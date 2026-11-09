@@ -33,6 +33,8 @@ bo.COLOURS.update({
     "rag": (0.30, 0.27, 0.33), "rag_light": (0.43, 0.39, 0.46), "feather": (0.19, 0.17, 0.21),
     "eel": (0.22, 0.35, 0.29), "eel_belly": (0.63, 0.67, 0.52), "weed": (0.27, 0.47, 0.22),
     "mud": (0.36, 0.30, 0.22), "plate": (0.40, 0.43, 0.48), "plate_light": (0.60, 0.63, 0.68), "beak": (0.80, 0.62, 0.30),
+    # The golem (9 Nov): rough grey rock, darker cracks, moss in them, one dull amber glow.
+    "rock": (0.52, 0.51, 0.48), "rock_dark": (0.36, 0.35, 0.34), "moss": (0.33, 0.49, 0.20), "glow_amber": (0.86, 0.56, 0.20),
 })
 
 
@@ -300,6 +302,70 @@ def build_shield_husk():
     return shapes + ls, {**piv, **lp}, {**kids, **lk}
 
 
+
+# ---- the golem (9 Nov, ring 3 breaker): a hulking stack of rough rock blocks with moss in the cracks, short thick legs,
+# long arms whose fists reach the ground, a small head sunk between the shoulders with one dull amber eye
+# (golem_head_glow). About 2 m tall. Parts and joints as the drowned: hips, torso, head, arm and forearm, thigh and shin.
+
+def rock_block(s, c, size, rng, colour="rock"):
+    """A rough block: a box turned a little about y, a few lumps to break its edges."""
+    s.box(c, size, colour, chamfer=0.04, turn=rng.uniform(-0.25, 0.25))
+    for _ in range(2):
+        d = (rng.uniform(-0.4, 0.4) * size[0], rng.uniform(-0.3, 0.3) * size[1], rng.uniform(-0.4, 0.4) * size[2])
+        s.lump((c[0] + d[0], c[1] + d[1], c[2] + d[2]), min(size) * 0.42, (1.0, 0.8, 1.0), colour, rng)
+
+
+def moss(s, c, r, rng):
+    s.lump(c, r, (1.3, 0.45, 1.3), "moss", rng)
+
+
+def build_golem():
+    p = "golem"
+    rng = random.Random(77)
+    hip = 0.72
+    hips = Shape(p + "_hips")
+    rock_block(hips, (0.0, 0.0, 0.0), (0.78, 0.3, 0.5), rng, "rock_dark")
+    torso = Shape(p + "_torso")    # leaning forward a little, the chest wider than the belly
+    rock_block(torso, (0.0, 0.3, 0.02), (0.72, 0.42, 0.5), rng)
+    rock_block(torso, (0.0, 0.72, 0.08), (1.0, 0.5, 0.62), rng)
+    rock_block(torso, (0.0, 1.08, 0.12), (1.08, 0.36, 0.6), rng, "rock_dark")
+    for sign in (-1.0, 1.0):       # the shoulder boulders
+        torso.lump((sign * 0.56, 1.02, 0.08), 0.27, (1.0, 0.9, 1.0), "rock", rng)
+        moss(torso, (sign * 0.5, 1.24, 0.08), 0.12, rng)
+    for c in ((0.18, 0.52, 0.33), (-0.24, 0.92, 0.39), (0.05, 0.98, 0.4), (-0.3, 0.5, 0.26)):   # moss in the cracks, front
+        moss(torso, c, 0.1, rng)
+    moss(torso, (0.1, 0.88, -0.24), 0.14, rng)
+    head = Shape(p + "_head")      # small, sunk between the shoulders, jutting forward
+    rock_block(head, (0.0, 0.1, 0.04), (0.34, 0.26, 0.32), rng)
+    head.box((0.0, 0.2, 0.06), (0.4, 0.07, 0.36), "rock_dark", chamfer=0.02)   # the heavy brow
+    head.lump((0.0, 0.1, 0.21), 0.065, (1.3, 0.75, 0.5), "glow_amber", random.Random(5))   # the one eye
+    moss(head, (0.08, 0.26, -0.02), 0.08, rng)
+    shapes = [hips, torso, head]
+    piv = {p + "_hips": (0.0, hip, 0.0), p + "_torso": (0.0, hip + 0.1, 0.0), p + "_head": (0.0, hip + 1.2, 0.22)}
+    kids = {p + "_torso": p + "_hips", p + "_head": p + "_torso"}
+    upper, fore = 0.74, 0.8
+    for side, sign in (("l", -1.0), ("r", 1.0)):
+        arm = Shape(f"{p}_arm_{side}")
+        arm.lump((0.0, -0.05, 0.0), 0.2, (1.0, 1.0, 1.0), "rock", rng)
+        rock_block(arm, (0.0, -upper * 0.55, 0.0), (0.26, upper * 0.8, 0.26), rng)
+        fa = Shape(f"{p}_forearm_{side}")
+        fa.lump((0.0, 0.0, 0.0), 0.17, (1.0, 1.0, 1.0), "rock", rng)   # the elbow
+        rock_block(fa, (0.0, -fore * 0.45, 0.0), (0.3, fore * 0.75, 0.3), rng, "rock_dark")
+        fa.lump((0.0, -fore, 0.02), 0.2, (1.05, 0.95, 1.1), "rock", rng)   # the fist, near the ground
+        moss(fa, (sign * 0.1, -fore * 0.3, 0.12), 0.07, rng)
+        shapes += [arm, fa]
+        sh = (sign * 0.62, hip + 1.08, 0.08)
+        piv[f"{p}_arm_{side}"] = sh
+        piv[f"{p}_forearm_{side}"] = (sh[0], sh[1] - upper, sh[2])
+        kids[f"{p}_arm_{side}"] = p + "_torso"
+        kids[f"{p}_forearm_{side}"] = f"{p}_arm_{side}"
+    ls, lp, lk = legs(p, hip - 0.05, 0.25, 0.34, 0.33, 0.15, "rock", "rock_dark")
+    for side in ("l", "r"):
+        kids[f"{p}_thigh_{side}"] = p + "_hips"
+    for sh in ls:   # thick blocky legs over the round limb
+        rock_block(sh, (0.0, -0.17, 0.0), (0.32, 0.28, 0.32), rng, "rock" if "thigh" in sh.name else "rock_dark")
+    return shapes + ls, {**piv, **lp}, {**kids, **lk}
+
 # ---- the carrion kite: a flyer, ragged wings flapping at the shoulder, talons that grab items off a belt
 
 def build_carrion_kite():
@@ -437,13 +503,13 @@ def split_glow(shapes, piv, kids):
     out = []
     for sh in shapes:
         out.append(sh)
-        if "glow" not in sh.colour:
+        if not any(c.startswith("glow") for c in sh.colour):
             continue
         g = Shape(sh.name + "_glow")
         index = {}
         keep_f, keep_c, keep_s = [], [], []
         for f, c, sm in zip(sh.f, sh.colour, sh.smooth):
-            if c != "glow":
+            if not c.startswith("glow"):
                 keep_f.append(f), keep_c.append(c), keep_s.append(sm)
                 continue
             for i in f:
@@ -528,6 +594,7 @@ def main():
         "shield_husk": build_shield_husk() + ({},),
         "carrion_kite": build_carrion_kite() + ({},),
         "mire_eel": build_mire_eel() + ({},),
+        "golem": build_golem() + ({},),
     }
     models, pivots = {}, {}
     for model, (shapes, piv, kids, empties) in built.items():
@@ -536,7 +603,7 @@ def main():
 
     scene = bpy.context.scene
     ground = bpy.data.meshes.new("ground")
-    ground.from_pydata([(-400, -200, -0.002), (200, -200, -0.002), (200, 200, -0.002), (-400, 200, -0.002)], [], [(0, 1, 2, 3)])
+    ground.from_pydata([(-600, -200, -0.002), (600, -200, -0.002), (600, 200, -0.002), (-600, 200, -0.002)], [], [(0, 1, 2, 3)])
     grass = bpy.data.materials.new("grass")
     grass.use_nodes = True
     grass.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.19, 0.42, 0.13, 1.0)
@@ -580,7 +647,7 @@ def main():
 
     # The strips: (file, model, [(label, pose)], gap between frames, height looked at, distance, pitch, yaw, plant feet,
     # water height or None). Walk frames are 0.3 s apart.
-    T = {"drowned": 1.6, "bone_archer": 1.1, "shield_husk": 1.4}
+    T = {"drowned": 1.6, "bone_archer": 1.1, "shield_husk": 1.4, "golem": 2.0}
     def walk(p, period, thigh, knee, arm, arms=("l", "r")):
         return [(f"walk {t:.1f} s", gait(p, t, period, thigh, knee, arm, arms)) for t in (0.0, 0.3, 0.6)]
 
@@ -621,6 +688,11 @@ def main():
             ("bite", {**swim(0.15, 14.0), "mire_eel_head": [("rx", -16.0)], "mire_eel_jaw": [("rx", 38.0)],
                       "mire_eel_seg_1": [("rx", 16.0), ("ry", 14.0 * math.sin(2 * math.pi * 0.15 / 1.2))]})], 2.4, 0.15, 7.0, 40.0, 30.0, False, 0.08),
     ]
+    strips.append(("creature_golem", "golem", [("rest", {})] + walk("golem", T["golem"], 16.0, 26.0, 18.0) + [
+        ("fists up", {"golem_torso": [("rx", -10.0)], "golem_arm_l": [("rx", -150.0)], "golem_arm_r": [("rx", -150.0)],
+                      "golem_forearm_l": [("rx", -30.0)], "golem_forearm_r": [("rx", -30.0)]}),
+        ("smash", {"golem_torso": [("rx", 25.0)], "golem_arm_l": [("rx", -60.0)], "golem_arm_r": [("rx", -60.0)],
+                   "golem_forearm_l": [("rx", -10.0)], "golem_forearm_r": [("rx", -10.0)]})], 2.4, 1.0, 9.0, 12.0, 125.0, True, None))
     root_x = 0.0
     for k, (file, model, frames, step, high, far, pitch, yaw, plant, water_y) in enumerate(strips):
         base = root_x - k * 40.0
@@ -656,19 +728,38 @@ def main():
 
     # All five at rest in a row, from the game's camera (pitch 50), the eel in a strip of water.
     made = []
-    for i, (model, lift) in enumerate((("drowned", 0.0), ("bone_archer", 0.0), ("shield_husk", 0.0), ("carrion_kite", 1.4), ("mire_eel", 0.0))):
+    for i, (model, lift) in enumerate((("drowned", 0.0), ("bone_archer", 0.0), ("shield_husk", 0.0), ("carrion_kite", 1.4), ("mire_eel", 0.0), ("golem", 0.0))):
         holder = bpy.data.objects.new(f"row_{model}", None)
         holder.location = game_to_blender((300.0 + i * 2.2, lift, 0.0))
         holder.rotation_euler = (0.0, 0.0, -math.radians(200.0))   # turned to face the camera
         scene.collection.objects.link(holder)
         made += [holder] + list(pose_copies(models[model], {}, holder, scene).values())
     pool(308.0, 310.8, -1.6, 1.6, 0.08)
-    target = Vector(game_to_blender((304.4, 0.6, 0.0)))
+    target = Vector(game_to_blender((305.5, 0.7, 0.0)))
     a = math.radians(50.0)
-    cam.location = target + Vector((0.0, math.cos(a), math.sin(a))) * 15.5
+    cam.location = target + Vector((0.0, math.cos(a), math.sin(a))) * 17.5
     cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
     scene.render.filepath = os.path.join(RENDERS, "wave2_creatures.png")
     bpy.ops.render.render(write_still=True)
+    for ob in made:
+        ob.hide_render = True
+
+    # The golem alone from the game's camera (pitch 50), beside a shield husk for size.
+    made = []
+    for model, x in (("golem", 100.0), ("shield_husk", 101.6)):
+        holder = bpy.data.objects.new(f"size_{model}", None)
+        holder.location = game_to_blender((x, 0.0, 0.0))
+        holder.rotation_euler = (0.0, 0.0, -math.radians(200.0))
+        scene.collection.objects.link(holder)
+        made += [holder] + list(pose_copies(models[model], {}, holder, scene).values())
+    target = Vector(game_to_blender((100.7, 0.9, 0.0)))
+    a = math.radians(50.0)
+    cam.location = target + Vector((0.0, math.cos(a), math.sin(a))) * 6.5
+    cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
+    scene.render.resolution_x, scene.render.resolution_y = 1200, 900
+    scene.render.filepath = os.path.join(RENDERS, "creature_golem_game.png")
+    bpy.ops.render.render(write_still=True)
+
 
 
 main()

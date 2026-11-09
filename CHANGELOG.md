@@ -76,6 +76,7 @@
 - Yassine, 11:05: why remove things that work. The no building on belts rule was an over correction of the morning's sawmill case; the rule is now narrow (refuse only a sideways crossing) and side joins are back, both with tests before they land.
 - UI (saved): a building ghost over a belt reads Splices into the belt, belt_crosses_<kind> and the amber belt_item_not_taken_<item> warning (new UiResult.warning, world maps it), the Drop a belt merge words gone.
 - Sim 839a70d (585 tests): side joins work (a belt ending on another's back or side links in, feeders take turns, a full trunk still lets each join in); a line through a ruined junction rebuilds it; RebuildAll with PerUnit (not_a_ruin, under_attack, busy, too_far, not_enough_<item>); ruin_in_the_way_<kind>; dayOnly; EndlessPile; prebuilt unloader item; belt-golden tool; tests for the stone arrows round trip and the bend beside a junction (no break found, his 09:42 case was the side join). Splice onto a belt line next.
+- Sim f17f0da (589 tests): a maker or tower placed on a belt line splices in when the line enters an in side and leaves the out side (pieces refunded), refused belt_crosses_<kind> sideways or through a tower, Result.Warning belt_item_not_taken_<item>, belt_in_the_way gone; units from a barracks stand on a spiral round the rally point.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

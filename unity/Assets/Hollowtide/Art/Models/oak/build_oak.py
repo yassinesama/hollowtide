@@ -76,6 +76,9 @@ COLOURS = {
     "cut_stone": (0.80, 0.77, 0.72),
     "cut_stone_dark": (0.70, 0.67, 0.63),
     "mortar": (0.45, 0.43, 0.41),
+    # The overflow junction's mark (9 Nov): a gold arrow on a dark plate on its front edge.
+    "gold": (1.0, 0.80, 0.12),
+    "gold_rim": (0.42, 0.24, 0.10),
 }
 CELL = 16
 GRID = 8
@@ -530,6 +533,18 @@ def build_junction(name):
     return shapes
 
 
+def build_overflow(name):
+    """The overflow junction (9 Nov): the junction with a dark plate and a gold arrow on the hub's front edge, south at
+    rotation 0, where everything goes out first."""
+    shapes = build_junction(name)
+    plate = Shape(name + "_plate")
+    edge, y = FORK / 2, TOP + 0.004
+    plate.box((0.0, y + 0.012, -edge + 0.1), (0.42, 0.024, 0.19), "gold_rim", chamfer=0.006)
+    arrow_mark(plate, 0.0, -edge + 0.1, 0.0, -1.0, 0.16, 0.34, y + 0.025, "gold")
+    shapes.append(plate)
+    return shapes
+
+
 def build_end(name):
     """The small end roller at the +z edge of a tile."""
     s = Shape(name)
@@ -689,6 +704,7 @@ MINE_ROPE = 0.52   # rope from the drum's side (y 0.92, z 0.1) down to the bucke
 
 PIVOTS = {
     "belt_junction_paddle": (0.0, TOP, 0.0),
+    "belt_overflow_paddle": (0.0, TOP, 0.0),
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
     "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, CAT_DECK + 0.52, 0.05), "catapult_turn": (0.0, CAT_DECK, 0.0), "catapult_stone": (0.0, CAT_DECK + 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
@@ -2268,6 +2284,7 @@ def main():
         "belt_turn_from_left": build_turn("belt_turn_from_left", "left"),
         "belt_bridge": build_bridge("belt_bridge"),
         "belt_junction": build_junction("belt_junction"),
+        "belt_overflow": build_overflow("belt_overflow"),
         "belt_end": build_end("belt_end"),
         "belt_water_straight": build_water_belt("belt_water_straight"),
         "belt_water_turn_from_right": build_water_belt("belt_water_turn_from_right", "right"),

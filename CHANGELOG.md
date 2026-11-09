@@ -94,6 +94,7 @@
 - Saved for the next cycle: world's glow table (golem dull amber), beltfeedto= for feel's starving retake, unit icons from IconRender (make icons needs a Unity slot); ui's splice cursor line trimmed.
 - Sim 0274759 (591 tests): a flame's ShotFired carries the aimed enemy and the aim in degrees (Amount) so the jet draws along the aim even when the cone kills at once; endless fromMinute; the sandbox redo proven at 60 s (every maker making, three unit kinds by 62 s), content commits.
 - Content 64c3d3a and d070f10: the sandbox runs (swarm waits three minutes, stone to both combiners, a barracks fed by forge iron through an overflow junction and three unloaders makes all three units; every maker working at 60 s).
+- From his 13:27 game (log 2026-11-09-132726-mountain-hold.jsonl): a working camp belt stopped when he dropped a junction on a tile of it just before its corner, then one on the corner. Rule: a junction dropped on a running belt keeps the line flowing as before; sim replays the log, fixes, tests.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

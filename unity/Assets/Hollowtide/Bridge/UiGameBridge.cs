@@ -24,6 +24,7 @@ namespace Hollowtide.Bridge
             checks = new AskedCache<string, UiResult>(runner, 512);
             sockets = new AskedCache<int, List<UiSocket>>(runner, 256);
             links = new AskedCache<int, List<UiPieceLink>>(runner, 256);
+            stats = new AskedCache<int, UiBuildingStats>(runner, 64);
             pointRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)>(runner, 512);
             routes = new AskedCache<long, (bool ok, string reason, List<Vector2> points)>(runner, 256);
             FillStatic();
@@ -125,6 +126,34 @@ namespace Hollowtide.Bridge
             into.AddRange(hit);
             return true;
         }
+        // The building card's numbers, asked of the sim thread and kept a moment like the sockets; false until the first answer.
+        public bool TryBuildingStats(int buildingId, UiBuildingStats into)
+        {
+            if (!(runner.Sim is RealSim real) || into == null) return false;
+            bool have = stats.Get(buildingId, out var hit, out bool askNow);
+            if (askNow)
+                stats.Ask<RealSim.CardAnswer>(buildingId, () => real.StatsOf(buildingId), answer =>
+                {
+                    if (answer == null) return null;
+                    var ts = answer.Stats;
+                    var made = new UiBuildingStats { isTower = answer.Tower, shotsPerMinute = ts.ShotsPerMinute, maxShotsPerMinute = ts.MaxShotsPerMinute, range = ts.Range, damagePerShot = ts.DamagePerShot };
+                    made.cookingItem = answer.CookItem >= 0 ? Name(runner.Sim.ItemNames, answer.CookItem) : null;
+                    made.cookingUnit = answer.CookUnit >= 0 ? Name(runner.Sim.UnitNames, answer.CookUnit) : null;
+                    made.progress = answer.Progress; made.secondsLeft = answer.SecondsLeft;
+                    foreach (var m in answer.Missing) made.missing[Name(runner.Sim.ItemNames, m.Item)] = m.Short;
+                    foreach (var r in answer.Rates) made.rates.Add(new UiItemRate { item = Name(runner.Sim.ItemNames, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute });
+                    return made;
+                });
+            if (!have || hit == null) return false;
+            into.rates.Clear();
+            foreach (var r in hit.rates) into.rates.Add(new UiItemRate { item = r.item, madePerMinute = r.madePerMinute, neededPerMinute = r.neededPerMinute });
+            into.isTower = hit.isTower; into.shotsPerMinute = hit.shotsPerMinute; into.maxShotsPerMinute = hit.maxShotsPerMinute; into.range = hit.range; into.damagePerShot = hit.damagePerShot;
+            into.cookingItem = hit.cookingItem; into.cookingUnit = hit.cookingUnit; into.progress = hit.progress; into.secondsLeft = hit.secondsLeft;
+            into.missing.Clear();
+            foreach (var m in hit.missing) into.missing[m.Key] = m.Value;
+            return true;
+        }
+
         public bool TryLinks(int buildingId, List<UiPieceLink> into)
         {
             into.Clear();
@@ -172,6 +201,7 @@ namespace Hollowtide.Bridge
         readonly AskedCache<string, UiResult> checks;
         readonly AskedCache<int, List<UiSocket>> sockets;
         readonly AskedCache<int, List<UiPieceLink>> links;
+        readonly AskedCache<int, UiBuildingStats> stats;
         readonly AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)> pointRoutes;
         readonly AskedCache<long, (bool ok, string reason, List<Vector2> points)> routes;
         // The buildings whose sockets the UI asked for, and when: the world draws their notches.
@@ -504,7 +534,7 @@ namespace Hollowtide.Bridge
             st.clock.day = s.Day;
             st.clock.phase = (UiPhase)s.Phase;
             st.clock.secondsLeftInPhase = s.SecondsLeftInPhase;
-            st.clock.season = (UiSeason)s.Season;
+            st.clock.seasonName = s.SeasonName; st.clock.seasonCount = s.SeasonCount; st.clock.nightCount = s.NightsInRun;
             // The runner's pace, not the snapshot's: a pause stops the ticks, so the sim's own speed would
             // keep saying 1x for the whole pause (the 8 Nov "stall"). So Space after a pause sends play.
             st.clock.speed = runner.Speed;
@@ -524,7 +554,7 @@ namespace Hollowtide.Bridge
             if (s.TutBar != null) tut.bar.AddRange(s.TutBar);
             tut.spot = new Vector2(s.TutSpotX, s.TutSpotY); tut.from = new Vector2(s.TutFromX, s.TutFromY); tut.to = new Vector2(s.TutToX, s.TutToY);
             st.hearthfire.bill.Clear();
-            for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i] });
+            for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i], fromPlanks = s.BillFromPlanks[i] });
             st.hearthfire.nextUnitCap = 0;
             if (runner.Sim is RealSim growing)
                 foreach (var level in growing.Sim.Content.HearthfireLevels)
@@ -698,6 +728,9 @@ namespace Hollowtide.Bridge
                 n++;
             }
             st.unitCount = n;
+            // The ember tree: embers to spend and what is bought, as the sim last copied them.
+            st.embers = s.Embers;
+            if (st.researched.Count != s.Researched.Count) { st.researched.Clear(); st.researched.AddRange(s.Researched); }
         }
 
         // "First light, build Nov 4 00:31": the map name with the build's date, read once per run.
@@ -800,7 +833,7 @@ namespace Hollowtide.Bridge
         }
 
         // The sim's target rule (0 closest to the goal, 1 strongest, 2 weakest) in the UI's words.
-        static UiTargetRule RuleOf(byte r) => r == 1 ? UiTargetRule.Strongest : r == 2 ? UiTargetRule.Weakest : UiTargetRule.ClosestToHearthfire;
+        static UiTargetRule RuleOf(byte r) => r == 1 ? UiTargetRule.Strongest : r == 2 ? UiTargetRule.Weakest : r == 3 ? UiTargetRule.FlyersFirst : r == 4 ? UiTargetRule.Nearest : UiTargetRule.ClosestToHearthfire;
 
         static string Name(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
 
@@ -969,6 +1002,22 @@ namespace Hollowtide.Bridge
                 c.rows.RemoveAll(x => x.kind == kind);
                 c.rows.InsertRange(Math.Min(i, c.rows.Count), copies);
                 i += copies.Count - 1;
+            }
+            // The ember tree's technologies, from content/tech.json when it is there (the UI's twelve defaults otherwise).
+            // Content writes the columns in lower case ("towers"); the UI's columns are "Towers", "Hero" and "Works".
+            if (content.TryGetValue("tech", out var techText) && JObject.Parse(techText)["techs"] is JArray techs)
+            {
+                c.techs.Clear();
+                foreach (var t in techs)
+                {
+                    string col = (string)t["column"] ?? "";
+                    c.techs.Add(new TechRow
+                    {
+                        id = (string)t["id"], column = col.Length > 0 ? char.ToUpperInvariant(col[0]) + col.Substring(1) : col,
+                        tier = (int?)t["tier"] ?? 1, name = (string)t["name"] ?? (string)t["id"], line = (string)t["line"] ?? "",
+                        effect = (string)t["effect"] ?? "", amount = (float?)t["amount"] ?? 0f,
+                    });
+                }
             }
             return c;
         }

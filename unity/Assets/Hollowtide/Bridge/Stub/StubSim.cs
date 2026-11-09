@@ -413,7 +413,7 @@ namespace Hollowtide.Bridge.Stub
         public void Fill(RenderSnapshot s)
         {
             s.Tick = tick; s.Day = day; s.Phase = phase; s.SecondsLeftInPhase = phaseLeft;
-            s.Season = (byte)(day > 3 ? 1 : 0); s.LakesFrozen = day > 3;
+            s.Season = (byte)(day > 3 ? 1 : 0); s.SeasonName = day > 3 ? "winter" : "summer"; s.SeasonCount = 2; s.NightsInRun = 6; s.LakesFrozen = day > 3;
             Array.Copy(pile, s.Pile, pile.Length);
             s.HearthX = 0; s.HearthY = 0; s.HearthLevel = 1; s.HearthLit = true;
             s.HeroX = heroX; s.HeroY = heroY; s.HeroFacing = heroFacing; s.HeroHp01 = 1;

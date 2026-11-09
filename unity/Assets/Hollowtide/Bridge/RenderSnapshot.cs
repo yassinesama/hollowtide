@@ -14,9 +14,16 @@ namespace Hollowtide.Bridge
         // Clock
         public int Tick;
         public int Day;
+        // The ember tree (sim 0ecaf39): embers to spend, and the technologies bought this run in the order bought,
+        // copied on the sim's thread so the screen never reads the sim's own list. ResearchedCount changes with it.
+        public int Embers, ResearchedCount = -1;
+        public readonly System.Collections.Generic.List<string> Researched = new System.Collections.Generic.List<string>();
         public byte Phase;          // 0 day, 1 dusk, 2 night
         public float SecondsLeftInPhase;
-        public byte Season;         // 0 summer, 1 winter
+        public byte Season;         // the season's place in content's list (seasons.json), any number of them
+        public string SeasonName = "summer";   // its name in content, as written there ("summer", "autumn", "winter"...)
+        public int SeasonCount = 1, NightsInRun;   // seasons in content's list; nights in the run (0: endless or unknown)
+        public bool Winter => string.Equals(SeasonName, "winter", System.StringComparison.OrdinalIgnoreCase);
         public bool LakesFrozen;
         public int Speed = 1;
         public byte Outcome;        // 0 running, 1 won, 2 lost
@@ -49,6 +56,7 @@ namespace Hollowtide.Bridge
         public const int MaxBill = 8;
         public int BillCount;
         public readonly int[] BillItem = new int[MaxBill], BillAsked = new int[MaxBill], BillDelivered = new int[MaxBill];
+        public readonly int[] BillFromPlanks = new int[MaxBill];   // on the wood line: how many of it planks pay
         public float HearthHp = 1f, HearthMaxHp = 1f;
         // Rifts, in the order of MapView.Rifts: open, seen (an outpost or the map shows it), tonight's wave.
         public int RiftCount;

@@ -52,6 +52,46 @@ namespace Hollowtide.Bridge
         }
         // A building's sockets, copied out of the sim's reused list: (pos, side 0 north 1 east 2 south
         // 3 west, input, free). Call on the sim thread (SimRunner.Ask).
+        // The building card (sim 1b6cb19): its rates per item over the last minute, and for a tower its shots a minute now
+        // and at most, its range and the damage of a shot. Null when there is no such building. On the sim thread.
+        // One answer for the card, copied on the sim thread. Cooking: the item a recipe makes (-1 none) or the
+        // unit a barracks makes (-1 none), how far along, the seconds left; Missing: what an idle maker waits for.
+        public sealed class CardAnswer
+        {
+            public readonly List<G.ItemRate> Rates = new List<G.ItemRate>();
+            public bool Tower; public G.TowerStatsView Stats;
+            public int CookItem = -1, CookUnit = -1; public float Progress, SecondsLeft;
+            public readonly List<G.ItemShort> Missing = new List<G.ItemShort>();
+        }
+
+        public CardAnswer StatsOf(int buildingId)
+        {
+            var st = sim.State;
+            var bs = st.Buildings;
+            for (int i = 0; i < bs.High; i++)
+            {
+                if (!bs.IsAlive(i)) continue;
+                ref readonly var b = ref bs.Get(i);
+                if (b.Id != buildingId) continue;
+                var a = new CardAnswer();
+                st.BuildingStats(b, a.Rates);
+                var kind = st.BuildingKindOf(b);
+                a.Tower = kind.FeedByItem != null;
+                if (a.Tower) a.Stats = st.TowerStats(b);
+                var job = st.BuildingJob(b, a.Missing);
+                if (job.Recipe >= 0 && job.Recipe < kind.Recipes.Length)
+                {
+                    var rec = kind.Recipes[job.Recipe];
+                    if (job.UnitKind >= 0) a.CookUnit = job.UnitKind;
+                    else if (rec.Out.Length > 0) a.CookItem = rec.Out[0];
+                    a.Progress = job.Progress;
+                    a.SecondsLeft = rec.Seconds * (1f - job.Progress);
+                }
+                return a;
+            }
+            return null;
+        }
+
         public List<(UnityEngine.Vector2 pos, int side, bool input, bool free)> SocketsOf(int buildingId)
         {
             var list = new List<(UnityEngine.Vector2, int, bool, bool)>();
@@ -355,6 +395,8 @@ namespace Hollowtide.Bridge
         {
             U.UiTargetRule.Strongest => G.TargetRule.Strongest,
             U.UiTargetRule.Weakest => G.TargetRule.Weakest,
+            U.UiTargetRule.FlyersFirst => G.TargetRule.FlyersFirst,
+            U.UiTargetRule.Nearest => G.TargetRule.Nearest,
             _ => G.TargetRule.ClosestToHearthfire,
         };
 
@@ -381,6 +423,7 @@ namespace Hollowtide.Bridge
                 case U.PlaceWall w: return new G.PlaceWall(V(w.from), V(w.to), w.kind);
                 // Taking down an upgraded wall takes the upgrade back; the old wall stands there again.
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
+                case U.Research rs: return new G.Research(rs.id);
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
                 case U.DebugBuildRadius br: return new G.DebugBuildRadius(br.tiles);
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
@@ -447,11 +490,20 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r) };
         }
         float outpostSees = 14f;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
         static int? RotationOf(G.Result r) => r.Rotation >= 0 ? r.Rotation : (int?)null;
+        // What a placement takes from the pile, item by item, with planks standing in for wood (sim's Result.Pays); null
+        // when the sim does not say, and the screen then works it out from the pile.
+        static Dictionary<string, int> PaysOf(G.Result r)
+        {
+            if (r.Pays == null) return null;
+            var d = new Dictionary<string, int>();
+            foreach (var kv in r.Pays) d[kv.Key] = kv.Value;
+            return d;
+        }
         // Grow refused: what the pile lacks of the bill, copied out; null otherwise.
         static Dictionary<string, int> MissingOf(G.Result r) => r.Missing == null ? null : new Dictionary<string, int>(r.Missing);
 
@@ -605,6 +657,8 @@ namespace Hollowtide.Bridge
         public void Fill(RenderSnapshot s)
         {
             FillClock(s);
+            s.Embers = sim.Embers;
+            if (s.ResearchedCount != sim.Researched.Count) { s.Researched.Clear(); foreach (var r in sim.Researched) s.Researched.Add(r); s.ResearchedCount = s.Researched.Count; }
             FillRifts(s);
             FillHero(s);
             FillMovers(s);
@@ -622,7 +676,7 @@ namespace Hollowtide.Bridge
             var st = sim.State;
             var clock = st.Clock;
             s.Tick = clock.Tick; s.Day = clock.Day; s.Phase = (byte)clock.Phase; s.SecondsLeftInPhase = clock.SecondsLeftInPhase;
-            s.Season = (byte)clock.SeasonIndex; s.Speed = clock.Speed; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
+            s.Season = (byte)clock.SeasonIndex; s.SeasonName = st.SeasonName(clock.SeasonIndex); s.SeasonCount = sim.Content.Calendar.Seasons.Count; s.NightsInRun = sim.Map.Endless != null ? 0 : clock.TotalNights; s.Speed = clock.Speed; s.LakesFrozen = st.LakesFrozen; s.Outcome = (byte)st.Outcome;
 
             var pile = st.PileByItem;
             for (int i = 0; i < s.Pile.Length; i++) s.Pile[i] = i < pile.Length ? pile[i] : 0;
@@ -638,7 +692,7 @@ namespace Hollowtide.Bridge
             s.TutStep = tut.Step; s.TutSteps = tut.Steps; s.TutText = tut.Text; s.TutSay = tut.Say; s.TutHelperText = tut.HelperText; s.TutTouchText = tut.TouchText; s.TutTouchHelperText = tut.TouchHelperText; s.TutBarKind = tut.BarKind; s.TutBar = tut.Bar;
             s.TutSpotX = tut.Spot.x; s.TutSpotY = tut.Spot.y; s.TutFromX = tut.From.x; s.TutFromY = tut.From.y; s.TutToX = tut.To.x; s.TutToY = tut.To.y;
             s.BillCount = Math.Min(h.Bill.Count, RenderSnapshot.MaxBill);
-            for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; }
+            for (int i = 0; i < s.BillCount; i++) { var line = h.Bill[i]; s.BillItem[i] = line.Item; s.BillAsked[i] = line.Count; s.BillDelivered[i] = line.Delivered; s.BillFromPlanks[i] = line.FromPlanks; }
         }
 
         void FillRifts(RenderSnapshot s)

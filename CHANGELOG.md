@@ -169,6 +169,7 @@
 - Decision: four seasons of three nights (summer, autumn, hard winter, spring), Mountain hold waves to night 12 with five bosses and golems from night 7, enemies 6 percent stronger per night (nightlyStrength, sim), content writes the rows.
 - Decision: a small barracks test map, content/maps/barracks.json, everything prebuilt and fed; make play-barracks launches it (Makefile).
 - World: the season reaches the world by name from content (was hard coded to two); -map maps/barracks.json already reaches the Mac player; ui gets seasonName and seasonCount for the top strip; content adds autumn and spring night sound rows.
+- UI (saved, uncompiled): top strip shows Night x of 12 and the season word tinted per name (summer gold, autumn orange, winter frost blue, spring green) from seasonName, seasonCount and nightCount; admin panel has four season buttons.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

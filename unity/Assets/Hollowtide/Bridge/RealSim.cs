@@ -440,6 +440,8 @@ namespace Hollowtide.Bridge
                 case U.HeroUnload u: return new G.HeroUnload(u.targetId);
                 case U.HeroToggleWeapon _: return new G.HeroToggleWeapon();
                 case U.HeroCallUnits h: return new G.HeroCallUnits(h.radius);
+                case U.CallUnits cu: return new G.CallUnits(new List<int>(cu.ids));
+                case U.MoveUnits mu: return new G.MoveUnits(new List<int>(mu.ids), new Vec2(mu.pos.x, mu.pos.y));
                 case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
                 case U.GrowHearthfire _: return new G.GrowHearthfire();
                 case U.Rebuild r: return new G.Rebuild(r.id);
@@ -490,13 +492,21 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r) };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r) };
         }
         float outpostSees = 14f;
         // A merge dropped on a belt: the rotation it takes; null off a belt.
         static int? RotationOf(G.Result r) => r.Rotation >= 0 ? r.Rotation : (int?)null;
         // What a placement takes from the pile, item by item, with planks standing in for wood (sim's Result.Pays); null
         // when the sim does not say, and the screen then works it out from the pile.
+        // A box selection's answer, one per id (sim's Result.PerUnit: CallUnits, MoveUnits, later RebuildAll), copied out; null otherwise.
+        static List<U.UiIdAnswer> PerIdOf(G.Result r)
+        {
+            if (r.PerUnit == null) return null;
+            var l = new List<U.UiIdAnswer>(r.PerUnit.Count);
+            foreach (var a in r.PerUnit) l.Add(new U.UiIdAnswer { id = a.Id, reason = a.Reason });
+            return l;
+        }
         static Dictionary<string, int> PaysOf(G.Result r)
         {
             if (r.Pays == null) return null;
@@ -915,6 +925,8 @@ namespace Hollowtide.Bridge
 
         int junctionKind = int.MinValue;
         int JunctionKind() => junctionKind != int.MinValue ? junctionKind : (junctionKind = sim.Content.Tables.FindBuilding(CommandLog.Junction));
+        int overflowKind = int.MinValue;   // the overflow junction (sim e3f4fc3): sides shown like the junction's
+        int OverflowKind() => overflowKind != int.MinValue ? overflowKind : (overflowKind = sim.Content.Tables.FindBuilding("belt_overflow"));
 
         void FillPieces(RenderSnapshot s)
         {
@@ -998,7 +1010,7 @@ namespace Hollowtide.Bridge
                 s.BuildingLight[bc] = (byte)b.Light; s.BuildingLightReason[bc] = (byte)b.LightReason;
                 // A junction's sides, from its links: where a belt brings items in, where one takes them away.
                 byte ins = 0, outs = 0;
-                if (b.Kind == JunctionKind())
+                if (b.Kind == JunctionKind() || b.Kind == OverflowKind())
                     foreach (var l in sim.BuildingLinks(b.Id)) { if (l.Out) outs |= (byte)(1 << l.Side); else ins |= (byte)(1 << l.Side); }
                 s.BuildingInSides[bc] = ins; s.BuildingOutSides[bc] = outs;
                 s.BuildingLastOut[bc] = (byte)b.LastOutSide;

@@ -80,6 +80,14 @@ namespace Hollowtide.UI.Test
             into.maxShotsPerMinute = into.isTower ? 60f : 0f;
             into.range = row != null ? row.range : 0f;
             into.damagePerShot = into.isTower ? 10f : 0f;
+            // Cooking: the barracks waits for 5 iron, any other maker is 60 percent through its first output.
+            into.cookingItem = into.cookingUnit = null; into.progress = 0f; into.secondsLeft = 0f; into.missing.Clear();
+            if (b.kind == "barracks") into.missing["iron"] = 5;
+            else if (row != null)
+            {
+                var makes = CardPlan.Makes(row.makes, row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output));
+                if (makes.Count > 0) { into.cookingItem = makes[0]; into.progress = 0.6f; into.secondsLeft = 4f; }
+            }
             return true;
         }
 
@@ -98,6 +106,7 @@ namespace Hollowtide.UI.Test
             var s = State;
             s.embers = 2;   // two embers to spend, so the tree shows a choice
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
+            s.clock.seasonName = "summer"; s.clock.seasonCount = 4; s.clock.nightCount = 12;
             foreach (var (k, n) in new[] { ("wood", 120), ("stone", 18), ("iron", 30), ("iron_ore", 6), ("coal", 12), ("lapis", 9), ("arrow", 40) }) s.pile[k] = n;
             s.hearthfire = new UiHearthfire { id = nextId++, pos = Vector2.zero, level = 2, lit = true, hp = 100, maxHp = 100 };
             FireNumbers();
@@ -248,7 +257,8 @@ namespace Hollowtide.UI.Test
         public List<Vector2> BridgesOnLine;
         public Vector2? CrossRefused;
 
-        static readonly string[] AllSides = { "north", "east", "south", "west" };
+        static readonly string[] FakeSeasons = { "summer", "autumn", "winter", "spring" };
+        static readonly string[] AllSides ={ "north", "east", "south", "west" };
 
         // As the sim: makers and gatherers give on every side, makers, towers and stores take on every
         // side, a junction takes and gives on every side.
@@ -549,6 +559,16 @@ namespace Hollowtide.UI.Test
                     }
                     return r;
                 }
+                case PlaceWall w when w.kind.StartsWith("gate_") && GateAt((w.from + w.to) / 2f) is UiWall oldGate:
+                {
+                    // A gate stepped up in place: the next gate's price, once (8 Nov).
+                    if (Strength(w.kind) <= Strength(oldGate.kind)) return UiResult.No("same_or_better");
+                    var row = catalog.Row(w.kind);
+                    if (row == null) return UiResult.No("unknown_kind");
+                    var r = Pay(row.cost, 1, commit);
+                    if (r.ok && commit) oldGate.kind = w.kind;
+                    return r;
+                }
                 case PlaceWall w when w.kind != "gate":
                 {
                     if (w.points.Count >= 2)
@@ -747,7 +767,7 @@ namespace Hollowtide.UI.Test
                     if (commit) SetPhase(dp.phase == "Night" ? UiPhase.Night : dp.phase == "Dusk" ? UiPhase.Dusk : UiPhase.Day, dp.phase == "Dusk" ? DuskSeconds : DaySeconds);
                     return UiResult.Ok;
                 case DebugSetSeason ds:
-                    if (commit) State.clock.season = ds.season == "Winter" ? UiSeason.Winter : UiSeason.Summer;
+                    if (commit) State.clock.seasonName = (ds.season ?? "summer").ToLowerInvariant();
                     return UiResult.Ok;
                 case DebugSkipNight _:
                     if (commit) { State.enemyCount = 0; State.clock.day++; SetPhase(UiPhase.Day, DaySeconds); }
@@ -848,6 +868,8 @@ namespace Hollowtide.UI.Test
             return UiResult.No("unknown_kind");
         }
 
+        UiWall GateAt(Vector2 mid) => State.walls.Find(wl => wl.kind.StartsWith("gate") && ((wl.from + wl.to) / 2f - mid).magnitude < 0.3f);
+
         static int Strength(string kind) => kind == "stone" || kind == "gate_stone" ? 2 : kind == "plank" || kind == "gate_plank" ? 1 : 0;
 
         // Takes the stretch a to b out of the walls it lies on, keeping what is left either side.
@@ -918,7 +940,7 @@ namespace Hollowtide.UI.Test
                 {
                     c.day++;
                     if (c.day > 6) { s.result = UiRunResult.Won; return; }
-                    c.season = c.day > 3 ? UiSeason.Winter : UiSeason.Summer;
+                    c.seasonName = FakeSeasons[Mathf.Clamp((c.day - 1) / 3, 0, 3)];   // four seasons of three nights (8 Nov)
                     SetPhase(UiPhase.Day, DaySeconds);
                 }
             }

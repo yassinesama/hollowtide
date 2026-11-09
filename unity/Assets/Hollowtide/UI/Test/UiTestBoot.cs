@@ -256,6 +256,19 @@ namespace Hollowtide.UI.Test
             yield return Frames(3);
             Debug.Log("ui shot: junction ghost hint: " + ui.Placement.CursorText + "; Belts list: " + string.Join(", ", ui.Catalog.MemberKinds("Belts")));
             yield return Shot(dir, "ui-01e-junction.png");
+            // 1e2. The overflow junction on the same spot, turned once: its gold front from south to west.
+            ui.CloseBarList();
+            ui.PickTool("belt_overflow");
+            Mouse(new Vector2(13, -3));
+            ui.Placement.Rotate();
+            yield return Frames(3);
+            Debug.Log("ui shot: overflow ghost hint: " + ui.Placement.CursorText + ", rotation " + ui.Placement.Rotation);
+            yield return Shot(dir, "ui-01e2-overflow.png");
+            ui.Placement.Cancel();
+            ui.PickTool("belt_junction");
+            ui.ShowBarList("belt_junction");
+            Mouse(new Vector2(13, -3));
+            yield return Frames(2);
             ui.Placement.Cancel();
             ui.CloseBarList();
             yield return Frames(2);
@@ -520,6 +533,26 @@ namespace Hollowtide.UI.Test
                 foreach (var w in walls) if (hpBefore.TryGetValue(w.id, out var hp)) w.hp = hp;
             }
 
+            // 6h, 6i. A wood gate from the palisade drag, selected: Reinforce to the plank gate at
+            // its price, then pressed (8 Nov).
+            {
+                var g = game.State.walls.Find(w => w.kind == "gate");
+                if (g == null) Debug.Log("ui shot: no gate on the map for 6h");
+                else
+                {
+                    game.State.pile["plank"] = 10;
+                    ui.Select(g.id);
+                    Mouse((g.from + g.to) / 2f + new Vector2(30, 30));
+                    yield return new WaitForSeconds(0.4f);
+                    yield return Shot(dir, "ui-06h-gate-reinforce.png");
+                    Press("upgrade");
+                    yield return new WaitForSeconds(0.4f);
+                    Debug.Log("ui shot: gate is now " + g.kind + ", planks " + game.State.Pile("plank"));
+                    yield return Shot(dir, "ui-06i-gate-plank.png");
+                    ui.Select(0);
+                }
+            }
+
             // 7. The hero: the load menu over the storehouse.
             var store = game.State.buildings.Find(x => x.kind == "storehouse");
             ui.OpenLoadMenu(store.id, store.pos);
@@ -714,6 +747,13 @@ namespace Hollowtide.UI.Test
                     yield return Frames(3);
                     Debug.Log("ui shot: card for " + maker.kind + ", open " + ui.CardOpen);
                     yield return Shot(dir, "ui-19a-card-maker.png");
+                }
+                var barracks = game.State.buildings.Find(x => !x.wrecked && x.kind == "barracks");
+                if (barracks != null)
+                {
+                    ui.Select(barracks.id);
+                    yield return Frames(3);
+                    yield return Shot(dir, "ui-19c-card-barracks.png");
                 }
                 var tower = game.State.buildings.Find(x => !x.wrecked && x.kind == "arrow_tower");
                 if (tower != null)

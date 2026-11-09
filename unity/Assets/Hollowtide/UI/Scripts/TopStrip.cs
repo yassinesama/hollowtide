@@ -156,22 +156,22 @@ namespace Hollowtide.UI
 
             // Clock, left.
             day = UiKit.Label("day", t, "Day 1", 20, UiKit.Gold, TextAnchor.MiddleLeft, true);
-            day.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(80, 30));
+            day.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(116, 30));   // "Night 12 of 12": the count from content (8 Nov)
             phase = UiKit.Label("phase", t, "Day", 18, UiKit.Text, TextAnchor.MiddleLeft, true);
-            phase.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(92, 4), new Vector2(70, 24));
+            phase.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(128, 4), new Vector2(70, 24));
             timeLeft = UiKit.Label("time", t, "2:00", 18, UiKit.Text, TextAnchor.MiddleRight, true);
-            timeLeft.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(150, 4), new Vector2(54, 24));
+            timeLeft.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(186, 4), new Vector2(54, 24));
             phaseBarBack = UiKit.Image("phase bar back", t, new Color(0, 0, 0, 0.6f));
-            phaseBarBack.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(92, -13), new Vector2(112, 5));
+            phaseBarBack.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(128, -13), new Vector2(112, 5));
             phaseBar = UiKit.Image("phase bar", phaseBarBack.transform, UiKit.Gold);
             phaseBar.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, new Vector2(112, 0));
             seasonIcon = UiKit.Image("season icon", t, Color.yellow, UiKit.Circle);
-            seasonIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(218, 0), new Vector2(24, 24));
+            seasonIcon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(254, 0), new Vector2(24, 24));
             seasonText = UiKit.Label("season", t, "Summer", 16, UiKit.Text, TextAnchor.MiddleLeft);
-            seasonText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(248, 0), new Vector2(80, 24));
+            seasonText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(284, 0), new Vector2(80, 24));
 
             mapText = UiKit.Label("map", t, "", 13, UiKit.TextDim, TextAnchor.MiddleLeft);
-            mapText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(322, 0), new Vector2(170, 24));
+            mapText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(358, 0), new Vector2(134, 24));
 
             // Pile, centre. Built once from the catalog order, items with 0 are hidden.
             pileRow = UiKit.Rect("pile", t);
@@ -317,9 +317,12 @@ namespace Hollowtide.UI
             float left = phaseLength > 0 ? Mathf.Clamp01(c.secondsLeftInPhase / phaseLength) : 0f;
             phaseBar.rectTransform.sizeDelta = new Vector2(112 * left, 0);
             phaseBar.color = phase.color;
-            bool winter = c.season == UiSeason.Winter;
-            seasonIcon.color = winter ? new Color(0.65f, 0.85f, 1f) : new Color(1f, 0.85f, 0.25f);
-            seasonText.text = winter ? "Winter" : "Summer";
+            // The season by its content name (8 Nov: any number of seasons).
+            string sn = c.seasonName;
+            var tint = SeasonWords.Tint(sn);
+            seasonIcon.color = new Color(tint.r, tint.g, tint.b);
+            seasonText.text = SeasonWords.Name(sn);
+            day.text = SeasonWords.Nights(c.day, c.nightCount).Replace(" of ", "<size=14> of ") + (c.nightCount > 0 ? "</size>" : "");   // the total smaller, so it fits
             mapText.text = string.IsNullOrEmpty(s.mapName) ? "" : s.mapName;
 
             foreach (var (item, go, count) in pile)

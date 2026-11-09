@@ -211,7 +211,7 @@ namespace Hollowtide.UI
             var phases = Row();
             foreach (var ph in new[] { "Day", "Dusk", "Night" }) { string p = ph; SmallButton(phases, p, () => send(new DebugSetPhase { phase = p })); }
             var seasons = Row();
-            foreach (var se in new[] { "Summer", "Winter" }) { string x = se; SmallButton(seasons, x, () => send(new DebugSetSeason { season = x })); }
+            foreach (var se in new[] { "Summer", "Autumn", "Winter", "Spring" }) { string x = se; SmallButton(seasons, x, () => send(new DebugSetSeason { season = x })); }
             Wide("Skip the night (kill all, go to dawn)", () => send(new DebugSkipNight()));
 
             // Cheats, shown as on or off.

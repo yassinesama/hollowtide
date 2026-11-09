@@ -362,7 +362,15 @@ namespace Hollowtide.UI
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
             selection.OnEdit = EditSelected;
             selection.OnPick = OpenPickMenu;
-            selection.OnUpgrade = id => { var ub = Game.State.buildings.Find(x => x.id == id); Send(new UpgradeBuilding { id = id }, ub != null ? ub.pos : (Vector2?)null); };
+            selection.OnUpgrade = id =>
+            {
+                // A gate steps up in place through the wall command; a building upgrades.
+                var uw = Game.State.walls.Find(x => x.id == id);
+                var up = GroupPanel.ReinforceCommand(uw);
+                if (up != null) { Send(up, (uw.from + uw.to) / 2f); return; }
+                var ub = Game.State.buildings.Find(x => x.id == id);
+                Send(new UpgradeBuilding { id = id }, ub != null ? ub.pos : (Vector2?)null);
+            };
             hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 150f);
             minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
             minimap.OnGo = p => OnMinimapGo?.Invoke(p);

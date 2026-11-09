@@ -32,6 +32,13 @@ namespace Hollowtide.UI
         readonly Dictionary<string, Image> ammoFills = new Dictionary<string, Image>();
         readonly Dictionary<string, Text> ammoNumbers = new Dictionary<string, Text>();
         Text rangeText, shotsText;
+        // The cooking row: a ring filling round the picture of what is being made; idle, the items
+        // it still waits for with how many short.
+        RectTransform cookRow;
+        Image cookRing, cookIcon;
+        readonly List<Image> waitIcons = new List<Image>();
+        readonly List<Text> waitNumbers = new List<Text>();
+        readonly Dictionary<string, Text> eatCounts = new Dictionary<string, Text>();
         readonly Image[] ruleFrames = new Image[5];
         readonly Button[] ruleButtons = new Button[5];
 
@@ -61,7 +68,7 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        public void Hide() { root.gameObject.SetActive(false); shownId = 0; HoverTip = null; }
+        public void Hide() { root.gameObject.SetActive(false); shownId = 0; HoverTip = null; liveTip = null; }
 
         // A hover tip on any piece: its words show at the cursor while the mouse is on it.
         void Tip(GameObject go, string words)
@@ -73,6 +80,20 @@ namespace Hollowtide.UI
             enter.callback.AddListener(_ => HoverTip = words);
             var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
             exit.callback.AddListener(_ => { if (HoverTip == words) HoverTip = null; });
+            trig.triggers.Add(enter); trig.triggers.Add(exit);
+        }
+
+        // A hover tip whose words change while it shows (the seconds left).
+        System.Func<string> liveTip;
+        void TipLive(GameObject go, System.Func<string> words)
+        {
+            var g = go.GetComponent<Graphic>();
+            if (g != null) g.raycastTarget = true;
+            var trig = go.GetComponent<EventTrigger>() ?? go.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => liveTip = words);
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => { if (liveTip == words) liveTip = null; HoverTip = null; });
             trig.triggers.Add(enter); trig.triggers.Add(exit);
         }
 
@@ -123,7 +144,8 @@ namespace Hollowtide.UI
         void Build(UiBuilding b, BarRow row, List<string> eats, List<string> makes, bool tower)
         {
             for (int i = body.childCount - 1; i >= 0; i--) Object.Destroy(body.GetChild(i).gameObject);
-            eatNumbers.Clear(); makeNumbers.Clear(); eatFills.Clear(); ammoFills.Clear(); ammoNumbers.Clear();
+            eatNumbers.Clear(); makeNumbers.Clear(); eatFills.Clear(); ammoFills.Clear(); ammoNumbers.Clear(); eatCounts.Clear();
+            cookRow = null; cookRing = cookIcon = null; waitIcons.Clear(); waitNumbers.Clear();
             rangeText = shotsText = null;
             for (int i = 0; i < 5; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
             y = 0;
@@ -144,13 +166,19 @@ namespace Hollowtide.UI
                     var bb = Bar(body, Pad + 28, y - 8, 90, 8, Needed, out var f);
                     bb.raycastTarget = false;
                     eatFills[item] = f;
+                    // The hopper's count beside its bar: "4/10".
+                    var cnt = UiKit.Label("count", body, "", 12, UiKit.Text, TextAnchor.MiddleLeft);
+                    cnt.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 124, y), new Vector2(50, RowH));
+                    eatCounts[item] = cnt;
                     eatNumbers[item] = Number(body, y, Needed);
                     y -= RowH;
                 }
             }
-            if (makes.Count > 0)
+            bool makesUnits = row != null && row.recipes.Exists(r => !string.IsNullOrEmpty(r.unit));
+            if (makes.Count > 0 || makesUnits)
             {
                 Line();
+                BuildCookRow();
                 foreach (var item in makes)
                 {
                     var ic = ItemIcon(body, item, Pad, y);
@@ -197,6 +225,71 @@ namespace Hollowtide.UI
             }
             root.sizeDelta = new Vector2(W, Pad + 42 - y + Pad);
         }
+
+        // The cooking row at the top of the makes block.
+        void BuildCookRow()
+        {
+            cookRow = UiKit.Rect("cooking", body);
+            cookRow.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, y), new Vector2(0, 34));
+            var back = UiKit.Image("ring back", cookRow, new Color(0f, 0f, 0f, 0.5f), UiKit.Circle);
+            back.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad, -2), new Vector2(30, 30));
+            cookRing = UiKit.Image("ring", back.transform, Made, UiKit.Circle);
+            cookRing.rectTransform.Fill();
+            cookRing.type = Image.Type.Filled;
+            cookRing.fillMethod = Image.FillMethod.Radial360;
+            cookRing.fillOrigin = (int)Image.Origin360.Top;
+            cookRing.fillClockwise = true;
+            cookRing.raycastTarget = false;
+            var hole = UiKit.Image("hole", back.transform, UiKit.Panel, UiKit.Circle);
+            hole.rectTransform.Fill(3f);
+            hole.raycastTarget = false;
+            cookIcon = UiKit.Image("what", back.transform, Color.white);
+            cookIcon.rectTransform.Fill(6f);
+            cookIcon.preserveAspect = true;
+            cookIcon.raycastTarget = false;
+            TipLive(back.gameObject, () => cookTip);
+            for (int i = 0; i < 4; i++)
+            {
+                var ic = UiKit.Image("wait " + i, cookRow, Color.white);
+                ic.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 40 + i * 50, -7), new Vector2(20, 20));
+                var n = UiKit.Label("short " + i, cookRow, "", 14, Needed, TextAnchor.MiddleLeft, true);
+                n.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 62 + i * 50, -4), new Vector2(28, 24));
+                waitIcons.Add(ic); waitNumbers.Add(n);
+            }
+            y -= 38;
+        }
+
+        // Fills the cooking row from the game's answer: the ring and picture while it makes something,
+        // the shortfall icons while it waits.
+        void RefreshCook(bool known)
+        {
+            if (cookRow == null) return;
+            bool cooking = known && (!string.IsNullOrEmpty(stats.cookingItem) || !string.IsNullOrEmpty(stats.cookingUnit));
+            cookRing.fillAmount = cooking ? Mathf.Clamp01(stats.progress) : 0f;
+            cookIcon.enabled = cooking;
+            string tip;
+            if (cooking)
+            {
+                if (!string.IsNullOrEmpty(stats.cookingItem)) UiIcons.Apply(cookIcon, UiIcons.Group.Items, stats.cookingItem, catalog.ItemColor(stats.cookingItem));
+                else UiIcons.Apply(cookIcon, UiIcons.Group.Buildings, stats.cookingUnit, UiKit.Gold, UiKit.Circle);
+                string what = !string.IsNullOrEmpty(stats.cookingItem) ? catalog.ItemName(stats.cookingItem) : stats.cookingUnit;
+                tip = "Making " + what + ", " + Mathf.RoundToInt(stats.progress * 100f) + " percent" + (stats.secondsLeft > 0 ? ", " + Mathf.CeilToInt(stats.secondsLeft) + " s left" : "");
+            }
+            else tip = known && stats.missing.Count > 0 ? "Waiting: it needs these before it can start" : "Idle";
+            int i = 0;
+            if (!cooking && known)
+                foreach (var kv in stats.missing)
+                {
+                    if (i >= waitIcons.Count) break;
+                    waitIcons[i].enabled = true;
+                    UiIcons.Apply(waitIcons[i], UiIcons.Group.Items, kv.Key, catalog.ItemColor(kv.Key));
+                    waitNumbers[i].text = kv.Value.ToString();
+                    i++;
+                }
+            for (; i < waitIcons.Count; i++) { waitIcons[i].enabled = false; waitNumbers[i].text = ""; }
+            cookTip = tip;
+        }
+        string cookTip;
 
         Text TowerLine(string name, string tip)
         {
@@ -309,7 +402,10 @@ namespace Hollowtide.UI
                 var h = HopperOf(b, kv.Key);
                 eatFills[kv.Key].transform.parent.gameObject.SetActive(h != null);
                 if (h != null) SetFill(eatFills[kv.Key], h.max > 0 ? (float)h.count / h.max : 0f);
+                eatCounts[kv.Key].text = h != null ? h.count + "/" + h.max : "";
             }
+            RefreshCook(known);
+            if (liveTip != null) HoverTip = liveTip();
             foreach (var kv in makeNumbers) kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, true) : (float?)null);
             if (rangeText != null)
             {

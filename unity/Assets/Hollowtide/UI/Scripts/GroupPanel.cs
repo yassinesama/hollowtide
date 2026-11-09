@@ -18,7 +18,17 @@ namespace Hollowtide.UI
             (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"),
         };
         const int MaxRows = 6;
-        const string StoneWall = "stone";
+
+        // A wall piece or gate rebuilt one step up in place (stone wall; next gate), or null at the top.
+        // The same command the bar's wall tool sends; the sim refuses with its reason until it knows the chain.
+        public static PlaceWall ReinforceCommand(UiWall w)
+        {
+            var next = w != null ? GroupPlan.ReinforcedKind(w.kind) : null;
+            if (next == null) return null;
+            var pw = new PlaceWall { kind = next, from = w.from, to = w.to };
+            pw.points.Add(w.from); pw.points.Add(w.to);
+            return pw;
+        }
 
         readonly UiCatalog catalog;
         readonly RectTransform root;
@@ -132,12 +142,7 @@ namespace Hollowtide.UI
                     if (w == null) continue;
                     var mid = (w.from + w.to) / 2f;
                     if (act == Act.Repair && w.hp < w.maxHp) list.Add((new RepairWall { id = w.id }, mid));
-                    else if (act == Act.Reinforce && w.kind != StoneWall && !w.kind.StartsWith("gate"))
-                    {
-                        var pw = new PlaceWall { kind = StoneWall, from = w.from, to = w.to };
-                        pw.points.Add(w.from); pw.points.Add(w.to);
-                        list.Add((pw, mid));
-                    }
+                    else if (act == Act.Reinforce && ReinforceCommand(w) is PlaceWall pw) list.Add((pw, mid));
                     else if (act == Act.TakeDown) list.Add((new Remove { id = w.id }, mid));
                     continue;
                 }

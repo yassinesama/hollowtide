@@ -240,7 +240,24 @@ namespace Hollowtide.UI
                 rulesBox.SetActive(false);
                 dismantle.SetActive(true);
                 dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
-                root.sizeDelta = new Vector2(330, 104);
+                // A gate steps up one kind at the next gate's price, with the sim's reason when it says no.
+                float gateH = 0f;
+                var gateUp = w.kind.StartsWith("gate") ? GroupPanel.ReinforceCommand(w) : null;
+                if (gateUp != null)
+                {
+                    var answer = Check?.Invoke(gateUp);
+                    bool sure = answer != null && answer.Value.reason != "unchecked";
+                    bool canUp = !sure || answer.Value.ok;
+                    var nextRow = catalog.Row(gateUp.kind);
+                    var price = sure && answer.Value.cost != null && answer.Value.cost.Count > 0 ? answer.Value.cost : nextRow != null ? nextRow.cost : null;
+                    string words = price != null ? CostText(price, s, out _) : "";
+                    string to = nextRow != null ? nextRow.label.ToLower() : gateUp.kind;
+                    upgradeText.text = canUp ? "Reinforce to " + to + (words.Length > 0 ? " (" + words + ")" : "") : "Reinforce: " + catalog.ReasonText(answer.Value.reason).ToLower();
+                    upgrade.interactable = canUp;
+                    upgrade.gameObject.SetActive(true);
+                    gateH = 34f;
+                }
+                root.sizeDelta = new Vector2(330, 104 + gateH);
                 root.gameObject.SetActive(true);
                 return;
             }

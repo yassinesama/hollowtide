@@ -378,9 +378,11 @@ namespace Hollowtide.UI
             else if (!sure && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
             DrawPointGhost(p, SpotColor(sure, check.ok));
             // R turns the model; the belts decide the sides. R does nothing for a junction.
-            bool sided = Row.mode != PlaceMode.Junction && Row.mode != PlaceMode.Gate;   // a gate follows the wall: R does nothing there
+            bool sided = (Row.mode != PlaceMode.Junction || HasFront) && Row.mode != PlaceMode.Gate;   // a gate follows the wall: R does nothing there
             // A maker's axis is fixed: the words say which arrow is which (8 Nov, Yassine).
-            string turns = GhostArrows.HasAxis(Row.inSides, Row.outSides) ? ". R turns it: belts in at the red arrow, out at the blue" : ". R turns it";
+            // Three ins on the combiner, forge and kiln (8 Nov): the words count them.
+            bool manyIns = (Row.inSides & (Row.inSides - 1)) != 0;
+            string turns = GhostArrows.HasAxis(Row.inSides, Row.outSides) ? (manyIns ? ". R turns it: belts in at the red arrows, out at the blue" : ". R turns it: belts in at the red arrow, out at the blue") : ". R turns it";
             CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? turns + ". Escape puts it back" : ". Escape puts it back") : sided ? turns : "") : catalog.ReasonText(check.reason, game.State, MovingId);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             // A mine on a rock the map has not opened yet: the sim says unknown_kind until it has resource_locked (8 Nov).
@@ -776,6 +778,10 @@ namespace Hollowtide.UI
             shape.pts.Add(piece.pos - SideVec(piece.toSide) * (Tile / 2f)); shape.pts.Add(piece.pos + SideVec(piece.toSide) * (Tile / 2f));
             SendNow(game, piece, piece.pos, shape);
         }
+
+        // A junction with a front (belt_overflow, 8 Nov): south at rotation 0, the side a maker gives out of, turned clockwise by R.
+        bool HasFront => Row != null && Row.kind == "belt_overflow";
+        static readonly Color FrontGold = new Color(1f, 0.8f, 0.25f, 0.95f);
 
         static readonly Color ChangedGhost = new Color(0.75f, 1f, 0.75f, 0.4f);
 
@@ -1261,7 +1267,8 @@ namespace Hollowtide.UI
             if (MovingId != 0) return new MoveBuilding { id = MovingId, pos = p, rotation = Rotation };
             switch (Row.mode)
             {
-                case PlaceMode.Junction: return new PlaceBuilding { kind = "belt_junction", pos = p, rotation = 0 };
+                // The overflow junction has a front that R turns; the plain junction has none.
+                case PlaceMode.Junction: return new PlaceBuilding { kind = Row.kind, pos = p, rotation = HasFront ? Rotation : 0 };
                 case PlaceMode.Gate:
                     var dir = Dir(GateRot + 90) * (Row.size / 2f);
                     return new PlaceWall { from = p - dir, to = p + dir, kind = Row.kind };
@@ -1373,6 +1380,13 @@ namespace Hollowtide.UI
                 var forkArrows = GhostArrows.ForFork(linksKnown && planLinks.Count > 0 ? planLinks : null, beltDown);
                 // One fork on its own shows the sides it could use; along a row they would pile up.
                 foreach (var a in inRow ? forkArrows : GhostArrows.WithFreeSides(forkArrows)) DrawArrow(p, s, a);
+                // The overflow junction's front, where everything goes first: a big gold arrow out.
+                if (HasFront)
+                {
+                    int front = SideMath.SimToAngle((2 + ((Rotation / 90) % 4 + 4) % 4) % 4);   // south (sim side 2) at rotation 0
+                    DrawSocketOn(ghost.Over, p, s, front, false, ArrowEdge, 1.4f, 0.2f);
+                    DrawSocketOn(ghost.Over, p, s, front, false, FrontGold, 1.4f, 0f);
+                }
                 return;
             }
             // Unity's positive turn is clockwise from above, the same as the sim's rotation.

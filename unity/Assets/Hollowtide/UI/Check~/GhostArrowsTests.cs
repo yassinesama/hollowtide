@@ -78,6 +78,25 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_three_in_maker_shows_three_red_and_one_blue_at_every_turn()
+        {
+            // The combiner, forge and kiln (content, 8 Nov): in north, east and west (1 + 2 + 8), out south (4).
+            foreach (var rot in new[] { 0, 90, 180, 270 })
+            {
+                var arrows = GhostArrows.ForAxis(11, 4, rot);
+                Assert.Equal(3, arrows.FindAll(a => a.color == ArrowColor.In && a.inward).Count);
+                Assert.Single(arrows.FindAll(a => a.color == ArrowColor.Out && !a.inward));
+                // The out side is never one of the in sides.
+                var outAngle = arrows.Find(a => a.color == ArrowColor.Out).angle;
+                Assert.DoesNotContain(arrows, a => a.color == ArrowColor.In && a.angle == outAngle);
+            }
+            // At rotation 0: in at 90 (north), 0 (east) and 180 (west), out at 270 (south).
+            var at0 = GhostArrows.ForAxis(11, 4, 0);
+            Assert.Equal(new[] { 0, 90, 180 }, at0.FindAll(a => a.color == ArrowColor.In).ConvertAll(a => a.angle).OrderBy(x => x).ToArray());
+            Assert.Equal(270, at0.Find(a => a.color == ArrowColor.Out).angle);
+        }
+
+        [Fact]
         public void Fork_on_empty_ground_has_no_arrows_and_says_so()
         {
             Assert.Empty(GhostArrows.ForFork(null));

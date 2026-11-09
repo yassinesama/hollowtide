@@ -8,7 +8,6 @@ using UnityEngine;
 namespace Hollowtide.UI
 {
     public enum UiPhase { Day, Dusk, Night }
-    public enum UiSeason { Summer, Winter }
     // What a tower aims at. Mapped by name to sim's rule: Strongest is HighestHp, ClosestToHearthfire
     // is First, Weakest is LowestHp; FlyersFirst and Nearest are new (8 Nov).
     public enum UiTargetRule { Strongest, ClosestToHearthfire, Weakest, FlyersFirst, Nearest }
@@ -20,7 +19,9 @@ namespace Hollowtide.UI
         public int day = 1;
         public UiPhase phase;
         public float secondsLeftInPhase;
-        public UiSeason season;
+        public string seasonName;     // from content: "summer", "autumn", "winter", "spring" (8 Nov)
+        public int seasonCount;       // how many seasons content lists
+        public int nightCount;        // nights in the run (12), 0 while unknown
         public int speed = 1;   // 0 pause, 1, 2, 3
     }
 
@@ -101,6 +102,12 @@ namespace Hollowtide.UI
         public List<UiItemRate> rates = new List<UiItemRate>();
         public bool isTower;
         public float shotsPerMinute, maxShotsPerMinute, range, damagePerShot;
+        // What is cooking (DESIGN.md "Every building shows what is cooking", 8 Nov): the item being
+        // made, or the unit for a barracks; how far along, 0 to 1; the seconds left. When idle both
+        // are null, and missing names what it still waits for (item to how many short).
+        public string cookingItem, cookingUnit;
+        public float progress, secondsLeft;
+        public Dictionary<string, int> missing = new Dictionary<string, int>();
     }
 
     public class UiWall

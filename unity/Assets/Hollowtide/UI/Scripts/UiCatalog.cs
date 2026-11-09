@@ -269,6 +269,9 @@ namespace Hollowtide.UI
             belt.mode = PlaceMode.Belt; belt.costIsPerMetre = true; belt.perMetre["wood"] = 0.5f;
             var junction = R("Belts", "belt_junction", "Junction", "Belts in on any side, belts out on any side, fair share.", "wood", ("wood", 1));
             junction.mode = PlaceMode.Junction; junction.height = 1f;
+            // A junction with a front (8 Nov): the gold arrow, R turns it.
+            var overflow = R("Belts", "belt_overflow", "Overflow junction", "Everything goes out the front, the rest only when the front is full. R turns the front.", "wood", ("wood", 1));
+            overflow.mode = PlaceMode.Junction; overflow.height = 1f;
             // A belt that lays only over water (8 Nov): the same drag, blue where the game says yes.
             var water = R("Belts", "belt_water", "Water belt", "Lays only over water. A plank, half a block and an iron a tile.", "plank", ("plank", 1), ("block", 1), ("iron", 1));
             water.mode = PlaceMode.Belt; water.costIsPerMetre = true; water.level = 3; water.perMetre["block"] = 0.5f;   // ring 1 (not in the first set below), level 3

@@ -38,6 +38,18 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_gate_steps_up_one_kind_and_a_wall_goes_to_stone()
+        {
+            Assert.Equal("gate_plank", GroupPlan.ReinforcedKind("gate"));
+            Assert.Equal("gate_stone", GroupPlan.ReinforcedKind("gate_plank"));
+            Assert.Null(GroupPlan.ReinforcedKind("gate_stone"));
+            Assert.Equal("stone", GroupPlan.ReinforcedKind("palisade"));
+            Assert.Equal("stone", GroupPlan.ReinforcedKind("plank"));
+            Assert.Null(GroupPlan.ReinforcedKind("stone"));
+            Assert.Null(GroupPlan.ReinforcedKind(null));
+        }
+
+        [Fact]
         public void Words_count_one_and_many()
         {
             Assert.Equal("1 arrow tower", GroupPlan.Counted(1, "Arrow tower"));

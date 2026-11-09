@@ -37,6 +37,17 @@ namespace Hollowtide.UI
 
     public static class GroupPlan
     {
+        // What a wall piece or gate becomes when reinforced, or null at the top (8 Nov):
+        // a wall piece goes to stone; a gate steps wood, plank, stone at the next gate's price.
+        public static string ReinforcedKind(string kind)
+        {
+            if (kind == null) return null;
+            if (kind == "gate") return "gate_plank";
+            if (kind == "gate_plank") return "gate_stone";
+            if (kind.StartsWith("gate")) return null;
+            return kind == "stone" ? null : "stone";
+        }
+
         // The rows, biggest group first, ties in the order they came.
         public static List<GroupRow> Rows(IList<GroupMember> members)
         {

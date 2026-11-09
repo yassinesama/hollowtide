@@ -252,11 +252,10 @@ namespace Hollowtide.World
                 case "click": Play("UiClick", 1f, at); break;
                 case "place":
                     // A wall line that changed weaker pieces' material says so instead of BuildingPlaced (until
-                    // its clip lands, BuildingPlaced); a building over belts adds one BeltsRefunded, not one a piece.
+                    // its clip lands, BuildingPlaced).
                     string up = UiGameBridge.PlacedUpgrade;
                     if (up != null) Play(shots.ContainsKey("BuildingUpgraded." + up) ? "BuildingUpgraded." + up : "BuildingPlaced", 1f, at);
                     else if (Time.time - lastPlaced > 0.3f) Play("BuildingPlaced", 1f, at);
-                    if (UiGameBridge.PlacedOverBelts) Play("BeltsRefunded", 1f, at);
                     break;
                 case "refused": Play(shots.ContainsKey("Refused") ? "Refused" : "UiClick", 1f, at); break;
                 case "dismantle": Play("Dismantled", 1f, at); break;

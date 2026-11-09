@@ -182,13 +182,17 @@ namespace Hollowtide.World
         {
             var look = new KindLook { Material = WorldKit.Toon(tint, tex, 3f, glow), Scale = scale, Lift = lift };
             var prefab = Resources.Load<GameObject>(modelPath);
-            if (prefab == null) { Debug.LogWarning("missing model " + modelPath); return look; }
+            // Loud on every way a bake can come out empty or frozen (9 Nov: pyromancers seen as none), so a missing
+            // model, clip or mesh shows in the log as an error, never as an invisible unit.
+            if (prefab == null) { Debug.LogError("crowd bake: missing model " + modelPath + ", this kind draws nothing"); return look; }
             var go = Object.Instantiate(prefab, new Vector3(0, -1000, 0), Quaternion.identity);
             var anim = go.GetComponentInChildren<Animation>();
             var skinned = go.GetComponentsInChildren<SkinnedMeshRenderer>();
             var statics = go.GetComponentsInChildren<MeshFilter>();
             string[] clips = { walk, attack, die };
-            if (anim != null) foreach (var c in clips) if (anim[c] == null) Debug.LogError($"{modelPath} has no clip {c}");
+            if (anim == null) Debug.LogError($"crowd bake: {modelPath} has no Animation (import it as Legacy), it stands still");
+            else foreach (var c in clips) if (anim[c] == null) Debug.LogError($"crowd bake: {modelPath} has no clip {c}, the walk is used instead");
+            if (skinned.Length == 0 && statics.Length == 0) Debug.LogError($"crowd bake: {modelPath} has no mesh, this kind draws nothing");
             for (int st = 0; st < States; st++)
             {
                 string clip = anim != null && anim[clips[st]] != null ? clips[st] : walk;

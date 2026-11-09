@@ -413,6 +413,9 @@ namespace Hollowtide.World
             // The junction: content's oak model, its arms shown side by side by ShowJunctions.
             if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => FitAcross(Oak.Make(root, "belt_junction", belts.TreadMaterial), RenderSnapshot.TileSize);
             else buildings.Makers["belt_junction"] = root => MergeLook(root, hexTex, 1f, false);
+            // The overflow junction (content's belt_overflow.glb): the junction's parts under belt_overflow_ names plus
+            // its gold arrow plate on the front, turned to the sim's rotation like any building; arms by ShowJunctions.
+            if (Oak.Has("belt_overflow")) buildings.Makers["belt_overflow"] = root => FitAcross(Oak.Make(root, "belt_overflow", belts.TreadMaterial), RenderSnapshot.TileSize);
             // Stone (Yassine's stone picks, 8 Nov): a building placed or reinforced in stone takes content's
             // <kind>_stone model (or <oak file>_stone) when it exists, same node names as the oak one; else
             // the wooden look above (the tinted hex model or the oak one). Looked up at make time, so the
@@ -888,8 +891,14 @@ namespace Hollowtide.World
         static readonly string[] SideLetters = { "n", "e", "s", "w" };
         void ShowJunctions(RenderSnapshot s)
         {
-            int junction = KindIndex("belt_junction");
-            if (junction < 0 || !Oak.Has("belt_junction")) return;
+            ShowJunctions(s, "belt_junction");
+            ShowJunctions(s, "belt_overflow");   // same parts under its own name; its plate stays as made
+        }
+
+        void ShowJunctions(RenderSnapshot s, string file)
+        {
+            int junction = KindIndex(file);
+            if (junction < 0 || !Oak.Has(file)) return;
             float dt = Time.deltaTime;
             for (int i = 0; i < s.BuildingCount; i++)
             {
@@ -899,7 +908,7 @@ namespace Hollowtide.World
                 int last = s.BuildingLastOut[i];
                 if (last < 4)
                 {
-                    var paddle = Oak.Find(root, "belt_junction_paddle");
+                    var paddle = Oak.Find(root, file + "_paddle");
                     if (paddle != null)
                     {
                         var want = Quaternion.Euler(0f, ((last - Mathf.RoundToInt(s.BuildingRotation[i] / 90f)) % 4 + 4) % 4 * 90f, 0f);
@@ -915,9 +924,11 @@ namespace Hollowtide.World
                     int side = (local + turn + 4) % 4;
                     bool isIn = (ins & (1 << side)) != 0, isOut = (outs & (1 << side)) != 0;
                     string l = SideLetters[local];
-                    Show("belt_junction_arm_" + l, isIn || isOut);
-                    Show("belt_junction_arm_" + l + "_in", isIn); Show("belt_junction_arrow_" + l + "_in", isIn);
-                    Show("belt_junction_arm_" + l + "_out", isOut); Show("belt_junction_arrow_" + l + "_out", isOut);
+                    // The arm's frame on every side, so the junction fills its whole tile and a belt beside it meets
+                    // wood, not grass (his 09:35 game: a hole between two junctions); tread and arrow only where a belt links.
+                    Show(file + "_arm_" + l, true);
+                    Show(file + "_arm_" + l + "_in", isIn); Show(file + "_arrow_" + l + "_in", isIn);
+                    Show(file + "_arm_" + l + "_out", isOut); Show(file + "_arrow_" + l + "_out", isOut);
                 }
 
                 void Show(string node, bool on) { var n = Oak.Find(root, node); if (n != null && n.gameObject.activeSelf != on) n.gameObject.SetActive(on); }
@@ -1544,7 +1555,7 @@ namespace Hollowtide.World
             float arc = name == "rock" ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
             if (name.Contains("rrow") && arrow != null)
                 return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };
-            float size = name == "rock" || name.Contains("Pot") ? 0.5f : 0.35f;
+            float size = name == "rock" ? 0.6f : name.Contains("Pot") ? 0.5f : 0.35f;   // the rock 0.6 m across (design, 9 Nov)
             // The fire pot is the fireball picture (0.7 m) in place of a ball; the flame shot is drawn as
             // a cone from the tower (FlameCone), so its own ball is hidden.
             if (name == "firePot") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Fireball = 0.7f, Hidden = true };

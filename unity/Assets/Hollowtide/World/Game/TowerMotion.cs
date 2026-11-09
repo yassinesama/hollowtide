@@ -44,6 +44,7 @@ namespace Hollowtide.World
             // frost tower's motes. Where the tower aims now (FeelHooks.TowerTargetAt) and where its last shot went.
             public int Id;
             public Transform CatTurn, Breath, Motes;
+            public Transform Jet;   // the flame's jet, made on the first shot: mouth to target for JetSeconds (design, 9 Nov)
             public Quaternion CatTurnRot, FireRot, MotesRot, ShardRot;
             public Vector3 BreathScale, BallScale;
             public float CatYaw;
@@ -303,6 +304,8 @@ namespace Hollowtide.World
 
         // The catapult's turntable: a quarter turn in 0.6 s. The fire's lean on the shot, degrees. The breath: out
         // this long after the shot; the model's cone length at rest (content e75ab32).
+        const float JetSeconds = 0.3f, JetWide = 0.45f;
+        static Material jetMat;
         const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f, BreathWide = 2f, BreathDip = 0.35f;
         const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
 
@@ -447,6 +450,34 @@ namespace Hollowtide.World
                     float fade = 1f - 0.3f * Smooth((since - 0.2f) / (BreathSeconds - 0.2f));
                     float along = Mathf.Max(0.05f, reach / BreathLength), wide = Mathf.Min(along, BreathWide);
                     p.Breath.localScale = Vector3.Scale(p.BreathScale, new Vector3(wide, wide, along)) * fade;
+                }
+                // The jet (design, 9 Nov: the cone alone read as puffs on the husks, nothing from the mouth): a straight
+                // flame from the ball to where the shot went, full at once, thinning to nothing over JetSeconds. A
+                // cylinder (2 tall along y, 1 across) under the tower, set in world terms each frame it shows.
+                bool jetOut = p.LastShot > 0f && since < JetSeconds;
+                if (jetOut && p.Jet == null)
+                {
+                    if (jetMat == null) jetMat = WorldKit.Flat(new Color(1f, 0.55f, 0.15f, 0.85f));
+                    var jg = new GameObject("flame_jet");
+                    jg.AddComponent<MeshFilter>().sharedMesh = WorldKit.Primitive(PrimitiveType.Cylinder);
+                    var jmr = jg.AddComponent<MeshRenderer>(); jmr.sharedMaterial = jetMat; jmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    jg.transform.SetParent(p.Breath.parent, false);
+                    p.Jet = jg.transform;
+                }
+                Show(p.Jet, jetOut);
+                if (jetOut)
+                {
+                    var jFrom = p.Breath.position; var jDir = p.ShotAt - jFrom; float jLen = jDir.magnitude;
+                    if (jLen > 0.05f)
+                    {
+                        float jw = JetWide * (1f - Smooth(since / JetSeconds)) + 0.02f;
+                        p.Jet.position = jFrom + jDir * 0.5f;
+                        p.Jet.rotation = Quaternion.FromToRotation(Vector3.up, jDir / jLen);
+                        var jls = p.Jet.parent != null ? p.Jet.parent.lossyScale : Vector3.one;
+                        float jk = Mathf.Max(1e-4f, (Mathf.Abs(jls.x) + Mathf.Abs(jls.y) + Mathf.Abs(jls.z)) / 3f);
+                        p.Jet.localScale = new Vector3(jw, jLen * 0.5f, jw) / jk;
+                    }
+                    else Show(p.Jet, false);
                 }
             }
 

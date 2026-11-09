@@ -25,12 +25,13 @@ namespace Hollowtide.World
         readonly List<Vector2> toPlank = new List<Vector2>();
         bool lateDone, plankDone;
         bool spawned, shot, pair, shot2;   // -pair: a second picture 0.3 s after the first, nothing paused
+        float pairAfter = 0.3f;            // -pairafter <s>: that second picture later, e.g. when a rock lands
         bool feelBoss;   // -feelboss: the spawn is one boss from the rift nearest the hero, the camera on it
         bool sideView, pausedForShot;   // side=1: the -feelboss camera looks at the boss's flank
 
-        string gatherKind, unitKind;
+        string gatherKind;
         Vector2? unitAt;
-        int unitCount;
+        readonly List<(string kind, int count)> toUnits = new List<(string, int)>();   // unit=archer_2, repeatable
         bool fillHoppers, looksDone, fxLog, heroLog;
         float fxLogAt, heroLogAt;
         readonly List<(string kind, string item)> toFeed = new List<(string, string)>();
@@ -99,8 +100,8 @@ namespace Hollowtide.World
                 if (k == "wallat" && float.TryParse(v, out var wat)) wallAt = wat;
                 // Repeatable: every wall= line is laid at wallat.
                 if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallsToLay.Add(new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }); }
-                // placelate=lumber_camp_4_10: placed at 4 s, a second after belt= lays its belts, so it lands over them
-                // (BeltsRefunded). plank=3_16: the wall piece nearest that spot gets a plank wall laid over it, 2 s after
+                // placelate=lumber_camp_4_10: placed at 4 s, a second after belt= lays its belts and after stock= arrives
+                // (a building on a belt is refused: belt_in_the_way). plank=3_16: the wall piece nearest that spot gets a plank wall laid over it, 2 s after
                 // wall= (BuildingUpgraded.plank). Both play the screen's place sound, as a real placement does.
                 if (k == "placelate") { int l1 = v.LastIndexOf('_'), l2 = l1 > 0 ? v.LastIndexOf('_', l1 - 1) : -1; if (l2 > 0 && float.TryParse(v.Substring(l2 + 1, l1 - l2 - 1), out var lx) && float.TryParse(v.Substring(l1 + 1), out var ly)) toPlaceLate.Add((v.Substring(0, l2), new Vector2(lx, ly))); }
                 if (k == "plank") { var pk = v.Split('_'); if (pk.Length == 2 && float.TryParse(pk[0], out var px2) && float.TryParse(pk[1], out var py2)) toPlank.Add(new Vector2(px2, py2)); }
@@ -114,7 +115,7 @@ namespace Hollowtide.World
                 // unit=knight_4 drops units beside the fire; place=flame_tower_8_-6 gives what it costs and
                 // places it; fill=1 fills every tower; reveal=1 lifts the fog. All at three seconds.
                 if (k == "gather") gatherKind = v == "1" ? "woods" : v;
-                if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) { unitKind = u[0]; unitCount = uc; } }
+                if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) toUnits.Add((u[0], uc)); }
                 // unitat=-1_12: the unit= units stand there instead of beside the fire (a boss's path, say).
                 if (k == "unitat") { var ua = v.Split('_'); if (ua.Length == 2 && float.TryParse(ua[0], out var ux) && float.TryParse(ua[1], out var uy)) unitAt = new Vector2(ux, uy); }
                 if (k == "place") { int c1 = v.LastIndexOf('_'), c2 = v.LastIndexOf('_', c1 - 1); if (c2 > 0 && float.TryParse(v.Substring(c2 + 1, c1 - c2 - 1), out var px) && float.TryParse(v.Substring(c1 + 1), out var py)) toPlace.Add((v.Substring(0, c2), new Vector2(px, py), 0)); }
@@ -179,6 +180,7 @@ namespace Hollowtide.World
                 if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }
                 // -pair: with -worldshot, a second picture 0.3 s later (<name>-b.png), to see what moves between them.
                 if (a == "-pair") pair = true;
+                if (a == "-pairafter" && n1 != null && float.TryParse(n1, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pa)) { pair = true; pairAfter = pa; }
                 // -noshotlight: the shots light nothing, so a picture shows a tower's own fire (the flame breath) alone.
                 if (a == "-noshotlight") ProjectileRenderer.LightsOff = true;
                 // -shotonfire flame 20: the picture waits for the first shot of that projectile kind after 20 s and is
@@ -219,13 +221,19 @@ namespace Hollowtide.World
             looksDone = true;
             var st = ui.State;
             if (coreLevel > 0) ui.Send(new DebugSetCoreLevel { level = coreLevel }, r => Debug.Log($"core level {coreLevel}: " + (r.ok ? "ok" : r.reason)));
-            if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal", "plank", "block" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
+            if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal", "frost_crystal", "plank", "block" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos, turn) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos, rotation = turn }, r => Debug.Log($"place {kind} turn {turn}: " + (r.ok ? "ok" : r.reason)));
             foreach (var (item, count) in toStock) ui.Send(new DebugGive { item = item, count = count }, r => Debug.Log($"stock {item} {count}: " + (r.ok ? "ok" : r.reason)));
             foreach (var line in toLay) ui.Send(line, r => Debug.Log($"lay {line.GetType().Name}: {(r.ok ? "ok" : r.reason)}, {r.bridges?.Count ?? 0} bridges"));
             if (fillHoppers) ui.Send(new DebugFillHoppers(), r => Debug.Log("fill: " + (r.ok ? "ok" : r.reason)));
             if (toFeed.Count > 0 || fillHoppers) feedAt = Time.time + 1f;
-            if (unitKind != null) ui.Send(new DebugSpawnUnit { kind = unitKind, pos = unitAt ?? st.hearthfire.pos + new Vector2(3f, -3f), count = unitCount }, r => Debug.Log($"unit {unitKind}: " + (r.ok ? "ok" : r.reason)));
+            // Each unit= kind side by side, 1.5 m apart along x from unitat (or beside the fire), so kinds can be told apart.
+            for (int ui2 = 0; ui2 < toUnits.Count; ui2++)
+            {
+                var (uk, un) = toUnits[ui2];
+                var upos = (unitAt ?? st.hearthfire.pos + new Vector2(3f, -3f)) + new Vector2(1.5f * ui2, 0f);
+                ui.Send(new DebugSpawnUnit { kind = uk, pos = upos, count = un }, r => Debug.Log($"unit {uk} x{un}: " + (r.ok ? "ok" : r.reason)));
+            }
             if (gatherKind != null)
             {
                 UiNode best = null; float bd = float.MaxValue;
@@ -388,7 +396,7 @@ namespace Hollowtide.World
                 Debug.Log("worldshot saved: " + shotPath);
                 if (!pair) host.StartCoroutine(QuitSoon());
             }
-            if (pair && shot && !shot2 && Time.time > shotAt + 0.3f)
+            if (pair && shot && !shot2 && Time.time > shotAt + pairAfter)
             {
                 shot2 = true;
                 string second = shotPath.EndsWith(".png") ? shotPath.Substring(0, shotPath.Length - 4) + "-b.png" : shotPath + "-b.png";

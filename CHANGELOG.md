@@ -101,6 +101,7 @@
 - Lead shot tech icon passed (dotted arc onto a gold footprint); towers column is a ladder: lead_shot 3, fast_cranks 4, twin_bolts 5 (content commits).
 - Content db9d586, dad3eb7, 166c1dc: Lead shot tech row (tier 3, the tower column a ladder to 5), icon and builder; sim reads catapultLeadShot.
 - From his 13:27 game: 48 hero moves and no unit order, he could not move or find his pyromancer. Rules: with units selected the right click moves them, the hero only when none is selected; a click on a unit selects it; the barracks panel counts its units with a Find button; unit dots on the minimap; unit icons from Icons/Units (ui, world).
+- UI (saved): right click moves the selected units instead of the hero, a clicked unit shows its panel, unit icons from Icons/Units, the barracks panel says N units out with Find, bigger unit dots on the minimap; shots ui-20a, 20b, 20c. World fills UiActor.homeId from madeBy.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -56,6 +56,7 @@
 - Content 564b364 and f8f4a28: the test bed map (docs/map/testbed.png), every node in a row south of the core, river with a ford north, lake, no rift, dayOnly. World compile clean on 6b71ddf with the jet aim fix, ember red pyromancer, golem swap; the barracks app log for sim is at ~/Library/Logs/hollowtide/runs/2026-11-09-102825-barracks.jsonl.
 - UI check 268 of 268; shots good for map tip, endless pile, overflow ghost, belt in the way, gate reinforce, ruins group, rebuild walk; fixed from the shots: a hero who cannot set off still sends the action after 1.5 s, the walk step no longer rebuilds the fake game's ruin (crashed the card shots), the longer pile no longer runs into the level badge and the picker buttons are wider. Rerun granted.
 - UI a8ed5e3 (22 files under UI, 268 of 268): rerun shots good (picker fits, stone arrows on the strip, cooking ring on the maker and barracks cards, ruins and walk buttons); saved for next cycle: arrival means half a metre (the walk action fired 1.5 m early), the forge card's last row under the minimap, the red badge touching the gem with 12 pile kinds, the idle cooking row to show the next unit greyed.
+- Content 16687fb: golem.glb.meta. Feel holds the golem walk and slam (CreatureMotion) as a draft until after the handover so uncompiled code never rides the build.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

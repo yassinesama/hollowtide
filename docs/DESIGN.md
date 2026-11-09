@@ -635,3 +635,7 @@ Yassine placed a sawmill across the stone belt that ran from the mine to the com
 
 1. A building never sits on a belt. The ghost goes red with "A belt is in the way, take it down first" (reason belt_in_the_way). The old "building over belts" removal is gone.
 2. A cut belt can be redrawn: a new belt starts from the open end of a cut belt, bends round the building and ends onto any tile of the other half or a building's in side, joining it. Every refused drag shows its reason, never a silent no.
+
+### Rebuilding over ruins (9 Nov 2026, morning)
+
+Yassine's wrecked forward base (eight ruined arrow towers, four ruined junctions) refused a belt drag with "No way through, even round the obstacles", and the box over it offered Reinforce and Take down but no Rebuild. Rules: a belt drawn over ruined belt pieces or junctions rebuilds them in place as part of the line, at the piece's price, a junction coming back a junction; a ruined building still blocks a belt like the building did, and the reason names it; a box selection with ruins in it gets a Rebuild button for all of them at once.

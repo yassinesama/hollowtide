@@ -30,6 +30,7 @@
 - From his 09:42 game: a 90 degree bend stops working when a junction sits on a neighbouring tile (touching junctions link too eagerly); rule: only a belt pointing into a junction links to it, a belt passing alongside stays its own (sim).
 - He raised it again: arrows he makes do not show in the storage and he cannot load them. Rule: the pile strip shows every kind the pile holds, arrows included; the storehouse picker lists every kind with its count. Sim replays his 09:42 log for where the stone arrows went and whether a hero load was refused; ui checks the strip filter and the picker.
 - Arrows cause (ui, saved): the top strip and the storehouse load picker drew only the kinds in a hand written list, and stone_arrow was not on it, so his stone arrows in the pile showed nowhere. Now both show every kind the pile holds above zero, listed order first, then any new kind from content; tests PileListTests, shot ui-07-hero-load.
+- From his 10:02 game (night 6, autumn): a belt drag through his wrecked forward base was refused and the box over it had no Rebuild. Rules: a belt drawn over ruined belt pieces rebuilds them, a ruined building blocks with a reason that names it, a box of ruins gets Rebuild N (sim RebuildAll, ui button).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

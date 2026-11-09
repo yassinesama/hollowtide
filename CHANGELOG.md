@@ -106,6 +106,7 @@
 - World bridge check on sim 451abdd passed on the second run (first run: two World side uses of a sim constant, moved into the snapshot as TickSeconds); Mountain hold baselines unchanged, equilibrium moved to 10c66ffaa57db85e with content's redone sandbox and the unit spreading. Mac build next.
 - Mac build 13:55 on sim 451abdd: 0 errors, smoke passed. Bridge 7469fcd: each unit knows its barracks. World 465d15d: flame jets follow the shot's aim, the catapult winds back over most of its 5 s reload, the golem's eye glows amber, beltfeedto, ArtTable lists the refund clips.
 - Unit icons rendered (make icons, 64 pictures): Icons/Units archer, knight, pyromancer pass the look; ui commits them.
+- Pictures build6 (docs/playtest/2026-11-09-build6): the tower jet aims right but the cone is far too big (cut to the aim point next build); the pyromancer staff jet passes; the catapult reads as winding mid reload; the golem's eye is amber but it still glides (the golem is drawn through the boss table, so feel's part gait does not drive it).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

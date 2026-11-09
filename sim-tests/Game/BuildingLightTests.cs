@@ -6,7 +6,8 @@ using Xunit;
 
 namespace Hollowtide.Sim.Tests.Game
 {
-    // The light on a standing building (docs/building-lights.html): a 10 second work counter, 3 seconds at nothing is red, 3 seconds of grace.
+    // The light on a standing building (docs/building-lights.html): a 10 second work counter, 3 seconds at nothing is red (a maker waiting for input:
+    // 15 s with nothing arrived), 3 seconds of grace, and since 8 Nov evening a change shows only once held 5 s (these judgement tests turn the hold off).
     public class BuildingLightTests
     {
         static Vec2 T(int x, int y) => G.T(x, y);
@@ -14,7 +15,9 @@ namespace Hollowtide.Sim.Tests.Game
 
         static ref Building B(Hollowtide.Game.Sim sim, int id) { Assert.True(sim.World.Buildings.TryResolve(id, out int s)); return ref sim.World.Buildings.items[s]; }
 
-        static Hollowtide.Game.Sim Treeless() => G.Rich(5, map: G.Treeless());
+        /// <summary>For the judgement tests: no 5 s hold, the light shows the judgement at once (Held() keeps the hold, as the game plays).</summary>
+        static Hollowtide.Game.Sim Treeless() { var sim = G.Rich(5, map: G.Treeless()); sim.World.LightHoldTicks = 0; return sim; }
+        static Hollowtide.Game.Sim Held() => G.Rich(5, map: G.Treeless());
 
         static int Item(Hollowtide.Game.Sim sim, string name) => sim.State.ItemIndex(name);
 
@@ -32,7 +35,10 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 3 * Second);
             Look(sim, id, BuildingLight.None, LightReason.Grace);
             G.Run(sim, 1);
-            Look(sim, id, BuildingLight.Red, LightReason.NoInput); // idle since it stood: red the moment the grace ends
+            Look(sim, id, BuildingLight.Amber, LightReason.Slow);  // idle since it stood, but stood under 15 s: starved, not stopped (8 Nov evening)
+            Assert.Equal(0, sim.State.RedLights);
+            G.Run(sim, 12 * Second);
+            Look(sim, id, BuildingLight.Red, LightReason.NoInput);  // 15 s with nothing at all
             Assert.Equal(1, sim.State.RedLights);
         }
 
@@ -41,6 +47,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
+            sim.World.LightHoldTicks = 0;
             sim.Apply(new DebugGive("wood", 500));
             int id = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), 0)).Id;
             Assert.True(B(sim, id).Rising);
@@ -53,6 +60,8 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 3 * Second - 2);
             Look(sim, id, BuildingLight.None, LightReason.Grace);
             G.Run(sim, 2);
+            Assert.Equal(BuildingLight.Amber, B(sim, id).Light);                                    // its first judgement, starved
+            G.Run(sim, 12 * Second);
             Assert.Equal(BuildingLight.Red, B(sim, id).Light);
         }
 
@@ -66,6 +75,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 4; i++)
                 map.Nodes.Add(new MapNode { Name = "tree" + i, Kind = "woods", Pos = at + new Vec2(-3 + 2 * i, 4), Amount = 2000, Radius = radius });
             var sim = G.Rich(5, map: map);
+            sim.World.LightHoldTicks = 0;
             var w = sim.World;
             int id = sim.Apply(new PlaceBuilding("lumber_camp", at, 0)).Id;
             sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(7, 6), T(9, 6) }));
@@ -90,7 +100,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Treeless();
             int id = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0)).Id;
             int wood = Item(sim, "wood");
-            G.Run(sim, 4 * Second);
+            G.Run(sim, 16 * Second);
             Look(sim, id, BuildingLight.Red, LightReason.NoInput);
 
             // Fed well: at work all the time, for the whole window.
@@ -215,7 +225,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Treeless();
             int post = sim.Apply(new PlaceBuilding("outpost", G.Foot(6, 6, 2), 0)).Id;
             int mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(9, 6, 3), 0)).Id;
-            G.Run(sim, 4 * Second);
+            G.Run(sim, 16 * Second);
             Look(sim, post, BuildingLight.None, LightReason.NotLit);
             Assert.Equal(BuildingLight.Red, B(sim, mill).Light);
             B(sim, mill).Wrecked = true;
@@ -245,7 +255,7 @@ namespace Hollowtide.Sim.Tests.Game
             int belt = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(3, 6), T(5, 6) })).Id;
             int wall = sim.Apply(new PlaceWall(T(8, 8) + new Vec2(-1, 1), T(8, 8) + new Vec2(1, 1), "palisade")).Id;
             int mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(9, 6, 3), 0)).Id;
-            G.Run(sim, 4 * Second);
+            G.Run(sim, 16 * Second);
             foreach (int id in new[] { belt, wall, 0 })
             {
                 Assert.Equal(BuildingLight.None, sim.State.LightOfId(id, out var why));
@@ -267,6 +277,48 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(a.Hash(), b.Hash());
             Assert.Equal(B(a, ia).Light, B(b, ib).Light);
             Assert.Equal(B(a, ia).LightReason, B(b, ib).LightReason);
+        }
+
+        [Fact]
+        public void A_maker_fed_slower_than_it_eats_shows_steady_amber_and_turns_red_only_after_fifteen_seconds_of_nothing()
+        {
+            var sim = Held();
+            int id = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0)).Id;
+            int wood = Item(sim, "wood");
+            var ev = new EventBuffer(64);
+            G.Run(sim, 4 * Second);
+            // One log every 6 seconds: it saws for a moment and waits the rest, again and again.
+            var seen = new System.Collections.Generic.HashSet<BuildingLight>();
+            for (int t = 0; t < 60 * Second; t++)
+            {
+                if (t % (6 * Second) == 0) sim.World.Insert(ref B(sim, id), wood, ev);
+                Array.Clear(B(sim, id).Out, 0, B(sim, id).Out.Length); B(sim, id).OutTotal = 0;
+                G.Run(sim, 1);
+                if (t > 10 * Second) seen.Add(B(sim, id).Light);
+            }
+            Assert.Equal(new[] { BuildingLight.Amber }, seen.ToArray());                             // steady: never green, never red
+            // Then nothing at all: amber until 15 s have passed, red once that has held 5 s more.
+            int last = sim.World.Tick;
+            for (int t = 0; t < 14 * Second; t++) { G.Run(sim, 1); Assert.Equal(BuildingLight.Amber, B(sim, id).Light); }
+            G.Run(sim, 8 * Second);
+            Assert.Equal(BuildingLight.Red, B(sim, id).Light);
+        }
+
+        [Fact]
+        public void A_light_changes_only_once_the_new_judgement_has_held_five_seconds()
+        {
+            var sim = Held();
+            int id = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0)).Id;
+            int wood = Item(sim, "wood");
+            void Feed() { ref Building b = ref B(sim, id); b.Stock[wood] = 10; b.StockTotal = 10; Array.Clear(b.Out, 0, b.Out.Length); b.OutTotal = 0; }
+            for (int t = 0; t < 16; t++) { Feed(); G.Run(sim, Second); }
+            Assert.Equal(BuildingLight.Green, B(sim, id).Light);
+            // Starve it: its judgement turns amber at once, its light only 5 s later.
+            ref Building st = ref B(sim, id);
+            st.Stock[wood] = 0; st.StockTotal = 0;
+            int changedAt = -1;
+            for (int t = 0; t < 20 * Second && changedAt < 0; t++) { G.Run(sim, 1); if (B(sim, id).Light != BuildingLight.Green) changedAt = t; }
+            Assert.True(changedAt >= 5 * Second, $"it changed after {changedAt} ticks");
         }
     }
 }

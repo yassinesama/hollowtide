@@ -31,7 +31,7 @@ namespace Hollowtide.Core
                             // Waiting with its item: the next one starts from nothing once that one leaves (a full cycle, its usual spacing).
                             if (b.Stall == StallReason.OutputFull) { b.ExtractCarry = 0; b.Progress = 0; }
                             if (b.Stall != StallReason.None) break;
-                            b.ExtractCarry += dt * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
+                            b.ExtractCarry += dt * (k.FewNodes > 0 ? 1f : ExtractSpeedScale) * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
                             b.Progress = b.ExtractCarry;
                             while (b.ExtractCarry >= 1f && n.Remaining >= 1f && b.OutTotal < k.OutputCap)
                             {
@@ -112,7 +112,7 @@ namespace Hollowtide.Core
             }
             b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];
-            b.Progress += SimTime.Dt / Math.Max(0.01f, cur.Seconds);
+            b.Progress += SimTime.Dt * (k.Role == BuildingRole.Refiner ? RefinerSpeedScale : 1f) / Math.Max(0.01f, cur.Seconds);
             if (b.Progress < 1f) return;
             b.Progress = 1f;
             if (cur.UnitKind >= 0)

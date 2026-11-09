@@ -326,7 +326,7 @@ namespace Hollowtide.Game
             var kind = Content.Tables.Walls[wall.Kind];
             int need = (int)Math.Ceiling((wall.MaxHp - wall.Hp) / Math.Max(1f, kind.RepairPerItem));
             int slot = SlotFor(kind.RepairItem);
-            if (slot >= 0) { slotItem[slot] = kind.RepairItem; slotCount[slot] = Math.Min(Content.Hero.StackMax, slotCount[slot] + need); }
+            if (slot >= 0) { slotItem[slot] = kind.RepairItem; slotCount[slot] = Math.Min(HeroStackMax, slotCount[slot] + need); }
             tutHurtEdge = -1;
         }
 

@@ -23,6 +23,8 @@ namespace Hollowtide.Game
         public bool IsNew;
         /// <summary>A bridge tile. A crossed tile is listed twice at one Pos: the belt below, then this one.</summary>
         public bool Bridge;
+        /// <summary>Its kind, for the look: "belt", "belt_bridge" (riding over another belt) or "belt_water" (on water).</summary>
+        public string Kind;
     }
 
     internal static class BeltShapes
@@ -34,7 +36,9 @@ namespace Hollowtide.Game
         public static BeltTile Look(World w, int cell, int outSide, int id, bool isNew)
         {
             w.TileLook(cell, outSide, out int from, out bool open);
-            return new BeltTile { Pos = w.Grid.CellCentre(cell), FromSide = (byte)from, ToSide = (byte)outSide, PieceId = id, OpenEnd = open, IsNew = isNew };
+            string kind = "belt";
+            if (id != 0 && w.BeltPieces.TryResolve(id, out int p)) kind = w.BeltPieces.Items[p].Bridge ? "belt_bridge" : w.BeltPieces.Items[p].Water ? "belt_water" : "belt";
+            return new BeltTile { Pos = w.Grid.CellCentre(cell), FromSide = (byte)from, ToSide = (byte)outSide, PieceId = id, OpenEnd = open, IsNew = isNew, Kind = kind };
         }
     }
 

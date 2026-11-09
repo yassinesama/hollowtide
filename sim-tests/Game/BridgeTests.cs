@@ -28,6 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
             var sim = Hollowtide.Game.Sim.Create(Open(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugGive("wood", 500));
+            sim.Apply(new DebugGive("plank", 500));                                                 // a bridge costs planks since content d9fc833
             return sim;
         }
 
@@ -72,12 +73,17 @@ namespace Hollowtide.Sim.Tests.Game
             var ghost = sim.Check(line);
             Assert.True(ghost.Ok, ghost.ToString());
             Assert.Equal(new[] { T(7, 6) }, ghost.Bridges.ToArray());
-            Assert.Equal(1, ghost.BridgeCost["wood"]);
-            int wood = Pile(sim, "wood");
+            var t = sim.Content.Tables;
+            string bridgeItem = t.Items[t.Belt.BridgeCost.Items[0]], tileItem = t.Items[t.Belt.CostPerTile.Items[0]];
+            int bridgePrice = Cost.Charge(t.Belt.BridgeCost.Counts[0], 1f);
+            Assert.Equal(bridgePrice, ghost.BridgeCost[bridgeItem]);
+            int bridgeBefore = Pile(sim, bridgeItem), tileBefore = Pile(sim, tileItem);
             var laid = sim.Apply(line);
             Assert.True(laid.Ok, laid.ToString());
             Assert.Equal(new[] { T(7, 6) }, laid.Bridges.ToArray());
-            Assert.Equal(wood - 2, Pile(sim, "wood"));                                          // four belt tiles at a quarter, one bridge at one
+            int tilesPaid = Cost.Charge(t.Belt.CostPerTile.Counts[0] * 4, 1f);                      // four belt tiles and one bridge, each at its own price
+            if (bridgeItem == tileItem) Assert.Equal(tileBefore - tilesPaid - bridgePrice, Pile(sim, tileItem));
+            else { Assert.Equal(tileBefore - tilesPaid, Pile(sim, tileItem)); Assert.Equal(bridgeBefore - bridgePrice, Pile(sim, bridgeItem)); }
             Assert.True(HasBridge(sim, T(7, 6)));
             Assert.True(Over(sim, T(7, 6)).Bridge);
             Assert.False(Below(sim, T(7, 6)).Bridge);
@@ -90,9 +96,11 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Real();
             Lay(sim, T(4, 6), T(9, 6));
-            sim.Apply(new DebugGive("wood", -Pile(sim, "wood") + 1));                           // the tiles fit, the tiles and the bridge do not
+            var t = sim.Content.Tables;
+            string bridgeItem = t.Items[t.Belt.BridgeCost.Items[0]];
+            sim.Apply(new DebugGive(bridgeItem, -Pile(sim, bridgeItem) + (bridgeItem == t.Items[t.Belt.CostPerTile.Items[0]] ? 1 : 0))); // the tiles fit, the tiles and the bridge do not
             var ghost = sim.Check(new PlaceBelt(L(T(7, 8), T(7, 4))));
-            Assert.Equal("not_enough_wood", ghost.Reason);
+            Assert.Equal("not_enough_" + bridgeItem, ghost.Reason);
             Assert.Single(ghost.Bridges);
         }
 
@@ -197,11 +205,12 @@ namespace Hollowtide.Sim.Tests.Game
             Lay(sim, T(7, 9), T(7, 3));
             Lay(sim, T(4, 6), T(10, 6));
             int below = Below(sim, T(7, 6)).Id;
-            int wood = Pile(sim, "wood");
+            string bridgeItem = sim.Content.Tables.Items[sim.Content.Tables.Belt.BridgeCost.Items[0]];
+            int before = Pile(sim, bridgeItem), price = Cost.Charge(sim.Content.Tables.Belt.BridgeCost.Counts[0], 1f);
             Assert.True(sim.Apply(new Remove(below)).Ok);
             Assert.False(HasBridge(sim, T(7, 6)));
             Assert.Equal(below, Below(sim, T(7, 6)).Id);
-            Assert.Equal(wood + 1, Pile(sim, "wood"));                                          // the bridge's one wood
+            Assert.Equal(before + price, Pile(sim, bridgeItem));                                // the bridge's price back
             Assert.True(sim.Apply(new Remove(below)).Ok);
             Assert.True(sim.World.BeltOn(sim.World.Grid.CellOf(T(7, 6))) < 0);
         }
@@ -249,10 +258,11 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Real();
             Lay(sim, T(4, 6), T(9, 6));
             Lay(sim, T(7, 8), T(7, 4));
-            int wood = Pile(sim, "wood");
+            string bridgeItem = sim.Content.Tables.Items[sim.Content.Tables.Belt.BridgeCost.Items[0]];
+            int before = Pile(sim, bridgeItem), price = Cost.Charge(sim.Content.Tables.Belt.BridgeCost.Counts[0], 1f);
             Assert.True(sim.Apply(new Remove(Over(sim, T(7, 6)).Id)).Ok);
             Assert.False(HasBridge(sim, T(7, 6)));
-            Assert.Equal(wood + 1, Pile(sim, "wood"));                                          // the bridge's one wood
+            Assert.Equal(before + price, Pile(sim, bridgeItem));                                // the bridge's whole price
         }
     }
 }

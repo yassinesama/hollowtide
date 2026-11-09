@@ -12,6 +12,10 @@ namespace Hollowtide.Game
         Result DoPlaceBeltPiece(PlaceBeltPiece c, bool apply)
         {
             if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
+            bool water = c.Kind == Reasons.WaterBelt;
+            if (c.Kind != null && !water) return Result.Fail(Reasons.UnknownKind);
+            if (water && !Content.Tables.Belt.WaterAllowed) return Result.Fail(Reasons.UnknownKind);
+            if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Result.Fail(Reasons.LockedAt(Content.Tables.Belt.WaterLevel));
             var at = SnapTile(c.Pos);
             if (!InBuildCircle(at)) return Result.Fail(Reasons.TooFar);
             int cell = World.Grid.CellOf(at);
@@ -24,8 +28,8 @@ namespace Hollowtide.Game
             if (existing < 0) outSide = World.SideIntoMerge(cell, outSide);
             string why = under ? null : World.Pinned(cell) ? Reasons.NoCross : existing >= 0
                 ? (World.TileHasNext(cell, existing) || existing == outSide ? "belt_crossing" : null) // only an open end may turn
-                : World.CheckBeltTile(cell);
-            if (why == null && existing < 0) why = World.MissingForTiles(1f);
+                : World.CheckBeltTile(cell, water);
+            if (why == null && existing < 0) why = water ? World.MissingReason(Content.Tables.Belt.WaterCost) : World.MissingForTiles(1f);
             var tiles = why == null ? PreviewTile(cell, outSide) : (IReadOnlyList<BeltTile>)new BeltTile[0];
             var points = new List<Vec2> { at, at + BeltShapes.Step(outSide) * World.Grid.CellSize };
             if (why != null) return new Result(false, why) { Tiles = tiles, Points = points, Reversed = flip };
@@ -35,8 +39,11 @@ namespace Hollowtide.Game
                 if (existing >= 0) { World.TurnBeltTile(cell, outSide); id = World.BeltPieces.items[World.BeltOn(cell)].Id; }
                 else
                 {
+                    World.LayingWater = water && !under;
                     id = under ? World.AddBeltUnder(cell, outSide) : World.AddBeltTile(cell, outSide);
-                    World.PayTiles(1f, id, at);
+                    World.LayingWater = false;
+                    if (water && !under) World.Pay(Content.Tables.Belt.WaterCost, 1f, id, at);
+                    else World.PayTiles(1f, id, at);
                     World.StartFrame(id, events);
                 }
             }

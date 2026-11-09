@@ -56,7 +56,11 @@ namespace Hollowtide.Headless
             var h = sim.State.Hero;
             Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "tick {0} {10} phase {1} hero {2:F3} {3:F3} hearth {4:F2} pile {5} enemies {6} {7:F3} walls {8} units {9}",
                 sim.TickCount, (int)sim.State.Clock.Phase, h.Pos.x, h.Pos.y, sim.State.Hearthfire.Hp, pile, enemies, enemySum, w.Walls.Count, w.Units.Count, sim.Hash().ToString("x16")));
+            if (Parts) Console.WriteLine("  parts " + sim.HashReport());
         }
+
+        /// <summary>REPLAY_PARTS=1: under each line, the hash of each part (Sim.HashReport), to see which part two runs differ in.</summary>
+        static readonly bool Parts = Environment.GetEnvironmentVariable("REPLAY_PARTS") == "1";
 
         static void Layout(Hollowtide.Game.Sim sim)
         {

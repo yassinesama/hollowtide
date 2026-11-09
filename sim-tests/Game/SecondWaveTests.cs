@@ -153,19 +153,43 @@ namespace Hollowtide.Sim.Tests.Game
         static bool Wet(Hollowtide.Game.Sim sim, Vec2 p) => sim.World.Grid.Swimmable(sim.World.Grid.CellOf(p)) && sim.World.Grid.TerrainAt(p) != Grid.Ground;
 
         [Fact]
-        public void A_river_stops_walkers_but_its_ford_and_a_belt_laid_over_it_let_them_cross_and_a_lake_takes_no_belt()
+        public void A_river_stops_walkers_its_ford_lets_them_cross_and_only_a_water_belt_goes_over_water()
         {
             var sim = Wet();
             var g = sim.World.Grid;
             Assert.True(g.Solid(g.CellOf(G.T(24, 5)), false));
             Assert.False(g.Solid(g.CellOf(G.T(24, 20)), false));                                  // the ford
             Assert.True(g.Swimmable(g.CellOf(G.T(24, 20))));                                     // and still river for swimmers
-            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { G.T(22, 5), G.T(27, 5) }));
-            Assert.True(belt.Ok, belt.ToString());
+            // A plain belt never goes on water (8 Nov evening): the river and the lake both say water.
+            Assert.Equal(Reasons.Water, sim.Check(new PlaceBelt(new List<Vec2> { G.T(22, 5), G.T(27, 5) })).Reason);
+            Assert.Equal(Reasons.Water, sim.Check(new PlaceBelt(new List<Vec2> { G.T(31, -2), G.T(37, -2) })).Reason);
+            // The water belt: across the river from shore to shore, and refused on land past its end tiles.
+            var water = sim.Apply(new PlaceBelt(new List<Vec2> { G.T(23, 5), G.T(26, 5) }) { Kind = "belt_water" });
+            Assert.True(water.Ok, water.ToString());
+            Assert.Equal(Reasons.NotWater, sim.Check(new PlaceBelt(new List<Vec2> { G.T(18, 8), G.T(22, 8) }) { Kind = "belt_water" }).Reason);
             G.Run(sim, 2);
-            Assert.True(g.walkway[g.CellOf(G.T(24, 5))]);
-            Assert.False(g.Solid(g.CellOf(G.T(25, 5)), false));
-            Assert.False(sim.Check(new PlaceBelt(new List<Vec2> { G.T(31, -2), G.T(37, -2) })).Ok);   // over the lake: no
+            Assert.True(g.Solid(g.CellOf(G.T(24, 5)), false));                                    // walkers do not cross on it
+            var kinds = sim.State.BeltTiles.Select(t => t.Kind).Distinct().ToList();
+            Assert.Equal(new[] { "belt_water" }, kinds);
+        }
+
+        [Fact]
+        public void A_water_belt_pays_its_own_price_a_tile_and_carries_items_over_the_river()
+        {
+            var sim = Wet();
+            var t = sim.Content.Tables;
+            var cost = t.Belt.WaterCost;
+            Assert.True(cost.Items.Length > 0, "the content row gives the water belt a price");
+            int[] before = cost.Items.Select(i => sim.World.PileOf(i)).ToArray();
+            var water = sim.Apply(new PlaceBelt(new List<Vec2> { G.T(23, 5), G.T(26, 5) }) { Kind = "belt_water" });
+            Assert.True(water.Ok, water.ToString());
+            for (int i = 0; i < cost.Items.Length; i++) Assert.Equal(before[i] - (int)System.Math.Ceiling(cost.Counts[i] * 4 - 1e-4f), sim.World.PileOf(cost.Items[i])); // four tiles
+            G.Run(sim, 20 * 3);
+            Assert.True(sim.World.BeltPieces.TryResolve(water.Id, out int bp));
+            sim.World.AppendItem(bp, sim.State.ItemIndex("wood"), 0f);
+            G.Run(sim, 20 * 6);
+            var last = sim.World.BeltOn(sim.World.Grid.CellOf(G.T(26, 5)));
+            Assert.Equal(1, sim.World.BeltPieces.Items[last].ItemCount);                          // it rode to the far end
         }
 
         [Fact]

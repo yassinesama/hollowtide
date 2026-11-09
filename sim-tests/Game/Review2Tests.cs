@@ -184,6 +184,19 @@ namespace Hollowtide.Sim.Tests.Game
         public void R12_closing_a_rift_makes_the_other_send_half_as_many_again()
         {
             var sim = G.New();
+            if (sim.Waves.Nights.Find(n => n.Night == 1).Total)
+            {
+                // A total night: the open rift sends the whole night itself (no half again on top).
+                var whole = sim.ComingWave(1, out _).Sum(w => w.Count);
+                sim.World.Enemies.TryResolve(sim.State.Rifts[0].WardenId, out int w0);
+                sim.World.Enemies.hp[w0] = 0;
+                G.Run(sim, 2);
+                sim.Apply(new DebugSetPhase("Night"));
+                var one = G.Run(sim, 2).Where(e => e.Type == (int)EventType.WaveStarted).ToList();
+                Assert.Single(one);
+                Assert.Equal(whole, one[0].Other);
+                return;
+            }
             var expected = new List<WaveEntry>();
             sim.WaveFor(1, expected, out _, out _);
             int perRift = expected.Sum(w => w.Count);

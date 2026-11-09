@@ -15,12 +15,18 @@ namespace Hollowtide.Game
     {
         /// <summary>Set by the snap: its ends made it flow against the way it was drawn. Not an input.</summary>
         public bool Reversed { get; init; }
+        /// <summary>Null for the plain belt, "belt_water" for the water belt (only on water; reasons water and not_water).</summary>
+        public string Kind { get; init; }
     }
     /// <summary>
     /// One belt tile at Pos, its items leaving by ToSide (0 north, 1 east, 2 south, 3 west) unless its neighbours say the other way. On an open
     /// end it turns that tile. Check and Apply return Tiles: the new tile and the existing ones whose look changes.
     /// </summary>
-    public record PlaceBeltPiece(Vec2 Pos, int ToSide) : Command;
+    public record PlaceBeltPiece(Vec2 Pos, int ToSide) : Command
+    {
+        /// <summary>Null for the plain belt, "belt_water" for the water belt.</summary>
+        public string Kind { get; init; }
+    }
     public record PlaceSplitter(Vec2 Pos, int Rotation) : Command;
     /// <summary>
     /// kind: palisade, stone or gate. From and To: one straight line in any direction. Or a polyline (Points, at least two, every leg north,
@@ -72,6 +78,8 @@ namespace Hollowtide.Game
     public record HeroReleaseUnits() : Command;
     /// <summary>Box selection (8 Nov evening): these units follow the hero. Result.PerUnit answers for each id; Ok when at least one follows.</summary>
     public record CallUnits(List<int> Ids) : Command;
+    /// <summary>The ember tree (8 Nov evening): spend one ember on this technology. Reasons unknown_kind, already, locked, no_ember.</summary>
+    public record Research(string Id) : Command;
     /// <summary>Box selection: these units walk to pos and stand there, a little apart, no longer following. Result.PerUnit answers for each id.</summary>
     public record MoveUnits(List<int> Ids, Vec2 Pos) : Command;
     /// <summary>0 pause, 1, 2, 3. Stored for the screen; Tick() always advances one tick.</summary>
@@ -219,6 +227,11 @@ namespace Hollowtide.Game
         public const string Occupied = "occupied";
         /// <summary>A kind with a cap per map (maxPerMap: the barracks, one) that already has that many, ruins counted.</summary>
         public const string AtLimit = "at_limit";
+        /// <summary>Research: no ember to spend, or that technology is bought already.</summary>
+        public const string NoEmber = "no_ember", Already = "already";
+        /// <summary>A plain belt tile on water (take the water belt), and a water belt tile on land (only its two end tiles may stand on the shore).</summary>
+        public const string Water = "water", NotWater = "not_water";
+        public const string WaterBelt = "belt_water";
     }
 
     /// <summary>Every event type, Core and Game, in one list. SimEvent.Type holds these numbers.</summary>
@@ -247,6 +260,7 @@ namespace Hollowtide.Game
         CaughtFire = CoreEvents.CaughtFire,            // Id the wall piece, building, belt tile or unit, Kind 0 wall piece, 1 building, 2 belt tile, 3 unit, Other the enemy that lit it, Amount burn seconds, Pos its centre (State.Burning has it each tick)
         ChargeStarted = CoreEvents.ChargeStarted,      // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for (it starts where it stands)
         ChargeHit = CoreEvents.ChargeHit,              // Id the ox, Kind 1 the piece broke outright, 0 it still stands, Other the wall piece, Amount the damage, Pos where it hit
+        Researched = 122,                              // Kind the technology's index in tech.json, Other the embers left: a technology bought
         Surfaced = CoreEvents.Surfaced,                // Id the swimmer, Kind its enemy kind, Pos where: it comes up out of the water onto land
         ItemLost = CoreEvents.ItemLost,                // Id where it was taken from (a belt piece or a building), Kind the item, Other the enemy, Pos there: a carrion kite's dive
         EnemyShot = CoreEvents.EnemyShot,              // Id the enemy, Kind its kind, Other the building it shot, Amount the damage, Pos where it stands: a ranged enemy's arrow (the bone archer), over walls

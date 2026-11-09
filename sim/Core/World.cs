@@ -102,6 +102,15 @@ namespace Hollowtide.Core
         public float LightKillSeconds = 5f;
                 /// <summary>Multiplies every belt's speed (cold weather).</summary>
         public float BeltSpeedScale = 1f;
+        /// <summary>
+        /// Upgrades the game layer sets (the ember tree, 8 Nov evening). Identity by default. Tower shots of a projectile marked in ScaledProjectiles
+        /// (arrows and bolts) do ShotDamageScale times their damage; towers reach TowerRangeAdd metres further and wait ReloadScale times as long
+        /// between shots; an air only tower looses AirShotsPerShot shots each time; refiners work RefinerSpeedScale times as fast, extractors that
+        /// work rock (no FewNodes) ExtractSpeedScale times.
+        /// </summary>
+        public float ShotDamageScale = 1f, TowerRangeAdd = 0f, ReloadScale = 1f, RefinerSpeedScale = 1f, ExtractSpeedScale = 1f;
+        public int AirShotsPerShot = 1;
+        public bool[] ScaledProjectiles = new bool[0];
 
         /// <summary>Items above this level stay shut: towers do not take them as feed, extractors leave their nodes, recipes making them do not start.</summary>
         public int UnlockLevel = int.MaxValue;
@@ -424,55 +433,67 @@ namespace Hollowtide.Core
         /// <summary>A hash of everything that matters for the outcome. Same seed and same commands give the same hash.</summary>
         public void AddToHash(ref StateHash h)
         {
-            h.Add(Tick);
-            h.Add(Rng.State);
-            for (int i = 0; i < pile.Length; i++) h.Add(pile[i]);
-            for (int s = 0; s < Enemies.High; s++)
+            for (int part = 0; part < HashPartNames.Length; part++) AddHashPart(part, ref h);
+        }
+
+        /// <summary>The parts of the hash in order, for a report that shows which part two runs differ in (Sim.HashReport).</summary>
+        public static readonly string[] HashPartNames = { "tick+rng", "pile", "enemies", "projectiles", "units", "buildings", "belt items", "walls", "forks", "belt tiles", "nodes", "sites" };
+
+        public void AddHashPart(int part, ref StateHash h)
+        {
+            switch (part)
             {
-                if (!Enemies.IsAlive(s)) continue;
-                h.Add(Enemies.IdOf(s)); h.Add(Enemies.x[s]); h.Add(Enemies.y[s]); h.Add(Enemies.hp[s]);
+                case 0: h.Add(Tick); h.Add(Rng.State); break;
+                case 1: for (int i = 0; i < pile.Length; i++) h.Add(pile[i]); break;
+                case 2:
+                    for (int s = 0; s < Enemies.High; s++)
+                        if (Enemies.IsAlive(s)) { h.Add(Enemies.IdOf(s)); h.Add(Enemies.x[s]); h.Add(Enemies.y[s]); h.Add(Enemies.hp[s]); }
+                    break;
+                case 3:
+                    for (int s = 0; s < Projectiles.High; s++)
+                        if (Projectiles.IsAlive(s)) { h.Add(Projectiles.IdOf(s)); h.Add(Projectiles.x[s]); h.Add(Projectiles.y[s]); }
+                    break;
+                case 4:
+                    for (int s = 0; s < Units.High; s++)
+                        if (Units.IsAlive(s)) { h.Add(Units.IdOf(s)); h.Add(Units.x[s]); h.Add(Units.y[s]); h.Add(Units.hp[s]); }
+                    break;
+                case 5:
+                    for (int s = 0; s < Buildings.High; s++)
+                    {
+                        if (!Buildings.IsAlive(s)) continue;
+                        ref readonly Building b = ref Buildings.items[s];
+                        h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress); h.Add(b.Wrecked);
+                        for (int i = 0; i < b.CrossCount; i++) { h.Add(b.Crossing[i].Item); h.Add(b.Crossing[i].Dist); }
+                    }
+                    break;
+                case 6:
+                    for (int s = 0; s < BeltItems.High; s++)
+                        if (BeltItems.IsAlive(s)) { h.Add(BeltItems.item[s]); h.Add(BeltItems.piece[s]); h.Add(BeltItems.dist[s]); }
+                    break;
+                case 7:
+                    for (int s = 0; s < Walls.High; s++)
+                        if (Walls.IsAlive(s)) { h.Add(Walls.items[s].Id); h.Add(Walls.items[s].Hp); }
+                    break;
+                case 8:
+                    for (int s = 0; s < Splitters.High; s++)
+                    {
+                        if (!Splitters.IsAlive(s)) continue;
+                        ref readonly Splitter f = ref Splitters.items[s];
+                        for (int i = 0; i < f.CrossCount; i++) { h.Add(f.Crossing[i].Item); h.Add(f.Crossing[i].Dist); }
+                    }
+                    break;
+                case 9:
+                    for (int s = 0; s < BeltPieces.High; s++)
+                        if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); if (BeltPieces.items[s].Bridge) h.Add(1); if (BeltPieces.items[s].BurnLeft > 0) h.Add(BeltPieces.items[s].BurnLeft); }
+                    break;
+                case 10:
+                    for (int s = 0; s < Nodes.High; s++)
+                        if (Nodes.IsAlive(s)) h.Add(Nodes.items[s].Remaining);
+                    break;
+                case 11:
+                    for (int i = 0; i < siteCount; i++) { h.Add(sites[i].Id); h.Add(sites[i].TicksLeft); h.Add(sites[i].Down); }
+                    break;
             }
-            for (int s = 0; s < Projectiles.High; s++)
-            {
-                if (!Projectiles.IsAlive(s)) continue;
-                h.Add(Projectiles.IdOf(s)); h.Add(Projectiles.x[s]); h.Add(Projectiles.y[s]);
-            }
-            for (int s = 0; s < Units.High; s++)
-            {
-                if (!Units.IsAlive(s)) continue;
-                h.Add(Units.IdOf(s)); h.Add(Units.x[s]); h.Add(Units.y[s]); h.Add(Units.hp[s]);
-            }
-            for (int s = 0; s < Buildings.High; s++)
-            {
-                if (!Buildings.IsAlive(s)) continue;
-                ref readonly Building b = ref Buildings.items[s];
-                h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress); h.Add(b.Wrecked);
-                for (int i = 0; i < b.CrossCount; i++) { h.Add(b.Crossing[i].Item); h.Add(b.Crossing[i].Dist); }
-            }
-            for (int s = 0; s < BeltItems.High; s++)
-            {
-                if (!BeltItems.IsAlive(s)) continue;
-                h.Add(BeltItems.item[s]); h.Add(BeltItems.piece[s]); h.Add(BeltItems.dist[s]);
-            }
-            for (int s = 0; s < Walls.High; s++)
-            {
-                if (!Walls.IsAlive(s)) continue;
-                h.Add(Walls.items[s].Id); h.Add(Walls.items[s].Hp);
-            }
-            for (int s = 0; s < Splitters.High; s++)
-            {
-                if (!Splitters.IsAlive(s)) continue;
-                ref readonly Splitter f = ref Splitters.items[s];
-                for (int i = 0; i < f.CrossCount; i++) { h.Add(f.Crossing[i].Item); h.Add(f.Crossing[i].Dist); }
-            }
-            for (int s = 0; s < BeltPieces.High; s++)
-                if (BeltPieces.IsAlive(s)) { h.Add(BeltPieces.items[s].Id); h.Add(BeltPieces.items[s].Hp); if (BeltPieces.items[s].Bridge) h.Add(1); if (BeltPieces.items[s].BurnLeft > 0) h.Add(BeltPieces.items[s].BurnLeft); }
-            for (int s = 0; s < Nodes.High; s++)
-            {
-                if (!Nodes.IsAlive(s)) continue;
-                h.Add(Nodes.items[s].Remaining);
-            }
-            for (int i = 0; i < siteCount; i++) { h.Add(sites[i].Id); h.Add(sites[i].TicksLeft); h.Add(sites[i].Down); }
         }
 
         // ----- the spawner -----

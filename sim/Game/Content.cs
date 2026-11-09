@@ -13,7 +13,7 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed class ContentSet
     {
-        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings", "nodes", "tutorial" };
+        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings", "nodes", "tutorial", "tech" };
 
         public JObject Items, Buildings, Enemies, Units, Waves, Seasons, Hero, Limits;
         /// <summary>nodes.json: per node kind, its item, regrowPerSecond and maxAmount. Empty when the file is missing.</summary>
@@ -22,6 +22,8 @@ namespace Hollowtide.Game
         public JObject Rings = new JObject();
         /// <summary>tutorial.json: its steps and pieces. Empty when the file is missing.</summary>
         public JObject Tutorial = new JObject();
+        /// <summary>tech.json, the ember tree (8 Nov evening). Empty when the file is missing: no technologies.</summary>
+        public JObject Tech = new JObject();
 
         /// <summary>
         /// The content one ring build sees: the normal files with rings.json[ring] laid on top. Two objects merge key by key
@@ -36,7 +38,7 @@ namespace Hollowtide.Game
             return new ContentSet
             {
                 Items = P(Items, "items"), Buildings = P(Buildings, "buildings"), Enemies = P(Enemies, "enemies"), Units = P(Units, "units"),
-                Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings, Tutorial = Tutorial,
+                Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings, Tutorial = Tutorial, Tech = Tech,
                 Nodes = P(Nodes, "nodes"),
             };
         }
@@ -78,7 +80,7 @@ namespace Hollowtide.Game
             {
                 Items = Get("items", true), Buildings = Get("buildings", true), Enemies = Get("enemies", true),
                 Units = Get("units", false), Waves = Get("waves", true), Seasons = Get("seasons", true),
-                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false), Nodes = Get("nodes", false), Tutorial = Get("tutorial", false),
+                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false), Nodes = Get("nodes", false), Tutorial = Get("tutorial", false), Tech = Get("tech", false),
             };
         }
     }
@@ -303,6 +305,8 @@ namespace Hollowtide.Game
     {
         public int Night;
         public readonly List<WaveEntry> PerRift = new List<WaveEntry>();
+        /// <summary>"total" instead of "perRift" (Yassine, 8 Nov evening): the counts are for the whole night, split over the open rifts as evenly as they go, the remainder to the first ones.</summary>
+        public bool Total;
         public int Boss = -1;
         public int BossRift;
     }
@@ -338,9 +342,26 @@ namespace Hollowtide.Game
     public sealed class HearthfireLevel { public int Level; public int WoodToReach; public List<(int item, int count)> ToNext = new List<(int, int)>(); public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }
 
     /// <summary>Everything Sim.Create needs, built from a ContentSet: Core tables plus this game's settings.</summary>
+    /// <summary>
+    /// One technology of the ember tree (tech.json): bought with one ember, in its column a tier at a time (tier 2 needs every tier 1 of its column).
+    /// Effect is one of TechEffects; Amount its number (a percent, metres, a total or a multiplier, as the effect says).
+    /// </summary>
+    public sealed class TechKind { public string Id, Column, Name, Line, Icon, Effect; public int Tier; public float Amount; }
+
+    public static class TechEffects
+    {
+        public const string ArrowDamagePct = "arrowDamagePct", TowerRangeAdd = "towerRangeAdd", TowerReloadPct = "towerReloadPct", BallistaBoltsPerShot = "ballistaBoltsPerShot",
+            HeroCarry = "heroCarry", HeroSpeedPct = "heroSpeedPct", HeroBowDamageMul = "heroBowDamageMul", HeroRespawnMul = "heroRespawnMul",
+            RefinerSpeedPct = "refinerSpeedPct", MineSpeedPct = "mineSpeedPct", TreeRegrowMul = "treeRegrowMul", BeltSpeedPct = "beltSpeedPct";
+        public static readonly string[] All = { ArrowDamagePct, TowerRangeAdd, TowerReloadPct, BallistaBoltsPerShot, HeroCarry, HeroSpeedPct, HeroBowDamageMul, HeroRespawnMul, RefinerSpeedPct, MineSpeedPct, TreeRegrowMul, BeltSpeedPct };
+    }
+
     public sealed class GameContent
     {
         public Tables Tables;
+        /// <summary>The ember tree, in file order, and the core level the first ember comes at (one per level from there).</summary>
+        public readonly List<TechKind> Techs = new List<TechKind>();
+        public int EmbersFromLevel = 2;
         /// <summary>tutorial.json, or null.</summary>
         public TutorialPlan Tutorial;
         public CalendarConfig Calendar = new CalendarConfig();
@@ -443,6 +464,15 @@ namespace Hollowtide.Game
             var g = new GameContent { MaxRing = maxRing, RingPatch = c.Rings[maxRing.ToString(CultureInfo.InvariantCulture)] as JObject };
             c = c.ForRing(maxRing);
             if (c.Tutorial.Count > 0) g.Tutorial = TutorialPlan.Read(c.Tutorial);
+            g.EmbersFromLevel = J.I(c.Tech, "embersFromLevel", 2);
+            if (c.Tech["techs"] is JArray techs)
+                foreach (JObject tr in techs)
+                {
+                    var tk = new TechKind { Id = J.S(tr, "id"), Column = J.S(tr, "column"), Tier = J.I(tr, "tier", 1), Name = J.S(tr, "name"), Line = J.S(tr, "line"), Icon = J.S(tr, "icon"), Effect = J.S(tr, "effect"), Amount = J.F(tr, "amount", 0) };
+                    if (tk.Id == null) throw new ContentException("tech.json: a technology with no id");
+                    if (System.Array.IndexOf(TechEffects.All, tk.Effect) < 0) throw new ContentException($"tech.json {tk.Id}: unknown effect {tk.Effect} ({string.Join(", ", TechEffects.All)})");
+                    g.Techs.Add(tk);
+                }
             lengthScale = J.S(c.Limits, "lengthsIn") == "tiles" ? TileSize : 1f;
             var t = new Tables();
             g.Tables = t;
@@ -633,6 +663,7 @@ namespace Hollowtide.Game
                     t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
                     continue;
                 }
+                if (p.Name == "belt_water") { t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); continue; }
                 if (p.Name == "belt_bridge") { t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = J.F(b, "hp", 60); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); continue; }
                 if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
                 if (p.Name == "walls")
@@ -813,7 +844,9 @@ namespace Hollowtide.Game
                 foreach (JObject n in nights)
                 {
                     var nw = new NightWaves { Night = J.I(n, "night", into.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0) };
-                    if (n["perRift"] is JArray pr)
+                    if (n["perRift"] != null && n["total"] != null) throw new ContentException($"{where} night {nw.Night}: perRift or total, not both");
+                    nw.Total = n["total"] != null;
+                    if ((n["perRift"] ?? n["total"]) is JArray pr)
                         foreach (JObject e in pr)
                         {
                             string en = J.S(e, "enemy");

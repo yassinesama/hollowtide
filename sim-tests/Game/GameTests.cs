@@ -181,7 +181,13 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Phase.Dusk, sim.State.Clock.Phase);
             ev = G.Run(sim, 20 * 1 + 2);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
-            Assert.Contains(ev, e => e.Type == (int)EventType.WaveStarted && e.Other == 32);
+            var coming = new List<WaveEntry>();
+            int rifts = sim.State.Rifts.Count;
+            int all = 0;
+            for (int o = 0; o < rifts; o++) { sim.WaveFor(1, coming, out _, out _, o); all += coming.Sum(w => w.Count); }
+            var started = ev.Where(e => e.Type == (int)EventType.WaveStarted).ToList();
+            Assert.Equal(rifts, started.Count);
+            Assert.Equal(all, started.Sum(e => e.Other));                                          // night 1 is a total over the rifts since 8 Nov evening
         }
     }
 

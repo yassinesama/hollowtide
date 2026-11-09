@@ -439,7 +439,7 @@ namespace Hollowtide.Game
             int first = sim.slotCount[0] > 0 ? 0 : (sim.slotCount[1] > 0 ? 1 : 0);
             he.StackItem = sim.slotItem[first];
             he.StackCount = sim.slotCount[first];
-            he.StackMax = cfg.StackMax;
+            he.StackMax = sim.HeroStackMax;
             he.State = sim.heroState;
             he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;
             he.AuraRadius = cfg.AuraRadius;

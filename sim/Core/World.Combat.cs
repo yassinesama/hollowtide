@@ -82,9 +82,10 @@ namespace Hollowtide.Core
                 int ammo = BestAmmo(b, k);
                 b.Ammo = ammo;
                 if (ammo < 0) { b.TargetId = 0; continue; }
-                int target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
+                float range = k.Range + TowerRangeAdd;
+                int target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
-                if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, k.Range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
+                if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                 if (target < 0) { b.TargetId = 0; continue; }
                 b.TargetId = Enemies.IdOf(target);
                 // Of the ammo it holds, the one that hurts this enemy most (feed priority breaks ties).
@@ -98,8 +99,16 @@ namespace Hollowtide.Core
                     if (b.Shots[ammo] > 0) b.Shots[ammo]--;
                     else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; }
                 }
-                Fire(shot, shot.Damage, b.Id, b.Pos, target, k.HitsAir, k.Range, events);
-                b.Cooldown += 1f / Math.Max(0.01f, shot.ShotsPerSecond);
+                float damage = shot.Projectile >= 0 && shot.Projectile < ScaledProjectiles.Length && ScaledProjectiles[shot.Projectile] ? shot.Damage * ShotDamageScale : shot.Damage;
+                Fire(shot, damage, b.Id, b.Pos, target, k.HitsAir, range, events);
+                if (!k.HitsGround)
+                    for (int extra = 1; extra < AirShotsPerShot; extra++)
+                    {
+                        // A second bolt at the next flyer in reach (or the same one).
+                        int next = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
+                        Fire(shot, damage, b.Id, b.Pos, next >= 0 ? next : target, k.HitsAir, range, events);
+                    }
+                b.Cooldown += ReloadScale / Math.Max(0.01f, shot.ShotsPerSecond);
                 b.ReloadSeconds = b.Cooldown;
             }
         }

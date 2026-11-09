@@ -376,6 +376,10 @@ namespace Hollowtide.Core
         /// <summary>The tile that rides over another belt. Off, a line across a belt is refused.</summary>
         public bool BridgeAllowed;
         public Cost BridgeCost = Cost.Free;
+        /// <summary>The water belt (8 Nov evening, "belts that go above water but more expensive"): laid only on lake or river water, plus the shore tile at each end; its own price per tile; walkers never cross on it.</summary>
+        public bool WaterAllowed;
+        public Cost WaterCost = Cost.Free;
+        public int WaterLevel = 1;
         public float BridgeHp = 60f, BridgeBuildSeconds;
     }
 

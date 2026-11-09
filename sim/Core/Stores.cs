@@ -363,6 +363,10 @@ namespace Hollowtide.Core
         public LightReason LightReason;
         /// <summary>The tick it last began to stand, and the tick something last arrived in it.</summary>
         internal int StoodTick, ArrivedTick;
+        /// <summary>The light its judgement asks for now, and since when (World.Lights: it shows only once that has held LightHoldTicks).</summary>
+        internal BuildingLight PendingLight;
+        internal LightReason PendingReason;
+        internal int PendingSince;
         /// <summary>One bit per tick of the light's window: did it work. WorkCount counts the bits set, IdleTicks the ticks in a row at nothing.</summary>
         internal ulong[] WorkBits;
         internal int WorkCount, IdleTicks;
@@ -409,6 +413,8 @@ namespace Hollowtide.Core
         public int Id;
         /// <summary>A bridge tile: it runs straight, over the belt below it or over nothing when that belt has gone, and never touches what crosses it.</summary>
         public bool Bridge;
+        /// <summary>A water belt tile (it may stand on water; it pays and refunds the water belt's price).</summary>
+        public bool Water;
         /// <summary>Its tile, as a cell and as that tile's centre.</summary>
         public int Cell;
         public Vec2 Pos;

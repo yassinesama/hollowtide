@@ -8,6 +8,13 @@ namespace Hollowtide.Core
     {
         /// <summary>The work counter's window (10 seconds), the grace after a building stands, and the time at nothing before it counts as stopped (3 seconds each).</summary>
         public const int LightWindowTicks = 200, LightGraceTicks = 60, LightStoppedTicks = 60;
+        /// <summary>
+        /// Yassine, 8 Nov evening: a light changes only once its new judgement has held 5 seconds (no flicker green, amber, red), and a maker
+        /// waiting for input is red only when nothing at all has arrived for 15 seconds; before that, starved, it is amber.
+        /// </summary>
+        public const int LightStarvedTicks = 300;
+        /// <summary>The 5 s hold, in ticks (a test of the judgement alone sets 0).</summary>
+        public int LightHoldTicks = 100;
         /// <summary>An unloader's pile counts as low under this many of its item.</summary>
         public const int LightPileLow = 10;
         /// <summary>The goal's light by its share of hit points: amber under the first, red under the second.</summary>
@@ -28,7 +35,17 @@ namespace Hollowtide.Core
                 if (b.Wrecked || b.Rising || !(s == goalSlot || IsLit(k))) { b.Light = BuildingLight.None; b.LightReason = LightReason.NotLit; continue; }
                 CountWork(ref b, k, s);
                 if (Tick - b.StoodTick < LightGraceTicks) { b.Light = BuildingLight.None; b.LightReason = LightReason.Grace; continue; }
-                b.Light = s == goalSlot ? GoalLight(b, out b.LightReason) : LightOf(b, k, out b.LightReason);
+                if (s == goalSlot) b.Light = GoalLight(b, out b.LightReason); // the core shows its hit points at once
+                else
+                {
+                    var now = LightOf(b, k, out var why);
+                    if (b.Light == BuildingLight.None || now == b.Light) { b.Light = now; b.LightReason = why; b.PendingLight = now; b.PendingSince = Tick; }
+                    else
+                    {
+                        if (now != b.PendingLight) { b.PendingLight = now; b.PendingReason = why; b.PendingSince = Tick; }
+                        if (Tick - b.PendingSince >= LightHoldTicks) { b.Light = now; b.LightReason = why; }
+                    }
+                }
                 if (b.Light == BuildingLight.Red) red++;
             }
             RedLights = red;
@@ -105,6 +122,8 @@ namespace Hollowtide.Core
             {
                 // A way out that is full is a line backing up, which clears by itself; so is a barracks at the unit cap. Only no way out at all is stopped.
                 if (b.Stall == StallReason.OutputFull && (b.OutWayCount > 0 || k.Role == BuildingRole.Barracks)) { why = LightReason.BackingUp; return BuildingLight.Amber; }
+                // A maker waiting for input: starved but fed now and then is amber; red only when nothing at all has come for 15 s.
+                if (k.Role == BuildingRole.Refiner && b.Stall == StallReason.NoInput && Tick - Math.Max(b.ArrivedTick, b.StoodTick) < LightStarvedTicks) { why = LightReason.Slow; return BuildingLight.Amber; }
                 why = b.Stall != StallReason.NodeEmpty ? (LightReason)b.Stall : k.FewNodes > 0 ? LightReason.NoTrees : LightReason.RockEmpty;
                 return BuildingLight.Red;
             }

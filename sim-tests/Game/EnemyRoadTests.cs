@@ -80,8 +80,9 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_next_night_counts_every_open_rift_and_the_ring_waves_on_a_map_without_its_own()
         {
             var sim = G.New();
-            var row = sim.Waves.Nights.Find(n => n.Night == 1).PerRift[0];
-            Assert.Equal(row.Count * sim.State.Rifts.Count, sim.State.NextNight[0].Count);
+            var night = sim.Waves.Nights.Find(n => n.Night == 1);
+            int expected = night.Total ? night.PerRift[0].Count : night.PerRift[0].Count * sim.State.Rifts.Count; // a total night counts once, a per rift one per rift
+            Assert.Equal(expected, sim.State.NextNight[0].Count);
         }
 
         [Fact]

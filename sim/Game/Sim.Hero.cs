@@ -66,6 +66,7 @@ namespace Hollowtide.Game
             heroUnitId = World.SpawnUnit(Content.HeroUnitKind, at, at, special: true);
             heroPos = at;
             if (heroGodMode && HeroSlot(out int hs)) World.Units.invulnerable[hs] = true;
+            ApplyHeroSpeed();
             ApplyWeapon();
             task = HeroTask.None;
             heroState = HeroState.Idle;
@@ -83,7 +84,7 @@ namespace Hollowtide.Game
             if (!HeroSlot(out int s)) return;
             var h = Content.Hero;
             var u = World.Units;
-            if (weapon == Weapon.Bow) { u.shot[s] = World.RegisterShot(Content.BowShot); u.range[s] = h.BowRange; u.hitsAir[s] = true; }
+            if (weapon == Weapon.Bow) { u.shot[s] = World.RegisterShot(heroBow ?? Content.BowShot); u.range[s] = h.BowRange; u.hitsAir[s] = true; }
             else { u.shot[s] = World.RegisterShot(Content.SwordShot); u.range[s] = h.SwordRange; u.hitsAir[s] = false; }
         }
 
@@ -153,7 +154,7 @@ namespace Hollowtide.Game
                         if (Vec2.Dist(heroPos, n.Pos) > reach) { Order(taskPos); break; }
                         StopWalking(); working = true;
                         int gs = SlotFor(n.Item);
-                        if (gs < 0 || slotCount[gs] >= h.StackMax || n.Remaining < 1f) { task = HeroTask.None; break; }
+                        if (gs < 0 || slotCount[gs] >= HeroStackMax || n.Remaining < 1f) { task = HeroTask.None; break; }
                         taskTimer += dt;
                         if (taskTimer >= h.GatherSecondsPerItem)
                         {
@@ -164,7 +165,7 @@ namespace Hollowtide.Game
                             events.Add((int)EventType.HeroLoaded, heroUnitId, n.Item, n.Id, 1, heroPos);
                             events.Add((int)EventType.HeroGathered, heroUnitId, n.Item, n.Id, 1, n.Pos);
                             // He keeps going item after item; these say why he stops.
-                            if (slotCount[gs] >= h.StackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, n.Item, n.Id, 0, heroPos);
+                            if (slotCount[gs] >= HeroStackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, n.Item, n.Id, 0, heroPos);
                             if (n.Remaining < 1f) events.Add((int)EventType.NodeDry, n.Id, n.Item, heroUnitId, 0, n.Pos);
                         }
                         break;
@@ -177,14 +178,14 @@ namespace Hollowtide.Game
                         if (!InReach(b)) { Order(taskPos); break; }
                         StopWalking(); working = true;
                         int ls = SlotFor(taskItem);
-                        if (ls < 0 || slotCount[ls] >= h.StackMax || World.PileOf(taskItem) <= 0) { task = HeroTask.None; break; }
+                        if (ls < 0 || slotCount[ls] >= HeroStackMax || World.PileOf(taskItem) <= 0) { task = HeroTask.None; break; }
                         taskTimer += dt;
                         if (taskTimer >= h.LoadSecondsPerItem)
                         {
                             taskTimer -= h.LoadSecondsPerItem;
                             World.AddToPile(taskItem, -1, heroUnitId, heroPos);
                             AddToSlot(ls, taskItem);
-                            if (slotCount[ls] >= h.StackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, taskItem, 0, 0, heroPos);
+                            if (slotCount[ls] >= HeroStackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, taskItem, 0, 0, heroPos);
                             events.Add((int)EventType.HeroLoaded, heroUnitId, taskItem, taskTarget, 1, heroPos);
                         }
                         break;
@@ -284,7 +285,7 @@ namespace Hollowtide.Game
             if (!HeroSlot(out int s))
             {
                 // He fell this tick.
-                heroRespawnTicks = Math.Max(1, (int)Math.Round((tutorial != null ? tutorial.HeroRespawnSeconds : h.RespawnSeconds) * SimTime.TicksPerSecond));
+                heroRespawnTicks = Math.Max(1, (int)Math.Round((tutorial != null ? tutorial.HeroRespawnSeconds : h.RespawnSeconds) * HeroRespawnScale * SimTime.TicksPerSecond));
                 for (int i = 0; i < 2; i++)
                 {
                     if (slotCount[i] > 0 && slotItem[i] >= 0) World.AddToPile(slotItem[i], slotCount[i], heroUnitId, heroPos); // what he carried goes back to the pile

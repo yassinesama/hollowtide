@@ -144,7 +144,7 @@ namespace Hollowtide.Game
                         bool reversed = World.BeltDrawnBackwards(World.Grid.CellOf(pts[0]), World.Grid.CellOf(pts[pts.Count - 1]));
                         if (reversed) pts.Reverse();
                         TurnEndIntoTaker(pts);
-                        return new PlaceBelt(pts) { Reversed = reversed };
+                        return new PlaceBelt(pts) { Reversed = reversed, Kind = b.Kind };
                     }
                 case PlaceSplitter sp:
                     return sp with { Pos = SnapTile(sp.Pos) };
@@ -256,6 +256,7 @@ namespace Hollowtide.Game
                     return Result.Success;
                 case HeroCallUnits c: return DoCallUnits(c, apply);
                 case CallUnits c: return DoGroupOrder(c.Ids, null, apply);
+                case Research c: return DoResearch(c, apply);
                 case MoveUnits c: return DoGroupOrder(c.Ids, c.Pos, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
@@ -415,9 +416,13 @@ namespace Hollowtide.Game
         Result DoPlaceBelt(PlaceBelt c, bool apply)
         {
             if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
+            bool water = c.Kind == Reasons.WaterBelt;
+            if (c.Kind != null && !water) return Result.Fail(Reasons.UnknownKind);
+            if (water && !Content.Tables.Belt.WaterAllowed) return Result.Fail(Reasons.UnknownKind);
+            if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Result.Fail(Reasons.LockedAt(Content.Tables.Belt.WaterLevel));
             var points = InsideCircle(c.Points, out bool cut);
             if (points == null) return Result.Fail(Reasons.TooFar);
-            string why = World.CheckBelt(points, out float tiles);
+            string why = World.CheckBelt(points, out float tiles, water);
             var bridges = BridgeTiles(out var bridgeCost);
             if (why != null)
             {
@@ -425,14 +430,20 @@ namespace Hollowtide.Game
                 if (World.CrossRefused >= 0) refused.CrossAt = World.Grid.CellCentre(World.CrossRefused);
                 return refused;
             }
-            why = World.MissingForTiles(tiles, bridges.Count);
+            why = water ? World.MissingReason(Content.Tables.Belt.WaterCost, (float)Math.Ceiling(tiles - 1e-4f)) : World.MissingForTiles(tiles, bridges.Count);
             if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost };
             bool beside = World.BeltEndsBesideBelt(points);
             if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost };
+            World.LayingWater = water;
             var ids = World.AddBelt(points);
+            World.LayingWater = false;
             // Nothing new when an open end only turned into what it was drawn to.
             int id = ids.Length > 0 ? ids[0] : World.BeltPieces.items[World.BeltOn(World.Grid.CellOf(points[0]))].Id;
-            if (ids.Length > 0) World.PayTiles(tiles, id, points[0]);
+            if (ids.Length > 0)
+            {
+                if (water) { int laid = 0; foreach (int tile in ids) if (!World.IsBridge(tile)) laid++; World.Pay(Content.Tables.Belt.WaterCost, laid, id, points[0]); }
+                else World.PayTiles(tiles, id, points[0]);
+            }
             foreach (int tile in ids)
             {
                 if (World.IsBridge(tile) && World.PlaceOf(tile, out var over)) World.Pay(Content.Tables.Belt.BridgeCost, 1f, tile, over);
@@ -756,7 +767,7 @@ namespace Hollowtide.Game
             if (!World.ItemOpen(n.Item)) return Result.Fail(Reasons.LockedAt(Content.Tables.ItemLevel[n.Item]));
             if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) return Result.Fail(Reasons.Occupied);
             int gs = SlotFor(n.Item);
-            if (gs < 0 || slotCount[gs] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
+            if (gs < 0 || slotCount[gs] >= HeroStackMax) return Result.Fail(Reasons.StackFull);
             if (!apply) return Result.Success;
             task = HeroTask.Gather;
             taskTarget = ns;
@@ -776,7 +787,7 @@ namespace Hollowtide.Game
             if (item < 0) return Result.Fail(Reasons.UnknownKind);
             if (!World.ItemOpen(item)) return Result.Fail(Reasons.LockedAt(Content.Tables.ItemLevel[item]));
             int ls = SlotFor(item);
-            if (ls < 0 || slotCount[ls] >= Content.Hero.StackMax) return Result.Fail(Reasons.StackFull);
+            if (ls < 0 || slotCount[ls] >= HeroStackMax) return Result.Fail(Reasons.StackFull);
             if (World.PileOf(item) <= 0) return Result.Fail("not_enough_" + c.Item);
             if (!apply) return Result.Success;
             ref readonly Building b = ref World.Buildings.Get(bs);

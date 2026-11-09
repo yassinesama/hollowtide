@@ -221,14 +221,46 @@ namespace Hollowtide.Game
         {
             var h = StateHash.Start();
             World.AddToHash(ref h);
-            h.Add(day); h.Add((int)phase); h.Add(phaseTicksLeft); h.Add(seasonIndex); h.Add((int)outcome);
-            h.Add(hearthfireLevel); h.Add(lit);
-            h.Add(heroUnitId); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon);
-            foreach (var r in rifts) h.Add(r.Open);
-            foreach (var r in ruins) h.Add(r.Looted);
-            h.Add(rateSpawned); h.Add(dayTrickleTicks);
-            h.Add(tutStep); h.Add(tutDoneTicks); h.Add(tutWaitTicks);
+            for (int part = 0; part < GamePartNames.Length; part++) AddGamePart(part, ref h);
+            foreach (var id in researched) h.Add(Content.Techs.IndexOf(FindTech(id))); // nothing when none bought, so older runs keep their hashes
             return h.Value;
+        }
+
+        static readonly string[] GamePartNames = { "clock", "fire", "hero", "rifts+ruins", "spawning", "tutorial" };
+
+        void AddGamePart(int part, ref StateHash h)
+        {
+            switch (part)
+            {
+                case 0: h.Add(day); h.Add((int)phase); h.Add(phaseTicksLeft); h.Add(seasonIndex); h.Add((int)outcome); break;
+                case 1: h.Add(hearthfireLevel); h.Add(lit); break;
+                case 2: h.Add(heroUnitId); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon); break;
+                case 3: foreach (var r in rifts) h.Add(r.Open); foreach (var r in ruins) h.Add(r.Looted); break;
+                case 4: h.Add(rateSpawned); h.Add(dayTrickleTicks); break;
+                case 5: h.Add(tutStep); h.Add(tutDoneTicks); h.Add(tutWaitTicks); break;
+            }
+        }
+
+        /// <summary>
+        /// For comparing two runs that part (the bridge against headless): one short hash per part of Hash(), in order, "name=xxxxxxxx" each. The
+        /// first part that differs says where the runs part. Allocates: for tools only.
+        /// </summary>
+        public string HashReport()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int part = 0; part < World.HashPartNames.Length; part++)
+            {
+                var h = StateHash.Start();
+                World.AddHashPart(part, ref h);
+                sb.Append(World.HashPartNames[part]).Append('=').Append((h.Value & 0xffffffffUL).ToString("x8")).Append(' ');
+            }
+            for (int part = 0; part < GamePartNames.Length; part++)
+            {
+                var h = StateHash.Start();
+                AddGamePart(part, ref h);
+                sb.Append(GamePartNames[part]).Append('=').Append((h.Value & 0xffffffffUL).ToString("x8")).Append(' ');
+            }
+            return sb.ToString().TrimEnd();
         }
 
         // ----- Hearthfire -----
@@ -370,8 +402,8 @@ namespace Hollowtide.Game
         {
             World.LakesFrozen = Season.LakesFrozen;
             World.UnitSpeedScale = Season.UnitSpeedScale;
-            World.BeltSpeedScale = Season.BeltSpeedScale;
-            World.RegrowMultiplier = Season.RegrowMultiplier;
+            World.BeltSpeedScale = Season.BeltSpeedScale * BeltTechScale;
+            World.RegrowMultiplier = Season.RegrowMultiplier * TreeRegrowScale;
             if (!silent) events.Add((int)EventType.SeasonChanged, 0, seasonIndex, day, 0, Map.Hearthfire);
         }
 
@@ -387,8 +419,11 @@ namespace Hollowtide.Game
         /// <summary>This game's nights: the map's own waves when it has them, else the ring's.</summary>
         internal readonly WavesConfig Waves;
 
-        /// <summary>Tonight's wave per rift: the listed counts, or the last listed night grown by nightlyGrowth per extra night.</summary>
-        internal void WaveFor(int night, List<WaveEntry> into, out int boss, out int bossRift)
+        /// <summary>
+        /// Tonight's wave for one rift (ordinal: its place among the open rifts): the listed counts, or the last listed night grown by nightlyGrowth per
+        /// extra night. A "total" night splits each count over the open rifts, the remainder to the first ones.
+        /// </summary>
+        internal void WaveFor(int night, List<WaveEntry> into, out int boss, out int bossRift, int ordinal = 0)
         {
             into.Clear();
             boss = -1; bossRift = 0;
@@ -409,6 +444,32 @@ namespace Hollowtide.Game
             }
             // The admin wave size slider (DebugWaveMultiplier): every count of the night, the preview included. The boss stays one.
             if (waveMultiplier != 1f) foreach (var e in into) e.Count = Math.Max(0, (int)Math.Round(e.Count * waveMultiplier));
+            if ((found ?? last).Total)
+            {
+                int open = 0;
+                foreach (var r in rifts) if (r.Open) open++;
+                open = Math.Max(1, open);
+                foreach (var e in into) e.Count = e.Count / open + (ordinal < e.Count % open ? 1 : 0);
+            }
+        }
+
+        /// <summary>The night's counts are a total over the rifts (no bonus for closed rifts: the open ones already share it all).</summary>
+        /// <summary>A rift's place among the open rifts, in map order (who gets a total night's remainder).</summary>
+        int OpenOrdinal(Rift rift)
+        {
+            int o = 0;
+            foreach (var r in rifts) { if (r == rift) return o; if (r.Open) o++; }
+            return 0;
+        }
+
+        readonly List<WaveEntry> comingExtra = new List<WaveEntry>(WaveRows);
+        readonly WaveEntry[] comingExtraRows = NewWaveRows();
+
+        internal bool NightIsTotal(int night)
+        {
+            NightWaves found = null, last = null;
+            foreach (var n in Waves.Nights) { if (n.Night == night) found = n; if (last == null || n.Night > last.Night) last = n; }
+            return (found ?? last)?.Total ?? false;
         }
 
         /// <summary>The admin wave size: 1 is the content's waves, 2 doubles every night's counts and the live spawn rates.</summary>
@@ -421,10 +482,10 @@ namespace Hollowtide.Game
                 r.Visible = r.Open && (day == 1 || Map.RiftsAlwaysVisible || OutpostSees(r.Pos)); // night 1 is always shown: the player has no outpost yet
                 r.NextWave.Clear();
                 if (!r.Visible) continue;
-                WaveFor(day, r.NextWave, out _, out _);
+                WaveFor(day, r.NextWave, out _, out _, OpenOrdinal(r));
                 int closedNow = 0;
                 foreach (var r0 in rifts) if (!r0.Open) closedNow++;
-                if (closedNow > 0) foreach (var w in r.NextWave) w.Count = (int)Math.Round(w.Count * (1 + 0.5 * closedNow));
+                if (closedNow > 0 && !NightIsTotal(day)) foreach (var w in r.NextWave) w.Count = (int)Math.Round(w.Count * (1 + 0.5 * closedNow));
                 events.Add((int)EventType.WavePreview, r.Id, 0, 0, 0, r.Pos);
             }
         }
@@ -456,9 +517,20 @@ namespace Hollowtide.Game
         /// <summary>What ComingNight will send in all: the same sums as StartNight, for the rifts open now. Reused rows, valid until the next call.</summary>
         internal List<WaveEntry> ComingWave(int night, out int boss)
         {
-            WaveFor(night, comingScratch, out boss, out _);
             int open = 0, closed = 0;
             foreach (var r in rifts) { if (r.Open) open++; else closed++; }
+            if (NightIsTotal(night))
+            {
+                // The night's total: the sum of every open rift's share.
+                WaveFor(night, comingScratch, out boss, out _, 0);
+                for (int o = 1; o < open; o++)
+                {
+                    WaveFor(night, comingExtra, out _, out _, o);
+                    for (int i = 0; i < comingScratch.Count && i < comingExtra.Count; i++) comingScratch[i].Count += comingExtra[i].Count;
+                }
+                return comingScratch;
+            }
+            WaveFor(night, comingScratch, out boss, out _);
             foreach (var e in comingScratch) e.Count = (int)Math.Round(e.Count * (1 + 0.5 * closed)) * open;
             return comingScratch;
         }
@@ -473,7 +545,7 @@ namespace Hollowtide.Game
         /// <summary>One row of tonight's wave. The night's own list reuses its rows, so the tick that starts a night allocates nothing.</summary>
         void AddRow(List<WaveEntry> into, WaveEntry from, int count)
         {
-            var pool = into == waveScratch ? waveRows : into == comingScratch ? comingRows : null;
+            var pool = into == waveScratch ? waveRows : into == comingScratch ? comingRows : into == comingExtra ? comingExtraRows : null;
             var row = pool != null && into.Count < WaveRows ? pool[into.Count] : new WaveEntry();
             row.Enemy = from.Enemy; row.Count = count; row.Groups = from.Groups; row.SecondsApart = from.SecondsApart;
             into.Add(row);
@@ -576,16 +648,18 @@ namespace Hollowtide.Game
         void StartNight()
         {
             if (Map.Endless != null) return; // the endless map has no nightly waves
-            WaveFor(day, waveScratch, out int boss, out int bossRift);
-            // Every closed rift makes the open ones send half as many again (two rifts, one closed: the other sends 1.5 times).
+            bool totalNight = NightIsTotal(day);
+            // Every closed rift makes the open ones send half as many again (two rifts, one closed: the other sends 1.5 times); a total night is shared out instead.
             int closed = 0;
             foreach (var r0 in rifts) if (!r0.Open) closed++;
-            if (closed > 0)
-                for (int i = 0; i < waveScratch.Count; i++) waveScratch[i].Count = (int)Math.Round(waveScratch[i].Count * (1 + 0.5 * closed));
+            int boss = -1, bossRift = 0;
             for (int i = 0; i < rifts.Count; i++)
             {
                 var r = rifts[i];
                 if (!r.Open) continue;
+                WaveFor(day, waveScratch, out boss, out bossRift, OpenOrdinal(r));
+                if (closed > 0 && !totalNight)
+                    for (int w = 0; w < waveScratch.Count; w++) waveScratch[w].Count = (int)Math.Round(waveScratch[w].Count * (1 + 0.5 * closed));
                 int total = 0;
                 foreach (var e in waveScratch)
                 {

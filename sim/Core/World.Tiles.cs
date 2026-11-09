@@ -521,7 +521,7 @@ namespace Hollowtide.Core
         /// fork is passed through, a building blocks, a belt straight across gets a bridge tile (BridgeCells), any other belt is refused.
         /// The first tile may be a belt's open end, which then carries on; the last may be any belt tile not facing it.
         /// </summary>
-        public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles)
+        public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles, bool water = false)
         {
             newTiles = 0;
             bridgeCells.Clear();
@@ -536,7 +536,9 @@ namespace Hollowtide.Core
                 var p = Grid.CellCentre(c);
                 if (!Grid.InMap(p)) return "blocked";
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-                if (!BeltGround(c)) return Unbuildable(c);
+                string wet = BeltWaterWhy(c, water, first || last);
+                if (wet != null) return wet;
+                if (!water && !BeltGround(c)) return Unbuildable(c);
                 if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return "cliff"; // a belt crosses a cliff only at a ramp
                 if (i > 0 && WallBars(walkCells[i - 1], c)) return "blocked";
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
@@ -614,6 +616,9 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Lays the tiles of a checked polyline, without payment. Returns the ids of the new tiles in order.</summary>
+        /// <summary>The next tiles AddBelt and AddBeltTile lay are water belt tiles.</summary>
+        public bool LayingWater;
+
         public int[] AddBelt(IReadOnlyList<Vec2> points)
         {
             if (!WalkTiles(points, walkCells, walkOuts)) return new int[0];
@@ -658,7 +663,7 @@ namespace Hollowtide.Core
                 Id = id, Cell = cell, Pos = pos, Out = (byte)outSide, In = (byte)Opposite(outSide), Length = Grid.CellSize,
                 Speed = Tables.Belt.Speed, Head = -1, Tail = -1, ItemCount = 0, NextType = BeltNext.None, NextSlot = -1,
                 Hp = bridge ? Tables.Belt.BridgeHp : Tables.Belt.PieceHp, MaxHp = bridge ? Tables.Belt.BridgeHp : Tables.Belt.PieceHp, Bridge = bridge,
-            };
+             Water = LayingWater && !bridge, };
             SetBeltEnds(ref BeltPieces.items[slot]);
             if (bridge) bridgeAt[cell] = slot + 1; else beltAt[cell] = slot + 1;
             for (int g = beltGaps.Count - 1; g >= 0; g--) // a tile laid over a gap fills it
@@ -717,11 +722,13 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Null when one belt tile can stand here (the same reasons as a belt).</summary>
-        public string CheckBeltTile(int cell)
+        public string CheckBeltTile(int cell, bool water = false)
         {
             var p = Grid.CellCentre(cell);
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-            if (!BeltGround(cell)) return Unbuildable(cell);
+            string wet = BeltWaterWhy(cell, water, true);
+            if (wet != null) return wet;
+            if (!water && !BeltGround(cell)) return Unbuildable(cell);
             if (buildingAt[cell] > 0 || forkAt[cell] > 0) return "blocked";
             return Grid.tree[cell] && beltAt[cell] == 0 ? "forest" : null;
         }
@@ -809,7 +816,8 @@ namespace Hollowtide.Core
         {
             int slot = beltAt[cell] - 1;
             int id = BeltPieces.items[slot].Id;
-            RefundTiles(1, id, Grid.CellCentre(cell));
+            if (BeltPieces.items[slot].Water) Refund(Tables.Belt.WaterCost, 1f, id, Grid.CellCentre(cell));
+            else RefundTiles(1, id, Grid.CellCentre(cell));
             FreeBeltTile(slot, true, id, Grid.CellCentre(cell));
         }
 
@@ -913,6 +921,7 @@ namespace Hollowtide.Core
                         if (at <= 0) continue;
                         ref readonly BeltPiece p = ref BeltPieces.items[at - 1];
                         if (p.Bridge) { var bc = Tables.Belt.BridgeCost; for (int i = 0; i < bc.Items.Length; i++) into[bc.Items[i]] += Need(bc.Counts[i], 1f); }
+                        else if (p.Water) { var wc = Tables.Belt.WaterCost; for (int i = 0; i < wc.Items.Length; i++) into[wc.Items[i]] += Need(wc.Counts[i], 1f); }
                         else plain++;
                         for (int it = p.Head; it != -1; it = BeltItems.next[it]) into[BeltItems.item[it]]++;
                     }
@@ -1039,21 +1048,8 @@ namespace Hollowtide.Core
                 }
             }
             LinkForkChains();
-            MarkWalkways();
         }
 
-        /// <summary>A belt tile over river water is a footbridge: walkers cross there (Grid.walkway). Redone with the links; the roads follow when it changes.</summary>
-        void MarkWalkways()
-        {
-            bool changed = false;
-            for (int c = 0; c < Grid.CellCount; c++)
-            {
-                if (!Grid.river[c]) continue;
-                bool over = Grid.terrain[c] != Grid.Ground && beltAt[c] > 0;
-                if (Grid.walkway[c] != over) { Grid.walkway[c] = over; changed = true; }
-            }
-            if (changed) MarkFlowDirty();
-        }
 
         // ----- routing -----
 

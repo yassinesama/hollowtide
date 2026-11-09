@@ -364,6 +364,7 @@ namespace Hollowtide.Core
                         if (refund)
                         {
                             if (BeltPieces.items[s].Bridge) Refund(Tables.Belt.BridgeCost, 1f, id, mid);
+                            else if (BeltPieces.items[s].Water) Refund(Tables.Belt.WaterCost, 1f, id, mid);
                             else RefundTiles(1, id, mid);
                         }
                         FreeBeltTile(s, refund, id, mid);
@@ -808,8 +809,17 @@ namespace Hollowtide.Core
         /// <summary>Ground, or a lake while it is frozen: while it holds, the ice is ground and what is built on it stays.</summary>
         bool Buildable(int cell) => Grid.terrain[cell] == Grid.Ground || (Grid.terrain[cell] == Grid.FreezingWater && lakesFrozen);
 
-        /// <summary>A belt may also be laid over river water (the second wave, 8 Nov): walkers then cross it like a footbridge (Grid.walkway).</summary>
-        bool BeltGround(int cell) => Buildable(cell) || (Grid.river[cell] && Grid.terrain[cell] != Grid.Ground);
+        /// <summary>Where a plain belt may stand: buildable ground (no water since 8 Nov evening: water takes the water belt).</summary>
+        bool BeltGround(int cell) => Buildable(cell);
+
+        /// <summary>Why a belt tile cannot stand on this cell for its kind: a plain belt never on water ("water"), a water belt only on water, the shore tile at either end of its line excepted ("not_water"). Null when it may.</summary>
+        string BeltWaterWhy(int cell, bool water, bool end)
+        {
+            bool wet = OpenWater(cell);
+            if (!water) return wet ? "water" : null;
+            if (wet) return null;
+            return end && Buildable(cell) ? null : "not_water";
+        }
 
         /// <summary>Water a shore building may stand half in: lake or river, not a ford.</summary>
         bool OpenWater(int cell) => (Grid.terrain[cell] == Grid.Water || Grid.terrain[cell] == Grid.FreezingWater) && !Grid.walkway[cell];

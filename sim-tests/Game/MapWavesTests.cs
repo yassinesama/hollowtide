@@ -36,7 +36,8 @@ namespace Hollowtide.Sim.Tests.Game
             var one = Assert.Single(Night(sim, 1));
             Assert.Equal(("runner", 80, 2, 20f), (sim.Content.Tables.Enemies[one.Enemy].Name, one.Count, one.Groups, one.SecondsApart));
             var six = Night(sim, 6).First(e => sim.Content.Tables.Enemies[e.Enemy].Name == "runner");   // night 6 brings the second wave's kinds beside the runners
-            Assert.Equal((480, 6), (six.Count, six.Groups));
+            var row = JObject.Parse(HoldText())["waves"]["nights"].First(n => (int)n["night"] == 6)["perRift"].First(r => (string)r["enemy"] == "runner");
+            Assert.Equal(((int)row["count"], (int)row["groups"]), (six.Count, six.Groups));         // as the map's file says
         }
 
         [Fact]
@@ -99,6 +100,26 @@ namespace Hollowtide.Sim.Tests.Game
             var fog = Start(map).World.Fog;
             Assert.True(fog.IsRevealed(map.Hearthfire + new Vec2(15f * GameContent.TileSize, 0)));
             Assert.False(fog.IsRevealed(map.Hearthfire + new Vec2(23f * GameContent.TileSize, 0)));
+        }
+
+        [Fact]
+        public void A_total_night_is_shared_over_the_rifts_the_remainder_to_the_first()
+        {
+            var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
+            j["waves"] = JObject.Parse("{\"nights\": [{\"night\": 1, \"total\": [{\"enemy\": \"runner\", \"count\": 33, \"groups\": 1}]}]}");
+            var sim = Start(MapData.FromJson(j.ToString(), "maps/first"));
+            Assert.Equal(2, sim.State.Rifts.Count);
+            var first = new List<WaveEntry>(); var second = new List<WaveEntry>();
+            sim.WaveFor(1, first, out _, out _, 0);
+            sim.WaveFor(1, second, out _, out _, 1);
+            Assert.Equal(17, first.Single().Count);
+            Assert.Equal(16, second.Single().Count);
+            Assert.Equal(33, sim.ComingWave(1, out _).Single().Count);
+            Assert.ThrowsAny<System.Exception>(() =>
+            {
+                j["waves"] = JObject.Parse("{\"nights\": [{\"night\": 1, \"total\": [], \"perRift\": []}]}");
+                Start(MapData.FromJson(j.ToString(), "maps/first"));
+            });
         }
     }
 }

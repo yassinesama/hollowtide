@@ -121,7 +121,7 @@ namespace Hollowtide.Core
             {
                 Id = id, Kind = kind, Pos = pos, Rotation = rotation,
                 Hp = k.Hp, MaxHp = k.Hp, Half = k.Size * 0.5f,
-                Stock = new int[items], Out = new int[items], Shots = new int[items],
+                Stock = new int[items], Out = new int[items], Shots = new int[items], RecipeStartedAt = new int[k.Recipes?.Length ?? 0],
                 Ammo = -1, LastShotItem = -1, Recipe = -1, Rule = TargetRule.ClosestToGoal, Rally = pos,
                 RateScale = 1f, OutWays = new OutWay[8], InPieces = new int[4], NodeSlot = nodeSlot, InFrom = new int[4], InForks = new int[4],
                 FedDelivered = new float[FedBuckets], FedPossible = new float[FedBuckets],

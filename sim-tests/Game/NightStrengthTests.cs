@@ -97,7 +97,31 @@ namespace Hollowtide.Sim.Tests.Game
             for (int tick = 0; tick < 20 * 70; tick++)
                 foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.UnitMade) made.Add((sim.TickCount, t.Units[e.Kind].Name));
             string said = string.Join(", ", made.Select(m => $"{m.kind} at {m.tick / 20f:0.0} s"));
-            Assert.True(made.Count >= 3 && made[0].tick <= 20 * 21 && made.Select(m => m.kind).Distinct().Count() >= 2, $"made: {said}"); // one every 20 s from the start
+            Assert.True(made.Count >= 3 && made[0].tick <= 20 * 21, $"made: {said}"); // one every 20 s from the start
+            Assert.Equal(new[] { "pyromancer", "knight", "archer" }, made.Take(3).Select(m => m.kind));
+        }
+
+        [Fact]
+        public void A_barracks_fed_for_every_unit_takes_turns_least_recent_first()
+        {
+            // Game design, 9 Nov: of the recipes ready, the barracks starts the one it made least recently; the coal is topped up all along,
+            // so strongest first would make only pyromancers.
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "barracks.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 3 });
+            var t = sim.Content.Tables;
+            var w = sim.World;
+            int barracks = t.FindBuilding("barracks"), slot = -1;
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && w.Buildings.Items[s].Kind == barracks) slot = s;
+            var items = new[] { "wood", "iron", "stone", "coal" }.Select(n => sim.State.ItemIndex(n)).ToArray();
+            var made = new System.Collections.Generic.List<string>();
+            for (int tick = 0; tick < 20 * 125; tick++)
+            {
+                ref var b = ref w.Buildings.items[slot];
+                foreach (int item in items) while (b.Stock[item] < 15) { b.Stock[item]++; b.StockTotal++; }
+                foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.UnitMade) made.Add(t.Units[e.Kind].Name);
+            }
+            Assert.True(made.Count >= 5, string.Join(", ", made));
+            Assert.Equal(new[] { "pyromancer", "knight", "archer", "pyromancer", "knight" }, made.Take(5));
         }
     }
 }

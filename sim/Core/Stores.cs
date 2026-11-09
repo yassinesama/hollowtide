@@ -321,6 +321,9 @@ namespace Hollowtide.Core
         /// <summary>0 to 1 for a refiner or barracks making something.</summary>
         public float Progress;
         public int Recipe;
+        /// <summary>A barracks (9 Nov): per recipe, the turn it last started on (0 never), so it takes turns, least recent first. RecipeTurn counts the starts.</summary>
+        public int[] RecipeStartedAt;
+        public int RecipeTurn;
         public TargetRule Rule;
         public Vec2 Rally;
         /// <summary>Fire rate multiplier (1 normal, 1.5 when something speeds it up).</summary>

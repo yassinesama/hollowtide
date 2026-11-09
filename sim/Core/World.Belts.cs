@@ -96,7 +96,10 @@ namespace Hollowtide.Core
             if (b.Recipe < 0)
             {
                 bool capped = false;
-                // Pick the most advanced recipe whose inputs are all here (they are listed simplest first).
+                // A maker picks the most advanced recipe whose inputs are all here (they are listed simplest first). A barracks takes turns
+                // (9 Nov): of those ready, the one it started least recently, the more advanced on a tie.
+                bool turns = k.Role == BuildingRole.Barracks && b.RecipeStartedAt != null && b.RecipeStartedAt.Length == k.Recipes.Length;
+                int pick = -1;
                 for (int r = k.Recipes.Length - 1; r >= 0; r--)
                 {
                     var rec = k.Recipes[r];
@@ -104,10 +107,16 @@ namespace Hollowtide.Core
                     for (int i = 0; i < rec.In.Length; i++) if (b.Stock[rec.In[i]] < rec.InCount[i]) { ok = false; break; }
                     if (!ok) continue;
                     if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) { capped = true; continue; }
+                    if (pick < 0 || (turns && b.RecipeStartedAt[r] < b.RecipeStartedAt[pick])) pick = r;
+                    if (!turns) break;
+                }
+                if (pick >= 0)
+                {
+                    var rec = k.Recipes[pick];
                     for (int i = 0; i < rec.In.Length; i++) { b.Stock[rec.In[i]] -= rec.InCount[i]; b.StockTotal -= rec.InCount[i]; CountRate(ref b, 1, rec.In[i], rec.InCount[i]); }
-                    b.Recipe = r;
+                    b.Recipe = pick;
                     b.Progress = 0;
-                    break;
+                    if (turns) b.RecipeStartedAt[pick] = ++b.RecipeTurn;
                 }
                 if (b.Recipe < 0) { b.Stall = capped ? StallReason.OutputFull : HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
             }

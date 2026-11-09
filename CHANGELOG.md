@@ -88,6 +88,8 @@
 - UI (saved): a building dropped on a belt turns itself to take the belt in and give it on (Turned to fit the belt, R still turns it; a test checks every maker against the sim's sockets); shot ui-05d2.
 - Pictures pair 2 (docs/playtest/2026-11-09-build5): side join passes (the north belt's stone mixes into the main line), splice passes (sawmill on a north to south belt, logs in, a plank out, 3 pieces refunded), ghost reads Splices into the belt; the tower jet still points at the nearest husk because the flame's ShotFired names no enemy (sim adds the aimed id, next build).
 - Pictures pair 3 (docs/playtest/2026-11-09-build5): the overflow junction's gold plate shows (magenta gone), logs pass both sides; content's golem model reads as a golem but glides (feel's gait was saved after the build) and its eye reads pale blue at night, not amber.
+- UI check 272 of 272; shots: the sawmill ghost turns itself over an east to west belt (ui-05d2), the hero walks to a far ruin and rebuilds it on arrival (ui-06m), the barracks card says needs 5 iron (ui-19c). Gaps: no unit icons yet (content adds Icons/Units), the splice cursor line runs off the edge (trim next cycle).
+- UI 01c8448 (14 files under UI). Rebuild ordered so the handover carries the ghost turn and the arrival fix (both saved after the 11:23 build, compiled clean in ui's check).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -309,7 +309,7 @@ namespace Hollowtide.World
         // this long after the shot; the model's cone length at rest (content e75ab32).
         const float JetSeconds = 0.3f, JetWide = 0.45f;
         static Material jetMat;
-        const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f, BreathWide = 2f, BreathDip = 0.35f;
+        const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f, BreathWide = 1.2f, BreathDip = 0.35f;
         const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
 
         // The deepest object of that name under root. The stone catapult's file is catapult_stone, so its own top
@@ -458,6 +458,9 @@ namespace Hollowtide.World
                 // flame from the ball to where the shot went, full at once, thinning to nothing over JetSeconds. A
                 // cylinder (2 tall along y, 1 across) under the tower, set in world terms each frame it shows.
                 bool jetOut = p.LastShot > 0f && since < JetSeconds;
+                // Where this tower's own flame shot is going, while it flies: the jet and cone follow it, so they point
+                // where the hits land (9 Nov: aimed at the nearest husk, the hits went to the front group).
+                if (jetOut) foreach (var ls in FeelHooks.Shots) if (ls.SourceId == p.Id && ls.Kind == "flame") { p.ShotAt = ls.Target + Vector3.up; break; }
                 if (jetOut && p.Jet == null)
                 {
                     if (jetMat == null) jetMat = WorldKit.Flat(new Color(1f, 0.55f, 0.15f, 0.85f));

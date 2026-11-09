@@ -66,14 +66,14 @@ namespace Hollowtide.World
             if (Input.GetKey(KeyCode.E) && (EditKeyTaken == null || !EditKeyTaken())) Yaw += 70f * dt;
             // Drag with the middle mouse button slides the map under the cursor.
             var ground = new Plane(Vector3.up, Vector3.zero);
-            if (Input.GetMouseButtonDown(2) && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d0)) { dragging = true; dragAnchor = cam.ScreenPointToRay(Input.mousePosition).GetPoint(d0); }
+            if (!NoInput && Input.GetMouseButtonDown(2) && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d0)) { dragging = true; dragAnchor = cam.ScreenPointToRay(Input.mousePosition).GetPoint(d0); }
             if (Input.GetMouseButtonUp(2)) dragging = false;
             if (dragging && ground.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var d1)) { Unlock(); Focus += dragAnchor - cam.ScreenPointToRay(Input.mousePosition).GetPoint(d1); }
 
             // Scroll: the wheel, two fingers up and down on the trackpad, and a pinch all zoom. Two
             // fingers slide the map only while Shift is held (or drag with the middle button).
             Touches();
-            var sc = Input.mouseScrollDelta;
+            var sc = NoInput ? Vector2.zero : Input.mouseScrollDelta;
             // The mouse over a UI panel (the admin column scrolls) never zooms or slides the map.
             if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) sc = Vector2.zero;
             bool slide = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
@@ -132,6 +132,9 @@ namespace Hollowtide.World
         public static Func<bool> OneFingerPanAllowed;
         // Set on touch screens (the UI's touch mode): edge pan off for good.
         public static bool NoEdgePan;
+        // A look check's fixed camera (camera=): the mouse wheel and middle drag are ignored, so a scroll over the test
+        // window cannot move a picture (9 Nov: two runs zoomed out from 12 m to 27 m).
+        public static bool NoInput;
         public static bool Panning { get; private set; }
         Vector2 dragStart;
         Vector3 dragGround;

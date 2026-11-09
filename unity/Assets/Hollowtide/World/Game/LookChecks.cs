@@ -25,7 +25,25 @@ namespace Hollowtide.World
         readonly List<Vector2> toPlank = new List<Vector2>();
         bool lateDone, plankDone;
         bool spawned, shot, pair, shot2;   // -pair: a second picture 0.3 s after the first, nothing paused
-        float pairAfter = 0.3f;            // -pairafter <s>: that second picture later, e.g. when a rock lands
+        int tickShot = -1;               // -tickshot <tick>: the picture once the sim reaches that tick (9 Nov, sim's barracks question)
+        float pairAfter = 0.3f;
+        // Live units by kind from the snapshot, with where each kind stands ("archer 1 at 0.5,6.5; ..."), so a picture
+        // where units stand on one spot can still be counted.
+        string UnitCounts()
+        {
+            var u = runner.Cur.Units; var names = runner.Sim.UnitNames;
+            var count = new SortedDictionary<string, int>(); var where = new Dictionary<string, Vector2>();
+            for (int i = 0; i < u.High; i++)
+            {
+                if (!u.Alive[i]) continue;
+                int k = u.Kind[i]; string nm = names != null && k >= 0 && k < names.Count ? names[k] : "kind" + k;
+                count[nm] = count.TryGetValue(nm, out var c) ? c + 1 : 1; where[nm] = new Vector2(u.X[i], u.Y[i]);
+            }
+            if (count.Count == 0) return "none";
+            var parts = new List<string>();
+            foreach (var kv in count) parts.Add($"{kv.Key} {kv.Value} at {where[kv.Key].x:F1},{where[kv.Key].y:F1}");
+            return string.Join("; ", parts);
+        }            // -pairafter <s>: that second picture later, e.g. when a rock lands
         bool feelBoss;   // -feelboss: the spawn is one boss from the rift nearest the hero, the camera on it
         bool sideView, pausedForShot;   // side=1: the -feelboss camera looks at the boss's flank
 
@@ -152,7 +170,7 @@ namespace Hollowtide.World
                 // side=1: with -feelboss, the camera turns to look at the boss from its side.
                 if (k == "side" && v == "1") sideView = true;
                 // camera=x_y_distance: a look check's camera, close in on a spot.
-                if (k == "camera") { var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
+                if (k == "camera") { CameraRig.NoInput = true; var c3 = v.Split('_'); if (c3.Length == 3 && float.TryParse(c3[0], out var cx) && float.TryParse(c3[1], out var cy) && float.TryParse(c3[2], out var cd)) { WorldGame.LookAt = new Vector2(cx, cy); WorldGame.LookDistance = cd; } }
                 // fxlog=1: once a second, how many enemies burn, are slowed, frozen, stunned.
                 if (k == "fxlog" && v == "1") fxLog = true;
                 // herolog=1: once a second, where the hero stands (the click check reads it).
@@ -183,6 +201,7 @@ namespace Hollowtide.World
                 if (a == "-pairafter" && n1 != null && float.TryParse(n1, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pa)) { pair = true; pairAfter = pa; }
                 // -noshotlight: the shots light nothing, so a picture shows a tower's own fire (the flame breath) alone.
                 if (a == "-noshotlight") ProjectileRenderer.LightsOff = true;
+                if (a == "-tickshot" && int.TryParse(n1, out var tk)) { tickShot = tk; if (shotAt < 99999f) shotAt = 99999f; }
                 // -shotonfire flame 20: the picture waits for the first shot of that projectile kind after 20 s and is
                 // taken 0.1 s after it (with -pair, the second 0.3 s later), so a tower is caught firing. Map towers that
                 // shoot something else do not set it off.
@@ -389,11 +408,18 @@ namespace Hollowtide.World
             }
             // -shotonfire with no such shot 40 s after it began waiting: the picture anyway, and the log says so.
             if (fireKind != null && !fireSeen && Time.time > fireAfter + 40f) { fireSeen = true; shotAt = Time.time; Debug.Log("shot on fire: no " + fireKind + " shot came, picture taken anyway"); }
+            if (tickShot >= 0 && !shot && runner.Cur != null && runner.Cur.Tick >= tickShot)
+            {
+                shotAt = Time.time;
+                Debug.Log($"tick shot: sim tick {runner.Cur.Tick}, day {runner.Cur.Day}, phase {runner.Cur.Phase}, {runner.Cur.SecondsLeftInPhase:F1} s left in it, app clock {Time.time:F1} s since start");
+                tickShot = -1;
+            }
             if (shotPath != null && !shot && Time.time > shotAt)
             {
                 shot = true;
                 ScreenCapture.CaptureScreenshot(shotPath);
                 Debug.Log("worldshot saved: " + shotPath);
+                if (runner.Cur != null && runner.Sim != null) Debug.Log($"worldshot units at tick {runner.Cur.Tick}: " + UnitCounts());
                 if (!pair) host.StartCoroutine(QuitSoon());
             }
             if (pair && shot && !shot2 && Time.time > shotAt + pairAfter)

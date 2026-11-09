@@ -22,6 +22,7 @@
 - Content 88d177c, 94723d4, 1f9545a, 7996177: the barracks test map starts stocked and keeps every feed running (wood, forge iron, stone, coal); with sim's turn taking all three kinds come round.
 - Sim 951ec70 (565 tests): the barracks takes turns between the units it can make, least recent first (stronger on a tie); fed for everything it goes pyromancer, knight, archer, pyromancer, knight.
 - Decision from his 09:27 game: a building never sits on a belt (ghost says belt in the way), and a cut belt can be redrawn round a building and rejoined; sim replays his log for the refused redraw, ui shows a reason on every refused drag.
+- Sound 88f49d5, a0a3be0, 05c7785: the belts refund sound and its row are gone with the rule that let a building sit on a belt; build sounds page rebuilt without row B (world drops the BeltsRefunded call).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: bosses difficulty colossus-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -245,6 +245,9 @@ bosses:
 	$(DOTNET) run -c Release --project tools/headless -- bosses
 
 # The difficulty bench: the generic bot plays each map through night 9 and reports the core per night.
+enemy-sweep:
+	$(DOTNET) run -c Release --project tools/headless -- enemy-sweep
+
 colossus-sweep:
 	$(DOTNET) run -c Release --project tools/headless -- colossus-sweep
 

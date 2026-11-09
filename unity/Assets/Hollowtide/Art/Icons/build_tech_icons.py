@@ -181,6 +181,28 @@ def quick_belts():
     return s
 
 
+def lead_shot():
+    """A rock on its arc, coming down onto a dotted footprint on the ground ahead: the catapult aims where the swarm will be."""
+    s = Shape("lead_shot")
+    rng = random.Random(9)
+    cx, cz = 0.3, 0.3                        # the footprint's middle, where the rock lands
+    for k in range(9):                       # the dotted footprint ring
+        a = 2 * math.pi * k / 9
+        x, z = cx + 0.5 * math.cos(a), cz + 0.5 * math.sin(a)
+        s.lathe((x, 0.0, z), (x, 0.05, z), [(0, 0.1), (1, 0.1)], "flame_light", sides=8, smooth=False)
+    s.lathe((cx, 0.0, cz), (cx, 0.05, cz), [(0, 0.13), (1, 0.13)], "flame", sides=10, smooth=False)   # the aim point
+    start = Vector((cx - 1.15, 0.2, cz + 1.0))   # off to the left as the camera sees it, so the arc crosses the picture
+    for k in range(1, 7):                    # the dotted arc, rising high then falling toward the footprint
+        t = k / 8
+        x = start.x + (cx - start.x) * t
+        z = start.z + (cz - start.z) * t
+        y = start.y + 5.2 * t * (1 - t) * 0.9 + (0.6 - start.y) * t
+        s.lump((x, y, z), 0.12, (1.0, 1.0, 1.0), "plank", rng)
+    s.lump((cx - 0.08, 0.62, cz - 0.06), 0.27, (1.0, 0.9, 1.0), "stone", rng)   # the rock, about to land
+    s.lump((cx - 0.02, 0.7, cz - 0.12), 0.13, (1.0, 0.9, 1.0), "stone_dark", rng)
+    return s
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
@@ -219,7 +241,10 @@ def main():
     scene.collection.objects.link(cam)
     scene.camera = cam
     makers = [sharp_arrows, long_sight, fast_cranks, twin_bolts, big_pack, quick_boots, hunters_bow, second_wind,
-              sharp_saws, deep_picks, green_shoots, quick_belts]
+              sharp_saws, deep_picks, green_shoots, quick_belts, lead_shot]
+    only = os.environ.get("ICONS_ONLY")
+    if only:
+        makers = [m for m in makers if m.__name__ in only.split(",")]
     for make in makers:
         shape = make()
         ob = shape.object(mat)

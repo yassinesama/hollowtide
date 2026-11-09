@@ -23,7 +23,13 @@ namespace Hollowtide.Headless
             int after = 0;
             foreach (var (tick, cmd) in log.Commands)
             {
-                while (sim.TickCount < tick && sim.Outcome == Outcome.Running) { sim.Tick(); if (Lines && sim.TickCount % Every(sim.TickCount) == 0) Line(sim); }
+                while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
+                {
+                    foreach (var e in sim.Tick())
+                        if (e.Type == CoreEvents.ItemProduced) Made[e.Id] = (Made.TryGetValue(e.Id, out int n) ? n : 0) + (int)e.Amount;
+                        else if (e.Type == CoreEvents.UnitMade) Made[e.Other] = (Made.TryGetValue(e.Other, out int n) ? n : 0) + 1;
+                    if (Lines && sim.TickCount % Every(sim.TickCount) == 0) Line(sim);
+                }
                 if (sim.Outcome != Outcome.Running) { after++; continue; } // the game ended here: what the log holds after it is not played (as the bridge does)
                 var r = sim.Apply(cmd);
                 if (!r.Ok) { refused++; Console.WriteLine($"t={tick / 20,5}s REFUSED {r.Reason}: {cmd}"); }
@@ -49,6 +55,9 @@ namespace Hollowtide.Headless
             return 0;
         }
 
+        /// <summary>Per building id, how many items (or units) it made over the replay.</summary>
+        static readonly System.Collections.Generic.Dictionary<int, int> Made = new System.Collections.Generic.Dictionary<int, int>();
+
         /// <summary>REPLAY_MAKERS=1: every maker and barracks at the end: its hopper, what it is making and how far, and when idle what it lacks.</summary>
         static void Makers(Hollowtide.Game.Sim sim)
         {
@@ -59,6 +68,15 @@ namespace Hollowtide.Headless
                 if (!w.Buildings.IsAlive(s)) continue;
                 var b = w.Buildings.Items[s];
                 var k = t.Buildings[b.Kind];
+                if (k.Role == BuildingRole.Extractor)
+                {
+                    // An extractor: its node, rate and what waits in its output.
+                    string node = b.NodeSlot >= 0 && w.Nodes.IsAlive(b.NodeSlot) ? $"{t.Items[w.Nodes.Items[b.NodeSlot].Item]} purity {w.Nodes.Items[b.NodeSlot].Purity} {w.Nodes.Items[b.NodeSlot].SecondsPerItem} s an item" : "no node";
+                    string waiting = "";
+                    for (int i = 0; i < b.Out.Length; i++) if (b.Out[i] > 0) waiting += $" {t.Items[i]} {b.Out[i]}";
+                    Console.WriteLine($"{k.Name} {b.Id} at ({b.Pos.x:0}, {b.Pos.y:0}) on {node}; made {(Made.TryGetValue(b.Id, out int mx) ? mx : 0)}; stall {b.Stall}; output{(waiting == "" ? " empty" : waiting)}");
+                    continue;
+                }
                 if (k.Recipes == null || k.Recipes.Length == 0) continue;
                 string hopper = "";
                 for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0) hopper += $" {t.Items[i]} {b.Stock[i]}";
@@ -89,7 +107,7 @@ namespace Hollowtide.Headless
                 }
                 string output = "";
                 for (int i = 0; i < b.Out.Length; i++) if (b.Out[i] > 0) output += $" {t.Items[i]} {b.Out[i]}";
-                Console.WriteLine($"{k.Name} {b.Id} at ({b.Pos.x:0}, {b.Pos.y:0}){(b.Wrecked ? " WRECKED" : b.Rising ? " RISING" : "")} hopper{(hopper == "" ? " empty" : hopper)}; output{(output == "" ? " empty" : output)}; {doing}{lacks}");
+                Console.WriteLine($"{k.Name} {b.Id} at ({b.Pos.x:0}, {b.Pos.y:0}){(b.Wrecked ? " WRECKED" : b.Rising ? " RISING" : "")} hopper{(hopper == "" ? " empty" : hopper)}; output{(output == "" ? " empty" : output)}; made {(Made.TryGetValue(b.Id, out int mk) ? mk : 0)}; {doing}{lacks}");
             }
         }
 

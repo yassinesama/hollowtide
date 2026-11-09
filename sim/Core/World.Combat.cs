@@ -224,7 +224,9 @@ namespace Hollowtide.Core
             Stats.ShotsFired++;
             hitSource = sourceId;
             var tp = new Vec2(Enemies.x[targetSlot], Enemies.y[targetSlot]);
-            events.Add(CoreEvents.ShotFired, sourceId, shot.Projectile, Enemies.IdOf(targetSlot), 0, from);
+            // Other the aimed enemy, Amount the aim in degrees (0 east, 90 north): a cone kills at once, so its target may be gone when the jet is drawn (9 Nov).
+            float aim = (float)(Math.Atan2(tp.y - from.y, tp.x - from.x) * 180.0 / Math.PI);
+            events.Add(CoreEvents.ShotFired, sourceId, shot.Projectile, Enemies.IdOf(targetSlot), aim, from);
             if (shot.ConeDegrees > 0)
             {
                 ConeHit(shot, damage, from, tp, range, hitsAir, events);

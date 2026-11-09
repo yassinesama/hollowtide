@@ -119,6 +119,8 @@ namespace Hollowtide.Game
     public sealed class EndlessWaves
     {
         public float PerMinute = 30;
+        /// <summary>The swarm starts after this many minutes (9 Nov, the sandbox: its industry runs first). 0: at once.</summary>
+        public float FromMinute;
         public readonly List<(string enemy, float weight)> Mix = new List<(string, float)>();
         /// <summary>Share of spawns drawn from the breaker kinds of the mix (by their weights); the rest come from the walkers.</summary>
         public float BreakerShare;
@@ -280,7 +282,7 @@ namespace Hollowtide.Game
             m.DayOnly = J.B(j, "dayOnly", false);
             if (j["endless"] is JObject en)
             {
-                var e = new EndlessWaves { PerMinute = J.F(en, "perMinute", 30), BreakerShare = J.F(en, "breakerShare", 0) };
+                var e = new EndlessWaves { PerMinute = J.F(en, "perMinute", 30), BreakerShare = J.F(en, "breakerShare", 0), FromMinute = J.F(en, "fromMinute", 0) };
                 if (en["mix"] is JObject mix) foreach (var kv in mix.Properties()) e.Mix.Add((kv.Name, (float)kv.Value));
                 m.Endless = e;
             }

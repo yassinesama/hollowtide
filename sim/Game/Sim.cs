@@ -611,6 +611,7 @@ namespace Hollowtide.Game
 
         void RateStep()
         {
+            if (Map.Endless != null && World.Tick < Map.Endless.FromMinute * 60f * SimTime.TicksPerSecond) return; // the endless swarm holds off till fromMinute
             batchTimer += SimTime.Dt;
             if (batchTimer < batchSeconds) return;
             batchTimer -= batchSeconds;

@@ -1,6 +1,6 @@
 """The hand-made maps, drawn below in the old two metre tiles and written in one metre tiles (halve_grid.py): content/maps/first.json, equilibrium.json and mountain-hold.json, with their pictures in docs/map.
 
-Usage: python3 -I -B hand_maps.py first equilibrium mountain-hold
+Usage: python3 -I -B hand_maps.py first equilibrium mountain-hold barracks
 
 first: its lake, rocks, plateaus, rifts, ruins and resource nodes stay as drawn by hand. A map still in the old world
 units is halved first, and every node moves to the nearest free tile. The woods that fill the map (clusters.py) are
@@ -270,7 +270,15 @@ HOLD_EXTRAS = {3: [("bone_archer", 6), ("mire_eel", 6)],
                4: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 4)],
                5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("drowned", 6), ("shield_husk", 4)],
                6: [("bone_archer", 10), ("mire_eel", 10), ("carrion_kite", 8), ("drowned", 8), ("shield_husk", 6)]}
-HOLD_LIGHT_GROVES = [(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
+# Twelve nights, four seasons of three (8 Nov night, the whole game on one map): past night 6 every row is about a quarter
+# bigger each night, the golem (ring 3) comes from night 7, and five bosses come out of the one rift. Every enemy is also
+# 6 percent stronger each night (nightlyStrength, the sim scales hp and damage by it to the power of night minus 1).
+HOLD_LAST_NIGHT = 12
+HOLD_LATE_GROWTH = 1.25
+HOLD_STRENGTH = 1.06
+HOLD_GOLEMS = (7, 6)  # first night, golems that night
+HOLD_BOSSES = {3: "bone_hound", 5: "rift_ox", 7: "rift_mother", 9: "bone_dragon", 12: "skull_colossus"}
+HOLD_LIGHT_GROVES =[(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
 HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
 # Outside the base toward the rift: the iron across the river by the ford, and a rich stone group on the open ground where a
 # second base can stand, with a grove beside it.
@@ -290,6 +298,28 @@ def ridge(rid, edge, outer):
 
 def grown(night, count):
     return int(math.ceil(count * HOLD_GROWTH)) if night >= 3 else count
+
+
+def hold_nights():
+    """Nights 1 to 6 as swept, then each row a quarter bigger a night up to HOLD_LAST_NIGHT, golems and bosses on top."""
+    out = []
+    last_n, last_b, last_size, last_gap = HOLD_NIGHTS[-1]
+    for n in range(1, HOLD_LAST_NIGHT + 1):
+        if n <= last_n:
+            _, b, size, gap = HOLD_NIGHTS[n - 1]
+            rows = [{"enemy": "runner", "count": grown(n, size * b), "groups": b, "secondsApart": gap}]
+            rows += [{"enemy": e, "count": grown(n, c), "groups": 1} for e, c in HOLD_EXTRAS.get(n, [])]
+        else:
+            k = HOLD_LATE_GROWTH ** (n - last_n)
+            rows = [{"enemy": "runner", "count": int(math.ceil(grown(last_n, last_size * last_b) * k)), "groups": last_b, "secondsApart": last_gap}]
+            rows += [{"enemy": e, "count": int(math.ceil(grown(last_n, c) * k)), "groups": 1} for e, c in HOLD_EXTRAS[last_n]]
+        if n >= HOLD_GOLEMS[0]:
+            rows.append({"enemy": "golem", "count": int(math.ceil(HOLD_GOLEMS[1] * HOLD_LATE_GROWTH ** (n - HOLD_GOLEMS[0]))), "groups": 1})
+        night = {"night": n, "perRift": rows}
+        if n in HOLD_BOSSES:
+            night.update({"boss": HOLD_BOSSES[n], "bossRift": 0})
+        out.append(night)
+    return out
 
 
 def mountain_hold():
@@ -319,10 +349,8 @@ def mountain_hold():
                        {"id": "spur_east", "passable": False, "polygon": [list(p) for p in HOLD_SPUR]}],
          "forest": [{"id": "forest_east", "polygon": [list(p) for p in HOLD_FOREST]}],
          "rifts": [{"id": "rift_north", "pos": list(HOLD_RIFT)}], "ruins": [],
-         "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
-                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": grown(n, size * b), "groups": b, "secondsApart": gap}]
-                               + [{"enemy": e, "count": grown(n, c), "groups": 1} for e, c in HOLD_EXTRAS.get(n, [])]}
-                              for n, b, size, gap in HOLD_NIGHTS]}}
+         "waves": {"nightlyStrength": HOLD_STRENGTH, "day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
+                   "nights": hold_nights()}}
     add_light_groves(m, HOLD_LIGHT_GROVES)
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
@@ -338,6 +366,66 @@ def mountain_hold():
                      + [{"kind": "lumber_camp", "pos": list(HOLD_CAMP_GROVE), "rotation": 90}],
                      "splitters": [], "belts": [], "walls": [gate, line]}
     return "mountain-hold", m, say
+
+
+# ---- barracks: a small test map for the units (8 Nov night) ----
+# Everything built and fed from the start: a lumber camp and three mines (iron, stone, coal) each send a belt into the
+# barracks south of the fire, which cooks archers (wood and iron), knights (iron and stone) and fire mages (coal) in turn.
+# One rift north sends light waves so the units have work. Nodes are endless, so the test never runs dry. Drawn in old
+# tiles, then grown; the prebuilt block below is in one metre tiles (tile centres).
+BARRACKS_NODES = [("iron_test", "iron", -4, -7, 1.25), ("coal_test", "coal", 5, -7, 1.25), ("quarry_test", "quarry", 0, -9, groves.ROCK_R),
+                  ("quarry_spare", "quarry", 2, -10, groves.ROCK_R)]  # the start ring wants 2 rocks; the hero can pick at this one
+BARRACKS_GROVE = (-6.5, -1.5, 9)
+BARRACKS_RIFT = (0, 10)
+BARRACKS_RALLY = [0.5, 6.5]   # in front of the fire, toward the rift
+BARRACKS_WAVE = (10, 1.2, 12)  # runners on night 1, growth a night, last night
+
+
+def barracks():
+    fire = [0, 0]
+    gx, gy, gn = BARRACKS_GROVE
+    nodes = groves.nodes("woods_camp", gx, gy, gn, groves.TREE_WOOD, 1.0, turn=groves.away(gx, gy, fire))
+    nodes += [{"id": nid, "kind": kind, "pos": [x, y], "radius": r, "amount": ENDLESS, "purity": 1.0} for nid, kind, x, y, r in BARRACKS_NODES]
+    first, growth, last = BARRACKS_WAVE
+    m = {"lengthsIn": "tiles", "name": "Barracks test", "width": 25, "height": 25, "origin": "centre", "maxRing": 3,
+         "hearthfire": {"pos": fire}, "startRevealRadius": 12, "fireClearTiles": 10, "startLevel": 3,
+         "startPile": {"plank": 60, "block": 40}, "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "mountains": [],
+         "forest": [], "rifts": [{"id": "rift_north", "pos": list(BARRACKS_RIFT)}], "ruins": [],
+         "waves": {"day": {"enemy": "runner", "count": 1, "everySeconds": 60, "fromNight": 1},
+                   "nights": [{"night": n, "perRift": [{"enemy": "runner", "count": int(math.ceil(first * growth ** (n - 1)))}]}
+                              for n in range(1, last + 1)]}}
+    say = clusters.add(m, random.Random("barracks"), terrain, groves, share=HOLD_TREE_SHARE)
+    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "quarry" or n["id"] in ("quarry_test", "quarry_spare")]
+    m = halve_grid.grow(m)
+    camp = [m["nodes"][0]["pos"][0], m["nodes"][0]["pos"][1]]  # the grove's first tree, the camp spot
+    mines = {nid: next(n["pos"] for n in m["nodes"] if n["id"] == nid) for nid, *_ in BARRACKS_NODES if nid != "quarry_spare"}
+    bx, by = 0.5, -8.5   # barracks, 3 by 3: tiles x -0.5 to 1.5, y -9.5 to -7.5
+    cx, cy = camp
+    ix, iy = mines["iron_test"]
+    kx, ky = mines["coal_test"]
+    qx, qy = mines["quarry_test"]
+    belts = [
+        [[cx + 0.5, cy - 0.5], [-9.5, cy - 0.5], [-9.5, -6.5], [-0.5, -6.5], [-0.5, -7.5]],   # wood, into the north side
+        [[ix + 0.5, iy + 0.5], [ix + 0.5, -8.5], [-0.5, -8.5]],                                # iron, into the west side
+        [[kx - 0.5, ky + 0.5], [kx - 0.5, -8.5], [1.5, -8.5]],                                 # coal, into the east side
+        [[qx + 0.5, qy + 0.5], [qx + 0.5, -9.5]],                                              # stone, into the south side
+    ]
+    buildings = [{"kind": "barracks", "pos": [bx, by], "rotation": 0, "rally": BARRACKS_RALLY},
+                 {"kind": "lumber_camp", "pos": camp, "rotation": 0}]
+    buildings += [{"kind": "mine", "pos": p, "rotation": 0} for p in mines.values()]
+    # No tree on a belt or under a building (the camp's own tile excepted, a camp clears the tree under it).
+    taken = set()
+    for line in belts:
+        for a, b in zip(line, line[1:]):
+            steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
+            taken |= {(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps) for s in range(steps + 1)}
+    for b in buildings[:1] + buildings[2:]:
+        side = 3 if b["kind"] == "barracks" else 2
+        h = (side - 1) / 2
+        taken |= {(b["pos"][0] - h + i, b["pos"][1] - h + j) for i in range(side) for j in range(side)}
+    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n is m["nodes"][0] or not (terrain.tree_cells(n) & taken)]
+    m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": []}
+    return "barracks", m, say
 
 
 def write(stem, m, say):
@@ -368,7 +456,7 @@ def dump_prebuilt(m):
 
 
 def main():
-    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold}
+    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks}
     for name in sys.argv[1:] or sorted(makers):
         write(*makers[name]())
 

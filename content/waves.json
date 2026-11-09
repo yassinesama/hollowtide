@@ -1,5 +1,6 @@
 {
   "nightlyGrowth": 1.2,
+  "nightlyStrength": 1.0,
   "nights": [
     {"night": 1, "total": [{"enemy": "runner", "count": 32}]},
     {"night": 2, "perRift": [{"enemy": "runner", "count": 40}, {"enemy": "fire_elemental", "count": 8}]},

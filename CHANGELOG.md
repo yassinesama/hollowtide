@@ -20,6 +20,7 @@
 - Sim fcef569 (564 tests): a prebuilt maker or barracks with fill starts with what its recipes need; the barracks map turns out its first unit at 20 s (pyromancer, knight, pyromancer: the strongest ready recipe won every time).
 - Decision: the barracks takes turns between the units it can make, least recent first (sim codes it; makers keep strongest first).
 - Content 88d177c, 94723d4, 1f9545a, 7996177: the barracks test map starts stocked and keeps every feed running (wood, forge iron, stone, coal); with sim's turn taking all three kinds come round.
+- Sim 951ec70 (565 tests): the barracks takes turns between the units it can make, least recent first (stronger on a tie); fed for everything it goes pyromancer, knight, archer, pyromancer, knight.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

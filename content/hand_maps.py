@@ -1,6 +1,6 @@
 """The hand-made maps, drawn below in the old two metre tiles and written in one metre tiles (halve_grid.py): content/maps/first.json, equilibrium.json and mountain-hold.json, with their pictures in docs/map.
 
-Usage: python3 -I -B hand_maps.py first equilibrium mountain-hold barracks
+Usage: python3 -I -B hand_maps.py first equilibrium mountain-hold barracks testbed
 
 first: its lake, rocks, plateaus, rifts, ruins and resource nodes stay as drawn by hand. A map still in the old world
 units is halved first, and every node moves to the nearest free tile. The woods that fill the map (clusters.py) are
@@ -437,6 +437,39 @@ def barracks():
     return "barracks", m, say
 
 
+# ---- testbed: a flat map for building belt tests by hand (9 Nov) ----
+# No rift, no nights ("dayOnly", sim), every raw node in a row 15 m south of the fire, all rich and endless, a river 20 m
+# north with a ford for water belts, a lake in the north east corner, 200 of everything to start. Nothing prebuilt.
+# Drawn in old two metre tiles, then grown.
+TESTBED_ROW_Y = -7.5
+TESTBED_ORES = [("iron_test", "iron", -5), ("coal_test", "coal", -1), ("copper_test", "copper", 3), ("lapis_test", "lapis", 7),
+                ("silver_test", "silver", 11)]
+TESTBED_RIVER = [(-20.5, 10), (20.5, 10), (20.5, 11), (-20.5, 11)]
+TESTBED_FORD = [(0.25, 10.25), (0.25, 10.75)]   # metre tile centres, in old tiles
+TESTBED_LAKE = [(10, 13), (20.5, 13), (20.5, 20.5), (12, 20.5), (10, 17)]
+
+
+def testbed():
+    fire = [0, 0]
+    nodes = groves.nodes("woods_test", -16, TESTBED_ROW_Y, 9, ENDLESS, 2.0, turn=-math.pi / 2)
+    nodes += groves.rock_nodes("quarry_test", -10, TESTBED_ROW_Y, ENDLESS, 2.0)
+    nodes += [{"id": nid, "kind": kind, "pos": [x, TESTBED_ROW_Y], "radius": 1.25, "amount": ENDLESS, "purity": 2.0} for nid, kind, x in TESTBED_ORES]
+    with open(os.path.join(HERE, "items.json")) as f:
+        pile = {item: 200 for item in json.load(f)}
+    m = {"lengthsIn": "tiles", "name": "Test bed", "width": 40, "height": 40, "origin": "centre", "maxRing": 3, "dayOnly": True,
+         "hearthfire": {"pos": fire}, "startRevealRadius": 20, "fireClearTiles": 6, "startLevel": 5, "startPile": pile,
+         "riftsAlwaysVisible": True, "nodes": nodes,
+         "water": [{"id": "river_north", "kind": "river", "freezes": False, "polygon": [list(p) for p in TESTBED_RIVER],
+                    "fords": [list(p) for p in TESTBED_FORD]},
+                   {"id": "lake_corner", "freezes": False, "polygon": [list(p) for p in TESTBED_LAKE]}],
+         "mountains": [], "forest": [], "rifts": [], "ruins": []}
+    # The filler woods keep off a band round the node row and the way to the ford, so belts have room.
+    avoid = [(x, TESTBED_ROW_Y + dy, 2.5) for x in range(-19, 20) for dy in (-3, 0, 3)] + [(0.25, y, 2.0) for y in range(-4, 10)]
+    say = clusters.add(m, random.Random("testbed"), terrain, groves, share=0.05, avoid=avoid)
+    m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]
+    return "testbed", m, say
+
+
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
     m = halve_grid.grow(m)
@@ -465,7 +498,7 @@ def dump_prebuilt(m):
 
 
 def main():
-    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks}
+    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks, "testbed": testbed}
     for name in sys.argv[1:] or sorted(makers):
         write(*makers[name]())
 

@@ -111,6 +111,7 @@
 - UI f3b2941 (48 files under UI, icons included, 272 of 272): shots prove the unit panel, right click moving the unit with the hero still, the barracks Find (2 units out), the short splice line. Saved for next cycle: rally words on the units line, a lighter faded unit in the ring. Icons missing: Buildings/belt_overflow and belt_water (world's IconRender).
 - Mac rebuild 14:02 (ui f3b2941, cone fix): 0 errors, smoke passed. World 8017ad0: the flame tower's flame is a short flare at the mouth with a narrow jet to where it aims; IconRender knows the overflow and water belt.
 - Feel 6774995: the golem walks (arms swinging, weight rolling foot to foot, proven close up in docs/playtest/2026-11-08-feel/creature9-golem, the earlier glide was two frames one stride apart) and has a two fisted slam (unpictured, it never reached a building in 60 s); -clipsound row:N. Clips: belts refund good, banner shows the working change (hungry retake with row 3 next cycle).
+- Sound 441c2ab: build sounds page shows the belt splice and the banner turning to working; deployed at https://hollowtide-docs.pages.dev/sound/build-sounds.html
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -104,6 +104,7 @@
 - UI (saved): right click moves the selected units instead of the hero, a clicked unit shows its panel, unit icons from Icons/Units, the barracks panel says N units out with Find, bigger unit dots on the minimap; shots ui-20a, 20b, 20c. World fills UiActor.homeId from madeBy.
 - Sim c4f5e2f and 451abdd (599 tests): a junction dropped on a running belt keeps it flowing (the corner tile preferred a giver behind it over the new junction, so the junction had no way out; his exact game is a test); Lead shot aims where the target will be along its road; a barracks with no rally gathers its units just outside its front (his two pyromancers stood on the barracks' own centre, hidden by the model); UnitStore.MadeBy public for the bridge.
 - World bridge check on sim 451abdd passed on the second run (first run: two World side uses of a sim constant, moved into the snapshot as TickSeconds); Mountain hold baselines unchanged, equilibrium moved to 10c66ffaa57db85e with content's redone sandbox and the unit spreading. Mac build next.
+- Mac build 13:55 on sim 451abdd: 0 errors, smoke passed. Bridge 7469fcd: each unit knows its barracks. World 465d15d: flame jets follow the shot's aim, the catapult winds back over most of its 5 s reload, the golem's eye glows amber, beltfeedto, ArtTable lists the refund clips.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

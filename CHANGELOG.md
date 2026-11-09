@@ -46,6 +46,7 @@
 - Picture 2 (docs/playtest/2026-11-09-build2/catapult-09): the catapult pass, the 0.6 m stone coming down on the middle of the husk crowd with its grit trail, 0.9 s after the throw.
 - Picture 3 (docs/playtest/2026-11-09-build2/golem): the golem walks (camera follows, ground slides, stride changes) but it is a stand-in, a grey horned skeleton at 1.8 scale; content ordered a stone golem model (after the sandbox).
 - Content's golem model passed its picture (rock blocks, moss, one amber eye, rest, walk, fists up, smash); exported to Art/Models/creatures, world swaps the stand-in.
+- Pictures 4 and 5 (docs/playtest/2026-11-09-build2b): the junction hole is gone (both junctions fill their tiles, frame unbroken, floor flush; flow retaken at 6 s before the belt backs up); the overflow junction places and reads, but its arrow plate shows magenta (a material with no shader, content checks the glb); the ghost shows ui's arrows and tooltip over a faint white model. World swapped in content's golem model (saved).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

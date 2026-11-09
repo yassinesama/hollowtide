@@ -473,7 +473,7 @@ def check_tech(tech, errors):
 # Raw and refined (8 Nov night, DESIGN.md "Raw and refined"): wood and stone buy only the day one kit; the rest costs
 # planks and blocks. The arrow tower is in the kit: First Night builds it from the start pile's wood, before any sawmill.
 RAW = {"wood", "stone"}
-RAW_KIT = {"belt", "belt_junction", "lumber_camp", "mine", "sawmill", "mason", "palisade", "gate", "arrow_tower"}
+RAW_KIT = {"belt", "belt_junction", "belt_overflow", "lumber_camp", "mine", "sawmill", "mason", "palisade", "gate", "arrow_tower"}
 
 
 def check_raw_costs(buildings, errors):

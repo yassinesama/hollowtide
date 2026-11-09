@@ -275,6 +275,9 @@ HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "coppe
 # Outside the base toward the rift: the iron across the river by the ford, and a rich stone group on the open ground where a
 # second base can stand, with a grove beside it.
 HOLD_IRON = (-8, 14)
+# Ring 3 opens here too (8 Nov night, the whole game on one map): silver for the holy tower, the furthest node, past the
+# iron on the far side of the river, near the rift.
+HOLD_SILVER = (-9, 22)
 HOLD_RICH_STONE = (6, 16)
 HOLD_FAR_GROVE = (9, 22, 8)
 HOLD_TREE_SHARE = 0.12  # thin mountain woods, not the third of the lowland maps
@@ -306,7 +309,7 @@ def mountain_hold():
     for nid, kind, x, y in HOLD_RING_NODES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0})
     south = {"id": "ridge_south", "passable": False, "polygon": [[x, y] for x, y in RIDGE_SOUTH] + [[25, -HOLD_NORTH], [-25, -HOLD_NORTH]]}
-    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": int(HOLD_NORTH * 2), "origin": "centre", "maxRing": 2,
+    m = {"lengthsIn": "tiles", "name": "Mountain hold", "width": 50, "height": int(HOLD_NORTH * 2), "origin": "centre", "maxRing": 3,
          "hearthfire": {"pos": fire}, "startRevealRadius": 13, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
          "riftsAlwaysVisible": True, "nodes": nodes,
          "water": [{"id": "lake_west", "freezes": False, "polygon": [list(p) for p in HOLD_LAKE]},
@@ -323,6 +326,11 @@ def mountain_hold():
     add_light_groves(m, HOLD_LIGHT_GROVES)
     say = clusters.add(m, random.Random("mountain-hold"), terrain, groves, share=HOLD_TREE_SHARE)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]  # one stone node, as asked
+    # The silver goes in after the random woods, so the woods stay as they were (placed before, they reroll and wall off
+    # the iron); the trees on and around its spot make way.
+    silver = {"id": "silver_far", "kind": "silver", "pos": list(HOLD_SILVER), "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0}
+    m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or math.dist(n["pos"], silver["pos"]) >= silver["radius"] + n["radius"] + 1.0]
+    m["nodes"].append(silver)
     # The gate comes first: a wall line over the road without one refuses to load (needs_gate).
     gate = {"from": [HOLD_GATE_X, HOLD_WALL_Y], "to": [HOLD_GATE_X + 1, HOLD_WALL_Y], "kind": "gate"}
     line = {"from": [-3, HOLD_WALL_Y], "to": [3, HOLD_WALL_Y], "kind": "palisade"}

@@ -43,6 +43,7 @@
 - Sim's arrows replay of his 09:37 log: stone arrows do reach the pile (1 at 450 s, 116 by 800 s, 220 by 1600 s), and the log holds no HeroLoad at all; so the only cause was ui's hand written item list hiding stone arrows from the strip and the picker (fixed, saved).
 - Mac build 10:14 on sim 6b71ddf: 0 errors, smoke passed, carries world, ui and feel's clip listener. Bridge 6ab2a37: overflow junction sides, per unit answers for call and move, no refund flag. World 4e46aa0: overflow junction from content's model, junctions fill their tile, flame jet 0.3 s, rock 0.6 m, loud unit look failures, ArtTable lists belt_overflow. Pictures next.
 - Picture 1 (docs/playtest/2026-11-09-build2/jet) not a pass: the flame shot is a cone with no single target, so the world aimed the jet and the old cone at the tower itself (the faint cone all along); world fix saved (a shot at the tower's own point goes to its target), rebuild and retake before the handover.
+- Picture 2 (docs/playtest/2026-11-09-build2/catapult-09): the catapult pass, the 0.6 m stone coming down on the middle of the husk crowd with its grit trail, 0.9 s after the throw.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

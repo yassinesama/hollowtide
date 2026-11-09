@@ -608,3 +608,9 @@ The pyromancer unit unlocks at ring 2, the same ring as the barracks, not ring 3
 ### One arrow for a runner (8 Nov 2026, evening)
 
 The hero's arrow kills the small skeleton (the runner, 30 hp) in one shot. The bow goes from 10 to 20 damage and the runner becomes weak to pierce (x1.5) like it is to physical, fire and frost. A bat (20 hp) also falls to one arrow; the bone archer (40 hp) takes two. The sword already killed a runner in one hit. Hunter's bow in the ember tree doubles the arrow to 40.
+
+### Mountain hold is the whole game (8 Nov 2026, late evening)
+
+The Play map, Mountain hold, unlocks every ring: maxRing goes from 2 to 3, so the ring 3 enemies, towers, items and units all appear there. Yassine found the barracks could never make a fire mage on it because the map dropped ring 3 rows; the same lock would have hidden the frost spire and the bone colossus. Content checks that every ring 3 item a tower or building costs has a node on the map, outside the base like the rich stone, and adds the missing ones.
+
+Also from his last game: enemies stuck near the end at the river ford, the small bridge. The no-enemy-stuck rule and the enemy sweep cover the ford crossing.

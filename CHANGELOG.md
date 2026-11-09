@@ -162,6 +162,9 @@
 - The pyromancer unlocks at ring 2 with the barracks, not ring 3: his ring 2 game could not cook one from coal (decision, content commits units.json).
 - Content e10983b: pyromancer row ring 2, checks pass.
 - The hero's arrow kills a runner in one shot: bow 10 to 20, runners weak to pierce (decision, content applies).
+- Mountain hold unlocks every ring, maxRing 3: the whole game on the one map (decision, content applies, nodes for ring 3 items added outside the base).
+- Enemies stuck at the river ford near the end of his game: sim replays the log and the enemy sweep covers the ford crossing.
+- Content 5e06f3e: bow 20, runner weak to pierce.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

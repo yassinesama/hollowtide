@@ -604,3 +604,7 @@ A gate steps up like a wall piece: wooden gate to plank gate for the plank gate'
 ### The pyromancer comes with the barracks (8 Nov 2026, evening)
 
 The pyromancer unit unlocks at ring 2, the same ring as the barracks, not ring 3. Yassine's ring 2 game took a lot of coal into the barracks and no fire mage came out; a unit the player can feed must be one the player can get. Content sets "ring": 2 on the pyromancer row. Sim replays his log to confirm nothing else held the barracks (unit cap of 5, output full).
+
+### One arrow for a runner (8 Nov 2026, evening)
+
+The hero's arrow kills the small skeleton (the runner, 30 hp) in one shot. The bow goes from 10 to 20 damage and the runner becomes weak to pierce (x1.5) like it is to physical, fire and frost. A bat (20 hp) also falls to one arrow; the bone archer (40 hp) takes two. The sword already killed a runner in one hit. Hunter's bow in the ember tree doubles the arrow to 40.

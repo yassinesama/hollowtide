@@ -161,6 +161,7 @@
 - Gates step up through Reinforce like walls: gate to plank gate to stone gate (content 3ccf117 upgradeTo chain; sim and ui coded, awaiting their runs).
 - The pyromancer unlocks at ring 2 with the barracks, not ring 3: his ring 2 game could not cook one from coal (decision, content commits units.json).
 - Content e10983b: pyromancer row ring 2, checks pass.
+- The hero's arrow kills a runner in one shot: bow 10 to 20, runners weak to pierce (decision, content applies).
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

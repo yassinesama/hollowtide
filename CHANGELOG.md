@@ -39,6 +39,7 @@
 - UI (saved): a too far action walks the hero there and then does it (group and single Take down, Reinforce, Rebuild, Clear), the hero stops at 80 percent of his build circle, any other order drops it; shots ui-06l, ui-06m, tests WalkPlanTests.
 - Sim 6b71ddf (568 tests): a building never sits on a belt (belt_in_the_way, the take up the belts code gone); a cut belt redrawn from its open end links again (his refused redraw was a one tile drag answered bad_shape); an end beside a fed belt stops with EndsBesideBelt per the 5 Nov no side joins rule, kept. His 09:37 log holds no HeroLoad at all, so he never got to ask for arrows; the rest of sim's batch (bend beside a junction, arrows to the pile, ruins, sandbox probe, spawn message) comes in a second slot.
 - World bridge check on sim 6b71ddf passed (0.009 ms a tick, baselines unchanged from e3f4fc3, ui's tests compiled, belt_overflow.glb imported). Mac build next.
+- Content 442ebcc: belt_overflow.glb with its meta.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

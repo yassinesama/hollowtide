@@ -425,6 +425,8 @@ namespace Hollowtide.Core
     public struct BeltPiece
     {
         public int Id;
+        /// <summary>The piece (slot plus one) that last handed an item onto this one, 0 none: two feeders (behind and a side join) take turns.</summary>
+        public int LastFromPlus1;
         /// <summary>A bridge tile: it runs straight, over the belt below it or over nothing when that belt has gone, and never touches what crosses it.</summary>
         public bool Bridge;
         /// <summary>A water belt tile (it may stand on water; it pays and refunds the water belt's price).</summary>

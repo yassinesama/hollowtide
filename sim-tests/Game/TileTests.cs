@@ -131,9 +131,9 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(4, 6), T(9, 6)))).Ok);
             Assert.Single(sim.Check(new PlaceBelt(L(T(7, 8), T(7, 4)))).Bridges);
-            var beside = sim.Check(new PlaceBelt(L(T(7, 8), T(7, 6))));                       // up to its side: laid, it stops there
+            var beside = sim.Check(new PlaceBelt(L(T(7, 8), T(7, 6))));                       // up to its side: it joins it (9 Nov, side joins work)
             Assert.True(beside.Ok);
-            Assert.True(beside.EndsBesideBelt);
+            Assert.False(beside.EndsBesideBelt);
             Tower(sim, T(7, 3));
             Assert.Equal(Reasons.NoCross, sim.Check(new PlaceBelt(L(T(5, 3), T(9, 3)))).Reason);
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", T(7, 1), 0)).Ok);
@@ -292,27 +292,22 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_belt_against_a_belts_side_stops_there_until_a_merge_goes_on_that_tile()
+        public void A_belt_against_a_belts_side_joins_it_with_no_merge()
         {
+            // Yassine, 9 Nov: side joins work (the 5 Nov rule withdrawn). Was: it stopped there until a merge went on that tile.
             var sim = Rich();
             var trunk = sim.Apply(new PlaceBelt(L(T(4, -7), T(9, -7))));
             int tower = Tower(sim, T(10, -7));
             var side = sim.Check(new PlaceBelt(L(T(6, -4), T(6, -6))));
             Assert.True(side.Ok, side.ToString());
-            Assert.True(side.EndsBesideBelt);
+            Assert.False(side.EndsBesideBelt);
             var laid = sim.Apply(new PlaceBelt(L(T(6, -4), T(6, -6))));
-            Assert.True(laid.EndsBesideBelt);
             G.Run(sim, 1);
-            Assert.Equal(3, Tile(sim, T(6, -7)).In);                                           // it keeps its straight road
-            Assert.Equal(BeltNext.None, Tile(sim, T(6, -6)).NextType);
-            Assert.Contains(sim.State.BeltTiles, t => t.Pos.Equals(T(6, -6)) && t.OpenEnd);
+            Assert.Equal(3, Tile(sim, T(6, -7)).In);                                           // the trunk keeps its straight road
+            Assert.Equal(BeltNext.Piece, Tile(sim, T(6, -6)).NextType);                        // the side belt hands on to it
             Feed(sim, laid.Id, 2);
-            Assert.Equal(0, Arrows(sim, tower));                                                // nothing crossed over
-            Assert.True(Tile(sim, T(6, -6)).ItemCount > 0);                                     // they wait on the last tile
-            var merge = sim.Apply(new PlaceBuilding("belt_junction", T(6, -7), 0));
-            Assert.True(merge.Ok, merge.ToString());
             G.Run(sim, 20 * 15);
-            Assert.True(Arrows(sim, tower) > 0);
+            Assert.True(Arrows(sim, tower) > 0);                                                // its wood reached the tower down the trunk
         }
 
         [Fact]

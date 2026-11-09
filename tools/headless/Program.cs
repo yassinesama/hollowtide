@@ -49,6 +49,7 @@ namespace Hollowtide.Headless
                 if (mode == "boss-trace" && args.Length > 2) return BossBench.TraceOne(content, args[1], args[2], args.Length > 3 && !args[3].StartsWith("--") ? int.Parse(args[3]) : 120);
                 if (mode == "check-maps") return CheckMaps(content);
                 if (mode == "replay" && args.Length > 1) return Replay.Run(content, args[1]);
+                if (mode == "belt-golden" && args.Length > 2) return BeltGolden.Run(content, args[1], args[2], Array.IndexOf(args, "--bless") >= 0);
                 if (mode == "sieve") return Sieve.Run(content, args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null);
                 // A map with an "endless" block is an equilibrium map; any other map is played like the first one, honest and full.
                 if (mapFile != null && MapData.FromFile(MapPath(content, mapFile)).Endless != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);

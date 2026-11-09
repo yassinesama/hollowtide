@@ -383,9 +383,13 @@ namespace Hollowtide.Core
                     {
                         int q = piece.NextSlot;
                         if (!CanAppend(q, Tables.Belt.Spacing)) return false;
+                        int me = BeltItems.piece[it];
+                        // Two feeders on one tile (its own belt and a side join, 9 Nov): the one that went last waits while the other has an item ready.
+                        if (BeltPieces.items[q].LastFromPlus1 == me + 1 && OtherFeederWaiting(q, me)) return false;
                         // Move the same item slot onto the next piece.
                         PopHead(ref piece);
                         ref BeltPiece next = ref BeltPieces.items[q];
+                        next.LastFromPlus1 = me + 1;
                         BeltItems.piece[it] = q;
                         BeltItems.next[it] = -1;
                         float maxDist = next.ItemCount == 0 ? next.Length : BeltItems.dist[next.Tail] - Tables.Belt.Spacing;
@@ -398,6 +402,22 @@ namespace Hollowtide.Core
                 default:
                     return false;
             }
+        }
+
+        /// <summary>Another belt piece ending on this one has its front item at its end, waiting to hand over.</summary>
+        bool OtherFeederWaiting(int target, int me)
+        {
+            int cell = BeltPieces.items[target].Cell;
+            for (int side = 0; side < 4; side++)
+            {
+                int n = Neighbour(cell, side);
+                if (n < 0 || beltAt[n] == 0) continue;
+                int p = beltAt[n] - 1;
+                if (p == me || !BeltPieces.IsAlive(p)) continue;
+                ref readonly BeltPiece f = ref BeltPieces.items[p];
+                if (f.NextType == BeltNext.Piece && f.NextSlot == target && f.ItemCount > 0 && BeltItems.dist[f.Head] >= f.Length - Tables.Belt.Spacing - 1e-3f) return true; // held back a spacing from the tile ahead counts as waiting
+            }
+            return false;
         }
 
         /// <summary>Where a belt item is on the map right now: along the curve from the side it came in by, past the centre, to the side it leaves by.</summary>

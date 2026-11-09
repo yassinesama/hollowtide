@@ -111,6 +111,8 @@ namespace Hollowtide.Game
         public readonly Dictionary<int, float> Fill = new Dictionary<int, float>();
         /// <summary>By index in Buildings: where a barracks sends what it makes ("rally", content 7589e24); none: its own spot.</summary>
         public readonly Dictionary<int, Vec2> Rally = new Dictionary<int, Vec2>();
+        /// <summary>By index in Buildings: the item an unloader starts unloading ("item", 9 Nov); none: nothing picked.</summary>
+        public readonly Dictionary<int, string> Item = new Dictionary<int, string>();
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -136,6 +138,8 @@ namespace Hollowtide.Game
         public int MaxRing = -1;
         public Prebuilt Prebuilt;
         public EndlessWaves Endless;
+        /// <summary>"dayOnly" (9 Nov, the belt test bed): the clock stays in daylight, no dusk, no night, no waves, no win.</summary>
+        public bool DayOnly;
         public readonly List<MapNode> Nodes = new List<MapNode>();
         public readonly List<MapWater> Water = new List<MapWater>();
         public readonly List<MapMountain> Mountains = new List<MapMountain>();
@@ -258,6 +262,7 @@ namespace Hollowtide.Game
                     {
                         if (b["fill"] != null) p.Fill[p.Buildings.Count] = J.F(b, "fill", 0f);
                         if (b["rally"] != null) p.Rally[p.Buildings.Count] = V(b["rally"]);
+                        if (J.S(b, "item") is string pick) p.Item[p.Buildings.Count] = pick;
                         p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
                     }
                 if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((V(sx["pos"]), J.I(sx, "rotation", 0)));
@@ -272,6 +277,7 @@ namespace Hollowtide.Game
                 if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.F(w, "hp", 0f)));
                 m.Prebuilt = p;
             }
+            m.DayOnly = J.B(j, "dayOnly", false);
             if (j["endless"] is JObject en)
             {
                 var e = new EndlessWaves { PerMinute = J.F(en, "perMinute", 30), BreakerShare = J.F(en, "breakerShare", 0) };

@@ -367,6 +367,7 @@ namespace Hollowtide.Game
         {
             // Regrowth runs in World once a second (each node's rate, times the season's RegrowMultiplier).
             phaseTicksLeft--;
+            if (Map.DayOnly) { if (phaseTicksLeft <= 0) phaseTicksLeft = PhaseTicks(Phase.Day); return; } // the test bed's endless day
             bool nightCleared = phase == Phase.Night && World.PendingSpawns == 0 && WalkingEnemies() == 0 && phaseTicksLeft < PhaseTicks(Phase.Night) - SimTime.TicksPerSecond;
             if (phaseTicksLeft > 0 && !nightCleared) return;
 
@@ -749,6 +750,13 @@ namespace Hollowtide.Game
                     int made = World.AddBuilding(k, pos, Rotation(rot), node);
                     if (p.Fill.TryGetValue(i, out float fill)) World.FillTower(made, fill);
                     if (p.Rally.TryGetValue(i, out var rally) && World.Buildings.TryResolve(made, out int rs)) World.Buildings.items[rs].Rally = rally;
+                    if (p.Item.TryGetValue(i, out string pick))
+                    {
+                        int item = t.Items.Find(pick);
+                        if (item < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown item {pick}");
+                        if (t.Buildings[k].Role != BuildingRole.Unloader) throw new ContentException($"prebuilt buildings[{i}] {kind}: \"item\" is only for an unloader");
+                        if (World.Buildings.TryResolve(made, out int us)) World.Buildings.items[us].UnloaderItem = item;
+                    }
                 }
                 for (int i = 0; i < p.Splitters.Count; i++)
                 {

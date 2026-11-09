@@ -113,45 +113,20 @@ namespace Hollowtide.Sim.Tests.Game
             w.Do(new PlaceBelt(L(V(9, 9), V(9, 5))));
             w.Do(new PlaceBuilding(Camp, V(13, 9), 0));
             var side = w.Do(new PlaceBelt(L(V(13, 7), V(10, 7))));
-            Assert.True(side.EndsBesideBelt);
+            Assert.False(side.EndsBesideBelt);                                                    // side joins work (9 Nov)
             return w;
         }
 
         [Fact]
-        public void No_side_join()
+        public void A_side_join_feeds_the_trunk()
         {
+            // Yassine, 9 Nov: a belt ending against a belt's side joins it (the 5 Nov "no side joins" rule withdrawn).
             var w = TrunkAndSideBelt();
             w.Seconds(30);
-            int before = w.Wood;
-            w.Seconds(30);
-            int trunkOnly = w.Wood - before;
             var end = w.Tile(10.5f, 7.5f);
-            Assert.Equal(BeltNext.None, end.NextType);
-            Assert.True(end.Stopped);
-            Assert.True(end.ItemCount > 0);
+            Assert.Equal(BeltNext.Piece, end.NextType);
             Assert.Equal(1, w.Tile(9.5f, 7.5f).In == 0 ? 1 : 0);                                       // the trunk keeps its straight road
-            w.Say("a belt ending against a belt's side feeds nothing into it");
-            w.Say($"its logs stop and queue on its last tile ({end.ItemCount} there now)");
-            w.Say($"only the trunk's camp reaches the storehouse: {trunkOnly} wood in 30 seconds");
-            w.Finish();
-        }
-
-        [Fact]
-        public void Merge_on_that_tile_joins_the_two_belts()
-        {
-            var w = TrunkAndSideBelt();
-            w.Seconds(30);
-            int before = w.Wood;
-            w.Seconds(30);
-            int alone = w.Wood - before;
-            w.Do(new PlaceBuilding("belt_junction", V(9, 7), 0));
-            w.Seconds(15);
-            before = w.Wood;
-            w.Seconds(30);
-            int joined = w.Wood - before;
-            Assert.True(joined > alone * 1.4f, $"{joined} against {alone}");
-            w.Say("a merge dropped on the trunk's tile takes from the side belt too");
-            w.Say($"wood in 30 seconds: {alone} before the merge, {joined} after");
+            w.Say("a belt ending against a belt's side hands its logs into it");
             w.Finish();
         }
 

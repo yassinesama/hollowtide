@@ -101,6 +101,9 @@ namespace Hollowtide.Game
                         State.Refresh();
                         return Result.Success;
                     }
+                case EndlessPile c:
+                    if (apply) World.EndlessPile = c.On;
+                    return Result.Success;
                 case DebugSkipNight _:
                     if (!apply) return Result.Success;
                     World.ClearSpawnJobs();

@@ -198,7 +198,10 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Adds (or with a negative count takes) items; otherId and pos say where they came from or went to.</summary>
-        public void AddToPile(int item, int count, int otherId = 0, Vec2 pos = default) { pile[item] += count; LogPile(item, count, otherId, pos); }
+        public void AddToPile(int item, int count, int otherId = 0, Vec2 pos = default) { if (count >= 0 || !EndlessPile) pile[item] += count; LogPile(item, count, otherId, pos); }
+
+        /// <summary>Admin (9 Nov, the belt test bed): while on, a spend is logged but the pile never drops, so a layout runs on a full store.</summary>
+        public bool EndlessPile;
 
         /// <summary>
         /// Planks pay for wood (Yassine, 8 Nov evening, "Planks pay for wood"): a plank stands in for a wood one for one in every cost; the pile pays
@@ -243,6 +246,23 @@ namespace Hollowtide.Core
                 int have = c.Items[i] == WoodItem && WoodItem >= 0 ? WoodAvailable(c, scale) : pile[c.Items[i]];
                 if (have < Need(c.Counts[i], scale)) return "not_enough_" + Tables.Items[c.Items[i]];
             }
+            return null;
+        }
+
+        /// <summary>
+        /// MissingReason for one more cost after what owed already holds (per item, earlier costs of the same group not yet paid): null when the
+        /// pile covers them all, and then this cost is added to owed. Planks stand in for wood as in Pay.
+        /// </summary>
+        public string MissingReasonAfter(Cost c, float scale, int[] owed)
+        {
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                int item = c.Items[i], need = Need(c.Counts[i], scale);
+                int have = pile[item] - owed[item];
+                if (item == WoodItem && WoodItem >= 0 && StandInItem >= 0) have += Math.Max(0, pile[StandInItem] - owed[StandInItem]);
+                if (have < need) return "not_enough_" + Tables.Items[item];
+            }
+            for (int i = 0; i < c.Items.Length; i++) owed[c.Items[i]] += Need(c.Counts[i], scale);
             return null;
         }
 

@@ -121,20 +121,12 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void An_open_end_aimed_at_a_running_belts_side_is_no_longer_bad_shape_and_a_merge_there_joins_them()
+        public void An_open_end_aimed_at_a_running_belts_side_joins_it_by_itself()
         {
-            // His 266 s drag exactly: the stone belt's cut end aimed north at the first tile of a belt fed from behind (the sawmill then);
-            // one tile drag between them was bad_shape. Now it is taken and ends beside that belt (no side joins, 5 Nov): a merge on the tile joins.
+            // His 266 s case: the cut half's open end aimed at the side of a belt fed from behind. Since side joins work (9 Nov) it joins with no drag.
             var sim = Rich();
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 3), T(8, 7)))).Ok);                     // the cut half, open end at T(8, 7) aimed north
             Assert.True(sim.Apply(new PlaceBelt(L(T(12, 8), T(4, 8)))).Ok);                    // the running belt, west along row 8, past its nose
-            G.Run(sim, 20 * 2);
-            var check = sim.Check(new PlaceBelt(L(T(8, 7), T(8, 8))));
-            Assert.True(check.Ok, check.ToString());
-            Assert.True(check.EndsBesideBelt, "the ghost says: drop a merge on the other belt");
-            Assert.True(sim.Apply(new PlaceBelt(L(T(8, 7), T(8, 8)))).Ok);
-            var merge = sim.Apply(new PlaceBuilding("belt_junction", T(8, 8), 0));
-            Assert.True(merge.Ok, merge.ToString());
             G.Run(sim, 20 * 3);
             Assert.True(Reaches(sim, T(8, 3), T(4, 8), 30), "the cut half's items reach the far end");
         }

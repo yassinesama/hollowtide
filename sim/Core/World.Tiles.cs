@@ -309,7 +309,18 @@ namespace Hollowtide.Core
             if (n < 0) return false;
             flank = n;
             int o = OutOn(n, Opposite(arriving));
-            return o >= 0 && o != Opposite(arriving) && !BeltTakesFrom(n, Opposite(arriving));
+            return o >= 0 && o != Opposite(arriving) && !BeltJoins(n, Opposite(arriving));
+        }
+
+        /// <summary>
+        /// A belt end arriving on this side of a belt tile joins it (Yassine, 9 Nov: side joins work, the 5 Nov rule is withdrawn): from behind, or
+        /// onto its side, its items merge in turn with the ones already on it. Not head on, and not onto a bridge tile's side.
+        /// </summary>
+        public bool BeltJoins(int cell, int side)
+        {
+            int o = OutOn(cell, side);
+            if (o < 0 || o == side) return false;
+            return side == Opposite(o) || !Pinned(cell) || BeltTakesFrom(cell, side);
         }
 
         /// <summary>Something takes what leaves this belt tile by outSide: a fork, a belt that takes from this side, a building taking on that side.</summary>
@@ -318,7 +329,7 @@ namespace Hollowtide.Core
             int n = Neighbour(cell, outSide);
             if (n < 0 || WallBars(cell, n)) return false;
             if (forkAt[n] > 0) return true;
-            if (OutOn(n, Opposite(outSide)) >= 0) return BeltTakesFrom(n, Opposite(outSide));
+            if (OutOn(n, Opposite(outSide)) >= 0) return BeltJoins(n, Opposite(outSide));
             return buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(outSide));
         }
 
@@ -530,6 +541,7 @@ namespace Hollowtide.Core
         {
             newTiles = 0;
             bridgeCells.Clear();
+            ruinCells.Clear();
             CrossRefused = -1;
             if (!WalkTiles(points, walkCells, walkOuts)) return "bad_shape";
             int inRow = 0;
@@ -547,6 +559,13 @@ namespace Hollowtide.Core
                 if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return "cliff"; // a belt crosses a cliff only at a ramp
                 if (i > 0 && WallBars(walkCells[i - 1], c)) return "blocked";
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
+                if (buildingAt[c] > 0 && !first && !last && Buildings.items[buildingAt[c] - 1].Wrecked)
+                {
+                    // A ruin on the way (9 Nov, his wrecked forward base): a ruined junction comes back as part of the line; any other ruin is in the way, named.
+                    if (!IsJunction(buildingAt[c] - 1)) return "ruin_in_the_way_" + Tables.Buildings[Buildings.items[buildingAt[c] - 1].Kind].Name;
+                    ruinCells.Add(c);
+                    continue;
+                }
                 if (buildingAt[c] > 0)
                 {
                     if (!first && !last)
@@ -590,7 +609,16 @@ namespace Hollowtide.Core
             return newTiles > 0 || bridgeCells.Count > 0 || turnsEnd || rejoins ? null : "bad_shape";
         }
 
-        readonly List<int> bridgeCells = new List<int>(), underCells = new List<int>();
+        readonly List<int> bridgeCells = new List<int>(), underCells = new List<int>(), ruinCells = new List<int>();
+
+        /// <summary>The ruined junctions the last CheckBelt runs through: the game rebuilds them with the line (9 Nov). Reused: copy to keep.</summary>
+        public IReadOnlyList<int> RuinCells => ruinCells;
+
+        /// <summary>The building id standing on this cell, or 0.</summary>
+        public int BuildingIdAt(int cell) => buildingAt[cell] > 0 ? Buildings.items[buildingAt[cell] - 1].Id : 0;
+
+        /// <summary>A ruined junction stands on this cell: a belt line may run through it, rebuilding it.</summary>
+        bool RuinedJunction(int cell) => buildingAt[cell] > 0 && Buildings.items[buildingAt[cell] - 1].Wrecked && IsJunction(buildingAt[cell] - 1);
 
         /// <summary>The tiles of the last CheckBelt that take a bridge, in order along the line. Reused: copy to keep.</summary>
         public IReadOnlyList<int> BridgeCells => bridgeCells;
@@ -985,7 +1013,8 @@ namespace Hollowtide.Core
                     int touched = PieceTouching(n, back);
                     ref readonly BeltPiece t = ref BeltPieces.items[touched];
                     if (t.Out == back) continue; // head on: both stop
-                    if (t.In == back) { q.NextType = BeltNext.Piece; q.NextSlot = touched; } // against a running belt's flank it just stops
+                    // Into its back, or onto its side (9 Nov: side joins work; the items take turns with the ones already on it, see HandOver).
+                    if (t.In == back || BeltJoins(n, back)) { q.NextType = BeltNext.Piece; q.NextSlot = touched; }
                     continue;
                 }
                 if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back))
@@ -1206,8 +1235,9 @@ namespace Hollowtide.Core
                     clean.Add(Grid.CellCentre(cells[cells.Count - 1]));
                     return clean;
                 }
-                bool under = GoesUnder(n, dir), bridge = !under && !TileEmpty(n);
-                if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && (!BeltGround(n) || Grid.tree[n])) continue;
+                bool ruin = RuinedJunction(n); // a ruined junction is a free tile: the line rebuilds it (9 Nov)
+                bool under = !ruin && GoesUnder(n, dir), bridge = !ruin && !under && !TileEmpty(n);
+                if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && !ruin && (!BeltGround(n) || Grid.tree[n])) continue;
                 if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
                 for (int nd = 0; nd < 4; nd++)
                 {

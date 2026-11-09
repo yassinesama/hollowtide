@@ -36,6 +36,15 @@ namespace Hollowtide.Headless
             Where(sim, Environment.GetEnvironmentVariable("REPLAY_KIND"));
             if (Environment.GetEnvironmentVariable("REPLAY_MAKERS") == "1") Makers(sim);
             Around(sim, Environment.GetEnvironmentVariable("REPLAY_AROUND"));
+            if (Environment.GetEnvironmentVariable("REPLAY_UNITS") == "1")
+            {
+                // REPLAY_UNITS=1: the living units by kind at the end (the hero not counted).
+                var u = sim.World.Units;
+                var count = new System.Collections.Generic.SortedDictionary<string, int>();
+                for (int s = 0; s < u.High; s++)
+                    if (u.IsAlive(s) && !u.Special[s]) { string n = sim.Content.Tables.Units[u.Kind[s]].Name; count[n] = (count.TryGetValue(n, out int c) ? c : 0) + 1; }
+                Console.WriteLine("units:" + (count.Count == 0 ? " none" : string.Concat(count.Select(kv => $" {kv.Key} {kv.Value}"))));
+            }
             Console.WriteLine($"hash {sim.Hash():x16} after {sim.TickCount} ticks");
             return 0;
         }
@@ -78,7 +87,9 @@ namespace Hollowtide.Headless
                         }
                     if (lacks != "") lacks = " lacks" + lacks;
                 }
-                Console.WriteLine($"{k.Name} {b.Id} at ({b.Pos.x:0}, {b.Pos.y:0}){(b.Wrecked ? " WRECKED" : b.Rising ? " RISING" : "")} hopper{(hopper == "" ? " empty" : hopper)}; {doing}{lacks}");
+                string output = "";
+                for (int i = 0; i < b.Out.Length; i++) if (b.Out[i] > 0) output += $" {t.Items[i]} {b.Out[i]}";
+                Console.WriteLine($"{k.Name} {b.Id} at ({b.Pos.x:0}, {b.Pos.y:0}){(b.Wrecked ? " WRECKED" : b.Rising ? " RISING" : "")} hopper{(hopper == "" ? " empty" : hopper)}; output{(output == "" ? " empty" : output)}; {doing}{lacks}");
             }
         }
 
@@ -165,6 +176,14 @@ namespace Hollowtide.Headless
             Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "tick {0} {10} phase {1} hero {2:F3} {3:F3} hearth {4:F2} pile {5} enemies {6} {7:F3} walls {8} units {9}",
                 sim.TickCount, (int)sim.State.Clock.Phase, h.Pos.x, h.Pos.y, sim.State.Hearthfire.Hp, pile, enemies, enemySum, w.Walls.Count, w.Units.Count, sim.Hash().ToString("x16")));
             if (Parts) Console.WriteLine("  parts " + sim.HashReport());
+            // REPLAY_PILE=stone_arrow,arrow: those items' pile counts under each line.
+            var pileItems = Environment.GetEnvironmentVariable("REPLAY_PILE");
+            if (!string.IsNullOrEmpty(pileItems))
+            {
+                string s = "  pile";
+                foreach (var name in pileItems.Split(',')) s += $" {name} {(sim.State.Pile.TryGetValue(name, out int n) ? n : 0)}";
+                Console.WriteLine(s);
+            }
         }
 
         /// <summary>REPLAY_PARTS=1: under each line, the hash of each part (Sim.HashReport), to see which part two runs differ in.</summary>

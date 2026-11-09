@@ -82,6 +82,8 @@ namespace Hollowtide.Game
     public record Research(string Id) : Command;
     /// <summary>Box selection: these units walk to pos and stand there, a little apart, no longer following. Result.PerUnit answers for each id.</summary>
     public record MoveUnits(List<int> Ids, Vec2 Pos) : Command;
+    /// <summary>Box selection of ruins (9 Nov): rebuild each at its rebuild price, in order while the pile pays. Result.PerUnit answers per id (null when rebuilt); Ok when one is.</summary>
+    public record RebuildAll(List<int> Ids) : Command;
     /// <summary>0 pause, 1, 2, 3. Stored for the screen; Tick() always advances one tick.</summary>
     public record SetSpeed(int Speed) : Command;
 
@@ -101,6 +103,8 @@ namespace Hollowtide.Game
     public record DebugSetSeason(string Season) : Command;
     /// <summary>Kill every enemy and go to the next dawn.</summary>
     public record DebugSkipNight() : Command;
+    /// <summary>9 Nov: while on, the pile never drops (every spend is logged and put back). For the belt test bed.</summary>
+    public record EndlessPile(bool On) : Command;
     /// <summary>The Hearthfire cannot go out.</summary>
     public record DebugFireImmortal(bool On) : Command;
     /// <summary>No fog while on; off puts back what had been seen before.</summary>

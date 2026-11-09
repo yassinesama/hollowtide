@@ -261,6 +261,7 @@ namespace Hollowtide.Game
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);
+                case RebuildAll c: return DoRebuildAll(c, apply);
                 case SkipTutorial _:
                 case StartRealGame _:
                     return DoTutorialEnd(apply);
@@ -336,6 +337,35 @@ namespace Hollowtide.Game
             World.Rebuild(c.Id);
             events.Add((int)EventType.BuildingPlaced, c.Id, World.Buildings.items[rs].Kind, 1, 0, World.Buildings.items[rs].Pos);
             return Result.Made(c.Id);
+        }
+
+        /// <summary>
+        /// Rebuilds every ruin of the selection in turn (9 Nov). Each answers as Rebuild would: null when rebuilt, else not_a_ruin, under_attack (an
+        /// enemy on it), busy, too_far or not_enough_<item>. A check adds up the prices, so a ruin the pile could not pay after the ones before it says so.
+        /// </summary>
+        Result DoRebuildAll(RebuildAll c, bool apply)
+        {
+            var answers = new List<UnitAnswer>(c.Ids == null ? 0 : c.Ids.Count);
+            int done = 0;
+            var owed = new int[Content.Tables.Items.Count];
+            if (c.Ids != null)
+                foreach (int id in c.Ids)
+                {
+                    var r = DoRebuild(new Rebuild(id), apply);
+                    string why = r.Ok ? null : r.Reason;
+                    if (why == null && !apply)
+                    {
+                        // Not applied: add this one's price to the ones before it and see whether the pile still covers them all.
+                        World.Buildings.TryResolve(id, out int rs);
+                        var cost = Content.Tables.Buildings[World.Buildings.items[rs].Kind].Cost;
+                        why = World.MissingReasonAfter(cost, 0.5f, owed);
+                    }
+                    answers.Add(new UnitAnswer { Id = id, Reason = why });
+                    if (why == null) done++;
+                }
+            var result = done > 0 ? new Result(true, null) : Result.Fail(answers.Count > 0 ? answers[0].Reason : Reasons.NoTarget);
+            result.PerUnit = answers;
+            return result;
         }
 
         Result DoGrowHearthfire(bool apply)
@@ -416,8 +446,17 @@ namespace Hollowtide.Game
             }
             why = water ? World.MissingReason(Content.Tables.Belt.WaterCost, (float)Math.Ceiling(tiles - 1e-4f)) : World.MissingForTiles(tiles, bridges.Count);
             if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost };
+            // Ruined junctions on the way come back with the line, each at its rebuild price (9 Nov).
+            var ruins = new List<int>();
+            foreach (int cell in World.RuinCells) ruins.Add(World.BuildingIdAt(cell));
+            foreach (int ruin in ruins)
+            {
+                var rebuilt = DoRebuild(new Rebuild(ruin), false);
+                if (!rebuilt.Ok) return Result.Fail(rebuilt.Reason);
+            }
             bool beside = World.BeltEndsBesideBelt(points);
             if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost };
+            foreach (int ruin in ruins) DoRebuild(new Rebuild(ruin), true);
             World.LayingWater = water;
             var ids = World.AddBelt(points);
             World.LayingWater = false;

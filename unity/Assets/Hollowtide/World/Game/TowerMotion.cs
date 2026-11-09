@@ -303,7 +303,7 @@ namespace Hollowtide.World
 
         // The catapult's turntable: a quarter turn in 0.6 s. The fire's lean on the shot, degrees. The breath: out
         // this long after the shot; the model's cone length at rest (content e75ab32).
-        const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f;
+        const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f, BreathWide = 2f, BreathDip = 0.35f;
         const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
 
         // The deepest object of that name under root. The stone catapult's file is catapult_stone, so its own top
@@ -436,10 +436,17 @@ namespace Hollowtide.World
                 Show(p.Breath, out_);
                 if (out_)
                 {
+                    // Aimed mostly flat (no steeper than BreathDip down), so the cone leaves the ball outward and does not
+                    // pour down through the tower; stretched to its full length along z, widened at most BreathWide times
+                    // (stretched evenly, a 5 m reach made a 5 m wide cone over the whole tower: run of 8 Nov 21:32).
                     var dir = p.ShotAt - p.Breath.position;
+                    float flat = new Vector2(dir.x, dir.z).magnitude;
+                    if (flat > 0.01f) dir.y = Mathf.Max(dir.y, -BreathDip * flat);
                     float reach = dir.magnitude * Mathf.Clamp01(since / 0.08f);
                     if (dir.sqrMagnitude > 0.01f) p.Breath.rotation = Quaternion.LookRotation(dir);
-                    p.Breath.localScale = p.BreathScale * Mathf.Max(0.05f, reach / BreathLength) * (1f - 0.3f * Smooth((since - 0.2f) / (BreathSeconds - 0.2f)));
+                    float fade = 1f - 0.3f * Smooth((since - 0.2f) / (BreathSeconds - 0.2f));
+                    float along = Mathf.Max(0.05f, reach / BreathLength), wide = Mathf.Min(along, BreathWide);
+                    p.Breath.localScale = Vector3.Scale(p.BreathScale, new Vector3(wide, wide, along)) * fade;
                 }
             }
 

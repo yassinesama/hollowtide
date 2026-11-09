@@ -38,6 +38,11 @@ namespace Hollowtide.World
             ["shield_husk"] = new Gait { Period = 1.4f, Thigh = 18f, Knee = 34f, Arm = 0f, L1 = 0.48f, L2 = 0.48f,
                 Up = new[] { ("arm_r", -170f), ("mace", -40f) },
                 Hit = new[] { ("arm_r", -60f), ("mace", 20f), ("torso", 12f) } },
+            // The golem (9 Nov, content's golem.glb): short heavy legs (0.34 and 0.33 m), long arms that swing like a
+            // knuckle walker's, and a two fisted slam on a wall or a building: both arms up over the head, then down.
+            ["golem"] = new Gait { Period = 2.0f, Thigh = 18f, Knee = 28f, Arm = 20f, L1 = 0.34f, L2 = 0.33f, ArmL = true, ArmR = true,
+                Up = new[] { ("torso", -10f), ("arm_l", -160f), ("arm_r", -160f), ("forearm_l", -25f), ("forearm_r", -25f) },
+                Hit = new[] { ("torso", 30f), ("arm_l", -45f), ("arm_r", -45f), ("forearm_l", 0f), ("forearm_r", 0f) } },
         };
 
         static readonly string[] WalkerParts = { "hips", "torso", "head", "thigh_l", "thigh_r", "shin_l", "shin_r", "arm_l", "arm_r", "forearm_l", "forearm_r", "mace", "shield",
@@ -133,6 +138,7 @@ namespace Hollowtide.World
                 ("shield_husk", "attack-hit") => ("husk_mace", 0.25f),
                 ("drowned", "surfaced") => ("drowned_rise", 0.1f),
                 ("drowned", "attack-hit") => ("drowned_grab", 0.25f),
+                ("golem", "attack-hit") => ("golem_slam", 0.25f),
                 ("ballista_mast", "loosed") => ("ballista_loose", 0.1f),
                 ("harpoon_pier", "loosed") => ("harpoon_loose", 0.1f),
                 _ => ((string)null, 0f),
@@ -411,6 +417,8 @@ namespace Hollowtide.World
                 pose["arm_l"] += -35f * r.Wade; pose["arm_r"] += -35f * r.Wade;
                 pose["torso"] += 120f * r.Wade * (1f - r.Wade);   // the heave: most lean half way up
             }
+            // The golem leans into its walk, and its weight rolls from foot to foot (the hips, below).
+            if (r.Kind == "golem") pose["torso"] += 6f * w;
 
             Attack(r, out float up, out float hit);
             if (g.Up.Length > 0)
@@ -437,7 +445,7 @@ namespace Hollowtide.World
             float drop(float th, float kn) => g.L1 * Mathf.Cos(th * Mathf.Deg2Rad) + g.L2 * Mathf.Cos((th + kn) * Mathf.Deg2Rad);
             float lift = (g.L1 + g.L2) - Mathf.Max(drop(pose["thigh_l"], pose["shin_l"]), drop(pose["thigh_r"], pose["shin_r"]));
             var hp = hips.P0 + Vector3.down * lift + Vector3.back * 0.06f * brace + Vector3.down * 0.45f * Smooth(r.Wade);
-            var hr = Quaternion.identity;
+            var hr = r.Kind == "golem" ? Rz(5f * s * w) : Quaternion.identity;
             if (r.DiedAt >= 0f)
             {
                 // Down on its face, the legs folding; in water it sinks after.

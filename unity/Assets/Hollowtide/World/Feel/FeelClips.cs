@@ -83,15 +83,21 @@ namespace Hollowtide.World
         // -clipsound <row> <folder>, any number of times: the first time that sound row plays (FeelHooks.SoundPlayed,
         // raised before the mute check), a clip of it under <folder>/clips/<row as a file name>. The run aims the camera
         // beforehand (camera=x_y_d): the clip's lead in comes from frames already taken, so a camera moved at the moment
-        // would show the wrong place.
-        static readonly Dictionary<string, string> soundClips = new Dictionary<string, string>();
+        // would show the wrong place. <row>:N takes the Nth time it plays (BannerChanged:2 passes the banner a new
+        // building gets).
+        static readonly Dictionary<string, (string folder, int left)> soundClips = new Dictionary<string, (string, int)>();
 
         public static void ListenForSounds()
         {
             if (!On) return;
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i + 2 < args.Length; i++)
-                if (args[i] == "-clipsound") soundClips[args[i + 1]] = args[i + 2];
+                if (args[i] == "-clipsound")
+                {
+                    var row = args[i + 1]; int nth = 1, colon = row.LastIndexOf(':');
+                    if (colon > 0 && int.TryParse(row.Substring(colon + 1), out var n) && n > 0) { nth = n; row = row.Substring(0, colon); }
+                    soundClips[row] = (args[i + 2], nth);
+                }
             if (soundClips.Count == 0) return;
             FeelHooks.SoundPlayed -= Played;
             FeelHooks.SoundPlayed += Played;
@@ -100,9 +106,10 @@ namespace Hollowtide.World
 
         static void Played(string row, Vector3? at)   // null for the sounds heard everywhere
         {
-            if (row == null || !soundClips.TryGetValue(row, out var folder)) return;
+            if (row == null || !soundClips.TryGetValue(row, out var want)) return;
+            if (want.left > 1) { soundClips[row] = (want.folder, want.left - 1); Debug.Log($"clipsound: {row} played, waiting for a later one"); return; }
             soundClips.Remove(row);
-            Record(folder, row.ToLowerInvariant().Replace('.', '_'), Time.time);
+            Record(want.folder, row.ToLowerInvariant().Replace('.', '_'), Time.time);
         }
 
         public static void Clear()

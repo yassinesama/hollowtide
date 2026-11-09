@@ -164,10 +164,11 @@ namespace Hollowtide.UI
                 Line();
                 rangeText = TowerLine("range", "Range: how far it shoots");
                 shotsText = TowerLine("shots", "Shots a minute now, and the most it can fire");
-                // One line per ammo it can hold: the icon, how full, the damage a shot.
+                // One line per item it is fed (content's feed rows: wood, stone...), with the damage a
+                // shot; the bar shows only when that item is also an ammo line of its own.
                 var ammoItems = new List<string>();
-                foreach (var a in b.ammo) if (!ammoItems.Contains(a.item)) ammoItems.Add(a.item);
                 if (row != null) foreach (var k in row.eats) if (!ammoItems.Contains(k)) ammoItems.Add(k);
+                if (ammoItems.Count == 0) foreach (var a in b.ammo) if (!ammoItems.Contains(a.item)) ammoItems.Add(a.item);
                 foreach (var item in ammoItems)
                 {
                     var ic = ItemIcon(body, item, Pad, y);
@@ -322,7 +323,8 @@ namespace Hollowtide.UI
                     kv.Value.text = dmg > 0 ? Mathf.RoundToInt(dmg).ToString() : "...";
                     UiAmmoLine? line = null;
                     foreach (var a in b.ammo) if (a.item == kv.Key) line = a;
-                    SetFill(ammoFills[kv.Key], line != null && line.Value.maxShots > 0 ? (float)line.Value.shots / line.Value.maxShots : 0f);
+                    ammoFills[kv.Key].transform.parent.gameObject.SetActive(line != null);
+                    if (line != null) SetFill(ammoFills[kv.Key], line.Value.maxShots > 0 ? (float)line.Value.shots / line.Value.maxShots : 0f);
                 }
             }
             for (int i = 0; i < 5; i++)

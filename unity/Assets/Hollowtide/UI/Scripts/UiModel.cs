@@ -123,7 +123,8 @@ namespace Hollowtide.UI
     public class UiOutpost { public int id; public Vector2 pos; public float radius; }
     // The Hearthfire is also the base storehouse: what the hero unloads into it joins the pile.
     // Growing it is an explicit button (GrowHearthfire) that costs wood from the pile.
-    public struct UiBillLine { public string item; public int count, delivered; }
+    // fromPlanks: on the wood line, how many planks stand in for wood (sim's CoreBillLine.FromPlanks, 8 Nov).
+    public struct UiBillLine { public string item; public int count, delivered, fromPlanks; }
 
     // First Night, from the sim's State.Tutorial. active is false outside it.
     public class UiTutorial
@@ -343,6 +344,8 @@ namespace Hollowtide.UI
         public Dictionary<string, int> refund;   // for Remove: what went back to the pile, may be null
         public List<UiWallPiece> plan;            // for PlaceWall: the pieces along the line, may be null
         public Dictionary<string, int> cost;      // for PlaceWall: what the ok pieces cost, may be null
+        // What the pile really gives (sim's Result.Pays, 8 Nov): the wood taken and the planks standing in. Null until the game says.
+        public Dictionary<string, int> pays;
         public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
         public List<UiPieceLink> links;           // for a fork or merge: the links the placement will make, may be null
         public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)

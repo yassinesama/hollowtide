@@ -770,7 +770,8 @@ namespace Hollowtide.UI
         {
             if (hoverCard == null) return;
             var b = hoverBuilding;
-            if (b == null || IsTouch || input.overUi || Placement.Active || tech.Open || pause.Open) { hoverCard.Hide(); return; }
+            // The selected building already shows its own card: no second one on top of it.
+            if (b == null || IsTouch || input.overUi || Placement.Active || tech.Open || pause.Open || (statsCard.Open && b.id == selection.SelectedId)) { hoverCard.Hide(); return; }
             var row = Catalog.Row(b.kind);
             string live = BuildingCard.LiveLine(b, row, Catalog);
             var why = LightWords.Text(b.light, b.lightReason, b.kind);

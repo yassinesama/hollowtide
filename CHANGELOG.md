@@ -60,6 +60,7 @@
 - Mac rebuild 10:43 (first run thrown away by the swap guard after a ui save in the window): 0 errors, smoke passed. World 6db93f4: the flame tower's jet and cone aim at the enemy it targets (they pointed into the tower), the pyromancer is an ember red fire mage with a flame at its staff tip, the golem uses content's model.
 - UI (saved, next cycle): a waiting building shows what it will make next greyed in the ring and what it still needs in words (needs 5 stone); tests CardPlanTests.
 - Jet retake (docs/playtest/2026-11-09-build3/jet) still a blob: the flame tower records no target, so the first fix fell back to the tower again; second fix saved (a shot naming no enemy aims at the nearest live enemy within 9 m of its firing point), one more compile and rebuild.
+- Units retake (docs/playtest/2026-11-09-build3/pyro-shot): three ember red pyromancers with the staff glow beside the archer and knight, their shot caught as flame puffs on burning husks, pass; a short staff jet rides the next compile with the tower jet. Barracks 70 s run cut off at 8 s from outside, retaken on the rebuilt app.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

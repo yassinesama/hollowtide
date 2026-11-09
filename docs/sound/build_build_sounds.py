@@ -4,7 +4,7 @@ Usage: build_build_sounds.py <folder with the boss packs> <folder with the fire 
 The boss packs (rubberduck 75 breaking sounds and 100 CC0 SFX, qubodup Impact and Crash) are the ones build_bosses.py
 reads; the fire packs give rubberduck 80 CC0 RPG SFX; the night packs give Kenney 50 RPG sound effects. All CC0,
 listed in CREDITS.md. No new download.
-Groups: a wall upgraded wood to plank, then plank to stone; a stone building hit, then
+Groups: a wall upgraded wood to plank, then plank to stone; a building placed over belts; a stone building hit, then
 broken; the catapult throwing; a building's banner light changing colour; pause and unpause.
 Most cards are layers made here, since the packs have the parts but not the whole sound.
 """
@@ -22,8 +22,8 @@ F = pathlib.Path(sys.argv[2])
 N = pathlib.Path(sys.argv[3])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {"U": (1,), "V": (1,), "H": (1,), "X": (2,), "C": (1,), "F": (1,), "P": (2,)}   # Yassine, 8 Nov 2026
-MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands, from feel's moment.txt at 10 frames a second); a row shows it only once the file is there; the banner (F) waits for feel's retake, pause (P) is a button, no clip
+PICKED = {"U": (1,), "V": (1,), "B": (3,), "H": (1,), "X": (2,), "C": (1,), "F": (1,), "P": (2,)}   # Yassine, 8 Nov 2026
+MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands, from feel's moment.txt at 10 frames a second); a row shows it only once the file is there; the banner (F) waits for feel's retake and the belts (B) for the splice clip, pause (P) is a button, no clip
     "U": ("buildingupgraded_plank.webm", 0.3),
     "V": ("buildingupgraded_stone.webm", 0.2),
     "H": ("buildingdamaged_stone.webm", 0.3),
@@ -58,7 +58,10 @@ def page():
     thud = load(sfx / "hit_03.ogg")
     slam = load(sfx / "slam_03.ogg")
     wood_hit = load(brk / "bfh1_wood_hit_01.ogg")
+    coins = [load(rpg / f"item_coins_0{i}.ogg") for i in (1, 3)]
+    coin_small = load(ken / "handleCoins2.ogg")
     gem = load(rpg / "item_gem_01.ogg")
+    book = [load(ken / f"bookPlace{i}.ogg") for i in (1, 2, 3)]
     cloth = [load(ken / f"cloth{i}.ogg") for i in (1, 2, 3, 4)]
     switch = [load(sfx / f"switch_0{i}.ogg") for i in (1, 2)]
     latch = load(ken / "metalLatch.ogg")
@@ -80,6 +83,12 @@ def page():
         dict(name="Stone set", line="A stone put down, a small settle", made=[mix([(s, 0, 1), (stones[k], 0.08, 0.5)], 0.6, 0.2) for k, s in enumerate(stone_set)], source=rubber, licence=CC0, note="Made here. Light and bright. Three takes."),
         dict(name="Heavy block", line="A deep stone thunk and grit", made=[mix([(speed(impact, r), 0, 1), (stones[k], 0.05, 0.4)], 0.8, 0.25) for k, r in enumerate((0.9, 1.0, 1.1))], source=f"{impact_src}, at three speeds; {rubber} (stones)", licence=CC0, note="Made here. The thunk is fuller than Stone set. Three takes."),
         dict(name="Taps then stone", line="Two hammer taps, then the stone", made=[mix([(knock[k], 0, 0.7), (knock[(k + 1) % 3], 0.13, 0.6), (stone_set[k], 0.3, 1), (stones[k], 0.36, 0.4)], 0.9, 0.25) for k in range(3)], source=rubber, licence=CC0, note="Made here: the plank wall is taken down a little before the stone goes in. Three takes."),
+    ]
+    belts = [
+        dict(name="Removing today", line="What removing a building plays now", files=[AUDIO / "dismantle.ogg"], seconds=0.8, fade=0.2, source="dismantle.ogg, the Dismantled sound today, for comparison", licence=CC0),
+        dict(name="Planks up, coins", line="Wood pieces lift, a coin clink", made=[mix([(plank[k], 0, 0.8), (plank[(k + 1) % 3], 0.1, 0.6), (coins[k % 2], 0.28, 0.7)], 0.9, 0.25) for k in range(3)], source=rubber, licence=CC0, note="Made here: two belt pieces come up, then the refund. Three takes."),
+        dict(name="Creak and clink", line="A board pried up, small coins", made=[mix([(speed(creak, r), 0, 0.7), (coin_small, 0.3, 0.8)], 0.9, 0.25) for r in (1.3, 1.5)], source=f"{kenney} (creak played faster, coins)", licence=CC0, note="Made here. Two takes."),
+        dict(name="Rattle and ting", line="Pieces clatter, one bright ting", made=[mix(scatter(k + 10, 3, 0, 0.2, book, 0.5, 0.8) + [(gem, 0.3, 0.6)], 0.8, 0.25) for k in range(3)], source=f"{kenney} (book placed); {rubber} (gem)", licence=CC0, note="Made here. The ting is softer than coins, a refund without a shop feel. Three takes."),
     ]
     hit = [
         dict(name="Hit today", line="What any building hit plays now", files=[AUDIO / "building_hit.ogg"], seconds=0.6, fade=0.2, source="building_hit.ogg, the BuildingDamaged sound today, for comparison", licence=CC0),
@@ -113,6 +122,7 @@ def page():
     groups = [
         ("U", "A wall upgraded: wood to plank", to_plank),
         ("V", "A wall upgraded: plank to stone", to_stone),
+        ("B", "A building placed on a belt line: it splices in, the pieces under it come up, a small refund (no game clip yet: feel records one with the splice)", belts),
         ("H", "A stone building is hit", hit),
         ("X", "A stone building is broken", broken),
         ("C", "The catapult throws", catapult),
@@ -122,11 +132,12 @@ def page():
     for key, _, cards in groups:
         for k in PICKED.get(key, ()):
             cards[k]["line"] += PICK
-    sub = "The sounds for today's building changes (8 Nov 2026): wall upgrades, stone buildings, the catapult arm, the banner lights and pause. Picked by Yassine on 8 Nov 2026: U1 V1 H1 X2 C1 F1 P2, marked picked (the belts row B is gone since 9 Nov: a building can no longer be placed over a belt), cut into game clips by build_build_sound_picks.py. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source. On rows with a short muted game clip, each button plays the clip and the sound lands at the moment it happens in the game."
+    sub = "The sounds for today's building changes (8 Nov 2026): wall upgrades, a building placed on a belt line, stone buildings, the catapult arm, the banner lights and pause. Picked by Yassine on 8 Nov 2026: U1 V1 B3 H1 X2 C1 F1 P2, marked picked, cut into game clips by build_build_sound_picks.py. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source. On rows with a short muted game clip, each button plays the clip and the sound lands at the moment it happens in the game."
     then = [
         ("All CC0", "Every sound here is CC0, free with no credit line, from packs already in CREDITS.md. No new download."),
         ("Wood keeps today's hits", "Wood and plank buildings keep building_hit.ogg and the burnt and cracked sounds; H and X are only for stone ones. The game needs to tell the sound which material was hit."),
         ("Upgrades are their own sound", "Today an upgrade would play the placing sound. U and V play instead, by the material the wall becomes."),
+        ("Belts refund", "B plays once per building placed on a belt line, not once per belt piece, so a long belt does not rattle."),
         ("Pause has two takes", "On the P cards, take 1 is pause and take 2 is unpause."),
         ("Catapult volume", "The C cards sit at tower level, -20 dB, like every tower shot."),
     ]

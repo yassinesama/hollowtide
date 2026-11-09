@@ -35,6 +35,7 @@
 - World (saved): sim's Result.PerUnit now reaches ui as perId on every answer; found that ui's CallUnits and MoveUnits were never mapped in the bridge and came back unknown_command (so group unit orders did nothing in the 8cc761d build), fixed; RebuildAll mapping added when sim's commit lands.
 - From his 10:06 game: Rebuild and Take down on a far box read too far, walk closer. Rule: a too far action walks the hero there and then does it (ui, with the hero move command).
 - From his play: the sandbox's prebuilt belts no longer connect (laid before the maker side rules); content redoes them and adds a fed barracks, unloader and overflow junction, sim gives the headless check. Pyromancers he spawned were invisible: his game had dropped the row at ring 2 (fixed), and world proves the mage look with a picture and makes a missing clip loud; admin spawn of a dropped kind says unknown_kind.
+- World (saved): the mage model has its three clips and texture, so invisible pyromancers were content's dropped row; the crowd bake is now loud on every empty outcome (missing model, no Animation, missing clip, no mesh); unit= can repeat so kinds stand side by side; picture of 3 pyromancers, an archer and a knight with the flame cone on a husk queued for the next build.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

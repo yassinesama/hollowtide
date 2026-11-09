@@ -440,6 +440,34 @@ def build_turn(name, kind):
     return [frame, tread(name + "_tread", path, SEG_TURN)]
 
 
+def water_piles(s, p, along, reach=LEG_X):
+    """Two oak piles across the line where the legs would be, standing in the water, each with a stone collar at the
+    waterline and two iron shoes above it, and a cross beam under the frame between them."""
+    side = (along[2], 0.0, -along[0])
+    ends = []
+    for sign in (-1.0, 1.0):
+        x, z = p[0] + side[0] * reach * sign, p[2] + side[2] * reach * sign
+        s.cyl((x, 0.0, z), (x, RAIL_LOW + 0.03, z), 0.085, "bark", sides=8, chamfer=0.015)
+        s.lathe((x, 0.0, z), (x, 0.07, z), [(0, 0.125), (1, 0.11)], "stone", sides=8, smooth=False)
+        for y in (0.08, 0.19):   # iron shoes banding the pile above the stone
+            s.lathe((x, y, z), (x, y + 0.04, z), [(0, 0.1), (1, 0.1)], "iron_dark", sides=8, smooth=False)
+        ends.append((x, RAIL_LOW - 0.03, z))
+    s.beam(ends[0], ends[1], 0.06, "frame")
+
+
+def build_water_belt(name, kind=None):
+    """The water belt (8 Nov evening): a belt tile carried on two piles over river or lake water, straight or a turn."""
+    path = straight() if kind is None else curve(kind)
+    seg = 1 if kind is None else SEG_TURN
+    frame = Shape(name + "_frame")
+    rails(frame, path, seg)
+    p, along = path(0.5)
+    water_piles(frame, p, along, LEG_X if kind is None else 0.3)   # on a turn the piles step in, to stay on the tile
+    p, along = path(0.12 if kind is None else 0.62)
+    arrow_mark(frame, p[0], p[2] if kind else 0.12, along[0], along[2], MARK_LONG, MARK_WIDE, TOP + 0.002, MARK)
+    return [frame, tread(name + "_tread", path, seg)]
+
+
 def build_bridge(name):
     frame = Shape(name + "_frame")
     rails(frame, over, SEG_BRIDGE)
@@ -663,15 +691,15 @@ PIVOTS = {
     "belt_junction_paddle": (0.0, TOP, 0.0),
     "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
-    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, CAT_DECK + 0.52, 0.05), "catapult_stone": (0.0, CAT_DECK + 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
+    "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, CAT_DECK + 0.52, 0.05), "catapult_turn": (0.0, CAT_DECK, 0.0), "catapult_stone": (0.0, CAT_DECK + 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
     "arrow_tower_limb_l": (0.0, DECK_Y + BOW_Y, BOW_FRONT), "arrow_tower_limb_r": (0.0, DECK_Y + BOW_Y, BOW_FRONT),
     "arrow_tower_cord_l": (-bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]), "arrow_tower_cord_r": (bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]),
     "arrow_tower_nock": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
-    "mine_rope": (0.0, 0.92, 0.1), "mine_bucket": (0.0, 0.92 - MINE_ROPE, 0.1), "catapult_winch": (0.0, CAT_DECK + 0.38, 0.58), "flame_tower_ball": (0.0, FLAME_DECK + 0.95, 0.0),
-    "frost_tower_shard": (0.0, 3.1, 0.0), "tesla_tower_coil": (0.0, 2.3, 0.0), "holy_tower_light": (0.0, 1.74, 0.0),  # HOLY_TOP - 0.36, the bell's mouth
+    "mine_rope": (0.0, 0.92, 0.1), "mine_bucket": (0.0, 0.92 - MINE_ROPE, 0.1), "catapult_winch": (0.0, CAT_DECK + 0.38, 0.58), "flame_tower_ball": (0.0, 2.68, 0.0),
+    "frost_tower_shard": (0.0, 3.0, 0.0), "frost_tower_motes": (0.0, 3.0, 0.0), "tesla_tower_coil": (0.0, 2.3, 0.0), "holy_tower_light": (0.0, 1.74, 0.0),  # HOLY_TOP - 0.36, the bell's mouth
     "tesla_tower_spark_1": (0.0, 2.3, 0.0), "tesla_tower_spark_2": (0.0, 2.3, 0.0), "tesla_tower_spark_3": (0.0, 2.3, 0.0),
-    "flame_tower_fire": (0.0, FLAME_DECK + 0.55, 0.0), "flame_tower_bellows_top": (-0.32, FLAME_DECK + 0.075, -0.3),
-    "frost_tower_crystal": (0.0, 2.35, 0.0), "gate_bar": (0.0, 0.95, -1.34),
+    "flame_tower_fire": (0.0, 2.68, 0.0), "flame_tower_breath": (0.0, 2.68, 0.0),
+    "frost_tower_crystal": (0.0, 3.0, 0.0), "gate_bar": (0.0, 0.95, -1.34),
     "forge_hammer": (0.0, 1.72, -0.5), "forge_fire": (0.0, 0.47, 0.5), "kiln_fire": (0.0, 0.17, -0.72), "pot_maker_fire": (0.0, 0.11, -0.2), "pot_maker_chimney": POT_CHIMNEY,
     "outpost_fire": (0.42, 0.07, -0.42), "outpost_light": (0.86, 1.86, 0.5), "combiner_vise": (0.17, 0.74, 0.0),
 }
@@ -688,7 +716,8 @@ VARIANT_PIVOTS = {"gate_stone": {"gate_bar": (0.0, 0.95, -STONE_GATE_HINGE)}}
 # Parts that move with another part: the glb holds them as its child node, at its origin.
 CHILDREN = {"arrow_tower_limb_l": "arrow_tower_bow", "arrow_tower_limb_r": "arrow_tower_bow",
             "arrow_tower_cord_l": "arrow_tower_limb_l", "arrow_tower_cord_r": "arrow_tower_limb_r",
-            "arrow_tower_nock": "arrow_tower_bow", "arrow_tower_bolt": "arrow_tower_nock", "catapult_stone": "catapult_arm"}
+            "arrow_tower_nock": "arrow_tower_bow", "arrow_tower_bolt": "arrow_tower_nock", "catapult_stone": "catapult_arm",
+            "catapult_arm": "catapult_turn", "catapult_winch": "catapult_turn"}
 # Joints with no mesh of their own: an empty node at the pivot, for world to move.
 EMPTIES = {"arrow_tower_nock": "arrow_tower", "pot_maker_chimney": "pot_maker"}
 
@@ -1286,14 +1315,17 @@ def catapult_platform(s, stone=False):
 def build_catapult(name, stone=False):
     s = Shape(name + "_frame")
     catapult_platform(s, stone)
-    m = Shape("machine")            # the machine as it stood on the ground, lifted onto the platform below
-    s, frame = m, s
+    frame = s
+    # The machine stands on a turntable (8 Nov evening, no wheels): catapult_turn, at the deck's middle, turns about local y
+    # to face the target before the arm swings; the arm and the winch are its children.
+    s = Shape(name + "_turn")
+    s.lathe((0.0, 0.0, 0.0), (0.0, 0.08, 0.0), [(0, 1.0), (0.5, 1.02), (1, 0.98)], "table", sides=16)
+    s.lathe((0.0, 0.0, 0.0), (0.0, 0.05, 0.0), [(0, 1.05), (1, 1.05)], "iron_dark", sides=16, smooth=False)   # the iron tyre on its edge
+    s.cyl((0.0, 0.08, 0.0), (0.0, 0.13, 0.0), 0.12, "iron_dark", sides=8, chamfer=0.01)   # the pivot pin's cap
     for x in (-0.42, 0.42):
         s.box((x, 0.27, 0.0), (0.13, 0.15, 1.78), "frame", chamfer=0.015)
-        for z in (-0.62, 0.62):
-            sign = 1.0 if x > 0 else -1.0
-            s.cyl((sign * 0.5, 0.22, z), (sign * 0.62, 0.22, z), 0.22, "frame", sides=10, chamfer=0.02)
-            s.cyl((sign * 0.61, 0.22, z), (sign * 0.66, 0.22, z), PEG_R + 0.02, "peg", chamfer=0.01)
+        for z in (-0.62, 0.62):     # blocks carrying the side rails on the turntable
+            s.box((x, 0.14, z), (0.16, 0.12, 0.2), "frame", chamfer=0.01)
         s.beam((x * 0.76, 0.3, 0.05), (x * 0.76, 1.0, 0.05), 0.08, "frame")
         s.beam((x, 0.33, 0.7), (x * 0.76, 0.9, 0.05), 0.06, "frame")
     for z in (-0.72, 0.72):
@@ -1306,7 +1338,7 @@ def build_catapult(name, stone=False):
     rng = random.Random(29)
     for z in (-0.36, -0.1):
         s.lump((0.79, 0.24, z), 0.12, (1.0, 0.9, 1.0), "stone", rng)
-    frame.merge(m, (0.0, CAT_DECK, 0.0))
+    turn = s
     s = frame
 
     a = Shape(name + "_arm")       # at rest level and cocked, spoon to the south: the throw swings it up about local x, then back to level
@@ -1322,58 +1354,140 @@ def build_catapult(name, stone=False):
     for k in range(4):              # four spokes on the east end, to turn it by
         a4 = math.pi / 2 * k
         w.beam((0.24, 0.0, 0.0), (0.24, math.sin(a4) * 0.2, math.cos(a4) * 0.2), 0.03, "frame")
-    return [s, a, st, w]
+    return [s, turn, a, st, w]
 
 
-BELLOWS_OPEN = 19.5          # degrees the top board stands open at rest, back end up
-BELLOWS = (-0.52, FLAME_DECK + 0.03, -0.3)
+# ---- The spires (8 Nov evening, Yassine's S7 picks): the flame tower is the red brute, thick, a stepped three tier spire
+# (S7 row 2); the frost tower is blue, slender and finer, three twisted columns (S7 row 3). Each cradles its ball between
+# two prongs at the top. The ball is a part of its own: world swells it to charge and throws it on the shot.
+
+FLAME_BALL = (0.0, 2.68, 0.0)   # the fire ball's middle, between the prongs
+FROST_BALL = (0.0, 3.0, 0.0)    # the frost ball's middle
 
 
-def build_flame_tower(name):
-    t = tower_base(name, FLAME_DECK, FLAME_DECK + 0.42)
-    y = FLAME_DECK
-    for x, z in ((-0.2, -0.2), (0.2, -0.2), (0.0, 0.26)):
-        t.beam((x, y, z), (0.0, y + 0.34, 0.0), 0.04, "iron_dark")
-    t.lathe((0.0, y + 0.3, 0.0), (0.0, y + 0.56, 0.0), [(0, 0.1), (1, 0.34)], "iron_dark", sides=10)
-    t.lathe((0.0, y + 0.55, 0.0), (0.0, y + 0.555, 0.0), [(0, 0.3), (1, 0.3)], "coal", sides=10, smooth=False)
+def rivets(s, at, along, n, gap, colour="iron"):
+    """A row of round rivet heads from at, n of them gap apart along the direction along."""
+    for k in range(n):
+        o = (k - (n - 1) / 2) * gap
+        s.lump((at[0] + along[0] * o, at[1] + along[1] * o, at[2] + along[2] * o), 0.028, (1.0, 1.0, 1.0), colour, random.Random(k))
 
-    f = Shape(name + "_fire")      # scale it to make it breathe
-    flames(f, [(-0.13, 0.0, 0.03, 0.14, 0.42), (0.03, 0.0, -0.07, 0.18, 0.6), (0.14, 0.0, 0.09, 0.12, 0.36)])
 
-    # The bellows: the bottom board, the nozzle and the hinge pin are part of the frame, at BELLOWS (the bottom board's middle).
-    bx, by, bz = BELLOWS
-    t.prism([(bx - 0.28, by), (bx + 0.2, by), (bx + 0.2, by + 0.03), (bx - 0.28, by + 0.03)], bz - 0.16, bz + 0.16, "frame")
-    t.cyl((bx + 0.18, by + 0.05, bz), (bx + 0.34, by + 0.08, bz), 0.035, "iron_dark", sides=6, chamfer=0.0)
-    t.cyl((bx + 0.2, by + 0.045, bz - 0.17), (bx + 0.2, by + 0.045, bz + 0.17), 0.02, "iron_dark", sides=6, chamfer=0.0)
-    b = Shape(name + "_bellows_top")   # the top board, on the hinge pin at the nozzle end: swing it about local z, down to blow, up to fill
-    open_deg = math.radians(BELLOWS_OPEN)
-    long = 0.48
-    ex, ey = -long * math.cos(open_deg), long * math.sin(open_deg)
-    b.prism([(0.0, -0.015), (ex, ey - 0.015), (ex, ey + 0.015), (0.0, 0.015)], -0.16, 0.16, "frame")
-    b.cyl((ex - 0.02, ey, 0.0), (ex - 0.12, ey + 0.02, 0.0), 0.025, "peg", sides=6, chamfer=0.0)   # the handle at the back
-    ball = Shape(name + "_ball")   # the fireball over the brazier: scale 0 at rest, world grows it and throws it
+def iron_band(s, half, y, high):
+    """An iron strap round a square body of this half width, riveted on each face."""
+    s.box((0.0, y, 0.0), (half * 2 + 0.04, high, half * 2 + 0.04), "iron_dark", chamfer=0.008)
+    for sx, sz, ax, az in ((0, 1, 1, 0), (0, -1, 1, 0), (1, 0, 0, 1), (-1, 0, 0, 1)):
+        rivets(s, (sx * (half + 0.03), y, sz * (half + 0.03)), (ax, 0.0, az), 3, half * 0.6)
+
+
+def tier(s, half, y0, y1, stone):
+    if stone:
+        masonry(s, 0.0, 0.0, half * 2, half * 2, y0, y1, course=0.26, block=0.42)
+    else:
+        s.box((0.0, (y0 + y1) / 2, 0.0), (half * 2, y1 - y0, half * 2), "frame", chamfer=0.03)
+        for k in range(-2, 3):   # plank seams down each face
+            for sx, sz in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                o = k * half * 0.38
+                x = sx * (half + 0.004) if sx else o
+                z = sz * (half + 0.004) if sz else o
+                s.box((x, (y0 + y1) / 2, z), (0.015 if sx else 0.02, y1 - y0 - 0.06, 0.02 if sx else 0.015), "seam", chamfer=0.0)
+
+
+def prong(s, pts, thick, colour, tip_colour):
+    for a, b in zip(pts, pts[1:]):
+        s.beam(a, b, thick, colour)
+    s.lump(pts[-1], thick * 0.9, (1.0, 1.0, 1.0), tip_colour, random.Random(int(thick * 100)))
+
+
+def build_flame_tower(name, stone=False):
+    """The red brute: a wide plinth with corner blocks, three stepped tiers bound in riveted iron with red lacquered
+    panels (red banners on the stone one), two thick prongs at the top cradling the fire ball."""
+    t = Shape(name + "_frame")
+    body = "cut_stone" if stone else "frame"
+    trim = "cut_stone_dark" if stone else "table"
+    t.box((0.0, 0.15, 0.0), (1.76, 0.3, 1.76), trim, chamfer=0.03)
+    for x, z in ((-0.69, -0.69), (0.69, -0.69), (0.69, 0.69), (-0.69, 0.69)):
+        t.box((x, 0.21, z), (0.38, 0.42, 0.38), body, chamfer=0.03)
+    iron_band(t, 0.86, 0.16, 0.14)
+    for half, y0, y1, ledge, panel in ((0.69, 0.3, 0.92, 0.75, (1.0, 0.4)), (0.53, 0.98, 1.52, 0.58, (0.66, 0.3)), (0.38, 1.58, 2.06, None, None)):
+        tier(t, half, y0, y1, stone)
+        if ledge:
+            t.box((0.0, y1 + 0.03, 0.0), (ledge * 2, 0.07, ledge * 2), trim, chamfer=0.015)
+        if panel:
+            w, h = panel
+            for sx, sz in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                c = (sx * (half + 0.012), (y0 + y1) / 2, sz * (half + 0.012))
+                if stone:   # a red banner hanging from the ledge
+                    t.box((c[0], y1 - h / 2 - 0.02, c[2]), (0.02 if sx else w * 0.5, h, w * 0.5 if sx else 0.02), "pot_red", chamfer=0.0)
+                else:
+                    t.box(c, (0.02 if sx else w, h, w if sx else 0.02), "pot_red", chamfer=0.006)
+    iron_band(t, 0.53, 1.36, 0.1)
+    iron_band(t, 0.38, 1.98, 0.13)
+    for sign in (-1.0, 1.0):
+        prong(t, [(sign * 0.18, 2.04, 0.0), (sign * 0.44, 2.42, 0.0), (sign * 0.42, 2.84, 0.0), (sign * 0.27, 3.0, 0.0)],
+              0.13, body, "iron_dark")
+    f = Shape(name + "_fire")      # tongues of flame licking up round the ball: scale it to flicker
+    flames(f, [(-0.13, 0.12, 0.04, 0.09, 0.3), (0.03, 0.17, -0.06, 0.11, 0.4), (0.14, 0.12, 0.07, 0.08, 0.27)])
+    ball = Shape(name + "_ball")   # the fire ball cradled between the prongs: swell it to charge, world throws it on the shot
     rng = random.Random(41)
-    ball.lump((0.0, 0.0, 0.0), 0.2, (1.0, 1.0, 1.0), "flame", rng)
-    ball.lump((0.0, 0.03, 0.0), 0.15, (1.0, 1.0, 1.0), "flame_light", rng)
-    return [t, f, b, ball]
+    ball.lump((0.0, 0.0, 0.0), 0.26, (1.0, 1.0, 1.0), "flame", rng)
+    ball.lump((0.0, 0.04, 0.02), 0.19, (1.0, 1.0, 1.0), "flame_light", rng)
+    br = Shape(name + "_breath")   # the shot, a cone of flame along +z from the ball (the sim's flame cone, 60 degrees): hidden
+    # at rest; show it and stretch it along local z to reach the target, the ball stays between the prongs
+    br.lathe((0.0, 0.0, 0.18), (0.0, 0.0, 0.95), [(0, 0.12), (0.5, 0.3), (0.85, 0.42), (1, 0.2)], "flame", sides=8, smooth=False)
+    br.lathe((0.0, 0.0, 0.18), (0.0, 0.0, 0.8), [(0, 0.08), (0.6, 0.2), (1, 0.08)], "flame_light", sides=8, smooth=False)
+    return [t, f, ball, br]
 
 
-def build_frost_tower(name):
-    p = 0.68
-    t = tower_base(name, 1.0, 2.95)
-    posts = [(-p, -p), (p, -p), (p, p), (-p, p)]
-    for y in (1.92, 2.84):
-        for a, b in zip(posts, posts[1:] + posts[:1]):
-            t.beam((a[0], y, a[1]), (b[0], y, b[1]), 0.07, "frame")
-    t.beam((-p, 1.92, -p), (p, 1.92, p), 0.06, "frame")
-    t.beam((p, 1.92, -p), (-p, 1.92, p), 0.06, "frame")
-
-    c = Shape(name + "_crystal")   # at the top of the cage: spin it about local y
-    c.lathe((0.0, -0.46, 0.0), (0.0, 0.64, 0.0), [(0, 0), (0.34, 0.32), (0.7, 0.26), (1, 0)], "crystal", sides=6, smooth=False)
-    c.lathe((0.0, -0.3, 0.0), (0.22, 0.2, -0.14), [(0, 0), (0.4, 0.12), (1, 0)], "crystal_light", sides=5, smooth=False)
-    sh = Shape(name + "_shard")    # a shard at the crystal's tip: world flies it out on the shot
-    sh.lathe((0.0, -0.12, 0.0), (0.0, 0.12, 0.0), [(0, 0), (0.45, 0.07), (1, 0)], "crystal_light", sides=5, smooth=False)
-    return [t, c, sh]
+def build_frost_tower(name, stone=False):
+    """The frost spire: slender, three columns twisting round an ice core, bound by blue rings and studded with ice,
+    two fine prongs at the top cradling the frost ball, three motes of ice turning over it."""
+    t = Shape(name + "_frame")
+    body = "cut_stone" if stone else "frame"
+    trim = "cut_stone_dark" if stone else "table"
+    t.box((0.0, 0.12, 0.0), (1.44, 0.24, 1.44), trim, chamfer=0.03)
+    for x, z in ((-0.57, -0.57), (0.57, -0.57), (0.57, 0.57), (-0.57, 0.57)):
+        t.box((x, 0.17, z), (0.3, 0.34, 0.3), body, chamfer=0.025)
+    for sx, sz in ((0, 1), (0, -1), (1, 0), (-1, 0)):   # a blue band with an ice stud on each face of the plinth
+        c = (sx * 0.73, 0.13, sz * 0.73)
+        t.box(c, (0.03 if sx else 0.8, 0.09, 0.8 if sx else 0.03), "lapis", chamfer=0.0)
+        t.lathe(c, (c[0] + sx * 0.07, c[1], c[2] + sz * 0.07), [(0, 0.05), (1, 0)], "crystal_light", sides=4, smooth=False)
+    top = 2.56
+    t.cyl((0.0, 0.24, 0.0), (0.0, top, 0.0), 0.06, "crystal", sides=6, chamfer=0.0)   # the ice core between the columns
+    steps = 16
+    for k in range(3):
+        pts = []
+        for i in range(steps + 1):
+            u = i / steps
+            a = 2 * math.pi * k / 3 + 1.6 * math.pi * u
+            r = 0.36 - 0.18 * u
+            pts.append((r * math.sin(a), 0.24 + (top - 0.24) * u, r * math.cos(a)))
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            t.beam(a, b, 0.1 - 0.03 * i / steps, body)
+            if i % 4 == 2:   # an ice stud on the column's outer side
+                d = Vector(a)
+                d.y = 0.0
+                out = d.normalized() * 0.07
+                t.lathe(a, (a[0] + out.x, a[1], a[2] + out.z), [(0, 0.035), (1, 0)], "crystal_light", sides=4, smooth=False)
+    for y, u in ((0.95, (0.95 - 0.24) / (top - 0.24)), (1.75, (1.75 - 0.24) / (top - 0.24))):   # blue hoops binding the columns
+        r = 0.36 - 0.18 * u + 0.05
+        hoop = [(r * math.sin(2 * math.pi * k / 14), y, r * math.cos(2 * math.pi * k / 14)) for k in range(15)]
+        for a, b in zip(hoop, hoop[1:]):
+            t.beam(a, b, 0.04, "lapis")
+    t.lathe((0.0, top - 0.04, 0.0), (0.0, top + 0.08, 0.0), [(0, 0.2), (0.5, 0.24), (1, 0.2)], "lapis", sides=12)
+    for sign in (-1.0, 1.0):
+        prong(t, [(sign * 0.1, top + 0.06, 0.0), (sign * 0.3, 2.88, 0.0), (sign * 0.29, 3.18, 0.0), (sign * 0.18, 3.31, 0.0)],
+              0.065, body, "crystal_light")
+    c = Shape(name + "_crystal")   # the frost ball cradled between the prongs: spin it about local y
+    c.lump((0.0, 0.0, 0.0), 0.21, (1.0, 1.0, 1.0), "crystal", random.Random(43))
+    c.lump((0.05, 0.05, 0.06), 0.13, (1.0, 1.0, 1.0), "crystal_light", random.Random(44))
+    m = Shape(name + "_motes")     # three motes of ice over the ball: turn them about local y
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        x, z = 0.13 * math.sin(a), 0.13 * math.cos(a)
+        m.lathe((x, 0.28, z), (x, 0.44, z), [(0, 0), (0.5, 0.04), (1, 0)], "crystal_light", sides=4, smooth=False)
+    sh = Shape(name + "_shard")    # an ice shard inside the ball, pointing +z: world flies it out on the shot
+    sh.lathe((0.0, 0.0, -0.12), (0.0, 0.0, 0.26), [(0, 0), (0.4, 0.09), (1, 0)], "crystal_light", sides=5, smooth=False)
+    return [t, c, m, sh]
 
 
 def pole_frame(s, top, p=0.6, body=None):
@@ -1796,13 +1910,17 @@ def bow_draw(pull, prefix="arrow_tower", arc=None, front=None, spread=None, y=No
 HIDE = [("hide",)]
 STRIPS = [
     ("motion_arrow_tower", "arrow_tower", [{}, bow_draw(0.22), {"arrow_tower_bolt": HIDE}], 2.0, 1.95, 6.8, 62.0),
-    ("motion_catapult", "catapult", [{}, {"catapult_arm": [("rx", 78.0)], "catapult_stone": HIDE},
-                                     {"catapult_arm": [("rx", 40.0)], "catapult_stone": HIDE, "catapult_winch": [("rx", 160.0)]}], 3.6, CAT_DECK + 0.6, 12.0, 30.0),
-    ("motion_flame_tower", "flame_tower", [{"flame_tower_ball": [("scale", 0.0)]},
-                                           {"flame_tower_bellows_top": [("rz", BELLOWS_OPEN)], "flame_tower_ball": [("scale", 1.0)]},
-                                           {"flame_tower_ball": [("move", (0.0, -0.3, 1.4))]}], 2.6, 1.6, 8.0, 32.0),
-    ("motion_frost_tower", "frost_tower", [{}, {"frost_tower_crystal": [("ry", 30.0)]},
-                                           {"frost_tower_crystal": [("ry", 60.0)], "frost_tower_shard": [("move", (0.0, -0.2, 1.4)), ("rx", 90.0)]}], 2.6, 2.2, 9.0, 28.0),
+    ("motion_catapult", "catapult", [{}, {"catapult_turn": [("ry", 45.0)]},
+                                     {"catapult_turn": [("ry", 45.0)], "catapult_arm": [("rx", 78.0)], "catapult_stone": HIDE}], 3.6, CAT_DECK + 0.6, 12.0, 30.0),
+    *[(f"motion_flame_tower{v}", f"flame_tower{v}", [{"flame_tower_breath": HIDE},
+                                                     {"flame_tower_ball": [("scale", 1.35)], "flame_tower_fire": [("scale", 1.4)], "flame_tower_breath": HIDE},
+                                                     {"flame_tower_ball": [("scale", 1.25)], "flame_tower_fire": [("rx", 35.0), ("scale", 1.3)],
+                                                      "flame_tower_breath": [("sz", 2.0)]}], 3.2, 1.7, 9.5, 24.0)
+      for v in ("", "_stone")],
+    *[(f"motion_frost_tower{v}", f"frost_tower{v}", [{}, {"frost_tower_crystal": [("ry", 45.0), ("scale", 1.2)], "frost_tower_motes": [("ry", 90.0)]},
+                                                     {"frost_tower_crystal": [("ry", 90.0), ("scale", 0.6)], "frost_tower_motes": [("ry", 180.0)],
+                                                      "frost_tower_shard": [("move", (0.0, -0.15, 1.5))]}], 2.6, 1.9, 9.5, 24.0)
+      for v in ("", "_stone")],
     ("motion_tesla_tower", "tesla_tower", [{f"tesla_tower_spark_{k}": HIDE for k in (1, 2, 3)},
                                            {"tesla_tower_coil": [("ry", 30.0)]},
                                            {"tesla_tower_coil": [("ry", 60.0)], "tesla_tower_spark_1": [("ry", 40.0), ("scale", 1.4)],
@@ -1816,8 +1934,8 @@ STRIPS = [
     ("motion_gate", "gate", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
     ("motion_gate_plank", "gate_plank", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
     ("motion_gate_stone", "gate_stone", [{}, {"gate_bar": [("rx", -40.0)]}, {"gate_bar": [("rx", -80.0)]}], 3.0, 0.8, 7.5, 30.0),
-    ("motion_catapult_stone", "catapult_stone", [{}, {"catapult_arm": [("rx", 78.0)], "catapult_stone": HIDE},
-                                                 {"catapult_arm": [("rx", 40.0)], "catapult_stone": HIDE, "catapult_winch": [("rx", 160.0)]}], 3.6, CAT_DECK + 0.6, 12.0, 30.0),
+    ("motion_catapult_stone", "catapult_stone", [{}, {"catapult_turn": [("ry", 45.0)]},
+                                                 {"catapult_turn": [("ry", 45.0)], "catapult_arm": [("rx", 78.0)], "catapult_stone": HIDE}], 3.6, CAT_DECK + 0.6, 12.0, 30.0),
     ("motion_unloader", "unloader", [{}, {"unloader_crate": [("rx", -20.0)]}, {"unloader_crate": [("rx", 25.0)]}], 2.4, 0.6, 7.5, 30.0),
 ]
 
@@ -1843,6 +1961,7 @@ STRIPS += [
                                                "harpoon_pier_reel": [("rx", 60.0)]}], 3.5, PIER_GUN[1] + 0.05, 2.4, 30.0),
 ]
 YAW = {"motion_gate": 90.0, "motion_gate_plank": 90.0, "motion_gate_stone": 90.0, "motion_unloader": 90.0,
+       "motion_flame_tower": 40.0, "motion_flame_tower_stone": 40.0, "motion_frost_tower": 40.0, "motion_frost_tower_stone": 40.0,
        "motion_ballista_mast": 50.0, "motion_harpoon_pier": 70.0, "motion_ballista_close": 50.0, "motion_harpoon_close": 60.0}   # turned so the camera sees the swing from the side
 
 
@@ -1959,6 +2078,8 @@ def stage(models, palette_mat):
         for ob in models[name]:
             if show is not None and not show(ob.name):
                 continue
+            if "_breath" in ob.name:   # the flame tower's shot is hidden at rest
+                continue
             copy = ob.copy()
             copy.parent = None     # a loaded bolt or stone: placed from where it really stands, not under the hidden original
             copy.matrix_basis = Matrix.Translation((-x, -z, y)) @ Matrix.Rotation(-math.radians(yaw), 4, "Z") @ ob.matrix_world
@@ -2048,6 +2169,22 @@ def stage(models, palette_mat):
         place("saw_table", x, 3.5)
 
     place("outpost", 290.0, 0.0)
+    # The spires (8 Nov evening): flame and frost, wood then stone.
+    for name, x in (("flame_tower", 380.0), ("flame_tower_stone", 382.5), ("frost_tower", 385.5), ("frost_tower_stone", 388.0)):
+        place(name, x, 0.0)
+    # The water belt over a strip of water: two straight tiles and a turn.
+    place("belt_water_straight", 370.0, -1.0)
+    place("belt_water_straight", 370.0, 0.0)
+    place("belt_water_turn_from_left", 370.0, 1.0)
+    place("belt_water_straight", 371.0, 1.0, 90)
+    place("item_wood", 370.0, 0.0, 0, TOP)
+    pond = bpy.data.meshes.new("pond")
+    pond.from_pydata([(-368.6, 2.0, 0.035), (-372.4, 2.0, 0.035), (-372.4, -2.6, 0.035), (-368.6, -2.6, 0.035)], [], [(0, 1, 2, 3)])
+    pond_water = bpy.data.materials.new("pond_water")
+    pond_water.use_nodes = True
+    pond_water.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.12, 0.35, 0.62, 1.0)
+    pond.materials.append(pond_water)
+    scene.collection.objects.link(bpy.data.objects.new("pond", pond))
     # The saw blade along the path (8 Nov evening): rest, and a log half through the blade, from the front and the side.
     for x, yaw in ((340.0, 0.0), (350.0, 90.0)):
         place("saw_table", x, 0.0, yaw)
@@ -2109,7 +2246,7 @@ def stage(models, palette_mat):
                                      ("stone_walls_60", -201.5, -1.8, 34.0, 60.0), ("stone_walls_close", -204.0, -1.0, 14.0, 60.0),
                                      ("axis_makers", -(AXIS_X + AXIS_GAP * 2.5), 0.0, 46.0, 60.0),
                                      ("oak_outpost", -291.25, -0.6, 11.0, 42.0), ("wave2_towers", -301.75, -1.2, 15.0, 36.0),
-                                     ("saw_blade_front", -341.8, 0.0, 9.5, 30.0), ("saw_blade_side", -351.8, 0.0, 9.5, 30.0)) + tuple(
+                                     ("saw_blade_front", -341.8, 0.0, 9.5, 30.0), ("belt_water", -370.5, -0.3, 5.5, 26.0), ("spires", -384.0, -1.6, 15.0, 22.0), ("belt_water_low", -370.5, -0.3, 4.2, 9.0), ("catapult_turntable", -113.5, 0.0, 9.0, 40.0), ("saw_blade_side", -351.8, 0.0, 9.5, 30.0)) + tuple(
                                      ("axis_" + m, -(AXIS_X + AXIS_GAP * k), 0.0, 12.0, 60.0) for k, (m, *_) in enumerate(AXIS)):
         target = Vector((x, y, 0.0))
         pitch = math.radians(degrees)
@@ -2132,6 +2269,9 @@ def main():
         "belt_bridge": build_bridge("belt_bridge"),
         "belt_junction": build_junction("belt_junction"),
         "belt_end": build_end("belt_end"),
+        "belt_water_straight": build_water_belt("belt_water_straight"),
+        "belt_water_turn_from_right": build_water_belt("belt_water_turn_from_right", "right"),
+        "belt_water_turn_from_left": build_water_belt("belt_water_turn_from_left", "left"),
         "saw_table": build_saw_table("saw_table"),
         "storehouse_rack": build_rack("storehouse_rack"),
         "arrow_tower": build_tower("arrow_tower"),
@@ -2148,6 +2288,8 @@ def main():
         "catapult": build_catapult("catapult"),
         "flame_tower": build_flame_tower("flame_tower"),
         "frost_tower": build_frost_tower("frost_tower"),
+        "flame_tower_stone": build_flame_tower("flame_tower", True),
+        "frost_tower_stone": build_frost_tower("frost_tower", True),
         "tesla_tower": build_tesla_tower("tesla_tower"),
         "holy_tower": build_holy_tower("holy_tower"),
         "ballista_mast": build_ballista_mast("ballista_mast"),

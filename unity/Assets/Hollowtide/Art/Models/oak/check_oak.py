@@ -16,7 +16,7 @@ HALF_SIDE = {"lumber_camp": 1.0, "mine": 1.0, "outpost": 1.0, "unloader": 1.0, "
              "tesla_tower": 1.0, "holy_tower": 1.0,
              "saw_table": 1.5, "pot_maker": 1.5, "mason": 1.5, "forge": 1.5, "kiln": 1.5, "combiner": 1.5, "catapult": 1.5,
              "storehouse_rack": 2.0, "hearthfire": 2.0, "gate": 1.5, "gate_plank": 1.5, "ballista_mast": 1.0, "harpoon_pier": 1.0}
-JOBS = ("paddle", "blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar", "bolt", "stone", "cord", "winch", "ball", "shard", "coil", "spark", "light", "limb", "top", "rope", "bucket", "swivel", "cradle", "launcher", "gun", "reel", "line", "harpoon")
+JOBS = ("paddle", "blade", "bow", "axe", "windlass", "wheel", "hammer", "fire", "vise", "dummy", "crate", "crystal", "arm", "bellows", "bar", "bolt", "stone", "cord", "winch", "ball", "shard", "coil", "spark", "light", "limb", "top", "rope", "bucket", "motes", "breath", "swivel", "cradle", "launcher", "gun", "reel", "line", "harpoon", "turn")
 
 
 def read(path):

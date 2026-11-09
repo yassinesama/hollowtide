@@ -249,6 +249,7 @@ namespace Hollowtide.UI
         public Dictionary<string, float> spawnRates = new Dictionary<string, float>();
         public float waveMultiplier = 1f;   // every night's wave size times this (admin slider, DebugWaveMultiplier)
         public int spawnBatchSeconds = 10;  // keep-spawning monsters come out as a batch this often (DebugSetSpawnBatch)
+        public bool endlessPile;            // sim EndlessPile on: the strip tags the pile "endless" so a recording is never taken for a real game
         public float buildRadiusTiles;      // the build circle round the hero in tiles, 0 is off (admin slider, DebugBuildRadius)
         // Where things can be built now: the hero first (the Hearthfire while he is dead), then each
         // risen outpost. Empty when the circle is off.
@@ -291,6 +292,7 @@ namespace Hollowtide.UI
     public sealed class GrowHearthfire : UiCommand { }
     public sealed class SkipTutorial : UiCommand { }
     public sealed class StartRealGame : UiCommand { }
+    public sealed class RebuildAll : UiCommand { public List<int> ids = new List<int>(); }   // every ruin of a box selection at once (sim, 9 Nov); perId answers
     public sealed class Rebuild : UiCommand { public int id; }   // a ruin back to a working building, normal cost   // spend wood from the pile, the fire goes up one level
 
     // Admin commands (CONTRACT.md section 4): real sim commands, sent from the admin panel.
@@ -304,6 +306,7 @@ namespace Hollowtide.UI
     public sealed class DebugRevealAll : UiCommand { public bool on; }
     public sealed class DebugKillAllEnemies : UiCommand { }
     public sealed class DebugHeroGodMode : UiCommand { public bool on; }
+    public sealed class DebugEndlessPile : UiCommand { public bool on; }   // sim EndlessPile (9 Nov): the pile never runs out, for recordings
     public sealed class DebugFillHoppers : UiCommand { }
     public sealed class DebugSetCoreLevel : UiCommand { public int level; }
     public sealed class DebugSetSpawnRate : UiCommand { public string kind; public float perMinute; }
@@ -344,6 +347,8 @@ namespace Hollowtide.UI
     // piece (0 north, 1 east, 2 south, 3 west).
     public struct UiPieceLink { public int otherId; public string otherKind; public bool outFlow; public int side; }
 
+    public struct UiIdAnswer { public int id; public string reason; }   // reason null: done
+
     public struct UiResult
     {
         public bool ok;
@@ -361,6 +366,7 @@ namespace Hollowtide.UI
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge
         public bool cutAtCircle;                  // for PlaceBelt: it ran past the build circle, points is only the stretch inside
         public List<Vector2> bridges;             // for PlaceBelt and PlaceBeltPiece: the tile centres that become bridges, in line order, may be null
+        public List<UiIdAnswer> perId;            // for RebuildAll, CallUnits, MoveUnits: one answer per id (sim's Result.PerUnit, reason null when it went), may be null
         public Dictionary<string, int> bridgeCost; // the same: what those bridge tiles cost, item to count, may be null
         public Vector2? crossAt;                  // refused "no_cross": the tile that cannot be crossed, for a red mark
         public Dictionary<string, int> missing;   // for GrowHearthfire and RepairWall: item to how many short, may be null

@@ -321,7 +321,10 @@ namespace Hollowtide.UI
             group = new GroupPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f);
             group.Check = cmd => Game.TryCheck(cmd, out var gr) ? gr : (UiResult?)null;
             group.Send = (cmd, at) => Send(cmd, at);
-            hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => Send(cmd, at), SayNo);
+            group.WalkThenDo = WalkThenDo;
+            selection.WalkThenDo = WalkThenDo;
+            // Any order that moves the hero drops a walk-then-do errand.
+            hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
                 cmd => Game.Send(cmd, r => admin.ShowResult(cmd, r)), RestartWith, IsTouch);
@@ -404,8 +407,11 @@ namespace Hollowtide.UI
         // For the screenshot run: what the group panel holds.
         public int GroupCount => group.Members.Count;
         public void ClearGroup() => group.Clear();
+        // Shots: the group panel as a box over these buildings would fill it.
+        public void GroupOf(List<int> buildingIds) => group.Set(GroupPanel.From(Game.State, Catalog, buildingIds, new List<int>(), new List<int>(), null));
         public void OpenTech() => tech.Show();
         public bool CardOpen => statsCard.Open;
+        public void ShowMapTip(bool on) { if (top != null) top.MapTipForced = on; }   // shots
         public void CloseTech() => tech.Hide();
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void ShowBarList(string kind) => bar.ShowList(kind);
@@ -502,9 +508,24 @@ namespace Hollowtide.UI
 
         void Applied(UiCommand cmd, UiResult r, Vector2 at)
         {
-            if (!r.ok) { overlay.Float(Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd)), at, UiKit.Bad); Sound("refused", at); return; }
+            if (!r.ok)
+            {
+                var no = Catalog.ReasonText(r.reason, Game.State, TargetOf(cmd));
+                overlay.Float(string.IsNullOrEmpty(no) ? ReasonWords.NoReason : no, at, UiKit.Bad);   // never a silent no
+                Sound("refused", at);
+                return;
+            }
             if (cmd is GrowHearthfire) { overlay.Float("Level up", at, UiKit.Gem); return; }
             if (cmd is Rebuild) { overlay.Float("Rebuilt", at, UiKit.Good); return; }
+            if (cmd is RebuildAll all)
+            {
+                // "Rebuilt 6, 2 not: not enough stone" from the answer per ruin.
+                int done = all.ids.Count, no = 0; string why = null;
+                if (r.perId != null) { done = 0; foreach (var a in r.perId) if (a.reason == null) done++; else { no++; why ??= a.reason; } }
+                Sound("place", at);
+                overlay.Float("Rebuilt " + done + (no > 0 ? ", " + no + " not: " + Catalog.Words.Refused(why).ToLower() : ""), at, no > 0 ? UiKit.Flame : UiKit.Good);
+                return;
+            }
             if (cmd is RepairWall) { Sound("place", at); overlay.Float("Mended", at, UiKit.Good); return; }
             if (cmd is PlaceBuilding || cmd is PlaceBelt || cmd is PlaceWall) Sound("place", at);
             if (cmd is Remove || cmd is RemoveBeltRun)
@@ -553,12 +574,45 @@ namespace Hollowtide.UI
             return new Vector2(p.x, p.z);
         }
 
+        // A too far action (9 Nov): the hero walks to a point in reach, and the orders go out when he
+        // gets there. Another walk, gather, load or unload order drops it; the selection stays.
+        class Errand { public List<(UiCommand cmd, Vector2 at)> cmds; public Vector2 stop; public bool moving; public float since; }
+        Errand errand;
+        public bool ErrandWaiting => errand != null;   // shots
+
+        void WalkThenDo(List<(UiCommand cmd, Vector2 at)> cmds, Vector2 stop)
+        {
+            if (cmds == null || cmds.Count == 0) return;
+            errand = new Errand { cmds = cmds, stop = stop, since = Time.unscaledTime };
+            Send(new HeroMove { pos = stop }, stop);
+        }
+
+        static bool MovesHero(UiCommand cmd) => cmd is HeroMove || cmd is HeroGather || cmd is HeroLoad || cmd is HeroUnload;
+
+        void ErrandFrame(UiState s)
+        {
+            if (errand == null) return;
+            var h = s.hero;
+            if (h.hasMoveTo) errand.moving = true;
+            // He walked off to somewhere else (a right click on the ground): drop it.
+            if (h.hasMoveTo && (h.moveTo - errand.stop).sqrMagnitude > 9f) { errand = null; return; }
+            bool there = (h.pos - errand.stop).sqrMagnitude < 2.25f;
+            bool stopped = errand.moving && !h.hasMoveTo;   // stopped as close as the ground lets him
+            // Never set off (the ground gave him no road): send it anyway after a moment, so the game
+            // answers with its words instead of the click doing nothing.
+            bool stuck = !errand.moving && Time.unscaledTime - errand.since > 1.5f;
+            if (!there && !stopped && !stuck) return;
+            var go = errand; errand = null;
+            foreach (var (cmd, at) in go.cmds) Send(cmd, at);
+        }
+
         void Update()
         {
             if (Game == null || canvas == null) return;
             var s = Game.State;
             FitSafeArea();
             PortraitSign();
+            ErrandFrame(s);
             if (Catalog.maxRing != builtRing || Catalog.loadedVersion != builtLoaded) { builtLoaded = Catalog.loadedVersion; RebuildForRing(); }
             // The bar lists what the core has unlocked: a level up adds rows and keeps the tool in hand.
             // First Night: each step says what the bar shows, and the sim asks for the real game at the end.

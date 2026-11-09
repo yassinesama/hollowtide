@@ -211,6 +211,20 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-01-day-bar.png");
             ui.ForceTooltip(null);
 
+            // 1a. The map's name in its box under the season chip, as when the pointer is on the chip (9 Nov).
+            game.State.mapName = "Mountain hold, bunkers and a long name";
+            ui.ShowMapTip(true);
+            yield return Frames(2);
+            yield return Shot(dir, "ui-01a-map-tip.png");
+            ui.ShowMapTip(false);
+
+            // 1a2. The admin's endless pile on: the purple "endless" tag before the pile (9 Nov).
+            game.Send(new DebugEndlessPile { on = true }, null);
+            yield return Frames(3);
+            yield return Shot(dir, "ui-01a2-endless-pile.png");
+            game.Send(new DebugEndlessPile { on = false }, null);
+            yield return Frames(2);
+
             // 1b. The towers' list going up from their button: the catapult one level away and grey,
             // the light tower further and absent, the pile short for some.
             ui.Catalog.Row("catapult").level = 3;
@@ -405,7 +419,7 @@ namespace Hollowtide.UI.Test
             ui.Placement.Cancel();
             yield return Frames(2);
 
-            // 5d. A sawmill over the belt to the frost tower: green, "Replaces 3 belt pieces, ... back".
+            // 5d. A sawmill over the belt to the frost tower: red, "A belt is in the way, take it down first" (9 Nov).
             ui.PickTool("sawmill");
             Mouse(new Vector2(-5.4f, 9.6f));
             yield return Frames(3);
@@ -533,6 +547,55 @@ namespace Hollowtide.UI.Test
                 foreach (var w in walls) if (hpBefore.TryGetValue(w.id, out var hp)) w.hp = hp;
             }
 
+            // 6j, 6k. A box over a wrecked forward base (9 Nov): every tower and junction a ruin, so the
+            // first button is "Rebuild N (cost)", no Reinforce; pressed, one RebuildAll puts them back.
+            {
+                var wrecks = game.State.buildings.FindAll(x => x.kind == "arrow_tower" || x.kind == "belt_junction");
+                var wasWrecked = new System.Collections.Generic.Dictionary<int, bool>();
+                foreach (var w in wrecks) { wasWrecked[w.id] = w.wrecked; w.wrecked = true; }
+                game.State.pile["wood"] = 600; game.State.pile["stone"] = 200;
+                ui.GroupOf(wrecks.ConvertAll(x => x.id));
+                yield return new WaitForSeconds(0.4f);
+                Debug.Log("ui shot: ruins in the box " + ui.GroupCount);
+                yield return Shot(dir, "ui-06j-ruins-group.png");
+                Press("group rebuild");
+                yield return new WaitForSeconds(0.6f);
+                Debug.Log("ui shot: after Rebuild all, ruins left " + wrecks.FindAll(x => x.wrecked).Count);
+                yield return Shot(dir, "ui-06k-rebuilt.png");
+                ui.ClearGroup();
+                foreach (var w in wrecks) w.wrecked = wasWrecked[w.id];
+            }
+
+            // 6l, 6m. The same ruins out of the hero's reach (9 Nov): the button reads "Rebuild N (walk
+            // M m)"; pressed, the hero walks there and the rebuild goes out when he arrives.
+            {
+                var wrecks = game.State.buildings.FindAll(x => x.kind == "arrow_tower");
+                var heroWas = game.State.hero.pos;
+                var ruinBefore = new System.Collections.Generic.Dictionary<int, bool>();
+                foreach (var w in wrecks) { ruinBefore[w.id] = w.wrecked; w.wrecked = true; }
+                game.State.pile["wood"] = 600; game.State.pile["stone"] = 200;
+                game.FarReach = 6f;
+                game.State.buildCircles.Clear();
+                game.State.buildCircles.Add(new UiBuildCircle { pos = heroWas, radius = 6f });
+                ui.GroupOf(wrecks.ConvertAll(x => x.id));
+                yield return new WaitForSeconds(0.4f);
+                yield return Shot(dir, "ui-06l-rebuild-walk.png");
+                game.Frozen = false;   // the hero has to really walk
+                Press("group rebuild");
+                float waited = 0f;
+                while (ui.ErrandWaiting && waited < 8f) { waited += Time.unscaledDeltaTime; yield return null; }
+                yield return new WaitForSeconds(0.4f);
+                Debug.Log("ui shot: walked " + waited.ToString("0.0") + " s, ruins left " + wrecks.FindAll(x => x.wrecked).Count + ", errand " + ui.ErrandWaiting);
+                yield return Shot(dir, "ui-06m-rebuild-arrived.png");
+                ui.ClearGroup();
+                game.FarReach = 0f;
+                game.State.buildCircles.Clear();
+                foreach (var w in wrecks) w.wrecked = ruinBefore[w.id];
+                game.Send(new HeroMove { pos = heroWas }, null);
+                yield return new WaitForSeconds(2f);
+                game.Frozen = true;
+            }
+
             // 6h, 6i. A wood gate from the palisade drag, selected: Reinforce to the plank gate at
             // its price, then pressed (8 Nov).
             {
@@ -555,9 +618,16 @@ namespace Hollowtide.UI.Test
 
             // 7. The hero: the load menu over the storehouse.
             var store = game.State.buildings.Find(x => x.kind == "storehouse");
+            // Stone arrows in the pile (9 Nov), plus a kind the catalog does not list: both on the
+            // strip with their icons and both in the picker; iron arrows at zero are not shown.
+            game.State.pile["stone_arrow"] = 25;
+            game.State.pile["sharp_arrow"] = 4;
+            game.State.pile["iron_arrow"] = 0;
             ui.OpenLoadMenu(store.id, store.pos);
             Mouse(new Vector2(-20, -14));
+            yield return Frames(2);
             yield return Shot(dir, "ui-07-hero-load.png");
+            game.State.pile.Remove("sharp_arrow");
 
             // 7b. The unloader selected with nothing picked and its list open, Clear at the end.
             ui.CloseLoadMenu();

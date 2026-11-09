@@ -222,6 +222,7 @@ namespace Hollowtide.UI
             Item("lapis", "lapis", "#2f5fd0");
             Item("silver", "silver", "#e5e7eb");
             Item("arrow", "arrows", "#c9a25a");
+            Item("stone_arrow", "stone arrows", "#a3a8ad");   // content items.json, made by the mason line (9 Nov)
             Item("iron_arrow", "iron arrows", "#7f8fa3");
             Item("fire_arrow", "fire arrows", "#ef5a2a");
             Item("frost_crystal", "frost crystal", "#7fd8ff");

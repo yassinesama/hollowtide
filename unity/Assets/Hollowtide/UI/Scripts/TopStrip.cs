@@ -12,6 +12,9 @@ namespace Hollowtide.UI
         const float H = 44f;
         readonly UiCatalog catalog;
         readonly Text day, phase, timeLeft, seasonText, fireText, fullText, mapText;
+        readonly Image mapTip, endlessTag;
+        bool mapTipWanted;
+        public bool MapTipForced;   // shots: the map name box shown without a pointer
         readonly Image seasonIcon, phaseBar, phaseBarBack, flame;
         readonly List<(string item, GameObject go, Text count)> pile = new List<(string, GameObject, Text)>();
         readonly RectTransform pileRow;
@@ -74,6 +77,8 @@ namespace Hollowtide.UI
                 // Buttons at least 48 units tall on a phone, for a thumb.
                 if (child.GetComponent<Button>() != null) child.sizeDelta = new Vector2(child.sizeDelta.x, 48f);
             }
+            // Its own centred second line on a phone.
+            pileRow.anchorMin = pileRow.anchorMax = pileRow.pivot = new Vector2(0.5f, 0.5f);
             pileRow.anchoredPosition = new Vector2(0, -26);
             redHit.rectTransform.sizeDelta = new Vector2(48, 48);   // for a thumb; the dot stays small
             // Full screen matters most on a phone: it takes the far right corner, under the thumb.
@@ -170,44 +175,45 @@ namespace Hollowtide.UI
             seasonText = UiKit.Label("season", t, "Summer", 16, UiKit.Text, TextAnchor.MiddleLeft);
             seasonText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(284, 0), new Vector2(80, 24));
 
-            mapText = UiKit.Label("map", t, "", 13, UiKit.TextDim, TextAnchor.MiddleLeft);
-            mapText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(358, 0), new Vector2(134, 24));
+            // The map's name has no room on the strip beside a long pile (9 Nov): it shows in a small
+            // box under the season chip while the pointer is over the chip.
+            var chip = UiKit.Image("season chip", t, new Color(0, 0, 0, 0));
+            chip.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(252, 0), new Vector2(112, 30));
+            chip.raycastTarget = true;
+            mapTip = UiKit.Image("map tip", t, new Color(0.08f, 0.07f, 0.05f, 0.92f));
+            mapTip.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 1), new Vector2(252, -20), new Vector2(220, 24));
+            mapTip.raycastTarget = false;
+            mapText = UiKit.Label("map", mapTip.transform, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
+            mapText.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(4, 0), new Vector2(-12, 0));
+            mapText.raycastTarget = false;
+            mapTip.gameObject.SetActive(false);
+            var chipTrig = chip.gameObject.AddComponent<EventTrigger>();
+            var chipEnter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            chipEnter.callback.AddListener(_ => mapTipWanted = true);
+            var chipExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            chipExit.callback.AddListener(_ => mapTipWanted = false);
+            chipTrig.triggers.Add(chipEnter); chipTrig.triggers.Add(chipExit);
 
             // Pile, centre. Built once from the catalog order, items with 0 are hidden.
             pileRow = UiKit.Rect("pile", t);
-            pileRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-50, 0), new Vector2(10, H - 8));   // left of centre: the right side is full of buttons
+            // Starts just right of the season (the map name moved off the strip, 9 Nov) and grows right,
+            // so a long pile uses the free left half instead of running into the level and the buttons.
+            pileRow.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(372, 0), new Vector2(10, H - 8));
             var layout = pileRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 14; layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 10; layout.childAlignment = TextAnchor.MiddleLeft;
             layout.childForceExpandWidth = false; layout.childControlWidth = true; layout.childControlHeight = true;
             var fit = pileRow.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            foreach (var item in catalog.pileOrder)
-            {
-                var cell = UiKit.Rect(item, pileRow);
-                var cl = cell.gameObject.AddComponent<HorizontalLayoutGroup>();
-                cl.spacing = 5; cl.childAlignment = TextAnchor.MiddleLeft; cl.childForceExpandWidth = false;
-                cl.childControlWidth = true; cl.childControlHeight = false;
-                var sq = UiKit.Image("icon", cell, catalog.ItemColor(item));
-                sq.gameObject.AddComponent<LayoutElement>().preferredWidth = 22;
-                sq.rectTransform.sizeDelta = new Vector2(22, 22);
-                sq.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
-                UiIcons.Apply(sq, UiIcons.Group.Items, item, catalog.ItemColor(item));
-                var n = UiKit.Label("count", cell, "0", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
-                n.horizontalOverflow = HorizontalWrapMode.Wrap;
-                n.gameObject.AddComponent<LayoutElement>().minWidth = 22;
-                n.rectTransform.sizeDelta = new Vector2(30, 24);
-                var hit = cell.gameObject.AddComponent<Image>();
-                hit.color = new Color(0, 0, 0, 0); hit.raycastTarget = true;
-                var trig = cell.gameObject.AddComponent<EventTrigger>();
-                string name = catalog.ItemName(item);
-                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                enter.callback.AddListener(_ => HoveredItem = name);
-                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-                exit.callback.AddListener(_ => { if (HoveredItem == name) HoveredItem = null; });
-                trig.triggers.Add(enter); trig.triggers.Add(exit);
-                pile.Add((item, cell.gameObject, n));
-                rates[item] = new PileRate();
-            }
+            foreach (var item in catalog.pileOrder) AddPileCell(item);
+            // "endless" before the pile while the admin's endless pile is on (9 Nov), so a recording is
+            // never taken for a real game. First in the row, so new item cells never push past it.
+            endlessTag = UiKit.Image("endless tag", pileRow, new Color(0.55f, 0.15f, 0.6f, 0.95f));
+            endlessTag.raycastTarget = false;
+            endlessTag.gameObject.AddComponent<LayoutElement>().preferredWidth = 64;
+            var endlessWords = UiKit.Label("words", endlessTag.transform, "endless", 13, Color.white, TextAnchor.MiddleCenter, true);
+            endlessWords.rectTransform.Fill();
+            endlessTag.transform.SetAsFirstSibling();
+            endlessTag.gameObject.SetActive(false);
             // In the row itself, so it always sits right after the last item, however many show.
             redBadge = UiKit.Rect("red badge", pileRow);
             redBadge.gameObject.AddComponent<LayoutElement>().preferredWidth = 28;
@@ -307,6 +313,37 @@ namespace Hollowtide.UI
             rateLine.text = line.ToString();
         }
 
+        // One cell of the pile row: icon and count, its name on hover. Built once per kind; a kind
+        // the catalog does not list gets its cell the first time the pile holds it (9 Nov).
+        void AddPileCell(string item)
+        {
+            var cell = UiKit.Rect(item, pileRow);
+            var cl = cell.gameObject.AddComponent<HorizontalLayoutGroup>();
+            cl.spacing = 5; cl.childAlignment = TextAnchor.MiddleLeft; cl.childForceExpandWidth = false;
+            cl.childControlWidth = true; cl.childControlHeight = false;
+            var sq = UiKit.Image("icon", cell, catalog.ItemColor(item));
+            sq.gameObject.AddComponent<LayoutElement>().preferredWidth = 22;
+            sq.rectTransform.sizeDelta = new Vector2(22, 22);
+            sq.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            UiIcons.Apply(sq, UiIcons.Group.Items, item, catalog.ItemColor(item));
+            var n = UiKit.Label("count", cell, "0", 17, UiKit.Text, TextAnchor.MiddleLeft, true);
+            n.horizontalOverflow = HorizontalWrapMode.Wrap;
+            n.gameObject.AddComponent<LayoutElement>().minWidth = 22;
+            n.rectTransform.sizeDelta = new Vector2(30, 24);
+            var hit = cell.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0); hit.raycastTarget = true;
+            var trig = cell.gameObject.AddComponent<EventTrigger>();
+            string name = catalog.ItemName(item);
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => HoveredItem = name);
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => { if (HoveredItem == name) HoveredItem = null; });
+            trig.triggers.Add(enter); trig.triggers.Add(exit);
+            pile.Add((item, cell.gameObject, n));
+            rates[item] = new PileRate();
+            redBadge?.SetAsLastSibling();   // the badge stays after the last item
+        }
+
         public void Refresh(UiState s, float phaseLength)
         {
             var c = s.clock;
@@ -324,7 +361,13 @@ namespace Hollowtide.UI
             seasonText.text = SeasonWords.Name(sn);
             day.text = SeasonWords.Nights(c.day, c.nightCount).Replace(" of ", "<size=14> of ") + (c.nightCount > 0 ? "</size>" : "");   // the total smaller, so it fits
             mapText.text = string.IsNullOrEmpty(s.mapName) ? "" : s.mapName;
+            bool tipOn = (mapTipWanted || MapTipForced) && mapText.text.Length > 0;
+            if (tipOn) mapTip.rectTransform.sizeDelta = new Vector2(Mathf.Max(80f, mapText.preferredWidth + 16f), 24f);
+            if (mapTip.gameObject.activeSelf != tipOn) { mapTip.gameObject.SetActive(tipOn); if (tipOn) mapTip.transform.SetAsLastSibling(); }
 
+            if (endlessTag.gameObject.activeSelf != s.endlessPile) endlessTag.gameObject.SetActive(s.endlessPile);
+            foreach (var extra in PileList.Unlisted(catalog.pileOrder, s.pile))
+                if (!pile.Exists(x => x.item == extra)) AddPileCell(extra);
             foreach (var (item, go, count) in pile)
             {
                 int n = s.Pile(item);

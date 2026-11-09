@@ -30,6 +30,8 @@ namespace Hollowtide.UI
     public class GroupBill
     {
         public int asked, refused, pending;
+        public int far;   // of the refused, how many only for distance (too_far): the hero can walk there (9 Nov)
+        public bool OnlyFar => far > 0 && refused == far && pending == 0;
         public string firstReason;
         public readonly Dictionary<string, int> cost = new Dictionary<string, int>();
         public int Doable => asked - refused - pending;
@@ -37,6 +39,8 @@ namespace Hollowtide.UI
 
     public static class GroupPlan
     {
+        public const string TooFar = "too_far";
+
         // What a wall piece or gate becomes when reinforced, or null at the top (8 Nov):
         // a wall piece goes to stone; a gate steps wood, plank, stone at the next gate's price.
         public static string ReinforcedKind(string kind)
@@ -87,7 +91,7 @@ namespace Hollowtide.UI
         {
             bill.asked++;
             if (!known) { bill.pending++; return; }
-            if (!ok) { bill.refused++; if (bill.firstReason == null) bill.firstReason = reason; return; }
+            if (!ok) { bill.refused++; if (reason == TooFar) bill.far++; if (bill.firstReason == null) bill.firstReason = reason; return; }
             if (cost == null) return;
             foreach (var kv in cost)
             {

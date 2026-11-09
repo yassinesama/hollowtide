@@ -24,7 +24,16 @@ namespace Hollowtide.UI.Check
         [InlineData("max_level", "Max level")]
         [InlineData("no_cross", "Cannot cross here")]
         [InlineData("belt_crossing", "Crosses your belt, use a merge")]
+        [InlineData("belt_in_the_way", "A belt is in the way, take it down first")]
+        [InlineData("ruin_in_the_way_arrow_tower", "A ruined arrow tower is in the way: rebuild or take it down")]
+        [InlineData("ruin_in_the_way", "A ruined building is in the way: rebuild or take it down")]
         public void One_refusal_reads_as_words(string reason, string words) => Assert.Equal(words, W.Text(reason));
+
+        // A no always has words (9 Nov): an empty reason still says something.
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void A_refusal_is_never_silent(string reason) => Assert.Equal(ReasonWords.NoReason, W.Refused(reason));
 
         [Theory]
         [InlineData(null, "something is already there, like water or another wall")]

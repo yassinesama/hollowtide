@@ -10,6 +10,7 @@ namespace Hollowtide.UI
     public class PileMenu
     {
         const string EmptyWords = "The pile is empty";
+        const float Col = 136f;   // room for "stone arrows 125" (9 Nov)
 
         readonly UiCatalog catalog;
         readonly Canvas canvas;
@@ -63,10 +64,9 @@ namespace Hollowtide.UI
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
             root.anchoredPosition = new Vector2(sp.x / k, sp.y / k);
             int n = 0;
-            foreach (var item in catalog.pileOrder)
+            foreach (var item in PileList.Kinds(catalog.pileOrder, s.pile))   // every kind held, arrows included; none at zero (9 Nov)
             {
                 int have = s.Pile(item);
-                if (have <= 0) continue;
                 string chosen = item;
                 var (icon, text) = Entry(n++, () => { pick(chosen); Close(); });
                 icon.enabled = true;
@@ -82,7 +82,7 @@ namespace Hollowtide.UI
             }
             for (int i = n; i < buttons.Count; i++) buttons[i].b.gameObject.SetActive(false);
             int rows = Mathf.Max(1, (n + 2) / 3);
-            root.sizeDelta = new Vector2(16 + 3 * 112, (bigButtons ? 60f : 36f) + rows * (bigButtons ? 52f : 32f));
+            root.sizeDelta = new Vector2(16 + 3 * Col, (bigButtons ? 60f : 36f) + rows * (bigButtons ? 52f : 32f));
             title.text = anyItem ? titleWords : EmptyWords;
         }
 
@@ -93,7 +93,7 @@ namespace Hollowtide.UI
             var (b, icon, text) = buttons[n];
             b.gameObject.SetActive(true);
             float rowH = bigButtons ? 52f : 32f, top = bigButtons ? 56f : 32f;
-            b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * 112, -top - (n / 3) * rowH), new Vector2(108, rowH - 4));
+            b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * Col, -top - (n / 3) * rowH), new Vector2(Col - 4, rowH - 4));
             b.onClick.RemoveAllListeners();
             b.onClick.AddListener(tap);
             return (icon, text);

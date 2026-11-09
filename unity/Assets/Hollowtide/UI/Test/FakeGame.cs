@@ -481,8 +481,23 @@ namespace Hollowtide.UI.Test
 
         static float Length(List<Vector2> pts) { float l = 0; for (int i = 1; i < pts.Count; i++) l += (pts[i] - pts[i - 1]).magnitude; return l; }
 
+        // Shots: when set, rebuild, take down, reinforce and repair say too_far beyond this many metres
+        // from the hero, as the sim does with its build circle (9 Nov).
+        public float FarReach;
+
+        Vector2? TargetPos(UiCommand c)
+        {
+            int id = c is Remove rm ? rm.id : c is Rebuild rb ? rb.id : c is UpgradeBuilding ub ? ub.id : c is RepairWall rw ? rw.id : 0;
+            if (id == 0) return null;
+            var b = State.buildings.Find(x => x.id == id);
+            if (b != null) return b.pos;
+            var w = State.walls.Find(x => x.id == id);
+            return w != null ? (w.from + w.to) / 2f : (Vector2?)null;
+        }
+
         UiResult Judge(UiCommand c, bool commit)
         {
+            if (FarReach > 0f && TargetPos(c) is Vector2 tp && (tp - State.hero.pos).magnitude > FarReach) return UiResult.No("too_far");
             switch (c)
             {
                 case PlaceBuilding b:
@@ -491,8 +506,13 @@ namespace Hollowtide.UI.Test
                     if (row == null) return UiResult.No("unknown_kind");
                     var r = Footprint(b.pos, row.size, b.kind == "mine" || b.kind == "lumber_camp");
                     if (!r.ok) return r;
+                    // Over a belt, as the sim does since 9 Nov: refused, the belt comes down first.
+                    if (b.kind != "belt_junction" && b.kind != "belt_overflow" && State.belts.Exists(x =>
+                    {
+                        var beltMid = (x.from + x.to) / 2f;
+                        return Mathf.Abs(beltMid.x - b.pos.x) < row.size / 2f && Mathf.Abs(beltMid.y - b.pos.y) < row.size / 2f;
+                    })) return UiResult.No("belt_in_the_way");
                     r = Pay(row.cost, 1, commit);
-                    // Over belts, as the sim does: the pieces under the footprint go and their price comes back.
                     var under = b.kind == "belt_junction" ? new List<UiBelt>() : State.belts.FindAll(x =>
                     {
                         var mid = (x.from + x.to) / 2f;
@@ -817,6 +837,9 @@ namespace Hollowtide.UI.Test
                 case DebugRevealAll _:
                 case DebugHeroGodMode _:
                     return UiResult.Ok;
+                case DebugEndlessPile ep:
+                    if (commit) State.endlessPile = ep.on;
+                    return UiResult.Ok;
                 case Rebuild rb:
                 {
                     var b = State.buildings.Find(x => x.id == rb.id);
@@ -825,6 +848,19 @@ namespace Hollowtide.UI.Test
                     var r = Pay(catalog.Row(b.kind).cost, 0.5f, commit);   // a ruin rebuilds at half the cost
                     if (r.ok && commit) { b.wrecked = false; b.hp = b.maxHp; }
                     return r;
+                }
+                case RebuildAll ra:
+                {
+                    // Each ruin in turn, as the sim does: one answer per id, ok when at least one went up.
+                    var res = new UiResult { perId = new List<UiIdAnswer>() };
+                    foreach (var id in ra.ids)
+                    {
+                        var one = Judge(new Rebuild { id = id }, commit);
+                        res.perId.Add(new UiIdAnswer { id = id, reason = one.ok ? null : one.reason });
+                        if (one.ok) res.ok = true; else res.reason ??= one.reason;
+                    }
+                    if (res.ok) res.reason = null;
+                    return res;
                 }
                 case GrowHearthfire _:
                 {

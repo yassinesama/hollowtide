@@ -32,6 +32,8 @@
     <Compile Include="../Scripts/WoodPay.cs" />
     <Compile Include="../Scripts/CardPlan.cs" />
     <Compile Include="../Scripts/SeasonWords.cs" />
+    <Compile Include="../Scripts/PileList.cs" />
+    <Compile Include="../Scripts/WalkPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

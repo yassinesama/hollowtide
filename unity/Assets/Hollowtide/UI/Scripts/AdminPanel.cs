@@ -24,7 +24,7 @@ namespace Hollowtide.UI
         Image allRifts;
         RectTransform riftRow;
         int riftCount = -1;
-        bool fireImmortal, revealAll, godMode;
+        bool fireImmortal, revealAll, godMode, endlessPile;
         readonly List<System.Action> refreshers = new List<System.Action>();
 
         // One slider per monster kind: how many a minute keep spawning. Moving it sends
@@ -219,6 +219,7 @@ namespace Hollowtide.UI
             Toggle("Core cannot fall", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
             Toggle("Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
             Toggle("Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
+            Toggle("Endless pile", () => endlessPile, v => { endlessPile = v; send(new DebugEndlessPile { on = v }); });
 
             // Frame cap: 30 saves battery and heat, 60 is smoother.
             Header("Frame cap");
@@ -248,7 +249,7 @@ namespace Hollowtide.UI
             { "DebugSpawnEnemy", "Spawn enemy" }, { "DebugSpawnUnit", "Spawn unit" }, { "DebugGive", "Give" },
             { "DebugSetPhase", "Jump the clock" }, { "DebugSetSeason", "Change the season" }, { "DebugSkipNight", "Skip the night" },
             { "DebugFireImmortal", "Core cannot fall" }, { "DebugRevealAll", "Reveal the map" }, { "DebugKillAllEnemies", "Kill all enemies" },
-            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugBuildRadius", "Build circle" }, { "DebugSetSpawnRate", "Spawn rate" },
+            { "DebugHeroGodMode", "Hero cannot die" }, { "DebugEndlessPile", "Endless pile" }, { "DebugFillHoppers", "Fill hoppers" }, { "DebugWaveMultiplier", "Wave size" }, { "DebugBuildRadius", "Build circle" }, { "DebugSetSpawnRate", "Spawn rate" },
         };
 
         void Header(string text)
@@ -289,7 +290,7 @@ namespace Hollowtide.UI
         }
 
         // A new run starts with every cheat off.
-        public void ResetRun() { fireImmortal = revealAll = godMode = false; riftChoice = -1; }
+        public void ResetRun() { fireImmortal = revealAll = godMode = endlessPile = false; riftChoice = -1; }
 
         public void ShowResult(UiCommand cmd, UiResult r)
         {

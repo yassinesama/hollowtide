@@ -14,10 +14,11 @@ namespace Hollowtide.UI
         public enum Act { Repair, Rebuild, Reinforce, TakeDown, Call, Move }
         static readonly (Act act, string verb)[] Acts =
         {
-            (Act.Repair, "Repair"), (Act.Rebuild, "Rebuild"), (Act.Reinforce, "Reinforce"),
+            (Act.Rebuild, "Rebuild"), (Act.Repair, "Repair"), (Act.Reinforce, "Reinforce"),   // ruins first (9 Nov)
             (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"),
         };
         const int MaxRows = 6;
+        const string RuinTag = "ruin:";
 
         // A wall piece or gate rebuilt one step up in place (stone wall; next gate), or null at the top.
         // The same command the bar's wall tool sends; the sim refuses with its reason until it knows the chain.
@@ -49,6 +50,7 @@ namespace Hollowtide.UI
         public System.Func<UiCommand, UiResult?> Check;
         // Sends one command; the position is where its answer floats.
         public System.Action<UiCommand, Vector2?> Send;
+        public System.Action<List<(UiCommand cmd, Vector2 at)>, Vector2> WalkThenDo;   // walk the hero to the point, then send these
 
         public GroupPanel(Transform canvas, UiCatalog catalog, float bottom)
         {
@@ -102,7 +104,7 @@ namespace Hollowtide.UI
                 if (b == null || id == s.hearthfire.id || (isSeen != null && !isSeen(b.pos))) continue;
                 var row = catalog.Row(b.kind);
                 string label = row != null ? row.label : b.kind;
-                if (b.wrecked) list.Add(new GroupMember(id, GroupThing.Building, "ruin:" + b.kind, "Ruined " + label.ToLowerInvariant()));
+                if (b.wrecked) list.Add(new GroupMember(id, GroupThing.Building, RuinTag + b.kind, "Ruined " + label.ToLowerInvariant()));
                 else list.Add(new GroupMember(id, GroupThing.Building, b.kind, label));
             }
             foreach (var id in wallIds)
@@ -148,8 +150,10 @@ namespace Hollowtide.UI
                 }
                 var b = s.buildings.Find(x => x.id == m.id);
                 if (b == null) continue;
-                if (act == Act.Rebuild && b.wrecked) list.Add((new Rebuild { id = b.id }, b.pos));
-                else if (act == Act.Reinforce && !b.wrecked && !b.stone && HasUpgrade(b)) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
+                // A ruin by the game's flag or by how the box caught it: never reinforced, only rebuilt or taken down.
+                bool ruin = b.wrecked || m.type.StartsWith(RuinTag);
+                if (act == Act.Rebuild && ruin) list.Add((new Rebuild { id = b.id }, b.pos));
+                else if (act == Act.Reinforce && !ruin && !b.stone && HasUpgrade(b)) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
                 else if (act == Act.TakeDown) list.Add((new Remove { id = b.id }, b.pos));
             }
             if (unitIds.Count > 0 && act == Act.Call) { var c = new CallUnits(); c.ids.AddRange(unitIds); list.Add((c, unitsAt)); }
@@ -179,12 +183,39 @@ namespace Hollowtide.UI
             return bill;
         }
 
+        // What a press sends: one command per member, or one RebuildAll for every ruin (sim, 9 Nov).
+        List<(UiCommand cmd, Vector2 at)> ToSend(Act act, UiState s)
+        {
+            var cmds = Commands(act, s);
+            if (act != Act.Rebuild) return cmds;
+            var all = new RebuildAll(); Vector2 at = Vector2.zero;
+            foreach (var (cmd, pos) in cmds) if (cmd is Rebuild rb) { all.ids.Add(rb.id); at = pos; }
+            var one = new List<(UiCommand, Vector2)>();
+            if (all.ids.Count > 0) one.Add((all, at));
+            return one;
+        }
+
+        // Where the hero must walk for this action, when distance is all that says no (9 Nov).
+        bool WalkStop(Act act, UiState s, out Vector2 stop, out float metres)
+        {
+            stop = Vector2.zero; metres = 0f;
+            float reach = s.buildCircles.Count > 0 ? s.buildCircles[0].radius : 0f;   // the hero's circle comes first
+            var targets = new List<(float x, float y)>();
+            foreach (var (_, at) in Commands(act, s)) targets.Add((at.x, at.y));
+            var w = WalkPlan.Stop(s.hero.pos.x, s.hero.pos.y, targets, reach);
+            if (!w.far) return false;
+            stop = new Vector2(w.x, w.y); metres = w.metres;
+            return true;
+        }
+
         void Do(Act act)
         {
             var s = lastState;
             if (s == null) return;
             if (act == Act.Move) { MoveArmed = !MoveArmed; return; }
-            foreach (var (cmd, at) in Commands(act, s)) Send?.Invoke(cmd, at);
+            // Too far only: the hero walks there, and the action goes out when he arrives.
+            if (Bill(act, s).OnlyFar && WalkStop(act, s, out var stop, out _)) { WalkThenDo?.Invoke(ToSend(act, s), stop); return; }
+            foreach (var (cmd, at) in ToSend(act, s)) Send?.Invoke(cmd, at);
             if (act == Act.TakeDown) Clear();
         }
 
@@ -238,9 +269,18 @@ namespace Hollowtide.UI
                     show = bill.asked > 0;
                     words = GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName, s.Pile);
                     bool pays = GroupPlan.CanPay(bill.cost, s.Pile);
-                    if (bill.pending == 0 && bill.Doable == 0 && bill.firstReason != null) words = Acts[i].verb + ": " + catalog.ReasonText(bill.firstReason).ToLowerInvariant();
-                    else if (!pays) words += ", not enough";
-                    can = bill.pending == 0 && bill.Doable > 0 && pays;
+                    if (bill.OnlyFar && WalkStop(act, s, out _, out float walk))
+                    {
+                        // "Rebuild 6 (walk 60 m)": a click walks the hero there and then does it.
+                        words = Acts[i].verb + " " + bill.asked + " (" + WalkPlan.Words(walk) + ")";
+                        can = true;
+                    }
+                    else
+                    {
+                        if (bill.pending == 0 && bill.Doable == 0 && bill.firstReason != null) words = Acts[i].verb + ": " + catalog.ReasonText(bill.firstReason).ToLowerInvariant();
+                        else if (!pays) words += ", not enough";
+                        can = bill.pending == 0 && bill.Doable > 0 && pays;
+                    }
                 }
                 b.gameObject.SetActive(show);
                 if (!show) continue;

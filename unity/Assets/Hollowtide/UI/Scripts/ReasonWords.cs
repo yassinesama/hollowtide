@@ -45,7 +45,8 @@ namespace Hollowtide.UI
             ["no_ember"] = "No ember to spend: level up the core",
             ["already"] = "Already learnt",
             ["not_water"] = "A water belt lays only over water",
-            ["water"] = "Belts cannot cross water: use a water belt"
+            ["water"] = "Belts cannot cross water: use a water belt",
+            ["belt_in_the_way"] = "A belt is in the way, take it down first"
         };
 
         readonly Func<string, string> itemName;
@@ -53,6 +54,10 @@ namespace Hollowtide.UI
         public ReasonWords(Func<string, string> itemName) { this.itemName = itemName; }
 
         // One refusal on its own.
+        // Words for a no: never empty, so a refusal is never silent (9 Nov).
+        public const string NoReason = "Cannot do that here";
+        public string Refused(string reason) { var t = Text(reason); return t.Length > 0 ? t : NoReason; }
+
         public string Text(string reason)
         {
             if (string.IsNullOrEmpty(reason)) return "";
@@ -63,6 +68,12 @@ namespace Hollowtide.UI
                 if (reason.Length <= "resource_locked_".Length) return "This rock is not open on this map yet";
                 var item = itemName(reason.Substring("resource_locked_".Length));
                 return char.ToUpper(item[0]) + item.Substring(1) + " is not open on this map yet";
+            }
+            // ruin_in_the_way_arrow_tower: a ruin under a belt drag (sim, 9 Nov).
+            if (reason.StartsWith("ruin_in_the_way"))
+            {
+                var kind = reason.Length > "ruin_in_the_way_".Length ? reason.Substring("ruin_in_the_way_".Length).Replace('_', ' ') : "building";
+                return "A ruined " + kind + " is in the way: rebuild or take it down";
             }
             if (reason.StartsWith("locked")) return reason.Length > 7 ? "Needs level " + reason.Substring(7) : "Not unlocked yet";   // locked_2
             if (reason.StartsWith("not_enough_")) return "Not enough " + itemName(reason.Substring("not_enough_".Length));

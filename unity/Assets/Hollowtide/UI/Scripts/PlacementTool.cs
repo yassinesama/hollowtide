@@ -400,10 +400,6 @@ namespace Hollowtide.UI
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (Row.workRadius > 0f) WorkCircle(game.State, p, check, sure);   // its circle and the count replace the hint
             if (Row.range > 0f) { Ring(p, Row.range, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
-            // Over belts: the pieces under the footprint go, their price comes back (8 Nov, Yassine).
-            if (check.ok && check.replaced > 0)
-                CursorText += ". Replaces " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces")
-                    + (check.refund != null && check.refund.Count > 0 ? ", " + catalog.Words.Bill(check.refund) + " back" : "");
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
         }
 
@@ -526,6 +522,7 @@ namespace Hollowtide.UI
                     if (SameTile) { if (dragFrom.id == 0) SendPiece(game, PieceAt(dragFrom.p, game)); return; }
                     FillLine(game);
                     if (Length(pts) >= Tile) ApplyAll(game, p);
+                    else OnStampDone?.Invoke("Nothing laid: the line is shorter than a tile");   // never a silent no (9 Nov)
                     return;
                 }
             }
@@ -547,6 +544,7 @@ namespace Hollowtide.UI
                     if (SameTile) { Tap(groundRaw, game); return; }
                     FillLine(game);
                     if (Length(pts) >= Tile) ApplyAll(game, p);
+                    else OnStampDone?.Invoke("Nothing laid: the line is shorter than a tile");   // never a silent no (9 Nov)
                 }
             }
 
@@ -1125,7 +1123,7 @@ namespace Hollowtide.UI
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
             var plan = Row.mode == PlaceMode.Belt && cmds.Count > 0 ? Ask(game, cmds[0], out _) : default;
             if (res.ok) DrawBridges(plan);
-            CursorText = res.ok ? DrawnCost(game, laid) + BridgeWords(plan) + tail : catalog.ReasonText(res.reason);
+            CursorText = res.ok ? DrawnCost(game, laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : catalog.Words.Refused(res.reason);   // a red ghost always says why
             if (res.ok && laid != null) CursorText += ". Stops at your build circle";
             CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
             if (!res.ok && res.reason == "belt_crossing") MarkCrossing(game);
@@ -1313,7 +1311,7 @@ namespace Hollowtide.UI
         // one, the other may still stand, and the refusal floats over the spot.
         void ApplyAll(IUiGame game, Vector2 at)
         {
-
+            if (cmds.Count == 0) { OnStampDone?.Invoke("Nothing laid: " + (roadReason != null && roadReason != "unchecked" ? catalog.Words.Road(roadReason) : ReasonWords.NoReason).ToLower()); return; }   // never a silent no (9 Nov)
             float h = Row.mode == PlaceMode.Wall ? 1.2f : 0.25f;
             foreach (var c in cmds)
             {

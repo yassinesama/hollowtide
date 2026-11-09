@@ -137,7 +137,8 @@ namespace Hollowtide.UI.Check
         }
 
         // A little line copied by hand from the sim's tiles, laid again turned, in the open: a 3 by 3
-        // forge, belts out of its east side and north to a junction, a 2 by 2 tower east of that.
+        // forge, belts out of its south side (content, 8 Nov: in north, east and west, out south), east
+        // and then north past it to a junction, a 2 by 2 tower east of that.
         [Theory]
         [InlineData(0)]
         [InlineData(1)]
@@ -146,7 +147,7 @@ namespace Hollowtide.UI.Check
         public void A_stamp_lands_in_the_sim_as_it_shows(int turns)
         {
             var sim = ForkGhostSimTests.Rich();
-            var b = Blueprint.From("s", new List<BpPiece> { Big("forge", 0, 1, 3), Belt(3, 2, 1), Belt(4, 2, 0), Belt(4, 3, 0), Fork(4, 4), Big("arrow_tower", 5, 4, 2) });
+            var b = Blueprint.From("s", new List<BpPiece> { Big("forge", 0, 1, 3), Belt(1, 0, 1), Belt(2, 0, 1), Belt(3, 0, 1), Belt(4, 0, 0), Belt(4, 1, 0), Belt(4, 2, 0), Belt(4, 3, 0), Fork(4, 4), Big("arrow_tower", 5, 4, 2) });
             for (int i = 0; i < turns; i++) b = b.Turned();
             var (ox, oy) = ClearBlock(sim, 8);
             Lay(sim, b, ox, oy);

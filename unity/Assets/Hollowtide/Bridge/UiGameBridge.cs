@@ -391,7 +391,8 @@ namespace Hollowtide.Bridge
         // material ("plank" or "stone"), and a building that took the place of belt pieces (their refund).
         public static string PlacedUpgrade;
         public static bool PlacedOverBelts;
-        static string MaterialOf(string kind) => kind == null ? null : kind.EndsWith("_stone") ? "stone" : kind.EndsWith("_plank") ? "plank" : null;
+        // Content's wall kinds are palisade, plank, stone and gate, gate_plank, gate_stone.
+        static string MaterialOf(string kind) => kind == null ? null : kind == "stone" || kind.EndsWith("_stone") ? "stone" : kind == "plank" || kind.EndsWith("_plank") ? "plank" : null;
 
         // The UI's node list follows the live nodes: a tree cleared or sprouted changes the set.
         int nodeSig;
@@ -835,6 +836,8 @@ namespace Hollowtide.Bridge
                     row.recipes.Add(r);
                 }
             row.eats.Clear(); row.shotsPerItem.Clear();
+            row.damage ??= new Dictionary<string, float>();
+            row.damage.Clear();
             var order = spec["feedPriority"] as JArray;
             if (order != null) foreach (var x in order) { var it = (string)x; if (it != "arrow" && !row.eats.Contains(it)) row.eats.Add(it); }
             if (spec["feeds"] is JObject feeds)
@@ -842,6 +845,8 @@ namespace Hollowtide.Bridge
                 {
                     if (f.Name != "arrow" && !row.eats.Contains(f.Name)) row.eats.Add(f.Name);
                     if (f.Value["shotsPerItem"] != null) row.shotsPerItem[f.Name] = (int)f.Value["shotsPerItem"];
+                    // The building card's damage a shot, per ammo item (content's "damage" on the feed).
+                    if (f.Value["damage"] != null) row.damage[f.Name] = (float)f.Value["damage"];
                 }
             row.takesAnything = row.kind == "storehouse" || row.kind == "hearthfire";
             row.upgradeCost.Clear();

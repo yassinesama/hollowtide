@@ -113,6 +113,7 @@ namespace Hollowtide.Bridge
         // DeadEnd: nothing takes what leaves this tile.
         public readonly bool[] BeltDeadEnd;
         public readonly bool[] BeltBridge;   // rides over another belt: that tile has a second row at the same place
+        public readonly bool[] BeltWater;    // a water belt on piles over a lake or river (the sim's belt_water)
         public readonly bool[] BeltStopped;   // per tile, every tick: backed up or burning, nothing moves on it
         // Everything on fire this tick (walls, buildings, belt tiles), from the sim's State.Burning.
         // Thing: 0 wall piece, 1 building, 2 belt tile. Half: half its width in metres.
@@ -230,7 +231,7 @@ namespace Hollowtide.Bridge
             ItemKind = new int[caps.BeltItems]; ItemBridge = new bool[caps.BeltItems];
             BeltFromX = new float[caps.BeltPieces]; BeltFromY = new float[caps.BeltPieces];
             BeltPosX = new float[caps.BeltPieces]; BeltPosY = new float[caps.BeltPieces]; BeltIn = new byte[caps.BeltPieces]; BeltOut = new byte[caps.BeltPieces];
-            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
+            BeltDeadEnd = new bool[caps.BeltPieces]; BeltBridge = new bool[caps.BeltPieces]; BeltWater = new bool[caps.BeltPieces]; BeltId = new int[caps.BeltPieces]; BeltStopped = new bool[caps.BeltPieces]; BeltGrey = new bool[caps.BeltPieces];
             int burns = caps.BeltPieces + caps.Buildings + MaxBurningWalls;
             BurnId = new int[burns]; BurnThing = new byte[burns]; BurnX = new float[burns]; BurnY = new float[burns]; BurnHalf = new float[burns]; BurnLeft = new float[burns];
             HopperItem = new int[caps.Buildings * MaxHoppers]; HopperCount = new int[caps.Buildings * MaxHoppers]; HopperN = new int[caps.Buildings];

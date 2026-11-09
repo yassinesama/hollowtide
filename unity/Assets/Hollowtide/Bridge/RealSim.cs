@@ -370,7 +370,7 @@ namespace Hollowtide.Bridge
             {
                 case Command g: return g;
                 case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation);
-                case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts); }
+                case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts) { Kind = b.kind }; }
                 // A drawn wall, straight or with corners, is one polyline: one plan, all legs or none.
                 case U.PlaceWall w when w.points != null && w.points.Count >= 2:
                 {
@@ -383,7 +383,7 @@ namespace Hollowtide.Bridge
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
                 case U.DebugBuildRadius br: return new G.DebugBuildRadius(br.tiles);
-                case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide);
+                case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
                 case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
@@ -550,6 +550,10 @@ namespace Hollowtide.Bridge
         }
         // The sim's whole-state hash now, for finding the first tick two replays part.
         public string StateHash() => sim.Hash().ToString("x16");
+        // The sim's own tick count, for the proof lines beside the bridge's loop count.
+        public long SimTick => sim.TickCount;
+        // The state hash part by part (sim 0ecaf39), to find which part two replays differ in.
+        public string StateParts() => sim.HashReport();
 
         void ReplayAfter()
         {
@@ -758,7 +762,7 @@ namespace Hollowtide.Bridge
             // Belt pieces and the items on them
             var belts = st.Belts;
             int sig = belts.Count * 7919;
-            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) { ref readonly var bp = ref belts.Get(i); sig = sig * 31 + bp.Id * 5 + (int)bp.NextType + bp.In * 64 + bp.Out * 256 + (bp.Bridge ? 4096 : 0); }
+            for (int i = 0; i < belts.High; i++) if (belts.IsAlive(i)) { ref readonly var bp = ref belts.Get(i); sig = sig * 31 + bp.Id * 5 + (int)bp.NextType + bp.In * 64 + bp.Out * 256 + (bp.Bridge ? 4096 : 0) + (bp.Water ? 8192 : 0); }
             if (sig != beltSig) { beltSig = sig; beltVersion++; }
             if (s.BeltVersion != beltVersion)
             {
@@ -771,7 +775,7 @@ namespace Hollowtide.Bridge
                     var centre = st.Grid.CellCentre(p.Cell);
                     s.BeltPosX[b] = centre.x; s.BeltPosY[b] = centre.y; s.BeltIn[b] = p.In; s.BeltOut[b] = p.Out;
                     s.BeltFromX[b] = p.From.x; s.BeltFromY[b] = p.From.y; s.BeltToX[b] = p.To.x; s.BeltToY[b] = p.To.y;
-                    s.BeltId[b] = p.Id; s.BeltBridge[b] = p.Bridge;
+                    s.BeltId[b] = p.Id; s.BeltBridge[b] = p.Bridge; s.BeltWater[b] = p.Water;
                     s.BeltDeadEnd[b] = p.NextType == Hollowtide.Core.BeltNext.None; b++;
                 }
                 s.BeltCount = b; s.BeltVersion = beltVersion;

@@ -40,6 +40,7 @@ namespace Hollowtide.Bridge.Editor
                 if (!catalogDone) { catalogDone = true; File.WriteAllText(Path.Combine(folder, "catalog.txt"), Catalog(content)); }
                 File.WriteAllText(Path.Combine(folder, name + ".txt"), Play(sim, file, name.StartsWith("2026-11-06-093124")));
                 Debug.Log($"bridge proof: {name} played, hash {file.Hash}, state at tick {Every} {earlyHash}");
+                Debug.Log($"bridge proof parts: {name} tick {Every} {partsAt1000}");
             }
             Debug.Log("bridge proof: files in " + folder);
         }
@@ -48,7 +49,7 @@ namespace Hollowtide.Bridge.Editor
         // line every CloseEvery ticks there, to find the first tick that differs.
         const int CloseFrom = 4000, CloseTo = 4804, CloseEvery = 50;
         static bool earlyLogged;
-        static string earlyHash = "none";
+        static string earlyHash = "none", partsAt1000 = "none";
 
         static string Play(RealSim sim, ReplayFile file, bool close)
         {
@@ -59,14 +60,20 @@ namespace Hollowtide.Bridge.Editor
             {
                 events.Clear();
                 sim.Tick(events);
+                // The sim's state hash before the snapshot is filled, as headless takes it (it never fills one), and
+                // after: if they differ, filling touches something the hash covers (8 Nov: 093124 differed from
+                // headless at tick 1000 yet agreed at 4000). With the sim's own tick count beside the loop's.
+                bool line = t % Every == 0 || file.Over;
+                string before = line ? sim.StateHash() : null;
+                if (t == Every) partsAt1000 = sim.StateParts();
                 sim.Fill(shot);
                 // Each line opens with the sim's state hash, so sim can confirm the early ticks match its headless
                 // replay before the float split (Mono and .NET 8 drift apart later; the bridge keeps its own baselines).
-                if (t % Every == 0 || file.Over)
+                if (line)
                 {
-                    string state = sim.StateHash().ToString();
-                    if (!earlyLogged && t == Every) { earlyLogged = true; earlyHash = state; }
-                    text.AppendLine("state " + state + " " + Line(shot));
+                    string after = sim.StateHash();
+                    if (!earlyLogged && t == Every) { earlyLogged = true; earlyHash = $"{before} (after fill {after}, sim tick {sim.SimTick}, loop {t})"; }
+                    text.AppendLine("state " + before + " filled " + after + " simtick " + sim.SimTick + " " + Line(shot));
                 }
                 if (close && shot.Tick >= CloseFrom && shot.Tick <= CloseTo && shot.Tick % CloseEvery == 0)
                 {

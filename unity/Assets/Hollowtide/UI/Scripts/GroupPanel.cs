@@ -222,7 +222,8 @@ namespace Hollowtide.UI
         // Move armed and a right click on the ground: every unit of the group walks there.
         public bool TryMove(Vector2 ground)
         {
-            if (!MoveArmed) return false;
+            // With units in the group a right click on the ground moves them, the hero stays (9 Nov).
+            if (!MoveArmed && UnitCount() == 0) return false;
             var mv = new MoveUnits { pos = ground };
             foreach (var m in members) if (m.thing == GroupThing.Unit) mv.ids.Add(m.id);
             MoveArmed = false;

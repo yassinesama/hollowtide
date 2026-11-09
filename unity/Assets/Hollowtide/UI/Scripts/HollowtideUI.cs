@@ -364,6 +364,7 @@ namespace Hollowtide.UI
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
             selection.OnEdit = EditSelected;
+            selection.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
             selection.OnPick = OpenPickMenu;
             selection.OnUpgrade = id =>
             {
@@ -894,6 +895,14 @@ namespace Hollowtide.UI
             if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); }
             if (BoxDrag(input, s)) return;
             if (input.rightDown && ground != null && !input.overUi && group.TryMove(ground.Value)) return;
+            // One unit selected: a right click on the ground walks it there, not the hero (9 Nov, 13:27 game).
+            if (input.rightDown && ground != null && !input.overUi && selection.SelectedId != 0 && selection.SelectedIsUnit)
+            {
+                var mv = new MoveUnits { pos = ground.Value };
+                mv.ids.Add(selection.SelectedId);
+                Send(mv, ground.Value);
+                return;
+            }
             if (group.MoveArmed) cursorText = "Right click where they should stand";
             var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
             bool rallyClick = false;

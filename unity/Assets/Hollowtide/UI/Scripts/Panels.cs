@@ -31,6 +31,10 @@ namespace Hollowtide.UI
         readonly Image picture;
         readonly GameObject edit;
         public System.Action OnEdit;
+        // A barracks: "3 units out" and Find, which pans the camera to its rally flag (9 Nov, 13:27 game).
+        readonly GameObject find;
+        public System.Action<Vector2> OnFind;
+        Vector2 findAt;
         // Upgrade to stone: the button and what happens on click (the bridge sends UpgradeBuilding).
         readonly Button upgrade;
         readonly Text upgradeText;
@@ -59,6 +63,20 @@ namespace Hollowtide.UI
         {
             dismantle.GetComponent<RectTransform>().sizeDelta = new Vector2(160, 28);
             edit.GetComponent<RectTransform>().anchoredPosition = new Vector2(-178, 10);
+            find.GetComponent<RectTransform>().anchoredPosition = new Vector2(-252, 10);
+        }
+
+        // The units this barracks made; every unit when the game does not say which made which.
+        public static int UnitsOut(UiState s, int barracksId)
+        {
+            int mine = 0, all = 0; bool homes = false;
+            for (int i = 0; i < s.unitCount; i++)
+            {
+                all++;
+                if (s.units[i].homeId != 0) homes = true;
+                if (s.units[i].homeId == barracksId) mine++;
+            }
+            return homes ? mine : all;
         }
 
         bool Go(Walk w)
@@ -121,6 +139,10 @@ namespace Hollowtide.UI
             pickButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -1), new Vector2(76, 28));
             pickRow.gameObject.SetActive(false);
 
+            var f = UiKit.Button("find", t, "Find", 13, () => OnFind?.Invoke(findAt));
+            f.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-192, 10), new Vector2(64, 28));
+            find = f.gameObject;
+            find.SetActive(false);
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-200, 30));
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -202,7 +224,10 @@ namespace Hollowtide.UI
             upgrade.gameObject.SetActive(false);
             pickRow.gameObject.SetActive(false);
             dismantleWalk = upgradeWalk = rebuildWalk = null;
+            find.SetActive(false);
+            hint.rectTransform.sizeDelta = new Vector2(-200, 30);
             edit.GetComponent<RectTransform>().anchoredPosition = new Vector2(-118, 10);
+            find.GetComponent<RectTransform>().anchoredPosition = new Vector2(-192, 10);
             dismantle.GetComponent<Button>().interactable = true;
             float factsH = 0f, upgradeH = 0f, pickH = 0f;
             info.rectTransform.sizeDelta = new Vector2(-70, 20);
@@ -261,7 +286,7 @@ namespace Hollowtide.UI
                 title.text = char.ToUpper(u.kind[0]) + u.kind.Substring(1);
                 info.text = "Health " + Mathf.CeilToInt(u.hp) + " of " + Mathf.CeilToInt(u.maxHp);
                 rule = u.targetRule; showRules = true;
-                hint.text = "Units stand where you drop them.";
+                hint.text = "Right click the ground to move it.";
                 dismantle.SetActive(false);
             }
             else if (s.walls.Exists(x => x.id == SelectedId))
@@ -367,6 +392,14 @@ namespace Hollowtide.UI
                 showRules = row != null && row.hasTargetRule && !RulesOnCard;   // the building card carries them as pictures
                 rule = b.targetRule;
                 hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null && !row.hasTargetRule ? row.hint : "";
+                if (row != null && row.hasRally)
+                {
+                    int outNow = UnitsOut(s, b.id);
+                    info.text += "\n" + (outNow == 1 ? "1 unit out" : outNow + " units out");
+                    findAt = b.hasRally ? b.rally : b.pos;
+                    find.SetActive(true);
+                    hint.rectTransform.sizeDelta = new Vector2(-276, 30);
+                }
                 dismantle.SetActive(true);
                 // Greyed with the sim's reason while it refuses (for example under attack).
                 var check = Check?.Invoke(new Remove { id = b.id });

@@ -844,6 +844,31 @@ namespace Hollowtide.UI.Test
                     ui.Select(barracks.id);
                     yield return Frames(3);
                     yield return Shot(dir, "ui-19c-card-barracks.png");
+
+                    // 20b. Its panel says how many units are out; Find pans the camera to the rally flag (9 Nov).
+                    Press("find");
+                    yield return Frames(4);
+                    Debug.Log("ui shot: barracks find, units out " + SelectionPanel.UnitsOut(game.State, barracks.id) + ", rally " + barracks.rally);
+                    yield return Shot(dir, "ui-20b-barracks-find.png");
+                }
+
+                // 20a. A unit clicked: its small panel. A right click on the ground then moves it, and the hero
+                // stays where he is (9 Nov, 13:27 game: 48 hero walks, no unit moves).
+                if (game.State.unitCount > 0)
+                {
+                    var pickedUnit = game.State.units[0];
+                    var heroBeforeUnitMove = game.State.hero.pos;
+                    ui.Select(pickedUnit.id, true);
+                    yield return Frames(3);
+                    yield return Shot(dir, "ui-20a-unit-selected.png");
+                    var unitTarget = pickedUnit.pos + new Vector2(3f, -2f);
+                    Mouse(unitTarget, right: true);
+                    yield return Frames(2);
+                    Mouse(unitTarget);
+                    yield return new WaitForSeconds(0.3f);
+                    Debug.Log("ui shot: unit moved to " + game.State.units[0].pos + " (asked " + unitTarget + "), hero moved " + (game.State.hero.pos - heroBeforeUnitMove).magnitude.ToString("0.00") + " m");
+                    yield return Shot(dir, "ui-20c-unit-moved.png");
+                    ui.Select(0);
                 }
                 var tower = game.State.buildings.Find(x => !x.wrecked && x.kind == "arrow_tower");
                 if (tower != null)

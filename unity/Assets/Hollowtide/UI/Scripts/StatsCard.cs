@@ -279,7 +279,7 @@ namespace Hollowtide.UI
             {
                 cookIcon.color = Color.white;
                 if (!string.IsNullOrEmpty(stats.cookingItem)) UiIcons.Apply(cookIcon, UiIcons.Group.Items, stats.cookingItem, catalog.ItemColor(stats.cookingItem));
-                else UiIcons.Apply(cookIcon, UiIcons.Group.Buildings, stats.cookingUnit, UiKit.Gold, UiKit.Circle);
+                else UiIcons.Apply(cookIcon, UiIcons.Group.Units, stats.cookingUnit, UiKit.Gold, UiKit.Circle);
                 string what = !string.IsNullOrEmpty(stats.cookingItem) ? catalog.ItemName(stats.cookingItem) : stats.cookingUnit;
                 tip = "Making " + what + ", " + Mathf.RoundToInt(stats.progress * 100f) + " percent" + (stats.secondsLeft > 0 ? ", " + Mathf.CeilToInt(stats.secondsLeft) + " s left" : "");
             }
@@ -287,7 +287,7 @@ namespace Hollowtide.UI
             {
                 if (next.kind != null)
                 {
-                    if (next.isUnit) UiIcons.Apply(cookIcon, UiIcons.Group.Buildings, next.kind, UiKit.Gold, UiKit.Circle);
+                    if (next.isUnit) UiIcons.Apply(cookIcon, UiIcons.Group.Units, next.kind, UiKit.Gold, UiKit.Circle);
                     else UiIcons.Apply(cookIcon, UiIcons.Group.Items, next.kind, catalog.ItemColor(next.kind));
                     cookIcon.color = new Color(0.55f, 0.55f, 0.55f, 0.6f);   // greyed: not started
                 }

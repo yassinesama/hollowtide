@@ -193,6 +193,7 @@ namespace Hollowtide.UI
         public Vector2 pos;
         public float hp, maxHp;
         public UiTargetRule targetRule;
+        public int homeId;   // the barracks that made it, 0 when the game does not say (9 Nov)
     }
 
     // The map for the minimap: its bounds in sim metres and a grid that matches the fog.

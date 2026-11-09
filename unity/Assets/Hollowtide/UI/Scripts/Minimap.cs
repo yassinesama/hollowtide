@@ -30,7 +30,7 @@ namespace Hollowtide.UI
 
         static readonly Color32 Ground = new Color32(86, 140, 62, 255), Water = new Color32(46, 92, 170, 255), Ice = new Color32(170, 205, 235, 255),
             Rock = new Color32(70, 68, 66, 255), Dark = new Color32(8, 8, 10, 255), BeltC = new Color32(60, 45, 35, 255),
-            Hero = new Color32(255, 255, 255, 255), Enemy = new Color32(230, 40, 40, 255), RiftC = new Color32(160, 70, 200, 255),
+            Hero = new Color32(255, 255, 255, 255), Units = new Color32(90, 200, 255, 255), Enemy = new Color32(230, 40, 40, 255), RiftC = new Color32(160, 70, 200, 255),
             Fire = new Color32(255, 150, 40, 255), Frame = new Color32(255, 255, 255, 255), Outpost = new Color32(230, 200, 120, 255),
             Forest = new Color32(30, 80, 35, 255), Plateau = new Color32(196, 172, 118, 255), Ramp = new Color32(232, 220, 180, 255);
 
@@ -222,7 +222,7 @@ namespace Hollowtide.UI
             }
             foreach (var r in s.rifts) if (r.open && Ever(r.pos)) Dot(r.pos, 3, RiftC);
             Dot(s.hearthfire.pos, 3, Fire);
-            for (int i = 0; i < s.unitCount; i++) Dot(s.units[i].pos, 0, Hero);
+            for (int i = 0; i < s.unitCount; i++) Dot(s.units[i].pos, 1, Units);   // your units, easy to find (9 Nov)
             for (int i = 0; i < s.enemyCount; i++)
             {
                 var p = s.enemies[i].pos;

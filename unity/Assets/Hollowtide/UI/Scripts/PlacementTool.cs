@@ -433,7 +433,7 @@ namespace Hollowtide.UI
             if (check.ok && sure && MovingId == 0 && Row.mode == PlaceMode.Point && OverBelt(game.State, p, Row.size))
             {
                 // The pieces under it go and their price comes back (sim's Replaced and Refund for a splice).
-                CursorText += (spliceTurned ? ". Turned to fit the belt" : "") + ". Splices into the belt" + (check.replaced > 0 && check.refund != null && check.refund.Count > 0 ? ", " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces") + " give back " + catalog.Words.Bill(check.refund) : "");
+                CursorText = Row.label + (spliceTurned ? ", turned to fit the belt" : "") + ". Splices into the belt" + (check.replaced > 0 && check.refund != null && check.refund.Count > 0 ? ", " + check.replaced + (check.replaced == 1 ? " belt piece" : " belt pieces") + " give back " + catalog.Words.Bill(check.refund) : "");
                 CursorColor = UiKit.Good;
             }
             if (check.ok && sure && !string.IsNullOrEmpty(check.warning)) { CursorText += ". " + WarningWords(check.warning); CursorColor = UiKit.Flame; }

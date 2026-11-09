@@ -592,3 +592,7 @@ A melee enemy on the far side of a standing wall piece cannot hit the hero (or a
 ### The overflow junction (8 Nov 2026 night, Yassine)
 
 A third member of the Belts group: the overflow junction. Belts come in on any side as with the junction; it gives everything to its front (the side its arrow faces, R turns it) and only when the front belt has no room does it hand the item to another output. So a line can feed a tower first and spill the rest to the storehouse. Costs what a junction costs; the ghost shows the front arrow in gold.
+
+### Two-kind makers take in on three sides (8 Nov 2026 night, after Yassine's combiner stalled a second time)
+
+The combiner, the forge and the kiln take belts at the back and on both flanks, and give out at the front only. One-kind makers (sawmill, mason, pot maker) keep back in, front out. The ghost shows three red arrows and one blue.

@@ -283,6 +283,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var w = new Scene();
             w.Do(new DebugGive("wood", 6 - w.Wood));
+            w.Do(new DebugGive("plank", -w.Sim.State.Pile["plank"]));                            // no planks to stand in for wood
             w.Seconds(1);
             var line = new PlaceWall(V(-4, -4), V(2, -4), "palisade");                            // six edges, 2 wood each
             var first = w.Do(line);

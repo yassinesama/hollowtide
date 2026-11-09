@@ -122,7 +122,11 @@ namespace Hollowtide.Game
     public record DebugBuildRadius(float Tiles) : Command;
 
     /// <summary>How a tower or unit picks its target. Same numbers as the Core rule.</summary>
-    public enum TargetRule : byte { ClosestToHearthfire = 0, Strongest = 1, Weakest = 2 }
+    /// <summary>
+    /// A tower's target mode (8 Nov evening): First (closest to the core along its road, the default), HighestHp, LowestHp, FlyersFirst (any flyer
+    /// in range before the rest), Nearest (to the tower). ClosestToHearthfire, Strongest and Weakest are the old names of the first three.
+    /// </summary>
+    public enum TargetRule : byte { ClosestToHearthfire = 0, Strongest = 1, Weakest = 2, FlyersFirst = 3, Nearest = 4, First = 0, HighestHp = 1, LowestHp = 2 }
 
     /// <summary>The answer to Apply or Check. Reason is a short stable string the UI can show.</summary>
     public sealed class Result
@@ -173,6 +177,8 @@ namespace Hollowtide.Game
         public Vec2? CrossAt { get; internal set; }
         /// <summary>CallUnits and MoveUnits: one answer per id asked, in order (Reason null: that unit takes the order). Null for other commands.</summary>
         public IReadOnlyList<UnitAnswer> PerUnit { get; internal set; }
+        /// <summary>PlaceBuilding Check: what it will take from the pile, item name to count, with planks standing in for the wood the pile lacks (8 Nov evening). Null otherwise.</summary>
+        public IReadOnlyDictionary<string, int> Pays { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)
         {

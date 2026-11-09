@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+using Xunit;
+using TargetRule = Hollowtide.Game.TargetRule;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // DESIGN.md, 8 Nov evening, "Raw and refined, the outside base, the building card": the catapult's rock rule, tower target modes, the card's numbers.
+    public class BuildingCardTests
+    {
+        static Hollowtide.Game.Sim Sim(System.Action<ContentSet> change = null)
+        {
+            var c = G.Content();
+            foreach (var (name, hp, flies) in new[] { ("test_small", 60, false), ("test_big", 300, false), ("test_huge", 10000, false), ("test_bird", 500, true), ("test_post", 500, false), ("test_tough", 900, false) })
+                c.Enemies[name] = JObject.Parse($"{{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": {hp}, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true, \"flies\": {(flies ? "true" : "false")}}}");
+            change?.Invoke(c);
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
+            return sim;
+        }
+
+        static int Tower(Hollowtide.Game.Sim sim)
+        {
+            var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));
+            Assert.True(t.Ok, t.ToString());
+            G.Run(sim, 20 * 10);
+            sim.World.FillTower(t.Id, 1f);
+            return t.Id;
+        }
+
+        static int Enemy(Hollowtide.Game.Sim sim, string kind, Vec2 at) => sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy(kind), at, -1);
+
+        [Fact]
+        public void A_rock_does_full_damage_up_to_sixty_health_then_scales_down_never_under_four()
+        {
+            float FirstHit(string kind)
+            {
+                var sim = Sim(c => { var f = (JObject)c.Buildings["arrow_tower"]["feeds"]["wood"]; f["damage"] = 100; f["fullUpToHp"] = 60; });
+                Tower(sim);
+                int e = Enemy(sim, kind, new Vec2(10, 8));
+                return G.Run(sim, 20 * 4).First(x => x.Type == CoreEvents.Hit && x.Id == e).Amount;
+            }
+            Assert.Equal(100f, FirstHit("test_small"), 2);
+            Assert.Equal(20f, FirstHit("test_big"), 2);                                            // 100 x 60 / 300
+            Assert.Equal(4f, FirstHit("test_huge"), 2);                                            // 0.6 would be less than the floor
+        }
+
+        [Fact]
+        public void Target_modes_nearest_flyers_first_and_highest_health()
+        {
+            int Picks(TargetRule rule)
+            {
+                var sim = Sim();
+                int tower = Tower(sim);
+                Assert.True(sim.Apply(new SetTargetRule(tower, rule)).Ok);
+                int near = Enemy(sim, "test_post", new Vec2(10, 6));                              // nearest the tower
+                int bird = Enemy(sim, "test_bird", new Vec2(14, 12));
+                int tough = Enemy(sim, "test_tough", new Vec2(6, 14));
+                var shot = G.Run(sim, 20 * 3).First(x => x.Type == CoreEvents.ShotFired && x.Id == tower);
+                return shot.Other == near ? 0 : shot.Other == bird ? 1 : shot.Other == tough ? 2 : -1;
+            }
+            Assert.Equal(0, Picks(TargetRule.Nearest));
+            Assert.Equal(1, Picks(TargetRule.FlyersFirst));
+            Assert.Equal(2, Picks(TargetRule.HighestHp));
+            var sim2 = Sim();
+            Assert.Equal(Reasons.UnknownKind, sim2.Check(new SetTargetRule(Tower(sim2), (TargetRule)9)).Reason);
+        }
+
+        [Fact]
+        public void The_card_counts_what_a_maker_made_and_used_and_a_towers_shots_over_the_last_minute()
+        {
+            var sim = Sim();
+            var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));
+            Assert.True(mill.Ok, mill.ToString());
+            int wood = sim.State.ItemIndex("wood"), plank = sim.State.ItemIndex("plank");
+            for (int t = 0; t < 30; t++)
+            {
+                sim.World.Buildings.TryResolve(mill.Id, out int ms);
+                ref Building m = ref sim.World.Buildings.items[ms];
+                m.Stock[wood] = 10; m.StockTotal = 10; System.Array.Clear(m.Out, 0, m.Out.Length); m.OutTotal = 0;
+                G.Run(sim, 20);
+            }
+            var rates = new List<ItemRate>();
+            sim.World.Buildings.TryResolve(mill.Id, out int s);
+            sim.State.BuildingStats(sim.World.Buildings.Items[s], rates);
+            Assert.Contains(rates, r => r.Item == plank && r.MadePerMinute > 0);
+            Assert.Contains(rates, r => r.Item == wood && r.NeededPerMinute > 0);
+
+            int tower = Tower(sim);
+            Enemy(sim, "test_tough", new Vec2(10, 8));
+            G.Run(sim, 20 * 10);
+            sim.World.Buildings.TryResolve(tower, out int ts);
+            var card = sim.State.TowerStats(sim.World.Buildings.Items[ts]);
+            Assert.True(card.ShotsPerMinute > 0);
+            Assert.Equal(sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("arrow_tower")].Range, card.Range, 2);
+            Assert.True(card.DamagePerShot > 0 && card.MaxShotsPerMinute > 0);
+            G.Run(sim, 20 * 70);                                                                   // a minute and more of nothing: the counts fall away
+            sim.State.BuildingStats(sim.World.Buildings.Items[s], rates);
+            Assert.Empty(rates);
+        }
+    }
+}

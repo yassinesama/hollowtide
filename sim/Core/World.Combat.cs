@@ -45,6 +45,8 @@ namespace Hollowtide.Core
                 {
                     case TargetRule.Strongest: score = -Enemies.hp[s]; break;
                     case TargetRule.Weakest: score = Enemies.hp[s]; break;
+                    case TargetRule.Nearest: score = d2; break;
+                    case TargetRule.FlyersFirst: score = Math.Min(Enemies.goalDistance[s], 1e9f) - (k.Flies ? 2e9f : 0f); break; // any flyer before the rest (goalDistance is huge for one with no road)
                     default: score = Enemies.goalDistance[s]; break;
                 }
                 int id = Enemies.IdOf(s);
@@ -97,10 +99,11 @@ namespace Hollowtide.Core
                 {
                     // One item gives ShotsPerItem shots: open a new one only when the last one is spent.
                     if (b.Shots[ammo] > 0) b.Shots[ammo]--;
-                    else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; }
+                    else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; CountRate(ref b, 1, ammo, 1); }
                 }
                 float damage = shot.Projectile >= 0 && shot.Projectile < ScaledProjectiles.Length && ScaledProjectiles[shot.Projectile] ? shot.Damage * ShotDamageScale : shot.Damage;
                 Fire(shot, damage, b.Id, b.Pos, target, k.HitsAir, range, events);
+                CountRate(ref b, 2, -1, 1);
                 if (!k.HitsGround)
                     for (int extra = 1; extra < AirShotsPerShot; extra++)
                     {
@@ -377,6 +380,9 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>A rock never does less than this to a big one (the rock rule's floor).</summary>
+        const float RockFloor = 4f;
+
         /// <summary>Who fired the shot being applied now (set by Fire and by a landing projectile), for the Bounced event.</summary>
         int hitSource;
 
@@ -408,6 +414,8 @@ namespace Hollowtide.Core
         {
             var k = Tables.Enemies[Enemies.kind[s]];
             float mult = k.DamageMultiplier[(int)shot.DamageKind];
+            // A rock (Yassine, 8 Nov evening): full damage up to FullUpToHp of max health, above that scaled by FullUpToHp over it, never under 4.
+            if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, RockFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
             float amount = damage * mult;
             if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
             bool shrugged = ShrugsOff(k, hitSource) || Shielded(s, k, shot.DamageKind);

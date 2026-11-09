@@ -686,7 +686,8 @@ namespace Hollowtide.Core
             {
                 int at = Array.IndexOf(b.Items, c.Items[i]);
                 int onBridges = at < 0 ? 0 : Cost.Charge(b.Counts[at], bridges);
-                if (pile[c.Items[i]] < Cost.Charge(Math.Max(0f, c.Counts[i] * tiles - TilePaidAhead[c.Items[i]]), 1f) + onBridges) return "not_enough_" + Tables.Items[c.Items[i]];
+                int have = c.Items[i] == WoodItem && WoodItem >= 0 && StandInItem >= 0 ? pile[WoodItem] + Math.Max(0, pile[StandInItem]) : pile[c.Items[i]];
+                if (have < Cost.Charge(Math.Max(0f, c.Counts[i] * tiles - TilePaidAhead[c.Items[i]]), 1f) + onBridges) return "not_enough_" + Tables.Items[c.Items[i]];
             }
             for (int i = 0; i < b.Items.Length; i++)
                 if (Array.IndexOf(c.Items, b.Items[i]) < 0 && pile[b.Items[i]] < Cost.Charge(b.Counts[i], bridges)) return "not_enough_" + Tables.Items[b.Items[i]];
@@ -704,7 +705,8 @@ namespace Hollowtide.Core
                 need -= used;
                 int whole = Cost.Charge(need, 1f);
                 TilePaidAhead[item] += whole - need;
-                if (whole > 0) AddToPile(item, -whole, toId, toPos);
+                if (whole > 0 && item == WoodItem) PayWood(whole, 0, toPos); // belt tiles keep one shared memory of their planks (id 0)
+                else if (whole > 0) AddToPile(item, -whole, toId, toPos);
             }
         }
 
@@ -717,7 +719,8 @@ namespace Hollowtide.Core
                 TilePaidAhead[item] += c.Counts[i] * tiles;
                 int whole = (int)Math.Floor(TilePaidAhead[item] + 1e-4f);
                 TilePaidAhead[item] -= whole;
-                if (whole > 0) AddToPile(item, whole, fromId, fromPos);
+                if (whole > 0 && item == WoodItem) RefundWood(whole, 0, fromPos);
+                else if (whole > 0) AddToPile(item, whole, fromId, fromPos);
             }
         }
 

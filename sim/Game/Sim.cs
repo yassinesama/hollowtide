@@ -126,6 +126,9 @@ namespace Hollowtide.Game
             events = new EventBuffer(content.Tables.Limits.MaxEvents);
             var t = content.Tables;
 
+            // Planks pay for wood (8 Nov evening): the world stands a plank in for a wood one in every cost.
+            World.WoodItem = Content.Wood;
+            World.StandInItem = Content.Tables.Items.Find("plank");
             foreach (var w in map.Water) World.Grid.MarkWater(w.Polygon, w.Freezes, w.River);
             foreach (var w in map.Water) foreach (var f in w.Fords) World.Grid.MarkFord(f);
             foreach (var mt in map.Mountains) World.Grid.MarkMountain(mt.Polygon);
@@ -225,6 +228,9 @@ namespace Hollowtide.Game
             foreach (var id in researched) h.Add(Content.Techs.IndexOf(FindTech(id))); // nothing when none bought, so older runs keep their hashes
             return h.Value;
         }
+
+        /// <summary>The plank, which stands in for wood (-1 when the content has none).</summary>
+        int plankItem => World.StandInItem;
 
         static readonly string[] GamePartNames = { "clock", "fire", "hero", "rifts+ruins", "spawning", "tutorial" };
 

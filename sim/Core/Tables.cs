@@ -40,7 +40,7 @@ namespace Hollowtide.Core
     }
 
     /// <summary>How a tower or a unit picks between enemies in range.</summary>
-    public enum TargetRule : byte { ClosestToGoal = 0, Strongest = 1, Weakest = 2 }
+    public enum TargetRule : byte { ClosestToGoal = 0, Strongest = 1, Weakest = 2, FlyersFirst = 3, Nearest = 4 }
 
     /// <summary>
     /// A price: parallel lists of item index and amount. Amounts may have decimals for prices per metre (0.5 wood a metre);
@@ -202,6 +202,8 @@ namespace Hollowtide.Core
         public int PierceCount = 1;
         /// <summary>A skimming barrel (the harpoon pier, 8 Nov): its splash takes only what is in the water.</summary>
         public bool Skims;
+        /// <summary>A rock ("fullUpToHp", 8 Nov evening): full damage to a target of up to this max health, above it damage times this over its max health, never under 4. 0: flat.</summary>
+        public float FullUpToHp;
         /// <summary>When above 0, the shot is a cone: everything in range inside this angle is hit at once, no projectile flies.</summary>
         public float ConeDegrees;
         /// <summary>Metres per second. 0 means the hit lands at once (a lightning arc, a pulse).</summary>

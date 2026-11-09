@@ -364,6 +364,12 @@ namespace Hollowtide.Core
         /// <summary>The tick it last began to stand, and the tick something last arrived in it.</summary>
         internal int StoodTick, ArrivedTick;
         /// <summary>The light its judgement asks for now, and since when (World.Lights: it shows only once that has held LightHoldTicks).</summary>
+        /// <summary>
+        /// The building card (8 Nov evening): items made and used, and shots, per 10 s bucket over the last minute (6 buckets, items x 6 for the first
+        /// two). Made on first count (World.CountRate); RateBucket is the 10 s bucket they were last moved to.
+        /// </summary>
+        internal int[] MadeBuckets, UsedBuckets, ShotBuckets;
+        internal int RateBucket;
         internal BuildingLight PendingLight;
         internal LightReason PendingReason;
         internal int PendingSince;

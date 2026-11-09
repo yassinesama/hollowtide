@@ -81,6 +81,35 @@ namespace Hollowtide.Core
             b.IdleTicks = busy ? 0 : b.IdleTicks + 1;
         }
 
+        public const int RateBucketTicks = 200, RateBuckets = 6;
+
+        /// <summary>Counts n of item (or shots, item -1) into this building's card for the current 10 s bucket, clearing the buckets it passed.</summary>
+        internal void CountRate(ref Building b, int kind, int item, int n)
+        {
+            int items = Tables.Items.Count;
+            if (b.ShotBuckets == null) { b.MadeBuckets = new int[items * RateBuckets]; b.UsedBuckets = new int[items * RateBuckets]; b.ShotBuckets = new int[RateBuckets]; b.RateBucket = Tick / RateBucketTicks; }
+            RollRates(ref b);
+            int at = b.RateBucket % RateBuckets;
+            if (kind == 2) b.ShotBuckets[at] += n;
+            else if (kind == 0) b.MadeBuckets[item * RateBuckets + at] += n;
+            else b.UsedBuckets[item * RateBuckets + at] += n;
+        }
+
+        /// <summary>Moves the buckets on to now, clearing the ones for the 10 s spans that passed with nothing counted.</summary>
+        internal void RollRates(ref Building b)
+        {
+            if (b.ShotBuckets == null) return;
+            int now = Tick / RateBucketTicks, items = Tables.Items.Count;
+            for (int step = 0; step < RateBuckets && b.RateBucket < now; step++)
+            {
+                b.RateBucket++;
+                int at = b.RateBucket % RateBuckets;
+                b.ShotBuckets[at] = 0;
+                for (int i = 0; i < items; i++) { b.MadeBuckets[i * RateBuckets + at] = 0; b.UsedBuckets[i * RateBuckets + at] = 0; }
+            }
+            b.RateBucket = now;
+        }
+
         /// <summary>The light of anything on the map by id, so a screen keeps no list of kinds: a belt, a fork, a wall, a gate or an id gone answers None with NotLit.</summary>
         public BuildingLight LightOfId(int id, out LightReason why)
         {

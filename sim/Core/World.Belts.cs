@@ -40,6 +40,7 @@ namespace Hollowtide.Core
                                 b.Out[n.Item]++;
                                 b.OutTotal++;
                                 Stats.ItemsProduced++;
+                                CountRate(ref b, 0, n.Item, 1);
                                 events.Add(CoreEvents.ItemProduced, b.Id, n.Item, 0, 1, b.Pos);
                                 if (n.Remaining < 1f) events.Add(CoreEvents.NodeEmptied, n.Id, n.Item, b.Id, 0, n.Pos);
                             }
@@ -103,7 +104,7 @@ namespace Hollowtide.Core
                     for (int i = 0; i < rec.In.Length; i++) if (b.Stock[rec.In[i]] < rec.InCount[i]) { ok = false; break; }
                     if (!ok) continue;
                     if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) { capped = true; continue; }
-                    for (int i = 0; i < rec.In.Length; i++) { b.Stock[rec.In[i]] -= rec.InCount[i]; b.StockTotal -= rec.InCount[i]; }
+                    for (int i = 0; i < rec.In.Length; i++) { b.Stock[rec.In[i]] -= rec.InCount[i]; b.StockTotal -= rec.InCount[i]; CountRate(ref b, 1, rec.In[i], rec.InCount[i]); }
                     b.Recipe = r;
                     b.Progress = 0;
                     break;
@@ -134,6 +135,7 @@ namespace Hollowtide.Core
                     b.Out[cur.Out[i]] += cur.OutCount[i];
                     b.OutTotal += cur.OutCount[i];
                     Stats.ItemsProduced += cur.OutCount[i];
+                    CountRate(ref b, 0, cur.Out[i], cur.OutCount[i]);
                     events.Add(CoreEvents.ItemProduced, b.Id, cur.Out[i], 0, cur.OutCount[i], b.Pos);
                 }
             }

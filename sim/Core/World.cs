@@ -200,30 +200,105 @@ namespace Hollowtide.Core
         /// <summary>Adds (or with a negative count takes) items; otherId and pos say where they came from or went to.</summary>
         public void AddToPile(int item, int count, int otherId = 0, Vec2 pos = default) { pile[item] += count; LogPile(item, count, otherId, pos); }
 
-        public bool CanAfford(Cost c, float scale = 1f)
+        /// <summary>
+        /// Planks pay for wood (Yassine, 8 Nov evening, "Planks pay for wood"): a plank stands in for a wood one for one in every cost; the pile pays
+        /// wood first, then planks for the rest. Set by the game layer (-1: no stand in). What planks paid for a thing is remembered under its id
+        /// (planksIn), and a refund of its wood gives those planks back first.
+        /// </summary>
+        public int WoodItem = -1, StandInItem = -1;
+        readonly System.Collections.Generic.Dictionary<int, int> planksIn = new System.Collections.Generic.Dictionary<int, int>();
+
+        /// <summary>The planks paid in place of wood for this thing, still to give back on a refund.</summary>
+        public int PlanksPaidFor(int id) => planksIn.TryGetValue(id, out int n) ? n : 0;
+
+        /// <summary>How many of this cost's wood the stand in would pay right now (0 when the pile's wood covers it or there is no stand in).</summary>
+        public int StandInFor(Cost c, float scale = 1f)
         {
+            if (WoodItem < 0 || StandInItem < 0) return 0;
+            int wood = 0, own = 0;
             for (int i = 0; i < c.Items.Length; i++)
-                if (pile[c.Items[i]] < Need(c.Counts[i], scale)) return false;
-            return true;
+            {
+                if (c.Items[i] == WoodItem) wood += Need(c.Counts[i], scale);
+                else if (c.Items[i] == StandInItem) own += Need(c.Counts[i], scale);
+            }
+            return Math.Max(0, Math.Min(wood - Math.Min(wood, pile[WoodItem]), pile[StandInItem] - own));
         }
 
-        /// <summary>The short reason when the pile is short, like not_enough_wood, or null.</summary>
+        /// <summary>Wood plus the planks this cost does not itself need: what can pay its wood.</summary>
+        int WoodAvailable(Cost c, float scale)
+        {
+            if (StandInItem < 0) return pile[WoodItem];
+            int own = 0;
+            for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] == StandInItem) own += Need(c.Counts[i], scale);
+            return pile[WoodItem] + Math.Max(0, pile[StandInItem] - own);
+        }
+
+        public bool CanAfford(Cost c, float scale = 1f) => MissingReason(c, scale) == null;
+
+        /// <summary>The short reason when the pile is short, like not_enough_wood (wood and planks together short), or null.</summary>
         public string MissingReason(Cost c, float scale = 1f)
         {
             for (int i = 0; i < c.Items.Length; i++)
-                if (pile[c.Items[i]] < Need(c.Counts[i], scale)) return "not_enough_" + Tables.Items[c.Items[i]];
+            {
+                int have = c.Items[i] == WoodItem && WoodItem >= 0 ? WoodAvailable(c, scale) : pile[c.Items[i]];
+                if (have < Need(c.Counts[i], scale)) return "not_enough_" + Tables.Items[c.Items[i]];
+            }
             return null;
         }
 
         public void Pay(Cost c, float scale = 1f, int toId = 0, Vec2 toPos = default)
         {
-            for (int i = 0; i < c.Items.Length; i++) AddToPile(c.Items[i], -Need(c.Counts[i], scale), toId, toPos);
+            // Everything but wood first, so a cost that also wants planks keeps its own.
+            for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] != WoodItem || WoodItem < 0) AddToPile(c.Items[i], -Need(c.Counts[i], scale), toId, toPos);
+            for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] == WoodItem && WoodItem >= 0) PayWood(Need(c.Counts[i], scale), toId, toPos);
+        }
+
+        /// <summary>Takes this much wood from the pile, planks for what the wood does not cover, and remembers the planks under toId.</summary>
+        public void PayWood(int need, int toId, Vec2 toPos)
+        {
+            int fromWood = StandInItem < 0 ? need : Math.Min(need, Math.Max(0, pile[WoodItem]));
+            AddToPile(WoodItem, -fromWood, toId, toPos);
+            int planks = need - fromWood;
+            if (planks <= 0) return;
+            AddToPile(StandInItem, -planks, toId, toPos);
+            planksIn[toId] = PlanksPaidFor(toId) + planks;
         }
 
         public void Refund(Cost c, float scale = 1f, int fromId = 0, Vec2 fromPos = default)
         {
-            for (int i = 0; i < c.Items.Length; i++) AddToPile(c.Items[i], Need(c.Counts[i], scale), fromId, fromPos);
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                if (c.Items[i] == WoodItem && WoodItem >= 0) RefundWood(Need(c.Counts[i], scale), fromId, fromPos);
+                else AddToPile(c.Items[i], Need(c.Counts[i], scale), fromId, fromPos);
+            }
         }
+
+        /// <summary>Gives this much wood back: first the planks fromId paid in its place, then wood.</summary>
+        public void RefundWood(int amount, int fromId, Vec2 fromPos)
+        {
+            int planks = Math.Min(amount, PlanksPaidFor(fromId));
+            if (planks > 0)
+            {
+                AddToPile(StandInItem, planks, fromId, fromPos);
+                int left = PlanksPaidFor(fromId) - planks;
+                if (left > 0) planksIn[fromId] = left; else planksIn.Remove(fromId);
+            }
+            if (amount - planks > 0) AddToPile(WoodItem, amount - planks, fromId, fromPos);
+        }
+
+        /// <summary>A sum of items the pile is short of, per item (amounts by item index): wood counts the planks the sum does not itself need.</summary>
+        public bool ShortOf(int[] amounts, int item)
+        {
+            if (item == WoodItem && WoodItem >= 0 && StandInItem >= 0)
+                return amounts[item] > pile[WoodItem] + Math.Max(0, pile[StandInItem] - amounts[StandInItem]);
+            return amounts[item] > pile[item];
+        }
+
+        /// <summary>Wood plus spare planks cover this much wood.</summary>
+        public bool WoodCovers(int need) => WoodItem >= 0 && pile[WoodItem] + (StandInItem >= 0 ? Math.Max(0, pile[StandInItem]) : 0) >= need;
+
+        /// <summary>A thing gone without a refund (destroyed): its plank memory goes with it.</summary>
+        public void ForgetPlanks(int id) => planksIn.Remove(id);
 
         static int Need(float count, float scale) => Cost.Charge(count, scale);
 

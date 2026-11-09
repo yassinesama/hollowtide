@@ -555,6 +555,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Rich();
             sim.Apply(new DebugGive("wood", -10000));
+            sim.Apply(new DebugGive("plank", -10000));                                           // no planks to stand in for wood
             sim.Apply(new DebugGive("wood", 6));                                               // enough for one leg of three edges at 2 wood each
             var l = new PlaceWall(L(new Vec2(5, 4), new Vec2(8, 4), new Vec2(8, 7)), "palisade");
             var r = sim.Check(l);

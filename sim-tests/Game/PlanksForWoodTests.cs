@@ -1,0 +1,63 @@
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // Planks pay for wood (DESIGN.md, 8 Nov evening): a plank stands in for a wood one for one; the pile pays wood first, then planks; a refund
+    // gives back what was paid; not_enough_wood only when wood and planks together fall short.
+    public class PlanksForWoodTests
+    {
+        static Hollowtide.Game.Sim Sim(int wood, int planks)
+        {
+            var sim = G.New(o: new SimOptions { IgnoreFog = true, StartLevel = 5 }, tweak: gc =>
+            {
+                var t = gc.Tables;
+                t.Buildings[t.FindBuilding("arrow_tower")].Cost = new Cost(new[] { t.Items.Find("wood") }, new[] { 10f });
+            });
+            foreach (var item in new[] { "wood", "plank" }) sim.Apply(new DebugGive(item, -sim.State.Pile[item]));
+            sim.Apply(new DebugGive("wood", wood));
+            sim.Apply(new DebugGive("plank", planks));
+            return sim;
+        }
+
+        static int Pile(Hollowtide.Game.Sim sim, string item) => sim.State.Pile[item];
+
+        [Fact]
+        public void A_wood_cost_takes_the_wood_first_then_planks_and_the_check_says_so()
+        {
+            var sim = Sim(wood: 4, planks: 20);
+            var at = new Vec2(6, -6);
+            var check = sim.Check(new PlaceBuilding("arrow_tower", at, 0));
+            Assert.True(check.Ok, check.ToString());
+            Assert.Equal(4, check.Pays["wood"]);
+            Assert.Equal(6, check.Pays["plank"]);
+            var built = sim.Apply(new PlaceBuilding("arrow_tower", at, 0));
+            Assert.True(built.Ok, built.ToString());
+            Assert.Equal(0, Pile(sim, "wood"));
+            Assert.Equal(14, Pile(sim, "plank"));
+            Assert.Equal(6, sim.World.PlanksPaidFor(built.Id));
+        }
+
+        [Fact]
+        public void Taking_it_down_gives_back_the_planks_it_took_and_the_wood()
+        {
+            var sim = Sim(wood: 4, planks: 20);
+            var built = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.Apply(new Remove(built.Id)).Ok);
+            G.Run(sim, 20 * 10);
+            Assert.Equal(4, Pile(sim, "wood"));
+            Assert.Equal(20, Pile(sim, "plank"));
+        }
+
+        [Fact]
+        public void Not_enough_wood_only_when_wood_and_planks_together_fall_short()
+        {
+            Assert.Equal("not_enough_wood", Sim(wood: 4, planks: 5).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Reason);
+            Assert.True(Sim(wood: 4, planks: 6).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
+            Assert.True(Sim(wood: 0, planks: 10).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
+        }
+    }
+}

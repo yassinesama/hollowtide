@@ -74,9 +74,19 @@ namespace Hollowtide.Game
     }
 
     /// <summary>One item on the core's bill: how many it asks and how many of those the pile holds now.</summary>
+    /// <summary>
+    /// One line of the core's bill: the item, how many, how many the pile holds toward it. On the wood line (planks pay for wood, 8 Nov evening)
+    /// Delivered counts the spare planks too, and FromPlanks says how many of Count the planks will pay (the rest is wood). 0 on other lines.
+    /// </summary>
+    /// <summary>One line of a building card: an item, how many it made and how many it used over the last minute.</summary>
+    public struct ItemRate { public int Item; public float MadePerMinute, NeededPerMinute; }
+
+    /// <summary>A tower's card: shots fired over the last minute, its reach in metres, the most shots a minute its current ammo allows, that ammo's damage a shot.</summary>
+    public struct TowerStatsView { public float ShotsPerMinute, Range, MaxShotsPerMinute, DamagePerShot; }
+
     public struct CoreBillLine
     {
-        public int Item, Count, Delivered;
+        public int Item, Count, Delivered, FromPlanks;
     }
 
     public sealed class HeroView
@@ -290,6 +300,51 @@ namespace Hollowtide.Game
             int shots = b.Shots[item] + b.Stock[item] * f.ShotsPerItem;
             if (shots > 0) into.Add(new TowerAmmoLine { Item = item, Shots = shots, MaxShots = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem });
         }
+        /// <summary>
+        /// The building card (8 Nov evening): per item, what this building made and used over the last minute (six 10 s buckets). Into is cleared
+        /// and filled with the items that moved; nothing allocated once the list has grown.
+        /// </summary>
+        public void BuildingStats(in Building b, List<ItemRate> into)
+        {
+            into.Clear();
+            if (b.ShotBuckets == null) return;
+            int n = World.RateBuckets;
+            for (int item = 0; item < t.Items.Count; item++)
+            {
+                int made = LastMinute(b.MadeBuckets, item * n, b.RateBucket), used = LastMinute(b.UsedBuckets, item * n, b.RateBucket);
+                if (made > 0 || used > 0) into.Add(new ItemRate { Item = item, MadePerMinute = made, NeededPerMinute = used });
+            }
+        }
+
+        /// <summary>The sum of the buckets still inside the last minute (those not counted into since they passed are skipped, without touching them).</summary>
+        int LastMinute(int[] buckets, int at, int lastBucket)
+        {
+            int n = World.RateBuckets, now = sim.World.Tick / World.RateBucketTicks, sum = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int bucket = lastBucket - i; // the buckets it holds, newest first
+                if (now - bucket < n) sum += buckets[at + ((bucket % n) + n) % n];
+            }
+            return sum;
+        }
+
+        /// <summary>A tower's card: shots over the last minute, its reach (the ember tree's on top), the most it could fire with its current ammo, and that ammo's damage a shot.</summary>
+        public TowerStatsView TowerStats(in Building b)
+        {
+            var k = t.Buildings[b.Kind];
+            var v = new TowerStatsView { Range = k.Range + sim.World.TowerRangeAdd };
+            if (b.ShotBuckets != null) v.ShotsPerMinute = LastMinute(b.ShotBuckets, 0, b.RateBucket);
+            int ammo = b.Ammo >= 0 ? b.Ammo : b.LastShotItem;
+            var feed = k.FeedByItem != null && ammo >= 0 && ammo < k.FeedByItem.Length ? k.FeedByItem[ammo] : null;
+            if (feed != null)
+            {
+                v.MaxShotsPerMinute = feed.ShotsPerSecond * 60f / Math.Max(0.05f, sim.World.ReloadScale);
+                bool scaled = feed.Projectile >= 0 && feed.Projectile < sim.World.ScaledProjectiles.Length && sim.World.ScaledProjectiles[feed.Projectile];
+                v.DamagePerShot = feed.Damage * (scaled ? sim.World.ShotDamageScale : 1f);
+            }
+            return v;
+        }
+
         /// <summary>The node an extractor is working now (to show the axe on that tree), or 0.</summary>
         public int WorkingNodeId(in Building b) => b.NodeSlot >= 0 && sim.World.Nodes.IsAlive(b.NodeSlot) ? sim.World.Nodes.IdOf(b.NodeSlot) : 0;
         public BuildingKind BuildingKindOf(in Building b) => t.Buildings[b.Kind];
@@ -420,12 +475,24 @@ namespace Hollowtide.Game
             h.Lit = sim.lit;
             h.Hp = hf.Hp;
             h.MaxHp = hf.MaxHp;
-            h.WoodFed = sim.Content.Wood >= 0 ? Math.Min(sim.World.PileOf(sim.Content.Wood), sim.WoodToNextLevel) : 0;
+            int spareForFire = sim.World.StandInItem >= 0 ? Math.Max(0, sim.World.PileOf(sim.World.StandInItem)) : 0;
+            h.WoodFed = sim.Content.Wood >= 0 ? Math.Min(sim.World.PileOf(sim.Content.Wood) + spareForFire, sim.WoodToNextLevel) : 0;
             h.WoodToNext = sim.WoodToNextLevel;
             h.RevealRadius = sim.HearthfireRevealRadius;
             h.Bill.Clear();
+            int billPlanks = 0;
+            foreach (var (item, count) in sim.CoreBill) if (item >= 0 && item == sim.World.StandInItem) billPlanks += count;
             foreach (var (item, count) in sim.CoreBill)
-                if (item >= 0) h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, sim.World.PileOf(item)) });
+            {
+                if (item < 0) continue;
+                if (item == sim.Content.Wood && sim.World.StandInItem >= 0)
+                {
+                    int wood = sim.World.PileOf(item), spare = Math.Max(0, sim.World.PileOf(sim.World.StandInItem) - billPlanks);
+                    int fromWood = Math.Min(count, wood), fromPlanks = Math.Min(count - fromWood, spare);
+                    h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = fromWood + fromPlanks, FromPlanks = fromPlanks });
+                }
+                else h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, sim.World.PileOf(item)) });
+            }
 
             var he = Hero;
             var cfg = sim.Content.Hero;

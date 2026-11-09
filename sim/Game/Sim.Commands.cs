@@ -219,9 +219,9 @@ namespace Hollowtide.Game
                         var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos)); // worked out before it is laid
                         int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
                         var r = DoPlaceBuilding(c, apply);
-                        if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation) };
+                        if (merge) return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Rotation = onBeltRotation, Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation), Pays = r.Pays };
                         if (pk < 0) return r;
-                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0 }; // the ghost's "7 trees in reach"
+                        return new Result(r.Ok, r.Reason, r.Refund, r.Id) { Links = links, Replaced = r.Replaced, InReach = Content.Tables.Buildings[pk].WorkRadius > 0 ? World.lastInReach : 0, Pays = r.Pays }; // the ghost's "7 trees in reach"
                     }
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
@@ -343,9 +343,9 @@ namespace Hollowtide.Game
             if (CoreHasBills) return GrowByBill(apply);
             int need = WoodToNextLevel;
             if (need <= 0) return Result.Fail(Reasons.MaxLevel);
-            if (Content.Wood < 0 || World.PileOf(Content.Wood) < need) return Result.Fail("not_enough_wood");
+            if (Content.Wood < 0 || !World.WoodCovers(need)) return Result.Fail("not_enough_wood"); // planks stand in for wood
             if (!apply) return Result.Success;
-            World.AddToPile(Content.Wood, -need, hearthfireId, Map.Hearthfire);
+            World.PayWood(need, hearthfireId, Map.Hearthfire);
             hearthfireLevel++;
             ApplyHearthfireLevel(silent: false);
             State.Refresh();
@@ -388,12 +388,12 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             if (!apply)
             {
-                if (replaced == 0) return new Result(true, null);
+                if (replaced == 0) return new Result(true, null) { Pays = PaysFor(k.Cost) };
                 var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
                 World.BeltsUnderRefund(kind, c.Pos, back);
                 var preview = new Dictionary<string, int>();
                 for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
-                return new Result(true, null, preview) { Replaced = replaced };
+                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(k.Cost) };
             }
             Dictionary<string, int> refund = null;
             if (replaced > 0)
@@ -533,7 +533,7 @@ namespace Hollowtide.Game
                 if (!WallPieces.Lays(piece.Status)) continue;
                 World.AddPieceCost(piece, running);
                 for (int i = 0; i < running.Length; i++)
-                    if (running[i] > World.PileOf(i))
+                    if (World.ShortOf(running, i))
                     {
                         shortOf = shortOf ?? "not_enough_" + Content.Tables.Items[i];
                         piece.Status = WallPieceStatus.Blocked;
@@ -585,7 +585,9 @@ namespace Hollowtide.Game
                 World.Walls.TryResolve(wid, out int made);
                 World.Walls.items[made].UpgradedFrom = oldKind;
             }
-            for (int i = 0; i < price.Length; i++) if (price[i] > 0) World.AddToPile(i, -price[i], wid, (p.From + p.To) * 0.5f);
+            for (int i = 0; i < price.Length; i++)
+                if (price[i] > 0 && i != Content.Wood) World.AddToPile(i, -price[i], wid, (p.From + p.To) * 0.5f);
+            if (Content.Wood >= 0 && price[Content.Wood] > 0) World.PayWood(price[Content.Wood], wid, (p.From + p.To) * 0.5f);
             return wid;
         }
 
@@ -691,6 +693,7 @@ namespace Hollowtide.Game
 
         Result DoSetTargetRule(SetTargetRule c, bool apply)
         {
+            if ((byte)c.Rule > (byte)TargetRule.Nearest) return Result.Fail(Reasons.UnknownKind);
             var rule = (Hollowtide.Core.TargetRule)(byte)c.Rule;
             if (World.Buildings.TryResolve(c.Id, out int bs))
             {
@@ -718,11 +721,13 @@ namespace Hollowtide.Game
             int need = (int)Math.Ceiling(missingHp / Math.Max(1f, kind.RepairPerItem));
             string item = Content.Tables.Items[kind.RepairItem];
             var cost = new Dictionary<string, int> { [item] = need };
-            int lacks = need - World.PileOf(kind.RepairItem);
+            bool wood = kind.RepairItem == Content.Wood;
+            int have = wood ? World.PileOf(kind.RepairItem) + (plankItem >= 0 ? World.PileOf(plankItem) : 0) : World.PileOf(kind.RepairItem);
+            int lacks = need - have;
             if (lacks > 0) return new Result(false, "not_enough_" + item) { Missing = new Dictionary<string, int> { [item] = lacks }, Cost = cost };
             if (!apply) return new Result(true, null) { Cost = cost };
             var mid = (w.From + w.To) * 0.5f;
-            World.AddToPile(kind.RepairItem, -need, w.Id, mid);
+            if (wood) World.PayWood(need, w.Id, mid); else World.AddToPile(kind.RepairItem, -need, w.Id, mid);
             w.Hp = w.MaxHp;
             events.Add((int)EventType.WallRepaired, w.Id, w.Kind, 0, missingHp, mid);
             return new Result(true, null) { Cost = cost };
@@ -862,9 +867,12 @@ namespace Hollowtide.Game
             if (hearthfireLevel >= Content.HearthfireLevels.Count) return Result.Fail(Reasons.MaxLevel);
             Dictionary<string, int> missing = null;
             string first = null;
+            int billPlanks = 0;
+            foreach (var (item, count) in CoreBill) if (item == plankItem) billPlanks += count;
             foreach (var (item, count) in CoreBill)
             {
-                int lacks = item < 0 ? 0 : count - World.PileOf(item);
+                int have = item == Content.Wood && plankItem >= 0 ? World.PileOf(item) + Math.Max(0, World.PileOf(plankItem) - billPlanks) : item < 0 ? 0 : World.PileOf(item);
+                int lacks = item < 0 ? 0 : count - have;
                 if (lacks <= 0) continue;
                 missing = missing ?? new Dictionary<string, int>();
                 missing[Content.Tables.Items[item]] = lacks;
@@ -873,7 +881,9 @@ namespace Hollowtide.Game
             if (missing != null) return new Result(false, first) { Missing = missing };
             if (!apply) return Result.Success;
             foreach (var (item, count) in CoreBill)
-                if (item >= 0) World.AddToPile(item, -count, hearthfireId, Map.Hearthfire);
+                if (item >= 0 && item != Content.Wood) World.AddToPile(item, -count, hearthfireId, Map.Hearthfire);
+            foreach (var (item, count) in CoreBill)
+                if (item >= 0 && item == Content.Wood) World.PayWood(count, hearthfireId, Map.Hearthfire);
             hearthfireLevel++;
             ApplyHearthfireLevel(silent: false);
             State.Refresh();
@@ -951,6 +961,22 @@ namespace Hollowtide.Game
             var r = taken > 0 ? new Result(true, null) : Result.Fail(all ?? Reasons.NoTarget);
             r.PerUnit = answers;
             return r;
+        }
+
+        /// <summary>What a cost takes from the pile now, item name to count: the wood line split into wood and the planks that stand in for the rest.</summary>
+        Dictionary<string, int> PaysFor(Cost c, float scale = 1f)
+        {
+            var d = new Dictionary<string, int>();
+            int planks = World.StandInFor(c, scale);
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                int n = Cost.Charge(c.Counts[i], scale);
+                if (c.Items[i] == Content.Wood && planks > 0) n -= planks;
+                string name = Content.Tables.Items[c.Items[i]];
+                d[name] = (d.TryGetValue(name, out int had) ? had : 0) + n;
+            }
+            if (planks > 0) { string p = Content.Tables.Items[World.StandInItem]; d[p] = (d.TryGetValue(p, out int had) ? had : 0) + planks; }
+            return d;
         }
 
         /// <summary>Buildings of this kind on the map: standing, rising or a ruin.</summary>

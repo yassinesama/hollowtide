@@ -23,12 +23,14 @@ N = pathlib.Path(sys.argv[3])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
 PICKED = {"U": (1,), "V": (1,), "B": (3,), "H": (1,), "X": (2,), "C": (1,), "F": (1,), "P": (2,)}   # Yassine, 8 Nov 2026
-MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands, from feel's moment.txt at 10 frames a second); a row shows it only once the file is there; the banner (F) waits for feel's retake and the belts (B) for the splice clip, pause (P) is a button, no clip
+MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands, from feel's moment.txt at 10 frames a second); a row shows it only once the file is there; the banner clip shows it turning to working, the hungry one comes with feel's next retake; pause (P) is a button, no clip
     "U": ("buildingupgraded_plank.webm", 0.3),
     "V": ("buildingupgraded_stone.webm", 0.2),
     "H": ("buildingdamaged_stone.webm", 0.3),
     "X": ("buildingdestroyed_stone.webm", 0.3),
     "C": ("shotfired_rock.webm", 0.2),
+    "B": ("beltsrefunded.webm", 0.2),
+    "F": ("bannerchanged.webm", 0.2),
 }
 
 
@@ -122,11 +124,11 @@ def page():
     groups = [
         ("U", "A wall upgraded: wood to plank", to_plank),
         ("V", "A wall upgraded: plank to stone", to_stone),
-        ("B", "A building placed on a belt line: it splices in, the pieces under it come up, a small refund (no game clip yet: feel records one with the splice)", belts),
+        ("B", "A building placed on a belt line: it splices in, the pieces under it come up, a small refund", belts),
         ("H", "A stone building is hit", hit),
         ("X", "A stone building is broken", broken),
         ("C", "The catapult throws", catapult),
-        ("F", "A building's banner light changes colour (no game clip yet: it comes with feel's retake)", banner),
+        ("F", "A building's banner light changes colour (the clip: banner turns to working, the hungry moment comes next)", banner),
         ("P", "Pause and unpause", pause),
     ]
     for key, _, cards in groups:

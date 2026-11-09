@@ -12,6 +12,7 @@
 - UI (saved): the map's name moved off the top strip into a box under the season chip on hover, so it no longer runs under the pile; shot ui-01a-map-tip.
 - Picture run 2 (docs/playtest/2026-11-09-pictures/catapult-retake): the rock leaves the arm with a dust puff and climbs with a grit trail, the turntable reads; the rock is too big (about the frame of the catapult), decided 0.6 m across; the landing frame needs -pairafter in the next compiled build.
 - Picture run 3 (docs/playtest/2026-11-09-pictures/holy-golem-retake2, third take after two run file slips): the holy tower's pulse passes, bell lit gold, ring to its reach, shafts, sparks on the hit enemies, silver and frost crystal spent on the strip. The golem was not in frame; its walk picture rides the next build (-feelboss golem with -pairafter).
+- Picture run 4 (docs/playtest/2026-11-09-pictures/barracks): maps/barracks loads from the built app with -map (strip reads Barracks test), but the belts back up at the barracks' door and no unit is out by 70 s; the prebuilt belt ends lie inside the barracks footprint. Sim probes headless, content fixes the map, world retakes before the handover.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

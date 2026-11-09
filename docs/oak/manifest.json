@@ -9,14 +9,19 @@
     "belt_straight",
     "belt_turn_from_left",
     "belt_turn_from_right",
+    "belt_water_straight",
+    "belt_water_turn_from_left",
+    "belt_water_turn_from_right",
     "catapult",
     "catapult_stone",
     "combiner",
     "combiner_stone",
     "flame_tower",
+    "flame_tower_stone",
     "forge",
     "forge_stone",
     "frost_tower",
+    "frost_tower_stone",
     "gate",
     "gate_plank",
     "gate_stone",
@@ -64,6 +69,6 @@
     "wall_plank",
     "wall_stone"
   ],
-  "written": "2026-11-08 20:42",
+  "written": "2026-11-08 21:05",
   "source": "unity/Assets/Hollowtide/Art/Models/oak"
 }

@@ -3,7 +3,8 @@ rendered on a clear background at 128 by 128, the size of the UI's other icons.
 
 Run headless:
     /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P build_tech_icons.py
-Env: ICONS_OUT (default ./Tech next to this file), OAK_SCRIPT (default ../Models/oak/build_oak.py).
+Env: ICONS_OUT (default UI/Resources/Icons/Tech, ui's folder: Unity loads icons by name only from a Resources folder),
+OAK_SCRIPT (default ../Models/oak/build_oak.py).
 """
 import importlib.util
 import math
@@ -19,7 +20,7 @@ _spec = importlib.util.spec_from_file_location("build_oak", OAK_SCRIPT)
 bo = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bo)
 Shape = bo.Shape
-OUT = os.environ.get("ICONS_OUT") or os.path.join(HERE, "Tech")
+OUT = os.environ.get("ICONS_OUT") or os.path.normpath(os.path.join(HERE, "..", "..", "UI", "Resources", "Icons", "Tech"))
 SIZE = 128
 
 

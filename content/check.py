@@ -699,6 +699,9 @@ def check_view(folder, label, walk_maps):
         # Stone arrows are made in the combiner (5 Nov 15:00), so raw stone at an arrow tower does nothing.
         if "tips" in b:
             errors.append(f"{bname}: tips are gone, an upgrade is an item made elsewhere")
+        # Reinforce steps a gate up like a wall: gate to plank gate to stone gate (8 Nov).
+        if "upgradeTo" in b and b["upgradeTo"] not in buildings:
+            errors.append(f"{bname}: upgradeTo {b['upgradeTo']} is not a building")
         for k in {**b.get("costPerMetre", {}), **b.get("costPerTile", {})}:
             need_item(k, f"{bname} costPerTile or costPerMetre")
         for item, feed in b.get("feeds", {}).items():

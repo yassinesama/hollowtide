@@ -80,5 +80,24 @@ namespace Hollowtide.Sim.Tests.Game
             var rally = w.Buildings.Items[found].Rally;
             Assert.True(Vec2.Dist(rally, new Vec2(0.5f, 6.5f) * GameContent.TileSize) < 0.01f, $"rally at {rally}");
         }
+
+        [Fact]
+        public void The_barracks_maps_filled_barracks_starts_stocked_for_each_recipe_and_makes_from_20_seconds()
+        {
+            // Content 0ac991b: the prebuilt barracks has "fill": 1.0, its hopper stocked with what each recipe needs (9 Nov).
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "barracks.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 3 });
+            var t = sim.Content.Tables;
+            var w = sim.World;
+            int barracks = t.FindBuilding("barracks"), slot = -1;
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && w.Buildings.Items[s].Kind == barracks) slot = s;
+            var stock = w.Buildings.Items[slot].Stock;
+            Assert.Equal((5, 10, 5, 10), (stock[sim.State.ItemIndex("wood")], stock[sim.State.ItemIndex("iron")], stock[sim.State.ItemIndex("stone")], stock[sim.State.ItemIndex("coal")]));
+            var made = new System.Collections.Generic.List<(int tick, string kind)>();
+            for (int tick = 0; tick < 20 * 70; tick++)
+                foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.UnitMade) made.Add((sim.TickCount, t.Units[e.Kind].Name));
+            string said = string.Join(", ", made.Select(m => $"{m.kind} at {m.tick / 20f:0.0} s"));
+            Assert.True(made.Count >= 3 && made[0].tick <= 20 * 21 && made.Select(m => m.kind).Distinct().Count() >= 2, $"made: {said}"); // one every 20 s from the start
+        }
     }
 }

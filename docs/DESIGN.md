@@ -576,3 +576,7 @@ Amended (8 Nov night, Yassine): the saw cut reads as two half logs (flat split f
 ### The catapult's rock takes its time (8 Nov 2026 night, Yassine, playing the 21:38 build)
 
 The rock hit too fast. It now flies at 7 m a second in a high arc (apex about a quarter of the throw's length), lands where it was aimed and hurts on landing, so a long throw hangs in the air a few seconds and a quick runner may slip out from under it. The fire and ice pots fly the same way.
+
+### No enemy is ever stuck (8 Nov 2026 night, Yassine, two shield husks boxed in by trees on the river bank)
+
+The colossus rule becomes every enemy's rule. An enemy that has not moved for 3 s looks for a new road; with none, it walks straight to the nearest road tile, passing through whatever boxed it in (a tree, a rock, a bank), and carries on; a spawn never lands in a pocket with no road to the core. Proven by a sweep: every enemy kind from every rift on every map reaches the core or dies, no stall over 3 s.

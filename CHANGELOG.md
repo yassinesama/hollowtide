@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-11-09
+
+### Shipped
+- Sim e3f4fc3 (563 tests, bench p99 0.87 ms, headless honest 0bbc2e82134c5548 full b3630ca2710d0017, won day 12): hunters walk round the river (his 23:05 log: three bone hounds and a rift ox stood on the west bank by the ford, hunting a unit in a straight line); no enemy stuck (a walker still 3 s walks out of trees and woods to a road, never through rock or water; make enemy-sweep checks every ford with a soldier and a junction); nightlyStrength (hp and hits times 1.06 to the power night minus 1 on Mountain hold); four seasons and twelve nights (win at dawn after night 12, benches play all twelve); gates reinforce wooden to plank to stone one edge at a time keeping the health share; the rock lands where aimed; a wall shields who stands behind it; the overflow junction overflows only once its front belt backs up; the barracks map loads with its rally point.
+- Sim's barracks finding: his hopper was empty and 2 coal sat refused on the belt at the door because the pyromancer was ring 3; content e10983b (ring 2) fixes it and a test proves a ring 2 barracks takes coal and makes a pyromancer.
+
+### Next
+- World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.
+
+### Notes
+- His 21:57 log does not replay (loses night 1 at tick 5546 on both candidate commits, he played to 37641), so the husks in trees have no replay finding; the stuck rule covers them anyway.
+- Difficulty with twelve nights: the generic bot loses the fire on night 1 or 2 on every map. Balance pass owed, not part of this batch.
+
 ## 2026-11-08
 
 ### Shipped

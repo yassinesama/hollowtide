@@ -238,6 +238,8 @@ namespace Hollowtide.Core
                 Land(shot, damage, targetSlot, tp, hitsAir, events);
                 return;
             }
+            // Lead shot (an ember, 9 Nov): a thrown rock or pot lands where its target will be after the flight, not where it stands now.
+            if (LeadShot && shot.Splash > 0) tp = LeadPoint(targetSlot, from, shot.ProjectileSpeed);
             var ps = Projectiles;
             if (!ps.slots.TryAlloc(out int p, out _))
             {
@@ -260,6 +262,49 @@ namespace Hollowtide.Core
             float booked = shot.Splash > 0 ? 0f : ExpectedDamage(targetSlot, damage, shot);
             ps.pending[p] = booked;
             Enemies.pending[targetSlot] += booked;
+        }
+
+        /// <summary>The ember "lead shot" is bought: thrown splash shots aim ahead of their target.</summary>
+        public bool LeadShot;
+
+        /// <summary>
+        /// Where this enemy will stand when a shot from `from` at this speed reaches it: the flight time from the distance, its walk over that
+        /// time along its road (cell by cell on its flow field; a flyer straight on along its heading), worked out twice so the time fits the spot.
+        /// </summary>
+        Vec2 LeadPoint(int s, Vec2 from, float speed)
+        {
+            var e = Enemies;
+            var k = Tables.Enemies[e.kind[s]];
+            var now = new Vec2(e.x[s], e.y[s]);
+            if (speed <= 0 || k.Stationary || e.state[s] != (byte)EnemyState.Walking) return now;
+            float walk = k.Speed * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+            if (e.freezeLeft[s] > 0 || e.stunLeft[s] > 0) walk = 0;
+            var at = now;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float seconds = Vec2.Dist(from, at) / speed;
+                at = AlongRoad(s, k, now, walk * seconds);
+            }
+            return at;
+        }
+
+        /// <summary>The spot this distance further along the enemy's way: its flow field's next cells for a walker, its heading for a flyer.</summary>
+        Vec2 AlongRoad(int s, EnemyKind k, Vec2 pos, float distance)
+        {
+            if (k.Flies) return new Vec2(pos.x + Enemies.headX[s] * distance, pos.y + Enemies.headY[s] * distance);
+            for (int step = 0; step < 64 && distance > 1e-4f; step++)
+            {
+                int c = Grid.CellOf(pos);
+                var field = FieldAt(Enemies.kind[s], c);
+                int next = field.NextCell(c);
+                var to = next >= 0 ? Grid.CellCentre(next) : GoalPos;
+                float d = Vec2.Dist(pos, to);
+                if (d < 1e-4f) break;
+                if (d >= distance) return pos + (to - pos) * (distance / d);
+                pos = to;
+                distance -= d;
+            }
+            return pos;
         }
 
         /// <summary>What a hit would take off this enemy (weakness, resistance, immunity and armour), without hitting it.</summary>

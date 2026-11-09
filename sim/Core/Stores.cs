@@ -230,6 +230,8 @@ namespace Hollowtide.Core
         public ReadOnlySpan<float> Y => y;
         public ReadOnlySpan<float> Hp => hp;
         public ReadOnlySpan<float> MaxHp => maxHp;
+        /// <summary>The building that made each unit (its id), 0 for one not made by a building.</summary>
+        public ReadOnlySpan<int> MadeBy => madeBy;
         public ReadOnlySpan<float> Facing => facing;
         public ReadOnlySpan<byte> State => state;
         public ReadOnlySpan<byte> Rule => rule;

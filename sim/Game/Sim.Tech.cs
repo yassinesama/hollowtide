@@ -83,6 +83,7 @@ namespace Hollowtide.Game
             w.AirShotsPerShot = Math.Max(1, (int)TechAmount(TechEffects.BallistaBoltsPerShot, 1f, false));
             w.RefinerSpeedScale = 1f + TechAmount(TechEffects.RefinerSpeedPct, 0f, false) / 100f;
             w.ExtractSpeedScale = 1f + TechAmount(TechEffects.MineSpeedPct, 0f, false) / 100f;
+            w.LeadShot = TechAmount(TechEffects.CatapultLeadShot, 0f, false) > 0;
             if (w.ScaledProjectiles.Length != Content.Tables.Projectiles.Count)
             {
                 // Arrows and bolts, by their projectile's name (arrow, stoneArrow, fireArrow, bolt, ironBolt...).

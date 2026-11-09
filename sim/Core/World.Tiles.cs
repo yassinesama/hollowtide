@@ -98,7 +98,27 @@ namespace Hollowtide.Core
             int n = Neighbour(cell, side);
             if (n < 0) return false;
             if (OutOn(n, Opposite(side)) == Opposite(side)) return true;
+            // A junction dropped on a running belt feeds on as the tile it replaced did (his 13:27 game, 9 Nov): a belt pointing straight into it
+            // from the far side makes it the feeder of the tile straight past it, ahead of a free giver beside that tile (a camp at a corner).
+            if (buildingAt[n] > 0 && IsJunction(buildingAt[n] - 1) && JunctionPassesToward(n, Opposite(side))) return true;
             return buildingAt[n] > 0 && !GivesFreely(buildingAt[n] - 1) && GivesOn(buildingAt[n] - 1, Opposite(side));
+        }
+
+        /// <summary>
+        /// Items run through the junction on this cell toward dir: a belt (or a junction itself fed that way, a row of them) points straight
+        /// into it from the opposite side.
+        /// </summary>
+        bool JunctionPassesToward(int cell, int dir)
+        {
+            for (int hops = 0; hops < 8; hops++)
+            {
+                int behind = Neighbour(cell, Opposite(dir));
+                if (behind < 0 || WallBars(behind, cell)) return false;
+                if (OutOn(behind, dir) == dir) return true;                                    // a belt running into it that way
+                if (buildingAt[behind] == 0 || !IsJunction(buildingAt[behind] - 1)) return false;
+                cell = behind;                                                                  // a junction behind it: look past that one too
+            }
+            return false;
         }
 
         /// <summary>This building has no fixed giving side: what points away from it decides (a junction gives freely too; a kind with its sides set does not).</summary>

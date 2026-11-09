@@ -365,8 +365,8 @@ namespace Hollowtide.Game
     {
         public const string ArrowDamagePct = "arrowDamagePct", TowerRangeAdd = "towerRangeAdd", TowerReloadPct = "towerReloadPct", BallistaBoltsPerShot = "ballistaBoltsPerShot",
             HeroCarry = "heroCarry", HeroSpeedPct = "heroSpeedPct", HeroBowDamageMul = "heroBowDamageMul", HeroRespawnMul = "heroRespawnMul",
-            RefinerSpeedPct = "refinerSpeedPct", MineSpeedPct = "mineSpeedPct", TreeRegrowMul = "treeRegrowMul", BeltSpeedPct = "beltSpeedPct";
-        public static readonly string[] All = { ArrowDamagePct, TowerRangeAdd, TowerReloadPct, BallistaBoltsPerShot, HeroCarry, HeroSpeedPct, HeroBowDamageMul, HeroRespawnMul, RefinerSpeedPct, MineSpeedPct, TreeRegrowMul, BeltSpeedPct };
+            RefinerSpeedPct = "refinerSpeedPct", MineSpeedPct = "mineSpeedPct", TreeRegrowMul = "treeRegrowMul", BeltSpeedPct = "beltSpeedPct", CatapultLeadShot = "catapultLeadShot";
+        public static readonly string[] All = { ArrowDamagePct, TowerRangeAdd, TowerReloadPct, BallistaBoltsPerShot, HeroCarry, HeroSpeedPct, HeroBowDamageMul, HeroRespawnMul, RefinerSpeedPct, MineSpeedPct, TreeRegrowMul, BeltSpeedPct, CatapultLeadShot };
     }
 
     public sealed class GameContent

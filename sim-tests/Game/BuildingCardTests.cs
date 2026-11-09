@@ -105,6 +105,32 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Empty(rates);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Lead_shot_lands_the_rock_on_a_walker_and_without_it_the_rock_lands_behind(bool lead)
+        {
+            // The ember "lead shot" (9 Nov): the rock lands where its target will be after the flight, along its road; without it, where it was.
+            var sim = Sim(c =>
+            {
+                var f = (JObject)c.Buildings["arrow_tower"]["feeds"]["wood"]; f["splashRadius"] = 1; f["projectileSpeed"] = 3.5;
+                c.Enemies["test_walker"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 5000, \"speed\": 2, \"size\": 0.8, \"damage\": 0}");
+            });
+            sim.World.LeadShot = lead;
+            sim.Apply(new DebugSetPhase("night"));
+            int tower = Tower(sim);
+            int e = Enemy(sim, "test_walker", new Vec2(10, 12));
+            SimEvent? landed = null;
+            Vec2 there = default;
+            for (int t = 0; t < 20 * 10 && landed == null; t++)
+                foreach (var x in sim.Tick().ToArray())
+                    if (x.Type == CoreEvents.ProjectileLanded && x.Id == tower && sim.World.Enemies.TryResolve(e, out int es)) { landed = x; there = new Vec2(sim.World.Enemies.X[es], sim.World.Enemies.Y[es]); break; }
+            Assert.True(landed.HasValue, "the rock lands");
+            float miss = Vec2.Dist(landed.Value.Pos, there);
+            if (lead) Assert.True(miss < 0.5f, $"with the lead it lands {miss:0.00} m from the walker");
+            else Assert.True(miss > 1.5f, $"without it the walker has moved on {miss:0.00} m");
+        }
+
         [Fact]
         public void A_thrown_rock_flies_at_its_feeds_speed_and_lands_where_it_was_aimed()
         {

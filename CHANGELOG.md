@@ -158,6 +158,8 @@
 - The catapult's shots fly slower, 7 m a second on its stone, fire pot and ice pot feeds (content 0e9f67b); the sim gives them a high arc with the hurt on landing.
 - Overflow junction row: belts in on any side, everything out the front (south at rotation 0, like a maker's out side), the rest only when the front is full (content 14fd20d); ui's ghost, sim's behaviour and the model follow.
 - The combiner, forge and kiln take belts in at the back and both sides, so two inputs can arrive side by side; out stays at the front (content 48e5741, after Yassine's combiner stalled on a side belt); ui's ghost shows three red arrows and one blue from the row.
+- Gates step up through Reinforce like walls: gate to plank gate to stone gate (content 3ccf117 upgradeTo chain; sim and ui coded, awaiting their runs).
+- The pyromancer unlocks at ring 2 with the barracks, not ring 3: his ring 2 game could not cook one from coal (decision, content commits units.json).
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

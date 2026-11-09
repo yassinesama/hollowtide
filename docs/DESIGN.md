@@ -600,3 +600,7 @@ The combiner, the forge and the kiln take belts at the back and on both flanks, 
 ### Gates reinforce like walls (8 Nov 2026 night, Yassine)
 
 A gate steps up like a wall piece: wooden gate to plank gate for the plank gate's price, plank gate to stone gate for the stone gate's price, through the same Reinforce button and the box selection, keeping its share of health. Today the three gates were separate kinds with no step between them.
+
+### The pyromancer comes with the barracks (8 Nov 2026, evening)
+
+The pyromancer unit unlocks at ring 2, the same ring as the barracks, not ring 3. Yassine's ring 2 game took a lot of coal into the barracks and no fire mage came out; a unit the player can feed must be one the player can get. Content sets "ring": 2 on the pyromancer row. Sim replays his log to confirm nothing else held the barracks (unit cap of 5, output full).

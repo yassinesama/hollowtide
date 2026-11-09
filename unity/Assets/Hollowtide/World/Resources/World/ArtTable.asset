@@ -21,6 +21,7 @@ MonoBehaviour:
   - bone_archer
   - carrion_kite
   - drowned
+  - golem
   - mire_eel
   - shield_husk
   - chest
@@ -152,6 +153,7 @@ MonoBehaviour:
   - {fileID: 6734695002299961821, guid: f9a30cbb7d69f42ceb1b0f40e52fc926, type: 3}
   - {fileID: 2110455273285194724, guid: 582b90500d0164124bd6f3813c317d65, type: 3}
   - {fileID: 1411521181349924767, guid: c770f95ce57f045b9957fd94b8e9840b, type: 3}
+  - {fileID: 7436502355103134550, guid: 375caf8a741cb4425acc2e5b4d7fea75, type: 3}
   - {fileID: -4565422287931778766, guid: 813a29fef78e146abbfbde95857c5ee5, type: 3}
   - {fileID: 3024037921988049816, guid: e6faee30560d94726843d12a942fe483, type: 3}
   - {fileID: -3175522730760737897, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}
@@ -284,6 +286,7 @@ MonoBehaviour:
   - carrion_kite
   - creature_palette
   - drowned
+  - golem
   - mire_eel
   - shield_husk
   - chest
@@ -371,6 +374,7 @@ MonoBehaviour:
   - {fileID: 566454183269474178, guid: 582b90500d0164124bd6f3813c317d65, type: 3}
   - {fileID: 2800000, guid: 288984abf2f9245fd94e0619fa4d1699, type: 3}
   - {fileID: 566454183269474178, guid: c770f95ce57f045b9957fd94b8e9840b, type: 3}
+  - {fileID: 566454183269474178, guid: 375caf8a741cb4425acc2e5b4d7fea75, type: 3}
   - {fileID: 566454183269474178, guid: 813a29fef78e146abbfbde95857c5ee5, type: 3}
   - {fileID: 566454183269474178, guid: e6faee30560d94726843d12a942fe483, type: 3}
   - {fileID: -5896859550113696748, guid: 6afbb02538b5f42228ff12ef9990df65, type: 3}

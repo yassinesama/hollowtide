@@ -87,8 +87,11 @@ namespace Hollowtide.World
                 if (gap > 0.2f && gap < 6f) p.Measured = p.Measured > 0f ? Mathf.Lerp(p.Measured, gap, 0.5f) : gap;
                 p.LastShot = Time.time;
                 p.Kick = 1f;
-                p.ShotAt = at;
-                var d = at - p.Root.position; d.y = 0f;
+                // A cone shot (the flame) names no single enemy, so the event's point is the tower itself: then the
+                // shot goes where the tower aims (FeelHooks.TowerTargetAt), else the jet and cone point into the tower.
+                var flatAt = at - p.Root.position; flatAt.y = 0f;
+                p.ShotAt = flatAt.sqrMagnitude < 2.25f && p.HasTarget ? p.TargetPos : at;
+                var d = p.ShotAt - p.Root.position; d.y = 0f;
                 if (d.sqrMagnitude > 0.01f) p.Aim = d.normalized;
                 if (!p.Oak) return;
                 // The shot leaves now: from the loaded part, before the loop hides it this frame.

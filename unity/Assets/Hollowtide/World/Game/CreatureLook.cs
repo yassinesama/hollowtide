@@ -14,7 +14,7 @@ namespace Hollowtide.World
     // so feel can play its fall, then goes.
     public sealed class CreatureLook : MonoBehaviour
     {
-        public static readonly string[] Names = { "carrion_kite", "mire_eel", "drowned", "bone_archer", "shield_husk" };
+        public static readonly string[] Names = { "carrion_kite", "mire_eel", "drowned", "bone_archer", "shield_husk", "golem" };   // golem: content 7818765, 9 Nov
         public const byte Dying = 255;   // the State a dead creature's row carries while its anchor lingers
         const float DeathSeconds = 2f, FlashSeconds = 0.06f, FlashEvery = 0.4f, WaterTop = 0.02f;
         static readonly Color Frozen = new Color(0.55f, 0.85f, 1.6f, 1f), Flash = new Color(1.5f, 1.5f, 1.5f, 1f);

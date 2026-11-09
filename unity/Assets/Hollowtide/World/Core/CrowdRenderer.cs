@@ -301,6 +301,13 @@ namespace Hollowtide.World
                 batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 drawn++;
                 if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
+                // The pyromancer's staff tip: a small flickering flame by its right hand, so it reads as a fire mage.
+                if (Marks != null && UseUnits && st != 2 && KindNames != null && kind < KindNames.Count && KindNames[kind] == "pyromancer")
+                {
+                    float bodyH = 1.8f * look.Scale, flick = 0.8f + 0.3f * Mathf.Sin(t * 13f + slot);
+                    var tip = pos + WorldKit.Facing(face) * new Vector3(0.28f * bodyH, 0.72f * bodyH, 0.12f * bodyH);
+                    Marks.Now(GroundMarks.Kind.Flame, tip, 0.22f * flick, 0.95f);
+                }
             }
             for (int i = corpses.Count - 1; i >= 0; i--)
             {

@@ -1345,7 +1345,8 @@ namespace Hollowtide.World
             {
                 "archer" => CrowdRenderer.Bake("Characters/RogueHooded", Resources.Load<Texture2D>("Characters/rogue_texture"), Color.white, Color.black, Clips.WalkA, Clips.Shoot2H, Clips.DeathA, s),
                 "knight" => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, Clips.WalkA, Clips.Chop1H, Clips.DeathA, s),
-                "pyromancer" => CrowdRenderer.Bake("Characters/Mage", Resources.Load<Texture2D>("Characters/mage_texture"), Color.white, new Color(0.4f, 0.12f, 0.02f), Clips.WalkA, Clips.Spellcast, Clips.DeathA, s),
+                "pyromancer" => CrowdRenderer.Bake("Characters/Mage", Resources.Load<Texture2D>("Characters/mage_texture"), new Color(1.4f, 0.5f, 0.25f), new Color(0.45f, 0.12f, 0.02f),   // ember red over the purple mage (design, 9 Nov: it read as a witch)
+                    Clips.WalkA, Clips.Spellcast, Clips.DeathA, s),
                 _ => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, Clips.WalkA, Clips.Chop1H, Clips.DeathA, s),
             };
         }

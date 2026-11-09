@@ -373,7 +373,11 @@ def mountain_hold():
 # barracks south of the fire, which cooks archers (wood and iron), knights (iron and stone) and fire mages (coal) in turn.
 # One rift north sends light waves so the units have work. Nodes are endless, so the test never runs dry. Drawn in old
 # tiles, then grown; the prebuilt block below is in one metre tiles (tile centres).
+# Fix (9 Nov, sim's probe): a mine on iron gives iron ore and the barracks wants iron, so the ore now goes through a forge
+# with its own coal mine, and every mined node is rich (purity 2, twice as fast). The barracks also starts stocked
+# ("fill"), since three units cook one after the other, 20 s each, and all three are wanted out by 70 s.
 BARRACKS_NODES = [("iron_test", "iron", -4, -7, 1.25), ("coal_test", "coal", 5, -7, 1.25), ("quarry_test", "quarry", 0, -9, groves.ROCK_R),
+                  ("coal_forge", "coal", -7, -6, 1.25),
                   ("quarry_spare", "quarry", 2, -10, groves.ROCK_R)]  # the start ring wants 2 rocks; the hero can pick at this one
 BARRACKS_GROVE = (-6.5, -1.5, 9)
 BARRACKS_RIFT = (0, 10)
@@ -385,7 +389,8 @@ def barracks():
     fire = [0, 0]
     gx, gy, gn = BARRACKS_GROVE
     nodes = groves.nodes("woods_camp", gx, gy, gn, groves.TREE_WOOD, 1.0, turn=groves.away(gx, gy, fire))
-    nodes += [{"id": nid, "kind": kind, "pos": [x, y], "radius": r, "amount": ENDLESS, "purity": 1.0} for nid, kind, x, y, r in BARRACKS_NODES]
+    nodes += [{"id": nid, "kind": kind, "pos": [x, y], "radius": r, "amount": ENDLESS, "purity": 1.0 if kind == "quarry" and nid == "quarry_spare" else 2.0}
+              for nid, kind, x, y, r in BARRACKS_NODES]
     first, growth, last = BARRACKS_WAVE
     m = {"lengthsIn": "tiles", "name": "Barracks test", "width": 25, "height": 25, "origin": "centre", "maxRing": 3,
          "hearthfire": {"pos": fire}, "startRevealRadius": 12, "fireClearTiles": 10, "startLevel": 3,
@@ -404,15 +409,19 @@ def barracks():
     ix, iy = mines["iron_test"]
     kx, ky = mines["coal_test"]
     qx, qy = mines["quarry_test"]
+    fx, fy = mines["coal_forge"]
     belts = [
         [[cx + 0.5, cy - 0.5], [-9.5, cy - 0.5], [-9.5, -6.5], [-0.5, -6.5], [-0.5, -7.5]],   # wood, into the north side
-        [[ix + 0.5, iy + 0.5], [ix + 0.5, -8.5], [-0.5, -8.5]],                                # iron, into the west side
+        [[ix + 0.5, iy + 0.5], [ix + 0.5, -11.5]],                                             # iron ore, into the forge's south side
+        [[fx + 0.5, fy + 0.5], [-8.5, fy + 0.5]],                                              # the forge's coal, into its west side
+        [[-7.5, -9.5], [-7.5, -8.5], [-0.5, -8.5]],                                            # iron out of the forge's north side, into the barracks' west side
         [[kx - 0.5, ky + 0.5], [kx - 0.5, -8.5], [1.5, -8.5]],                                 # coal, into the east side
         [[qx + 0.5, qy + 0.5], [qx + 0.5, -9.5]],                                              # stone, into the south side
     ]
-    buildings = [{"kind": "barracks", "pos": [bx, by], "rotation": 0, "rally": BARRACKS_RALLY},
+    buildings = [{"kind": "barracks", "pos": [bx, by], "rotation": 0, "fill": 1.0, "rally": BARRACKS_RALLY},
                  {"kind": "lumber_camp", "pos": camp, "rotation": 0}]
     buildings += [{"kind": "mine", "pos": p, "rotation": 0} for p in mines.values()]
+    buildings.append({"kind": "forge", "pos": [-7.5, -10.5], "rotation": 180})   # turned: in south, east, west; out north
     # No tree on a belt or under a building (the camp's own tile excepted, a camp clears the tree under it).
     taken = set()
     for line in belts:
@@ -420,7 +429,7 @@ def barracks():
             steps = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
             taken |= {(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps) for s in range(steps + 1)}
     for b in buildings[:1] + buildings[2:]:
-        side = 3 if b["kind"] == "barracks" else 2
+        side = 3 if b["kind"] in ("barracks", "forge") else 2
         h = (side - 1) / 2
         taken |= {(b["pos"][0] - h + i, b["pos"][1] - h + j) for i in range(side) for j in range(side)}
     m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n is m["nodes"][0] or not (terrain.tree_cells(n) & taken)]

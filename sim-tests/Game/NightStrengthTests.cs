@@ -102,6 +102,22 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_barracks_with_no_rally_set_sends_its_units_out_of_its_front_not_onto_its_own_centre()
+        {
+            // His 13:27 game: two pyromancers stood on the barracks' own centre, hidden by its model.
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var sim = G.Rich(5, map: map);
+            var placed = sim.Apply(new PlaceBuilding("barracks", G.Foot(6, 2, 3), 180));          // front north at 180
+            Assert.True(placed.Ok, placed.ToString());
+            var w = sim.World;
+            Assert.True(w.Buildings.TryResolve(placed.Id, out int s));
+            var b = w.Buildings.Items[s];
+            Assert.True(b.Rally.y > b.Pos.y + b.Half, $"the rally {b.Rally} is outside its north edge (centre {b.Pos})");
+            Assert.True(System.Math.Abs(b.Rally.x - b.Pos.x) < 0.01f);
+        }
+
+        [Fact]
         public void Units_from_one_barracks_stand_apart_at_its_rally_point()
         {
             // World's 70 s picture, 9 Nov: archer, knight and pyromancer stood on one spot and looked like one pyromancer.

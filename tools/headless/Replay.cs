@@ -27,7 +27,7 @@ namespace Hollowtide.Headless
                 {
                     foreach (var e in sim.Tick())
                         if (e.Type == CoreEvents.ItemProduced) Made[e.Id] = (Made.TryGetValue(e.Id, out int n) ? n : 0) + (int)e.Amount;
-                        else if (e.Type == CoreEvents.UnitMade) Made[e.Other] = (Made.TryGetValue(e.Other, out int n) ? n : 0) + 1;
+                        else if (e.Type == CoreEvents.UnitMade) { Made[e.Other] = (Made.TryGetValue(e.Other, out int n) ? n : 0) + 1; UnitsMade.Add((e.Id, e.Kind, e.Other, sim.TickCount)); }
                     if (Lines && sim.TickCount % Every(sim.TickCount) == 0) Line(sim);
                 }
                 if (sim.Outcome != Outcome.Running) { after++; continue; } // the game ended here: what the log holds after it is not played (as the bridge does)
@@ -50,6 +50,12 @@ namespace Hollowtide.Headless
                 for (int s = 0; s < u.High; s++)
                     if (u.IsAlive(s) && !u.Special[s]) { string n = sim.Content.Tables.Units[u.Kind[s]].Name; count[n] = (count.TryGetValue(n, out int c) ? c : 0) + 1; }
                 Console.WriteLine("units:" + (count.Count == 0 ? " none" : string.Concat(count.Select(kv => $" {kv.Key} {kv.Value}"))));
+                foreach (var m in UnitsMade)
+                {
+                    string where = u.TryResolve(m.id, out int us) ? $"now at ({u.X[us]:0.0}, {u.Y[us]:0.0}) hp {u.Hp[us]:0}" : "gone (died)";
+                    string rally = sim.World.Buildings.TryResolve(m.by, out int bs) ? $", rally ({sim.World.Buildings.Items[bs].Rally.x:0.0}, {sim.World.Buildings.Items[bs].Rally.y:0.0})" : "";
+                    Console.WriteLine($"  made {sim.Content.Tables.Units[m.kind].Name} {m.id} by {m.by} at t={m.tick / 20f:0.0}s, {where}{rally}");
+                }
             }
             Console.WriteLine($"hash {sim.Hash():x16} after {sim.TickCount} ticks");
             return 0;
@@ -57,6 +63,8 @@ namespace Hollowtide.Headless
 
         /// <summary>Per building id, how many items (or units) it made over the replay.</summary>
         static readonly System.Collections.Generic.Dictionary<int, int> Made = new System.Collections.Generic.Dictionary<int, int>();
+        /// <summary>Every unit made over the replay: its id, kind, the building and the tick.</summary>
+        static readonly System.Collections.Generic.List<(int id, int kind, int by, int tick)> UnitsMade = new System.Collections.Generic.List<(int, int, int, int)>();
 
         /// <summary>REPLAY_MAKERS=1: every maker and barracks at the end: its hopper, what it is making and how far, and when idle what it lacks.</summary>
         static void Makers(Hollowtide.Game.Sim sim)

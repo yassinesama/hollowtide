@@ -130,6 +130,15 @@ namespace Hollowtide.Core
             };
             Buildings.items[slot].NodeKind = -1;
             Buildings.items[slot].UnloaderItem = -1;
+            if (k.Role == BuildingRole.Barracks)
+            {
+                // Its units gather just outside its front (south at rotation 0), not on its own centre where the building hides them (9 Nov, his
+                // 13:27 game: two pyromancers he never saw). A rally set by the player or the map replaces it.
+                int front = Sides.FirstSide(Sides.Rotate(Sides.South, rotation));
+                var dir = front == 0 ? new Vec2(0, 1) : front == 1 ? new Vec2(1, 0) : front == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+                var spot = pos + dir * (k.Size * 0.5f + Grid.CellSize * 1.5f);
+                if (Grid.InMap(spot) && !Grid.Solid(Grid.CellOf(spot), lakesFrozen)) Buildings.items[slot].Rally = spot;
+            }
             if (k.Role == BuildingRole.Merge) Buildings.items[slot].Crossing = NewCrossing();
             if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0 && nodeSlot >= 0)
             {

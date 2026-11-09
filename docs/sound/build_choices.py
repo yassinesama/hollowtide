@@ -96,10 +96,12 @@ def card_html(i, card, page, group):
     colour = COLOURS[i]
     second = (f'<button data-card="{key}" data-do="walk">&#9654; {page["run"]["label"]}</button>' if page.get("run") else "")
     takes_word = "1 take" if len(made) == 1 else f"{len(made)} different takes"
+    moment = page.get("moments", {}).get(group)   # (clip path next to the page, second the moment lands): the card shows the game moment and its sound plays then
+    video = (f'<video class="moment" src="{moment[0]}#t=0.05" data-at="{moment[1]}" muted playsinline preload="auto"></video>\n  ' if moment else "")
     html = f'''<section class="card" style="border-color:{colour}">
   <div class="top"><span class="num" style="background:{colour}">{group_label(group)}{i}</span><span class="tip nm" tabindex="0">{card["name"]}<span class="pop">{detail}</span></span></div>
   <p class="ln">{card["line"]}</p>
-  <div class="btns"><button data-card="{key}" data-do="one">&#9654; {page.get("play", "Once")}</button>{second}</div>
+  {video}<div class="btns"><button data-card="{key}" data-do="one">&#9654; {page.get("play", "Once")}</button>{second}</div>
   {drawing(made[0], colour, max(len(t) for t in made) / RATE)}
   <div class="chips"><span class="chip">{takes_word}</span><span class="chip">{short}</span></div>
 </section>'''
@@ -128,6 +130,7 @@ h1 { font-size:28px; margin:0 0 2px; } h3 { font-size:20px; margin:30px 0 10px; 
 .btns { display:flex; gap:8px; } button[data-do] { flex:1; border:0; border-radius:8px; padding:12px 6px; background:#2d343d; color:#e6e8eb; font:700 16px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; cursor:pointer; }
 button[data-do].on { background:#d9a441; color:#14171c; }
 .wave { display:block; width:100%; height:44px; margin:9px 0 6px; }
+.moment { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#000; border-radius:8px; margin:0 0 8px; }
 .chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { background:#2d343d; border-radius:12px; padding:3px 10px; font-size:13px; font-weight:600; }
 .then { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
 .t { background:#1c2128; border:1px solid #39414c; border-radius:10px; padding:10px 12px; font-size:15px; }

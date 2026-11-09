@@ -22,6 +22,11 @@ N = pathlib.Path(sys.argv[3])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
 PICKED = {"B": (2,), "H": (1,), "R": (1,), "K": (0,)}   # Yassine, 8 Nov 2026; the other rows wait for the game moment clips
+MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands, measured by shift-feel); a row shows it only once the file is there; no clip yet for the barrel burst (R)
+    "B": ("ballista_loose.webm", 0.2), "H": ("harpoon_loose.webm", 0.3), "K": ("kite_dive.webm", 0.3),
+    "S": ("kite_snatch.webm", 0.3), "E": ("eel_bite.webm", 0.3), "W": ("eel_surface.webm", 0.3),
+    "A": ("archer_loose.webm", 0.2), "D": ("husk_block.webm", 0.2), "U": ("drowned_rise.webm", 0.2),
+}
 
 
 def page():
@@ -135,7 +140,7 @@ def page():
     for key, _, cards in groups:
         for k in PICKED.get(key, ()):
             cards[k]["line"] += PICK
-    sub = "The sounds for the second wave (8 Nov 2026): two new towers, the barrel, and the new enemies. Picked by Yassine on 8 Nov 2026: B2 H1 R1 K0, marked picked, cut into game clips by build_second_wave_picks.py. The other rows are still to pick. All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
+    sub = "The sounds for the second wave (8 Nov 2026): two new towers, the barrel, and the new enemies. Picked by Yassine on 8 Nov 2026: B2 H1 R1 K0, marked picked, cut into game clips by build_second_wave_picks.py. The other rows are still to pick. Press a card: a short muted clip of the game moment plays, and the sound lands when the moment does (clips by shift-feel from the game; none yet for the barrel). All CC0, made from packs already credited. The words on the cards come from the pack names and from measuring each sound, since the page was made without listening. Hover or tap a name for the source."
     then = [
         ("All CC0", "Every sound here is CC0, free with no credit line, from packs already in CREDITS.md. No new download."),
         ("Towers at tower level", "The ballista and harpoon shots play at -20 dB like every tower shot; the enemy sounds sit a little under."),
@@ -143,7 +148,8 @@ def page():
         ("Snatch is one per item", "The kite plays its snatch once per item taken (the ItemLost event), at most one at a time."),
         ("Phones lose the deep parts", "Low spring, Deep splash and Burble and groan are mostly low; a phone plays less of them."),
     ]
-    return dict(title="Second wave sounds", sub=sub, seconds=0.8, fade=0.2, then=then, groups=groups)
+    moments = {g: (f"moments/{name}", at) for g, (name, at) in MOMENTS.items() if (bc.HERE / "moments" / name).exists()}
+    return dict(title="Second wave sounds", sub=sub, seconds=0.8, fade=0.2, then=then, groups=groups, moments=moments)
 
 
 def main():

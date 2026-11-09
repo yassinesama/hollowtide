@@ -68,11 +68,15 @@ function begin(button) {
 """
 
 # build_choices.py pages: Once plays one take, the second button plays RUN.count takes spread out
+# A card with a game moment clip (a muted video) restarts it on the press and plays the sound when the moment lands (data-at)
 CHOICES_PRESS = """function press(button) {
   const list = begin(button);
   if (!list) return;
-  if (button.dataset.do === 'one') play(button, list, [[Math.floor(Math.random() * list.length), 0, 0]]);
-  else play(button, list, order(RUN.count, list.length).map((n, i) => [n, i * RUN.gap + Math.random() * RUN.loose, RUN.jitter]));
+  const card = button.closest('.card'), v = card ? card.querySelector('video.moment') : null;
+  const at = v ? parseFloat(v.dataset.at) || 0 : 0;
+  if (v) { v.currentTime = 0; const p = v.play(); if (p) p.catch(() => {}); }
+  if (button.dataset.do === 'one') play(button, list, [[Math.floor(Math.random() * list.length), at, 0]]);
+  else play(button, list, order(RUN.count, list.length).map((n, i) => [n, at + i * RUN.gap + Math.random() * RUN.loose, RUN.jitter]));
 }
 """
 

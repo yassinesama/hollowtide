@@ -109,6 +109,7 @@
 - Pictures build6 (docs/playtest/2026-11-09-build6): the tower jet aims right but the cone is far too big (cut to the aim point next build); the pyromancer staff jet passes; the catapult reads as winding mid reload; the golem's eye is amber but it still glides (the golem is drawn through the boss table, so feel's part gait does not drive it).
 - Correction: the golem is already a parts creature in CreatureLook (6db93f4), the boss table never touches it; the glide is a gap between feel's gait and the creature, feel checks. World's cone fix saved (2 m flare plus the narrow jet to the aim point).
 - UI f3b2941 (48 files under UI, icons included, 272 of 272): shots prove the unit panel, right click moving the unit with the hero still, the barracks Find (2 units out), the short splice line. Saved for next cycle: rally words on the units line, a lighter faded unit in the ring. Icons missing: Buildings/belt_overflow and belt_water (world's IconRender).
+- Mac rebuild 14:02 (ui f3b2941, cone fix): 0 errors, smoke passed. World 8017ad0: the flame tower's flame is a short flare at the mouth with a narrow jet to where it aims; IconRender knows the overflow and water belt.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -9,6 +9,7 @@
 - UI aac3839: seasons strip (Night x of 12, season word tinted per name), gate Reinforce, cooking row, overflow front, three-in arrows and wording, planks wording; 19 files under UI, uncompiled until its check.
 - Mac build on head 8cc761d (ui aac3839): 0 errors, 175 MB app, smoke passed, maps/barracks in the content index. Not yet handed over: pictures first.
 - Picture run 1 (docs/playtest/2026-11-09-pictures/breath): with -noshotlight the flame tower stays its own colour and the burning husk reads; the breath shows as orange puffs on the hit husks, no cone from the mouth yet (world looks at the cone in code, next build). Top strip reads Night 1 of 12 and Summer; the map name runs under the pile icons (ui).
+- UI (saved): the map's name moved off the top strip into a box under the season chip on hover, so it no longer runs under the pile; shot ui-01a-map-tip.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

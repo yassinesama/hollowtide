@@ -342,4 +342,10 @@ Overflow junction (8 Nov night, Yassine): kind `belt_overflow`, `PlaceBuilding("
 ## Ruins (9 Nov 2026)
 
 - Belt drag over a ruined belt piece or junction: allowed, the piece is rebuilt in place as part of the line at its price (a junction comes back a junction). A ruined building blocks the drag with reason `ruin_in_the_way_<building kind id>` (bare `ruin_in_the_way` when no kind); ui words it "A ruined arrow tower is in the way: rebuild or take it down".
-- Command `RebuildAll{ids}` rebuilds every ruin in the list at its rebuild price; answer `Result.PerUnit` (id, reason: null when done, else `not_enough_<item>`, `busy`, `enemies_on_it`). World maps it to ui's `UiResult.perId` (list of `UiIdAnswer{id, reason}`), the same way as RepairAll. Sim confirms the final names when the work lands.
+- Command `RebuildAll{ids}` rebuilds every ruin in the list at its rebuild price; answer `Result.PerUnit` (id, reason: null when rebuilt, else `not_a_ruin`, `under_attack`, `busy`, `too_far`, `not_enough_<item>`). A rebuilt ruin raises `BuildingPlaced` with Other 1, no new frame. World maps it to ui's `UiResult.perId` (list of `UiIdAnswer{id, reason}`). Landed in sim 839a70d.
+
+## Belts, 9 Nov 2026 (sim 839a70d and the splice to follow)
+
+- Side joins: a belt ending on another belt's back or side links into it, bends included; the tile's feeders take turns. `EndsBesideBelt` is true only at a bridge tile's side now.
+- Building on a belt line (next commit): allowed when the belt enters an in side and leaves the out side, pieces refunded, line spliced; refused `belt_crosses_<kind>` when it would cross sideways or pass through a tower or storehouse; `Result.Warning` `belt_item_not_taken_<item>` when the line carries what the building does not take (ui shows amber, world maps it to `UiResult.warning`).
+- Admin `EndlessPile(On)`; map key `dayOnly`; prebuilt `"item"` on an unloader; headless mode `belt-golden <log> <name> [--bless]` writing docs/playtest/golden/<name>.json.

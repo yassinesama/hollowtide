@@ -495,6 +495,7 @@ namespace Hollowtide.World
             if (shots != null) shots.Marks = marks;
             bolts = Add<BoltRenderer>("lightning");
             towers = new TowerMotion(marks, transform);
+            gameObject.AddComponent<UnitJets>();   // the pyromancer's short flame jet
             // Each tower's time between shots with the ammo it holds now: content's feeds.<item>.shotsPerSecond.
             var itemNames = sim.ItemNames;
             towers.SecondsPerShot = (kind, item) =>

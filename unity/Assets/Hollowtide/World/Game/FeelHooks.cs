@@ -228,6 +228,17 @@ namespace Hollowtide.World
         public static float Reload(int buildingId) => towerReload.TryGetValue(buildingId, out var r) ? r : 1f;
         // What a tower aims at now (an enemy id; 0 none), and where that is (false when nothing or not found).
         public static int TowerTarget(int buildingId) => towerTarget.TryGetValue(buildingId, out var t) ? t : 0;
+        // A live unit's position on the ground and its facing, from the last snapshot; false when it is gone.
+        public static bool UnitAt(int unitId, out Vector3 at, out float facing)
+        {
+            at = default; facing = 0f;
+            if (lastSnap == null || !SimIds.IsUnit(unitId)) return false;
+            var u = lastSnap.Units; int slot = SimIds.Slot(unitId);
+            if (slot >= u.High || !u.Alive[slot]) return false;
+            at = WorldKit.ToWorld(u.X[slot], u.Y[slot], 0f); facing = u.Facing[slot];
+            return true;
+        }
+
         public static bool TowerTargetAt(int buildingId, out Vector3 at)
         {
             at = default;
@@ -439,7 +450,7 @@ namespace Hollowtide.World
                         Surfaced?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at);
                         break;
                     case EventTypes.ShotFired:
-                        TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, TargetAt(s, e.Other, at));
+                        TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, TargetAt(s, e.Other, NearestEnemy(s, e.X, e.Y, 9f, at)));
                         break;
                 }
             }
@@ -473,6 +484,20 @@ namespace Hollowtide.World
         }
 
         // Where a target stands: an enemy's slot from its id, else the event's spot.
+        // A shot that names no enemy (a cone: the flame) goes toward the live enemy nearest where it was fired, within
+        // reach metres; the fallback when none is that near (9 Nov: the flame jet aimed into its own tower).
+        static Vector3 NearestEnemy(RenderSnapshot s, float x, float y, float reach, Vector3 fallback)
+        {
+            var en = s.Enemies; int best = -1; float bestD = reach * reach;
+            for (int i = 0; i < en.High; i++)
+            {
+                if (!en.Alive[i]) continue;
+                float dx = en.X[i] - x, dy = en.Y[i] - y, d = dx * dx + dy * dy;
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best >= 0 ? WorldKit.ToWorld(en.X[best], en.Y[best], 1f) : fallback;
+        }
+
         static Vector3 TargetAt(RenderSnapshot s, int id, Vector3 fallback)
         {
             int slot = SimIds.Slot(id);

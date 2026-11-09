@@ -64,6 +64,7 @@
 - Mac rebuild 10:49: 0 errors, smoke passed. World f8b521e: flame shots that name no enemy (flame tower, pyromancer) aim at the nearest enemy so the jet and cone reach the husks; the pyromancer shoots a short jet from its staff tip (UnitJets).
 - Build4 retakes (docs/playtest/2026-11-09-build4): the pyromancer's staff jet passes (a clear flame from the staff to the front husks); the tower jet now leaves the top sideways toward a husk, close retake owed (camera= came out at 26.7 m, world looks into the zoom); the barracks map in the app still gives one pyromancer at 70 s against headless's three kinds, sim replays both logs on the same content next slot.
 - camera= drift on two build4 runs: the look check set the distance right and something zoomed the test window afterwards (likely scroll input reaching it while on screen); next build the look check ignores camera input.
+- Feel's soundclips run on build4: five clips good (stone upgrade, plank upgrade, stone hit, stone collapse, catapult throw) in docs/playtest/2026-11-08-feel/soundclips/webm; the banner clip caught the wrong moment (retake next cycle with the feed cut); belts refund needs no clip any more. Sound rebuilds the build sounds page with the clips.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

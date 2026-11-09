@@ -659,3 +659,5 @@ Lesson for the design desk, from Yassine's "why do you remove things that work?"
 ### The catapult reloads in 5 s (9 Nov 2026, 13:35)
 
 Yassine: "the catapult should have 5 sec of reload time". One rock every five seconds (shotsPerSecond 0.2, was 0.5), both for stone and fire pots. The arm winds back slowly over the wait and the next rock is loaded, so the reload reads on the machine.
+
+Lead shot (Yassine, same minute): an ember tech, Lead shot, makes the catapult aim where the swarm will be when the rock lands (flight time from the distance, the target's spot along its road at its speed). Without it the catapult aims at where the target stands and misses runners.

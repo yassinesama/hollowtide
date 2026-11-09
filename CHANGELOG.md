@@ -96,6 +96,7 @@
 - Content 64c3d3a and d070f10: the sandbox runs (swarm waits three minutes, stone to both combiners, a barracks fed by forge iron through an overflow junction and three unloaders makes all three units; every maker working at 60 s).
 - From his 13:27 game (log 2026-11-09-132726-mountain-hold.jsonl): a working camp belt stopped when he dropped a junction on a tile of it just before its corner, then one on the corner. Rule: a junction dropped on a running belt keeps the line flowing as before; sim replays the log, fixes, tests.
 - Decision: the catapult reloads in 5 s (shotsPerSecond 0.2 on stone and fire pot, content); the arm winds back over the wait (world or feel).
+- Decision: Lead shot ember tech, the catapult aims where the swarm will be when the rock lands (sim effect catapultLeadShot, content row and icon).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

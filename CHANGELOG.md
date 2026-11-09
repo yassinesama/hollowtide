@@ -87,6 +87,7 @@
 - Pictures pair 1 (docs/playtest/2026-11-09-build5): the barracks map passes at tick 1400 (archer, knight and pyromancer standing apart at the rally point, logged by kind); the splice ghost shows the sideways refusal well; the placed splice was refused because the sawmill at rotation 0 sat across an east to west belt, retake on a north to south belt. Rule for ui: a ghost over a belt turns itself to the belt's direction.
 - UI (saved): a building dropped on a belt turns itself to take the belt in and give it on (Turned to fit the belt, R still turns it; a test checks every maker against the sim's sockets); shot ui-05d2.
 - Pictures pair 2 (docs/playtest/2026-11-09-build5): side join passes (the north belt's stone mixes into the main line), splice passes (sawmill on a north to south belt, logs in, a plank out, 3 pieces refunded), ghost reads Splices into the belt; the tower jet still points at the nearest husk because the flame's ShotFired names no enemy (sim adds the aimed id, next build).
+- Pictures pair 3 (docs/playtest/2026-11-09-build5): the overflow junction's gold plate shows (magenta gone), logs pass both sides; content's golem model reads as a golem but glides (feel's gait was saved after the build) and its eye reads pale blue at night, not amber.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

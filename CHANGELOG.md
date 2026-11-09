@@ -168,6 +168,7 @@
 - Content f3da004 and 6693c4b: Mountain hold maxRing 3, silver_far node past the ford near the rift, map picture.
 - Decision: four seasons of three nights (summer, autumn, hard winter, spring), Mountain hold waves to night 12 with five bosses and golems from night 7, enemies 6 percent stronger per night (nightlyStrength, sim), content writes the rows.
 - Decision: a small barracks test map, content/maps/barracks.json, everything prebuilt and fed; make play-barracks launches it (Makefile).
+- World: the season reaches the world by name from content (was hard coded to two); -map maps/barracks.json already reaches the Mac player; ui gets seasonName and seasonCount for the top strip; content adds autumn and spring night sound rows.
 
 ### Next
 - Feel's dragon rerun and hound picture runs, then world's ox run (side camera, paused a second before the picture, material and hit log next to the dragon's) to settle the white ox; then a build with the wide boss path so Yassine reviews the bosses with their feet on land.

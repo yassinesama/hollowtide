@@ -7,6 +7,7 @@
 - Sim's barracks finding: his hopper was empty and 2 coal sat refused on the belt at the door because the pyromancer was ring 3; content e10983b (ring 2) fixes it and a test proves a ring 2 barracks takes coal and makes a pyromancer.
 - World bridge check on sim e3f4fc3 passed (3600 ticks, 0.011 ms a tick, new Mountain hold baselines dbb3b5f3e305eb94 and 9165d987c69c9323, equilibrium bf36b3dbab3555b8; proofs in unity/Logs/proof). Bridge 9c3269f: the card shows embers and research, what is cooking with seconds left and what it lacks, FlyersFirst and Nearest target rules, what a placement pays, season name and night count. World 8100870: snow, winter light and season sounds by season name; the rock arcs a quarter of its throw; -noshotlight.
 - UI aac3839: seasons strip (Night x of 12, season word tinted per name), gate Reinforce, cooking row, overflow front, three-in arrows and wording, planks wording; 19 files under UI, uncompiled until its check.
+- Mac build on head 8cc761d (ui aac3839): 0 errors, 175 MB app, smoke passed, maps/barracks in the content index. Not yet handed over: pictures first.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

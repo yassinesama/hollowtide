@@ -84,6 +84,7 @@
 - Mac build 11:23 on sim f17f0da: 0 errors, smoke passed. Bridge aed978e: RebuildAll answers ruin by ruin, endless pile and tag, placement warnings, refund flag back. World 4cca092: the jet follows its own shot with a narrower cone, fixed camera pictures ignore the wheel, -tickshot and a unit count log. Pictures next.
 - Sound 40fea06: the three belts refund clips and metas back, 124 clips named, none missing. The refund sound is back with the belt splice (it plays in the build after this one).
 - Sandbox cause (sim's probe): the belts loaded fine but the endless swarm starts at once and burns and smashes them, and no stone reached the combiners. Content's redo (uncommitted, waits on sim's 60 s proof): endless waits 3 minutes (sim fromMinute), stone into both combiners, iron through an overflow junction feeding a barracks, unloaders on two new storehouses feeding the barracks, fill, rally west of the core.
+- Pictures pair 1 (docs/playtest/2026-11-09-build5): the barracks map passes at tick 1400 (archer, knight and pyromancer standing apart at the rally point, logged by kind); the splice ghost shows the sideways refusal well; the placed splice was refused because the sawmill at rotation 0 sat across an east to west belt, retake on a north to south belt. Rule for ui: a ghost over a belt turns itself to the belt's direction.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

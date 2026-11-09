@@ -713,6 +713,13 @@ namespace Hollowtide.Core
                 // No bite, only a crush (the colossus): it walks on until what it goes for is inside the crush, or it would stand there forever.
                 if (k.Damage <= 0 && k.SmashRadius > 0) reach = Math.Min(reach, k.SmashRadius * 0.9f);
                 if (Tramples(k) && !k.Stationary) GuardStall(s, pos);
+                else if (!k.Flies && !k.Stationary && !k.Ethereal)
+                {
+                    // No enemy is ever stuck (8 Nov night): 3 s still while walking, it walks straight to a road tile through whatever boxes it in.
+                    if (e.unstickLeft[s] > 0) { StepUnstick(s, k, pos, dt); continue; }
+                    WatchStall(s, k, pos);
+                    if (e.unstickLeft[s] > 0) { StepUnstick(s, k, pos, dt); continue; }
+                }
                 if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
                 // An icy walker freezes every tower it brushes past, without stopping.
@@ -721,6 +728,12 @@ namespace Hollowtide.Core
                 // 1. A unit within reach: fight it.
                 int victim = k.AttacksNothing ? -1 : NearestUnit(pos, reach + 0.5f);
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
+                if (victim >= 0 && !k.Boss && !k.Flies && k.AttackRange <= MeleeRange)
+                {
+                    // A wall shields whoever stands behind it (8 Nov night): a plain melee blow at someone on the far side of a standing wall piece lands on the wall.
+                    int shield = WallOnLine(pos, new Vec2(Units.x[victim], Units.y[victim]));
+                    if (shield != 0) { AttackBlocker(s, k, shield, events); continue; }
+                }
                 if (victim >= 0)
                 {
                     // Three seconds of hitting something it cannot hurt (an invulnerable unit, or no damage at all): give up on it.
@@ -735,8 +748,8 @@ namespace Hollowtide.Core
                     FaceEnemy(s, new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y));
                     if (ReadyToStrike(s, k, new Vec2(Units.x[victim], Units.y[victim]), events))
                     {
-                        if (!Units.invulnerable[victim]) Units.hp[victim] -= k.Damage;
-                        events.Add(CoreEvents.Hit, Units.IdOf(victim), (int)DamageKind.Physical, e.IdOf(s), k.Damage, new Vec2(Units.x[victim], Units.y[victim]));
+                        if (!Units.invulnerable[victim]) Units.hp[victim] -= k.Damage * e.strength[s];
+                        events.Add(CoreEvents.Hit, Units.IdOf(victim), (int)DamageKind.Physical, e.IdOf(s), k.Damage * e.strength[s], new Vec2(Units.x[victim], Units.y[victim]));
                         e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                     }
                     continue;
@@ -864,6 +877,13 @@ namespace Hollowtide.Core
                 if (k.Flies || goalSlot < 0 || chasing)
                 {
                     dir = (dest - pos).Normalized;
+                    // A hunter on foot whose straight line crosses water, rock or woods (a hound after a unit over the river, his 23:05 game):
+                    // the shortest walk round within ChaseSearch tiles, till the line is clear again. None found: the straight line as before.
+                    if (chasing && !k.Flies && !LineWalkable(k, pos, dest))
+                    {
+                        int round = ChaseNextCell(k, Grid.CellOf(pos), dest, destHalf);
+                        if (round >= 0) dir = (Grid.CellCentre(round) - pos).Normalized;
+                    }
                     e.goalDistance[s] = Vec2.Dist(pos, GoalPos) * (FlowField.StraightCost / cell);
                     if (chasing && !k.Flies && !k.Ethereal)
                     {
@@ -939,6 +959,72 @@ namespace Hollowtide.Core
             return true;
         }
 
+        /// <summary>How far round, in cells each way, a hunter on foot looks for a walk to its quarry when the straight line is blocked.</summary>
+        public const int ChaseSearch = 32;
+
+        // The hunter's search buffers: made once, reused every tick (a stamp per search, so nothing is cleared).
+        int[] chaseSeen, chaseFrom, chaseQueue;
+        int chaseStamp;
+
+        /// <summary>Can a walker of this kind walk the straight line from a to b (a quarter cell at a time)? Walls do not count: it breaks those.</summary>
+        bool LineWalkable(EnemyKind k, Vec2 a, Vec2 b)
+        {
+            float len = Vec2.Dist(a, b);
+            int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
+            var prev = a;
+            for (int i = 1; i <= steps; i++)
+            {
+                var p = a + (b - a) * (i / (float)steps);
+                int ca = Grid.CellOf(prev), cb = Grid.CellOf(p);
+                if (ca != cb && Grid.InMap(p))
+                {
+                    if (Grid.Solid(cb, lakesFrozen) && !SwimsIn(k, cb)) return false;
+                    if (!k.Climbs && Grid.CliffBetween(ca, cb)) return false;
+                    if (DiagonalCorner(ca, cb, out int s1, out int s2) && ((Grid.Solid(s1, lakesFrozen) && !SwimsIn(k, s1)) || (Grid.Solid(s2, lakesFrozen) && !SwimsIn(k, s2)))) return false;
+                }
+                prev = p;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The first cell of the shortest four way walk from cell from to within reach of dest (half plus a cell and a half), through ground this kind
+        /// can step on (walls count as open: it breaks them), within ChaseSearch cells; beyond that, toward the reachable cell nearest dest.
+        /// -1 when it already stands as near as it can get.
+        /// </summary>
+        int ChaseNextCell(EnemyKind k, int from, Vec2 dest, float half)
+        {
+            int n = Grid.Width * Grid.Height;
+            if (chaseSeen == null || chaseSeen.Length != n) { chaseSeen = new int[n]; chaseFrom = new int[n]; chaseQueue = new int[n]; chaseStamp = 0; }
+            int stamp = ++chaseStamp;
+            int fx = from % Grid.Width, fy = from / Grid.Width;
+            float reach = half + Grid.CellSize * 1.5f;
+            int head = 0, tail = 0, found = -1, closest = from;
+            float closestD = Vec2.DistSq(Grid.CellCentre(from), dest);
+            chaseSeen[from] = stamp; chaseFrom[from] = -1; chaseQueue[tail++] = from;
+            while (head < tail && found < 0)
+            {
+                int c = chaseQueue[head++];
+                for (int d = 0; d < 4; d++)
+                {
+                    int nb = Neighbour(c, d);
+                    if (nb < 0 || chaseSeen[nb] == stamp) continue;
+                    int x = nb % Grid.Width, y = nb / Grid.Width;
+                    if (Math.Abs(x - fx) > ChaseSearch || Math.Abs(y - fy) > ChaseSearch) continue;
+                    if (Grid.Solid(nb, lakesFrozen) && !SwimsIn(k, nb)) continue;
+                    if (!k.Climbs && Grid.CliffBetween(c, nb)) continue;
+                    chaseSeen[nb] = stamp; chaseFrom[nb] = c; chaseQueue[tail++] = nb;
+                    float dd = Vec2.DistSq(Grid.CellCentre(nb), dest);
+                    if (dd <= reach * reach) { found = nb; break; }
+                    if (dd < closestD) { closestD = dd; closest = nb; }
+                }
+            }
+            if (found < 0) found = closest;                                   // the quarry is beyond the search: the reachable cell nearest it
+            if (found == from) return -1;
+            while (chaseFrom[found] != from && chaseFrom[found] >= 0) found = chaseFrom[found];
+            return found;
+        }
+
         /// <summary>Can a walker of this kind step from a to b? Not into rock, woods or open water, and not over a cliff unless it climbs.</summary>
         bool CanStep(EnemyKind k, Vec2 a, Vec2 b)
         {
@@ -957,6 +1043,32 @@ namespace Hollowtide.Core
                 if (!k.Climbs && (Grid.CliffBetween(ca, s1) || Grid.CliffBetween(ca, s2))) return false;
             }
             return true;
+        }
+
+        /// <summary>The first standing wall piece (not a gate it could break any more easily than a wall: gates count too) crossed by the straight line from a to b, or 0.</summary>
+        int WallOnLine(Vec2 a, Vec2 b)
+        {
+            float len = Vec2.Dist(a, b);
+            int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
+            int prev = Grid.CellOf(a);
+            for (int i = 1; i <= steps; i++)
+            {
+                var p = a + (b - a) * (i / (float)steps);
+                int c = Grid.CellOf(p);
+                if (c == prev) continue;
+                int w = Grid.WallBetween(prev, c);
+                if (w == 0 && prev % Grid.Width != c % Grid.Width && prev / Grid.Width != c / Grid.Width)
+                {
+                    // A diagonal step past a corner: shielded when both ways round the corner cross a wall.
+                    DiagonalCorner(prev, c, out int s1, out int s2);
+                    int w1 = Grid.WallBetween(prev, s1) != 0 ? Grid.WallBetween(prev, s1) : Grid.WallBetween(s1, c);
+                    int w2 = Grid.WallBetween(prev, s2) != 0 ? Grid.WallBetween(prev, s2) : Grid.WallBetween(s2, c);
+                    w = w1 != 0 && w2 != 0 ? w1 : 0;
+                }
+                if (w != 0 && Walls.TryResolve(w, out int ws) && Walls.items[ws].Hp > 0) return w;
+                prev = c;
+            }
+            return 0;
         }
 
         /// <summary>A swimmer goes into lake and river water (and under ice).</summary>
@@ -1077,9 +1189,9 @@ namespace Hollowtide.Core
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = id;
             if (!ReadyToStrike(s, k, at, events)) return;
-            hp -= k.Damage;
+            hp -= k.Damage * Enemies.strength[s];
             Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
-            events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, at);
+            events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage * Enemies.strength[s], at);
         }
 
         /// <summary>Distance from a point to the edge of a building's footprint (0 inside).</summary>
@@ -1294,7 +1406,7 @@ namespace Hollowtide.Core
                 Enemies.targetId[s] = blockerId;
                 FaceEnemy(s, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To) - new Vec2(Enemies.x[s], Enemies.y[s]));
                 if (!ReadyToStrike(s, k, (w.From + w.To) * 0.5f, events)) return;
-                float wallHit = k.Damage;
+                float wallHit = k.Damage * Enemies.strength[s];
                 w.Hp -= wallHit;
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
@@ -1316,9 +1428,9 @@ namespace Hollowtide.Core
                 else Enemies.futile[s] = 0;
                 FaceEnemy(s, new Vec2(Units.x[us] - Enemies.x[s], Units.y[us] - Enemies.y[s]));
                 if (!ReadyToStrike(s, k, new Vec2(Units.x[us], Units.y[us]), events)) return;
-                if (!Units.invulnerable[us]) Units.hp[us] -= k.Damage;
+                if (!Units.invulnerable[us]) Units.hp[us] -= k.Damage * Enemies.strength[s];
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
-                events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage, new Vec2(Units.x[us], Units.y[us]));
+                events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage * Enemies.strength[s], new Vec2(Units.x[us], Units.y[us]));
             }
             else if (Ids.Kind(blockerId) == Ids.KindBuilding)
             {
@@ -1344,7 +1456,7 @@ namespace Hollowtide.Core
             Enemies.targetId[s] = b.Id;
             FaceEnemy(s, new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]));
             if (!ReadyToStrike(s, k, b.Pos, events)) return;
-            float dmg = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage;
+            float dmg = (k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage) * Enemies.strength[s];
             if (k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, new Vec2(Enemies.x[s], Enemies.y[s])); // an archer's arrow, over any wall
             if (k.Shot != null && FireAtBuilding(k.Shot, dmg, Enemies.IdOf(s), new Vec2(Enemies.x[s], Enemies.y[s]), b.Id, b.Pos, events))
             {
@@ -1395,7 +1507,9 @@ namespace Hollowtide.Core
                 var shot = shots[p.shot[s]];
                 int target = -1;
                 bool targetLives = Enemies.TryResolve(p.targetId[s], out int ts);
-                if (targetLives && Enemies.hp[ts] > 0)
+                // A thrown pot or rock (splash) lands where it was aimed (8 Nov evening, the slow rock): it never follows its target.
+                if (targetLives && Enemies.hp[ts] > 0 && shot.Splash > 0) target = ts;
+                else if (targetLives && Enemies.hp[ts] > 0)
                 {
                     target = ts;
                     p.targetX[s] = Enemies.x[ts];

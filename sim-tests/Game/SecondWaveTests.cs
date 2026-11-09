@@ -33,6 +33,33 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", G.Foot(14, 2, 2), 0)).Ok);     // other kinds have no cap
         }
 
+        [Fact]
+        public void A_ring_two_barracks_takes_coal_and_makes_a_pyromancer()
+        {
+            // His 23:05 game (ring 2): the pyromancer was ring 3, so the coal recipe was dropped and the barracks refused the coal at its door
+            // (two items stuck on the belt into it). Content e10983b makes it ring 2.
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, MaxRing = 2 };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 500));
+            Assert.True(sim.Content.Tables.FindUnit("pyromancer") >= 0, "the pyromancer is loaded at ring 2");
+            var placed = sim.Apply(new PlaceBuilding("barracks", G.Foot(6, 2, 3), 0));
+            Assert.True(placed.Ok, placed.ToString());
+            G.Run(sim, 20 * 30);
+            var w = sim.World;
+            Assert.True(w.Buildings.TryResolve(placed.Id, out int s));
+            int coal = sim.State.ItemIndex("coal");
+            Assert.True(w.Accepts(w.Buildings.Items[s], coal), "the barracks takes coal");
+            var events = new EventBuffer(64);
+            for (int i = 0; i < 10; i++) Assert.True(w.Insert(ref w.Buildings.items[s], coal, events));
+            int units = sim.State.Units.Count;
+            G.Run(sim, 20 * 25);
+            int pyro = sim.Content.Tables.FindUnit("pyromancer");
+            var u = sim.State.Units;
+            Assert.True(Enumerable.Range(0, u.High).Any(x => u.IsAlive(x) && u.Kind[x] == pyro), $"a pyromancer came out (units {units} to {u.Count})");
+        }
+
         // Step 2: test kinds in the content so the numbers here do not move with content's tuning.
         static Hollowtide.Game.Sim Step2(bool airOnly, int pierce)
         {
@@ -382,6 +409,36 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Contains(ev, e => e.Type == CoreEvents.ItemLost && e.Other == kite);
             Assert.True(sim.World.Buildings.TryResolve(tower.Id, out int ts));
             Assert.Equal(sim.World.Buildings.Items[ts].MaxHp, sim.World.Buildings.Items[ts].Hp);   // the tower was left alone
+        }
+
+        [Fact]
+        public void A_walker_boxed_in_by_forest_walks_out_to_the_road_after_three_seconds()
+        {
+            var sim = Wet();
+            var g = sim.World.Grid;
+            // A ring of thick woods two tiles deep round a 2 by 2 pocket at tiles 10 to 11, 30 to 31: no road out of it.
+            float t = GameContent.TileSize;
+            Vec2 P(float x, float y) => new Vec2(x * t, y * t);
+            g.MarkForest(new[] { P(8, 28), P(14, 28), P(14, 30), P(8, 30) });
+            g.MarkForest(new[] { P(8, 32), P(14, 32), P(14, 34), P(8, 34) });
+            g.MarkForest(new[] { P(8, 30), P(10, 30), P(10, 32), P(8, 32) });
+            g.MarkForest(new[] { P(12, 30), P(14, 30), P(14, 32), P(12, 32) });
+            sim.World.MarkFlowDirty();
+            sim.Apply(new DebugSetPhase("night"));                                            // no sunburn
+            int runner = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), P(11, 31), -1);
+            G.Run(sim, 20 * 2);
+            Assert.True(sim.World.Enemies.TryResolve(runner, out int s));
+            Assert.True(System.Math.Abs(sim.World.Enemies.X[s] - 11 * t) < 1.5f && System.Math.Abs(sim.World.Enemies.Y[s] - 31 * t) < 1.5f, "still in the pocket at 2 s");
+            var at = new Vec2(sim.World.Enemies.X[s], sim.World.Enemies.Y[s]);
+            bool left = false;
+            for (int tick = 0; tick < 20 * 10 && !left; tick++)                                // out of the woods at some point (it may die on the road after)
+            {
+                G.Run(sim, 1);
+                if (!sim.World.Enemies.TryResolve(runner, out s)) break;
+                at = new Vec2(sim.World.Enemies.X[s], sim.World.Enemies.Y[s]);
+                left = !(at.x > 8 * t && at.x < 14 * t && at.y > 28 * t && at.y < 34 * t);
+            }
+            Assert.True(left, $"it should have walked out of the woods, last seen at {at}");
         }
     }
 }

@@ -104,5 +104,51 @@ namespace Hollowtide.Sim.Tests.Game
             sim.State.BuildingStats(sim.World.Buildings.Items[s], rates);
             Assert.Empty(rates);
         }
+
+        [Fact]
+        public void A_thrown_rock_flies_at_its_feeds_speed_and_lands_where_it_was_aimed()
+        {
+            var sim = Sim(c => { var f = (JObject)c.Buildings["arrow_tower"]["feeds"]["wood"]; f["splashRadius"] = 1; f["projectileSpeed"] = 3.5; });
+            int tower = Tower(sim);
+            int e = Enemy(sim, "test_post", new Vec2(10, 12));
+            var fired = new List<SimEvent>();
+            for (int t = 0; t < 40 && !fired.Any(x => x.Type == CoreEvents.ShotFired && x.Id == tower); t++) fired.AddRange(G.Run(sim, 1));
+            Assert.True(sim.World.Enemies.TryResolve(e, out int es));
+            var aimed = new Vec2(sim.World.Enemies.X[es], sim.World.Enemies.Y[es]);
+            sim.World.Enemies.x[es] += 6;                                                          // it steps aside while the rock is up
+            var after = G.Run(sim, 20 * 4);
+            int flight = after.FindIndex(x => x.Type == CoreEvents.ProjectileLanded && x.Id == tower);
+            Assert.True(flight >= 0, "the rock lands");
+            var landed = after[flight];
+            Assert.True(Vec2.Dist(landed.Pos, aimed) < 0.5f, $"landed at {landed.Pos}, aimed at {aimed}");
+            Assert.DoesNotContain(after.Take(flight), x => x.Type == CoreEvents.Hit && x.Id == e);
+            // 10 m at 3.5 a second (the feed's own speed): close on 3 s up
+            float speed = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("arrow_tower")].FeedByItem[sim.State.ItemIndex("wood")].ProjectileSpeed;
+            Assert.Equal(3.5f * GameContent.TileSize, speed, 2);
+        }
+
+        [Fact]
+        public void The_card_says_what_a_maker_is_making_and_what_it_waits_for()
+        {
+            var sim = Sim();
+            var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));
+            Assert.True(mill.Ok, mill.ToString());
+            G.Run(sim, 20 * 5);
+            var wait = new List<ItemShort>();
+            sim.World.Buildings.TryResolve(mill.Id, out int s);
+            var idle = sim.State.BuildingJob(sim.World.Buildings.Items[s], wait);
+            Assert.Equal(-1, idle.Recipe);
+            Assert.Equal(StallReason.NoInput, idle.Stall);
+            var wood = sim.State.ItemIndex("wood");
+            Assert.Contains(wait, w => w.Item == wood && w.Short > 0);
+            ref Building m = ref sim.World.Buildings.items[s];
+            m.Stock[wood] = 10; m.StockTotal = 10;
+            G.Run(sim, 5);
+            var busy = sim.State.BuildingJob(sim.World.Buildings.Items[s], wait);
+            Assert.True(busy.Recipe >= 0);
+            Assert.Equal(-1, busy.UnitKind);
+            Assert.InRange(busy.Progress, 0.0001f, 1f);
+            Assert.Empty(wait);
+        }
     }
 }

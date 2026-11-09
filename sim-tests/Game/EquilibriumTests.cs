@@ -84,10 +84,10 @@ namespace Hollowtide.Sim.Tests.Game
             var gc = GameContent.Build(G.Content(), 3);
             gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 0.5f;
             var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), gc, 1, new SimOptions { FireCannotGoOut = true });
-            G.Run(sim, 30 * 7 + 10); // a day is 1.5 s (30 ticks): into day 8
-            Assert.Equal(Outcome.Running, sim.State.Outcome);  // the sixth night passed without a win
-            Assert.Equal(8, sim.State.Clock.Day);
-            Assert.Equal("summer", sim.State.Clock.Season);    // summer 1 to 3, winter 4 to 6, summer again from 7
+            G.Run(sim, 30 * 13 + 10); // a day is 1.5 s (30 ticks): into day 14
+            Assert.Equal(Outcome.Running, sim.State.Outcome);  // the twelfth night passed without a win
+            Assert.Equal(14, sim.State.Clock.Day);
+            Assert.Equal("summer", sim.State.Clock.Season);    // summer 1 to 3, autumn, winter, spring to 12, summer again from 13
         }
 
         [Fact]

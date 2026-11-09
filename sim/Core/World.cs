@@ -745,6 +745,9 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Puts one enemy on the map now. Returns its id, or 0 when the store is full.</summary>
+        /// <summary>Every enemy spawned from now on has its hp and its hits times this (the game sets it each night: nightly strength, 8 Nov night).</summary>
+        public float SpawnStrength = 1f;
+
         public int SpawnEnemy(int kind, Vec2 pos, int tag = 0)
         {
             var e = Enemies;
@@ -752,7 +755,7 @@ namespace Hollowtide.Core
             var k = Tables.Enemies[kind];
             e.kind[s] = kind;
             e.x[s] = pos.x; e.y[s] = pos.y;
-            e.hp[s] = k.Hp; e.maxHp[s] = k.Hp;
+            e.hp[s] = k.Hp * SpawnStrength; e.maxHp[s] = k.Hp * SpawnStrength; e.strength[s] = SpawnStrength;
             e.facing[s] = 0; e.headX[s] = 1; e.headY[s] = 0;
             e.attackCooldown[s] = 0; e.spawnCooldown[s] = k.SpawnEverySeconds;
             e.burnLeft[s] = 0; e.burnDps[s] = 0; e.slowLeft[s] = 0; e.slowFactor[s] = 1f; e.freezeLeft[s] = 0; e.stunLeft[s] = 0;
@@ -763,6 +766,7 @@ namespace Hollowtide.Core
             e.tag[s] = tag;
             e.chaseId[s] = 0;
             e.stillFor[s] = 0; e.stillX[s] = pos.x; e.stillY[s] = pos.y;
+            e.unstickLeft[s] = 0;
             e.landed[s] = false;
             e.carry[s] = -1; e.inWater[s] = false; e.diveIn[s] = 0;
             e.smashId[s] = 0;

@@ -183,7 +183,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int k = 0; k < built.Tables.Buildings.Count; k++)
             {
                 var b = built.Tables.Buildings[k];
-                if (b.Role == BuildingRole.Refiner) { Assert.Equal(Sides.North, b.InSides); Assert.Equal(Sides.South, b.OutSides); }
+                if (b.Role == BuildingRole.Refiner) { Assert.Contains(b.InSides, new[] { Sides.North, Sides.North | Sides.East | Sides.West }); Assert.Equal(Sides.South, b.OutSides); } // two kind makers take in on three sides (content 48e5741)
                 else if (b.Role != BuildingRole.Merge) { Assert.Equal(-1, b.InSides); Assert.Equal(-1, b.OutSides); }
             }
             var junction = built.Tables.Buildings[built.Tables.FindBuilding("belt_junction")];

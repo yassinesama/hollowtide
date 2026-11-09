@@ -59,5 +59,17 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(Sim(wood: 4, planks: 6).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
             Assert.True(Sim(wood: 0, planks: 10).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
         }
+
+        [Fact]
+        public void A_wall_line_says_how_much_of_its_wood_the_planks_will_pay()
+        {
+            var sim = Sim(wood: 4, planks: 100);
+            var check = sim.Check(new PlaceWall(new Vec2(-4, -4), new Vec2(2, -4), "palisade"));
+            Assert.True(check.Ok, check.ToString());
+            Assert.True(check.Cost.ContainsKey("wood"), "a palisade costs wood");
+            int wood = check.Cost["wood"];
+            Assert.Equal(4, check.Pays["wood"]);
+            Assert.Equal(wood - 4 + (check.Cost.TryGetValue("plank", out int own) ? own : 0), check.Pays["plank"]);
+        }
     }
 }

@@ -203,6 +203,80 @@ namespace Hollowtide.Core
             e.chaseId[s] = best >= 0 ? Buildings.items[best].Id : GoalId; // nothing ahead: the straight line to the core
         }
 
+        /// <summary>
+        /// A walker that has not moved StallMove in StallSeconds while walking (not while hitting something) is stalled: it picks a road tile, the
+        /// field's way three tiles on when it stands on a road (something in the way it cannot break), else the nearest tile with a road within 40,
+        /// and walks straight there (StepUnstick), passing trees, thick woods and banks but never mountain rock or water. No road within 40: it stays (a sealed pass).
+        /// </summary>
+        void WatchStall(int s, EnemyKind k, Vec2 pos)
+        {
+            var e = Enemies;
+            if (e.state[s] == (byte)EnemyState.Attacking || Vec2.Dist(pos, new Vec2(e.stillX[s], e.stillY[s])) > StallMove) { e.stillX[s] = pos.x; e.stillY[s] = pos.y; e.stillFor[s] = 0; return; }
+            e.stillFor[s] += SimTime.Dt;
+            if (e.stillFor[s] < StallSeconds) return;
+            e.stillFor[s] = 0;
+            int c = Grid.CellOf(pos), to = -1;
+            var field = FieldAt(e.kind[s], c);
+            if (field.dist[c] != FlowField.Unreachable)
+            {
+                // On a road: only terrain on the next steps (a tree grown, a rock) counts as boxed in; a crowd or a wall it breaks is not a stall.
+                to = c;
+                bool terrain = false;
+                for (int step = 0; step < 3; step++)
+                {
+                    int n = field.NextCell(to);
+                    if (n < 0) break;
+                    terrain |= Grid.Solid(n, lakesFrozen) && !SwimsIn(k, n);
+                    to = n;
+                }
+                if (!terrain) return;
+            }
+            else
+            {
+                int cx = c % Grid.Width, cy = c / Grid.Width;
+                float best = float.MaxValue;
+                for (int r = 1; r <= 40 && to < 0; r++)
+                {
+                    for (int dy = -r; dy <= r; dy++)
+                        for (int dx = -r; dx <= r; dx++)
+                        {
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                            int x = cx + dx, y = cy + dy;
+                            if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
+                            int n = y * Grid.Width + x;
+                            if (field.dist[n] == FlowField.Unreachable || (Grid.Solid(n, lakesFrozen) && !SwimsIn(k, n))) continue;
+                            float d = Vec2.DistSq(Grid.CellCentre(n), pos);
+                            if (d < best) { best = d; to = n; }
+                        }
+                }
+            }
+            if (to < 0) return;                                 // no road anywhere near: a sealed pass, it stays sealed
+            var at = Grid.CellCentre(to);
+            e.unstickX[s] = at.x; e.unstickY[s] = at.y;
+            e.unstickLeft[s] = Vec2.Dist(pos, at) / Math.Max(0.1f, k.Speed) + 1f;
+        }
+
+        /// <summary>The walk out of a pocket: straight at the road tile, through what boxes it in; done on arrival or when its time is up.</summary>
+        void StepUnstick(int s, EnemyKind k, Vec2 pos, float dt)
+        {
+            var e = Enemies;
+            var to = new Vec2(e.unstickX[s], e.unstickY[s]);
+            float d = Vec2.Dist(pos, to), step = k.Speed * dt;
+            e.unstickLeft[s] -= dt;
+            if (d <= step || e.unstickLeft[s] <= 0) { if (d <= step) { e.x[s] = to.x; e.y[s] = to.y; } e.unstickLeft[s] = 0; e.stillX[s] = e.x[s]; e.stillY[s] = e.y[s]; e.stillFor[s] = 0; return; }
+            var dir = (to - pos) * (1f / d);
+            var next = new Vec2(pos.x + dir.x * step, pos.y + dir.y * step);
+            int ca = Grid.CellOf(pos), cb = Grid.CellOf(next);
+            // Through trees, thick woods and banks, never into mountain rock or water it cannot swim, a wall or a building: there it stops (and fights as usual).
+            byte ground = Grid.TerrainAt(next);
+            bool rockOrWater = ground == Grid.Mountain || (Grid.SolidTerrain(ground, lakesFrozen) && ground != Grid.Forest && !SwimsIn(k, cb));
+            if (ca != cb && (rockOrWater || Grid.WallBetween(ca, cb) != 0 || (Grid.blocker[cb] != 0 && Grid.blocker[cb] != Grid.blocker[ca]))) { e.unstickLeft[s] = 0; return; }
+            e.x[s] = next.x; e.y[s] = next.y;
+            FaceEnemy(s, dir);
+            e.state[s] = (byte)EnemyState.Walking;
+            e.targetId[s] = 0;
+        }
+
         /// <summary>Every standing tree under its body goes: TreeTrampled and NodeRemoved, no wood. Allocates nothing.</summary>
         void Trample(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
@@ -361,10 +435,11 @@ namespace Hollowtide.Core
             if (Vec2.Dist(pos, at) - k.Radius <= WallTouchMargin + 0.1f)
             {
                 ThrowUnitsInLine(s, k, pos, pos, Facing(s), events);
-                w.Hp -= k.ChargeDamage;
+                float charge = k.ChargeDamage * e.strength[s];
+                w.Hp -= charge;
                 bool broke = w.Hp <= 0;
-                WideHit(k, at, k.ChargeDamage, w.Id);
-                events.Add(CoreEvents.ChargeHit, e.IdOf(s), broke ? 1 : 0, w.Id, k.ChargeDamage, at);
+                WideHit(k, at, charge, w.Id);
+                events.Add(CoreEvents.ChargeHit, e.IdOf(s), broke ? 1 : 0, w.Id, charge, at);
                 e.chargeLeft[s] = 0;
                 e.abilityIn[s] = k.ChargeRecoverySeconds;
                 e.state[s] = (byte)EnemyState.Attacking;
@@ -466,7 +541,7 @@ namespace Hollowtide.Core
 
             int id = Enemies.IdOf(s);
             events.Add(CoreEvents.FireBreath, id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), len, mouth);
-            float secs = k.BreathBurnSeconds, dps = k.BreathBurnPerSecond, stone = secs * dps * k.BreathStoneScale;
+            float secs = k.BreathBurnSeconds, dps = k.BreathBurnPerSecond * Enemies.strength[s], stone = secs * dps * k.BreathStoneScale;
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
@@ -507,7 +582,7 @@ namespace Hollowtide.Core
                     if (!InCone(mouth, dir, len, cosHalf, at, 0.5f)) continue;
                     if (u.burnLeft[i] <= 0) events.Add(CoreEvents.CaughtFire, u.IdOf(i), 3, id, k.BreathUnitBurnSeconds, at);
                     u.burnLeft[i] = Math.Max(u.burnLeft[i], k.BreathUnitBurnSeconds);
-                    u.burnDps[i] = Math.Max(u.burnDps[i], k.BreathUnitBurnPerSecond);
+                    u.burnDps[i] = Math.Max(u.burnDps[i], k.BreathUnitBurnPerSecond * Enemies.strength[s]);
                 }
             }
             return true;
@@ -575,17 +650,18 @@ namespace Hollowtide.Core
                     u.hp[i] = 0;
                     killed++;
                 }
-            if (k.SmashDamage > 0)
+            float crush = k.SmashDamage * Enemies.strength[s];
+            if (crush > 0)
             {
                 for (int w = 0; w < Walls.High; w++)
-                    if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) Walls.items[w].Hp -= k.SmashDamage;
+                    if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) Walls.items[w].Hp -= crush;
                 for (int b = 0; b < Buildings.High; b++)
-                    if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], k.SmashDamage, Enemies.kind[s]);
+                    if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], crush, Enemies.kind[s]);
                 // Belts and forks under it too: a colossus with no bite would otherwise stand at a belt for ever (the sweep, 8 Nov).
                 for (int p = 0; p < BeltPieces.High; p++)
-                    if (BeltPieces.IsAlive(p) && DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To) <= reach) BeltPieces.items[p].Hp -= k.SmashDamage;
+                    if (BeltPieces.IsAlive(p) && DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To) <= reach) BeltPieces.items[p].Hp -= crush;
                 for (int p = 0; p < Splitters.High; p++)
-                    if (Splitters.IsAlive(p) && Vec2.Dist(pos, Splitters.items[p].Pos) <= reach) Splitters.items[p].Hp -= k.SmashDamage;
+                    if (Splitters.IsAlive(p) && Vec2.Dist(pos, Splitters.items[p].Pos) <= reach) Splitters.items[p].Hp -= crush;
             }
             events.Add(CoreEvents.GroundCrushed, Enemies.IdOf(s), killed, 0, reach, pos);
             return true;

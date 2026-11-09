@@ -28,7 +28,8 @@ namespace Hollowtide.Sim.Tests.Game
             c.Enemies["test_dragon_hot"] = (JObject)c.Enemies["test_dragon"].DeepClone();
             c.Enemies["test_dragon_hot"]["breathUnitBurnPerSecond"] = 10;
             c.Enemies["test_dragon_hot"]["breathUnitBurnSeconds"] = 3;
-            foreach (var name in new[] { "test_hound", "test_ox", "test_wide", "test_dragon", "test_colossus", "test_ox_throws", "test_dragon_hot" }) c.Enemies[name]["ring"] = 0;
+            c.Enemies["test_brute"] = JObject.Parse("{\"behaviour\": \"walker\", \"hp\": 5000, \"speed\": 0.5, \"size\": 0.8, \"damage\": 10, \"attacksPerSecond\": 2}");
+            foreach (var name in new[] { "test_hound", "test_ox", "test_wide", "test_dragon", "test_colossus", "test_ox_throws", "test_dragon_hot", "test_brute" }) c.Enemies[name]["ring"] = 0;
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
@@ -438,6 +439,34 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(hp, sim.World.Enemies.hp[s]);
             sim.World.Fire(shot, 50, tower.Id, T(12, 10), s, false, 10, events);
             Assert.Equal(hp - 50, sim.World.Enemies.hp[s]);
+        }
+
+        [Fact]
+        public void A_wall_shields_the_one_behind_it_from_a_plain_blow_but_not_through_a_gap()
+        {
+            foreach (bool gap in new[] { false, true })
+            {
+                var sim = Sim();
+                var walls = gap ? Walls(sim, new Vec2(14, 12), new Vec2(18, 12), "palisade").Concat(Walls(sim, new Vec2(20, 12), new Vec2(24, 12), "palisade")).ToList()
+                                : Walls(sim, new Vec2(14, 12), new Vec2(24, 12), "palisade");
+                Assert.True(sim.Apply(new DebugSpawnUnit("knight", new Vec2(19, 11.5f), 1)).Ok);   // just south of the line
+                var u = sim.World.Units;
+                int knight = 0;
+                for (int i = 0; i < u.High; i++) if (u.IsAlive(i) && !u.Special[i]) knight = u.IdOf(i);
+                u.TryResolve(knight, out int ks);
+                float full = u.Hp[ks];
+                int brute = Spawn(sim, "test_brute", new Vec2(19, 12.6f));                         // just north of it
+                G.Run(sim, 20 * 4);
+                Assert.True(u.TryResolve(knight, out ks), "the knight is alive");
+                float wallHp = walls.Sum(id => sim.World.Walls.TryResolve(id, out int ws) ? sim.World.Walls.items[ws].Hp : 0f);
+                float wallFull = walls.Sum(id => sim.World.Walls.TryResolve(id, out int ws) ? sim.World.Walls.items[ws].MaxHp : 0f);
+                if (!gap)
+                {
+                    Assert.Equal(full, u.Hp[ks]);                                                    // the wall took it
+                    Assert.True(wallHp < wallFull, "the blows landed on the wall");
+                }
+                else Assert.True(u.Hp[ks] < full, "through the gap the blows land on him");
+            }
         }
     }
 }

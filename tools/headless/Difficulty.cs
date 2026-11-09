@@ -7,16 +7,16 @@ using Hollowtide.Game;
 namespace Hollowtide.Headless
 {
     /// <summary>
-    /// The difficulty bench: the generic bot plays each map from day 1 through night 9 at the map's own ring, seed 1, the fire able to go out.
-    /// Two passes. Honest (the fire can go out), per map: the night the core fell (or "held 9"), the core's lowest life each night as a share of its most (dusk to dawn, so the day's
-    /// healing does not hide a hard night), and the enemy kind that did the most damage to the core over the run, with its share. Full (the fire cannot go out, all nine nights play): the core damage taken each night in percent of its full life.
+    /// The difficulty bench: the generic bot plays each map from day 1 through night 12 (the four seasons, three nights each) at the map's own ring, seed 1, the fire able to go out.
+    /// Two passes. Honest (the fire can go out), per map: the night the core fell (or "held 12"), the core's lowest life each night as a share of its most (dusk to dawn, so the day's
+    /// healing does not hide a hard night), and the enemy kind that did the most damage to the core over the run, with its share. Full (the fire cannot go out, all twelve nights play): the core damage taken each night in percent of its full life.
     /// Nights past the content's last one play in the last season, the waves growing by nightlyGrowth (SimOptions.ExtraNights). The
     /// equilibrium map has no nightly waves, only its endless spawning; its nights are its day counter. Deterministic: the last line hashes it all.
     /// </summary>
     public static class Difficulty
     {
         static readonly string[] Maps = { "first", "mountain-hold", "equilibrium", "gen-1", "gen-2", "gen-3", "gen-4", "gen-5" };
-        const int Nights = 9;
+        const int Nights = 12;
 
         public static int Run(string contentDir)
         {
@@ -28,8 +28,8 @@ namespace Hollowtide.Headless
             Header("most core damage");
             foreach (var name in Maps) hash = One(contentDir, set, name, immortal: false, hash);
             Console.WriteLine();
-            Console.WriteLine("full: the fire cannot go out, so all nine nights play. Core damage taken per night, in percent of its full life (over 100: it would have fallen)");
-            Header("most core damage over the nine nights");
+            Console.WriteLine("full: the fire cannot go out, so all twelve nights play. Core damage taken per night, in percent of its full life (over 100: it would have fallen)");
+            Header("most core damage over the twelve nights");
             foreach (var name in Maps) hash = One(contentDir, set, name, immortal: true, hash);
             Console.WriteLine($"difficulty hash {hash:x16}");
             return 0;
@@ -38,7 +38,7 @@ namespace Hollowtide.Headless
         static void Header(string last)
         {
             var head = $"{"map",-15}{"ring",-6}{"result",-13}";
-            for (int n = 1; n <= Nights; n++) head += $"{"n" + n,-6}";
+            for (int n = 1; n <= Nights; n++) head += $"{"n" + n,-8}";
             Console.WriteLine(head + last);
         }
 
@@ -81,7 +81,7 @@ namespace Hollowtide.Headless
             for (int n = 1; n <= Nights; n++)
             {
                 float v = immortal ? taken[n] : low[n];
-                line += $"{(!immortal && low[n] < 0 ? "-" : v.ToString("0")),-6}";
+                line += $"{(!immortal && low[n] < 0 ? "-" : v.ToString("0")),-8}";
             }
             float total = 0; int top = -1;
             foreach (var kv in byKind) { total += kv.Value; if (top < 0 || kv.Value > byKind[top] || (kv.Value == byKind[top] && kv.Key < top)) top = kv.Key; }

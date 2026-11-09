@@ -52,7 +52,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_night_past_the_maps_last_grows_from_its_last_row()
         {
             var sim = Start(Hold());
-            Assert.Equal((int)System.Math.Round(Night(sim, 6)[0].Count * sim.Waves.NightlyGrowth), Night(sim, 7)[0].Count);
+            Assert.Equal((int)System.Math.Round(Night(sim, 12)[0].Count * sim.Waves.NightlyGrowth), Night(sim, 13)[0].Count); // Mountain hold has twelve nights (content 2d94646)
         }
 
         [Fact]

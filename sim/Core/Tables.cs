@@ -264,6 +264,10 @@ namespace Hollowtide.Core
         public int Level = 1;
         /// <summary>At most this many on the map, frames and ruins counted (the barracks, 8 Nov: one). 0: no limit.</summary>
         public int MaxPerMap;
+        /// <summary>The overflow junction (8 Nov night): every item goes out of its front (the side a maker gives from at its rotation); the other ways get items only when the front has no room.</summary>
+        public bool Overflow;
+        /// <summary>The overflow junction's front at rotation 0, as a Sides bit (content's "front", south when absent); turned clockwise with the building.</summary>
+        public int FrontSide = Sides.South;
         /// <summary>How far it sees: the circle round it that is in sight while it stands (a wreck sees nothing).</summary>
         public float RevealRadius = 6;
         // Tower
@@ -324,6 +328,13 @@ namespace Hollowtide.Core
             return bits;
         }
 
+        /// <summary>The side number (0 north, 1 east, 2 south, 3 west) of the lowest bit set, or -1.</summary>
+        public static int FirstSide(int bits)
+        {
+            for (int i = 0; i < 4; i++) if ((bits & (1 << i)) != 0) return i;
+            return -1;
+        }
+
         /// <summary>The bit of one side name, or 0.</summary>
         public static int Parse(string name)
         {
@@ -363,6 +374,8 @@ namespace Hollowtide.Core
         public float FixedLength;
         /// <summary>A wall line of this kind: the gate kind laid in it over a belt, of its material (Tables.Walls index), or -1 for the plain gate.</summary>
         public int GateKind = -1;
+        /// <summary>A gate: the gate kind Reinforce makes of it (the row's "upgradeTo"), or -1 at the top (8 Nov night).</summary>
+        public int UpgradeTo = -1;
     }
 
     public sealed class BeltSpec

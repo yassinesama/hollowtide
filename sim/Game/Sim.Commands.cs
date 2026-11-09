@@ -371,7 +371,7 @@ namespace Hollowtide.Game
                     string lack = World.MissingReason(k.Cost);
                     if (lack != null) return Result.Fail(lack);
                     if (!apply) return Result.Success;
-                    int mid = World.AddMergeOnBelt(kind, c.Pos, mergeRot);
+                    int mid = World.AddMergeOnBelt(kind, c.Pos, k.Overflow ? Rotation(c.Rotation) : mergeRot); // an overflow junction keeps the way it was turned
                     World.Pay(k.Cost, 1f, mid, c.Pos);
                     events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
                     World.StartFrame(mid, events);
@@ -550,7 +550,8 @@ namespace Hollowtide.Game
             World.PlanCost(pieces, totals);
             cost = new Dictionary<string, int>();
             for (int i = 0; i < totals.Length; i++) if (totals[i] > 0) cost[Content.Tables.Items[i]] = totals[i];
-            if (!apply) return new Result(true, null) { Plan = pieces, Cost = cost, Upgraded = upgraded };
+            var pays = PaysForTotals(totals);
+            if (!apply) return new Result(true, null) { Plan = pieces, Cost = cost, Upgraded = upgraded, Pays = pays };
             int first = 0;
             foreach (var p in pieces)
             {
@@ -559,7 +560,26 @@ namespace Hollowtide.Game
                 World.StartFrame(wid, events);
                 if (first == 0) first = wid;
             }
-            return new Result(true, null, null, first) { Plan = pieces, Cost = cost, Upgraded = upgraded };
+            return new Result(true, null, null, first) { Plan = pieces, Cost = cost, Upgraded = upgraded, Pays = pays };
+        }
+
+        /// <summary>
+        /// What a sum of items (by item index) takes from the pile now: Cost stays the price, Pays splits its wood into the wood the pile has and the
+        /// planks standing in for the rest (8 Nov evening), so a panel reads "20 wood (8 from planks)" from the sim.
+        /// </summary>
+        Dictionary<string, int> PaysForTotals(int[] totals)
+        {
+            var d = new Dictionary<string, int>();
+            int wood = Content.Wood, plank = World.StandInItem;
+            int planks = 0;
+            if (wood >= 0 && plank >= 0 && totals[wood] > 0)
+                planks = Math.Max(0, Math.Min(totals[wood] - Math.Min(totals[wood], World.PileOf(wood)), World.PileOf(plank) - totals[plank]));
+            for (int i = 0; i < totals.Length; i++)
+            {
+                int n = totals[i] + (i == plank ? planks : 0) - (i == wood ? planks : 0);
+                if (n > 0) d[Content.Tables.Items[i]] = n;
+            }
+            return d;
         }
 
         int LayWall(WallPiece p)
@@ -725,12 +745,15 @@ namespace Hollowtide.Game
             int have = wood ? World.PileOf(kind.RepairItem) + (plankItem >= 0 ? World.PileOf(plankItem) : 0) : World.PileOf(kind.RepairItem);
             int lacks = need - have;
             if (lacks > 0) return new Result(false, "not_enough_" + item) { Missing = new Dictionary<string, int> { [item] = lacks }, Cost = cost };
-            if (!apply) return new Result(true, null) { Cost = cost };
+            var repairTotals = new int[Content.Tables.Items.Count];
+            repairTotals[kind.RepairItem] = need;
+            var repairPays = PaysForTotals(repairTotals);
+            if (!apply) return new Result(true, null) { Cost = cost, Pays = repairPays };
             var mid = (w.From + w.To) * 0.5f;
             if (wood) World.PayWood(need, w.Id, mid); else World.AddToPile(kind.RepairItem, -need, w.Id, mid);
             w.Hp = w.MaxHp;
             events.Add((int)EventType.WallRepaired, w.Id, w.Kind, 0, missingHp, mid);
-            return new Result(true, null) { Cost = cost };
+            return new Result(true, null) { Cost = cost, Pays = repairPays };
         }
 
         Result DoSetUnloaderItem(SetUnloaderItem c, bool apply)

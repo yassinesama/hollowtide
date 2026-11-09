@@ -109,6 +109,8 @@ namespace Hollowtide.Game
         public readonly List<(Vec2 from, Vec2 to, string kind, float hp)> Walls = new List<(Vec2, Vec2, string, float)>();
         /// <summary>By index in Buildings: the share of its ammo store a tower starts with.</summary>
         public readonly Dictionary<int, float> Fill = new Dictionary<int, float>();
+        /// <summary>By index in Buildings: where a barracks sends what it makes ("rally", content 7589e24); none: its own spot.</summary>
+        public readonly Dictionary<int, Vec2> Rally = new Dictionary<int, Vec2>();
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -255,6 +257,7 @@ namespace Hollowtide.Game
                     foreach (JObject b in bs)
                     {
                         if (b["fill"] != null) p.Fill[p.Buildings.Count] = J.F(b, "fill", 0f);
+                        if (b["rally"] != null) p.Rally[p.Buildings.Count] = V(b["rally"]);
                         p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
                     }
                 if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((V(sx["pos"]), J.I(sx, "rotation", 0)));
@@ -314,6 +317,8 @@ namespace Hollowtide.Game
     public sealed class WavesConfig
     {
         public float NightlyGrowth = 1.2f;
+        /// <summary>Every enemy spawned on night n has hp and hits times this to the power n minus 1, bosses too (8 Nov night). 1: no change.</summary>
+        public float NightlyStrength = 1f;
         public readonly List<NightWaves> Nights = new List<NightWaves>();
         /// <summary>A map's few enemies by day. Null: none.</summary>
         public DayTrickle Day;
@@ -687,6 +692,7 @@ namespace Hollowtide.Game
                     foreach (var w in ((JObject)p.Value).Properties())
                     {
                         int wi = t.FindWall(w.Name);
+                        if (wi >= 0 && J.S((JObject)w.Value, "upgradeTo") is string up) t.Walls[wi].UpgradeTo = t.FindWall(up); // a later ring's gate: -1, the top here
                         if (wi < 0 || t.Walls[wi].BeltsCross) continue;
                         t.Walls[wi].GateKind = J.S((JObject)w.Value, "gate") is string gname ? t.FindWall(gname) : t.FindWall("gate_" + w.Name);
                     }
@@ -780,6 +786,8 @@ namespace Hollowtide.Game
                 // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
                 if (b["in"] != null) bk.InSides = SideBits(b["in"], p.Name, "in");
                 bk.MaxPerMap = J.I(b, "maxPerMap", 0);
+                bk.Overflow = J.B(b, "overflow", false);
+                if (J.S(b, "front") != null) bk.FrontSide = SideBits(new JArray(J.S(b, "front")), p.Name, "front");
                 if (b["out"] != null) bk.OutSides = SideBits(b["out"], p.Name, "out");
                 if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0) continue;
                 if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) continue;
@@ -816,6 +824,7 @@ namespace Hollowtide.Game
 
             // Waves.
             g.Waves.NightlyGrowth = J.F(c.Waves, "nightlyGrowth", 1.2f);
+            g.Waves.NightlyStrength = J.F(c.Waves, "nightlyStrength", 1f);
             ReadNights(c.Waves, t, c.Enemies, g.Waves, "waves.json");
 
             t.Seal();
@@ -825,7 +834,7 @@ namespace Hollowtide.Game
         /// <summary>A map's own "waves" key, in place of the ring's. Same rows as rings.json; growth stays the ring's unless the key sets it.</summary>
         internal WavesConfig ReadMapWaves(JObject waves, string mapName)
         {
-            var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth) };
+            var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth), NightlyStrength = J.F(waves, "nightlyStrength", Waves.NightlyStrength) };
             ReadNights(waves, Tables, null, w, "map " + mapName);
             if (waves["day"] is JObject day)
             {
@@ -909,9 +918,10 @@ namespace Hollowtide.Game
             }
         }
 
-        static float Speed(string projectile, JObject source)
+        static float Speed(string projectile, JObject source, bool feed = false)
         {
             if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"] * LengthScale;
+            if (feed && source["speed"] != null) return (float)source["speed"]; // a feed's flight speed (a hero or unit row's "speed" is its walk) in metres a second (the catapult's pots and rock, content 0e9f67b)
             return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f; // this table is in world units, as tuned
         }
 
@@ -929,7 +939,7 @@ namespace Hollowtide.Game
                 ShotsPerItem = Math.Max(1, J.I(f, "shotsPerItem", 1)), StoreMax = J.I(f, "storeMax", 0),
             };
             s.ArmorPierce = pierce;
-            s.ProjectileSpeed = proj == null ? 0 : Speed(proj, f);
+            s.ProjectileSpeed = proj == null ? 0 : Speed(proj, f, true);
             ReadEffectNumbers(s, f);
             return s;
         }

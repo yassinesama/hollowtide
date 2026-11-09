@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.IO;
 using Hollowtide.Core;
@@ -32,8 +33,115 @@ namespace Hollowtide.Headless
             if (after > 0) Console.WriteLine($"the run ended ({sim.Outcome}) at tick {sim.TickCount}; {after} later commands not played");
             Console.WriteLine($"{refused} refused of {log.Commands.Count}");
             Layout(sim);
+            Where(sim, Environment.GetEnvironmentVariable("REPLAY_KIND"));
+            if (Environment.GetEnvironmentVariable("REPLAY_MAKERS") == "1") Makers(sim);
+            Around(sim, Environment.GetEnvironmentVariable("REPLAY_AROUND"));
             Console.WriteLine($"hash {sim.Hash():x16} after {sim.TickCount} ticks");
             return 0;
+        }
+
+        /// <summary>REPLAY_MAKERS=1: every maker and barracks at the end: its hopper, what it is making and how far, and when idle what it lacks.</summary>
+        static void Makers(Hollowtide.Game.Sim sim)
+        {
+            var w = sim.World;
+            var t = sim.Content.Tables;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.Items[s];
+                var k = t.Buildings[b.Kind];
+                if (k.Recipes == null || k.Recipes.Length == 0) continue;
+                string hopper = "";
+                for (int i = 0; i < b.Stock.Length; i++) if (b.Stock[i] > 0) hopper += $" {t.Items[i]} {b.Stock[i]}";
+                // Worked out here from the building's own fields, so this report builds on older sims too (no State.BuildingJob there).
+                string doing, lacks = "";
+                if (b.Recipe >= 0)
+                {
+                    var rec = k.Recipes[b.Recipe];
+                    doing = rec.UnitKind >= 0 ? $"making a {t.Units[rec.UnitKind].Name} {b.Progress * 100:0}%" : $"recipe {b.Recipe} {b.Progress * 100:0}%";
+                }
+                else
+                {
+                    doing = "idle (" + b.Stall + ")";
+                    int best = -1, bestShort = int.MaxValue;
+                    for (int r = 0; r < k.Recipes.Length; r++)
+                    {
+                        int sh = 0;
+                        for (int i = 0; i < k.Recipes[r].In.Length; i++) sh += Math.Max(0, k.Recipes[r].InCount[i] - b.Stock[k.Recipes[r].In[i]]);
+                        if (sh < bestShort) { bestShort = sh; best = r; }
+                    }
+                    if (best >= 0)
+                        for (int i = 0; i < k.Recipes[best].In.Length; i++)
+                        {
+                            int sh = k.Recipes[best].InCount[i] - b.Stock[k.Recipes[best].In[i]];
+                            if (sh > 0) lacks += $" {t.Items[k.Recipes[best].In[i]]} {sh}";
+                        }
+                    if (lacks != "") lacks = " lacks" + lacks;
+                }
+                Console.WriteLine($"{k.Name} {b.Id} at ({b.Pos.x:0}, {b.Pos.y:0}){(b.Wrecked ? " WRECKED" : b.Rising ? " RISING" : "")} hopper{(hopper == "" ? " empty" : hopper)}; {doing}{lacks}");
+            }
+        }
+
+        /// <summary>
+        /// REPLAY_AROUND=-6,27,6: a text map of the cells within r of (x, y) at the end, north up. Per cell: # rock, ~ water, = ford (river ground),
+        /// T tree or woods, B building, . ground with a road for walkers, , ground with no road; a digit over it is how many enemies stand there.
+        /// After it, the walls round each cell that has one.
+        /// </summary>
+        static void Around(Hollowtide.Game.Sim sim, string at)
+        {
+            if (string.IsNullOrEmpty(at)) return;
+            var p = at.Split(',');
+            float cx = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), cy = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
+            int r = p.Length > 2 ? int.Parse(p[2]) : 6;
+            var w = sim.World;
+            var g = w.Grid;
+            int walker = sim.Content.Tables.FindEnemy("runner");
+            int centre = g.CellOf(new Vec2(cx, cy)), ccx = centre % g.Width, ccy = centre / g.Width;
+            var crowd = new int[g.Width * g.Height];
+            for (int s = 0; s < w.Enemies.High; s++) if (w.Enemies.IsAlive(s)) crowd[g.CellOf(new Vec2(w.Enemies.X[s], w.Enemies.Y[s]))]++;
+            var walls = new System.Text.StringBuilder();
+            Console.WriteLine($"around ({cx}, {cy}), cell {g.CellSize} m, x from {g.CellCentre(centre).x - r * g.CellSize} east, top row y {g.CellCentre(centre).y + r * g.CellSize}");
+            for (int y = ccy + r; y >= ccy - r; y--)
+            {
+                var line = new System.Text.StringBuilder();
+                for (int x = ccx - r; x <= ccx + r; x++)
+                {
+                    if (x < 0 || y < 0 || x >= g.Width || y >= g.Height) { line.Append(' '); continue; }
+                    int c = y * g.Width + x;
+                    byte t = g.Terrain[c];
+                    char ch = g.blocker[c] != 0 ? 'B' : t == Grid.Mountain ? '#' : t == Grid.Forest || g.tree[c] ? 'T' : g.Solid(c, false) ? '~'
+                        : g.river[c] ? '=' : w.FieldAt(walker, c).Distance[c] == FlowField.Unreachable ? ',' : '.';
+                    if (crowd[c] > 0) ch = crowd[c] > 9 ? '+' : (char)('0' + crowd[c]);
+                    line.Append(ch);
+                    for (int d = 0; d < 4; d++) { int n = w.Neighbour(c, d); if (n >= 0 && g.WallBetween(c, n) != 0) walls.Append($" ({x - ccx},{y - ccy}){"NESW"[d]}"); }
+                }
+                Console.WriteLine(line.ToString());
+            }
+            if (walls.Length > 0) Console.WriteLine("walls (cell offset, side):" + walls);
+        }
+
+        /// <summary>REPLAY_KIND=shield_husk: every living enemy of that kind at the end, where it stands, its ground and its road, and what closes each side of it.</summary>
+        static void Where(Hollowtide.Game.Sim sim, string kind)
+        {
+            if (string.IsNullOrEmpty(kind)) return;
+            var w = sim.World;
+            var g = w.Grid;
+            int only = kind == "*" ? -1 : sim.Content.Tables.FindEnemy(kind);   // * : every kind
+            for (int s = 0; s < w.Enemies.High; s++)
+            {
+                if (!w.Enemies.IsAlive(s) || (only >= 0 && w.Enemies.Kind[s] != only)) continue;
+                int k = w.Enemies.Kind[s];
+                var p = new Vec2(w.Enemies.X[s], w.Enemies.Y[s]);
+                int c = g.CellOf(p);
+                var f = w.FieldAt(k, c);
+                string sides = "";
+                for (int d = 0; d < 4; d++)
+                {
+                    int n = w.Neighbour(c, d);
+                    sides += n < 0 ? " edge" : $" {"NESW"[d]}:t{g.Terrain[n]}{(g.tree[n] ? "+tree" : "")}{(g.river[n] ? "+river" : "")}{(g.WallBetween(c, n) != 0 ? "+WALL" : "")}{(g.blocker[n] != 0 && g.blocker[n] != g.blocker[c] ? "+BUILDING" : "")}{(f.Distance[n] == FlowField.Unreachable ? "" : "+road")}";
+                }
+                Console.WriteLine($"{sim.Content.Tables.Enemies[k].Name} {w.Enemies.IdOf(s)} at ({p.x:0.0}, {p.y:0.0}) state {w.Enemies.State[s]} hp {w.Enemies.Hp[s]:0} terrain {g.Terrain[c]}{(g.river[c] ? " river" : "")} tree {(g.tree[c] ? 1 : 0)} road {(f.Distance[c] == FlowField.Unreachable ? "none" : f.Distance[c].ToString())} sides{sides}");
+            }
         }
 
         /// <summary>REPLAY_LINES=1: a line every 1,000 ticks in the shape of the bridge proof's (unity/Logs/proof), to find where two runs part.</summary>

@@ -275,5 +275,30 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(new PlaceBuilding("belt_junction", new Vec2(13, 13), 0), log.Commands[1].cmd);
             Assert.True(sim.Apply(log.Commands[0].cmd).Ok);
         }
+
+        [Fact]
+        public void An_overflow_junction_sends_everything_out_of_its_front_and_the_rest_only_when_the_front_is_full()
+        {
+            var c = G.Content();
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
+            var j = sim.Apply(new PlaceBuilding("belt_overflow", T(6, 4), 90));                 // front south at 0, turned 90: west
+            Assert.True(j.Ok, j.ToString());
+            int input = Belt(sim, T(6, 9), T(6, 5));                                             // in from the north
+            Belt(sim, T(5, 4), T(3, 4));                                                         // its front, west: three tiles
+            Belt(sim, T(7, 4), T(11, 4));                                                        // a side way, east
+            G.Run(sim, 20 * 3);                                                                  // the belts built
+            int wood = sim.State.ItemIndex("wood");
+            for (int i = 0; i < 4; i++) { Put(sim, input, wood); G.Run(sim, 20); }
+            G.Run(sim, 20 * 6);
+            Assert.Equal(4, ItemsOn(sim, T(3, 4), T(5, 4)));                                     // all four to the front
+            Assert.Equal(0, ItemsOn(sim, T(7, 4), T(11, 4)));
+            for (int i = 0; i < 10; i++) { Put(sim, input, wood); G.Run(sim, 20); }              // the front backs up (it leads nowhere)
+            G.Run(sim, 20 * 10);
+            Assert.True(ItemsOn(sim, T(7, 4), T(11, 4)) > 0, "the overflow went east once the front was full");
+        }
     }
 }

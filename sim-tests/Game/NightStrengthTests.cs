@@ -1,0 +1,84 @@
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // DESIGN.md, 8 Nov night: "nightlyStrength" (every enemy spawned on night n has hp and damage times it to the power n minus 1, bosses too),
+    // four seasons of three nights, and content's prebuilt barracks map.
+    public class NightStrengthTests
+    {
+        static Hollowtide.Game.Sim Hold() =>
+            Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json")), G.Content(), 1,
+                new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true });
+
+        [Fact]
+        public void Night_six_on_mountain_hold_spawns_enemies_with_hp_and_hits_times_1_06_to_the_fifth()
+        {
+            var sim = Hold();
+            Assert.Equal(1.06f, sim.Waves.NightlyStrength, 4);
+            for (int i = 0; i < 5; i++) { Assert.True(sim.Apply(new DebugSkipNight()).Ok); G.Run(sim, 2); }
+            Assert.Equal(6, sim.State.Clock.Day);
+            sim.Apply(new DebugSetPhase("night"));
+            G.Run(sim, 2);
+            float strength = 1f;
+            for (int i = 0; i < 5; i++) strength *= 1.06f;
+            Assert.Equal(strength, sim.World.SpawnStrength, 5);
+            var w = sim.World;
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            var k = sim.Content.Tables.Enemies[runner];
+            int id = w.SpawnEnemy(runner, new Vec2(20, 20), -1);
+            Assert.True(w.Enemies.TryResolve(id, out int s));
+            Assert.Equal(k.Hp * strength, w.Enemies.MaxHp[s], 3);
+            Assert.Equal(k.Hp * strength, w.Enemies.Hp[s], 3);
+            // Its bite on a knight standing in reach: the kind's damage times the night's strength.
+            sim.Apply(new DebugSpawnUnit("knight", new Vec2(20.5f, 20), 1));
+            var ev = G.Run(sim, 20 * 3);
+            var bite = ev.First(e => e.Type == CoreEvents.Hit && e.Other == id);
+            Assert.Equal(k.Damage * strength, bite.Amount, 3);
+            Assert.Contains("spawning=", sim.HashReport());
+        }
+
+        [Fact]
+        public void Night_one_and_a_map_without_the_key_keep_the_plain_numbers()
+        {
+            var sim = G.New();
+            Assert.Equal(1f, sim.Waves.NightlyStrength);
+            G.Run(sim, 2);
+            Assert.Equal(1f, sim.World.SpawnStrength);
+            var hold = Hold();
+            G.Run(hold, 2);
+            Assert.Equal(1f, hold.World.SpawnStrength);                                        // night 1: to the power 0
+        }
+
+        [Fact]
+        public void Four_seasons_twelve_nights_and_the_win_comes_at_dawn_after_the_twelfth()
+        {
+            var sim = G.New(o: new SimOptions { FireCannotGoOut = true });
+            Assert.Equal(4, sim.Content.Calendar.Seasons.Count);
+            Assert.Equal(12, sim.State.Clock.TotalNights);
+            for (int n = 1; n < 12; n++) { Assert.True(sim.Apply(new DebugSkipNight()).Ok); G.Run(sim, 2); Assert.Equal(Outcome.Running, sim.Outcome); }
+            Assert.Equal(12, sim.State.Clock.Day);
+            Assert.True(sim.Apply(new DebugSkipNight()).Ok);
+            G.Run(sim, 2);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+
+        [Fact]
+        public void The_barracks_map_loads_by_the_normal_path_with_its_rally_point()
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "barracks.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 3 });
+            G.Run(sim, 2);
+            var w = sim.World;
+            int barracks = sim.Content.Tables.FindBuilding("barracks");
+            int found = -1;
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && w.Buildings.Items[s].Kind == barracks) found = s;
+            Assert.True(found >= 0, "the prebuilt barracks stands");
+            var rally = w.Buildings.Items[found].Rally;
+            Assert.True(Vec2.Dist(rally, new Vec2(0.5f, 6.5f) * GameContent.TileSize) < 0.01f, $"rally at {rally}");
+        }
+    }
+}

@@ -201,6 +201,7 @@ namespace Hollowtide.Game
             if (outcome != Outcome.Running) { returnedEvents = events.Count; return events.Span; }
 
             HeroBeforeStep();
+            World.SpawnStrength = NightStrength(day);
             World.Step(events);
             HeroAfterStep();
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
@@ -229,6 +230,17 @@ namespace Hollowtide.Game
             return h.Value;
         }
 
+        /// <summary>
+        /// Night n's strength (8 Nov night): nightlyStrength to the power n minus 1, by repeated products (the same bits on every machine).
+        /// Day n and the night after it are night n. Mountain hold's 1.06: night 1 is 1, night 6 is 1.34, night 12 is 1.90.
+        /// </summary>
+        internal float NightStrength(int night)
+        {
+            float f = 1f, s = Waves.NightlyStrength;
+            for (int i = 1; i < night; i++) f *= s;
+            return f;
+        }
+
         /// <summary>The plank, which stands in for wood (-1 when the content has none).</summary>
         int plankItem => World.StandInItem;
 
@@ -242,7 +254,7 @@ namespace Hollowtide.Game
                 case 1: h.Add(hearthfireLevel); h.Add(lit); break;
                 case 2: h.Add(heroUnitId); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon); break;
                 case 3: foreach (var r in rifts) h.Add(r.Open); foreach (var r in ruins) h.Add(r.Looted); break;
-                case 4: h.Add(rateSpawned); h.Add(dayTrickleTicks); break;
+                case 4: h.Add(rateSpawned); h.Add(dayTrickleTicks); h.Add(World.SpawnStrength); break;
                 case 5: h.Add(tutStep); h.Add(tutDoneTicks); h.Add(tutWaitTicks); break;
             }
         }
@@ -736,6 +748,7 @@ namespace Hollowtide.Game
                     if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
                     int made = World.AddBuilding(k, pos, Rotation(rot), node);
                     if (p.Fill.TryGetValue(i, out float fill)) World.FillTower(made, fill);
+                    if (p.Rally.TryGetValue(i, out var rally) && World.Buildings.TryResolve(made, out int rs)) World.Buildings.items[rs].Rally = rally;
                 }
                 for (int i = 0; i < p.Splitters.Count; i++)
                 {

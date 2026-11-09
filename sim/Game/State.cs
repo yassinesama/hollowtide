@@ -78,6 +78,15 @@ namespace Hollowtide.Game
     /// One line of the core's bill: the item, how many, how many the pile holds toward it. On the wood line (planks pay for wood, 8 Nov evening)
     /// Delivered counts the spare planks too, and FromPlanks says how many of Count the planks will pay (the rest is wood). 0 on other lines.
     /// </summary>
+    /// <summary>
+    /// What a maker or barracks is doing (the card, 8 Nov night): the recipe it works (index in its kind's recipes, -1 idle), the unit kind that recipe
+    /// makes (-1 for items), how far along (0 to 1), and why it waits when idle.
+    /// </summary>
+    public struct JobView { public int Recipe, UnitKind; public float Progress; public StallReason Stall; }
+
+    /// <summary>An item a waiting maker still lacks for its nearest recipe, and how many short.</summary>
+    public struct ItemShort { public int Item, Short; }
+
     /// <summary>One line of a building card: an item, how many it made and how many it used over the last minute.</summary>
     public struct ItemRate { public int Item; public float MadePerMinute, NeededPerMinute; }
 
@@ -314,6 +323,37 @@ namespace Hollowtide.Game
                 int made = LastMinute(b.MadeBuckets, item * n, b.RateBucket), used = LastMinute(b.UsedBuckets, item * n, b.RateBucket);
                 if (made > 0 || used > 0) into.Add(new ItemRate { Item = item, MadePerMinute = made, NeededPerMinute = used });
             }
+        }
+
+        /// <summary>
+        /// The card's "what is it making": its current job, and when idle the items it waits for (into: for the recipe it is nearest to starting,
+        /// the fewest items short, ties to the first listed). Nothing for a building with no recipes.
+        /// </summary>
+        public JobView BuildingJob(in Building b, List<ItemShort> waitingFor)
+        {
+            waitingFor.Clear();
+            var k = t.Buildings[b.Kind];
+            var v = new JobView { Recipe = b.Recipe, UnitKind = -1, Progress = b.Recipe >= 0 ? b.Progress : 0f, Stall = b.Stall };
+            if (k.Recipes == null || k.Recipes.Length == 0) { v.Recipe = -1; return v; }
+            if (b.Recipe >= 0) { v.UnitKind = k.Recipes[b.Recipe].UnitKind; return v; }
+            int best = -1, bestShort = int.MaxValue;
+            for (int r = 0; r < k.Recipes.Length; r++)
+            {
+                var rec = k.Recipes[r];
+                int sh = 0;
+                for (int i = 0; i < rec.In.Length; i++) sh += Math.Max(0, rec.InCount[i] - b.Stock[rec.In[i]]);
+                if (sh < bestShort) { bestShort = sh; best = r; }
+            }
+            if (best >= 0)
+            {
+                var rec = k.Recipes[best];
+                for (int i = 0; i < rec.In.Length; i++)
+                {
+                    int sh = rec.InCount[i] - b.Stock[rec.In[i]];
+                    if (sh > 0) waitingFor.Add(new ItemShort { Item = rec.In[i], Short = sh });
+                }
+            }
+            return v;
         }
 
         /// <summary>The sum of the buckets still inside the last minute (those not counted into since they passed are skipped, without touching them).</summary>

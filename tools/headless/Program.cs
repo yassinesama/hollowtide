@@ -45,6 +45,7 @@ namespace Hollowtide.Headless
                 if (mode == "bosses") return BossBench.Run(content);
                 if (mode == "difficulty") return Difficulty.Run(content);
                 if (mode == "colossus-sweep") return ColossusSweep.Run(content);
+                if (mode == "enemy-sweep") return EnemySweep.Run(content);
                 if (mode == "boss-trace" && args.Length > 2) return BossBench.TraceOne(content, args[1], args[2], args.Length > 3 && !args[3].StartsWith("--") ? int.Parse(args[3]) : 120);
                 if (mode == "check-maps") return CheckMaps(content);
                 if (mode == "replay" && args.Length > 1) return Replay.Run(content, args[1]);
@@ -125,7 +126,7 @@ namespace Hollowtide.Headless
             Console.WriteLine("== the honest run: the bot plays until it wins or the fire goes out ==");
             int honest = PlayTwiceWith(content, seed, ring, fireCannotGoOut: false);
             Console.WriteLine();
-            Console.WriteLine("== the full run: same bot, the fire cannot go out, so all six nights play ==");
+            Console.WriteLine("== the full run: same bot, the fire cannot go out, so all the nights play (twelve with four seasons) ==");
             int full = PlayTwiceWith(content, seed, ring, fireCannotGoOut: true);
             return honest == 0 && full == 0 ? 0 : 1;
         }
@@ -150,7 +151,7 @@ namespace Hollowtide.Headless
             var bot = new Bot(sim, bossLane);
             bool boxDay1 = false, boxDay3 = false;
             int logged = 0;
-            int maxTicks = 20 * 60 * 40; // a safety stop far beyond six days
+            int maxTicks = 20 * 60 * 90; // a safety stop beyond twelve days (about 7 min each)
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
                 bot.Step();

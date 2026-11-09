@@ -89,7 +89,8 @@ namespace Hollowtide.Core
                 return "bad_shape";
             }
             var dir = (to - from) * (1f / len);
-            int edges = oneGate ? gateEdges : (int)Math.Round(len / size);
+            // A gate laid on a gate (Reinforce) covers just the edges asked, not a gate's width from there.
+            int edges = !oneGate ? (int)Math.Round(len / size) : GateOnEdge(from, from + dir * size) ? Math.Max(1, (int)Math.Round(len / size)) : gateEdges;
             // Where a belt crosses the line, and how far either side its gate reaches.
             int spread = gateKind >= 0 && !k.BeltsCross ? (Math.Max(1, (int)Math.Round(Tables.Walls[gateKind].FixedLength)) - 1) / 2 : 0;
             bool[] crossing = null;
@@ -132,8 +133,8 @@ namespace Hollowtide.Core
                         }
                         piece.Kind = becomes;
                         piece.Gate = Tables.Walls[becomes].BeltsCross;
-                        // A stronger wall (or its gate) over a weaker one is an upgrade; a gate dropped into a wall takes its place.
-                        if (!k.BeltsCross) piece.Status = WallPieceStatus.Upgrade;
+                        // A stronger wall (or its gate) over a weaker one is an upgrade, and so is a gate over a gate; a gate dropped into a wall takes its place.
+                        if (!k.BeltsCross || Walls.TryResolve(onEdge, out int ts) && Tables.Walls[Walls.items[ts].Kind].BeltsCross) piece.Status = WallPieceStatus.Upgrade;
                     }
                     piece.ReplacesWall = onEdge;
                     if (onEdge == 0 && nearCrossing)
@@ -162,12 +163,27 @@ namespace Hollowtide.Core
         /// place as that wall's material's gate (never another gate's). A wall takes a weaker wall's place; over a gate it upgrades the gate
         /// to its own material's gate when that is stronger (DESIGN.md, 8 Nov, "Walls upgrade in place").
         /// </summary>
+        /// <summary>Gates reinforce like walls (8 Nov night): a gate kind steps up along its "upgradeTo" chain (wooden, plank, stone).</summary>
+        bool GateStepsUpTo(int from, int to)
+        {
+            for (int k = Tables.Walls[from].UpgradeTo, n = 0; k >= 0 && n < Tables.Walls.Count; k = Tables.Walls[k].UpgradeTo, n++)
+                if (k == to) return true;
+            return false;
+        }
+
+        bool GateOnEdge(Vec2 a, Vec2 b)
+        {
+            if (!Grid.EdgeAt(a, b, out int cell, out bool north)) return false;
+            int id = Grid.EdgeWall(cell, Neighbour(cell, north ? 0 : 1));
+            return id != 0 && Walls.TryResolve(id, out int s) && Tables.Walls[Walls.items[s].Kind].BeltsCross;
+        }
+
         int OnWallBecomes(int kind, int wallId)
         {
             if (!Walls.TryResolve(wallId, out int s)) return -1;
             var k = Tables.Walls[kind];
             var there = Tables.Walls[Walls.items[s].Kind];
-            if (k.BeltsCross) return there.BeltsCross ? -1 : (there.GateKind >= 0 ? there.GateKind : kind);
+            if (k.BeltsCross) return there.BeltsCross ? (GateStepsUpTo(Walls.items[s].Kind, kind) ? kind : -1) : (there.GateKind >= 0 ? there.GateKind : kind);
             if (!there.BeltsCross) return k.Hp > there.Hp ? kind : -1;
             return k.GateKind >= 0 && Tables.Walls[k.GateKind].Hp > there.Hp ? k.GateKind : -1;
         }

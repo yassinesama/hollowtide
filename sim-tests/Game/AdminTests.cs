@@ -152,7 +152,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(2, sim.State.Enemies.Count); // only the two rift guards
             Assert.True(sim.Apply(new DebugSetSeason("Winter")).Ok);
             Assert.True(sim.State.LakesFrozen);
-            Assert.Equal("unknown_kind", sim.Apply(new DebugSetSeason("autumn")).Reason);
+            Assert.Equal("unknown_kind", sim.Apply(new DebugSetSeason("monsoon")).Reason);  // autumn is a season since the four seasons (8 Nov night)
         }
 
         [Fact]

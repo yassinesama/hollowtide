@@ -242,11 +242,32 @@ namespace Hollowtide.Core
         /// </summary>
         int OpenWay(ref Building m, int item, float spacing, bool now = false)
         {
+            int front = -1;
+            if (Tables.Buildings[m.Kind].Overflow)
+            {
+                // The overflow junction: its front first, every time it has room; the others in turn only when it has none.
+                int side = Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
+                for (int w = 0; w < m.OutWayCount; w++)
+                    if (SideToward(m.Pos, WayPoint(m.OutWays[w])) == side) { front = w; break; }
+                if (front >= 0 && WayOpen(ref m, m.OutWays[front], item, spacing, now)) return front; // the front still moves: it waits its turn there; backed up, it overflows
+            }
             for (int tries = 0; tries < m.OutWayCount; tries++)
             {
                 int w = (m.OutRoundRobin + tries) % m.OutWayCount;
-                var way = m.OutWays[w];
-                bool open;
+                if (w == front) continue;
+                bool open = WayOpen(ref m, m.OutWays[w], item, spacing, now);
+                if (open) return w;
+            }
+            return -1;
+        }
+
+        /// <summary>A way out into a touching junction (it pulls the item itself).</summary>
+        bool IntoJunction(OutWay way) => way.Kind == OutWayKind.Building && Buildings.IsAlive(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role == BuildingRole.Merge;
+
+        /// <summary>Can this way out of a junction take the item (now: a belt with room at its start this tick)?</summary>
+        bool WayOpen(ref Building m, OutWay way, int item, float spacing, bool now)
+        {
+            bool open;
                 switch (way.Kind)
                 {
                     case OutWayKind.BeltStart: open = CanAppend(way.Slot, spacing) || (!now && BeltPieces.IsAlive(way.Slot) && !BeltPieces.items[way.Slot].Rising && !BeltPieces.items[way.Slot].Stopped); break;
@@ -256,13 +277,8 @@ namespace Hollowtide.Core
                         else open = Working(way.Slot) && Accepts(Buildings.items[way.Slot], item);
                         break;
                 }
-                if (open) return w;
-            }
-            return -1;
+            return open;
         }
-
-        /// <summary>A way out into a touching junction (it pulls the item itself).</summary>
-        bool IntoJunction(OutWay way) => way.Kind == OutWayKind.Building && Buildings.IsAlive(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role == BuildingRole.Merge;
 
         /// <summary>The side of a square at from that faces to: 0 north, 1 east, 2 south, 3 west.</summary>
         static int SideToward(Vec2 from, Vec2 to)

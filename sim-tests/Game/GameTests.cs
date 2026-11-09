@@ -97,7 +97,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(gc.HearthfireLevels.Count >= 1);
             Assert.True(gc.Calendar.Seasons.Count >= 1);
             Assert.True(gc.Waves.Nights.Count >= 1);
-            Assert.Equal(6, gc.Calendar.TotalNights);
+            Assert.Equal(12, gc.Calendar.TotalNights);                                 // four seasons, twelve nights (8 Nov night)
             foreach (var b in t.Buildings)
             {
                 Assert.True(b.Hp > 0, b.Name + " hp");
@@ -338,7 +338,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 2);
             int east = sim.World.Grid.CellOf(new Vec2(80, 0));
             int summer = sim.World.Flow.Distance[east];
-            var ev = G.Run(sim, 3 * 30 + 10); // three days of 1.5 s each, then into day four
+            var ev = G.Run(sim, 6 * 30 + 10); // six days of 1.5 s each (summer, autumn), then into day seven: winter
             Assert.Contains(ev, e => e.Type == (int)EventType.SeasonChanged);
             Assert.Equal("winter", sim.State.Clock.Season);
             Assert.True(sim.State.LakesFrozen);
@@ -351,10 +351,10 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_run_with_no_enemies_is_won_at_dawn_after_the_last_night()
         {
             var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; c.Calendar.NightSeconds = 0.5f; c.Waves.Nights.Clear(); });
-            var ev = G.Run(sim, 20 * 12);
+            var ev = G.Run(sim, 20 * 24);                                                             // twelve days of 1.5 s each (four seasons of three nights)
             Assert.Equal(Outcome.Won, sim.State.Outcome);
             Assert.Contains(ev, e => e.Type == (int)EventType.RunWon);
-            Assert.Equal(6, sim.State.Clock.Day);
+            Assert.Equal(12, sim.State.Clock.Day);
         }
 
         [Fact]

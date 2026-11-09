@@ -177,7 +177,7 @@ namespace Hollowtide.Game
         public Vec2? CrossAt { get; internal set; }
         /// <summary>CallUnits and MoveUnits: one answer per id asked, in order (Reason null: that unit takes the order). Null for other commands.</summary>
         public IReadOnlyList<UnitAnswer> PerUnit { get; internal set; }
-        /// <summary>PlaceBuilding Check: what it will take from the pile, item name to count, with planks standing in for the wood the pile lacks (8 Nov evening). Null otherwise.</summary>
+        /// <summary>PlaceBuilding, PlaceWall and RepairWall: what it will take from the pile, item name to count, with planks standing in for the wood the pile lacks (8 Nov evening). Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Pays { get; internal set; }
 
         public Result(bool ok, string reason, IReadOnlyDictionary<string, int> refund = null, int id = 0)

@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugSpawnUnit("archer", new Vec2(0, -5), 4));
             sim.Apply(new HeroCallUnits(8));
             sim.Apply(new HeroMove(new Vec2(-60, -6)));
-            sim.Apply(new DebugSpawnEnemy("runner", 0, 6));
+            sim.Apply(new DebugSpawnEnemy("runner", 0, 20));                                 // the hero's arrow kills a runner in one shot (5e06f3e): enough that some reach the archers
             var ev = new System.Collections.Generic.List<SimEvent>();
             for (int i = 0; i < 20 * 16; i++) ev.AddRange(sim.Tick().ToArray());
             var u = sim.State.Units;

@@ -14,6 +14,8 @@ namespace Hollowtide.Core
         internal readonly SlotAllocator slots;
         internal readonly int[] kind;
         internal readonly float[] x, y, hp, maxHp, facing;
+        /// <summary>What its hits are multiplied by: the strength of the night it came out on (nightly strength, 8 Nov night); 1 by default.</summary>
+        internal readonly float[] strength;
         internal readonly float[] attackCooldown, spawnCooldown;
         internal readonly float[] burnLeft, burnDps, slowLeft, slowFactor, freezeLeft, stunLeft;
         internal readonly float[] goalDistance;
@@ -37,6 +39,8 @@ namespace Hollowtide.Core
         internal readonly int[] chaseId;
         /// <summary>A big boss's stall guard: where it last stood and how long it has not moved from there (World.GuardStall).</summary>
         internal readonly float[] stillFor, stillX, stillY;
+        /// <summary>"No enemy is ever stuck" (8 Nov night): a walker still for 3 s walks straight to unstickX/Y through whatever boxes it in, for unstickLeft seconds at most.</summary>
+        internal readonly float[] unstickX, unstickY, unstickLeft;
         /// <summary>A swim only kind that has come ashore at its landing tile (World.LandingCell): from then on it walks the land to bite.</summary>
         internal readonly bool[] landed;
         /// <summary>Feel (8 Nov): the item a carrion kite carries off (-1 none; gone with it when it dies), a swimmer in the water now, a dive winding up.</summary>
@@ -65,7 +69,7 @@ namespace Hollowtide.Core
         {
             slots = new SlotAllocator(Ids.KindEnemy, capacity);
             kind = new int[capacity];
-            x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity];
+            x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity]; strength = new float[capacity];
             attackCooldown = new float[capacity]; spawnCooldown = new float[capacity];
             burnLeft = new float[capacity]; burnDps = new float[capacity]; slowLeft = new float[capacity]; slowFactor = new float[capacity]; freezeLeft = new float[capacity]; stunLeft = new float[capacity];
             goalDistance = new float[capacity];
@@ -74,6 +78,7 @@ namespace Hollowtide.Core
             tag = new int[capacity];
             chaseId = new int[capacity];
             stillFor = new float[capacity]; stillX = new float[capacity]; stillY = new float[capacity];
+            unstickX = new float[capacity]; unstickY = new float[capacity]; unstickLeft = new float[capacity];
             landed = new bool[capacity];
             carry = new int[capacity]; inWater = new bool[capacity]; diveIn = new float[capacity];
             smashId = new int[capacity];

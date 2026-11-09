@@ -74,6 +74,7 @@
 - Review pages deployed at https://hollowtide-docs.pages.dev/ with the build sounds clips.
 - Correction: the barracks app pictures were at 70 s of game time after all; all three units stood on one rally spot, the pyromancer hiding the other two. Units at a rally point spread a little apart (sim); -tickshot and a unit count in every picture run (world, saved).
 - Yassine, 11:05: why remove things that work. The no building on belts rule was an over correction of the morning's sawmill case; the rule is now narrow (refuse only a sideways crossing) and side joins are back, both with tests before they land.
+- UI (saved): a building ghost over a belt reads Splices into the belt, belt_crosses_<kind> and the amber belt_item_not_taken_<item> warning (new UiResult.warning, world maps it), the Drop a belt merge words gone.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

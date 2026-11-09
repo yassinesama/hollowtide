@@ -36,6 +36,7 @@
 - From his 10:06 game: Rebuild and Take down on a far box read too far, walk closer. Rule: a too far action walks the hero there and then does it (ui, with the hero move command).
 - From his play: the sandbox's prebuilt belts no longer connect (laid before the maker side rules); content redoes them and adds a fed barracks, unloader and overflow junction, sim gives the headless check. Pyromancers he spawned were invisible: his game had dropped the row at ring 2 (fixed), and world proves the mage look with a picture and makes a missing clip loud; admin spawn of a dropped kind says unknown_kind.
 - World (saved): the mage model has its three clips and texture, so invisible pyromancers were content's dropped row; the crowd bake is now loud on every empty outcome (missing model, no Animation, missing clip, no mesh); unit= can repeat so kinds stand side by side; picture of 3 pyromancers, an archer and a knight with the flame cone on a husk queued for the next build.
+- UI (saved): a too far action walks the hero there and then does it (group and single Take down, Reinforce, Rebuild, Clear), the hero stops at 80 percent of his build circle, any other order drops it; shots ui-06l, ui-06m, tests WalkPlanTests.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

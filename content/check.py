@@ -441,12 +441,12 @@ TECH_COLUMNS = ("towers", "hero", "works")
 
 def check_tech(tech, errors):
     """Twelve technologies in three columns, each column tiers 1 to 4 once, known effect keys, a positive amount, an icon
-    in Art/Icons/Tech."""
+    in UI/Resources/Icons/Tech."""
     if not (isinstance(tech.get("embersFromLevel"), int) and tech["embersFromLevel"] >= 1):
         errors.append("tech.json: embersFromLevel must be a whole number of at least 1")
     seen = set()
     tiers = {c: [] for c in TECH_COLUMNS}
-    icons = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "Art", "Icons")
+    icons = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons")
     for t in tech.get("techs", []):
         where = f"tech {t.get('id')}"
         if t["id"] in seen:
@@ -464,7 +464,7 @@ def check_tech(tech, errors):
             if not t.get(key):
                 errors.append(f"{where}: no {key}")
         if not os.path.exists(os.path.join(icons, t["icon"] + ".png")):
-            errors.append(f"{where}: no icon at Art/Icons/{t['icon']}.png")
+            errors.append(f"{where}: no icon at UI/Resources/Icons/{t['icon']}.png")
     for c, ts in tiers.items():
         if sorted(ts) != [1, 2, 3, 4]:
             errors.append(f"tech.json column {c}: tiers must be 1, 2, 3 and 4 once each, found {sorted(ts)}")

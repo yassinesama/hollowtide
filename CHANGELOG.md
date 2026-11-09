@@ -27,6 +27,7 @@
 - Review pages redeployed at https://hollowtide-docs.pages.dev/ (build sounds page without row B).
 - From his 09:35 game: junctions one tile apart under the arrow towers show a hole between them and break the item animation; world fixes the junction look and item carrier so a belt through junctions reads as one belt, picture in its next run.
 - World (saved): the junction hole was an unlinked side left empty (only linked arms were drawn, so grass showed through half the tile); the arm frame now shows on all four sides, tread and arrow only on linked sides, same for the overflow junction; heights were already flush at 0.24 m. Picture in its next run.
+- From his 09:42 game: a 90 degree bend stops working when a junction sits on a neighbouring tile (touching junctions link too eagerly); rule: only a belt pointing into a junction links to it, a belt passing alongside stays its own (sim).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

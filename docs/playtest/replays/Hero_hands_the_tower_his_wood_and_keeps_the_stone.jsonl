@@ -7,4 +7,4 @@
 {"tick":20,"cmd":"HeroLoad","args":{"StorehouseId":1310720,"Item":"stone"}}
 {"tick":260,"cmd":"HeroLoad","args":{"StorehouseId":1310720,"Item":"wood"}}
 {"tick":500,"cmd":"HeroUnload","args":{"TargetId":1310721}}
-{"tick":800,"assertions":["he loads stone first, then wood","at the arrow tower he hands over the 10 logs and keeps the stone: stone alone is no ammo"],"hash":"126722894f5f7d42"}
+{"tick":800,"assertions":["he loads stone first, then wood","at the arrow tower he hands over the 10 logs and keeps the stone: stone alone is no ammo"],"hash":"86fd3a0b5c7cf214"}

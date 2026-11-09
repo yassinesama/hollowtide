@@ -8,4 +8,4 @@
 {"tick":20,"cmd":"PlaceBelt","args":{"Points":[{"x":9.0,"y":9.0},{"x":9.0,"y":5.0}],"Reversed":false}}
 {"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"lumber_camp","Pos":{"x":13.0,"y":9.0},"Rotation":0}}
 {"tick":20,"cmd":"PlaceBelt","args":{"Points":[{"x":13.0,"y":7.0},{"x":10.0,"y":7.0}],"Reversed":false}}
-{"tick":1220,"assertions":["a belt ending against a belt's side feeds nothing into it","its logs stop and queue on its last tile (2 there now)","only the trunk's camp reaches the storehouse: 15 wood in 30 seconds"],"hash":"fbd5c996ee85e72c"}
+{"tick":1220,"assertions":["a belt ending against a belt's side feeds nothing into it","its logs stop and queue on its last tile (2 there now)","only the trunk's camp reaches the storehouse: 15 wood in 30 seconds"],"hash":"913ef5e717d3fe5a"}

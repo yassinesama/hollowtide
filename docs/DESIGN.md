@@ -596,3 +596,7 @@ A third member of the Belts group: the overflow junction. Belts come in on any s
 ### Two-kind makers take in on three sides (8 Nov 2026 night, after Yassine's combiner stalled a second time)
 
 The combiner, the forge and the kiln take belts at the back and on both flanks, and give out at the front only. One-kind makers (sawmill, mason, pot maker) keep back in, front out. The ghost shows three red arrows and one blue.
+
+### Gates reinforce like walls (8 Nov 2026 night, Yassine)
+
+A gate steps up like a wall piece: wooden gate to plank gate for the plank gate's price, plank gate to stone gate for the stone gate's price, through the same Reinforce button and the box selection, keeping its share of health. Today the three gates were separate kinds with no step between them.

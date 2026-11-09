@@ -38,6 +38,7 @@
 - World (saved): the mage model has its three clips and texture, so invisible pyromancers were content's dropped row; the crowd bake is now loud on every empty outcome (missing model, no Animation, missing clip, no mesh); unit= can repeat so kinds stand side by side; picture of 3 pyromancers, an archer and a knight with the flame cone on a husk queued for the next build.
 - UI (saved): a too far action walks the hero there and then does it (group and single Take down, Reinforce, Rebuild, Clear), the hero stops at 80 percent of his build circle, any other order drops it; shots ui-06l, ui-06m, tests WalkPlanTests.
 - Sim 6b71ddf (568 tests): a building never sits on a belt (belt_in_the_way, the take up the belts code gone); a cut belt redrawn from its open end links again (his refused redraw was a one tile drag answered bad_shape); an end beside a fed belt stops with EndsBesideBelt per the 5 Nov no side joins rule, kept. His 09:37 log holds no HeroLoad at all, so he never got to ask for arrows; the rest of sim's batch (bend beside a junction, arrows to the pile, ruins, sandbox probe, spawn message) comes in a second slot.
+- World bridge check on sim 6b71ddf passed (0.009 ms a tick, baselines unchanged from e3f4fc3, ui's tests compiled, belt_overflow.glb imported). Mac build next.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -49,6 +49,7 @@
 - Pictures 4 and 5 (docs/playtest/2026-11-09-build2b): the junction hole is gone (both junctions fill their tiles, frame unbroken, floor flush; flow retaken at 6 s before the belt backs up); the overflow junction places and reads, but its arrow plate shows magenta (a material with no shader, content checks the glb); the ghost shows ui's arrows and tooltip over a faint white model. World swapped in content's golem model (saved).
 - Content 7818765 (golem glb and creature palette) and 2e36e42 (oak palette gets its gold cells, so the overflow arrow shows gold, not magenta; the builder paints empty palette cells magenta on purpose).
 - Picture 5 retake (docs/playtest/2026-11-09-build2b/junctions-6s): a log slides onto the junction's hub, drawn on top, no vanish or jump, pass. Picture 6 (units): all five spawned and the mage baked, but at 28 s only the knight was in frame (ranged units hold back); retake at 8 s and 24 s with a wider camera.
+- Picture 6 retake (docs/playtest/2026-11-09-build2b/units-8s): three pyromancers, the archer and the knight stand side by side, all drawn; the pyromancer reads as a purple witch, so world tints it ember red next compile, and its flame cone still needs a -shotonfire picture.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

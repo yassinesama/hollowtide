@@ -588,3 +588,7 @@ The building card shows what the building has taken in (each item icon with its 
 ### A wall shields the hero (8 Nov 2026 night, Yassine)
 
 A melee enemy on the far side of a standing wall piece cannot hit the hero (or a unit) behind it; its blow lands on the wall. Only an enemy on the hero's side of the wall, or one with reach over it (a boss, the archer's arrows, a flyer, the dragon's breath), can touch him.
+
+### The overflow junction (8 Nov 2026 night, Yassine)
+
+A third member of the Belts group: the overflow junction. Belts come in on any side as with the junction; it gives everything to its front (the side its arrow faces, R turns it) and only when the front belt has no room does it hand the item to another output. So a line can feed a tower first and spill the rest to the storehouse. Costs what a junction costs; the ghost shows the front arrow in gold.

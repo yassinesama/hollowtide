@@ -20,6 +20,10 @@ namespace Hollowtide.World
         string spawnKind, shotPath;
         int spawnCount;
         float shotAt;
+        string fireKind; float fireAfter; bool fireSeen;
+        readonly List<(string kind, Vector2 pos)> toPlaceLate = new List<(string, Vector2)>();
+        readonly List<Vector2> toPlank = new List<Vector2>();
+        bool lateDone, plankDone;
         bool spawned, shot, pair, shot2;   // -pair: a second picture 0.3 s after the first, nothing paused
         bool feelBoss;   // -feelboss: the spawn is one boss from the rift nearest the hero, the camera on it
         bool sideView, pausedForShot;   // side=1: the -feelboss camera looks at the boss's flank
@@ -95,6 +99,11 @@ namespace Hollowtide.World
                 if (k == "wallat" && float.TryParse(v, out var wat)) wallAt = wat;
                 // Repeatable: every wall= line is laid at wallat.
                 if (k == "wall") { var w = v.Split('_'); if (w.Length == 5 && float.TryParse(w[1], out var x1) && float.TryParse(w[2], out var y1) && float.TryParse(w[3], out var x2) && float.TryParse(w[4], out var y2)) wallsToLay.Add(new PlaceWall { kind = w[0], from = new Vector2(x1, y1), to = new Vector2(x2, y2) }); }
+                // placelate=lumber_camp_4_10: placed at 4 s, a second after belt= lays its belts, so it lands over them
+                // (BeltsRefunded). plank=3_16: the wall piece nearest that spot gets a plank wall laid over it, 2 s after
+                // wall= (BuildingUpgraded.plank). Both play the screen's place sound, as a real placement does.
+                if (k == "placelate") { int l1 = v.LastIndexOf('_'), l2 = l1 > 0 ? v.LastIndexOf('_', l1 - 1) : -1; if (l2 > 0 && float.TryParse(v.Substring(l2 + 1, l1 - l2 - 1), out var lx) && float.TryParse(v.Substring(l1 + 1), out var ly)) toPlaceLate.Add((v.Substring(0, l2), new Vector2(lx, ly))); }
+                if (k == "plank") { var pk = v.Split('_'); if (pk.Length == 2 && float.TryParse(pk[0], out var px2) && float.TryParse(pk[1], out var py2)) toPlank.Add(new Vector2(px2, py2)); }
                 if (k == "stone") { var sp2 = v.Split('_'); if (sp2.Length == 2 && float.TryParse(sp2[0], out var sx2) && float.TryParse(sp2[1], out var sy2)) toStone.Add(new Vector2(sx2, sy2)); }
                 if (k == "beltfeed") { var bf = v.Split(new[] { '_' }, 3); if (bf.Length == 3 && float.TryParse(bf[0], out var fx2) && float.TryParse(bf[1], out var fy2)) beltFeeds.Add((new Vector2(fx2, fy2), bf[2], null)); }
                 if (k == "herogo") { var hg = v.Split('_'); if (hg.Length == 3 && float.TryParse(hg[0], out var hx) && float.TryParse(hg[1], out var hy) && float.TryParse(hg[2], out var ht)) heroGoes.Add((new Vector2(hx, hy), ht)); }
@@ -127,10 +136,11 @@ namespace Hollowtide.World
                 // press=menu+Leave: from four seconds in, press these UI buttons by name, one a second, for a look.
                 if (k == "press") host.StartCoroutine(Press(v.Split('+')));
                 // belt=-3_7_-3_1_-1_1: a belt through those points, laid after the place= buildings. Repeatable.
-                if (k == "belt")
+                // beltwater=-5.5_-4.5_-9.5_-4.5: the same, as the water belt on piles (from the shore out over the water).
+                if (k == "belt" || k == "beltwater")
                 {
                     var bp = v.Split('_');
-                    var line = new PlaceBelt();
+                    var line = new PlaceBelt { kind = k == "beltwater" ? "belt_water" : null };
                     for (int i = 0; i + 1 < bp.Length; i += 2) if (float.TryParse(bp[i], out var bx) && float.TryParse(bp[i + 1], out var by)) line.points.Add(new Vector2(bx, by));
                     toLay.Add(line);
                 }
@@ -169,6 +179,21 @@ namespace Hollowtide.World
                 if (a == "-worldshot") { shotPath = n1; shotAt = float.TryParse(n2, out var t) ? t : 15f; }
                 // -pair: with -worldshot, a second picture 0.3 s later (<name>-b.png), to see what moves between them.
                 if (a == "-pair") pair = true;
+                // -shotonfire flame 20: the picture waits for the first shot of that projectile kind after 20 s and is
+                // taken 0.1 s after it (with -pair, the second 0.3 s later), so a tower is caught firing. Map towers that
+                // shoot something else do not set it off.
+                if (a == "-shotonfire" && n1 != null && float.TryParse(n2, out var after)) { fireKind = n1; fireAfter = after; }
+            }
+            if (fireKind != null && shotPath != null)
+            {
+                shotAt = float.MaxValue;   // set by the shot
+                FeelHooks.TowerFired += (id, projectile, left, target, at) =>
+                {
+                    if (fireSeen || projectile != fireKind || Time.time < fireAfter) return;
+                    fireSeen = true;
+                    shotAt = Time.time + 0.1f;
+                    Debug.Log($"shot on fire: {projectile} from {id} at {Time.time:F2}, picture at {shotAt:F2}");
+                };
             }
         }
 
@@ -329,6 +354,31 @@ namespace Hollowtide.World
                     Debug.Log("paused for the shot");
                 }
             }
+            if (!lateDone && toPlaceLate.Count > 0 && Time.time > 4f)
+            {
+                lateDone = true;
+                foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
+                foreach (var (kind, pos) in toPlaceLate)
+                {
+                    var (k2, at2) = (kind, pos);
+                    ui.Send(new PlaceBuilding { kind = k2, pos = at2 }, r => { Debug.Log($"place late {k2}: " + (r.ok ? "ok" : r.reason) + $", {r.replaced} belt pieces under it"); if (r.ok) WorldGame.Sounds?.PlayUi("place", at2); });
+                }
+            }
+            if (!plankDone && toPlank.Count > 0 && Time.time > wallAt + 2f)
+            {
+                plankDone = true;
+                ui.Send(new DebugGive { item = "plank", count = 200 }, null);
+                foreach (var spot in toPlank)
+                {
+                    UiWall best = null; float bd = 2.25f;
+                    foreach (var w in ui.State.walls) { float d = ((w.from + w.to) * 0.5f - spot).sqrMagnitude; if (d < bd) { bd = d; best = w; } }
+                    if (best == null) { Debug.Log($"plank at ({spot.x:F0}, {spot.y:F0}): no wall piece there"); continue; }
+                    var mid = (best.from + best.to) * 0.5f;
+                    ui.Send(new PlaceWall { kind = "plank", from = best.from, to = best.to }, r => { Debug.Log($"plank at ({mid.x:F0}, {mid.y:F0}): " + (r.ok ? "ok" : r.reason) + $", {r.upgraded} upgraded"); if (r.ok) WorldGame.Sounds?.PlayUi("place", mid); });
+                }
+            }
+            // -shotonfire with no such shot 40 s after it began waiting: the picture anyway, and the log says so.
+            if (fireKind != null && !fireSeen && Time.time > fireAfter + 40f) { fireSeen = true; shotAt = Time.time; Debug.Log("shot on fire: no " + fireKind + " shot came, picture taken anyway"); }
             if (shotPath != null && !shot && Time.time > shotAt)
             {
                 shot = true;

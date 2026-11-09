@@ -83,14 +83,19 @@ MonoBehaviour:
   - belt_straight
   - belt_turn_from_left
   - belt_turn_from_right
+  - belt_water_straight
+  - belt_water_turn_from_left
+  - belt_water_turn_from_right
   - catapult
   - catapult_stone
   - combiner
   - combiner_stone
   - flame_tower
+  - flame_tower_stone
   - forge
   - forge_stone
   - frost_tower
+  - frost_tower_stone
   - gate
   - gate_plank
   - gate_stone
@@ -208,14 +213,19 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: 6cea2831baf004c79b9a6782615b35fa, type: 3}
   - {fileID: 8771091787928289351, guid: f1f2df3c3244d4cfbb489ae047af6bd6, type: 3}
   - {fileID: 8771091787928289351, guid: cb4bf43b4911a453fadf8b5e90ef0f57, type: 3}
+  - {fileID: 8771091787928289351, guid: e003fcc97bec14c2fab11181be3af054, type: 3}
+  - {fileID: 8771091787928289351, guid: 70de4b0e33cae4a5596b7f916d85e16e, type: 3}
+  - {fileID: 8771091787928289351, guid: 3ae877ac982034f80924201f4fff581d, type: 3}
   - {fileID: 8771091787928289351, guid: 79dfc339886ef440c84f513ad596987f, type: 3}
   - {fileID: 8771091787928289351, guid: 7f487c0839ab74af4b37b75933fcbbd2, type: 3}
   - {fileID: 8771091787928289351, guid: 3429152021bc54d39876a97f4a09b652, type: 3}
   - {fileID: 8771091787928289351, guid: d70b8ac74d1a542018fba1395d530ef5, type: 3}
   - {fileID: 8771091787928289351, guid: dcf6f104b3e5a4511a2d88cc6329a76d, type: 3}
+  - {fileID: 8771091787928289351, guid: 86c7c853a8db54b419c43b14a2d2ce29, type: 3}
   - {fileID: 8771091787928289351, guid: 543ac5d20ded841579ed79a3e508803b, type: 3}
   - {fileID: 8771091787928289351, guid: 80219801a2c41476cbbd0ea72cc42ed7, type: 3}
   - {fileID: 8771091787928289351, guid: 288a2ad22c51f4720b71cd50503afd18, type: 3}
+  - {fileID: 8771091787928289351, guid: d615b4ec20f7243c9beb29edaa06bf3c, type: 3}
   - {fileID: 8771091787928289351, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
   - {fileID: 8771091787928289351, guid: 458233f6fbdc045848f31ee9058118b1, type: 3}
   - {fileID: 8771091787928289351, guid: 2a779e5401e6842759ccc1c72aaf2e5a, type: 3}
@@ -287,14 +297,19 @@ MonoBehaviour:
   - belt_straight
   - belt_turn_from_left
   - belt_turn_from_right
+  - belt_water_straight
+  - belt_water_turn_from_left
+  - belt_water_turn_from_right
   - catapult
   - catapult_stone
   - combiner
   - combiner_stone
   - flame_tower
+  - flame_tower_stone
   - forge
   - forge_stone
   - frost_tower
+  - frost_tower_stone
   - gate
   - gate_plank
   - gate_stone
@@ -368,14 +383,19 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 6cea2831baf004c79b9a6782615b35fa, type: 3}
   - {fileID: 1889088186296702588, guid: f1f2df3c3244d4cfbb489ae047af6bd6, type: 3}
   - {fileID: 1889088186296702588, guid: cb4bf43b4911a453fadf8b5e90ef0f57, type: 3}
+  - {fileID: 1889088186296702588, guid: e003fcc97bec14c2fab11181be3af054, type: 3}
+  - {fileID: 1889088186296702588, guid: 70de4b0e33cae4a5596b7f916d85e16e, type: 3}
+  - {fileID: 1889088186296702588, guid: 3ae877ac982034f80924201f4fff581d, type: 3}
   - {fileID: 1889088186296702588, guid: 79dfc339886ef440c84f513ad596987f, type: 3}
   - {fileID: 1889088186296702588, guid: 7f487c0839ab74af4b37b75933fcbbd2, type: 3}
   - {fileID: 1889088186296702588, guid: 3429152021bc54d39876a97f4a09b652, type: 3}
   - {fileID: 1889088186296702588, guid: d70b8ac74d1a542018fba1395d530ef5, type: 3}
   - {fileID: 1889088186296702588, guid: dcf6f104b3e5a4511a2d88cc6329a76d, type: 3}
+  - {fileID: 1889088186296702588, guid: 86c7c853a8db54b419c43b14a2d2ce29, type: 3}
   - {fileID: 1889088186296702588, guid: 543ac5d20ded841579ed79a3e508803b, type: 3}
   - {fileID: 1889088186296702588, guid: 80219801a2c41476cbbd0ea72cc42ed7, type: 3}
   - {fileID: 1889088186296702588, guid: 288a2ad22c51f4720b71cd50503afd18, type: 3}
+  - {fileID: 1889088186296702588, guid: d615b4ec20f7243c9beb29edaa06bf3c, type: 3}
   - {fileID: 1889088186296702588, guid: 37cc1a0a911f1440c860829106c6ec04, type: 3}
   - {fileID: 1889088186296702588, guid: 458233f6fbdc045848f31ee9058118b1, type: 3}
   - {fileID: 1889088186296702588, guid: 2a779e5401e6842759ccc1c72aaf2e5a, type: 3}
@@ -425,8 +445,13 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 5f74481f099834bd29ef8cccbd264219, type: 3}
   - {fileID: 1889088186296702588, guid: 4dcf6fb09ab1948afadf460638b80896, type: 3}
   ClipNames:
+  - ballista_shot_1.ogg
+  - ballista_shot_2.ogg
   - banner_flap_1.ogg
   - banner_flap_2.ogg
+  - barrel_burst_1.ogg
+  - barrel_burst_2.ogg
+  - barrel_burst_3.ogg
   - belt_hum.ogg
   - belts_refund_1.ogg
   - belts_refund_2.ogg
@@ -479,6 +504,8 @@ MonoBehaviour:
   - fire_caught_2.ogg
   - fire_grow.ogg
   - fire_hit.wav
+  - harpoon_shot_1.ogg
+  - harpoon_shot_2.ogg
   - hearthfire_crackle.ogg
   - hero_chop.ogg
   - hero_step.ogg
@@ -486,6 +513,8 @@ MonoBehaviour:
   - hopper_empty_alarm.ogg
   - item_arrive.ogg
   - item_tick.ogg
+  - kite_screech_1.ogg
+  - kite_screech_2.ogg
   - lost.ogg
   - music_day.ogg
   - night_creak.ogg
@@ -548,8 +577,13 @@ MonoBehaviour:
   - winter_wind_loop.ogg
   - won.ogg
   Clips:
+  - {fileID: 8300000, guid: d6b5d75dbad14534865a0fa2d650f5a4, type: 3}
+  - {fileID: 8300000, guid: 83d6bfb76ba64b8194c825e162099091, type: 3}
   - {fileID: 8300000, guid: 8acae227a9004f80b471bcaf4c07cd5d, type: 3}
   - {fileID: 8300000, guid: bd6f4499b84242f7a6f018aa01499fbc, type: 3}
+  - {fileID: 8300000, guid: 21c1e32c0e4748d89f0c254c79ee8f38, type: 3}
+  - {fileID: 8300000, guid: 85c8abe0b0184eeea26db11e160f0149, type: 3}
+  - {fileID: 8300000, guid: f223776633da4b1eac8c632ebead68e2, type: 3}
   - {fileID: 8300000, guid: 0d401d81dc7ef446e93ca43ee7219cad, type: 3}
   - {fileID: 8300000, guid: 3f50cd81ac6d494ab03c9739c6b89f6e, type: 3}
   - {fileID: 8300000, guid: 4fcc5620c6a44d51b6da06583491cfa0, type: 3}
@@ -602,6 +636,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: bd5e81ba81564e8ba07d72fc4459aedc, type: 3}
   - {fileID: 8300000, guid: 313934a1e4e1d48589d3f04c6386e3ba, type: 3}
   - {fileID: 8300000, guid: 743848a32c2cf46129845af7e1d01f0b, type: 3}
+  - {fileID: 8300000, guid: 08e63ae35991473892e376514d2d9cae, type: 3}
+  - {fileID: 8300000, guid: 57dada80b95d4a37a3b32eb47e6694aa, type: 3}
   - {fileID: 8300000, guid: 5da51132a16ad4647bb5aac4ce2a7960, type: 3}
   - {fileID: 8300000, guid: 4acf7de5270ed4aef931f27528371980, type: 3}
   - {fileID: 8300000, guid: 4682b261daf1a42318102756e21518e2, type: 3}
@@ -609,6 +645,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 47917abaefd8d4caeaac4321ede0b167, type: 3}
   - {fileID: 8300000, guid: 52af5d165850e4bb6a0690b03c05817d, type: 3}
   - {fileID: 8300000, guid: c63b4ac3e38e74f2fa7c45464380d905, type: 3}
+  - {fileID: 8300000, guid: 918f07453c764ba09260a6d965557235, type: 3}
+  - {fileID: 8300000, guid: 1aa9fea6d9a8451dbfafa34e7fcc9031, type: 3}
   - {fileID: 8300000, guid: 0d2ef48ed4a354795b733d811c8447c2, type: 3}
   - {fileID: 8300000, guid: 4e2a15aae9b248f59664ba53f8787e0d, type: 3}
   - {fileID: 8300000, guid: bef6c16f8bdb4d4eae4063e6362b4e87, type: 3}

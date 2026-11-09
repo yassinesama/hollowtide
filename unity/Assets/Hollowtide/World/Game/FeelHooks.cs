@@ -78,6 +78,10 @@ namespace Hollowtide.World
         public static event Action<int, string, int, Vector3> ItemLost;
         // A swimmer came up out of the water onto land: (enemy id, kind, where).
         public static event Action<int, string, Vector3> Surfaced;
+        // A sound row played (SoundPlayer: an event, a UI sound, a step): (its row name in sounds.json, where in the
+        // world, null for one heard everywhere). Raised in muted hidden runs too, before the sound switch is read.
+        public static event Action<string, Vector3?> SoundPlayed;
+        internal static void Sounded(string row, Vector3? at) => SoundPlayed?.Invoke(row, at);
         // A building or wall piece died: (id, kind, where, true when it burnt down).
         public static event Action<int, string, Vector3, bool> Destroyed;
         // The bone hound leaps a wall: (enemy id, kind, from, where it lands, seconds in the air).

@@ -19,11 +19,11 @@ namespace Hollowtide.World
             public float Roof, LastShot = -9f, Reload = 1f, HomeY;
             public Vector3 Aim = Vector3.forward;
             // A golden oak tower brings its own moving parts (Art/Models/oak): the bow, the catapult's arm,
-            // the flame tower's fire and bellows, the frost tower's crystal. Then nothing is added on top.
+            // the flame tower's fire, ball and breath, the frost tower's crystal, motes and shard. Then nothing is added on top.
             public bool Oak;
-            public Transform Bow, Arm, Fire, Bellows, Crystal;
+            public Transform Bow, Arm, Fire, Crystal;
             public Quaternion ArmRot, CrystalRot;
-            public Vector3 FireScale, BellowsScale, CrystalScale;
+            public Vector3 FireScale, CrystalScale;
             // The firing loop's parts (content 203f660): what is loaded, drawn and shot. Missing ones are skipped.
             public Transform Cord, Bolt, Stone, Winch, Ball, Shard, Coil, Light;
             // The bow as a real bow (DESIGN.md, "Moving parts obey their physics"): two cord halves tied at the
@@ -32,8 +32,6 @@ namespace Hollowtide.World
             public Vector3 NockPos, CordLRest, CordRRest;
             public Quaternion CordLRot, CordRRot, LimbLRot, LimbRRot;
             public Vector3 CordLScale, CordRScale;
-            public Transform BellowsTop;   // the top board on its hinge at the nozzle end
-            public Quaternion BellowsTopRot;
             public readonly Transform[] Sparks = new Transform[3];
             public Vector3 CordPos, CoilScale;
             public Quaternion WinchRot, CoilRot, BowAim;
@@ -41,6 +39,16 @@ namespace Hollowtide.World
             public float Measured;
             public float Kick;            // the bow's kick, 1 on the shot, easing to 0
             public float ArmUp;           // the catapult arm's swing last frame, 0 level (cocked) to 1 at the top
+            // Content e75ab32. The catapult's turntable (the arm and winch ride it), its heading in degrees about its own
+            // up from rest. The flame tower's breath (a cone, 0.95 long along +z at rest) and the fire's rest turn. The
+            // frost tower's motes. Where the tower aims now (FeelHooks.TowerTargetAt) and where its last shot went.
+            public int Id;
+            public Transform CatTurn, Breath, Motes;
+            public Quaternion CatTurnRot, FireRot, MotesRot, ShardRot;
+            public Vector3 BreathScale, BallScale;
+            public float CatYaw;
+            public bool HasTarget;
+            public Vector3 TargetPos, ShotAt;
         }
 
         // The loop between two shots, as parts of the time between them (Interval): recover from the shot,
@@ -78,6 +86,7 @@ namespace Hollowtide.World
                 if (gap > 0.2f && gap < 6f) p.Measured = p.Measured > 0f ? Mathf.Lerp(p.Measured, gap, 0.5f) : gap;
                 p.LastShot = Time.time;
                 p.Kick = 1f;
+                p.ShotAt = at;
                 var d = at - p.Root.position; d.y = 0f;
                 if (d.sqrMagnitude > 0.01f) p.Aim = d.normalized;
                 if (!p.Oak) return;
@@ -116,6 +125,8 @@ namespace Hollowtide.World
                     float content = SecondsPerShot != null ? SecondsPerShot(kind, s.BuildingHopperItem[i]) : 0f;
                     if (content > 0f && s.Speed > 0) content /= s.Speed;
                     p.Interval = content <= 0f ? (p.Measured > 0f ? p.Measured : p.Interval) : p.Measured > 0f && p.Measured < content * 0.8f ? p.Measured : content;
+                    p.Id = id;
+                    p.HasTarget = FeelHooks.TowerTargetAt(id, out p.TargetPos);
                     Animate(p, t, dt, night, s.BuildingFed[i] > 0f || s.BuildingHopper[i] > 0);
                 }
             }
@@ -218,9 +229,12 @@ namespace Hollowtide.World
             p.Bow = Oak.Find(root, kind + "_bow");
             p.Arm = Oak.Find(root, kind + "_arm");
             p.Fire = Oak.Find(root, kind + "_fire");
-            p.Bellows = Oak.Find(root, kind + "_bellows");
-            p.BellowsTop = Oak.Find(root, kind + "_bellows_top");
-            if (p.BellowsTop != null) p.BellowsTopRot = p.BellowsTop.localRotation;
+            p.CatTurn = Oak.Find(root, kind + "_turn");
+            if (p.CatTurn != null) p.CatTurnRot = p.CatTurn.localRotation;
+            p.Breath = Oak.Find(root, kind + "_breath");
+            if (p.Breath != null) { p.BreathScale = p.Breath.localScale; Show(p.Breath, false); }
+            p.Motes = Oak.Find(root, kind + "_motes");
+            if (p.Motes != null) p.MotesRot = p.Motes.localRotation;
             p.Crystal = Oak.Find(root, kind + "_crystal");
             p.Cord = Oak.Find(root, kind + "_cord");
             p.Nock = Oak.Find(root, kind + "_nock");
@@ -245,10 +259,11 @@ namespace Hollowtide.World
             p.Coil = Oak.Find(root, kind + "_coil");
             p.Light = Oak.Find(root, kind + "_light");
             for (int k = 0; k < p.Sparks.Length; k++) p.Sparks[k] = Oak.Find(root, kind + "_spark_" + (k + 1));
-            p.Oak = p.Bow != null || p.Arm != null || p.Fire != null || p.Bellows != null || p.Crystal != null || p.Coil != null || p.Light != null;
+            p.Oak = p.Bow != null || p.Arm != null || p.Fire != null || p.Crystal != null || p.Coil != null || p.Light != null;
             if (p.Arm != null) p.ArmRot = p.Arm.localRotation;
-            if (p.Fire != null) p.FireScale = p.Fire.localScale;
-            if (p.Bellows != null) p.BellowsScale = p.Bellows.localScale;
+            if (p.Fire != null) { p.FireScale = p.Fire.localScale; p.FireRot = p.Fire.localRotation; }
+            if (p.Ball != null) p.BallScale = p.Ball.localScale;
+            if (p.Shard != null) p.ShardRot = p.Shard.localRotation;
             if (p.Crystal != null) { p.CrystalRot = p.Crystal.localRotation; p.CrystalScale = p.Crystal.localScale; }
             if (p.Bow != null) p.BowAim = p.Bow.rotation;
             if (p.Cord != null) p.CordPos = p.Cord.localPosition;
@@ -286,7 +301,9 @@ namespace Hollowtide.World
             return p.Root.position + Vector3.up * p.Roof;
         }
 
-        const float BellowsOpen = 19.5f;   // the top board's rest opening, degrees
+        // The catapult's turntable: a quarter turn in 0.6 s. The fire's lean on the shot, degrees. The breath: out
+        // this long after the shot; the model's cone length at rest (content e75ab32).
+        const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f;
         const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
 
         // The deepest object of that name under root. The stone catapult's file is catapult_stone, so its own top
@@ -360,6 +377,20 @@ namespace Hollowtide.World
             // The old one piece cord cannot bend: it stays where it is tied (sliding it would pull it off the bow).
             Show(p.Bolt, loaded);
 
+            if (p.CatTurn != null)
+            {
+                // Turned toward the target the whole time there is one, at a steady pace, so it already faces it when
+                // the shot comes (the sim's rock flies from the shot's tick). No target: the last heading is kept.
+                var look = p.HasTarget ? p.TargetPos : p.ShotAt;
+                if (p.HasTarget || p.LastShot > 0f)
+                {
+                    var frame = (p.CatTurn.parent != null ? p.CatTurn.parent.rotation : Quaternion.identity) * p.CatTurnRot;
+                    var local = Quaternion.Inverse(frame) * (look - p.CatTurn.position);
+                    if (local.x * local.x + local.z * local.z > 0.01f)
+                        p.CatYaw = Mathf.MoveTowardsAngle(p.CatYaw, Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, TurnPerSecond * dt);
+                }
+                p.CatTurn.localRotation = p.CatTurnRot * Quaternion.AngleAxis(p.CatYaw, Vector3.up);
+            }
             if (p.Arm != null)
             {
                 // The throw is timed to end at the top of its swing on the next shot (the stone leaves the spoon
@@ -388,20 +419,28 @@ namespace Hollowtide.World
                 float flare = since < 0.4f ? 1f - since / 0.4f : 0f;
                 float size = (fed ? 0.85f : 0.45f) + 0.1f * Mathf.Sin(t * 9f) + 0.05f * Mathf.Sin(t * 23f) + 0.5f * flare + 0.2f * draw;
                 p.Fire.localScale = p.FireScale * size;
+                // Leaned toward where the shot went, for the moment of the shot, then upright.
+                var toward = p.Fire.parent != null ? p.Fire.parent.InverseTransformDirection(p.ShotAt - p.Fire.position) : p.ShotAt - p.Fire.position;
+                toward.y = 0f;
+                var axis = Vector3.Cross(Vector3.up, toward);
+                p.Fire.localRotation = axis.sqrMagnitude > 1e-4f ? Quaternion.AngleAxis(FireLean * flare, axis.normalized) * p.FireRot : p.FireRot;
                 if (fed && since > 0.6f && Random.value < dt * 1.2f) marks.Spawn(GroundMarks.Kind.Smoke, p.Fire.position + Vector3.up * 0.3f, 0.3f, 0.9f, 1.4f, 1.4f, 0.8f, default, 0.9f);
             }
-            if (p.Ball != null) p.Ball.localScale = Vector3.one * (loaded ? Mathf.Max(0.001f, draw) : 0f);
-            if (p.Bellows != null)
+            // The ball between the prongs swells as it charges and shrinks back on the shot; it is never thrown.
+            if (p.Ball != null) p.Ball.localScale = p.BallScale * (fed ? 0.55f + 0.45f * draw : 0.4f);
+            if (p.Breath != null)
             {
-                // Pumps while the fireball grows, and once more on the shot.
-                float press = since < 0.3f ? Mathf.Sin(since / 0.3f * Mathf.PI) : draw > 0f && draw < 1f ? 0.5f + 0.5f * Mathf.Sin(t * 14f) : 0f;
-                p.Bellows.localScale = Vector3.Scale(p.BellowsScale, new Vector3(1f, 1f - 0.45f * press, 1f));
-            }
-            if (p.BellowsTop != null)
-            {
-                // The top board swings down about its hinge onto the bottom board (closed) and back up (open).
-                float press = since < 0.3f ? Mathf.Sin(since / 0.3f * Mathf.PI) : draw > 0f && draw < 1f ? 0.5f + 0.5f * Mathf.Sin(t * 14f) : 0f;
-                p.BellowsTop.localRotation = p.BellowsTopRot * Quaternion.AngleAxis(-BellowsOpen * press, Vector3.forward);
+                // The shot itself: the cone from the ball to the target, the sim's 60 degrees kept by stretching it the
+                // same on every axis, out for BreathSeconds after the shot.
+                bool out_ = p.LastShot > 0f && since < BreathSeconds;
+                Show(p.Breath, out_);
+                if (out_)
+                {
+                    var dir = p.ShotAt - p.Breath.position;
+                    float reach = dir.magnitude * Mathf.Clamp01(since / 0.08f);
+                    if (dir.sqrMagnitude > 0.01f) p.Breath.rotation = Quaternion.LookRotation(dir);
+                    p.Breath.localScale = p.BreathScale * Mathf.Max(0.05f, reach / BreathLength) * (1f - 0.3f * Smooth((since - 0.2f) / (BreathSeconds - 0.2f)));
+                }
             }
 
             if (p.Crystal != null)
@@ -410,7 +449,14 @@ namespace Hollowtide.World
                 p.Crystal.localScale = p.CrystalScale * (0.85f + 0.3f * draw * draw);
                 if (Random.value < dt * (0.8f + 2f * draw)) marks.Spawn(GroundMarks.Kind.Mist, p.Crystal.position, 0.4f, 0.9f, 1.2f, 1.2f, 0.7f, default, -0.2f);
             }
+            if (p.Motes != null) p.Motes.localRotation = p.MotesRot * Quaternion.Euler(0f, -t * (70f + 120f * draw), 0f);
             Show(p.Shard, loaded);
+            if (p.Shard != null && loaded && p.HasTarget)
+            {
+                // Inside the ball, pointed at what it will hit, so the shot leaves the way it points.
+                var dir = p.TargetPos - p.Shard.position;
+                if (dir.sqrMagnitude > 0.01f) p.Shard.rotation = Quaternion.LookRotation(dir);
+            }
 
             if (p.Coil != null)
             {

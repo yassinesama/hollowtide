@@ -15,7 +15,7 @@ namespace Hollowtide.World
     {
         sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay; public int Max; }
         // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
-        readonly List<(float at, string key, float volume)> later = new List<(float, string, float)>();
+        readonly List<(float at, string key, float volume, Vector2? where)> later = new List<(float, string, float, Vector2?)>();
         sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; }
         // A random sound: one of its clips per play, never the same twice running; only in its phases and, when it
         // names one, its season.
@@ -126,11 +126,12 @@ namespace Hollowtide.World
                 bool everywhere = e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted;
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
                 float vol = everywhere ? 1f : Near(e.X, e.Y);
-                if (shots.TryGetValue(key, out var delayed) && delayed.Delay > 0f) later.Add((now + delayed.Delay, key, vol));
-                else Play(key, vol);
+                Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);
+                if (shots.TryGetValue(key, out var delayed) && delayed.Delay > 0f) later.Add((now + delayed.Delay, key, vol, where));
+                else Play(key, vol, where);
             }
             for (int i = later.Count - 1; i >= 0; i--)
-                if (now >= later[i].at) { Play(later[i].key, later[i].volume); later.RemoveAt(i); }
+                if (now >= later[i].at) { Play(later[i].key, later[i].volume, later[i].where); later.RemoveAt(i); }
 
             Banners(s, sim);
             // The pause toggle (menu or Space): the runner's pace going to 0 and back, not the first look at it.
@@ -213,7 +214,7 @@ namespace Hollowtide.World
                 if (light == RenderSnapshot.LightNone) { if (s.BuildingLightReason[i] != RenderSnapshot.LightGrace) continue; light = GraceBanner; }
                 bannersNext[id] = light;
                 if (banners.TryGetValue(id, out var was) && was != light && FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i]))
-                    Play("BannerChanged", Near(s.BuildingX[i], s.BuildingY[i]));
+                    Play("BannerChanged", Near(s.BuildingX[i], s.BuildingY[i]), new Vector2(s.BuildingX[i], s.BuildingY[i]));
             }
             (banners, bannersNext) = (bannersNext, banners);
         }
@@ -228,9 +229,10 @@ namespace Hollowtide.World
             stepLeft -= walked;
             if (stepLeft > 0f) return;
             stepLeft = Mathf.Max(stepLeft + stepEvery, 0.1f);
-            if (TestRun.Muted || !UiGameBridge.SoundsOn) return;
             string key = "HeroStep." + (GroundAt != null ? GroundAt(at) : "grass");
             if (!shots.ContainsKey(key)) key = "HeroStep";
+            if (shots.ContainsKey(key)) FeelHooks.Sounded(key, WorldKit.ToWorld(at.x, at.y));
+            if (TestRun.Muted || !UiGameBridge.SoundsOn) return;
             float near = Near(s.HeroX, s.HeroY);
             if (near <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
             int n = sh.Clips.Length, pick = Random.Range(0, n);
@@ -247,28 +249,29 @@ namespace Hollowtide.World
             float near = at.HasValue ? Near(at.Value.x, at.Value.y) : 1f;
             switch (name)
             {
-                case "click": Play("UiClick", 1f); break;
+                case "click": Play("UiClick", 1f, at); break;
                 case "place":
                     // A wall line that changed weaker pieces' material says so instead of BuildingPlaced (until
                     // its clip lands, BuildingPlaced); a building over belts adds one BeltsRefunded, not one a piece.
                     string up = UiGameBridge.PlacedUpgrade;
-                    if (up != null) Play(shots.ContainsKey("BuildingUpgraded." + up) ? "BuildingUpgraded." + up : "BuildingPlaced", 1f);
-                    else if (Time.time - lastPlaced > 0.3f) Play("BuildingPlaced", 1f);
-                    if (UiGameBridge.PlacedOverBelts) Play("BeltsRefunded", 1f);
+                    if (up != null) Play(shots.ContainsKey("BuildingUpgraded." + up) ? "BuildingUpgraded." + up : "BuildingPlaced", 1f, at);
+                    else if (Time.time - lastPlaced > 0.3f) Play("BuildingPlaced", 1f, at);
+                    if (UiGameBridge.PlacedOverBelts) Play("BeltsRefunded", 1f, at);
                     break;
-                case "refused": Play(shots.ContainsKey("Refused") ? "Refused" : "UiClick", 1f); break;
-                case "dismantle": Play("Dismantled", 1f); break;
-                case "hopper_empty": Play("HopperEmptyAtNight", Mathf.Max(0.5f, near)); break;
+                case "refused": Play(shots.ContainsKey("Refused") ? "Refused" : "UiClick", 1f, at); break;
+                case "dismantle": Play("Dismantled", 1f, at); break;
+                case "hopper_empty": Play("HopperEmptyAtNight", Mathf.Max(0.5f, near), at); break;
             }
         }
 
-        void Play(string key, float distanceVolume)
+        void Play(string key, float distanceVolume, Vector2? at = null)
         {
             if (key == "BuildingPlaced") lastPlaced = Time.time;
-            if (!UiGameBridge.SoundsOn) return;
             if (distanceVolume <= 0.01f || !shots.TryGetValue(key, out var sh)) return;
             playingPerKey.TryGetValue(key, out var n);
             if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times
+            FeelHooks.Sounded(key, at.HasValue ? WorldKit.ToWorld(at.Value.x, at.Value.y) : (Vector3?)null);
+            if (!UiGameBridge.SoundsOn) return;
             PlayClip(key, sh.Clips[Random.Range(0, sh.Clips.Length)], sh.Volume * distanceVolume, sh.Pitch, sh.Jitter, 0f);
         }
 

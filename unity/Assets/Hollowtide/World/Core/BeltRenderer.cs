@@ -42,7 +42,8 @@ namespace Hollowtide.World
         // Scale goes in the matrix; Size is how big the item really is, in world units, for stacking.
         public struct ItemLook { public Mesh Mesh; public Material Material; public Vector3 Scale, Size; public float Lift; public Quaternion Turn; }
 
-        const int Straight = 0, FromRight = 1, FromLeft = 2, Over = 3, Shapes = 4;
+        // The water belt (the sim's BeltWater, content e75ab32): the same three shapes on piles, Water plus the shape.
+        const int Straight = 0, FromRight = 1, FromLeft = 2, Over = 3, Water = 4, Shapes = 7;
         const int TileSeg = 10, BridgeSeg = 20;
         // One tread repeat a tile (content's oak tread has two slats a repeat), so a tile never reads as two:
         // repeats per world unit is one over the tile size (0.5 on the old 2 m tile, 1 on the 1 m one).
@@ -139,7 +140,8 @@ namespace Hollowtide.World
             for (int i = 0; i < s.BeltCount; i++)
             {
                 int side = s.BeltOut[i], from = s.BeltIn[i];
-                shape[i] = (byte)(s.BeltBridge[i] ? Over : from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft);
+                int plain = from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft;
+                shape[i] = (byte)(s.BeltBridge[i] ? Over : s.BeltWater[i] ? Water + plain : plain);
                 var at = WorldKit.ToWorld(s.BeltPosX[i], s.BeltPosY[i]);
                 var scale = new Vector3(fit, 1f, fit);
                 placed[i] = Matrix4x4.TRS(at, Quaternion.Euler(0, side * 90f, 0), scale);
@@ -221,7 +223,7 @@ namespace Hollowtide.World
             if (MakeOak(greyLow, greyHigh)) return;
             for (int k = 0; k < Shapes; k++)
             {
-                int kind = k;
+                int kind = k >= Water ? k - Water : k;   // no oak set: a water tile is drawn as the plain one
                 Vector3 Path(float u, out Vector3 along) => Line(kind, u, out along);
                 int Seg = kind == Over ? BridgeSeg : TileSeg;
                 var frame = new Solid(); frame.Bar(Path, Seg, -half, half, 0f, Top - 0.02f);
@@ -260,12 +262,14 @@ namespace Hollowtide.World
         // The oak shapes, when content's models are in the art table: false (and nothing made) when one is missing.
         bool MakeOak(Material greyLow, Material greyHigh)
         {
-            string[] files = { "belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge" };
+            string[] files = { "belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left" };
             var frameMeshes = new Mesh[Shapes]; var treadMeshes = new Mesh[Shapes];
             for (int k = 0; k < Shapes; k++)
             {
                 frameMeshes[k] = Oak.Mesh(files[k], files[k] + "_frame");
                 treadMeshes[k] = Oak.Mesh(files[k], files[k] + "_tread");
+                // A water tile whose file is missing is drawn as the plain one; any other missing shape: no oak set.
+                if (k >= Water && (frameMeshes[k] == null || treadMeshes[k] == null)) { frameMeshes[k] = frameMeshes[k - Water]; treadMeshes[k] = treadMeshes[k - Water]; }
                 if (frameMeshes[k] == null || treadMeshes[k] == null) return false;
             }
             var end = Oak.Mesh("belt_end", "belt_end");

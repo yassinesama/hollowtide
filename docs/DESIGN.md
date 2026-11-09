@@ -614,3 +614,13 @@ The hero's arrow kills the small skeleton (the runner, 30 hp) in one shot. The b
 The Play map, Mountain hold, unlocks every ring: maxRing goes from 2 to 3, so the ring 3 enemies, towers, items and units all appear there. Yassine found the barracks could never make a fire mage on it because the map dropped ring 3 rows; the same lock would have hidden the frost spire and the bone colossus. Content checks that every ring 3 item a tower or building costs has a node on the map, outside the base like the rich stone, and adds the missing ones.
 
 Also from his last game: enemies stuck near the end at the river ford, the small bridge. The no-enemy-stuck rule and the enemy sweep cover the ford crossing.
+
+### The full year, a hard winter, and waves that keep growing (8 Nov 2026, late evening)
+
+The game runs the full length: four seasons of three nights, twelve nights in all, in the order summer, autumn, winter, spring. Winter is the hard one: days at 0.6, nights at 1.5, trees regrow at a quarter speed, the lakes freeze, units and belts move at 0.7. Autumn is a little short and slow (0.9), spring is long and green (regrow 1.5). Mountain hold lists its waves to night 12 with five bosses (bone hound night 3, rift ox 5, rift mother 7, bone dragon 9, skull colossus 12) and golems from night 7. Every night the rift sends about a quarter more, and every enemy is 6 percent stronger per night (nightlyStrength 1.06: hp and damage times 1.06 to the power of night minus 1, so night 12 is about 1.9 times night 1). First light keeps 1.0.
+
+Mountain hold got the silver node it lacked for ring 3 (silver_far, past the ford near the rift). Content f3da004 and 6693c4b.
+
+### A barracks test map (8 Nov 2026, late evening)
+
+Yassine asked for a small map to try the barracks. content/maps/barracks.json: 50 by 50, core level 3, everything prebuilt and fed: a barracks with belts from a lumber camp, an iron mine, a quarry mine and a coal mine, so it cooks archer, knight and fire mage in turn from the first minute. One rift with light waves gives the units work. Launched with make play-barracks (the Mac app with -map maps/barracks.json).

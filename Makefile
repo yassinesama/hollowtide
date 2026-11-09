@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: play-barracks bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -139,6 +139,11 @@ playtest-admin: quiet
 play:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app
+
+# The small barracks test map: everything prebuilt and fed, the three units cook from the start.
+play-barracks:
+	bash tools/one-game.sh
+	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/barracks.json
 
 # The last version Yassine accepted (copied by shift-game-design when he says keep this one).
 play-accepted:

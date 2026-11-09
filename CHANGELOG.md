@@ -47,6 +47,7 @@
 - Picture 3 (docs/playtest/2026-11-09-build2/golem): the golem walks (camera follows, ground slides, stride changes) but it is a stand-in, a grey horned skeleton at 1.8 scale; content ordered a stone golem model (after the sandbox).
 - Content's golem model passed its picture (rock blocks, moss, one amber eye, rest, walk, fists up, smash); exported to Art/Models/creatures, world swaps the stand-in.
 - Pictures 4 and 5 (docs/playtest/2026-11-09-build2b): the junction hole is gone (both junctions fill their tiles, frame unbroken, floor flush; flow retaken at 6 s before the belt backs up); the overflow junction places and reads, but its arrow plate shows magenta (a material with no shader, content checks the glb); the ghost shows ui's arrows and tooltip over a faint white model. World swapped in content's golem model (saved).
+- Content 7818765 (golem glb and creature palette) and 2e36e42 (oak palette gets its gold cells, so the overflow arrow shows gold, not magenta; the builder paints empty palette cells magenta on purpose).
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

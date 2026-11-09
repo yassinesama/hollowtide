@@ -81,6 +81,7 @@
 - World compile on f17f0da: one error in ui's PlacementTool.cs(406) (PlaceMode.Building), ui fixes first; world's own work compiles. The belts refund sound and PlacedOverBelts come back with the splice (world two lines, sound restores the row and clips from git, feel records a clip next cycle).
 - World bridge check on sim f17f0da passed (0 errors with UI/Test, baselines unchanged). Mac build next; beltfeedto= held for the next cycle so nothing unproven rides this build.
 - Sound 4aaab82 and 088c419: the belts refund row and page row B are back (clips and metas under unity/ wait for the window).
+- Mac build 11:23 on sim f17f0da: 0 errors, smoke passed. Bridge aed978e: RebuildAll answers ruin by ruin, endless pile and tag, placement warnings, refund flag back. World 4cca092: the jet follows its own shot with a narrower cone, fixed camera pictures ignore the wheel, -tickshot and a unit count log. Pictures next.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -584,3 +584,7 @@ The colossus rule becomes every enemy's rule. An enemy that has not moved for 3 
 ### Every building shows what is cooking (8 Nov 2026 night, Yassine, at the barracks)
 
 The building card shows what the building has taken in (each item icon with its count in the hopper) and what it is making right now: the picture of the thing being made (a plank, a block, an archer) with a progress ring filling round it, and, when nothing cooks, the icons it still waits for ("needs 5 iron"). The barracks says which unit it is making and why not when it is idle.
+
+### A wall shields the hero (8 Nov 2026 night, Yassine)
+
+A melee enemy on the far side of a standing wall piece cannot hit the hero (or a unit) behind it; its blow lands on the wall. Only an enemy on the hero's side of the wall, or one with reach over it (a boss, the archer's arrows, a flyer, the dragon's breath), can touch him.

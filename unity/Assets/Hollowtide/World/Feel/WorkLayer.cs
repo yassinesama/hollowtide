@@ -60,6 +60,7 @@ namespace Hollowtide.World
             BuildingLights.Sway = BannerSway.Angle;
             FeelShots.StartIfAsked();
             if (FeelClips.On) me.StartCoroutine(ClipFrames());
+            FeelClips.ListenForSounds();
         }
 
         // Test runs with -clips: a frame for the moment clips once each frame is drawn.

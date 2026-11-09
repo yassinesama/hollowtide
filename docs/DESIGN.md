@@ -661,3 +661,7 @@ Lesson for the design desk, from Yassine's "why do you remove things that work?"
 Yassine: "the catapult should have 5 sec of reload time". One rock every five seconds (shotsPerSecond 0.2, was 0.5), both for stone and fire pots. The arm winds back slowly over the wait and the next rock is loaded, so the reload reads on the machine.
 
 Lead shot (Yassine, same minute): an ember tech, Lead shot, makes the catapult aim where the swarm will be when the rock lands (flight time from the distance, the target's spot along its road at its speed). Without it the catapult aims at where the target stands and misses runners.
+
+### Units take the right click (9 Nov 2026, 13:40)
+
+Yassine: "I can't see the pyromancer and I can't move it because the hero moves instead." His log has 48 hero moves and no unit order. With a unit selected, a right click on the ground moves the selected units and the hero stays; the hero takes the right click only when no unit is selected. A left click on a unit selects it and opens its small panel. The barracks panel says how many units it has out with a Find button that pans to the rally point, and units show as dots on the minimap, so a fire mage is never lost.

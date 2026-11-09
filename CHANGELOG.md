@@ -57,6 +57,7 @@
 - UI check 268 of 268; shots good for map tip, endless pile, overflow ghost, belt in the way, gate reinforce, ruins group, rebuild walk; fixed from the shots: a hero who cannot set off still sends the action after 1.5 s, the walk step no longer rebuilds the fake game's ruin (crashed the card shots), the longer pile no longer runs into the level badge and the picker buttons are wider. Rerun granted.
 - UI a8ed5e3 (22 files under UI, 268 of 268): rerun shots good (picker fits, stone arrows on the strip, cooking ring on the maker and barracks cards, ruins and walk buttons); saved for next cycle: arrival means half a metre (the walk action fired 1.5 m early), the forge card's last row under the minimap, the red badge touching the gem with 12 pile kinds, the idle cooking row to show the next unit greyed.
 - Content 16687fb: golem.glb.meta. Feel holds the golem walk and slam (CreatureMotion) as a draft until after the handover so uncompiled code never rides the build.
+- Mac rebuild 10:43 (first run thrown away by the swap guard after a ui save in the window): 0 errors, smoke passed. World 6db93f4: the flame tower's jet and cone aim at the enemy it targets (they pointed into the tower), the pyromancer is an ember red fire mage with a flame at its staff tip, the golem uses content's model.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

@@ -99,6 +99,7 @@
 - Decision: Lead shot ember tech, the catapult aims where the swarm will be when the rock lands (sim effect catapultLeadShot, content row and icon).
 - Content 81e9457: the catapult reloads in 5 s on all three feeds (stone, fire pot, ice pot), 12 of each a minute at full fire. World (saved): the arm winds down with the winch over 70 percent of the reload from content's rate, the stone appears once the arm is down; compile after sim's replay.
 - Lead shot tech icon passed (dotted arc onto a gold footprint); towers column is a ladder: lead_shot 3, fast_cranks 4, twin_bolts 5 (content commits).
+- Content db9d586, dad3eb7, 166c1dc: Lead shot tech row (tier 3, the tower column a ladder to 5), icon and builder; sim reads catapultLeadShot.
 
 ### Next
 - World compile and Unity check on e3f4fc3, Mac build, breath and catapult pictures; ui shots; feel clips; picture review; the build to Yassine with make play and make play-barracks.

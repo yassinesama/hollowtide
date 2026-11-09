@@ -628,3 +628,10 @@ Yassine asked for a small map to try the barracks. content/maps/barracks.json: 5
 ### The barracks takes turns (9 Nov 2026, night)
 
 Among the units whose inputs are all in its hopper, the barracks makes the one it made least recently, so a player who feeds wood and iron, iron and stone, and coal gets archers, knights and fire mages in turn. Before this it always picked the strongest ready recipe, and on the barracks test map the fire mage beat the archer every time. Makers (sawmill, forge, combiner) keep the strongest-first pick. A prebuilt maker or barracks with "fill" starts with what its recipes need (sim fcef569).
+
+### A building never sits on a belt (9 Nov 2026, morning)
+
+Yassine placed a sawmill across the stone belt that ran from the mine to the combiner. The belt under it vanished, the upstream half ended in the sawmill (which refuses stone, so it backed up) and the combiner starved: the sawmill "stole" the line. Then he could not draw a new belt round the sawmill. Two rules:
+
+1. A building never sits on a belt. The ghost goes red with "A belt is in the way, take it down first" (reason belt_in_the_way). The old "building over belts" removal is gone.
+2. A cut belt can be redrawn: a new belt starts from the open end of a cut belt, bends round the building and ends onto any tile of the other half or a building's in side, joining it. Every refused drag shows its reason, never a silent no.

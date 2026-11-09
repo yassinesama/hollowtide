@@ -73,6 +73,20 @@ namespace Hollowtide.World.Editor
                     made += Shoot(cam, stage, Path.Combine(enemiesDir, p.Name + ".png"), r => WorldKit.Model(r, model, skel, tint, 2f, true), true);
                 }
 
+            // Our units for ui's cooking ring (content and design, 9 Nov): the same bodies and tints as WorldGame's unit look.
+            var unitsDir = Path.Combine(Root, "Units");
+            Directory.CreateDirectory(unitsDir);
+            foreach (var (name, model, texName, tint) in new[]
+            {
+                ("archer", "Characters/RogueHooded", "Characters/rogue_texture", Color.white),
+                ("knight", "Characters/Knight", "Characters/knight_texture", Color.white),
+                ("pyromancer", "Characters/Mage", "Characters/mage_texture", new Color(1.4f, 0.5f, 0.25f)),
+            })
+            {
+                var unitTex = Resources.Load<Texture2D>(texName);
+                made += Shoot(cam, stage, Path.Combine(unitsDir, name + ".png"), r => WorldKit.Model(r, model, unitTex, tint, 2f, true), true);
+            }
+
             // The ruin sign: the destroyed building model.
             made += Shoot(cam, stage, Path.Combine(buildings, "ruin.png"), r => WorldKit.Model(r, "World/Hex/building_destroyed", hexTex, Color.white, 2.4f));
 

@@ -461,6 +461,9 @@ MonoBehaviour:
   - barrel_burst_2.ogg
   - barrel_burst_3.ogg
   - belt_hum.ogg
+  - belts_refund_1.ogg
+  - belts_refund_2.ogg
+  - belts_refund_3.ogg
   - boss_charge_1.ogg
   - boss_charge_2.ogg
   - boss_charge_3.ogg
@@ -590,6 +593,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 85c8abe0b0184eeea26db11e160f0149, type: 3}
   - {fileID: 8300000, guid: f223776633da4b1eac8c632ebead68e2, type: 3}
   - {fileID: 8300000, guid: 0d401d81dc7ef446e93ca43ee7219cad, type: 3}
+  - {fileID: 8300000, guid: 3f50cd81ac6d494ab03c9739c6b89f6e, type: 3}
+  - {fileID: 8300000, guid: 4fcc5620c6a44d51b6da06583491cfa0, type: 3}
+  - {fileID: 8300000, guid: d92e8224e42b40abbe556e5d89e8aa21, type: 3}
   - {fileID: 8300000, guid: 886571e7284947f18dc5ab587c20dcfb, type: 3}
   - {fileID: 8300000, guid: a7e1be2402e749d386eff6476ba7edee, type: 3}
   - {fileID: 8300000, guid: a9ec543804764cc3ba3684cfa36704b9, type: 3}

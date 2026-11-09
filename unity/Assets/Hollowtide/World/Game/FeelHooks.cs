@@ -450,7 +450,7 @@ namespace Hollowtide.World
                         Surfaced?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at);
                         break;
                     case EventTypes.ShotFired:
-                        TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, TargetAt(s, e.Other, NearestEnemy(s, e.X, e.Y, 9f, at)));
+                        TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at));
                         break;
                 }
             }
@@ -496,6 +496,20 @@ namespace Hollowtide.World
                 if (d < bestD) { bestD = d; best = i; }
             }
             return best >= 0 ? WorldKit.ToWorld(en.X[best], en.Y[best], 1f) : fallback;
+        }
+
+        // Where a shot is going, for the jets and cones. A flame is a cone that hits at once and often kills its target in
+        // the same tick, so it carries its aim in Amount, in degrees (0 east, 90 north, sim 0274759): it goes FlameReach
+        // metres from where it was fired along that angle, no enemy looked up. Any other shot goes to the enemy it names.
+        const float FlameReach = 4.5f;
+        static Vector3 ShotAimAt(RenderSnapshot s, string kind, in WorldEvent e, Vector3 fallback)
+        {
+            if (kind == "flame")
+            {
+                float rad = e.Amount * Mathf.Deg2Rad;
+                return WorldKit.ToWorld(e.X + Mathf.Cos(rad) * FlameReach, e.Y + Mathf.Sin(rad) * FlameReach, 1f);
+            }
+            return TargetAt(s, e.Other, NearestEnemy(s, e.X, e.Y, 9f, fallback));
         }
 
         static Vector3 TargetAt(RenderSnapshot s, int id, Vector3 fallback)

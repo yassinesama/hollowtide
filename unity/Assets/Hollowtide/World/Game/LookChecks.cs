@@ -72,6 +72,7 @@ namespace Hollowtide.World
         // beltfeed=-3_14_lapis: one lapis put on the belt tile at (-3, 14) every 1.5 s from four seconds in, so a
         // maker's back side gets real belt items with no source in reach. Repeatable (a second kind, a second belt).
         readonly List<(Vector2 at, string item, string last)> beltFeeds = new List<(Vector2, string, string)>();
+        float beltFeedTo = -1f;   // beltfeedto=20: no more beltfeed drops once the sim's clock passes 20 s
         float beltFeedNext = 4f;
 
         public LookChecks(SimRunner runner, UiGameBridge ui, MonoBehaviour host)
@@ -124,6 +125,7 @@ namespace Hollowtide.World
                 if (k == "placelate") { int l1 = v.LastIndexOf('_'), l2 = l1 > 0 ? v.LastIndexOf('_', l1 - 1) : -1; if (l2 > 0 && float.TryParse(v.Substring(l2 + 1, l1 - l2 - 1), out var lx) && float.TryParse(v.Substring(l1 + 1), out var ly)) toPlaceLate.Add((v.Substring(0, l2), new Vector2(lx, ly))); }
                 if (k == "plank") { var pk = v.Split('_'); if (pk.Length == 2 && float.TryParse(pk[0], out var px2) && float.TryParse(pk[1], out var py2)) toPlank.Add(new Vector2(px2, py2)); }
                 if (k == "stone") { var sp2 = v.Split('_'); if (sp2.Length == 2 && float.TryParse(sp2[0], out var sx2) && float.TryParse(sp2[1], out var sy2)) toStone.Add(new Vector2(sx2, sy2)); }
+                if (k == "beltfeedto" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bft)) beltFeedTo = bft;
                 if (k == "beltfeed") { var bf = v.Split(new[] { '_' }, 3); if (bf.Length == 3 && float.TryParse(bf[0], out var fx2) && float.TryParse(bf[1], out var fy2)) beltFeeds.Add((new Vector2(fx2, fy2), bf[2], null)); }
                 if (k == "herogo") { var hg = v.Split('_'); if (hg.Length == 3 && float.TryParse(hg[0], out var hx) && float.TryParse(hg[1], out var hy) && float.TryParse(hg[2], out var ht)) heroGoes.Add((new Vector2(hx, hy), ht)); }
                 // lightshow=1: a picture-only override, the lit buildings take green, amber, red in turn
@@ -307,6 +309,11 @@ namespace Hollowtide.World
                         if (r.ok || r.reason == "already_stone") toStone.Remove(spot);
                     });
                 }
+            }
+            if (beltFeedTo >= 0f && beltFeeds.Count > 0 && runner.Cur != null && runner.Cur.Tick * RenderSnapshot.TickSeconds >= beltFeedTo)
+            {
+                Debug.Log($"beltfeed stopped at sim tick {runner.Cur.Tick} ({runner.Cur.Tick * RenderSnapshot.TickSeconds:F1} s)");
+                beltFeeds.Clear();
             }
             if (beltFeeds.Count > 0 && Time.time > beltFeedNext)
             {

@@ -310,6 +310,7 @@ namespace Hollowtide.World
         const float JetSeconds = 0.3f, JetWide = 0.45f;
         static Material jetMat;
         const float TurnPerSecond = 150f, FireLean = 25f, BreathSeconds = 0.45f, BreathLength = 0.95f, BreathWide = 1.2f, BreathDip = 0.35f;
+        const float CatWind = 0.7f;   // the catapult winds its arm down over this share of the reload (9 Nov: 5 s shots, no 3 s freeze)
         const float ThrowTop = 100f, ThrowSeconds = 0.15f, WinchTurns = 1.5f;   // the winch turns 1.5 times for the whole wind down
 
         // The deepest object of that name under root. The stone catapult's file is catapult_stone, so its own top
@@ -397,13 +398,14 @@ namespace Hollowtide.World
                 }
                 p.CatTurn.localRotation = p.CatTurnRot * Quaternion.AngleAxis(p.CatYaw, Vector3.up);
             }
+            float catDown = Mathf.Max(0.1f, Mathf.Min(CatWind * I, I - ThrowSeconds - 0.2f));
             if (p.Arm != null)
             {
                 // The throw is timed to end at the top of its swing on the next shot (the stone leaves the spoon
                 // there, at the sim's shot): it starts ThrowSeconds before the shot is due. After the shot the
                 // arm is wound back down to level (cocked) with the winch. A shot that does not come in time:
                 // the arm eases back down, the stone still in the spoon.
-                float down = Mathf.Max(0.1f, LoadAt * I);
+                float down = catDown;   // slow and steady with the winch, the stone loaded once it is down
                 float rise = I - ThrowSeconds;
                 float up;
                 if (since < down) up = 1f - Smooth(since / down);
@@ -418,7 +420,7 @@ namespace Hollowtide.World
                 // The winch turns only about its axle, and only while it winds the arm down: as far as the rope paid in.
                 if (p.Winch != null && up < was && since < down) p.Winch.localRotation *= Quaternion.AngleAxis(-(was - up) * WinchTurns * 360f, Vector3.right);
             }
-            Show(p.Stone, loaded);
+            Show(p.Stone, loaded && (p.Arm == null || since >= catDown || since >= I));
 
             if (p.Fire != null)
             {

@@ -44,6 +44,12 @@ namespace Hollowtide.World
         public readonly List<Creature> All = new List<Creature>();
         MaterialPropertyBlock block;
         static Material skin, glow;
+        // A ..._glow part's colour and emission per creature kind; a kind not listed keeps the blue (glow).
+        static readonly Dictionary<string, (Color color, Color emission)> GlowOf = new Dictionary<string, (Color, Color)>
+        {
+            ["golem"] = (new Color(0.86f, 0.56f, 0.2f), new Color(0.9f, 0.5f, 0.15f)),   // dull amber (content, 9 Nov)
+        };
+        static readonly Dictionary<string, Material> glowByKind = new Dictionary<string, Material>();
 
         // The kinds the crowd must leave alone: those with a model here.
         public HashSet<int> Kinds()
@@ -147,7 +153,10 @@ namespace Hollowtide.World
             {
                 bool isGlow = r.name.EndsWith("_glow");
                 var mats = new Material[r.sharedMaterials.Length];
-                for (int i = 0; i < mats.Length; i++) mats[i] = isGlow ? glow : skin;
+                var glowHere = glow;
+                if (isGlow && GlowOf.TryGetValue(file, out var gc) && !glowByKind.TryGetValue(file, out glowHere))
+                    glowByKind[file] = glowHere = WorldKit.Toon(gc.color, null, 0f, gc.emission);
+                for (int i = 0; i < mats.Length; i++) mats[i] = isGlow ? glowHere : skin;
                 r.sharedMaterials = mats;
                 if (!isGlow) tinted.Add(r);
             }

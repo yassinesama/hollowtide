@@ -349,7 +349,7 @@ HOLD_LAST_NIGHT = 12
 HOLD_LATE_GROWTH = 1.25
 HOLD_STRENGTH = 1.06
 HOLD_GOLEMS = (7, 6)  # first night, golems that night
-HOLD_BOSSES = {3: "bone_hound", 5: "rift_ox", 7: "rift_mother", 9: "bone_dragon", 12: "skull_colossus"}
+HOLD_BOSSES = {3: "bone_hound", 5: "rift_ox", 7: "rift_mother", 8: "necromancer", 9: "bone_dragon", 12: "skull_colossus"}   # necromancer 10 Nov
 HOLD_LIGHT_GROVES =[(-9.5, -10.5, 9), (9.5, -10.5, 8)]  # either side of the fire, clear of the first belt to the towers
 HOLD_RING_NODES = [("lapis_south", "lapis", -5.5, -14.5), ("copper_east", "copper", 4.5, -7.5), ("coal_south", "coal", -1.5, -15.5)]
 # Outside the base toward the rift: the iron across the river by the ford, and a rich stone group on the open ground where a

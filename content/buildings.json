@@ -159,11 +159,11 @@
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 4,
     "reinforceLevel": 3,
     "levels": [
-      {"level": 1, "woodToReach": 0,   "unitCap": 5,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 30}]},
-      {"level": 2, "woodToReach": 30,  "unitCap": 10, "healPerSecondByDay": 3.44, "sightTiles": 20, "toNext": [{"item": "plank", "count": 50}, {"item": "block", "count": 15}]},
-      {"level": 3, "woodToReach": 60,  "unitCap": 15, "healPerSecondByDay": 4.13, "sightTiles": 24, "toNext": [{"item": "plank", "count": 150}, {"item": "block", "count": 50}, {"item": "iron", "count": 30}]},
-      {"level": 4, "woodToReach": 120, "unitCap": 20, "healPerSecondByDay": 4.81, "sightTiles": 28, "toNext": [{"item": "plank", "count": 500}, {"item": "block", "count": 150}, {"item": "iron", "count": 100}, {"item": "frost_crystal", "count": 30}]},
-      {"level": 5, "woodToReach": 240, "unitCap": 25, "healPerSecondByDay": 5.5, "sightTiles": 32}
+      {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 2.75, "sightTiles": 16, "toNext": [{"item": "wood", "count": 30}]},
+      {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 3.44, "sightTiles": 20, "toNext": [{"item": "plank", "count": 50}, {"item": "block", "count": 15}]},
+      {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 4.13, "sightTiles": 24, "toNext": [{"item": "plank", "count": 150}, {"item": "block", "count": 50}, {"item": "iron", "count": 30}]},
+      {"level": 4, "woodToReach": 120, "unitCap": 8, "healPerSecondByDay": 4.81, "sightTiles": 28, "toNext": [{"item": "plank", "count": 500}, {"item": "block", "count": 150}, {"item": "iron", "count": 100}, {"item": "frost_crystal", "count": 30}]},
+      {"level": 5, "woodToReach": 240, "unitCap": 8, "healPerSecondByDay": 5.5, "sightTiles": 32}
     ]
   },
   "outpost": {

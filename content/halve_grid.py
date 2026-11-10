@@ -56,7 +56,7 @@ def grow(m):
     for key in ("rifts", "ruins"):
         if key in m:
             g[key] = [{**r, "pos": _pt(r["pos"])} for r in m[key]]
-    for key in ("water", "mountains", "forest", "plateaus"):
+    for key in ("water", "mountains", "forest", "plateaus", "beltOnly"):
         if key in m:
             g[key] = [{**row, "polygon": _poly(row["polygon"], k),
                        **({"ramps": [_poly(r, k) for r in row["ramps"]]} if "ramps" in row else {}),
@@ -131,7 +131,7 @@ def shrink(m):
     for key in ("rifts", "ruins"):
         if key in m:
             s[key] = [{**r, "pos": [v * k for v in r["pos"]]} for r in m[key]]
-    for key in ("water", "mountains", "forest", "plateaus"):
+    for key in ("water", "mountains", "forest", "plateaus", "beltOnly"):
         if key in m:
             s[key] = [{**row, "polygon": _poly(row["polygon"], k),
                        **({"ramps": [_poly(r, k) for r in row["ramps"]]} if "ramps" in row else {})} for row in m[key]]

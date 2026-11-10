@@ -542,6 +542,81 @@ def testbed():
     return "testbed", m, say
 
 
+# ---- valley: croquis B, twin valleys and a central ridge (10 Nov, DESIGN.md "The glowing side, the valley pick") ----
+# Two valley floors fall from the top corners, a rift at the head of each; the enemy road runs down the floor to a ramp at
+# the bottom, the only way up onto the high ground, where a gate in a wall closes it. All the high ground (the outer banks,
+# the ridge between the valleys, the base at the bottom) is one plateau traced round both valleys, so it is one height
+# with cliffs along the floors. Lakes sit on the outer side of each floor so the road hugs the ridge and its towers.
+# Valuable nodes (silver, iron, coal) sit high on the ridge near the rifts, wood and stone near the base. Twice the
+# resources of Mountain hold. Drawn in old two metre tiles (the map is 100 by 130 of them), then grown.
+VALLEY_W = [(-50, 65), (-30, 65), (-15, 15), (-15, -30), (-17, -40), (-22, -40), (-40, -35), (-45, 15), (-50, 35)]   # the west floor
+VALLEY_HIGH = [(-50, -65), (-50, 35), (-45, 15), (-40, -35), (-22, -40), (-17, -40), (-15, -30), (-15, 15), (-30, 65),
+               (30, 65), (15, 15), (15, -30), (17, -40), (22, -40), (40, -35), (45, 15), (50, 35), (50, -65)]
+VALLEY_RAMP_W = [(-21, -40), (-18, -40)]   # 6 m of slope at the bottom of the west floor
+# The lake fills the floor from its outer cliff to 4 old tiles (8 m) short of the ridge cliff, so the summer road runs
+# down that dry lane under the ridge towers (arrow tower range 18 m); in winter the road crosses the ice further out.
+VALLEY_LAKE_W = [(-44.5, 13), (-19, 12), (-19, -27), (-38, -30), (-40.2, -30), (-41.4, -20)]
+VALLEY_TOWERS = [[-25.5, -43.5], [25.5, -43.5]]   # one fed arrow tower beside each gate, the ramp top in reach
+VALLEY_RIFT_W = (-40, 60)
+VALLEY_FIRE = [0, -48]
+VALLEY_LASTS = 2.0   # twice Mountain hold's stone and ore
+VALLEY_ORES = [("silver_top", "silver", 0, 57), ("iron_w", "iron", -11, 47), ("iron_e", "iron", 11, 47),
+               ("coal_w", "coal", -7, 36), ("coal_e", "coal", 7, 36), ("copper_mid", "copper", -5, 22),
+               ("lapis_mid", "lapis", 5, 22), ("coal_low", "coal", 0, 6)]
+VALLEY_ROCKS = [("quarry_base_w", -9, -57), ("quarry_base_e", 9, -57), ("quarry_ridge", 0, -14),
+                ("quarry_bank_w", -45, -50), ("quarry_bank_e", 45, -50)]
+VALLEY_GROVES = [("woods_base_w", -20, -55, 9), ("woods_base_e", 20, -55, 9), ("woods_bank_w", -46, -12, 8),
+                 ("woods_bank_e", 46, -12, 8), ("woods_ridge", 0, -25, 9), ("woods_low_w", -32, -58, 9), ("woods_low_e", 32, -58, 9)]
+VALLEY_ROAMERS = [("mire_eel", 2, 0), ("carrion_kite", 2, 1), ("carrion_kite", 2, 0), ("mire_eel", 2, 1)]   # enemy, count, rift
+
+
+def mirror_x(pts):
+    return [(-x, y) for x, y in reversed(pts)]
+
+
+def valley():
+    fire = VALLEY_FIRE
+    nodes = []
+    for gid, x, y, n in VALLEY_GROVES:
+        nodes += groves.nodes(gid, x, y, n, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
+    for gid, x, y in VALLEY_ROCKS:
+        nodes += [dict(n, radius=0.75) for n in groves.rock_nodes(gid, x, y, int(300 * STONE_LASTS * VALLEY_LASTS), 1.0)]
+    for nid, kind, x, y in VALLEY_ORES:
+        nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": int(500 * STONE_LASTS * VALLEY_LASTS), "purity": 1.0})
+    ramp_e = [(-x, y) for x, y in reversed(VALLEY_RAMP_W)]
+    gate_y = -42
+    walls = []
+    for sign in (-1, 1):   # a U of palisade round each ramp top, its gate at the bottom of the U
+        x0, x1 = sorted((sign * 23, sign * 16))
+        gx = sign * 20 if sign < 0 else sign * 19
+        walls += [{"from": [gx, gate_y], "to": [gx + 1, gate_y], "kind": "gate"},
+                  {"from": [x0, -40], "to": [x0, gate_y], "kind": "palisade"},
+                  {"from": [x0, gate_y], "to": [x1, gate_y], "kind": "palisade"},
+                  {"from": [x1, gate_y], "to": [x1, -40], "kind": "palisade"}]
+    hn = hold_nights()
+    m = {"lengthsIn": "tiles", "name": "The valley", "width": 100, "height": 130, "origin": "centre", "maxRing": 3,
+         "hearthfire": {"pos": fire}, "startRevealRadius": 16, "fireClearTiles": 7, "startPile": {"wood": 40, "stone": 40},
+         "riftsAlwaysVisible": True, "woodedPlateaus": True, "nodes": nodes,
+         "water": [{"id": "lake_west", "freezes": True, "polygon": [list(p) for p in VALLEY_LAKE_W]},
+                   {"id": "lake_east", "freezes": True, "polygon": [list(p) for p in mirror_x(VALLEY_LAKE_W)]}],
+         "mountains": [], "forest": [],
+         "plateaus": [{"id": "high_ground", "polygon": [list(p) for p in VALLEY_HIGH],
+                       "ramps": [[list(p) for p in VALLEY_RAMP_W], [list(p) for p in ramp_e]]}],
+         "beltOnly": [{"id": "valley_west", "polygon": [list(p) for p in VALLEY_W]},
+                      {"id": "valley_east", "polygon": [list(p) for p in mirror_x(VALLEY_W)]}],
+         "rifts": [{"id": "rift_west", "pos": list(VALLEY_RIFT_W)}, {"id": "rift_east", "pos": [-VALLEY_RIFT_W[0], VALLEY_RIFT_W[1]]}],
+         "ruins": [],
+         "waves": {"nightlyStrength": HOLD_STRENGTH, "oneRiftPerNight": True,
+                   "roamers": [{"enemy": e, "count": c, "rift": r, "radiusTiles": 20} for e, c, r in VALLEY_ROAMERS],
+                   "nights": hn}}
+    add_light_groves(m, [(-6.5, -45.5, 8), (6.5, -45.5, 8)])
+    say = clusters.add(m, random.Random("valley"), terrain, groves, share=0.14)
+    m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]
+    m["prebuilt"] = {"buildings": [{"kind": "arrow_tower", "pos": t, "rotation": 0, "fill": 1.0} for t in VALLEY_TOWERS],
+                     "splitters": [], "belts": [], "walls": walls}
+    return "valley", m, say
+
+
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
     m = halve_grid.grow(m)
@@ -570,7 +645,7 @@ def dump_prebuilt(m):
 
 
 def main():
-    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks, "testbed": testbed}
+    makers = {"first": first, "equilibrium": equilibrium, "mountain-hold": mountain_hold, "barracks": barracks, "testbed": testbed, "valley": valley}
     for name in sys.argv[1:] or sorted(makers):
         write(*makers[name]())
 

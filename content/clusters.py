@@ -115,10 +115,41 @@ class Bucket:
         return False
 
 
+def high_solid(t, m):
+    """Plateau tiles that take no tree. A small plateau is a bare hilltop; a map whose high ground is most of the land
+    ("woodedPlateaus", the valley, 10 Nov) grows woods up there too, only its ramps kept bare."""
+    return set(t.ramp_tiles) if m.get("woodedPlateaus") else set(t.plateau_of)
+
+
+def _inside(poly, x, y):
+    """Is (x, y) inside the polygon (even-odd rule)?"""
+    hit = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            hit = not hit
+    return hit
+
+
+def belt_only(m, _unused=None):
+    """Tiles inside the map's "beltOnly" zones (the valley floors, 10 Nov): no woods there, and the near rule leaves
+    them alone, so the enemy road and the belts across stay open."""
+    k = 2 if m.get("tileMetres") == 1 else 1
+    hw, hh = int(m["width"] / 2), int(m["height"] / 2)
+    out = set()
+    for z in m.get("beltOnly", []):
+        xs = [p[0] for p in z["polygon"]]
+        ys = [p[1] for p in z["polygon"]]
+        for x in range(max(-hw, int(min(xs)) - 1), min(hw, int(max(xs)) + 1)):
+            for y in range(max(-hh, int(min(ys)) - 1), min(hh, int(max(ys)) + 1)):
+                if _inside(z["polygon"], x + 0.5, y + 0.5):
+                    out.add((x + 0.5, y + 0.5))
+    return out
+
+
 def open_ground(t, m):
     hw, hh = int(m["width"] / 2), int(m["height"] / 2)
-    solid = t.rock | t.water | set(t.plateau_of)
-    return {(x + 0.5, y + 0.5) for x in range(-hw, hw) for y in range(-hh, hh)} - solid
+    solid = t.rock | t.water | high_solid(t, m)
+    return {(x + 0.5, y + 0.5) for x in range(-hw, hw) for y in range(-hh, hh)} - solid - belt_only(m)
 
 
 def exempt_from_near(m, p, k=1):
@@ -163,7 +194,7 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
     # 0. Loose boulders (Yassine, 2026-11-04: "plus loose ones about"): single quarry nodes in the open, beyond the fire's
     # clearing, off the roads, apart from every other node. Placed first, so the woods below keep a ring and a path.
     lanes = grow(roads(m, t), ROAD_HALF + 1)
-    solid0 = t.rock | t.water | set(t.plateau_of) | t.trees
+    solid0 = t.rock | t.water | high_solid(t, m) | t.trees | belt_only(m, terrain)
     want_rocks = max(4, round(LOOSE_ROCKS_PER_THOUSAND_TILES * m["width"] * m["height"] / 1000))
     loose_rocks = 0
     for _ in range(4000):
@@ -209,7 +240,7 @@ def add(m, rng, terrain, groves, share=1 / 3, extra_targets=(), avoid=(), say=pr
     for (x, y, r) in avoid:
         keep |= disc(x, y, r)
         hard |= disc(x, y, r)
-    solid = t.rock | t.water | set(t.plateau_of)
+    solid = t.rock | t.water | high_solid(t, m) | belt_only(m, terrain)
 
     trees = Bucket()
     covered = set(t.trees)

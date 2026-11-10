@@ -758,4 +758,4 @@ Yassine saw a maker with a full output keep taking inputs and keep producing on 
 
 ## Attack-move key, 10 Nov 2026
 
-A stays a camera key (WASD). Attack-move moves to F ("fight"): F then a click.
+A stays a camera key (WASD). Attack-move is M, then a click (F and G are bar keys: junction and gate; M was the only free letter).

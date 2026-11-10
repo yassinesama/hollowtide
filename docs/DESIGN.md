@@ -725,3 +725,7 @@ In winter snow lies on buildings, trees, walls, rocks and the detail props, not 
 ## Dead soil round the rifts, 10 Nov 2026
 
 Around each rift the ground is dead soil, like the blight in Warcraft 3: dark, cracked, purple tinged earth with dead trees and bones, no grass or flowers. We are the nature side: green, alive ground around the Hearthfire. The edge between the two is ragged, not a clean circle.
+
+## Alert line picks, 10 Nov 2026
+
+Enemy spotted: S0, S1 and S2, all three, varied ("Enemy spotted!", "Incoming!", "They're coming!"). Under attack: U0 ("We are under attack!").

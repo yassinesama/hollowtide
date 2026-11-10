@@ -729,3 +729,12 @@ Around each rift the ground is dead soil, like the blight in Warcraft 3: dark, c
 ## Alert line picks, 10 Nov 2026
 
 Enemy spotted: S0, S1 and S2, all three, varied ("Enemy spotted!", "Incoming!", "They're coming!"). Under attack: U0 ("We are under attack!").
+
+## Makers that make sense, 10 Nov 2026
+
+Yassine saw a maker with a full output keep taking inputs and keep producing on top of the output. Rules now:
+
+- A maker holds a small stock: up to 10 of each input and up to 10 of its output (content field, 5 to 10). When the output is full it stops making. When the inputs are full it refuses more from the belt, so the belt backs up. Nothing is ever made on top of a full output, and the out animation never plays for an item that did not leave.
+- A maker with several recipes (the barracks) accepts every input any recipe needs and stocks each one. A material shared by several recipes stays in one common stock; a recipe takes it when its other materials are there.
+- The barracks queues up to 5 units waiting to come out (also bounded by the unit cap), then blocks its inputs.
+- Clicking a maker shows a rectangle per thing it makes: the item picture with the progress bar over it, the stocks in and out, and why it is stopped.

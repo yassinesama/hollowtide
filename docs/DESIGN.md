@@ -744,3 +744,8 @@ Yassine saw a maker with a full output keep taking inputs and keep producing on 
 - The floor itself is textured, not only decorated: gradients and patches of colour across the grass, the valley floor and the shores, never one flat colour.
 - The dead soil fades as a gradient: darkest at the rift, thinning out into living ground at its edge.
 - Monsters standing on dead soil survive the day (off it, dawn still burns them). Tonight's horde gathers on the dead soil during the day, in sight, and marches at dusk. The player sees what is coming and may raid it, at a risk.
+
+## The rift warden goes; the underworld idea (not built), 10 Nov 2026
+
+- The rift warden is removed: no guard in front of the rifts, and no closing a rift by killing it. The game is won by surviving the nights.
+- Idea for later, explicitly NOT to build now: conquer a rift during the day and enter it. The map shifts to the underworld, a similar map but much harder with fewer resources, and the two worlds could be connected. This is where SHIFT is heading (two worlds, expeditions with the units). Keep rifts as places, not just spawn points, so this stays possible.

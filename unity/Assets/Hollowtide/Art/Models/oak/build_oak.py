@@ -79,6 +79,12 @@ COLOURS = {
     # The overflow junction's mark (9 Nov): a gold arrow on a dark plate on its front edge.
     "gold": (1.0, 0.80, 0.12),
     "gold_rim": (0.42, 0.24, 0.10),
+    # The map detail props (10 Nov, Art/Models/props/build_props.py): light grass that shows on the ground, bone, reeds, petals.
+    "grass": (0.62, 0.86, 0.36),
+    "grass_dark": (0.46, 0.70, 0.26),
+    "bone_prop": (0.89, 0.86, 0.76),
+    "reed": (0.55, 0.58, 0.28),
+    "petal_white": (0.95, 0.94, 0.88),
 }
 CELL = 16
 GRID = 8

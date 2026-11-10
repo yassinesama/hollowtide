@@ -721,3 +721,7 @@ In winter snow lies on buildings, trees, walls, rocks and the detail props, not 
 - Sawmill sound G1 (water driven blade), not too noisy, and heard only when the camera hovers over the building. Same rule for most ambient noises: local, quiet, under the camera.
 - Alert when enemies are spotted: a voice ("Enemy spotted" or "Incoming").
 - Alert when we are under attack: a voice plus a point on the minimap where it happens.
+
+## Dead soil round the rifts, 10 Nov 2026
+
+Around each rift the ground is dead soil, like the blight in Warcraft 3: dark, cracked, purple tinged earth with dead trees and bones, no grass or flowers. We are the nature side: green, alive ground around the Hearthfire. The edge between the two is ragged, not a clean circle.

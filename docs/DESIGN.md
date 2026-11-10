@@ -699,3 +699,7 @@ A new boss. Lots of hit points, hard to kill without the holy tower (weak to hol
 - Units stay few, cap 8. They are the flexible counter at night and a flexible guard by day. Expeditions come later.
 - Towers starving, beyond the flag: an ammo rack on the tower that visibly empties, the tower head drooping when dry, a dry click when it tries to shoot, a pulse on the minimap.
 - Look pass, all of it: hits that land (white flash, small knockback, bodies that stay, camera shake on bosses), night as a mood (torches, tower light cones, darker fog, glowing rift), buildings that work (saw spinning, forge glow, smoke, visibly stopped when starved), seasons you see (snow on roofs, orange leaves, frozen lake sheen), real height in the valley (cliffs and ramps).
+
+## Voice picks, 10 Nov 2026
+
+From docs/sound/voices.html: knight K1, archer A3, pyromancer Y1, hero H1. All Kokoro voices, so the Mac speech files leave the game and the licence risk goes with them.

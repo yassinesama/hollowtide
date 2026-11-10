@@ -29,6 +29,7 @@
     "HeroRespawned":           {"clip": "shot_holy.ogg", "volume": 0.5, "pitch": 1.2, "note": "a light chime, the core is a crystal now"},
     "UiClick":                 {"clip": "ui_click.ogg", "volume": 0.6},
     "HopperEmptyAtNight":      {"clip": "hopper_empty_alarm.ogg", "note": "once when a tower's hopper hits 0 at night, then every 10 s while it stays empty"},
+    "TowerDry":                {"clip": ["tower_dry_1.ogg", "tower_dry_2.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "an empty tower with an enemy in range, at most once per 3 s per tower: a dry lock click (E2 of the new sounds page, 10 Nov)"},
 
     "PhaseChanged.Dusk":       {"clip": "dusk_horn.ogg", "volume": 1.0, "pitchJitter": 0},
     "PhaseChanged.Day":        {"clip": "dawn_fanfare.ogg", "volume": 1.0, "pitchJitter": 0},
@@ -66,6 +67,10 @@
     "Died.rift_mother":        {"clip": "die_big.wav", "volume": 1.0, "pitchJitter": 0},
     "Died.rift_warden":        {"clip": "die_big.wav", "volume": 1.0, "pitch": 0.8},
     "Died.unit":               {"clip": "die_generic_2.ogg", "volume": 0.6},
+    "Died.necromancer":        {"clip": ["necromancer_death_1.ogg", "necromancer_death_2.ogg"], "volume": 1.0, "pitchJitter": 0, "note": "a last roar, a rush of dust, bones (N2)"},
+    "BossSpecial.necromancer": {"clip": ["corpse_raise_1.ogg", "corpse_raise_2.ogg"], "volume": 1.0, "maxAtOnce": 1, "note": "the necromancer raises the dead: a low call, a rising rush, bones (R1); once per raise however many bodies stand"},
+    "FireArrow.bone_archer":   {"clip": ["fire_arrow_1.ogg", "fire_arrow_2.ogg", "fire_arrow_3.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the fire arrow skill thunks into a building and catches (F1)"},
+    "ShieldBurnt.shield_husk": {"clip": ["shield_burnt_1.ogg", "shield_burnt_2.ogg", "shield_burnt_3.ogg"], "volume": 1.0, "maxAtOnce": 2, "note": "the shield flares up and drops with a clang (S0)"},
     "WaveStarted.boss":        {"clip": "boss_roar.ogg", "volume": 1.0, "note": "when the wave holds a boss; the fallback when no row below names the boss"},
     "WaveStarted.boss.bone_hound":     {"clip": "roar_bone_hound.ogg", "volume": 1.0, "pitchJitter": 0, "note": "the boss walks out of the rift, chosen by boss kind like Died.<kind>"},
     "WaveStarted.boss.rift_ox":        {"clip": "roar_rift_ox.ogg", "volume": 1.0, "pitchJitter": 0},
@@ -79,6 +84,7 @@
     "EnemyLeapt":              {"clip": ["boss_hound_land_1.ogg", "boss_hound_land_2.ogg", "boss_hound_land_3.ogg"], "volume": 1.0, "delay": 1.0, "maxAtOnce": 1, "note": "the bone hound lands after a leap over a wall; delay is its air time, enemies.json leapSeconds, played after the leap starts"},
     "TreeTrampled":            {"clip": "tree_trampled.ogg", "volume": 0.9, "maxAtOnce": 2, "note": "a boss of size 4 or more treads a tree down; NodeRemoved fires the same tick"},
     "RiftClosed":             {"clip": "won.ogg", "volume": 0.8},
+    "RiftWoke":               {"clip": "rift_woke.ogg", "volume": 1.0, "pitchJitter": 0, "note": "dusk on a one-rift night: a low horn over a drone from that rift, heard everywhere; that dusk skips the PhaseChanged.Dusk horn (W3)"},
 
     "BuildingDamaged":         {"clip": "building_hit.ogg", "volume": 0.45, "pitchJitter": 0.15, "maxAtOnce": 2},
     "BuildingDamaged.stone":   {"clip": ["stone_hit_1.ogg", "stone_hit_2.ogg", "stone_hit_3.ogg"], "volume": 1.0, "pitchJitter": 0.15, "maxAtOnce": 2, "note": "stone buildings only; wood and plank keep building_hit.ogg"},

@@ -21,7 +21,7 @@ SPEC = json.loads((bc.HERE / "voice_lines.json").read_text())
 RATE = 44100
 APACHE = ("Apache 2.0: free to use in the game, credit line in CREDITS.md", "Apache 2.0")
 APPLE = ("Apple's licence lets the Mac's voices be used for personal, non-commercial projects only, so this card is a risk for a public release", "Apple, risky")
-PICKED = {"K": (1,), "A": (3,), "Y": (1,), "H": (1,)}   # Yassine, 10 Nov 2026; cut into the game by build_voice_picks.py
+PICKED = {"K": (1,), "A": (3,), "Y": (1,), "H": (1,), "S": (0, 1, 2), "U": (0,)}   # Yassine, 10 Nov 2026; cut into the game by build_voice_picks.py
 UNITS = [("K", "knight", "The knight"), ("A", "archer", "The archer"), ("Y", "pyromancer", "The pyromancer"), ("H", "hero", "The hero")]
 MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the line starts); a row shows it only once the file is there
     "K": ("voice_knight.webm", 0.2),

@@ -28,8 +28,29 @@ def to_wav(x, path):
                    input=x.astype(np.float32).tobytes(), check=True)
 
 
+ALERTS = {"spotted": ("alert_enemy_spotted", (1, 2, 3)), "under_attack": ("alert_under_attack", (1,))}   # Yassine, 10 Nov 2026: S0 S1 S2 and U0
+ALERT_DB = -14.0   # played by SoundPlayer at row volume 1.0: a touch over the unit lines (about -15 after UnitVoice's 0.8), clear over a fight
+
+
+def alerts(spoken, out):
+    """The hero's alert calls go through the sound table (rows Alert.EnemySpotted and Alert.UnderAttack), so they are
+    .ogg clips with a .meta for unity/.../Art/Audio, not Resources/Voices files."""
+    from build_steps import write_clip
+    a = SPEC["alerts"]
+    v = SPEC["units"][a["voice"]["unit"]]["voices"][a["voice"]["letter"]]
+    for kind, (name, picks) in ALERTS.items():
+        for j, n in enumerate(picks, 1):
+            x = room(pitch(tidy(load(spoken / f"alert_{kind}_{n}.wav")), v["pitch"]), 30 + n)
+            path = out / (f"{name}_{j}.ogg" if len(picks) > 1 else f"{name}.ogg")
+            back = write_clip(x, path, ALERT_DB)
+            print(f"{path.name:28} {len(back) / RATE:4.2f} s at {ALERT_DB} dB  \"{a['lines'][kind][n - 1]}\"", flush=True)
+
+
 def main():
     spoken, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    if "--alerts" in sys.argv:
+        alerts(spoken, out)
+        return
     now = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
     target = LEVEL_DB
     if now:

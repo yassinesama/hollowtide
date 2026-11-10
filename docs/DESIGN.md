@@ -690,3 +690,12 @@ The starting map doubles in size with more resources. The enemies walk a valley 
 ## The necromancer, 10 Nov 2026
 
 A new boss. Lots of hit points, hard to kill without the holy tower (weak to holy, tough against the rest). Every 15 s it raises every dead body in a circle around him (a radius like the hero's, shown on the ground): enemies that died leave a corpse, and the necromancer's call stands them up again as the same enemy. Killing the necromancer first is the answer, and the holy tower is the tool.
+
+## The glowing side, the valley pick and the look pass, 10 Nov 2026
+
+- Valley map: croquis B (twin valleys, central ridge). The lakes sit on the outer side of each valley and push the enemy road toward the ridge, so ridge towers reach them.
+- SHIFT you feel: at dusk one rift glows and only that side attacks tonight. Boss nights open both. The player moves hero, units and ammo across.
+- The day has a risk: the more valuable a resource (silver, iron, coal), the closer it sits to a rift. The horde passes nearby, and a few roamers (snakes, flyers and the like) wander around the rifts by day.
+- Units stay few, cap 8. They are the flexible counter at night and a flexible guard by day. Expeditions come later.
+- Towers starving, beyond the flag: an ammo rack on the tower that visibly empties, the tower head drooping when dry, a dry click when it tries to shoot, a pulse on the minimap.
+- Look pass, all of it: hits that land (white flash, small knockback, bodies that stay, camera shake on bosses), night as a mood (torches, tower light cones, darker fog, glowing rift), buildings that work (saw spinning, forge glow, smoke, visibly stopped when starved), seasons you see (snow on roofs, orange leaves, frozen lake sheen), real height in the valley (cliffs and ramps).

@@ -11,7 +11,7 @@ namespace Hollowtide.World
     // are content's (Art/Models/creatures/README.md, Art/Models/oak/README.md): each part sits at its joint, at rest
     // unturned, so a move is its rest pose times turns about its own axes, in the README's order and signs.
     // Everything runs on game time: paused it holds, at 2x it runs twice as fast.
-    public sealed class CreatureMotion
+    public sealed partial class CreatureMotion
     {
         // The sim's dying state (sim/Core/Stores.cs EnemyState) and effect bits (Tables.cs Effects); world's rows carry
         // CreatureLook.Dying for the 2 s a dead creature's anchor lingers.
@@ -43,9 +43,15 @@ namespace Hollowtide.World
             ["golem"] = new Gait { Period = 2.0f, Thigh = 18f, Knee = 28f, Arm = 20f, L1 = 0.34f, L2 = 0.33f, ArmL = true, ArmR = true,
                 Up = new[] { ("torso", -10f), ("arm_l", -160f), ("arm_r", -160f), ("forearm_l", -25f), ("forearm_r", -25f) },
                 Hit = new[] { ("torso", 30f), ("arm_l", -45f), ("arm_r", -45f), ("forearm_l", 0f), ("forearm_r", 0f) } },
+            // The necromancer (10 Nov, content's necromancer.glb 4fc5d39): the drowned's body in a robe (legs 0.47 and
+            // 0.47 m, measured), a slow walk, the left arm swinging, the staff still in the right hand. Its weak melee and
+            // its raise are content's poses, checked in Blender: staff up, then the staff struck down onto the target.
+            ["necromancer"] = new Gait { Period = 1.9f, Thigh = 16f, Knee = 26f, Arm = 8f, L1 = 0.47f, L2 = 0.47f, ArmL = true,
+                Up = new[] { ("arm_r", -150f), ("forearm_r", -20f), ("staff", 120f) },
+                Hit = new[] { ("torso", 14f), ("arm_r", -55f), ("forearm_r", -15f), ("staff", 60f) } },
         };
 
-        static readonly string[] WalkerParts = { "hips", "torso", "head", "thigh_l", "thigh_r", "shin_l", "shin_r", "arm_l", "arm_r", "forearm_l", "forearm_r", "mace", "shield",
+        static readonly string[] WalkerParts = { "hips", "torso", "head", "thigh_l", "thigh_r", "shin_l", "shin_r", "arm_l", "arm_r", "forearm_l", "forearm_r", "mace", "shield", "staff",
             "bow", "bow_limb_u", "bow_limb_d", "bow_cord_u", "bow_cord_d", "bow_nock", "arrow" };
         static readonly string[] KiteParts = { "body", "head", "wing_l", "wing_r", "tail", "talons" };
         static readonly string[] EelParts = { "head", "jaw", "seg_1", "seg_2", "seg_3", "seg_4", "seg_5", "seg_6", "seg_7" };
@@ -75,6 +81,10 @@ namespace Hollowtide.World
             public float WindStart = -99f, WindSeconds = 1f, ShotAt = -99f, BlockAt = -99f, GrabAt = -99f, GrabHeight, DiedAt = -1f;
             public Vector3 WindTarget;
             public Transform Carry;
+            public float RaiseAt = -99f;   // the necromancer's raise (BossSpecial "raise")
+            public bool ShieldGone;        // the husk's shield burnt away (ShieldBurnt)
+            public float KnockAt = -99f, KnockSize; public Vector3 KnockDir;   // the last blow (EnemyHit)
+            public float SlamDue, GoneSeenAt = -1f;   // when a boss's blow lands (its wind-up's end), for the shake
         }
 
         sealed class Launcher
@@ -139,6 +149,10 @@ namespace Hollowtide.World
                 ("drowned", "surfaced") => ("drowned_rise", 0.1f),
                 ("drowned", "attack-hit") => ("drowned_grab", 0.25f),
                 ("golem", "attack-hit") => ("golem_slam", 0.25f),
+                ("necromancer", "attack-hit") => ("necromancer_strike", 0.25f),
+                ("necromancer", "raise") => ("necromancer_raise", 0.5f),
+                ("shield_husk", "shield-burnt") => ("husk_shield_burns", 0.4f),
+                ("bone_archer", "fire-arrow") => ("fire_arrow", 0.1f),
                 ("ballista_mast", "loosed") => ("ballista_loose", 0.1f),
                 ("harpoon_pier", "loosed") => ("harpoon_loose", 0.1f),
                 _ => ((string)null, 0f),
@@ -186,7 +200,18 @@ namespace Hollowtide.World
             FeelHooks.Surfaced += Surfaced;
             FeelHooks.Bounced += Bounced;
             FeelHooks.TowerFired += Fired;
+            FeelHooks.FireArrow += FireArrow;
+            FeelHooks.ShieldBurnt += ShieldBurnt;
+            FeelHooks.BossSpecial += BossSpecial;
+            FeelHooks.EnemyRaised += Raised;
+            FeelHooks.EnemyHit += Hit;
+            fire = Puffs("feel: fire burst", new Color(1.6f, 0.7f, 0.15f, 1f), 0.16f, 0.7f, -0.8f, 0.45f);
+            smoke = Puffs("feel: fire smoke", new Color(0.25f, 0.23f, 0.22f, 0.9f), 0.2f, 0.6f, -1.4f, 0.9f);
+            embers = Puffs("feel: embers", new Color(1.8f, 0.9f, 0.3f, 1f), 0.05f, 0.15f, 0.4f, 0.25f);
+            gloom = Puffs("feel: raise gloom", new Color(0.32f, 0.12f, 0.45f, 0.9f), 0.22f, 0.5f, -1.6f, 0.8f);
         }
+
+        readonly HitEffects fire, smoke, embers, gloom;
 
         HitEffects Puffs(string name, Color color, float size, float reach, float fall, float life)
         {
@@ -205,6 +230,11 @@ namespace Hollowtide.World
             FeelHooks.Surfaced -= Surfaced;
             FeelHooks.Bounced -= Bounced;
             FeelHooks.TowerFired -= Fired;
+            FeelHooks.FireArrow -= FireArrow;
+            FeelHooks.ShieldBurnt -= ShieldBurnt;
+            FeelHooks.BossSpecial -= BossSpecial;
+            FeelHooks.EnemyRaised -= Raised;
+            FeelHooks.EnemyHit -= Hit;
             CreatureLook.FlyHeight = 3.6f;
             Clear();
         }
@@ -214,6 +244,12 @@ namespace Hollowtide.World
             foreach (var r in rigs.Values) DropCarry(r);
             rigs.Clear();
             launchers.Clear();
+            foreach (var a in arrows) if (a.Go != null) Object.Destroy(a.Go);
+            arrows.Clear();
+            foreach (var f in fallen) if (f.T != null) Object.Destroy(f.T.gameObject);
+            fallen.Clear();
+            foreach (var g in rings) if (g.Go != null) Object.Destroy(g.Go);
+            rings.Clear();
         }
 
         // ---- events
@@ -222,6 +258,7 @@ namespace Hollowtide.World
         {
             if (!rigs.TryGetValue(id, out var r)) return;
             r.WindStart = now; r.WindSeconds = Mathf.Max(0.1f, seconds); r.WindTarget = target;
+            if (r.Kind == "golem" || r.Kind == "necromancer") r.SlamDue = now + r.WindSeconds;   // a boss blow shakes the camera as it lands
             float real = r.WindSeconds / Mathf.Max(1, FeelHooks.GameSpeed);   // pictures go by real seconds
             Snap(r, "attack-up", real - 0.05f);
             Snap(r, "attack-hit", real + 0.25f);
@@ -304,7 +341,13 @@ namespace Hollowtide.World
                 }
                 seen.Add(row.Id);
                 r.State = row.State; r.Effects = row.Effects; r.InWater = row.InWater;
-                if ((r.State == CreatureLook.Dying || r.State == SimDying) && r.DiedAt < 0f) { r.DiedAt = now; DropCarry(r); }
+                // A husk whose shield burnt while we did not watch (out of sight, or before this rig was made): no
+                // shield, no fall. One that burns in view drops it (ShieldBurnt, CreatureMotion.Fire); the flag can come
+                // a frame before that event, so it waits a third of a second for it.
+                if (!row.ShieldGone) r.GoneSeenAt = -1f;
+                else if (!r.ShieldGone && r.GoneSeenAt < 0f) r.GoneSeenAt = now;
+                if (row.ShieldGone && !r.ShieldGone && (now - r.GoneSeenAt > 0.3f || now - r.Born < 0.1f)) { r.ShieldGone = true; var sh = Get(r, "shield"); if (sh != null) { sh.T.gameObject.SetActive(false); r.P.Remove("shield"); } }
+                if ((r.State == CreatureLook.Dying || r.State == SimDying) && r.DiedAt < 0f) { r.DiedAt = now; DropCarry(r); if (r.Kind == "necromancer") FeelClips.Event("necro_death"); }
                 if (row.Carry < 0 && r.Carry != null && now - r.GrabAt > 0.5f) DropCarry(r);   // the sim says it holds nothing
                 float step = (r.Effects & (Frozen | Stunned)) != 0 ? 0f : dt;
                 var at = r.Anchor.position;
@@ -324,6 +367,9 @@ namespace Hollowtide.World
             foreach (var id in rigs.Keys) if (!seen.Contains(id)) gone.Add(id);
             foreach (var id in gone) { DropCarry(rigs[id]); rigs.Remove(id); }
             Launchers(dt);
+            Arrows();
+            Fallen();
+            Rings();
         }
 
         // The pictures of a creature's own moments (see -creatureshots), with the camera on it.
@@ -430,22 +476,31 @@ namespace Hollowtide.World
                 foreach (var (part, rx) in g.Hit) pose[part] = (pose.TryGetValue(part, out var v) ? v : 0f) + rx * hit;
             }
 
+            if (r.Kind == "necromancer") RaisePose(r, pose);
+            if (r.SlamDue > 0f && now >= r.SlamDue)
+            {
+                r.SlamDue = 0f;
+                if (r.DiedAt < 0f && FeelHooks.InSight(r.Anchor.position.x, r.Anchor.position.z)) FeelHooks.Shake(r.Kind == "golem" ? 0.25f : 0.12f);
+            }
+
             // The husk braces behind its shield: the shield up a little, the body back, over a third of a second.
             float brace = 0f;
-            if (r.Kind == "shield_husk" && now - r.BlockAt < 0.35f) brace = Mathf.Sin((now - r.BlockAt) / 0.35f * Mathf.PI);
+            if (r.Kind == "shield_husk" && !r.ShieldGone && now - r.BlockAt < 0.35f) brace = Mathf.Sin((now - r.BlockAt) / 0.35f * Mathf.PI);
             pose["arm_l"] += -12f * brace; pose["torso"] += -8f * brace;
 
             if (r.Kind == "bone_archer") Archer(r, w, ph);
 
             foreach (var kv in pose) Turn(Get(r, kv.Key), Rx(kv.Value));
+            if (r.Kind == "necromancer") RaiseArms(r);
 
             // The hips ride as high as the lower foot lets them: that foot stays on the ground.
             var hips = Get(r, "hips");
             if (hips == null) return;
             float drop(float th, float kn) => g.L1 * Mathf.Cos(th * Mathf.Deg2Rad) + g.L2 * Mathf.Cos((th + kn) * Mathf.Deg2Rad);
             float lift = (g.L1 + g.L2) - Mathf.Max(drop(pose["thigh_l"], pose["shin_l"]), drop(pose["thigh_r"], pose["shin_r"]));
-            var hp = hips.P0 + Vector3.down * lift + Vector3.back * 0.06f * brace + Vector3.down * 0.45f * Smooth(r.Wade);
-            var hr = r.Kind == "golem" ? Rz(5f * s * w) : Quaternion.identity;
+            var hp = hips.P0 + Knock(r) + Vector3.down * lift + Vector3.back * 0.06f * brace + Vector3.down * 0.45f * Smooth(r.Wade);
+            // The golem's weight and the necromancer's robe roll from foot to foot (content: the robe hides the knees).
+            var hr = r.Kind == "golem" ? Rz(5f * s * w) : r.Kind == "necromancer" ? Rz(4f * s * w) : Quaternion.identity;
             if (r.DiedAt >= 0f)
             {
                 // Down on its face, the legs folding; in water it sinks after.

@@ -22,6 +22,9 @@ namespace Hollowtide.World
         readonly Emerge emerge = new Emerge();
         BossFeel bosses;
         CreatureMotion creatures;
+        ChimneySmoke chimneys;
+        TowerRacks racks;
+        SeasonLooks seasons;
         readonly TowerFlash flashes = new TowerFlash();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -33,6 +36,9 @@ namespace Hollowtide.World
             me = go.AddComponent<WorkLayer>();
             me.bosses = new BossFeel(go.transform);
             me.creatures = new CreatureMotion(go.transform);
+            me.chimneys = new ChimneySmoke(go.transform);
+            me.racks = new TowerRacks(go.transform);
+            me.seasons = new SeasonLooks(go.transform);
             FeelHooks.ChargeStarted -= ChargeStarted;
             FeelHooks.ChargeStarted += ChargeStarted;
             FeelHooks.ChargeHit -= ChargeHit;
@@ -61,6 +67,7 @@ namespace Hollowtide.World
             FeelShots.StartIfAsked();
             if (FeelClips.On) me.StartCoroutine(ClipFrames());
             FeelClips.ListenForSounds();
+            UnitVoice.Start(go);
         }
 
         // Test runs with -clips: a frame for the moment clips once each frame is drawn.
@@ -90,6 +97,8 @@ namespace Hollowtide.World
             me.creatures.Clear();
             FeelClips.Clear();
             me.flashes.Clear();
+            me.racks.Clear();
+            me.seasons.Clear();
         }
 
         static void ChargeStarted(int enemy, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.ChargeStarted(enemy, from, to, seconds); }
@@ -123,6 +132,11 @@ namespace Hollowtide.World
         static void Produced(int building, string item, Vector3 at)
         {
             if (me == null) return;
+            if (FeelClips.On)   // the sound pages' work clips (-clipevent work.<kind>)
+            {
+                var all = FeelHooks.Worksites;
+                for (int i = 0; i < all.Count; i++) if (all[i].BuildingId == building) { FeelClips.Event("work." + all[i].Kind); break; }
+            }
             if (me.shops.TryGetValue(building, out var shop) && shop.Home)
             {
                 if (shop.Home.gameObject.activeInHierarchy) shop.GiveOut(me.hops, item, at);
@@ -207,6 +221,10 @@ namespace Hollowtide.World
             emerge.Show();
             bosses.Tick();
             creatures.Show();
+            chimneys.Show(Time.time);
+            racks.Show();
+            UnitVoice.Tick();
+            seasons.Show(view, Time.deltaTime * FeelHooks.GameSpeed);
             flashes.Show();
             BannerSway.Tick();
         }

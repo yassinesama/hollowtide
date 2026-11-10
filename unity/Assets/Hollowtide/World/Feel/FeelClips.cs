@@ -38,11 +38,11 @@ namespace Hollowtide.World
         }
 
         // Record a clip named <name> under folder of a moment at the time at (Time.time; now or a little ahead).
-        public static void Record(string folder, string name, float at)
+        public static void Record(string folder, string name, float at, float after = After)
         {
             if (!On || folder == null) return;
             foreach (var c in clips) if (c.Name == name) return;
-            var clip = new Clip { Name = name, Dir = System.IO.Path.Combine(folder, "clips", name), At = at, To = at + After };
+            var clip = new Clip { Name = name, Dir = System.IO.Path.Combine(folder, "clips", name), At = at, To = at + after };
             System.IO.Directory.CreateDirectory(clip.Dir);
             clips.Add(clip);
             Debug.Log($"clip: {name}, moment at {at:F2}");
@@ -110,6 +110,33 @@ namespace Hollowtide.World
             if (want.left > 1) { soundClips[row] = (want.folder, want.left - 1); Debug.Log($"clipsound: {row} played, waiting for a later one"); return; }
             soundClips.Remove(row);
             Record(want.folder, row.ToLowerInvariant().Replace('.', '_'), Time.time);
+        }
+
+        // -clipevent <name> <folder> [seconds], any number of times: a clip named <name> the first time feel sees that
+        // moment, for moments with no sound row yet (sound's pages, 10 Nov). Feel's own code says when (Event below):
+        // fire_arrow, shield_burn, necro_raise, necro_death, and work.<kind> when a building of that kind makes an
+        // item (a clip of the seconds given, default the usual 1.2, for a looping work sound).
+        static readonly Dictionary<string, (string folder, float after)> eventClips = new Dictionary<string, (string, float)>();
+        static bool eventsRead;
+
+        public static void Event(string name, float lead = 0f)
+        {
+            if (!On || name == null) return;
+            if (!eventsRead)
+            {
+                eventsRead = true;
+                var args = System.Environment.GetCommandLineArgs();
+                for (int i = 0; i + 2 < args.Length; i++)
+                    if (args[i] == "-clipevent")
+                    {
+                        float after = After;
+                        if (i + 3 < args.Length && float.TryParse(args[i + 3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s)) after = s;
+                        eventClips[args[i + 1]] = (args[i + 2], after);
+                    }
+            }
+            if (!eventClips.TryGetValue(name, out var want)) return;
+            eventClips.Remove(name);
+            Record(want.folder, name, Time.time + lead, want.after);
         }
 
         public static void Clear()

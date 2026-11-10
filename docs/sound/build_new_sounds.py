@@ -157,7 +157,7 @@ def page():
         ("All CC0", "Every sound is CC0 from OpenGameArt, listed in CREDITS.md."),
         ("Side of the rift", "W plays from the side of the rift that wakes, left or right; this page plays it in the middle."),
         ("Working sounds stay quiet", "G, O and C are short loops, played soft and only for buildings near the middle of the screen, so a big base does not roar."),
-        ("Empty tower", "E plays once when a tower first finds its hopper empty, not on every missed shot."),
+        ("Empty tower", "E plays when an empty tower has an enemy in range and cannot shoot, at most once every 3 s per tower, so it nags without rattling."),
     ]
     moments = {g: (f"moments/{name}", at) for g, (name, at) in MOMENTS.items() if (bc.HERE / "moments" / name).exists()}
     return dict(title="New sounds", sub=sub, seconds=1.2, fade=0.2, then=then, groups=groups, moments=moments)

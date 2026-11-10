@@ -7,6 +7,9 @@
 - sim 63c6783: hero in orders, AttackTarget, AttackMove (605 tests).
 - Makefile: play-valley.
 - docs: the glowing side, day risk, unit cap, look pass logged; speeds move to F1 F2 F3, number keys are unit groups.
+- sim 63c6783 to 639358a (616 tests): one rift per night, belt-only floor, day roamers; bone archer fire arrow and unit armour, shield husk burns, melee wind-ups, the kite hits buildings between dives (it used to hover from belt to belt), the necromancer raises corpses; unit cap stall, TowerDry and the ammo fraction.
+- sound c164301, f48f20e: unit voices page and nine new sounds on the review site; the Mac speech voices are flagged for licence (personal use only), a Kokoro pick replaces them.
+- world, ui, feel: saved and uncompiled (game open all day): RTS selection and groups, dusk banner, night mood, bodies, ammo rack, season dressing, rift motes.
 
 ### Next
 - Sim: AttackTarget, AttackMove, hero in orders, fire arrow, shield burn, wind-up, flyer fix, necromancer and corpses. UI: selection, groups, A key, voices hook. World: command mapping, picking, hooks. Feel: voices saved, fire arrow, shield burn, necromancer look. Content: numbers, necromancer model, the valley map after his pick.

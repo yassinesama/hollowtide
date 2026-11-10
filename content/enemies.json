@@ -40,11 +40,6 @@
     "spawns": {"enemy": "runner", "everySeconds": 8.0, "count": 1},
     "resist": {"physical": 0.5, "pierce": 0.25}, "immune": [], "weakTo": {"rock": 1.5, "holy": 1.5}
   },
-  "rift_warden": {
-    "behaviour": "walker", "ring": 2, "hp": 1500, "speed": 2, "size": 2, "damage": 60, "attacksPerSecond": 0.05, "range": 4, "windupSeconds": 0.5,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "units", "stationary": true, "guardsRift": true,
-    "resist": {}, "immune": [], "weakTo": {}
-  },
   "bone_hound": {
     "behaviour": "walker", "ring": 0, "boss": true, "hp": 1200, "speed": 8, "size": 2.4, "damage": 20, "attacksPerSecond": 1.0, "windupSeconds": 0.5,
     "flies": false, "ethereal": false, "armor": 0, "targets": "units", "leapsWallLevel": 1, "leapSeconds": 1, "ignoresTowers": true,

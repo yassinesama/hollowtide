@@ -163,5 +163,22 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.DoesNotContain(G.Run(sim, 20 * 16), e => e.Type == CoreEvents.BossSpecial || (e.Type == CoreEvents.EnemySpawned && e.Amount == 1f));
             Assert.Single(sim.World.Corpses, c => Vec2.Dist(c.Pos, at + new Vec2(1, 1)) < 0.5f);
         }
+
+        [Fact]
+        public void An_empty_tower_with_an_enemy_in_range_says_dry_once_every_three_seconds_and_shows_its_ammo_fraction()
+        {
+            var sim = Sim(c => Still(c, "runner"));
+            var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));
+            Assert.True(t.Ok, t.ToString());
+            G.Run(sim, 20 * 10);
+            sim.World.Buildings.TryResolve(t.Id, out int ts);
+            Assert.Equal(0f, sim.State.AmmoFraction(sim.World.Buildings.Items[ts]));
+            Assert.DoesNotContain(G.Run(sim, 20 * 2), e => e.Type == CoreEvents.TowerDry);          // empty, nothing in range: quiet
+            Enemy(sim, "runner", new Vec2(10, 8));
+            var dry = G.Run(sim, 20 * 7).Where(e => e.Type == CoreEvents.TowerDry && e.Id == t.Id).ToList();
+            Assert.InRange(dry.Count, 2, 3);
+            sim.World.FillTower(t.Id, 1f);
+            Assert.Equal(1f, sim.State.AmmoFraction(sim.World.Buildings.Items[ts]), 2);
+        }
 }
 }

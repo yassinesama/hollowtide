@@ -84,8 +84,19 @@ namespace Hollowtide.Core
 
                 int ammo = BestAmmo(b, k);
                 b.Ammo = ammo;
-                if (ammo < 0) { b.TargetId = 0; continue; }
                 float range = k.Range + TowerRangeAdd;
+                if (ammo < 0)
+                {
+                    b.TargetId = 0;
+                    // Empty with an enemy in range (10 Nov): say so, at most once every 3 s; looked for twice a second, not every tick.
+                    if (Tick >= b.DryNextTick)
+                    {
+                        int dry = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
+                        if (dry >= 0) { events.Add(CoreEvents.TowerDry, b.Id, b.Kind, Enemies.IdOf(dry), 0, b.Pos); b.DryNextTick = Tick + 3 * SimTime.TicksPerSecond; }
+                        else b.DryNextTick = Tick + SimTime.TicksPerSecond / 2;
+                    }
+                    continue;
+                }
                 int target = FocusInReach(ref b, k, range);
                 if (target < 0) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.

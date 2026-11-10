@@ -291,6 +291,7 @@ namespace Hollowtide.Game
         EnemyShot = CoreEvents.EnemyShot,              // Id the enemy, Kind its kind, Other the building or unit it shot, Amount the damage, Pos where it stands: a ranged enemy's arrow (the bone archer), over walls
         FireArrow = CoreEvents.FireArrow,              // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: the bone archer's fire arrow, every fireArrowEverySeconds (10 Nov)
         ShieldBurnt = CoreEvents.ShieldBurnt,          // Id the enemy, Kind its kind, Other whose fire did it, Pos the enemy: the shield husk's shield is gone for good (Enemies.ShieldGone)
+        TowerDry = CoreEvents.TowerDry,                // Id the tower, Kind its building kind, Other the enemy in range, Pos the tower: it would shoot but holds no ammo (at most one per 3 s per tower)
         BossSpecial = CoreEvents.BossSpecial,          // Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss: the necromancer's call; each raised one also raises EnemySpawned (Other the boss, Amount 1)
         UnitThrown = CoreEvents.UnitThrown,            // Id the unit, Kind its unit kind, Other the ox, Amount metres it flew, Pos where it lands: the charge ran over it
         TreeTrampled = CoreEvents.TreeTrampled,        // Id the tree (node), Kind its item, Other the boss, Pos the tree: a walker of size 4 or more trod it down (NodeRemoved fires too; no wood)

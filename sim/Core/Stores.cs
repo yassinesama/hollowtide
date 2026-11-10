@@ -385,6 +385,8 @@ namespace Hollowtide.Core
         public int TargetId;
         /// <summary>A tower told to attack one enemy (AttackTarget, 10 Nov): it shoots that one whenever it is in range, its own rule otherwise; 0 none.</summary>
         public int Focus;
+        /// <summary>The tick from which an empty tower may raise TowerDry again (at most one per 3 s).</summary>
+        public int DryNextTick;
         /// <summary>For a tower: 0 to 100, items delivered against shots it could fire, over the last 10 seconds.</summary>
         public float FedPercent;
         internal float[] FedDelivered;

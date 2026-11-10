@@ -273,6 +273,7 @@ namespace Hollowtide.Core
         public const int FireArrow = 43;         // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: a fire arrow flies (the damage lands with it)
         public const int ShieldBurnt = 44;       // Id the enemy, Kind its kind, Other the shooter whose fire did it, Pos the enemy: its shield is gone for good
         public const int BossSpecial = 46;       // Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss: the necromancer's call (each raised one: EnemySpawned, Other the boss, Amount 1)
+        public const int TowerDry = 47;          // Id the tower, Kind its building kind, Other the enemy in range it could not shoot, Pos the tower: empty with a target in range (at most one per 3 s per tower)
         public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 

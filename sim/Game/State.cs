@@ -294,6 +294,22 @@ namespace Hollowtide.Game
             if (k.FeedByItem != null) for (int i = 0; i < b.Shots.Length; i++) if (k.FeedByItem[i] != null && k.FeedByItem[i].StoreMax > 0) n += b.Shots[i];
             return n;
         }
+        /// <summary>How full a tower is, 0 to 1 (10 Nov, for the ammo bar): every shot it holds over the largest store of any one of its feeds. 0 for other buildings.</summary>
+        public float AmmoFraction(in Building b)
+        {
+            var k = t.Buildings[b.Kind];
+            if (k.FeedByItem == null) return 0f;
+            int shots = 0, max = 0;
+            for (int item = 0; item < k.FeedByItem.Length; item++)
+            {
+                var f = k.FeedByItem[item];
+                if (f == null) continue;
+                shots += b.Shots[item] + b.Stock[item] * f.ShotsPerItem;
+                max = Math.Max(max, f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem);
+            }
+            return max <= 0 ? 0f : Math.Min(1f, (float)shots / max);
+        }
+
         /// <summary>The ammo a tower holds, one line per item in the order it prefers them; only what it holds, in shots.</summary>
         public void TowerAmmo(in Building b, List<TowerAmmoLine> into)
         {

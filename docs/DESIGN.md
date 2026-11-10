@@ -707,3 +707,7 @@ From docs/sound/voices.html: knight K1, archer A3, pyromancer Y1, hero H1. All K
 ## New sound picks, 10 Nov 2026
 
 From docs/sound/new-sounds.html: fire arrow F1, shield burns S0, necromancer raise R1, necromancer death N2, rift waking W3, empty tower E2. Sawmill row G refused: the sawmill is a machine turning a disc, so a hand saw does not fit; new candidates must sound like a spinning blade cutting wood. Forge O and fire C not picked yet.
+
+## Ground texture and map detail, 10 Nov 2026
+
+Yassine wants the floor textured so it looks more real, the valley's depth easy to read, and as much map detail as we can add. Reference: the Tandem board ground (/Users/yassineboujida/workspace/personal/tandem), which he liked. Plan: textured ground by zone (grass on high ground, worn dirt on the valley road, rock on cliffs, mud and reeds at the lake shore), darker and cooler shading on the valley floor with a shadow line under the cliffs, and scatter detail (grass tufts, flowers, pebbles, boulders, stumps, bushes, reeds, bones near the rifts).

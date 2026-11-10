@@ -35,6 +35,8 @@ bo.COLOURS.update({
     "mud": (0.36, 0.30, 0.22), "plate": (0.40, 0.43, 0.48), "plate_light": (0.60, 0.63, 0.68), "beak": (0.80, 0.62, 0.30),
     # The golem (9 Nov): rough grey rock, darker cracks, moss in them, one dull amber glow.
     "rock": (0.52, 0.51, 0.48), "rock_dark": (0.36, 0.35, 0.34), "moss": (0.33, 0.49, 0.20), "glow_amber": (0.86, 0.56, 0.20),
+    # The necromancer (10 Nov): a dark violet robe with a paler trim.
+    "robe": (0.20, 0.14, 0.26), "robe_trim": (0.46, 0.31, 0.56),
 })
 
 
@@ -366,6 +368,57 @@ def build_golem():
         rock_block(sh, (0.0, -0.17, 0.0), (0.32, 0.28, 0.32), rng, "rock" if "thigh" in sh.name else "rock_dark")
     return shapes + ls, {**piv, **lp}, {**kids, **lk}
 
+
+# ---- the necromancer (10 Nov, boss): a tall robed skeleton in a hood, a long staff with a skull and a glowing stone. It
+# walks slowly (bony feet under the robe hem), swings the staff at what stands in reach, and raises the dead: both arms up,
+# a circle on the ground (the circle is world's, drawn here only in the picture). Parts as the drowned plus the staff.
+
+def build_necromancer():
+    p = "necromancer"
+    rng = random.Random(81)
+    hip = 0.98
+    hips = Shape(p + "_hips")      # the robe's skirt, hem a hand above the ground
+    hips.lathe((0.0, 0.05, 0.0), (0.0, -0.82, 0.0), [(0, 0.27), (0.5, 0.36), (1, 0.48)], "robe", sides=10)
+    hips.lathe((0.0, -0.78, 0.0), (0.0, -0.84, 0.0), [(0, 0.485), (1, 0.485)], "robe_trim", sides=10, smooth=False)
+    torso = Shape(p + "_torso")
+    torso.lathe((0.0, 0.0, 0.0), (0.0, 0.72, 0.0), [(0, 0.26), (0.6, 0.3), (1, 0.2)], "robe", sides=10)
+    torso.box((0.0, 0.36, 0.25), (0.08, 0.6, 0.06), "robe_trim", chamfer=0.01)    # the trim down the front
+    for sign in (-1.0, 1.0):       # the mantle over the shoulders
+        torso.lump((sign * 0.3, 0.66, 0.0), 0.17, (1.1, 0.75, 1.0), "robe_trim", rng)
+    ribs(torso, (0.0, 0.42, 0.12), 0.3, 0.3, 0.16, 3)                             # ribs showing through the open robe
+    head = Shape(p + "_head")
+    skull(head, (0.0, 0.14, 0.05), 0.15)
+    head.lathe((0.0, -0.04, -0.06), (0.0, 0.42, -0.06), [(0, 0.24), (0.55, 0.25), (1, 0.03)], "robe", sides=10)   # the hood
+    shapes = [hips, torso, head]
+    piv = {p + "_hips": (0.0, hip, 0.0), p + "_torso": (0.0, hip + 0.04, 0.0), p + "_head": (0.0, hip + 0.76, 0.04)}
+    kids = {p + "_torso": p + "_hips", p + "_head": p + "_torso"}
+    upper, fore = 0.36, 0.36
+    for side, sign in (("l", -1.0), ("r", 1.0)):
+        arm = Shape(f"{p}_arm_{side}")
+        arm.lathe((0.0, 0.0, 0.0), (0.0, -upper, 0.0), [(0, 0.09), (1, 0.1)], "robe", sides=8)
+        fa = Shape(f"{p}_forearm_{side}")
+        fa.lathe((0.0, 0.0, 0.0), (0.0, -fore * 0.75, 0.0), [(0, 0.1), (1, 0.15)], "robe", sides=8)   # the wide sleeve
+        fa.cyl((0.0, -fore * 0.6, 0.0), (0.0, -fore, 0.0), 0.025, "bone", sides=6, chamfer=0.0)       # the bony wrist
+        fa.lump((0.0, -fore - 0.03, 0.0), 0.055, (1.0, 1.3, 0.8), "bone", rng)                        # the hand
+        shapes += [arm, fa]
+        sh = (sign * 0.36, hip + 0.66, 0.0)
+        piv[f"{p}_arm_{side}"] = sh
+        piv[f"{p}_forearm_{side}"] = (sh[0], sh[1] - upper, sh[2])
+        kids[f"{p}_arm_{side}"] = p + "_torso"
+        kids[f"{p}_forearm_{side}"] = f"{p}_arm_{side}"
+    staff = Shape(p + "_staff")    # held in the right hand, upright at rest, the head well above the hood
+    staff.cyl((0.0, -0.75, 0.0), (0.0, 1.1, 0.0), 0.03, "bark", sides=6, chamfer=0.0)
+    staff.lump((0.0, 1.06, 0.0), 0.06, (1.6, 0.5, 1.6), "bark", rng)
+    skull(staff, (0.0, 1.17, 0.03), 0.075, jaw=False)
+    staff.lump((0.0, 1.31, 0.0), 0.06, (1.0, 1.4, 1.0), "glow", random.Random(4))   # the stone over the skull
+    shapes.append(staff)
+    piv[p + "_staff"] = (0.36, hip + 0.66 - upper - fore - 0.03, 0.0)
+    kids[p + "_staff"] = p + "_forearm_r"
+    ls, lp, lk = legs(p, hip - 0.04, 0.12, 0.47, 0.47, 0.04, "bone", "bone")
+    for side in ("l", "r"):
+        kids[f"{p}_thigh_{side}"] = p + "_hips"
+    return shapes + ls, {**piv, **lp}, {**kids, **lk}
+
 # ---- the carrion kite: a flyer, ragged wings flapping at the shoulder, talons that grab items off a belt
 
 def build_carrion_kite():
@@ -595,6 +648,7 @@ def main():
         "carrion_kite": build_carrion_kite() + ({},),
         "mire_eel": build_mire_eel() + ({},),
         "golem": build_golem() + ({},),
+        "necromancer": build_necromancer() + ({},),
     }
     models, pivots = {}, {}
     for model, (shapes, piv, kids, empties) in built.items():
@@ -647,7 +701,7 @@ def main():
 
     # The strips: (file, model, [(label, pose)], gap between frames, height looked at, distance, pitch, yaw, plant feet,
     # water height or None). Walk frames are 0.3 s apart.
-    T = {"drowned": 1.6, "bone_archer": 1.1, "shield_husk": 1.4, "golem": 2.0}
+    T = {"drowned": 1.6, "bone_archer": 1.1, "shield_husk": 1.4, "golem": 2.0, "necromancer": 2.2}
     def walk(p, period, thigh, knee, arm, arms=("l", "r")):
         return [(f"walk {t:.1f} s", gait(p, t, period, thigh, knee, arm, arms)) for t in (0.0, 0.3, 0.6)]
 
@@ -693,6 +747,22 @@ def main():
                       "golem_forearm_l": [("rx", -30.0)], "golem_forearm_r": [("rx", -30.0)]}),
         ("smash", {"golem_torso": [("rx", 25.0)], "golem_arm_l": [("rx", -60.0)], "golem_arm_r": [("rx", -60.0)],
                    "golem_forearm_l": [("rx", -10.0)], "golem_forearm_r": [("rx", -10.0)]})], 2.4, 1.0, 9.0, 12.0, 125.0, True, None))
+    def necro_walk():   # the robe hides the knees, so the body rocks side to side with each step and the free arm swings
+        out = []
+        for label, pose in walk("necromancer", T["necromancer"], 14.0, 24.0, 16.0, ("l",)):
+            t = float(label.split()[1])
+            pose["necromancer_hips"] = [("rz", 6.0 * math.sin(2 * math.pi * t / T["necromancer"]))]
+            out.append((label, pose))
+        return out
+
+    strips.append(("creature_necromancer", "necromancer", [("rest", {})] + necro_walk() + [
+        ("staff up", {"necromancer_arm_r": [("rx", -150.0)], "necromancer_forearm_r": [("rx", -20.0)], "necromancer_torso": [("rx", -6.0)],
+                      "necromancer_staff": [("rx", 120.0)]}),   # the wrist turns the staff so its head leans back over the shoulder
+        ("staff strike", {"necromancer_arm_r": [("rx", -55.0)], "necromancer_forearm_r": [("rx", -15.0)], "necromancer_staff": [("rx", 60.0)],
+                          "necromancer_torso": [("rx", 14.0)]}),
+        ("raise", {"necromancer_arm_l": [("rx", -165.0), ("rz", 18.0)], "necromancer_arm_r": [("rx", -165.0), ("rz", -18.0)],
+                   "necromancer_forearm_l": [("rx", -10.0)], "necromancer_forearm_r": [("rx", -10.0)], "necromancer_torso": [("rx", -10.0)],
+                   "necromancer_head": [("rx", -15.0)], "necromancer_staff": [("rx", 170.0)]})], 2.2, 1.2, 9.5, 12.0, 140.0, True, None))
     root_x = 0.0
     for k, (file, model, frames, step, high, far, pitch, yaw, plant, water_y) in enumerate(strips):
         base = root_x - k * 40.0
@@ -712,6 +782,14 @@ def main():
                     g = gap(copies, f"bone_archer_bow_cord_{side}", "bone_archer_bow_nock", True)
                     print(f"archer {label}: cord {side} ends {g * 100:.1f} cm from the nock")
             made += [holder] + list(copies.values())
+            if model == "necromancer" and label == "raise":
+                ring = Shape("raise_circle_picture")
+                for k in range(24):
+                    a0, a1 = 2 * math.pi * k / 24, 2 * math.pi * (k + 0.5) / 24
+                    ring.beam((1.2 * math.cos(a0), 0.02, 1.2 * math.sin(a0)), (1.2 * math.cos(a1), 0.02, 1.2 * math.sin(a1)), 0.05, "glow")
+                rob = ring.object(models[model][0].active_material)
+                rob.location = holder.location
+                made.append(rob)
         if water_y is not None:
             pool(base - 2.0, base + len(frames) * step + 1.0, -2.5, 2.5, water_y)
         bpy.context.view_layer.update()
@@ -728,7 +806,7 @@ def main():
 
     # All five at rest in a row, from the game's camera (pitch 50), the eel in a strip of water.
     made = []
-    for i, (model, lift) in enumerate((("drowned", 0.0), ("bone_archer", 0.0), ("shield_husk", 0.0), ("carrion_kite", 1.4), ("mire_eel", 0.0), ("golem", 0.0))):
+    for i, (model, lift) in enumerate((("drowned", 0.0), ("bone_archer", 0.0), ("shield_husk", 0.0), ("carrion_kite", 1.4), ("mire_eel", 0.0), ("golem", 0.0), ("necromancer", 0.0))):
         holder = bpy.data.objects.new(f"row_{model}", None)
         holder.location = game_to_blender((300.0 + i * 2.2, lift, 0.0))
         holder.rotation_euler = (0.0, 0.0, -math.radians(200.0))   # turned to face the camera
@@ -746,15 +824,15 @@ def main():
 
     # The golem alone from the game's camera (pitch 50), beside a shield husk for size.
     made = []
-    for model, x in (("golem", 100.0), ("shield_husk", 101.6)):
+    for model, x in (("golem", 100.0), ("shield_husk", 101.6), ("necromancer", 103.2)):
         holder = bpy.data.objects.new(f"size_{model}", None)
         holder.location = game_to_blender((x, 0.0, 0.0))
         holder.rotation_euler = (0.0, 0.0, -math.radians(200.0))
         scene.collection.objects.link(holder)
         made += [holder] + list(pose_copies(models[model], {}, holder, scene).values())
-    target = Vector(game_to_blender((100.7, 0.9, 0.0)))
+    target = Vector(game_to_blender((101.6, 0.9, 0.0)))
     a = math.radians(50.0)
-    cam.location = target + Vector((0.0, math.cos(a), math.sin(a))) * 6.5
+    cam.location = target + Vector((0.0, math.cos(a), math.sin(a))) * 8.0
     cam.rotation_quaternion = (target - cam.location).to_track_quat("-Z", "Y")
     scene.render.resolution_x, scene.render.resolution_y = 1200, 900
     scene.render.filepath = os.path.join(RENDERS, "creature_golem_game.png")

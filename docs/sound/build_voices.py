@@ -80,7 +80,18 @@ def page():
         for k in PICKED.get(key, ()):
             cards[k]["line"] += " (picked)"
         groups.append((key, f"{title}: {lines(unit)}", cards))
-    sub = ("Pick one voice per unit by its number, for example K2 A3 Y1 H2. Once plays one line at random, Three lines plays three in a row like a few clicks in the game. "
+    alerts = SPEC.get("alerts")
+    if alerts:
+        unit, letter = alerts["voice"]["unit"], alerts["voice"]["letter"]
+        v = SPEC["units"][unit]["voices"][letter]
+        for key, kind, title in (("S", "spotted", "Hero alert when enemies are first seen (Alert.EnemySpotted)"), ("U", "under_attack", "Hero alert when something of ours is hit (Alert.UnderAttack)")):
+            cards = [dict(name=f'"{line}"', line=f"The hero's picked voice ({letter} of the hero row)", made=[room(pitch(tidy(load(SPOKEN / f"alert_{kind}_{n}.wav")), v["pitch"]), 30 + n)],
+                          source=f"Kokoro speech model, speaker {v['speaker']}, speed {v['speed']}, pitch {v['pitch']:+d} semitones, a small room added here", licence=APACHE)
+                     for n, line in enumerate(alerts["lines"][kind], 1)]
+            for k in PICKED.get(key, ()):
+                cards[k]["line"] += " (picked)"
+            groups.append((key, f"{title}: pick one or more lines; the game picks among the picked ones", cards))
+    sub = ("Picked on 10 Nov: K1 A3 Y1 H1, now in the game. New at the bottom: rows S and U, the hero's alert calls in his picked voice; pick the lines you like. Once plays one line at random, Three lines plays three in a row like a few clicks in the game. "
            "Card 0 is what the game has now, made with the Mac's speech; Apple only allows that for personal, non-commercial use, so it is a risk for the public jam release. "
            "Cards 1 to 3 are made with Kokoro, a free speech model (Apache 2.0) that a game may ship. The words can change too: say which, they are remade in a minute. "
            "The page was made without listening; the words on the cards describe the speaker. Hover or tap a name for the source.")

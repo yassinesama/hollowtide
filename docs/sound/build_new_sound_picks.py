@@ -26,7 +26,41 @@ CLIPS = {   # page group: (card, game clip base name, target dB)
 }
 
 
+LOOPS = {   # name: target dB. The working loops play at 0.6 of the row volume when the camera is right over the building (SoundPlayer.WorkingSoft),
+    # so a clip at -27.6 is heard at about -32 there: under the night wind bed (-34 to -32), "not too noisy" (Yassine, 10 Nov)
+    "work_sawmill": -27.6,
+}
+
+
+def sawmill_loop(seconds=3.4, blend=0.4):
+    """G1, water-driven, as a seamless loop: water, a paddle knock every 0.85 s (four per loop), the blade whirr taken
+    from the steady middle of a long one. Made blend seconds long too, and the extra end is faded into the start."""
+    import numpy as np
+    from build_bosses import norm
+    from measure_steps import load as ld
+    rate = bc.RATE
+    n, b = int(seconds * rate), int(blend * rate)
+    water = ld(ns.P / "30-cc0-sfx-loops/sfx_loops/water_flowing.ogg")
+    water = norm(np.tile(water, (n + b) // len(water) + 1)[: n + b])
+    wooden = [norm(ld(ns.P / f"100-cc0-sfx/100-CC0-SFX_0/wooden_0{i}.ogg")) for i in (1, 2, 3)]
+    whirr = norm(ns.whirr(161, 12.0, 1800, 30)[int(0.3 * rate): int(0.3 * rate) + n + b])
+    out = 0.5 * water + 0.6 * whirr
+    for j in range(5):
+        at = int((0.15 + 0.85 * j) * rate)
+        k = wooden[j % 3][: max(0, n + b - at)]
+        out[at:at + len(k)] += 0.45 * k
+    head = out[:b].copy()
+    fade = np.linspace(0, 1, b)
+    out[:b] = head * fade + out[n:n + b] * (1 - fade)
+    return out[:n].astype(np.float32)
+
+
 def main():
+    for name, db in LOOPS.items():
+        back = write_clip(sawmill_loop(), out / f"{name}.ogg", db)
+        print(f"G1 {name}.ogg (loop) {len(back) / bc.RATE:4.2f} s at {db} dB", flush=True)
+    if "--loops-only" in sys.argv:
+        return
     page = ns.page()
     groups = {key: cards for key, _, cards in page["groups"]}
     for key, (card, name, db) in CLIPS.items():

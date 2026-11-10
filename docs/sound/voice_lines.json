@@ -1,38 +1,173 @@
 {
   "note": "Unit and hero voice lines for the voices page (10 Nov 2026). Each unit has three candidate voices (A, B, C). A voice is a Kokoro speaker (Apache 2.0), a speed, and a pitch change in semitones done by build_voices.py. Each moment has two short lines. speak.py says every line in every voice, build_voices.py builds the page.",
-  "moments": ["select", "move", "attack"],
+  "moments": [
+    "select",
+    "move",
+    "attack"
+  ],
   "units": {
     "knight": {
-      "lines": {"select": ["Aye?", "My lord?"], "move": ["On my way.", "As you say."], "attack": ["For the hearth!", "Charge!"]},
+      "lines": {
+        "select": [
+          "Aye?",
+          "My lord?"
+        ],
+        "move": [
+          "On my way.",
+          "As you say."
+        ],
+        "attack": [
+          "For the hearth!",
+          "Charge!"
+        ]
+      },
       "voices": {
-        "A": {"speaker": "bm_george", "speed": 0.9, "pitch": -2, "words": "Deep and steady, British"},
-        "B": {"speaker": "am_onyx", "speed": 0.9, "pitch": -1, "words": "Very deep and calm"},
-        "C": {"speaker": "bm_lewis", "speed": 0.95, "pitch": -3, "words": "Rough and low"}
+        "A": {
+          "speaker": "bm_george",
+          "speed": 0.9,
+          "pitch": -2,
+          "words": "Deep and steady, British"
+        },
+        "B": {
+          "speaker": "am_onyx",
+          "speed": 0.9,
+          "pitch": -1,
+          "words": "Very deep and calm"
+        },
+        "C": {
+          "speaker": "bm_lewis",
+          "speed": 0.95,
+          "pitch": -3,
+          "words": "Rough and low"
+        }
       }
     },
     "archer": {
-      "lines": {"select": ["Ready.", "Bow drawn."], "move": ["Moving.", "Right away."], "attack": ["Loose!", "Arrows up!"]},
+      "lines": {
+        "select": [
+          "Ready.",
+          "Bow drawn."
+        ],
+        "move": [
+          "Moving.",
+          "Right away."
+        ],
+        "attack": [
+          "Loose!",
+          "Arrows up!"
+        ]
+      },
       "voices": {
-        "A": {"speaker": "bm_daniel", "speed": 1.05, "pitch": 0, "words": "Light and quick, British"},
-        "B": {"speaker": "am_michael", "speed": 1.05, "pitch": -1, "words": "Plain, a bit warmer"},
-        "C": {"speaker": "bf_emma", "speed": 1.05, "pitch": 0, "words": "A woman, crisp, British"}
+        "A": {
+          "speaker": "bm_daniel",
+          "speed": 1.05,
+          "pitch": 0,
+          "words": "Light and quick, British"
+        },
+        "B": {
+          "speaker": "am_michael",
+          "speed": 1.05,
+          "pitch": -1,
+          "words": "Plain, a bit warmer"
+        },
+        "C": {
+          "speaker": "bf_emma",
+          "speed": 1.05,
+          "pitch": 0,
+          "words": "A woman, crisp, British"
+        }
       }
     },
     "pyromancer": {
-      "lines": {"select": ["Yes?", "Flame ready."], "move": ["I go.", "Very well."], "attack": ["Burn!", "Fire!"]},
+      "lines": {
+        "select": [
+          "Yes?",
+          "Flame ready."
+        ],
+        "move": [
+          "I go.",
+          "Very well."
+        ],
+        "attack": [
+          "Burn!",
+          "Fire!"
+        ]
+      },
       "voices": {
-        "A": {"speaker": "bm_fable", "speed": 0.95, "pitch": -1, "words": "A storyteller, a bit sly"},
-        "B": {"speaker": "bf_isabella", "speed": 1.0, "pitch": -1, "words": "A woman, low and sure"},
-        "C": {"speaker": "am_fenrir", "speed": 0.95, "pitch": -2, "words": "Gravelly, a bit wild"}
+        "A": {
+          "speaker": "bm_fable",
+          "speed": 0.95,
+          "pitch": -1,
+          "words": "A storyteller, a bit sly"
+        },
+        "B": {
+          "speaker": "bf_isabella",
+          "speed": 1.0,
+          "pitch": -1,
+          "words": "A woman, low and sure"
+        },
+        "C": {
+          "speaker": "am_fenrir",
+          "speed": 0.95,
+          "pitch": -2,
+          "words": "Gravelly, a bit wild"
+        }
       }
     },
     "hero": {
-      "lines": {"select": ["Ready.", "At your side."], "move": ["Onward.", "Let's go."], "attack": ["With me!", "For the hearth!"]},
+      "lines": {
+        "select": [
+          "Ready.",
+          "At your side."
+        ],
+        "move": [
+          "Onward.",
+          "Let's go."
+        ],
+        "attack": [
+          "With me!",
+          "For the hearth!"
+        ]
+      },
       "voices": {
-        "A": {"speaker": "am_adam", "speed": 1.0, "pitch": -1, "words": "Young and bold"},
-        "B": {"speaker": "bm_george", "speed": 1.0, "pitch": 0, "words": "Older, British, a leader"},
-        "C": {"speaker": "am_liam", "speed": 1.0, "pitch": -1, "words": "Friendly, plain"}
+        "A": {
+          "speaker": "am_adam",
+          "speed": 1.0,
+          "pitch": -1,
+          "words": "Young and bold"
+        },
+        "B": {
+          "speaker": "bm_george",
+          "speed": 1.0,
+          "pitch": 0,
+          "words": "Older, British, a leader"
+        },
+        "C": {
+          "speaker": "am_liam",
+          "speed": 1.0,
+          "pitch": -1,
+          "words": "Friendly, plain"
+        }
       }
+    }
+  },
+  "alerts": {
+    "note": "Hero alerts (10 Nov 2026), in the hero's picked voice H1 (voice A of the hero). World plays Alert.EnemySpotted when enemies are first seen and Alert.UnderAttack when something of ours is hit, each with a cooldown.",
+    "voice": {
+      "unit": "hero",
+      "letter": "A"
+    },
+    "lines": {
+      "spotted": [
+        "Enemy spotted!",
+        "Incoming!",
+        "They're coming!"
+      ],
+      "under_attack": [
+        "We are under attack!",
+        "We're under attack!",
+        "To arms!"
+      ]
     }
   }
 }

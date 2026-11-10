@@ -23,7 +23,7 @@ P = pathlib.Path(sys.argv[1])
 S = pathlib.Path(sys.argv[2])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {"F": (1,), "S": (0,), "R": (1,), "N": (2,), "W": (3,), "E": (2,)}   # Yassine, 10 Nov 2026; G redone the same day ("the sawmill is a machine turning a disk"), O and C still open
+PICKED = {"F": (1,), "S": (0,), "R": (1,), "N": (2,), "W": (3,), "E": (2,), "G": (1,)}   # Yassine, 10 Nov 2026; G redone the same day ("the sawmill is a machine turning a disk"), O and C still open
 MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands); a row shows it only once the file is there
     "F": ("fire_arrow.webm", 0.2), "S": ("shield_burn.webm", 0.2), "R": ("necro_raise.webm", 0.2), "N": ("necro_death.webm", 0.2),
     "W": ("rift_wakes.webm", 0.2), "E": ("tower_empty.webm", 0.2), "G": ("sawmill_work.webm", 0.0), "O": ("forge_work.webm", 0.0),

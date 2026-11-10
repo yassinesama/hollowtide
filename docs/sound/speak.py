@@ -26,3 +26,13 @@ for unit, u in spec["units"].items():
                 path = out / f"{unit}_{letter}_{moment}_{n}.wav"
                 sf.write(path, audio, rate)
                 print(path.name, f"{len(audio) / rate:.2f} s", flush=True)
+alerts = spec.get("alerts")
+if alerts:   # the hero's alert calls, in the hero voice picked on the page: alert_<kind>_<n>.wav
+    v = spec["units"][alerts["voice"]["unit"]]["voices"][alerts["voice"]["letter"]]
+    lang = "en-gb" if v["speaker"][0] == "b" else "en-us"
+    for kind, lines in alerts["lines"].items():
+        for n, line in enumerate(lines, 1):
+            audio, rate = tts.create(line, voice=v["speaker"], speed=v["speed"], lang=lang)
+            path = out / f"alert_{kind}_{n}.wav"
+            sf.write(path, audio, rate)
+            print(path.name, f"{len(audio) / rate:.2f} s", flush=True)

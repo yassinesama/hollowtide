@@ -247,7 +247,7 @@ namespace Hollowtide.Core
         public const int PileSpent = 16;         // Id where to (or 0), Kind item, Other count, Pos there
         public const int NodeEmptied = 17;       // Id node, Kind item, Pos: nothing left to dig or gather
         public const int ProjectileLanded = 19;  // Id the shooter, Kind projectile kind, Other effect milliseconds (0 none), Amount splash radius, Pos where it came down (hit or miss)
-        public const int EnemySpawned = 20;      // Id the new enemy, Kind its kind, Other the enemy that dropped it, Pos
+        public const int EnemySpawned = 20;      // Id the new enemy, Kind its kind, Other the enemy that dropped it, Amount 1 when raised from a corpse, Pos
         public const int AttackWindup = 23;      // Id enemy, Kind its kind, Other wind-up length in ticks, Pos its target: a swing starts, the hit lands when it ends
         public const int NodeRegrown = 22;       // Id node, Kind item, Pos node: a bare node has something to give again (a tree grown back)
         public const int NodeRemoved = 24;       // Id node, Kind item, Pos node: a tree is gone from the map (a covered stump, or taken down)
@@ -272,7 +272,7 @@ namespace Hollowtide.Core
         public const int UnitThrown = 39;        // Id the unit, Kind its unit kind, Other the ox, Amount metres it flew, Pos where it lands (the charge's line hit)
         public const int FireArrow = 43;         // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: a fire arrow flies (the damage lands with it)
         public const int ShieldBurnt = 44;       // Id the enemy, Kind its kind, Other the shooter whose fire did it, Pos the enemy: its shield is gone for good
-        public const int CorpseRaised = 46;      // Id the raised enemy, Kind its kind, Other the necromancer, Pos where it rises (EnemySpawned fires too)
+        public const int BossSpecial = 46;       // Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss: the necromancer's call (each raised one: EnemySpawned, Other the boss, Amount 1)
         public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 

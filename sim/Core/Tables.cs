@@ -93,6 +93,8 @@ namespace Hollowtide.Core
         public bool ShieldBurns;
         /// <summary>10 Nov, the necromancer: every RaiseEverySeconds it raises every corpse within RaiseRadius as its enemy, full health. 0: never.</summary>
         public float RaiseEverySeconds, RaiseRadius;
+        /// <summary>How long a dead enemy's body lies where it fell (10 Nov, for the necromancer).</summary>
+        public const float CorpseSeconds = 60f;
         public bool Flies, Ethereal;
         /// <summary>Crosses cliff edges anywhere (not rock, woods or water).</summary>
         public bool Climbs;

@@ -34,6 +34,9 @@ namespace Hollowtide.Core
         /// <summary>Seconds to its next fire arrow (the bone archer, 10 Nov); and a shield burnt away by fire (the shield husk), for the rest of its life.</summary>
         internal readonly float[] fireArrowIn;
         internal readonly bool[] shieldGone;
+        /// <summary>The necromancer's seconds to its next raise; and an enemy raised from a corpse (it leaves no corpse again).</summary>
+        internal readonly float[] raiseIn;
+        internal readonly bool[] raised;
         /// <summary>How far to the side of the road it walks, kept from the portal so a wave stays a front. 0, 0: on the road.</summary>
         internal readonly float[] laneX, laneY;
         /// <summary>Damage already on its way in single target projectiles (added at launch, removed on arrival): shooters skip an enemy it covers.</summary>
@@ -91,7 +94,7 @@ namespace Hollowtide.Core
             ignoreUnit = new int[capacity];
             pending = new float[capacity];
             windup = new float[capacity];
-            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity];
+            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity];
             laneX = new float[capacity];
             laneY = new float[capacity];
             doomed = new bool[capacity];
@@ -178,6 +181,14 @@ namespace Hollowtide.Core
         public ReadOnlySpan<float> VX => vx;
         public ReadOnlySpan<float> VY => vy;
         public ReadOnlySpan<int> TargetId => targetId;
+    }
+
+    /// <summary>10 Nov: a dead enemy's body where it fell, for SecondsLeft more (a necromancer may stand it up again). Kind is its enemy kind.</summary>
+    public struct Corpse
+    {
+        public int Kind;
+        public Vec2 Pos;
+        public float SecondsLeft;
     }
 
     public sealed class UnitStore

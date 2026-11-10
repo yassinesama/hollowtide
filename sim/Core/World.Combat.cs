@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
@@ -826,6 +827,8 @@ namespace Hollowtide.Core
                 if (StepAbilities(s, k, pos, events)) continue;
                 pos = new Vec2(e.x[s], e.y[s]);
                 if (Tramples(k)) Trample(s, k, pos, events); // a big boss treads down the trees under it
+
+                if (k.RaiseEverySeconds > 0) Raise(s, k, pos, events);
 
                 // A broodmother drops more enemies as she walks.
                 if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)
@@ -1717,6 +1720,58 @@ namespace Hollowtide.Core
 
         // ----- the dead -----
 
+        const int MaxCorpses = 256;
+        readonly List<Corpse> corpses = new List<Corpse>(MaxCorpses);
+        /// <summary>The bodies on the ground, oldest first (10 Nov): draw them; a necromancer stands them up.</summary>
+        public IReadOnlyList<Corpse> Corpses => corpses;
+
+        /// <summary>A plain enemy's body stays where it fell for CorpseSeconds; a boss, a flyer or one already raised once leaves none.</summary>
+        void LeaveCorpse(int s)
+        {
+            var k = Tables.Enemies[Enemies.kind[s]];
+            if (k.Boss || k.Flies || Enemies.raised[s]) return;
+            if (corpses.Count >= MaxCorpses) corpses.RemoveAt(0);
+            corpses.Add(new Corpse { Kind = Enemies.kind[s], Pos = new Vec2(Enemies.x[s], Enemies.y[s]), SecondsLeft = EnemyKind.CorpseSeconds });
+        }
+
+        void AgeCorpses(float dt)
+        {
+            int keep = 0;
+            for (int i = 0; i < corpses.Count; i++)
+            {
+                var c = corpses[i];
+                c.SecondsLeft -= dt;
+                if (c.SecondsLeft > 0) corpses[keep++] = c;
+            }
+            if (keep < corpses.Count) corpses.RemoveRange(keep, corpses.Count - keep);
+        }
+
+        /// <summary>
+        /// The necromancer's call (10 Nov): every RaiseEverySeconds, each body within RaiseRadius stands up again as its own kind at full health of
+        /// the night's strength, and the body is gone. EnemySpawned per raised one (Amount 1), then BossSpecial with the count.
+        /// </summary>
+        void Raise(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            e.raiseIn[s] -= SimTime.Dt;
+            if (e.raiseIn[s] > 0) return;
+            e.raiseIn[s] += k.RaiseEverySeconds;
+            float r2 = k.RaiseRadius * k.RaiseRadius;
+            int count = 0, keep = 0;
+            for (int i = 0; i < corpses.Count; i++)
+            {
+                var c = corpses[i];
+                if (Vec2.DistSq(c.Pos, pos) > r2) { corpses[keep++] = c; continue; }
+                int child = SpawnEnemy(c.Kind, c.Pos, e.tag[s]);
+                if (child == 0) { corpses[keep++] = c; Stats.SpawnsDelayed++; continue; }
+                if (Enemies.TryResolve(child, out int cs)) e.raised[cs] = true;
+                events.Add(CoreEvents.EnemySpawned, child, c.Kind, e.IdOf(s), 1f, c.Pos);
+                count++;
+            }
+            if (keep < corpses.Count) corpses.RemoveRange(keep, corpses.Count - keep);
+            if (count > 0) events.Add(CoreEvents.BossSpecial, e.IdOf(s), e.kind[s], count, k.RaiseRadius, pos);
+        }
+
         void SweepDead(EventBuffer events)
         {
             var e = Enemies;
@@ -1725,6 +1780,7 @@ namespace Hollowtide.Core
                 if (!e.IsAlive(s) || e.hp[s] > 0) continue;
                 Stats.EnemiesKilled++;
                 events.Add(CoreEvents.Died, e.IdOf(s), e.kind[s], 1, 0, new Vec2(e.x[s], e.y[s]));
+                LeaveCorpse(s);
                 LeaveKin(s, events);
                 OnEnemyDied?.Invoke(e.IdOf(s), e.kind[s], e.tag[s]);
                 e.slots.Free(s);

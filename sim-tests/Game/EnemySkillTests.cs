@@ -102,5 +102,66 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(windup >= 0 && hit > windup, $"wind-up at {windup}, blow at {hit}");
             Assert.True(hit - windup >= (int)(k.WindupSeconds * 20) - 1, "the blow waits for the wind-up");
         }
-    }
+    
+        static Hollowtide.Game.Sim Necro(out int necro, Vec2 at)
+        {
+            var sim = Sim(c => { Still(c, "necromancer"); c.Enemies["necromancer"]["damage"] = 0; });
+            necro = Enemy(sim, "necromancer", at);
+            return sim;
+        }
+
+        static void KillAt(Hollowtide.Game.Sim sim, string kind, Vec2 at)
+        {
+            int id = Enemy(sim, kind, at);
+            sim.World.Enemies.TryResolve(id, out int s);
+            sim.World.Enemies.hp[s] = 0;
+        }
+
+        [Fact]
+        public void The_necromancer_raises_every_body_in_its_circle_every_fifteen_seconds_and_only_those()
+        {
+            var at = new Vec2(10, 30);
+            var sim = Necro(out int necro, at);
+            var k = sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("necromancer")];
+            Assert.Equal(15f, k.RaiseEverySeconds, 3);
+            KillAt(sim, "runner", at + new Vec2(2, 0));
+            KillAt(sim, "runner", at + new Vec2(0, 3));
+            KillAt(sim, "runner", at + new Vec2(k.RaiseRadius + 4, 0));                        // outside the circle
+            G.Run(sim, 1);
+            Assert.Equal(3, sim.World.Corpses.Count);
+            var ev = G.Run(sim, 20 * 16);
+            var call = ev.Where(e => e.Type == CoreEvents.BossSpecial && e.Id == necro).ToList();
+            Assert.Single(call);
+            Assert.Equal(2, call[0].Other);
+            var risen = ev.Where(e => e.Type == CoreEvents.EnemySpawned && e.Other == necro).ToList();
+            Assert.Equal(2, risen.Count);
+            Assert.All(risen, e => Assert.Equal(1f, e.Amount));
+            Assert.Single(sim.World.Corpses);                                                    // the far one is still lying there
+            var r = risen[0].Id;
+            Assert.True(sim.World.Enemies.TryResolve(r, out int rs));
+            Assert.Equal(sim.World.Enemies.MaxHp[rs], sim.World.Enemies.Hp[rs]);
+        }
+
+        [Fact]
+        public void A_raised_body_is_not_raised_twice_and_nothing_rises_once_the_necromancer_is_dead()
+        {
+            var at = new Vec2(10, 30);
+            var sim = Necro(out int necro, at);
+            KillAt(sim, "runner", at + new Vec2(2, 0));
+            var ev = G.Run(sim, 20 * 16);
+            int risen = ev.Single(e => e.Type == CoreEvents.EnemySpawned && e.Other == necro).Id;
+            sim.World.Enemies.TryResolve(risen, out int rs);
+            sim.World.Enemies.hp[rs] = 0;                                                         // killed again: it leaves no body
+            G.Run(sim, 1);
+            Assert.DoesNotContain(sim.World.Corpses, c => Vec2.Dist(c.Pos, at) < 4f);
+            Assert.DoesNotContain(G.Run(sim, 20 * 16), e => e.Type == CoreEvents.EnemySpawned && e.Other == necro);
+            KillAt(sim, "runner", at + new Vec2(1, 1));
+            sim.World.Enemies.TryResolve(necro, out int ns);
+            sim.World.Enemies.hp[ns] = 0;
+            G.Run(sim, 1);
+            Assert.Single(sim.World.Corpses, c => Vec2.Dist(c.Pos, at + new Vec2(1, 1)) < 0.5f);                // the night's wave dies elsewhere
+            Assert.DoesNotContain(G.Run(sim, 20 * 16), e => e.Type == CoreEvents.BossSpecial || (e.Type == CoreEvents.EnemySpawned && e.Amount == 1f));
+            Assert.Single(sim.World.Corpses, c => Vec2.Dist(c.Pos, at + new Vec2(1, 1)) < 0.5f);
+        }
+}
 }

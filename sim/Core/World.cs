@@ -367,6 +367,7 @@ namespace Hollowtide.Core
             if (CrowdSpacing) SpaceOutEnemies();
             StepProjectiles(events);
             StepWalls();
+            AgeCorpses(SimTime.Dt);
             SweepDead(events);
             StepLights();
 
@@ -543,6 +544,7 @@ namespace Hollowtide.Core
                 case 2:
                     for (int s = 0; s < Enemies.High; s++)
                         if (Enemies.IsAlive(s)) { h.Add(Enemies.IdOf(s)); h.Add(Enemies.x[s]); h.Add(Enemies.y[s]); h.Add(Enemies.hp[s]); }
+                    foreach (var c in corpses) { h.Add(c.Kind); h.Add(c.Pos.x); h.Add(c.Pos.y); h.Add(c.SecondsLeft); }
                     break;
                 case 3:
                     for (int s = 0; s < Projectiles.High; s++)
@@ -795,7 +797,7 @@ namespace Hollowtide.Core
             e.futile[s] = 0;
             e.pending[s] = 0;
             e.windup[s] = 0;
-            e.fireArrowIn[s] = 0; e.shieldGone[s] = false;
+            e.fireArrowIn[s] = 0; e.shieldGone[s] = false; e.raiseIn[s] = k.RaiseEverySeconds; e.raised[s] = false;
             e.ignoreUnit[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.laneX[s] = 0; e.laneY[s] = 0;

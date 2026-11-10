@@ -843,6 +843,11 @@ def check_view(folder, label, walk_maps):
                 errors.append(f"{ename}: unknown damage kind {k}")
         if "spawns" in e and e["spawns"]["enemy"] not in enemies:
             errors.append(f"{ename}: spawns unknown enemy")
+        for s in e.get("summons", []):
+            if s not in enemies:
+                errors.append(f"{ename}: summons unknown enemy {s}")
+        if "summons" in e and not e.get("summonEverySeconds", 0) > 0:
+            errors.append(f"{ename}: summons without summonEverySeconds")
 
     check_nights(waves["nights"], enemies, len(first["rifts"]), "", errors)
     # A map's own "waves" key replaces the ring's on that map (Mountain hold), so it answers to the same rules.

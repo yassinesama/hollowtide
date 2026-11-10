@@ -85,6 +85,8 @@
     "TreeTrampled":            {"clip": "tree_trampled.ogg", "volume": 0.9, "maxAtOnce": 2, "note": "a boss of size 4 or more treads a tree down; NodeRemoved fires the same tick"},
     "RiftClosed":             {"clip": "won.ogg", "volume": 0.8},
     "RiftWoke":               {"clip": "rift_woke.ogg", "volume": 1.0, "pitchJitter": 0, "note": "dusk on a one-rift night: a low horn over a drone from that rift, heard everywhere; that dusk skips the PhaseChanged.Dusk horn (W3)"},
+    "Alert.EnemySpotted":     {"clip": ["alert_enemy_spotted_1.ogg", "alert_enemy_spotted_2.ogg", "alert_enemy_spotted_3.ogg"], "volume": 1.0, "maxAtOnce": 1, "pitchJitter": 0, "note": "the hero calls out when enemies are first seen: Enemy spotted, Incoming, They're coming (S0 S1 S2 of the voices page, Kokoro, hero voice H1); world keeps the cooldown"},
+    "Alert.UnderAttack":      {"clip": "alert_under_attack.ogg", "volume": 1.0, "maxAtOnce": 1, "pitchJitter": 0, "note": "the hero calls out when something of ours is hit: We are under attack (U0); world keeps the cooldown"},
 
     "BuildingDamaged":         {"clip": "building_hit.ogg", "volume": 0.45, "pitchJitter": 0.15, "maxAtOnce": 2},
     "BuildingDamaged.stone":   {"clip": ["stone_hit_1.ogg", "stone_hit_2.ogg", "stone_hit_3.ogg"], "volume": 1.0, "pitchJitter": 0.15, "maxAtOnce": 2, "note": "stone buildings only; wood and plank keep building_hit.ogg"},

@@ -1,8 +1,9 @@
 using System;
 using System.IO;
 
-// Tests run one at a time: the "allocates nothing" checks count bytes per thread and must not see another test's work.
-[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
+// Test classes run side by side, one per core (11 Nov: one at a time took 34 min). The "allocates nothing" checks still hold: they count the
+// bytes of their own thread only (GC.GetAllocatedBytesForCurrentThread), and a test runs start to end on one thread.
+[assembly: Xunit.CollectionBehavior(Xunit.CollectionBehavior.CollectionPerClass, DisableTestParallelization = false)]
 
 namespace Hollowtide.Sim.Tests
 {

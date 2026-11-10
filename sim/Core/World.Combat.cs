@@ -906,6 +906,7 @@ namespace Hollowtide.Core
 
                 float speed = k.Speed * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
                 float step = speed * dt;
+                if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); continue; }
 
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
                 if (k.Breaker && !k.Flies && !k.Ethereal)
@@ -1727,6 +1728,77 @@ namespace Hollowtide.Core
             }
             StepBuildingFires();
             StepUnitFires();
+        }
+
+        // ----- day roamers -----
+
+        /// <summary>How near a day roamer notices a unit (a special one too), a building or a belt and goes for it.</summary>
+        public const float RoamSight = 8f;
+
+        /// <summary>Makes this enemy a day roamer (10 Nov): it stays within radius metres of home and goes for what comes close.</summary>
+        public void SetHome(int id, Vec2 home, float radius)
+        {
+            if (!Enemies.TryResolve(id, out int s)) return;
+            Enemies.homeX[s] = home.x; Enemies.homeY[s] = home.y; Enemies.homeR[s] = Math.Max(0.1f, radius); Enemies.wanderIn[s] = 0;
+        }
+
+        /// <summary>
+        /// A day roamer: a unit (a special one too) within RoamSight and not far past its leash, it goes for (the fight itself is the plain unit-in-reach
+        /// rule); else the nearest building, wall or belt within RoamSight, it walks up to and hits; else it strolls to a random point within its leash.
+        /// </summary>
+        void StepRoamer(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
+        {
+            var e = Enemies;
+            var home = new Vec2(e.homeX[s], e.homeY[s]);
+            float leash = e.homeR[s];
+            int u = NearestUnit(pos, RoamSight);
+            if (u >= 0 && Vec2.Dist(home, new Vec2(Units.x[u], Units.y[u])) <= leash + RoamSight)
+            {
+                MoveEnemy(s, k, pos, (new Vec2(Units.x[u], Units.y[u]) - pos).Normalized, step, events);
+                return;
+            }
+            int sid = k.AttacksNothing ? 0 : FindSmash(pos, RoamSight);
+            if (sid != 0 && sid != GoalId)
+            {
+                Vec2 at;
+                if (Buildings.TryResolve(sid, out int sb))
+                {
+                    ref Building tb = ref Buildings.items[sb];
+                    at = tb.Pos;
+                    if (RectGap(pos, tb) <= reach) { AttackBuilding(s, k, ref tb, events); return; }
+                }
+                else if (Walls.TryResolve(sid, out int ws))
+                {
+                    at = ClosestOnSegment(pos, Walls.items[ws].From, Walls.items[ws].To);
+                    if (Vec2.Dist(pos, at) <= reach + 0.3f) { AttackBlocker(s, k, sid, events); return; }
+                }
+                else if (BeltPieces.TryResolve(sid, out int bp))
+                {
+                    ref BeltPiece tp = ref BeltPieces.items[bp];
+                    at = ClosestOnSegment(pos, tp.From, tp.To);
+                    if (Vec2.Dist(pos, at) <= reach + 0.3f) { HitBeltThing(s, k, ref tp.Hp, sid, at, events); return; }
+                }
+                else if (Splitters.TryResolve(sid, out int sp))
+                {
+                    ref Splitter ts = ref Splitters.items[sp];
+                    at = ts.Pos;
+                    if (Vec2.Dist(pos, at) <= reach + 0.3f) { HitBeltThing(s, k, ref ts.Hp, sid, at, events); return; }
+                }
+                else at = pos;
+                if (Vec2.DistSq(at, pos) > 1e-4f) { MoveEnemy(s, k, pos, (at - pos).Normalized, step, events); return; }
+            }
+            // Nothing near: stroll. A new point every 8 s or on arrival; one it cannot reach is given up when the time runs out.
+            e.wanderIn[s] -= SimTime.Dt;
+            var to = new Vec2(e.wanderX[s], e.wanderY[s]);
+            if (e.wanderIn[s] <= 0 || Vec2.Dist(pos, to) < 1f)
+            {
+                float a = Rng.Range(0f, 6.2831853f), r = leash * (float)Math.Sqrt(Rng.Range(0f, 1f));
+                to = new Vec2(home.x + DetMath.Cos(a) * r, home.y + DetMath.Sin(a) * r);
+                e.wanderX[s] = to.x; e.wanderY[s] = to.y; e.wanderIn[s] = 8f;
+            }
+            e.state[s] = (byte)EnemyState.Walking;
+            e.targetId[s] = 0;
+            if (Vec2.Dist(pos, to) > 0.5f) MoveEnemy(s, k, pos, (to - pos).Normalized, step * 0.6f, events); // a stroll, not a march
         }
 
         // ----- the dead -----

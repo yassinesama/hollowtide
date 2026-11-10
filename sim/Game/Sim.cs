@@ -209,6 +209,7 @@ namespace Hollowtide.Game
             HearthfireAfterStep();
             RateStep();
             DayTrickleStep();
+            RoamersStep();
             if (tutorial != null) TutorialAfterStep();
             else if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
@@ -434,7 +435,7 @@ namespace Hollowtide.Game
             var e = World.Enemies;
             int n = 0;
             for (int s = 0; s < e.High; s++)
-                if (e.IsAlive(s) && !Content.Tables.Enemies[e.kind[s]].Stationary) n++;
+                if (e.IsAlive(s) && !Content.Tables.Enemies[e.kind[s]].Stationary && e.HomeRadius[s] <= 0) n++; // day roamers are not the wave
             return n;
         }
 
@@ -681,6 +682,34 @@ namespace Hollowtide.Game
         int dayTrickleTicks, dayTrickleRift;
 
         /// <summary>A map's few enemies by day (WavesConfig.Day). The clock is daylight only, so it starts again each morning at what it had.</summary>
+        /// <summary>The day roamers' tag: group i is -(RoamerTagBase + i), negative so daylight spares them.</summary>
+        const int RoamerTagBase = 1000;
+
+        /// <summary>
+        /// Day roamers (10 Nov): once a second by day, each group is topped up to its count at its rift (an open one), each new one leashed to the
+        /// rift by the group's radius. They stay at night and are not part of the wave (the night ends without them).
+        /// </summary>
+        void RoamersStep()
+        {
+            var groups = Waves.Roamers;
+            if (groups.Count == 0 || tutorial != null || phase != Phase.Day || World.Tick % SimTime.TicksPerSecond != 0) return;
+            var e = World.Enemies;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var g = groups[i];
+                if (g.Rift < 0 || g.Rift >= rifts.Count || !rifts[g.Rift].Open) continue;
+                int tag = -(RoamerTagBase + i), have = 0;
+                for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && e.tag[s] == tag) have++;
+                for (; have < g.Count; have++)
+                {
+                    int id = World.SpawnAtPortal(g.Enemy, rifts[g.Rift].Pos, RiftFacing(g.Rift), have, tag);
+                    if (id == 0) { World.Stats.SpawnsDelayed++; break; }
+                    World.SetHome(id, rifts[g.Rift].Pos, g.Radius);
+                    events.Add((int)EventType.EnemySpawned, id, g.Enemy, 0, 0, rifts[g.Rift].Pos);
+                }
+            }
+        }
+
         void DayTrickleStep()
         {
             var d = Waves.Day;

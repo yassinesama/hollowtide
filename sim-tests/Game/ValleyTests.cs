@@ -83,5 +83,34 @@ namespace Hollowtide.Sim.Tests.Game
             var home = sim.Check(new PlaceBuilding("arrow_tower", sim.SnapBuilding(sim.Map.Hearthfire + new Vec2(8, 8), 2), 0));
             Assert.NotEqual("belt_only", home.Reason);
         }
+
+        [Fact]
+        public void Day_roamers_are_kept_near_their_rift_and_go_for_a_unit_that_comes_close()
+        {
+            var sim = Valley();
+            var groups = sim.Waves.Roamers;
+            Assert.Equal(4, groups.Count);
+            G.Run(sim, 20 * 3);
+            var e = sim.World.Enemies;
+            var roamers = Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0).ToList();
+            Assert.Equal(groups.Sum(g => g.Count), roamers.Count);
+            G.Run(sim, 20 * 30);
+            var rifts = sim.State.Rifts;
+            foreach (int s in Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0))
+            {
+                var p = new Vec2(e.X[s], e.Y[s]);
+                Assert.True(rifts.Any(r => Vec2.Dist(r.Pos, p) <= e.HomeRadius[s] + 2f), $"a roamer at {p} strayed from its rift");
+            }
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            // A knight walks up to the first rift: the roamers there go for it.
+            var riftPos = rifts[0].Pos;
+            sim.Apply(new DebugSpawnUnit("knight", riftPos + new Vec2(3, 0), 1));
+            var ev = G.Run(sim, 20 * 15);
+            Assert.Contains(ev, x => x.Type == CoreEvents.Hit && Ids.Kind(x.Id) == Ids.KindUnit);
+            // Killed, they come back by day.
+            foreach (int s in Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0)) sim.World.Enemies.hp[s] = 0;
+            G.Run(sim, 20 * 3);
+            Assert.Equal(groups.Sum(g => g.Count), Enumerable.Range(0, e.High).Count(s => e.IsAlive(s) && e.HomeRadius[s] > 0));
+        }
 }
 }

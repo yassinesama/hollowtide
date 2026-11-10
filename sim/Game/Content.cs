@@ -340,10 +340,15 @@ namespace Hollowtide.Game
         public float NightlyStrength = 1f;
         /// <summary>10 Nov, the valley: on a map with two rifts or more, one rift sends each night (picked at dusk, never the same three nights running); a boss night opens them all.</summary>
         public bool OneRiftPerNight;
+        /// <summary>10 Nov: a few enemies kept near each rift by day ("roamers": [{enemy, count, rift, radiusTiles}]).</summary>
+        public readonly List<RoamerGroup> Roamers = new List<RoamerGroup>();
         public readonly List<NightWaves> Nights = new List<NightWaves>();
         /// <summary>A map's few enemies by day. Null: none.</summary>
         public DayTrickle Day;
     }
+
+    /// <summary>Count enemies of kind Enemy kept by day within Radius metres of rift Rift (its index in the map's list).</summary>
+    public sealed class RoamerGroup { public int Enemy, Count, Rift; public float Radius; }
 
     /// <summary>From day FromNight on, every EverySeconds of daylight Count enemies walk out of an open rift, spared by the light.</summary>
     public sealed class DayTrickle
@@ -865,6 +870,14 @@ namespace Hollowtide.Game
         {
             var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth), NightlyStrength = J.F(waves, "nightlyStrength", Waves.NightlyStrength), OneRiftPerNight = waves["oneRiftPerNight"] != null && (bool)waves["oneRiftPerNight"] };
             ReadNights(waves, Tables, null, w, "map " + mapName);
+            if (waves["roamers"] is JArray roamers)
+                foreach (JObject ro in roamers)
+                {
+                    string en = J.S(ro, "enemy");
+                    int ek = Tables.FindEnemy(en);
+                    if (ek < 0) continue; // a later ring's enemy: not in this build
+                    w.Roamers.Add(new RoamerGroup { Enemy = ek, Count = J.I(ro, "count", 1), Rift = J.I(ro, "rift", 0), Radius = J.F(ro, "radiusTiles", 20) * TileSize });
+                }
             if (waves["day"] is JObject day)
             {
                 string en = J.S(day, "enemy");

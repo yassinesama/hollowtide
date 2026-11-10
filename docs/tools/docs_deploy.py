@@ -27,6 +27,8 @@ FOLDERS = ["oak", "bosses", "sound/moments"]
 FILES = ["review.css", "review.js"]
 
 ORDER = [
+    ("sound/voices.html", "Unit voices", "knight, archer, pyromancer, hero: the Mac speech lines in the game now beside three free voices each; pick one number per unit"),
+    ("sound/new-sounds.html", "New sounds", "9 rows: fire arrow, burning shield, necromancer raise and death, a rift waking, the empty tower, saw, forge and fire; pick a number per row"),
     ("maps-croquis.html", "Valley map croquis", "three sketches of the new 200 by 260 map, two rifts, two gates; pick one and four questions"),
     ("sound/second-wave.html", "Second wave sounds", "10 rows: ballista bolt, harpoon, barrel burst, kite screech and snatch, eel bite and splash, bone archer loose, shield husk block, drowned rise; pick a letter per row"),
     ("sound/build-sounds.html", "Build sounds", "8 rows: wall upgrades, building over belts, stone hit and broken, catapult, banner light, pause; today's sound first where one exists, pick a letter per row"),

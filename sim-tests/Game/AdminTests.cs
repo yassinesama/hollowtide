@@ -124,6 +124,28 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void Spawn_at_a_spot_with_a_share_of_health_lands_on_open_ground()
+        {
+            var sim = G.New();
+            Assert.Equal("unknown_kind", sim.Apply(new DebugSpawnEnemyAt("dragon", new Vec2(10, 10), 1, 1f)).Reason);
+            Assert.Equal("bad_shape", sim.Apply(new DebugSpawnEnemyAt("runner", new Vec2(10, 10), 1, 0f)).Reason);
+            var hearth = sim.Map.Hearthfire;                                                          // the core's own footprint: not open ground
+            var r = sim.Apply(new DebugSpawnEnemyAt("necromancer", hearth, 1, 0.1f));
+            Assert.True(r.Ok, r.ToString());
+            var e = sim.World.Enemies;
+            int s = Enumerable.Range(0, e.High).Single(i => e.IsAlive(i) && e.kind[i] == sim.Content.Tables.FindEnemy("necromancer"));
+            Assert.Equal(0.1f * e.MaxHp[s], e.Hp[s], 2);
+            int cell = sim.World.Grid.CellOf(new Vec2(e.X[s], e.Y[s]));
+            Assert.Equal(0, sim.World.Grid.BlockerAt(cell));
+            Assert.False(sim.World.Grid.Solid(cell, sim.World.LakesFrozen));
+            Assert.True(Vec2.Dist(new Vec2(e.X[s], e.Y[s]), hearth) < 8f, "next to where it was asked");
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", new Vec2(10, 10), 3, 1f)).Ok);
+            G.Run(sim, 1);
+            Assert.Equal(4, sim.State.Enemies.Count);
+            Assert.True(e.tag[s] < 0, "spared by daylight like any admin spawn");
+        }
+
+        [Fact]
         public void Admin_spawns_respect_the_ring()
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });

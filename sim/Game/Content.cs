@@ -634,6 +634,8 @@ namespace Hollowtide.Game
                 k.FireArrowDamage = J.F(e, "fireArrowDamage", 0);
                 k.RaiseEverySeconds = J.F(e, "raiseEverySeconds", 0);
                 k.RaiseRadius = Len(e, "raiseRadius", 6);
+                k.SummonEverySeconds = J.F(e, "summonEverySeconds", 0);
+                k.HoldsPhase = J.B(e, "holdsNight", false);
                 if (e["immune"] is JArray imm) foreach (var i in imm) k.DamageMultiplier[(int)Damage((string)i, p.Name)] = 0f;
                 t.Enemies.Add(k);
             }
@@ -646,6 +648,17 @@ namespace Hollowtide.Game
                     t.Enemies[ki].OnDeathKind = t.FindEnemy(J.S(od, "enemy"));
                     if (t.Enemies[ki].OnDeathKind < 0) throw new ContentException($"{p.Name}: onDeath names an unknown enemy {J.S(od, "enemy")}");
                     t.Enemies[ki].OnDeathCount = J.I(od, "count", 1);
+                }
+                if (p.Value["summons"] is JArray sl)                          // the necromancer's bosses, weakest first; one outside the run's ring is left out
+                {
+                    var list = new List<int>();
+                    foreach (var sn in sl)
+                    {
+                        if (c.Enemies[(string)sn] == null) throw new ContentException($"{p.Name}: summons names an unknown enemy {(string)sn}");
+                        int sk = t.FindEnemy((string)sn);
+                        if (sk >= 0) list.Add(sk);
+                    }
+                    t.Enemies[ki].Summons = list.ToArray();
                 }
                 if (!(p.Value["spawns"] is JObject sp)) continue;
                 var k = t.Enemies[ki];

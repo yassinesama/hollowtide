@@ -9,6 +9,29 @@ namespace Hollowtide.Game
         bool heroGodMode;
         byte[] fogBeforeReveal;
 
+        /// <summary>The centre of the nearest cell to p a walker can stand on (no rock, water, tree or building), searched up to 16 cells out; NaN if none.</summary>
+        Vec2 NearestOpenGround(Vec2 p)
+        {
+            var g = World.Grid;
+            int c0 = g.CellOf(p), cx = c0 % g.Width, cy = c0 / g.Width;
+            if (!g.Solid(c0, World.LakesFrozen) && g.blocker[c0] == 0) return p;
+            for (int r = 1; r <= 16; r++)
+            {
+                int best = -1; float bestD = float.MaxValue;
+                for (int y = cy - r; y <= cy + r; y++)
+                    for (int x = cx - r; x <= cx + r; x++)
+                    {
+                        if (Math.Max(Math.Abs(x - cx), Math.Abs(y - cy)) != r || x < 0 || y < 0 || x >= g.Width || y >= g.Height) continue;
+                        int c = y * g.Width + x;
+                        if (g.Solid(c, World.LakesFrozen) || g.blocker[c] != 0) continue;
+                        float d = Vec2.DistSq(g.CellCentre(c), p);
+                        if (d < bestD) { bestD = d; best = c; }
+                    }
+                if (best >= 0) return g.CellCentre(best);
+            }
+            return new Vec2(float.NaN, float.NaN);
+        }
+
         Result RunAdmin(Command command, bool apply)
         {
             var t = Content.Tables;
@@ -28,6 +51,31 @@ namespace Hollowtide.Game
                             World.AddSpawnJob(rifts[i].Pos, k, c.Count, 0, -(i + 1), RiftFacing(i)); // negative tag: spared by daylight, so admin spawns work by day
                         }
                         return Result.Success;
+                    }
+                case DebugSpawnEnemyAt c:
+                    {
+                        int k = t.FindEnemy(c.Kind);
+                        if (k < 0) return Result.Fail(Reasons.UnknownKind);
+                        if (c.Count < 1 || !(c.Hp01 > 0f && c.Hp01 <= 1f)) return Result.Fail(Reasons.BadShape);
+                        if (!World.Grid.InMap(c.Pos)) return Result.Fail(Reasons.Blocked);
+                        bool flies = t.Enemies[k].Flies;
+                        int made = 0;
+                        for (int i = 0; i < c.Count; i++)
+                        {
+                            float a = i * 2.3999632f, r = i == 0 ? 0 : 0.8f + 0.3f * (i / 6);
+                            var want = c.Pos + new Vec2(DetMath.Cos(a) * r, DetMath.Sin(a) * r);
+                            if (!World.Grid.InMap(want)) want = c.Pos;
+                            var p = flies ? want : NearestOpenGround(want);
+                            if (float.IsNaN(p.x)) continue;                               // no open ground near
+                            if (!apply) return Result.Success;
+                            int id = World.SpawnEnemy(k, p, -1);                          // negative tag: spared by daylight
+                            if (id == 0 || !World.Enemies.TryResolve(id, out int es)) continue;
+                            World.Enemies.hp[es] = World.Enemies.maxHp[es] * c.Hp01;
+                            events.Add(CoreEvents.EnemySpawned, id, k, 0, 0f, p);
+                            made++;
+                        }
+                        if (!apply) return Result.Fail(Reasons.Blocked);
+                        return made > 0 ? new Result(true, null, null, made) : Result.Fail("full");
                     }
                 case DebugFeed c:
                     {
@@ -84,9 +132,12 @@ namespace Hollowtide.Game
                     {
                         if (!Enum.TryParse(c.Phase, true, out Phase p)) return Result.Fail(Reasons.UnknownKind);
                         if (!apply) return Result.Success;
+                        var was = phase;
                         SetPhase(p);
-                        if (p == Phase.Day) activeRift = -1;
-                        if (p == Phase.Dusk) { ChooseRift(); if (gatheredNight == day) AnnounceRift(); PreviewWaves(); }
+                        if (p == Phase.Day && gatheredNight != day) activeRift = -1;   // a pick made at dawn for the gathered wave stays
+                        nightHeld = false;
+                        if (p == Phase.Dusk || (p == Phase.Night && was != Phase.Dusk)) { ChooseRift(); if (gatheredNight == day) AnnounceRift(); } // as a real dusk: tonight's rift and RiftChosen
+                        if (p == Phase.Dusk) PreviewWaves();
                         if (p == Phase.Night) StartNight();
                         State.Refresh();
                         return Result.Success;

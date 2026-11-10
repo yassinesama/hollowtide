@@ -824,7 +824,7 @@ namespace Hollowtide.Core
             e.futile[s] = 0;
             e.pending[s] = 0;
             e.windup[s] = 0;
-            e.fireArrowIn[s] = 0; e.shieldGone[s] = false; e.raiseIn[s] = k.RaiseEverySeconds; e.raised[s] = false; e.homeR[s] = 0; e.wanderIn[s] = 0; e.gatherer[s] = false; e.releaseIn[s] = 0;
+            e.fireArrowIn[s] = 0; e.shieldGone[s] = false; e.raiseIn[s] = k.RaiseEverySeconds; e.raised[s] = false; e.summonIn[s] = k.SummonEverySeconds; e.summonNext[s] = 0; e.homeR[s] = 0; e.wanderIn[s] = 0; e.gatherer[s] = false; e.releaseIn[s] = 0;
             e.ignoreUnit[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.laneX[s] = 0; e.laneY[s] = 0;

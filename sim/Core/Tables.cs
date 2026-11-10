@@ -93,6 +93,11 @@ namespace Hollowtide.Core
         public bool ShieldBurns;
         /// <summary>10 Nov, the necromancer: every RaiseEverySeconds it raises every corpse within RaiseRadius as its enemy, full health. 0: never.</summary>
         public float RaiseEverySeconds, RaiseRadius;
+        /// <summary>10 Nov, the necromancer bigger: every SummonEverySeconds it calls the next kind of Summons beside it (once each, in order, then no more). Empty: never.</summary>
+        public int[] Summons = new int[0];
+        public float SummonEverySeconds;
+        /// <summary>While one of these lives the clock does not move past the end of its phase (10 Nov, the necromancer holds the night).</summary>
+        public bool HoldsPhase;
         /// <summary>How long a dead enemy's body lies where it fell (10 Nov, for the necromancer).</summary>
         public const float CorpseSeconds = 60f;
         public bool Flies, Ethereal;

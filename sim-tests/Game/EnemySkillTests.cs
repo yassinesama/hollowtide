@@ -180,5 +180,107 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.FillTower(t.Id, 1f);
             Assert.Equal(1f, sim.State.AmmoFraction(sim.World.Buildings.Items[ts]), 2);
         }
-}
+
+        // DESIGN.md, "The necromancer, bigger", 10 Nov 2026.
+
+        [Fact]
+        public void The_necromancers_circle_is_contents_number()
+        {
+            var sim = Sim();
+            var k = sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("necromancer")];
+            Assert.Equal(20f, k.RaiseRadius, 3);
+            var other = Sim(c => c.Enemies["necromancer"]["raiseRadius"] = 7);
+            Assert.Equal(7f, other.Content.Tables.Enemies[other.Content.Tables.FindEnemy("necromancer")].RaiseRadius, 3);
+        }
+
+        [Fact]
+        public void The_necromancer_calls_one_boss_each_summonEverySeconds_weakest_first_once_each_then_no_more()
+        {
+            var at = new Vec2(10, 30);
+            var sim = Necro(out int necro, at);
+            sim.Apply(new DebugHeroGodMode(true));
+            var t = sim.Content.Tables;
+            var k = t.Enemies[t.FindEnemy("necromancer")];
+            Assert.Equal(60f, k.SummonEverySeconds, 3);
+            var names = new[] { "bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus" };
+            Assert.Equal(names.Select(t.FindEnemy).Where(i => i >= 0), k.Summons);
+            Assert.Equal(5, k.Summons.Length);
+            k.SummonEverySeconds = 3f;                                                             // content's 60 s, shortened so the test runs fast
+            sim.World.Enemies.TryResolve(necro, out int ns0);
+            sim.World.Enemies.summonIn[ns0] = 3f;
+            var called = new List<SimEvent>();
+            var spawned = new List<SimEvent>();
+            var ticks = new List<int>();
+            var gap = new List<float>();
+            for (int tick = 0; tick < 20 * (3 * 5 + 9); tick++)
+                foreach (var e in sim.Tick().ToArray())
+                {
+                    if (e.Type == CoreEvents.Summoned && e.Id == necro) { called.Add(e); ticks.Add(sim.TickCount); sim.World.Enemies.TryResolve(necro, out int nw); gap.Add(Vec2.Dist(e.Pos, new Vec2(sim.World.Enemies.X[nw], sim.World.Enemies.Y[nw]))); }
+                    if (e.Type == CoreEvents.EnemySpawned && e.Other == necro && t.Enemies[e.Kind].Boss) spawned.Add(e);
+                }
+            Assert.Equal(k.Summons, called.Select(e => e.Kind));                                   // in order, once each, nothing after the last
+            Assert.Equal(new[] { 1f, 2f, 3f, 4f, 5f }, called.Select(e => e.Amount));
+            for (int i = 1; i < ticks.Count; i++) Assert.InRange(ticks[i] - ticks[i - 1], 20 * 3 - 1, 20 * 3 + 1);
+            Assert.Equal(called.Select(e => e.Other), spawned.Select(e => e.Id));
+            Assert.All(spawned, e => Assert.Equal(2f, e.Amount));
+            Assert.All(gap, d => Assert.InRange(d, 0f, k.Radius + 2.5f));                       // beside him, wherever he stands then
+            var first = called[0].Other;
+            if (sim.World.Enemies.TryResolve(first, out int fs)) Assert.Equal(sim.World.SpawnStrength, sim.World.Enemies.strength[fs], 3);
+        }
+
+        static Hollowtide.Game.Sim ShortNight(float nightSeconds, float summonEvery)
+        {
+            var sim = Sim(c =>
+            {
+                Still(c, "necromancer");
+                c.Enemies["necromancer"]["damage"] = 0;
+                c.Enemies["necromancer"]["summonEverySeconds"] = summonEvery;
+            });
+            sim.Content.Calendar.NightSeconds = nightSeconds;
+            sim.Apply(new DebugHeroGodMode(true));
+            sim.Apply(new DebugSetPhase("night"));
+            G.Run(sim, 1);
+            return sim;
+        }
+
+        [Fact]
+        public void Dawn_waits_while_the_necromancer_lives_and_comes_when_he_dies()
+        {
+            var sim = ShortNight(5, 0);
+            int necro = Enemy(sim, "necromancer", new Vec2(10, 30));
+            G.Run(sim, 20 * 4);
+            Assert.False(sim.State.Clock.NightHeld, "not held while the night still has time");
+            G.Run(sim, 20 * 6);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.True(sim.State.Clock.NightHeld);
+            Assert.Equal(0f, sim.State.Clock.SecondsLeftInPhase);
+            G.Run(sim, 20 * 30);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            sim.World.Enemies.TryResolve(necro, out int ns);
+            sim.World.Enemies.hp[ns] = 0;
+            G.Run(sim, 2);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.False(sim.State.Clock.NightHeld);
+        }
+
+        [Fact]
+        public void A_boss_he_called_stays_after_his_death_until_dawn_burns_it()
+        {
+            var sim = ShortNight(30, 2);
+            int necro = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("necromancer"), new Vec2(10, 30), 1); // a rift's own, so daylight burns what he calls
+            var ev = G.Run(sim, 20 * 3);
+            int boss = ev.First(e => e.Type == CoreEvents.Summoned && e.Id == necro).Other;
+            sim.World.Enemies.TryResolve(necro, out int ns);
+            sim.World.Enemies.hp[ns] = 0;
+            G.Run(sim, 20 * 5);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.True(sim.World.Enemies.TryResolve(boss, out _), "his boss fights on");
+            Assert.False(sim.State.Clock.NightHeld);
+            int ticks = 0;
+            while (sim.State.Clock.Phase == Phase.Night && ticks++ < 20 * 60) sim.Tick();
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);                                       // the boss does not hold the night
+            G.Run(sim, 20 * 6);
+            Assert.False(sim.World.Enemies.TryResolve(boss, out _), "dawn burns it as usual");
+        }
+    }
 }

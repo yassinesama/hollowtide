@@ -97,6 +97,46 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void On_the_valley_day_one_gathers_on_the_dead_soil_of_the_one_rift_picked()
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            Assert.True(map.DeadSoil.Count > 0);
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            G.Run(sim, 20 * 152);                                                                 // 2:32 of day 1, as in world's picture
+            Assert.Equal(1, sim.State.Clock.Day);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            int active = sim.State.Clock.ActiveRift;
+            Assert.InRange(active, 0, 1);
+            var e = sim.World.Enemies;
+            var gathered = Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.Gathering[s]).ToList();
+            var near = new int[2];
+            foreach (int s in gathered)
+                for (int r = 0; r < 2; r++)
+                    if (Vec2.Dist(new Vec2(e.X[s], e.Y[s]), sim.State.Rifts[r].Pos) < 40f) near[r]++;
+            Assert.True(near[active] > 10, $"rift {active} picked, {gathered.Count} gathering, west {near[0]}, east {near[1]}, day lasts {sim.State.Clock.SecondsLeftInPhase + 152:0} s");
+            Assert.Equal(0, near[1 - active]);
+        }
+
+        [Theory]
+        [InlineData("Night", 0)]
+        [InlineData("Dusk", 0)]
+        [InlineData("Night", 20 * 30)]
+        [InlineData("Dusk", 20 * 30)]
+        public void A_forced_dusk_or_night_on_the_valley_picks_one_rift_and_says_so(string phase, int ticksFirst)
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            G.Run(sim, ticksFirst);
+            sim.Apply(new DebugSetPhase("Day"));
+            sim.Apply(new DebugSetPhase(phase));
+            var ev = G.Run(sim, 1);
+            Assert.InRange(sim.State.Clock.ActiveRift, 0, 1);
+            Assert.Contains(ev, x => x.Type == (int)EventType.RiftChosen && x.Id == sim.State.Clock.ActiveRift);
+        }
+
+        [Fact]
         public void A_map_without_dead_soil_sends_its_wave_at_night_as_before()
         {
             var sim = Hold(deadSoil: false);

@@ -37,6 +37,9 @@ namespace Hollowtide.Core
         /// <summary>The necromancer's seconds to its next raise; and an enemy raised from a corpse (it leaves no corpse again).</summary>
         internal readonly float[] raiseIn;
         internal readonly bool[] raised;
+        /// <summary>Seconds to the next summons, and how many of its Summons list it has called so far.</summary>
+        internal readonly float[] summonIn;
+        internal readonly int[] summonNext;
         /// <summary>A day roamer (10 Nov): it wanders within homeR of home and goes for what comes close; homeR 0 for every other enemy. wanderX/Y and wanderIn: where it strolls to next, and when it picks again.</summary>
         internal readonly float[] homeX, homeY, homeR, wanderX, wanderY, wanderIn;
         /// <summary>Part of a wave gathering by day (10 Nov): leashed till World.Releasing, then it leaves after releaseIn seconds.</summary>
@@ -99,7 +102,7 @@ namespace Hollowtide.Core
             ignoreUnit = new int[capacity];
             pending = new float[capacity];
             windup = new float[capacity];
-            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity];
+            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity]; summonIn = new float[capacity]; summonNext = new int[capacity];
             homeX = new float[capacity]; homeY = new float[capacity]; homeR = new float[capacity]; wanderX = new float[capacity]; wanderY = new float[capacity]; wanderIn = new float[capacity];
             gatherer = new bool[capacity]; releaseIn = new float[capacity];
             laneX = new float[capacity];

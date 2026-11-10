@@ -845,6 +845,7 @@ namespace Hollowtide.Core
                 if (Tramples(k)) Trample(s, k, pos, events); // a big boss treads down the trees under it
 
                 if (k.RaiseEverySeconds > 0) Raise(s, k, pos, events);
+                if (k.SummonEverySeconds > 0 && e.summonNext[s] < k.Summons.Length) Summon(s, k, pos, events);
 
                 // A broodmother drops more enemies as she walks.
                 if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)
@@ -1865,6 +1866,36 @@ namespace Hollowtide.Core
             }
             if (keep < corpses.Count) corpses.RemoveRange(keep, corpses.Count - keep);
             if (count > 0) events.Add(CoreEvents.BossSpecial, e.IdOf(s), e.kind[s], count, k.RaiseRadius, pos);
+        }
+
+        /// <summary>
+        /// The necromancer's summons (10 Nov): every SummonEverySeconds the next kind of its Summons list stands up beside it at the night's
+        /// strength, once each, weakest first, then no more. EnemySpawned (Other the caller, Amount 2) then Summoned.
+        /// </summary>
+        void Summon(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            e.summonIn[s] -= SimTime.Dt;
+            if (e.summonIn[s] > 0) return;
+            int n = e.summonNext[s];
+            float a = n * 2.4f;                                                  // each one on another side
+            var at = pos + new Vec2(DetMath.Cos(a), DetMath.Sin(a)) * (k.Radius + 2f);
+            int child = SpawnEnemy(k.Summons[n], at, e.tag[s]);
+            if (child == 0) { e.summonIn[s] = 1f; Stats.SpawnsDelayed++; return; } // the store is full: try again in a second
+            e.summonIn[s] += k.SummonEverySeconds;
+            e.summonNext[s] = n + 1;
+            if (Enemies.TryResolve(child, out int cs)) e.raised[cs] = true;      // no body to raise again
+            events.Add(CoreEvents.EnemySpawned, child, k.Summons[n], e.IdOf(s), 2f, at);
+            events.Add(CoreEvents.Summoned, e.IdOf(s), k.Summons[n], child, n + 1, at);
+        }
+
+        /// <summary>A living enemy whose kind holds the phase open (HoldsPhase).</summary>
+        public bool PhaseHeld()
+        {
+            var e = Enemies;
+            for (int s = 0; s < e.High; s++)
+                if (e.IsAlive(s) && e.hp[s] > 0 && Tables.Enemies[e.kind[s]].HoldsPhase) return true;
+            return false;
         }
 
         void SweepDead(EventBuffer events)

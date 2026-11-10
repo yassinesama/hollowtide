@@ -738,3 +738,9 @@ Yassine saw a maker with a full output keep taking inputs and keep producing on 
 - A maker with several recipes (the barracks) accepts every input any recipe needs and stocks each one. A material shared by several recipes stays in one common stock; a recipe takes it when its other materials are there.
 - The barracks queues up to 5 units waiting to come out (also bounded by the unit cap), then blocks its inputs.
 - Clicking a maker shows a rectangle per thing it makes: the item picture with the progress bar over it, the stocks in and out, and why it is stopped.
+
+## The ground itself, and the dead soil as the enemy's home, 10 Nov 2026
+
+- The floor itself is textured, not only decorated: gradients and patches of colour across the grass, the valley floor and the shores, never one flat colour.
+- The dead soil fades as a gradient: darkest at the rift, thinning out into living ground at its edge.
+- Monsters standing on dead soil survive the day (off it, dawn still burns them). Tonight's horde gathers on the dead soil during the day, in sight, and marches at dusk. The player sees what is coming and may raid it, at a risk.

@@ -715,3 +715,9 @@ Yassine wants the floor textured so it looks more real, the valley's depth easy 
 ## Snow in winter, 10 Nov 2026
 
 In winter snow lies on buildings, trees, walls, rocks and the detail props, not only on the ground.
+
+## Quiet working sounds and alerts, 10 Nov 2026
+
+- Sawmill sound G1 (water driven blade), not too noisy, and heard only when the camera hovers over the building. Same rule for most ambient noises: local, quiet, under the camera.
+- Alert when enemies are spotted: a voice ("Enemy spotted" or "Incoming").
+- Alert when we are under attack: a voice plus a point on the minimap where it happens.

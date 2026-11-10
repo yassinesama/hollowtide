@@ -87,6 +87,12 @@ namespace Hollowtide.Core
         public bool SeeksWeakSpot;
         /// <summary>Seconds a melee swing is wound up before it lands (0: at once). An AttackWindup event marks the start.</summary>
         public float WindupSeconds;
+        /// <summary>10 Nov, the bone archer: its only hit on buildings, FireArrowDamage every FireArrowEverySeconds (FireArrow event); between them it shoots units. 0: a plain shooter.</summary>
+        public float FireArrowEverySeconds, FireArrowDamage;
+        /// <summary>10 Nov, the shield husk: a fire hit burns its shield away for good (ShieldBurnt event).</summary>
+        public bool ShieldBurns;
+        /// <summary>10 Nov, the necromancer: every RaiseEverySeconds it raises every corpse within RaiseRadius as its enemy, full health. 0: never.</summary>
+        public float RaiseEverySeconds, RaiseRadius;
         public bool Flies, Ethereal;
         /// <summary>Crosses cliff edges anywhere (not rock, woods or water).</summary>
         public bool Climbs;
@@ -215,6 +221,8 @@ namespace Hollowtide.Core
         public string Name;
         public float Hp = 50, Speed = 3, Range = 6, Radius = 0.4f;
         public bool HitsAir = true;
+        /// <summary>What it takes of each damage kind (10 Nov: heavy armour takes a small share of arrows), by DamageKind; from content "resist" and "weakTo".</summary>
+        public readonly float[] DamageMultiplier = { 1, 1, 1, 1, 1, 1, 1 };
         /// <summary>Enemies that walk into it stop and fight it (a soldier holding a gap).</summary>
         public bool Blocks;
         public ShotKind Shot = new ShotKind();

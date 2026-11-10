@@ -270,6 +270,9 @@ namespace Hollowtide.Core
         public const int ItemLost = 41;          // Id where it was taken from (a belt piece or a building), Kind the item, Other the enemy that took it, Pos there (the carrion kite's dive)
         public const int EnemyShot = 40;         // Id the enemy, Kind its kind, Other the building it shot, Amount the damage, Pos where it stands (a ranged enemy, the bone archer: its arrow flies over walls)
         public const int UnitThrown = 39;        // Id the unit, Kind its unit kind, Other the ox, Amount metres it flew, Pos where it lands (the charge's line hit)
+        public const int FireArrow = 43;         // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: a fire arrow flies (the damage lands with it)
+        public const int ShieldBurnt = 44;       // Id the enemy, Kind its kind, Other the shooter whose fire did it, Pos the enemy: its shield is gone for good
+        public const int CorpseRaised = 46;      // Id the raised enemy, Kind its kind, Other the necromancer, Pos where it rises (EnemySpawned fires too)
         public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 

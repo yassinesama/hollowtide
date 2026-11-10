@@ -31,6 +31,9 @@ namespace Hollowtide.Core
         internal readonly int[] ignoreUnit;
         /// <summary>Seconds left of a swing being wound up (0: none).</summary>
         internal readonly float[] windup;
+        /// <summary>Seconds to its next fire arrow (the bone archer, 10 Nov); and a shield burnt away by fire (the shield husk), for the rest of its life.</summary>
+        internal readonly float[] fireArrowIn;
+        internal readonly bool[] shieldGone;
         /// <summary>How far to the side of the road it walks, kept from the portal so a wave stays a front. 0, 0: on the road.</summary>
         internal readonly float[] laneX, laneY;
         /// <summary>Damage already on its way in single target projectiles (added at launch, removed on arrival): shooters skip an enemy it covers.</summary>
@@ -88,6 +91,7 @@ namespace Hollowtide.Core
             ignoreUnit = new int[capacity];
             pending = new float[capacity];
             windup = new float[capacity];
+            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity];
             laneX = new float[capacity];
             laneY = new float[capacity];
             doomed = new bool[capacity];
@@ -108,6 +112,8 @@ namespace Hollowtide.Core
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;
         public ReadOnlySpan<float> Hp => hp;
+        /// <summary>The shield husk's shield burnt away by fire (10 Nov): draw it without its shield.</summary>
+        public ReadOnlySpan<bool> ShieldGone => shieldGone;
         public ReadOnlySpan<float> MaxHp => maxHp;
         /// <summary>Degrees, 0 is east, counter clockwise.</summary>
         public ReadOnlySpan<float> Facing => facing;

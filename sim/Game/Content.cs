@@ -612,6 +612,11 @@ namespace Hollowtide.Game
                     k.ShieldArcDegrees = J.F(shield, "arcDegrees", 180);
                     if (shield["blocks"] is JArray blocks) foreach (var bk in blocks) k.ShieldBlocks |= 1 << (int)Damage((string)bk, p.Name + " shield");
                 }
+                k.ShieldBurns = J.B(e, "shieldBurns", false);
+                k.FireArrowEverySeconds = J.F(e, "fireArrowEverySeconds", 0);
+                k.FireArrowDamage = J.F(e, "fireArrowDamage", 0);
+                k.RaiseEverySeconds = J.F(e, "raiseEverySeconds", 0);
+                k.RaiseRadius = Len(e, "raiseRadius", 6);
                 if (e["immune"] is JArray imm) foreach (var i in imm) k.DamageMultiplier[(int)Damage((string)i, p.Name)] = 0f;
                 t.Enemies.Add(k);
             }
@@ -647,12 +652,15 @@ namespace Hollowtide.Game
                 shot.ArmorPierce = pierce;
                 if (shot.Projectile >= 0) shot.ProjectileSpeed = Speed(t.Projectiles[shot.Projectile], u);
                 ReadEffectNumbers(shot, u);
-                t.Units.Add(new UnitKind
+                var uk = new UnitKind
                 {
                     Name = p.Name, Hp = J.F(u, "hp", 50), Speed = Len(u, "speed", 3), Range = Len(u, "range", 6),
                     Radius = Len(u, "size", 0.8f) * 0.5f, HitsAir = J.B(u, "hitsAir", false), Blocks = J.B(u, "blocks", false), Shot = shot,
                     RevealRadius = Len(u, "revealRadius", 6),
-                });
+                };
+                if (u["weakTo"] is JObject uw) foreach (var w in uw.Properties()) uk.DamageMultiplier[(int)Damage(w.Name, p.Name)] *= (float)w.Value;
+                if (u["resist"] is JObject ur) foreach (var r in ur.Properties()) uk.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
+                t.Units.Add(uk);
             }
 
             // The hero is a special unit; its two weapons are shots built from hero.json.

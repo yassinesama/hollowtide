@@ -452,7 +452,7 @@ namespace Hollowtide.Core
         /// </summary>
         bool Shielded(int s, EnemyKind k, DamageKind kind)
         {
-            if (k.ShieldArcDegrees <= 0 || (k.ShieldBlocks & (1 << (int)kind)) == 0 || !SourcePos(hitSource, out var from)) return false;
+            if (k.ShieldArcDegrees <= 0 || Enemies.shieldGone[s] || (k.ShieldBlocks & (1 << (int)kind)) == 0 || !SourcePos(hitSource, out var from)) return false;
             var to = from - new Vec2(Enemies.x[s], Enemies.y[s]);
             if (to.LengthSq < 1e-6f) return true;
             var face = new Vec2(Enemies.headX[s], Enemies.headY[s]);
@@ -478,6 +478,12 @@ namespace Hollowtide.Core
             if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, RockFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
             float amount = damage * mult;
             if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
+            // The shield husk (10 Nov): fire burns its shield away, block and all, for the rest of its life.
+            if (k.ShieldBurns && shot.DamageKind == DamageKind.Fire && !Enemies.shieldGone[s] && k.ShieldArcDegrees > 0 && mult > 0f)
+            {
+                Enemies.shieldGone[s] = true;
+                events.Add(CoreEvents.ShieldBurnt, Enemies.IdOf(s), Enemies.kind[s], hitSource, 0, new Vec2(Enemies.x[s], Enemies.y[s]));
+            }
             bool shrugged = ShrugsOff(k, hitSource) || Shielded(s, k, shot.DamageKind);
             if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
@@ -804,6 +810,7 @@ namespace Hollowtide.Core
                 if ((fx & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
 
                 if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
+                if (e.fireArrowIn[s] > 0) e.fireArrowIn[s] -= dt;
                 var pos = new Vec2(e.x[s], e.y[s]);
 
                 // A swimmer in the water or not (feel, 8 Nov): coming up onto land is Surfaced.
@@ -876,8 +883,7 @@ namespace Hollowtide.Core
                     FaceEnemy(s, new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y));
                     if (ReadyToStrike(s, k, new Vec2(Units.x[victim], Units.y[victim]), events))
                     {
-                        if (!Units.invulnerable[victim]) Units.hp[victim] -= k.Damage * e.strength[s];
-                        events.Add(CoreEvents.Hit, Units.IdOf(victim), (int)DamageKind.Physical, e.IdOf(s), k.Damage * e.strength[s], new Vec2(Units.x[victim], Units.y[victim]));
+                        HurtUnitBy(s, k, victim, events);
                         e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                     }
                     continue;
@@ -1556,9 +1562,8 @@ namespace Hollowtide.Core
                 else Enemies.futile[s] = 0;
                 FaceEnemy(s, new Vec2(Units.x[us] - Enemies.x[s], Units.y[us] - Enemies.y[s]));
                 if (!ReadyToStrike(s, k, new Vec2(Units.x[us], Units.y[us]), events)) return;
-                if (!Units.invulnerable[us]) Units.hp[us] -= k.Damage * Enemies.strength[s];
+                HurtUnitBy(s, k, us, events);
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
-                events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), k.Damage * Enemies.strength[s], new Vec2(Units.x[us], Units.y[us]));
             }
             else if (Ids.Kind(blockerId) == Ids.KindBuilding)
             {
@@ -1577,15 +1582,37 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>
+        /// An enemy's blow or arrow lands on a unit: its kind's damage times the night's strength, times what the unit takes of that damage kind
+        /// (a ranged enemy shoots pierce, which heavy armour shrugs off; a blow is physical). A shot raises EnemyShot (Other the unit).
+        /// </summary>
+        void HurtUnitBy(int s, EnemyKind k, int us, EventBuffer events)
+        {
+            bool shot = k.AttackRange > MeleeRange;
+            var kind = shot ? DamageKind.Pierce : DamageKind.Physical;
+            float dmg = k.Damage * Enemies.strength[s] * Tables.Units[Units.kind[us]].DamageMultiplier[(int)kind];
+            var at = new Vec2(Units.x[us], Units.y[us]);
+            if (shot) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], Units.IdOf(us), dmg, new Vec2(Enemies.x[s], Enemies.y[s]));
+            if (!Units.invulnerable[us]) Units.hp[us] -= dmg;
+            events.Add(CoreEvents.Hit, Units.IdOf(us), (int)kind, Enemies.IdOf(s), dmg, at);
+        }
+
         void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
         {
             if (k.AttacksNothing || b.Wrecked) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = b.Id;
             FaceEnemy(s, new Vec2(b.Pos.x - Enemies.x[s], b.Pos.y - Enemies.y[s]));
+            // The fire arrow (10 Nov): a building only ever takes its hard hit, once every FireArrowEverySeconds; it waits in between.
+            if (k.FireArrowEverySeconds > 0 && Enemies.fireArrowIn[s] > 0) return;
             if (!ReadyToStrike(s, k, b.Pos, events)) return;
-            float dmg = (k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage) * Enemies.strength[s];
-            if (k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, new Vec2(Enemies.x[s], Enemies.y[s])); // an archer's arrow, over any wall
+            float dmg = (k.FireArrowEverySeconds > 0 ? k.FireArrowDamage : k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage) * Enemies.strength[s];
+            if (k.FireArrowEverySeconds > 0)
+            {
+                Enemies.fireArrowIn[s] = k.FireArrowEverySeconds;
+                events.Add(CoreEvents.FireArrow, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, b.Pos);
+            }
+            else if (k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], b.Id, dmg, new Vec2(Enemies.x[s], Enemies.y[s])); // an archer's arrow, over any wall
             if (k.Shot != null && FireAtBuilding(k.Shot, dmg, Enemies.IdOf(s), new Vec2(Enemies.x[s], Enemies.y[s]), b.Id, b.Pos, events))
             {
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);

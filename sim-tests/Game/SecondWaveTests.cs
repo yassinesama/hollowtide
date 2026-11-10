@@ -313,10 +313,11 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(wall.Ok, wall.ToString());
             int archer = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("bone_archer"), G.T(11, 26), -1);
             var ev = G.Run(sim, 20 * 20);
-            var shots = ev.Where(e => e.Type == CoreEvents.EnemyShot && e.Id == archer).ToList();
+            var shots = ev.Where(e => e.Type == CoreEvents.FireArrow && e.Id == archer).ToList();               // 10 Nov: a building takes only its fire arrow
             Assert.NotEmpty(shots);
             Assert.True(shots.All(e => e.Other == tower.Id), $"shot at {string.Join(", ", shots.Select(e => e.Other).Distinct())}, tower {tower.Id}, core {sim.State.Hearthfire.Id}");
-            Assert.All(shots, e => Assert.Equal(6f, e.Amount));
+            float fireArrow = sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("bone_archer")].FireArrowDamage;
+            Assert.All(shots, e => Assert.Equal(fireArrow, e.Amount));
             int bone = sim.Content.Tables.Projectiles.Find("boneArrow");
             Assert.True(bone >= 0);
             Assert.Contains(ev, e => e.Type == CoreEvents.ShotFired && e.Id == archer && e.Kind == bone && e.Other == tower.Id);   // a real arrow (feel, 8 Nov)
@@ -386,10 +387,10 @@ namespace Hollowtide.Sim.Tests.Game
                 ev.AddRange(G.Run(sim, 20));
                 if (sim.World.Enemies.TryResolve(archer, out int ts2)) trace.Append($" ({sim.World.Enemies.X[ts2]:0.0},{sim.World.Enemies.Y[ts2]:0.0} c{sim.World.Enemies.chaseId[ts2]} t{sim.World.Enemies.TargetId[ts2]})");
             }
-            Assert.True(ev.Any(e => e.Type == CoreEvents.EnemyShot && e.Id == archer && e.Other == tower.Id), "path:" + trace);
+            Assert.True(ev.Any(e => e.Type == CoreEvents.FireArrow && e.Id == archer && e.Other == tower.Id), "path:" + trace);
             Assert.True(sim.World.Enemies.TryResolve(archer, out s));
             Assert.True(sim.World.Enemies.Y[s] < y0 - 5f, "it walked on toward the core");
-            Assert.Contains(ev, e => e.Type == CoreEvents.EnemyShot && e.Id == archer && e.Other == tower.Id);
+            Assert.Contains(ev, e => e.Type == CoreEvents.FireArrow && e.Id == archer && e.Other == tower.Id);
         }
 
         [Fact]

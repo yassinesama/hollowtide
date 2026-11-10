@@ -795,6 +795,7 @@ namespace Hollowtide.Core
             e.futile[s] = 0;
             e.pending[s] = 0;
             e.windup[s] = 0;
+            e.fireArrowIn[s] = 0; e.shieldGone[s] = false;
             e.ignoreUnit[s] = 0;
             e.doomed[s] = tag < 0; // a negative tag spares it from daylight (admin spawns)
             e.laneX[s] = 0; e.laneY[s] = 0;

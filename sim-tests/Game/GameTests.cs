@@ -165,7 +165,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(sim.Map.StartPile["wood"], st.Pile["wood"]);
             Assert.True(st.Hearthfire.Lit);
             Assert.Equal(1, st.Hearthfire.Level);
-            Assert.Equal(5, st.Hearthfire.UnitCap);
+            Assert.Equal(8, st.Hearthfire.UnitCap);                       // 10 Nov: eight units at every level
             Assert.Equal(Outcome.Running, st.Outcome);
             Assert.True(st.Fog.IsRevealed(new Vec2(0, 0)));
             Assert.False(st.Fog.IsRevealed(new Vec2(88, 6)));
@@ -262,7 +262,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new GrowHearthfire()).Ok);
             G.Run(sim, 1);
             Assert.Equal(2, sim.State.Hearthfire.Level);
-            Assert.Equal(10, sim.State.Hearthfire.UnitCap);
+            Assert.Equal(8, sim.State.Hearthfire.UnitCap);
             Assert.Equal(held - bill, sim.State.Pile["wood"]);             // the bill left the pile
         }
 

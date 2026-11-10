@@ -711,3 +711,7 @@ From docs/sound/new-sounds.html: fire arrow F1, shield burns S0, necromancer rai
 ## Ground texture and map detail, 10 Nov 2026
 
 Yassine wants the floor textured so it looks more real, the valley's depth easy to read, and as much map detail as we can add. Reference: the Tandem board ground (/Users/yassineboujida/workspace/personal/tandem), which he liked. Plan: textured ground by zone (grass on high ground, worn dirt on the valley road, rock on cliffs, mud and reeds at the lake shore), darker and cooler shading on the valley floor with a shadow line under the cliffs, and scatter detail (grass tufts, flowers, pebbles, boulders, stumps, bushes, reeds, bones near the rifts).
+
+## Snow in winter, 10 Nov 2026
+
+In winter snow lies on buildings, trees, walls, rocks and the detail props, not only on the ground.

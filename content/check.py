@@ -152,6 +152,24 @@ def check_tutorial_footprints(tut, buildings, errors):
                 errors.append(f"tutorial prebuilt belt point {p} is not on a tile centre")
 
 
+def check_props(m, mname, errors):
+    """Map detail (detail.py, 10 Nov): every prop kind has its model, every item names a kind and lies on the map; a node's
+    "look" is only "dead", on a tree."""
+    props = m.get("props")
+    if props:
+        models = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "Art", "Models", "props")
+        for kind in props["kinds"]:
+            if not os.path.exists(os.path.join(models, f"prop_{kind}.glb")):
+                errors.append(f"{mname}: prop {kind} has no model at Art/Models/props/prop_{kind}.glb")
+        hw, hh = m["width"] / 2, m["height"] / 2
+        bad = [it for it in props["items"] if not (0 <= it[0] < len(props["kinds"]) and abs(it[1]) <= hw and abs(it[2]) <= hh)]
+        if bad:
+            errors.append(f"{mname}: {len(bad)} props name no kind or lie off the map, for example {bad[0]}")
+    for n in m["nodes"]:
+        if "look" in n and (n["look"] != "dead" or n["kind"] != "woods"):
+            errors.append(f"{mname}: node {n['id']} look {n['look']}: only a tree may look dead")
+
+
 def check_terrain(m, mname, errors, buildings=None):
     """Mountains, dense forest, plateaus and water, walked tile by tile with content/terrain.py (the same walk mapgen.py
     uses). Lengths are tiles. Every node, rift, ruin and prebuilt piece stands on a tile, the fire on a tile corner.
@@ -166,6 +184,7 @@ def check_terrain(m, mname, errors, buildings=None):
     check_on_tiles(m, mname, errors, buildings or {})
     check_prebuilt_belts(m, mname, errors, buildings)
     check_groves(m, mname, errors)
+    check_props(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
         return
     t = TERRAIN.Terrain(m)

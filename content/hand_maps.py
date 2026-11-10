@@ -35,6 +35,7 @@ groves = load_module("groves")
 clusters = load_module("clusters")
 mapgen = load_module("mapgen")
 halve_grid = load_module("halve_grid")
+detail = load_module("detail")
 FILLER = re.compile(r"_wood_|_loose_")
 LIGHT_GROVES = "woods_light_"  # the two groves add_light_groves puts in
 
@@ -626,6 +627,7 @@ def valley():
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
     m = halve_grid.grow(m)
+    say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
     path = os.path.join(HERE, "maps", f"{stem}.json")
     with open(path, "w") as f:
         f.write(mapgen.dump(m) if "prebuilt" not in m else dump_prebuilt(m))

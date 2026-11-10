@@ -107,7 +107,8 @@
     "ambience.night.winter": {"clip": "winter_wind_loop.ogg", "volume": 0.37, "playIn": ["Dusk", "Night"], "season": "Winter", "fadeSeconds": 6, "note": "the winter night bed at -34 dB (B4); a row with a season wins over one without"},
     "ambience.wind":    {"clip": "winter_wind_loop.ogg", "volume": 0.3, "playIn": ["Day"], "season": "Winter", "fadeSeconds": 6, "note": "winter days; at dusk and night ambience.night.winter takes over"},
     "belt.hum":         {"clip": "belt_hum.ogg", "volume": 0.15, "near": "belt", "note": "3D, only for belts on screen and moving"},
-    "fire.burning":     {"clip": "fire_burning_loop.ogg", "volume": 0.3, "near": "burning", "note": "3D, only while something near the camera burns (State.Burning), louder the closer it is"},
+    "fire.burning":     {"clip": "fire_burning_loop.ogg", "volume": 0.25, "near": "burning", "note": "3D, only while something near the camera burns (State.Burning), louder the closer it is; -32 dB right over it (10 Nov: loops quiet and local)"},
+    "work.sawmill":     {"clip": "work_sawmill.ogg", "volume": 1.0, "near": "working:sawmill", "note": "G1 water-driven blade (10 Nov), a seamless 3.4 s loop; played at 0.6 of this right over a working sawmill, so about -32 dB, under the night wind"},
     "tesla.idle":       {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
   },
 

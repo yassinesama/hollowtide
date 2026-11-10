@@ -610,7 +610,13 @@ def valley():
                    "roamers": [{"enemy": e, "count": c, "rift": r, "radiusTiles": 20} for e, c, r in VALLEY_ROAMERS],
                    "nights": hn}}
     add_light_groves(m, [(-6.5, -45.5, 8), (6.5, -45.5, 8)])
-    say = clusters.add(m, random.Random("valley"), terrain, groves, share=0.14)
+    # Keep the woods off the prebuilt towers and the wall lines (sim refused a tower standing in a tree, "blocked").
+    avoid = [(t[0], t[1], 2.0) for t in VALLEY_TOWERS]
+    for w in walls:
+        (ax, ay), (bx, by) = w["from"], w["to"]
+        steps = max(1, int(max(abs(ax - bx), abs(ay - by)) * 2))
+        avoid += [(ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps, 1.5) for k in range(steps + 1)]
+    say = clusters.add(m, random.Random("valley"), terrain, groves, share=0.14, avoid=avoid)
     m["nodes"] = [n for n in m["nodes"] if "_loose_" not in n["id"] or n["kind"] != "quarry"]
     m["prebuilt"] = {"buildings": [{"kind": "arrow_tower", "pos": t, "rotation": 0, "fill": 1.0} for t in VALLEY_TOWERS],
                      "splitters": [], "belts": [], "walls": walls}

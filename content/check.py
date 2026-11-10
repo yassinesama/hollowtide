@@ -392,6 +392,9 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
         if square & built:
             errors.append(f"{mname}: prebuilt {b['kind']} at {b['pos']} overlaps another building")
         built |= square
+        # The sim refuses a building on a tree ("blocked", the valley's tower, 10 Nov); a camp alone clears the tree under it.
+        if b["kind"] != "lumber_camp" and square & set(trees):
+            errors.append(f"{mname}: prebuilt {b['kind']} at {b['pos']} stands on tree {trees[sorted(square & set(trees))[0]]}")
     # Maker axis (8 Nov): a belt ends in a refiner only through one of its "in" sides and leaves only by an "out" side, the
     # sides turned clockwise with the building's rotation.
     names = {"north": (0, 1), "east": (1, 0), "south": (0, -1), "west": (-1, 0)}

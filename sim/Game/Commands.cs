@@ -82,6 +82,17 @@ namespace Hollowtide.Game
     public record Research(string Id) : Command;
     /// <summary>Box selection: these units walk to pos and stand there, a little apart, no longer following. Result.PerUnit answers for each id.</summary>
     public record MoveUnits(List<int> Ids, Vec2 Pos) : Command;
+    /// <summary>
+    /// 10 Nov: these units, the hero (State.Hero.Id) and towers (building ids) attack this enemy. Units and the hero walk to their range of it and
+    /// keep at it until it dies, then stand; a tower shoots it whenever it is in range. Result.PerUnit answers per id: no_target (no such unit,
+    /// tower or enemy), hero_dead, cannot_hit_air (a flyer and a unit or tower that only hits the ground). Any later order replaces it.
+    /// </summary>
+    public record AttackTarget(List<int> Ids, int EnemyId) : Command;
+    /// <summary>
+    /// 10 Nov, A then a click: these units and the hero walk to pos, a little apart as MoveUnits, and fight any enemy that comes within their range
+    /// plus a little on the way (World.AttackMoveSight), then walk on. Result.PerUnit per id: no_target, hero_dead; the place: blocked.
+    /// </summary>
+    public record AttackMove(List<int> Ids, Vec2 Pos) : Command;
     /// <summary>Box selection of ruins (9 Nov): rebuild each at its rebuild price, in order while the pile pays. Result.PerUnit answers per id (null when rebuilt); Ok when one is.</summary>
     public record RebuildAll(List<int> Ids) : Command;
     /// <summary>0 pause, 1, 2, 3. Stored for the screen; Tick() always advances one tick.</summary>
@@ -181,7 +192,7 @@ namespace Hollowtide.Game
         public IReadOnlyDictionary<string, int> BridgeCost { get; internal set; }
         /// <summary>PlaceBelt refused with no_cross: the tile that cannot be crossed, for the red mark. Null otherwise.</summary>
         public Vec2? CrossAt { get; internal set; }
-        /// <summary>CallUnits and MoveUnits: one answer per id asked, in order (Reason null: that unit takes the order). Null for other commands.</summary>
+        /// <summary>CallUnits, MoveUnits, AttackTarget and AttackMove: one answer per id asked, in order (Reason null: that unit takes the order). Null for other commands.</summary>
         public IReadOnlyList<UnitAnswer> PerUnit { get; internal set; }
         /// <summary>PlaceBuilding, PlaceWall and RepairWall: what it will take from the pile, item name to count, with planks standing in for the wood the pile lacks (8 Nov evening). Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Pays { get; internal set; }

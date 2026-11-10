@@ -85,7 +85,8 @@ namespace Hollowtide.Core
                 b.Ammo = ammo;
                 if (ammo < 0) { b.TargetId = 0; continue; }
                 float range = k.Range + TowerRangeAdd;
-                int target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
+                int target = FocusInReach(ref b, k, range);
+                if (target < 0) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
                 if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                 if (target < 0) { b.TargetId = 0; continue; }
@@ -114,6 +115,18 @@ namespace Hollowtide.Core
                 b.Cooldown += ReloadScale / Math.Max(0.01f, shot.ShotsPerSecond);
                 b.ReloadSeconds = b.Cooldown;
             }
+        }
+
+        /// <summary>The tower's ordered enemy (AttackTarget) when it is alive, in range and one it can hurt, else -1. A dead one clears the order.</summary>
+        int FocusInReach(ref Building b, BuildingKind k, float range)
+        {
+            if (b.Focus == 0) return -1;
+            if (!Enemies.TryResolve(b.Focus, out int es) || Enemies.hp[es] <= 0) { b.Focus = 0; return -1; }
+            var ek = Tables.Enemies[Enemies.kind[es]];
+            if (ek.Flies ? !k.HitsAir : !k.HitsGround) return -1;
+            float d2 = Vec2.DistSq(b.Pos, new Vec2(Enemies.x[es], Enemies.y[es]));
+            if (d2 > range * range || d2 < k.MinRange * k.MinRange || !CanHurt(b, Enemies.kind[es])) return -1;
+            return es;
         }
 
         /// <summary>
@@ -502,6 +515,7 @@ namespace Hollowtide.Core
             {
                 if (!u.IsAlive(s) || u.hp[s] <= 0) continue;
                 if (u.cooldown[s] > 0) u.cooldown[s] -= dt;
+                if ((u.focus[s] != 0 || u.attackMove[s]) && StepOrdered(s, events)) continue;
                 var pos = new Vec2(u.x[s], u.y[s]);
                 var order = new Vec2(u.orderX[s], u.orderY[s]);
                 float d = Vec2.Dist(pos, order);
@@ -554,6 +568,73 @@ namespace Hollowtide.Core
                 u.cooldown[s] = 1f / Math.Max(0.01f, shot.ShotsPerSecond);
                 u.lastShotTick[s] = Tick;
             }
+        }
+
+        /// <summary>How much farther than its own range a unit on an attack-move sees an enemy to go for.</summary>
+        public const float AttackMoveSight = 4f;
+
+        /// <summary>
+        /// The 10 Nov orders. A unit with a focus enemy walks to its own range of it and shoots it until it dies, then stands (or, on an attack-move,
+        /// walks on to its end point). On an attack-move with no focus it takes the first enemy within its range plus AttackMoveSight, and drops
+        /// the attack-move once it stands at the end point. True when it fought this tick (the plain step is skipped); false lets it walk.
+        /// </summary>
+        bool StepOrdered(int s, EventBuffer events)
+        {
+            var u = Units;
+            var pos = new Vec2(u.x[s], u.y[s]);
+            int es = -1;
+            if (u.focus[s] != 0)
+            {
+                bool gone = !Enemies.TryResolve(u.focus[s], out es) || Enemies.hp[es] <= 0 || (!u.hitsAir[s] && Tables.Enemies[Enemies.kind[es]].Flies);
+                if (gone)
+                {
+                    u.focus[s] = 0; es = -1;
+                    if (u.attackMove[s]) { u.orderX[s] = u.destX[s]; u.orderY[s] = u.destY[s]; }
+                    else { u.orderX[s] = pos.x; u.orderY[s] = pos.y; }
+                }
+            }
+            if (es < 0 && u.attackMove[s])
+            {
+                int t = FindTarget(pos, u.range[s] + AttackMoveSight, 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
+                if (t >= 0) { u.focus[s] = Enemies.IdOf(t); es = t; }
+                else
+                {
+                    var dest = new Vec2(u.destX[s], u.destY[s]);
+                    u.orderX[s] = dest.x; u.orderY[s] = dest.y;
+                    if (Vec2.Dist(pos, dest) <= 0.3f) u.attackMove[s] = false;
+                    return false;
+                }
+            }
+            if (es < 0) return false;
+            var ep = new Vec2(Enemies.x[es], Enemies.y[es]);
+            float d = Vec2.Dist(pos, ep);
+            float reach = u.range[s] + Tables.Enemies[Enemies.kind[es]].Radius * 0.5f;
+            if (d > reach)
+            {
+                var stand = ep + (pos - ep) / Math.Max(1e-4f, d) * (u.range[s] * 0.8f);
+                u.orderX[s] = stand.x; u.orderY[s] = stand.y;
+                return false;
+            }
+            u.orderX[s] = pos.x; u.orderY[s] = pos.y;
+            u.state[s] = (byte)UnitState.Attacking;
+            u.targetId[s] = u.focus[s];
+            u.facing[s] = (ep - pos).AngleDegrees;
+            if (u.holdFire[s] || u.cooldown[s] > 0) return true;
+            var shot = shots[u.shot[s]];
+            Fire(shot, shot.Damage, u.IdOf(s), pos, es, u.hitsAir[s], u.range[s] + 1f, events);
+            u.cooldown[s] = 1f / Math.Max(0.01f, shot.ShotsPerSecond);
+            u.lastShotTick[s] = Tick;
+            return true;
+        }
+
+        /// <summary>Gives units and towers their 10 Nov orders: attack this enemy (focus) or attack-move to a point. Clears both with focus 0 and no point.</summary>
+        internal void OrderUnit(int s, int focus, Vec2? attackMoveTo)
+        {
+            var u = Units;
+            u.following[s] = false;
+            u.focus[s] = focus;
+            u.attackMove[s] = attackMoveTo != null;
+            if (attackMoveTo != null) { u.destX[s] = attackMoveTo.Value.x; u.destY[s] = attackMoveTo.Value.y; u.orderX[s] = u.destX[s]; u.orderY[s] = u.destY[s]; }
         }
 
         // ----- your own units find their way round walls -----

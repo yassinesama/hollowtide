@@ -209,6 +209,7 @@ namespace Hollowtide.Game
             // Any other hero command takes over from the stick.
             bool otherHeroCommand = command is HeroMove || command is HeroGather || command is HeroLoad || command is HeroUnload;
             if (apply && otherHeroCommand) steer = Vec2.Zero;
+            if (apply && (otherHeroCommand || command is HeroSteer) && HeroSlot(out int heroOrdered)) World.OrderUnit(heroOrdered, 0, null); // his own order replaces an attack
             if (outcome != Outcome.Running) return Result.Fail(Reasons.RunOver);
             switch (command)
             {
@@ -258,6 +259,8 @@ namespace Hollowtide.Game
                 case CallUnits c: return DoGroupOrder(c.Ids, null, apply);
                 case Research c: return DoResearch(c, apply);
                 case MoveUnits c: return DoGroupOrder(c.Ids, c.Pos, apply);
+                case AttackMove c: return DoGroupOrder(c.Ids, c.Pos, apply, attackMove: true);
+                case AttackTarget c: return DoAttackTarget(c, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);
@@ -1004,7 +1007,44 @@ namespace Hollowtide.Game
         /// for every unit while he is down. Moved: the place must be in the map and open ground (blocked), and each unit takes a spot of a small square
         /// round it, a metre apart in the order asked, falling back to the place itself where that spot is rock, water or woods.
         /// </summary>
-        Result DoGroupOrder(List<int> ids, Vec2? to, bool apply)
+        Result DoAttackTarget(AttackTarget c, bool apply)
+        {
+            var u = World.Units;
+            var answers = new List<UnitAnswer>(c.Ids == null ? 0 : c.Ids.Count);
+            bool enemy = World.Enemies.TryResolve(c.EnemyId, out int es) && World.Enemies.hp[es] > 0;
+            bool flies = enemy && Content.Tables.Enemies[World.Enemies.kind[es]].Flies;
+            int taken = 0;
+            if (c.Ids != null)
+                foreach (int id in c.Ids)
+                {
+                    string why = enemy ? null : Reasons.NoTarget;
+                    int us = -1, bs = -1;
+                    bool hero = id == heroUnitId && id != 0;
+                    if (why == null && hero && !HeroAlive) why = Reasons.HeroDead;
+                    else if (why == null && u.TryResolve(id, out us) && u.hp[us] > 0 && (!u.special[us] || hero)) { if (flies && !u.hitsAir[us]) why = CannotHitAir; }
+                    else if (why == null && World.Buildings.TryResolve(id, out bs) && Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role == BuildingRole.Tower && !World.Buildings.items[bs].Wrecked)
+                    {
+                        var tk = Content.Tables.Buildings[World.Buildings.items[bs].Kind];
+                        if (flies ? !tk.HitsAir : !tk.HitsGround) why = CannotHitAir;
+                    }
+                    else if (why == null) why = Reasons.NoTarget;
+                    answers.Add(new UnitAnswer { Id = id, Reason = why });
+                    if (why != null) continue;
+                    taken++;
+                    if (!apply) continue;
+                    if (bs >= 0) { World.Buildings.items[bs].Focus = c.EnemyId; continue; }
+                    if (hero) { task = HeroTask.None; steer = Vec2.Zero; }
+                    World.OrderUnit(us, c.EnemyId, null);
+                }
+            var r = taken > 0 ? new Result(true, null) : Result.Fail(enemy ? (answers.Count > 0 ? answers[0].Reason : Reasons.NoTarget) : Reasons.NoTarget);
+            r.PerUnit = answers;
+            return r;
+        }
+
+        /// <summary>AttackTarget: a flyer asked of a unit or tower that only hits the ground.</summary>
+        public const string CannotHitAir = "cannot_hit_air";
+
+        Result DoGroupOrder(List<int> ids, Vec2? to, bool apply, bool attackMove = false)
         {
             var u = World.Units;
             var answers = new List<UnitAnswer>(ids == null ? 0 : ids.Count);
@@ -1018,16 +1058,28 @@ namespace Hollowtide.Game
                 {
                     int id = ids[i];
                     string why = all;
-                    if (!u.TryResolve(id, out int s) || u.hp[s] <= 0 || u.special[s]) why = Reasons.NoTarget;
+                    // The hero walks with a moved group (10 Nov); he never follows himself.
+                    bool hero = to != null && id == heroUnitId && id != 0;
+                    if (hero) { if (why == null && !HeroAlive) why = Reasons.HeroDead; }
+                    else if (!u.TryResolve(id, out int ss) || u.hp[ss] <= 0 || u.special[ss]) why = Reasons.NoTarget;
                     answers.Add(new UnitAnswer { Id = id, Reason = why });
                     if (why != null) continue;
                     taken++;
                     if (!apply) continue;
-                    if (to == null) { u.following[s] = true; continue; }
+                    u.TryResolve(id, out int s);
+                    if (to == null) { World.OrderUnit(s, 0, null); u.following[s] = true; continue; }
                     int k = taken - 1;
                     var spot = new Vec2(to.Value.x + (k % side - (side - 1) * 0.5f), to.Value.y + (k / side - (side - 1) * 0.5f));
                     if (!World.Grid.InMap(spot) || World.Grid.Solid(World.Grid.CellOf(spot), false)) spot = to.Value;
-                    u.following[s] = false;
+                    if (hero)
+                    {
+                        steer = Vec2.Zero;
+                        DoHeroMove(new HeroMove(spot), true);
+                        if (attackMove) { task = HeroTask.None; World.OrderUnit(s, 0, taskPos); }
+                        else World.OrderUnit(s, 0, null);
+                        continue;
+                    }
+                    World.OrderUnit(s, 0, attackMove ? spot : (Vec2?)null);
                     u.orderX[s] = spot.x; u.orderY[s] = spot.y;
                 }
             var r = taken > 0 ? new Result(true, null) : Result.Fail(all ?? Reasons.NoTarget);

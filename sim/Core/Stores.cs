@@ -197,6 +197,10 @@ namespace Hollowtide.Core
         internal readonly bool[] invulnerable;
         /// <summary>Seconds of fire left on it (a dragon's breath) and what it takes a second while it burns.</summary>
         internal readonly float[] burnLeft, burnDps;
+        /// <summary>10 Nov orders: the enemy it was told to attack (0 none), and an attack-move's end point it walks on to between fights.</summary>
+        internal readonly int[] focus;
+        internal readonly bool[] attackMove;
+        internal readonly float[] destX, destY;
 
         public UnitStore(int capacity)
         {
@@ -216,6 +220,7 @@ namespace Hollowtide.Core
             madeBy = new int[capacity];
             invulnerable = new bool[capacity];
             burnLeft = new float[capacity]; burnDps = new float[capacity];
+            focus = new int[capacity]; attackMove = new bool[capacity]; destX = new float[capacity]; destY = new float[capacity];
         }
 
         public int High => slots.High;
@@ -225,6 +230,10 @@ namespace Hollowtide.Core
         public int IdOf(int slot) => slots.IdOf(slot);
         public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
 
+        /// <summary>The enemy each unit was ordered to attack (AttackTarget, or the one an attack-move engaged), 0 none.</summary>
+        public ReadOnlySpan<int> Focus => focus;
+        /// <summary>On an attack-move (AttackMove): it fights what it meets and walks on to its end point.</summary>
+        public ReadOnlySpan<bool> AttackMoving => attackMove;
         public ReadOnlySpan<int> Kind => kind;
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;
@@ -357,6 +366,8 @@ namespace Hollowtide.Core
         /// <summary>Cannot be destroyed by damage (the goal: its hit points stop at 0 and the game layer decides).</summary>
         public bool Protected;
         public int TargetId;
+        /// <summary>A tower told to attack one enemy (AttackTarget, 10 Nov): it shoots that one whenever it is in range, its own rule otherwise; 0 none.</summary>
+        public int Focus;
         /// <summary>For a tower: 0 to 100, items delivered against shots it could fire, over the last 10 seconds.</summary>
         public float FedPercent;
         internal float[] FedDelivered;

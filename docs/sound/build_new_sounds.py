@@ -23,7 +23,7 @@ P = pathlib.Path(sys.argv[1])
 S = pathlib.Path(sys.argv[2])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {}
+PICKED = {"F": (1,), "S": (0,), "R": (1,), "N": (2,), "W": (3,), "E": (2,)}   # Yassine, 10 Nov 2026; G redone the same day ("the sawmill is a machine turning a disk"), O and C still open
 MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands); a row shows it only once the file is there
     "F": ("fire_arrow.webm", 0.2), "S": ("shield_burn.webm", 0.2), "R": ("necro_raise.webm", 0.2), "N": ("necro_death.webm", 0.2),
     "W": ("rift_wakes.webm", 0.2), "E": ("tower_empty.webm", 0.2), "G": ("sawmill_work.webm", 0.0), "O": ("forge_work.webm", 0.0),
@@ -54,6 +54,16 @@ def steady(x, seconds, count):
         if len(picked) == count:
             break
     return [x[i:i + n].copy() for i in picked]
+
+
+def whirr(seed, seconds, centre, teeth):
+    """A spinning toothed blade: a band of noise that pulses once per tooth passing, with the speed drifting a little."""
+    rng = np.random.default_rng(seed)
+    band = hiss(seed, seconds, centre, centre * 0.9)
+    t = np.arange(len(band)) / bc.RATE
+    rate = teeth * (1 + 0.06 * np.sin(2 * np.pi * t / max(seconds, 0.1) + rng.uniform(0, 6.28)))
+    phase = 2 * np.pi * np.cumsum(rate) / bc.RATE
+    return (band * (0.55 + 0.45 * np.sin(phase) ** 2)).astype(np.float32)
 
 
 def page():
@@ -120,10 +130,19 @@ def page():
         dict(name="Catch click", line="A short lock click, a bit higher", made=[mix([(speed(load(rpg / f"lock_0{i}.ogg"), 1.2), 0, 1)], 0.35, 0.1) for i in (1, 3)], source=f"{rubber} (lock), played faster", licence=CC0, note="Two takes."),
         dict(name="Wood clack", line="A hollow wooden clack, the arm on an empty rack", made=[mix([(speed(load(sfx / "switch_01.ogg"), 0.8), 0, 0.7), (load(sfx / f"wooden_0{i}.ogg"), 0.01, 0.6)], 0.35, 0.1) for i in (1, 2)], source="rubberduck, 100 CC0 SFX (switch, wooden)", licence=CC0, note="Made here. Two takes."),
     ]
+    wheel = load(S / "spinning-wheel-0/spinning.ogg")
+    spokes = load(S / "bicycle-sounds/bicycle_spokes-1.ogg")
+    water = load(P / "30-cc0-sfx-loops/sfx_loops/water_flowing.ogg")
+    rasp = load(S / "saw-or-wood-impact/saw_-_starninjas.ogg")
+    wooden = [load(P / f"100-cc0-sfx/100-CC0-SFX_0/wooden_0{i}.ogg") for i in (1, 2, 3)]
+    loop = lambda x, seconds: np.tile(x, int(seconds * bc.RATE / len(x)) + 1)[: int(seconds * bc.RATE)]
     saw = [
-        dict(name="Saw loop", line="A steady sawing, even strokes", files=[P / "30-cc0-sfx-loops/sfx_loops/saw.ogg"], seconds=2.3, fade=0.3, source="rubberduck, 30 CC0 SFX loops", licence=CC0),
-        dict(name="Hand saw", line="A hand saw, rougher strokes", slice=S / "saw-or-wood-impact/saw_-_starninjas.ogg", count=2, seconds=2.4, fade=0.4, source="StarNinjas, Saw or wood impact", licence=CC0, note="Two parts of the same recording."),
-        dict(name="Slow saw", line="The loop slower and deeper, a big log", made=[speed(load(P / "30-cc0-sfx-loops/sfx_loops/saw.ogg"), 0.8)], source="rubberduck, 30 CC0 SFX loops, played slower", licence=CC0),
+        dict(name="Wheel and blade", line="A wooden wheel turns, a toothed blade hums", made=[mix([(loop(wheel, 3.0), 0, 0.6), (whirr(k + 150, 3.0, 2200, 38), 0, 0.7)], 3.0, 0.4) for k in range(2)],
+             source="themightyglider, Spinning wheel (looped); a blade whirr made here from noise", licence=CC0, note="Made here: no motor, the blade speed rises and falls with the wheel. Two takes."),
+        dict(name="Water-driven", line="Running water, paddles knocking, the blade under it", made=[mix([(loop(water, 3.0), 0, 0.5)] + [(wooden[(k + j) % 3], 0.15 + 0.85 * j, 0.45) for j in range(3)] + [(whirr(k + 160, 3.0, 1800, 30), 0, 0.6)], 3.0, 0.4) for k in range(2)],
+             source="rubberduck, 30 CC0 SFX loops (water); rubberduck, 100 CC0 SFX (wooden); a blade whirr made here from noise", licence=CC0, note="Made here: a water wheel drives the blade, one paddle knock about every second. Two takes."),
+        dict(name="Blade bites the log", line="The blade spins, bites into wood, spins free", made=[mix([(loop(spokes, 3.0), 0, 0.35), (whirr(k + 170, 3.0, 2000, 34), 0, 0.6), (rasp[k * 60000:k * 60000 + 70000], 0.8, 0.8)], 3.0, 0.4) for k in range(2)],
+             source="AntumDeluge, Bicycle sounds (spokes, looped); StarNinjas, Saw or wood impact (the bite); a blade whirr made here from noise", licence=CC0, note="Made here: the busiest one, a log going through. Two takes."),
     ]
     forge = [
         dict(name="Hammer on anvil", line="A smith at work, a few ringing strikes", files=[S / "hammer-on-anvil/forger.ogg"], seconds=2.45, fade=0.3, source="themightyglider, Hammer on anvil", licence=CC0),
@@ -142,7 +161,7 @@ def page():
         ("N", "The necromancer dies", necro_death),
         ("W", "One rift wakes at dusk (the game plays it from that side, left or right)", rift),
         ("E", "A tower tries to shoot with nothing in it", empty),
-        ("G", "A sawmill at work (quiet, only near the camera)", saw),
+        ("G", "A sawmill at work, round two: a spinning blade turned by a wheel, no motor (quiet, only near the camera)", saw),
         ("O", "A forge at work (quiet, only near the camera)", forge),
         ("C", "A fire in a working building (quiet, only near the camera)", fire),
     ]

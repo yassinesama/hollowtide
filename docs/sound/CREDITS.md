@@ -109,6 +109,9 @@ New sounds, page new-sounds.html (10 Nov 2026, not picked yet: fire arrow, burni
 - StarNinjas, Saw or wood impact: https://opengameart.org/content/saw-or-wood-impact
 - themightyglider, Hammer on anvil: https://opengameart.org/content/hammer-on-anvil
 - VishwaJai, Blacksmith's hammer: https://opengameart.org/content/blacksmiths-hammer
+- themightyglider, Spinning wheel (sawmill round two): https://opengameart.org/content/spinning-wheel-0
+- AntumDeluge, Bicycle sounds (spokes, sawmill round two): https://opengameart.org/content/bicycle-sounds
+Picked by Yassine on 10 Nov 2026: F1 thunk and catch, S0 flare and clatter, R1 call and rising earth, N2 roar and dust, W3 horn over drone, E2 catch click; cut by build_new_sound_picks.py into fire_arrow, shield_burnt, corpse_raise, necromancer_death, rift_woke and tower_dry. The sawmill row G was redone the same day as a spinning blade; forge O and fire C still open.
 
 Unit voices, page voices.html (10 Nov 2026, not picked yet). Cards 1 to 3 of each row are spoken by Kokoro-82M (hexgrad, Apache 2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (thewh1teagle, MIT, model files from https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0), lines in voice_lines.json, spoken by speak.py, pitch and a small room added by build_voices.py. Apache 2.0 lets the game ship them; the credit line for the game and the itch page: Voices made with Kokoro-82M by hexgrad, Apache License 2.0. Card 0 is shift-feel's Mac speech (the say command), shown for comparison only: Apple's licence keeps the Mac voices to personal, non-commercial use.
 

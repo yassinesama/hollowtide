@@ -3,6 +3,10 @@
 ### Shipped
 - docs: decisions logged in docs/DESIGN.md: units you can command (hero and units selected together, double click selects a kind, Ctrl+1..9 groups, click an enemy to attack, A attack-move, unit and hero voices), enemy archer fire arrow skill every 5 s, shield husk weak to fire, melee wind-up before damage, flyers to fix, the necromancer boss (raises corpses in a circle every 15 s, weak to holy), the valley map.
 - docs: docs/maps-croquis.html, three sketches of the 200 by 260 valley map (horseshoe, twin valleys, crossroad) with four picks; generator docs/tools/maps_croquis.py.
+- content 0dd52b9, 4fc5d39, 5657011, df8b365: fire arrow, knight armour, husk shield burns, wind-ups, the necromancer boss and model, the valley map (croquis B, lakes push the road under the ridge, one side a night, day roamers), unit cap 8.
+- sim 63c6783: hero in orders, AttackTarget, AttackMove (605 tests).
+- Makefile: play-valley.
+- docs: the glowing side, day risk, unit cap, look pass logged; speeds move to F1 F2 F3, number keys are unit groups.
 
 ### Next
 - Sim: AttackTarget, AttackMove, hero in orders, fire arrow, shield burn, wind-up, flyer fix, necromancer and corpses. UI: selection, groups, A key, voices hook. World: command mapping, picking, hooks. Feel: voices saved, fire arrow, shield burn, necromancer look. Content: numbers, necromancer model, the valley map after his pick.

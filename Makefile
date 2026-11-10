@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: play-barracks play-testbed belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: play-barracks play-testbed play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -149,6 +149,9 @@ play-barracks:
 play-testbed:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/testbed.json
+play-valley:
+	bash tools/one-game.sh
+	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/valley.json
 
 # Golden belt test from a play log. Bless once: make belt-golden LOG=<log> NAME=<name> BLESS=1
 # Check later: make belt-golden LOG=<log> NAME=<name>  (fails naming the storehouse, item and minute that drift)

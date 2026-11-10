@@ -554,6 +554,7 @@ def main():
         trees = m.pop("trees_summary")
         m = load_module(os.path.join(HERE, "halve_grid.py"), "halve_grid").grow(m)  # written in one metre tiles (8 Nov)
         roads = {k: [(x * 2, y * 2) for x, y in v] for k, v in roads.items()}
+        trees += "; " + load_module(os.path.join(HERE, "detail.py"), "detail").add(m)   # map detail (10 Nov)
         path = os.path.join(HERE, "maps", f"{stem}.json")
         with open(path, "w") as f:
             f.write(dump(m))

@@ -146,6 +146,8 @@ namespace Hollowtide.Game
         public readonly List<MapWater> Water = new List<MapWater>();
         public readonly List<MapMountain> Mountains = new List<MapMountain>();
         public readonly List<MapMountain> Forest = new List<MapMountain>();
+        /// <summary>10 Nov: zones that take belts, bridges and junctions only ("beltOnly": [{id, polygon}]).</summary>
+        public readonly List<MapMountain> BeltOnly = new List<MapMountain>();
         public readonly List<MapPlateau> Plateaus = new List<MapPlateau>();
         public readonly List<MapMarker> Rifts = new List<MapMarker>();
         public readonly List<MapMarker> Ruins = new List<MapMarker>();
@@ -223,6 +225,15 @@ namespace Hollowtide.Game
                     var pts = new Vec2[poly.Count];
                     for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
                     m.Mountains.Add(new MapMountain { Name = (string)mt["id"], Polygon = pts });
+                }
+            if (j["beltOnly"] is JArray beltOnly)
+                foreach (JObject bo in beltOnly)
+                {
+                    var poly = (JArray)bo["polygon"];
+                    if (poly == null || poly.Count < 3) throw new ContentException($"beltOnly {(string)bo["id"]}: a polygon needs at least three points");
+                    var pts = new Vec2[poly.Count];
+                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
+                    m.BeltOnly.Add(new MapMountain { Name = (string)bo["id"], Polygon = pts });
                 }
             if (j["forest"] is JArray forest)
                 foreach (JObject fo in forest)

@@ -133,6 +133,7 @@ namespace Hollowtide.Game
             foreach (var w in map.Water) foreach (var f in w.Fords) World.Grid.MarkFord(f);
             foreach (var mt in map.Mountains) World.Grid.MarkMountain(mt.Polygon);
             foreach (var fo in map.Forest) World.Grid.MarkForest(fo.Polygon);
+            foreach (var bo in map.BeltOnly) World.Grid.MarkBeltOnly(bo.Polygon);
             for (int i = 0; i < map.Plateaus.Count; i++)
             {
                 World.Grid.MarkPlateau(map.Plateaus[i].Polygon, (byte)(i + 1));

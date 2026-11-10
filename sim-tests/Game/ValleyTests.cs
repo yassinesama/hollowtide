@@ -13,7 +13,6 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            map.Prebuilt = null; // these tests are about the waves, not the starting base
             return Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true });
         }
 
@@ -58,5 +57,31 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.DoesNotContain(G.Run(plain, 1), e => e.Type == (int)EventType.RiftChosen);
             Assert.Equal(-1, plain.State.Clock.ActiveRift);
         }
-    }
+    
+        [Fact]
+        public void The_valley_floor_takes_belts_but_no_building()
+        {
+            var sim = Valley();
+            sim.Apply(new DebugBuildRadius(0));
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
+            var g = sim.World.Grid;
+            int found = -1;
+            for (int c = 0; c < g.Width * g.Height && found < 0; c++)
+            {
+                int x = c % g.Width, y = c / g.Width;
+                if (x < 3 || y < 3 || x >= g.Width - 3 || y >= g.Height - 3) continue;
+                bool all = true;
+                for (int dy = -2; dy <= 2 && all; dy++) for (int dx = -2; dx <= 2 && all; dx++) all = g.beltOnly[(y + dy) * g.Width + x + dx] && !g.Solid((y + dy) * g.Width + x + dx, false);
+                if (all) found = c;
+            }
+            Assert.True(found >= 0, "the valley has a belt only floor");
+            var at = g.CellCentre(found);
+            var tower = sim.Check(new PlaceBuilding("arrow_tower", sim.SnapBuilding(at, 2), 0));
+            Assert.Equal("belt_only", tower.Reason);
+            var belt = sim.Check(new PlaceBelt(new List<Vec2> { at + new Vec2(-4, 0), at + new Vec2(4, 0) }));
+            Assert.True(belt.Ok, belt.ToString());
+            var home = sim.Check(new PlaceBuilding("arrow_tower", sim.SnapBuilding(sim.Map.Hearthfire + new Vec2(8, 8), 2), 0));
+            Assert.NotEqual("belt_only", home.Reason);
+        }
+}
 }

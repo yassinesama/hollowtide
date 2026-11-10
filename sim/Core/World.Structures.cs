@@ -10,6 +10,21 @@ namespace Hollowtide.Core
         // ----- buildings -----
 
         /// <summary>Null when the building can go there, otherwise the short reason. nodeSlot is the node an extractor sits on.</summary>
+        /// <summary>A building other than a junction on a belt only cell (the valley floor, 10 Nov).</summary>
+        public const string BeltOnlyReason = "belt_only";
+
+        /// <summary>Is any cell under this footprint belt only.</summary>
+        bool OnBeltOnly(Vec2 min, Vec2 max)
+        {
+            int a = Grid.CellOf(new Vec2(min.x + 0.01f, min.y + 0.01f)), b = Grid.CellOf(new Vec2(max.x - 0.01f, max.y - 0.01f));
+            if (a < 0 || b < 0) return false;
+            int w = Grid.Width;
+            for (int y = a / w; y <= b / w; y++)
+                for (int x = a % w; x <= b % w; x++)
+                    if (Grid.beltOnly[y * w + x]) return true;
+            return false;
+        }
+
         public string CheckBuilding(int kind, Vec2 pos, out int nodeSlot)
         {
             nodeSlot = -1;
@@ -20,6 +35,7 @@ namespace Hollowtide.Core
             var max = new Vec2(pos.x + half, pos.y + half);
             if (!Grid.InMap(min) || !Grid.InMap(max)) return "blocked";
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
+            if (k.Role != BuildingRole.Merge && OnBeltOnly(min, max)) return BeltOnlyReason;
 
             for (int s = 0; s < Buildings.High; s++)
             {

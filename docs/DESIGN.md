@@ -703,3 +703,7 @@ A new boss. Lots of hit points, hard to kill without the holy tower (weak to hol
 ## Voice picks, 10 Nov 2026
 
 From docs/sound/voices.html: knight K1, archer A3, pyromancer Y1, hero H1. All Kokoro voices, so the Mac speech files leave the game and the licence risk goes with them.
+
+## New sound picks, 10 Nov 2026
+
+From docs/sound/new-sounds.html: fire arrow F1, shield burns S0, necromancer raise R1, necromancer death N2, rift waking W3, empty tower E2. Sawmill row G refused: the sawmill is a machine turning a disc, so a hand saw does not fit; new candidates must sound like a spinning blade cutting wood. Forge O and fire C not picked yet.

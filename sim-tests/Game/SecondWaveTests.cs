@@ -394,7 +394,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_kite_goes_for_a_belt_with_wood_and_leaves_the_tower_beside_it_alone()
+        public void The_kite_dives_on_a_belt_with_wood_then_hits_a_building_between_dives()
         {
             var sim = Wet();
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 20, 2), 0));
@@ -407,9 +407,11 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 5; i++) { sim.World.AppendItem(bp, wood, 0f); G.Run(sim, 10); }
             int kite = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("carrion_kite"), G.T(11, 23), -1);  // right over the tower, the belt 10 m off
             var ev = G.Run(sim, 20 * 10);
-            Assert.Contains(ev, e => e.Type == CoreEvents.ItemLost && e.Other == kite);
+            int dive = ev.FindIndex(e => e.Type == CoreEvents.ItemLost && e.Other == kite);
+            Assert.True(dive >= 0, "it dives on the belt first");
+            // 10 Nov: between dives it hits buildings instead of hovering over the belt.
             Assert.True(sim.World.Buildings.TryResolve(tower.Id, out int ts));
-            Assert.Equal(sim.World.Buildings.Items[ts].MaxHp, sim.World.Buildings.Items[ts].Hp);   // the tower was left alone
+            Assert.True(sim.World.Buildings.Items[ts].Hp < sim.World.Buildings.Items[ts].MaxHp, "the tower took its blows between dives");
         }
 
         [Fact]

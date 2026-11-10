@@ -665,3 +665,28 @@ Lead shot (Yassine, same minute): an ember tech, Lead shot, makes the catapult a
 ### Units take the right click (9 Nov 2026, 13:40)
 
 Yassine: "I can't see the pyromancer and I can't move it because the hero moves instead." His log has 48 hero moves and no unit order. With a unit selected, a right click on the ground moves the selected units and the hero stays; the hero takes the right click only when no unit is selected. A left click on a unit selects it and opens its small panel. The barracks panel says how many units it has out with a Find button that pans to the rally point, and units show as dots on the minimap, so a fire mage is never lost.
+
+## Units you can command, 10 Nov 2026
+
+Yassine wants unit control like Age of Mythology, kept very simple:
+
+- Select the hero and units together and move them as one group. Right click moves the selection; left click on an enemy with units or a tower selected makes them attack that one.
+- Double click a unit or building selects every one of the same kind on the screen.
+- Ctrl plus a number key 1 to 9 saves the selection as that group; the number key alone selects it again.
+- A then a click is attack-move: the units walk to the point and fight anything they meet on the way.
+- Units and the hero have a voice: a short line when selected, when ordered to move, when ordered to attack. Very simple, one or two lines each.
+
+## Enemy archers, the shield husk and the small ones, 10 Nov 2026
+
+- Enemy archers are a good counter to the mage and may stay strong, but their building damage becomes a skill: "fire arrow", a shot that hits a building hard, every 5 s. Between fire arrows they shoot units normally, and they do little to knights because of the armour.
+- The shield husk (the enemy armour tank) is weak to fire: the fire burns its shield away and with it the block. So the mage burns the tank but must avoid the archers.
+- The small monsters only deal damage at the end of an attack wind-up, never just by standing next to something. Right now touching is a hit, which is too strong.
+- The flyers must dive, hit and hurt as designed. Today they roam, tangle with belts and barely hurt.
+
+## The valley map, 10 Nov 2026
+
+The starting map doubles in size with more resources. The enemies walk a valley floor and we build above it on both sides, tower defence style. Two rifts, two entries, two walls, so the attack can come from the left or the right. Croquis in docs/maps-croquis.html, Yassine picks one.
+
+## The necromancer, 10 Nov 2026
+
+A new boss. Lots of hit points, hard to kill without the holy tower (weak to holy, tough against the rest). Every 15 s it raises every dead body in a circle around him (a radius like the hero's, shown on the ground): enemies that died leave a corpse, and the necromancer's call stands them up again as the same enemy. Killing the necromancer first is the answer, and the holy tower is the tool.

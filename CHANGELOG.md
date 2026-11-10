@@ -1,3 +1,16 @@
+## 2026-11-10
+
+### Shipped
+- docs: decisions logged in docs/DESIGN.md: units you can command (hero and units selected together, double click selects a kind, Ctrl+1..9 groups, click an enemy to attack, A attack-move, unit and hero voices), enemy archer fire arrow skill every 5 s, shield husk weak to fire, melee wind-up before damage, flyers to fix, the necromancer boss (raises corpses in a circle every 15 s, weak to holy), the valley map.
+- docs: docs/maps-croquis.html, three sketches of the 200 by 260 valley map (horseshoe, twin valleys, crossroad) with four picks; generator docs/tools/maps_croquis.py.
+
+### Next
+- Sim: AttackTarget, AttackMove, hero in orders, fire arrow, shield burn, wind-up, flyer fix, necromancer and corpses. UI: selection, groups, A key, voices hook. World: command mapping, picking, hooks. Feel: voices saved, fire arrow, shield burn, necromancer look. Content: numbers, necromancer model, the valley map after his pick.
+- Pending compile cycle when the 14:02 game closes (jet width, icons, voices).
+
+### Notes
+- Yassine asked for fewer tokens: short briefs, one route per owner, no re-reading.
+
 # Changelog
 
 ## 2026-11-09

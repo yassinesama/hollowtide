@@ -13,8 +13,9 @@ LAYOUT = pathlib.Path.home() / ".claude/skills/visual-review-page/page_test.py"
 out = pathlib.Path(sys.argv[1])
 names = sys.argv[2:] or ["axe.html", "pick.html", "arrow.html", "enemy-death.html", "dawn-dusk.html", "towers.html"]
 for name in names:
-    folder = out / name.removesuffix(".html")
+    page = HERE / name   # a full path stays itself, a bare name is read next to this file
+    folder = out / page.stem   # by name only: a full path here would put the shots next to the page instead
     folder.mkdir(parents=True, exist_ok=True)
     print("==", name, flush=True)
-    subprocess.run([sys.executable, str(LAYOUT), str(HERE / name), str(folder)])
-    subprocess.run([sys.executable, str(HERE / "audio_test.py"), str(HERE / name), str(folder)])
+    subprocess.run([sys.executable, str(LAYOUT), str(page), str(folder)])
+    subprocess.run([sys.executable, str(HERE / "audio_test.py"), str(page), str(folder)])

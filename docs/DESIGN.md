@@ -749,3 +749,9 @@ Yassine saw a maker with a full output keep taking inputs and keep producing on 
 
 - The rift warden is removed: no guard in front of the rifts, and no closing a rift by killing it. The game is won by surviving the nights.
 - Idea for later, explicitly NOT to build now: conquer a rift during the day and enter it. The map shifts to the underworld, a similar map but much harder with fewer resources, and the two worlds could be connected. This is where SHIFT is heading (two worlds, expeditions with the units). Keep rifts as places, not just spawn points, so this stays possible.
+
+## The necromancer, bigger, 10 Nov 2026
+
+- His raise circle is much bigger, about a screen across (radius 20 m).
+- Every minute he summons a boss, one at a time, starting with the weakest (hound, ox, mother, dragon, skull colossus). That is the urgency to kill him.
+- The night does not end while he lives.

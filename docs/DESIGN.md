@@ -755,3 +755,7 @@ Yassine saw a maker with a full output keep taking inputs and keep producing on 
 - His raise circle is much bigger, about a screen across (radius 20 m).
 - Every minute he summons a boss, one at a time, starting with the weakest (hound, ox, mother, dragon, skull colossus). That is the urgency to kill him.
 - The night does not end while he lives.
+
+## Attack-move key, 10 Nov 2026
+
+A stays a camera key (WASD). Attack-move moves to F ("fight"): F then a click.

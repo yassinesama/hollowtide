@@ -188,8 +188,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 // A total night: the open rift sends the whole night itself (no half again on top).
                 var whole = sim.ComingWave(1, out _).Sum(w => w.Count);
-                sim.World.Enemies.TryResolve(sim.State.Rifts[0].WardenId, out int w0);
-                sim.World.Enemies.hp[w0] = 0;
+                sim.CloseRift(0);
                 G.Run(sim, 2);
                 sim.Apply(new DebugSetPhase("Night"));
                 var one = G.Run(sim, 2).Where(e => e.Type == (int)EventType.WaveStarted).ToList();
@@ -200,8 +199,7 @@ namespace Hollowtide.Sim.Tests.Game
             var expected = new List<WaveEntry>();
             sim.WaveFor(1, expected, out _, out _);
             int perRift = expected.Sum(w => w.Count);
-            sim.World.Enemies.TryResolve(sim.State.Rifts[0].WardenId, out int ws);
-            sim.World.Enemies.hp[ws] = 0;
+            sim.CloseRift(0);
             G.Run(sim, 2);
             sim.Apply(new DebugSetPhase("Night"));
             var ev = G.Run(sim, 2);
@@ -804,8 +802,7 @@ namespace Hollowtide.Sim.Tests.Game
             var west = sim.State.Rifts[0];
             int pendingBefore = sim.World.PendingSpawns;
             Assert.True(pendingBefore > 0);
-            Assert.True(sim.World.Enemies.TryResolve(west.WardenId, out int ws));
-            sim.World.Enemies.hp[ws] = 0;                                             // its warden falls: the rift closes
+            sim.CloseRift(0);                                                         // the rift closes (10 Nov: by the rule, no warden any more)
             G.Run(sim, 2);
             Assert.False(west.Open);
             var e = sim.State.Enemies;

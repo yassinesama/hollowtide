@@ -39,6 +39,9 @@ namespace Hollowtide.Core
         internal readonly bool[] raised;
         /// <summary>A day roamer (10 Nov): it wanders within homeR of home and goes for what comes close; homeR 0 for every other enemy. wanderX/Y and wanderIn: where it strolls to next, and when it picks again.</summary>
         internal readonly float[] homeX, homeY, homeR, wanderX, wanderY, wanderIn;
+        /// <summary>Part of a wave gathering by day (10 Nov): leashed till World.Releasing, then it leaves after releaseIn seconds.</summary>
+        internal readonly bool[] gatherer;
+        internal readonly float[] releaseIn;
         /// <summary>How far to the side of the road it walks, kept from the portal so a wave stays a front. 0, 0: on the road.</summary>
         internal readonly float[] laneX, laneY;
         /// <summary>Damage already on its way in single target projectiles (added at launch, removed on arrival): shooters skip an enemy it covers.</summary>
@@ -98,6 +101,7 @@ namespace Hollowtide.Core
             windup = new float[capacity];
             fireArrowIn = new float[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity];
             homeX = new float[capacity]; homeY = new float[capacity]; homeR = new float[capacity]; wanderX = new float[capacity]; wanderY = new float[capacity]; wanderIn = new float[capacity];
+            gatherer = new bool[capacity]; releaseIn = new float[capacity];
             laneX = new float[capacity];
             laneY = new float[capacity];
             doomed = new bool[capacity];
@@ -118,6 +122,8 @@ namespace Hollowtide.Core
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;
         public ReadOnlySpan<float> Hp => hp;
+        /// <summary>Waiting on the dead soil for its turn to march (a wave gathering by day).</summary>
+        public ReadOnlySpan<bool> Gathering => gatherer;
         /// <summary>A day roamer's leash, in metres round its home point; 0 for a plain enemy.</summary>
         public ReadOnlySpan<float> HomeRadius => homeR;
         /// <summary>The shield husk's shield burnt away by fire (10 Nov): draw it without its shield.</summary>

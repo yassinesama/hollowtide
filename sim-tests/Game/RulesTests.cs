@@ -240,39 +240,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
     }
 
-    public class WardenTests
-    {
-        [Fact]
-        public void Killing_every_warden_closes_every_rift_and_wins()
-        {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1); // content has rift_warden with guardsRift
-            Assert.All(sim.State.Rifts, r => Assert.NotEqual(0, r.WardenId));
-            var ev = new List<SimEvent>();
-            foreach (var r in sim.State.Rifts)
-            {
-                sim.World.Enemies.TryResolve(r.WardenId, out int s);
-                sim.World.Enemies.hp[s] = 0;
-                ev.AddRange(sim.Tick().ToArray());
-            }
-            Assert.Equal(2, ev.Count(e => e.Type == (int)EventType.RiftClosed));
-            Assert.All(sim.State.Rifts, r => Assert.False(r.Open));
-            Assert.Equal(Outcome.Won, sim.State.Outcome);
-        }
-
-        [Fact]
-        public void Wardens_stay_on_their_rift_and_do_not_hold_up_the_night()
-        {
-            var gc = GameContent.Build(G.Content());
-            gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 2; gc.Waves.Nights.Clear();
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1);
-            sim.World.Enemies.TryResolve(sim.State.Rifts[0].WardenId, out int s);
-            var start = new Vec2(sim.World.Enemies.X[s], sim.World.Enemies.Y[s]);
-            G.Run(sim, 20 * 8);
-            Assert.True(Vec2.Dist(start, new Vec2(sim.World.Enemies.X[s], sim.World.Enemies.Y[s])) < 0.5f);
-            Assert.True(sim.State.Clock.Day >= 3, "empty nights should end even with wardens alive");
-        }
-    }
-
     public class RingTests
     {
         /// <summary>The ring 0 slice Yassine wants to play first, marked in memory until shift-content marks the files.</summary>

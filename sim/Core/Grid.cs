@@ -26,6 +26,8 @@ namespace Hollowtide.Core
         public readonly bool[] ramp;
         /// <summary>10 Nov, the valley floor: belts, bridges and junctions only; no other building (World.CheckBuilding answers belt_only).</summary>
         public readonly bool[] beltOnly;
+        /// <summary>10 Nov, the dead soil round a spawn point: an enemy standing on it is spared by daylight.</summary>
+        public readonly bool[] deadSoil;
 
         public bool CliffBetween(int a, int b) => level[a] != level[b] && !ramp[a] && !ramp[b];
 
@@ -90,6 +92,7 @@ namespace Hollowtide.Core
             level = new byte[Width * Height];
             ramp = new bool[Width * Height];
             beltOnly = new bool[Width * Height];
+            deadSoil = new bool[Width * Height];
             tree = new bool[Width * Height];
             river = new bool[Width * Height]; walkway = new bool[Width * Height];
             blocker = new int[Width * Height];
@@ -171,6 +174,17 @@ namespace Hollowtide.Core
                     var ab = b - a;
                     float t = ab.LengthSq < 1e-6f ? 0 : Math.Max(0, Math.Min(1, ((c.x - a.x) * ab.x + (c.y - a.y) * ab.y) / ab.LengthSq));
                     if (Vec2.Dist(c, a + ab * t) <= 1.5f) ramp[cy * Width + cx] = true;
+                }
+        }
+
+        /// <summary>Marks every cell whose centre is inside the polygon as dead soil.</summary>
+        public void MarkDeadSoil(Vec2[] polygon)
+        {
+            for (int cy = 0; cy < Height; cy++)
+                for (int cx = 0; cx < Width; cx++)
+                {
+                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
+                    if (PointInPolygon(c, polygon)) deadSoil[cy * Width + cx] = true;
                 }
         }
 

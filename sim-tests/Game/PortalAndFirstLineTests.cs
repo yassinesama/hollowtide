@@ -253,19 +253,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_warden_stands_in_front_of_the_plane()
-        {
-            var sim = G.New();
-            for (int i = 0; i < sim.State.Rifts.Count; i++)
-            {
-                var r = sim.State.Rifts[i];
-                Assert.True(sim.World.Enemies.TryResolve(r.WardenId, out int s));
-                var face = (sim.Map.Hearthfire - r.Pos).Normalized;
-                Assert.InRange(-Back(new Vec2(sim.World.Enemies.X[s], sim.World.Enemies.Y[s]), r.Pos, face), 1.59f, 1.61f);
-            }
-        }
-
-        [Fact]
         public void The_keys_come_from_limits()
         {
             var c = G.Content();
@@ -282,7 +269,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var j = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json")));
             edit(j);
-            return MapData.FromJson(j.ToString(), "maps/mountain-hold");
+            var m = MapData.FromJson(j.ToString(), "maps/mountain-hold");
+            m.DeadSoil.Clear(); // these are about the day runner and the map keys, not the horde gathering by day (DeadSoilTests)
+            return m;
         }
 
         static JObject Prebuilt(JObject j) => (JObject)(j["prebuilt"] ?? (j["prebuilt"] = new JObject()));

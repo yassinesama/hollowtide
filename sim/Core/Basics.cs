@@ -235,7 +235,7 @@ namespace Hollowtide.Core
         public const int Hit = 4;                // Id target, Kind damage kind, Amount, Pos
         public const int Died = 5;               // Id the dead thing, Kind its enemy or unit kind, Other is 1 for an enemy and 2 for a unit, Pos
         public const int ItemArrived = 6;        // Id building, Kind item
-        public const int ItemProduced = 7;       // Id building, Kind item
+        public const int ItemProduced = 7;       // Id building, Kind item: made into its out stock (it leaves later: ItemOut)
         public const int UnitMade = 8;           // Id unit, Kind unit kind, Other the building that made it
         public const int WallDestroyed = 9;      // Id wall, Kind wall kind, Other 1 when it burnt down, Pos
         public const int BeltIgnited = 10;       // Id belt piece, Other the enemy that lit it, Pos
@@ -274,6 +274,7 @@ namespace Hollowtide.Core
         public const int ShieldBurnt = 44;       // Id the enemy, Kind its kind, Other the shooter whose fire did it, Pos the enemy: its shield is gone for good
         public const int BossSpecial = 46;       // Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss: the necromancer's call (each raised one: EnemySpawned, Other the boss, Amount 1)
         public const int TowerDry = 47;          // Id the tower, Kind its building kind, Other the enemy in range it could not shoot, Pos the tower: empty with a target in range (at most one per 3 s per tower)
+        public const int ItemOut = 48;           // Id the building, Kind the item, Other where it went (a belt piece, a fork or a building), Pos there: an item really left a maker's or extractor's out stock (ItemProduced is when it was made)
         public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 

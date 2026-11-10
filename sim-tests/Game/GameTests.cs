@@ -31,7 +31,11 @@ namespace Hollowtide.Sim.Tests.Game
 
         /// <summary>Where a building n tiles square stands when its lower left tile is (x, y): an even side on a tile corner, an odd one on a tile centre.</summary>
         public static Vec2 Foot(int x, int y, int n) => new Vec2((x + n * 0.5f) * GameContent.TileSize, (y + n * 0.5f) * GameContent.TileSize);
-        public static MapData Map() => MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
+        /// <summary>
+        /// The first map as the older tests know it: the wave comes out of the rift at night. Its dead soil (10 Nov: the wave gathers there by day) is
+        /// left out here; DeadSoilTests play it on Mountain hold.
+        /// </summary>
+        public static MapData Map() { var m = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")); m.DeadSoil.Clear(); return m; }
 
         /// <summary>The first map without a tree: for a test about belts, where the groves are not the point and move with every layout.</summary>
         public static MapData Treeless() { var m = Map(); m.Nodes.RemoveAll(n => n.Kind == "woods"); return m; }

@@ -303,6 +303,13 @@ namespace Hollowtide.Core
         public Recipe[] Recipes = new Recipe[0];
         public int InputCap = 10;
         public int OutputCap = 10;
+        /// <summary>
+        /// 10 Nov, the barracks: it stocks enough of each item for QueueMax more units of the recipe that needs most of it, then refuses that item.
+        /// ItemCaps[item] is that cap (null: InputCap for every item). QueueMax 0: not a barracks.
+        /// </summary>
+        public int[] ItemCaps;
+        public int QueueMax;
+        public int CapOf(int item) => ItemCaps != null && item >= 0 && item < ItemCaps.Length ? ItemCaps[item] : InputCap;
         // Extractor
         public float SecondsPerItem = 1;
         /// <summary>Above 0: the extractor works every node of its kind within this many metres of its centre, the nearest first, moving on by itself when one is bare.</summary>

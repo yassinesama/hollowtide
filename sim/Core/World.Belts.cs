@@ -95,7 +95,7 @@ namespace Hollowtide.Core
         {
             if (b.Recipe < 0)
             {
-                bool capped = false;
+                bool capped = false, outFull = false;
                 // A maker picks the most advanced recipe whose inputs are all here (they are listed simplest first). A barracks takes turns
                 // (9 Nov): of those ready, the one it started least recently, the more advanced on a tie.
                 bool turns = k.Role == BuildingRole.Barracks && b.RecipeStartedAt != null && b.RecipeStartedAt.Length == k.Recipes.Length;
@@ -107,6 +107,8 @@ namespace Hollowtide.Core
                     for (int i = 0; i < rec.In.Length; i++) if (b.Stock[rec.In[i]] < rec.InCount[i]) { ok = false; break; }
                     if (!ok) continue;
                     if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) { capped = true; continue; }
+                    // 10 Nov: a recipe whose output would not fit is not started, so no input is used for something that cannot come out.
+                    if (rec.UnitKind < 0 && b.OutTotal + OutCountOf(rec) > k.OutputCap) { outFull = true; continue; }
                     if (pick < 0 || (turns && b.RecipeStartedAt[r] < b.RecipeStartedAt[pick])) pick = r;
                     if (!turns) break;
                 }
@@ -118,7 +120,7 @@ namespace Hollowtide.Core
                     b.Progress = 0;
                     if (turns) b.RecipeStartedAt[pick] = ++b.RecipeTurn;
                 }
-                if (b.Recipe < 0) { b.Stall = capped ? StallReason.UnitCap : HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
+                if (b.Recipe < 0) { b.Stall = capped ? StallReason.UnitCap : outFull ? StallReason.OutputFull : HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
             }
             b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];
@@ -158,6 +160,13 @@ namespace Hollowtide.Core
             b.Progress = 0;
         }
 
+        static int OutCountOf(Recipe rec)
+        {
+            int n = 0;
+            for (int i = 0; i < rec.OutCount.Length; i++) n += rec.OutCount[i];
+            return n;
+        }
+
         /// <summary>Can this building take one of this item right now?</summary>
         public bool Accepts(in Building b, int item)
         {
@@ -173,8 +182,10 @@ namespace Hollowtide.Core
                     return b.Stock[item] < k.HopperMax;
                 case BuildingRole.Refiner:
                 case BuildingRole.Barracks:
+                    // 10 Nov: a barracks at the unit cap takes nothing more, so the belt backs up instead of filling it for units it cannot send out.
+                    if (k.Role == BuildingRole.Barracks && OrdinaryUnitCount >= UnitCap) return false;
                     for (int r = 0; r < k.Recipes.Length; r++)
-                        if (k.Recipes[r].Uses(item) && RecipeOpen(k.Recipes[r])) return b.Stock[item] < k.InputCap;
+                        if (k.Recipes[r].Uses(item) && RecipeOpen(k.Recipes[r])) return b.Stock[item] < k.CapOf(item);
                     return false;
                 case BuildingRole.Storehouse:
                     return true;
@@ -231,6 +242,10 @@ namespace Hollowtide.Core
                     if (item < 0 || !GiveOut(way, item, spacing, b.Pos, events)) continue;
                     b.Out[item]--;
                     b.OutTotal--;
+                    // 10 Nov: the out hop plays when the item really leaves, never for one still inside.
+                    int to = way.Kind == OutWayKind.BeltStart ? BeltPieces.IdOf(way.Slot) : way.Kind == OutWayKind.Fork ? Splitters.IdOf(way.Slot) : Buildings.IdOf(way.Slot);
+                    var at = way.Kind == OutWayKind.BeltStart ? BeltPieces.items[way.Slot].From : way.Kind == OutWayKind.Fork ? Splitters.items[way.Slot].Pos : Buildings.items[way.Slot].Pos;
+                    events.Add(CoreEvents.ItemOut, b.Id, item, to, 1, at);
                 }
             }
 

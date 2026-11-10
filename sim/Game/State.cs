@@ -86,6 +86,17 @@ namespace Hollowtide.Game
     /// </summary>
     public struct JobView { public int Recipe, UnitKind; public float Progress; public StallReason Stall; }
 
+    /// <summary>
+    /// 10 Nov, the maker card: one line per recipe. Item is its first output (-1 for a unit), Unit its unit kind (-1 for items), Progress 0 to 1 while it
+    /// cooks (Running), Short how many items it still lacks to start (0: ready or running), ShortItem the first item it lacks (-1 none) and ShortOfItem
+    /// how many of that one ("waiting for coal"), Queued (a barracks) how many more of this unit the stock on
+    /// hand makes, at most its queue (5).
+    /// </summary>
+    public struct MakeLine { public int Recipe, Item, Unit; public float Progress; public bool Running; public int Short; public int ShortItem, ShortOfItem; public int Queued; }
+
+    /// <summary>One stock line on the maker card: an item, how many it holds, the most it holds.</summary>
+    public struct StockLine { public int Item, Count, Cap; }
+
     /// <summary>An item a waiting maker still lacks for its nearest recipe, and how many short.</summary>
     public struct ItemShort { public int Item, Short; }
 
@@ -372,6 +383,48 @@ namespace Hollowtide.Game
                 }
             }
             return v;
+        }
+
+        /// <summary>
+        /// 10 Nov, the maker card: a line per recipe (progress, running, items short), its input stock (one line per item any recipe takes, a shared
+        /// one once) and its output stock, each with its cap. The building's own Stall says why it waits. Lists are cleared; nothing for a non-maker.
+        /// </summary>
+        public void MakerCard(in Building b, List<MakeLine> makes, List<StockLine> ins, List<StockLine> outs)
+        {
+            makes.Clear(); ins.Clear(); outs.Clear();
+            var k = t.Buildings[b.Kind];
+            if (k.Recipes == null || k.Recipes.Length == 0) return;
+            for (int r = 0; r < k.Recipes.Length; r++)
+            {
+                var rec = k.Recipes[r];
+                int sh = 0, shortItem = -1, shortOf = 0;
+                if (b.Recipe != r)
+                    for (int i = 0; i < rec.In.Length; i++)
+                    {
+                        int lack = Math.Max(0, rec.InCount[i] - b.Stock[rec.In[i]]);
+                        sh += lack;
+                        if (lack > 0 && shortItem < 0) { shortItem = rec.In[i]; shortOf = lack; }
+                    }
+                int queued = 0;
+                if (k.QueueMax > 0 && rec.UnitKind >= 0)
+                {
+                    queued = k.QueueMax;
+                    for (int i = 0; i < rec.In.Length; i++) queued = Math.Min(queued, b.Stock[rec.In[i]] / Math.Max(1, rec.InCount[i]));
+                }
+                makes.Add(new MakeLine { Recipe = r, Item = rec.Out.Length > 0 ? rec.Out[0] : -1, Unit = rec.UnitKind, Progress = b.Recipe == r ? b.Progress : 0f, Running = b.Recipe == r, Short = sh, ShortItem = shortItem, ShortOfItem = shortOf, Queued = queued });
+                for (int i = 0; i < rec.In.Length; i++)
+                {
+                    bool seen = false;
+                    foreach (var l in ins) if (l.Item == rec.In[i]) seen = true;
+                    if (!seen) ins.Add(new StockLine { Item = rec.In[i], Count = b.Stock[rec.In[i]], Cap = k.CapOf(rec.In[i]) });
+                }
+                for (int i = 0; i < rec.Out.Length; i++)
+                {
+                    bool seen = false;
+                    foreach (var l in outs) if (l.Item == rec.Out[i]) seen = true;
+                    if (!seen) outs.Add(new StockLine { Item = rec.Out[i], Count = b.Out[rec.Out[i]], Cap = k.OutputCap });
+                }
+            }
         }
 
         /// <summary>The sum of the buckets still inside the last minute (those not counted into since they passed are skipped, without touching them).</summary>

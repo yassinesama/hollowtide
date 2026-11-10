@@ -794,7 +794,7 @@ namespace Hollowtide.Core
 
                 // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
                 byte fx = 0;
-                if (Daylight && !e.doomed[s] && !k.Stationary)
+                if (Daylight && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s]))) // 10 Nov: the dead soil shelters it by day
                 {
                     e.doomed[s] = true;
                     e.doomLeft[s] = LightKillSeconds;
@@ -823,6 +823,11 @@ namespace Hollowtide.Core
 
                 if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
                 if (e.fireArrowIn[s] > 0) e.fireArrowIn[s] -= dt;
+                if (e.gatherer[s] && Releasing)
+                {
+                    e.releaseIn[s] -= dt;
+                    if (e.releaseIn[s] <= 0) { e.gatherer[s] = false; e.homeR[s] = 0; } // its turn: off the leash, on the road
+                }
                 var pos = new Vec2(e.x[s], e.y[s]);
 
                 // A swimmer in the water or not (feel, 8 Nov): coming up onto land is Surfaced.
@@ -1734,6 +1739,13 @@ namespace Hollowtide.Core
 
         /// <summary>How near a day roamer notices a unit (a special one too), a building or a belt and goes for it.</summary>
         public const float RoamSight = 8f;
+
+        /// <summary>Is this point on dead soil (daylight spares an enemy there).</summary>
+        public bool OnDeadSoil(Vec2 p)
+        {
+            int c = Grid.CellOf(p);
+            return c >= 0 && Grid.deadSoil[c];
+        }
 
         /// <summary>Makes this enemy a day roamer (10 Nov): it stays within radius metres of home and goes for what comes close.</summary>
         public void SetHome(int id, Vec2 home, float radius)

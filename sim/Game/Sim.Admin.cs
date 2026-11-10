@@ -86,7 +86,7 @@ namespace Hollowtide.Game
                         if (!apply) return Result.Success;
                         SetPhase(p);
                         if (p == Phase.Day) activeRift = -1;
-                        if (p == Phase.Dusk) { ChooseRift(); PreviewWaves(); }
+                        if (p == Phase.Dusk) { ChooseRift(); if (gatheredNight == day) AnnounceRift(); PreviewWaves(); }
                         if (p == Phase.Night) StartNight();
                         State.Refresh();
                         return Result.Success;

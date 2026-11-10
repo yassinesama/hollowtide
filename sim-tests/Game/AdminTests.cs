@@ -62,9 +62,6 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var t = GameContent.Build(G.Content()).Tables;
             Assert.Equal(EnemyTarget.Extractors, t.Enemies[t.FindEnemy("bat")].Targets);
-            Assert.True(t.Enemies[t.FindEnemy("rift_warden")].Stationary, "the warden never leaves its rift");
-            Assert.Equal(EnemyTarget.Units, t.Enemies[t.FindEnemy("rift_warden")].Targets);
-            Assert.Equal(4f, t.Enemies[t.FindEnemy("rift_warden")].AttackRange);
             Assert.Equal(EnemyTarget.Goal, t.Enemies[t.FindEnemy("runner")].Targets);
         }
     }
@@ -149,7 +146,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 2);
             Assert.Equal(2, sim.State.Clock.Day);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
-            Assert.Equal(2, sim.State.Enemies.Count); // only the two rift guards
+            Assert.Equal(0, sim.State.Enemies.Count); // 10 Nov: no rift guards any more
             Assert.True(sim.Apply(new DebugSetSeason("Winter")).Ok);
             Assert.True(sim.State.LakesFrozen);
             Assert.Equal("unknown_kind", sim.Apply(new DebugSetSeason("monsoon")).Reason);  // autumn is a season since the four seasons (8 Nov night)
@@ -186,14 +183,14 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Kill_all_spares_the_guards()
+        public void Kill_all_kills_every_enemy_and_the_rifts_stay_open()
         {
             var sim = G.New();
             sim.Apply(new DebugSpawnEnemy("runner", -1, 5));
             G.Run(sim, 2);
             sim.Apply(new DebugKillAllEnemies());
             G.Run(sim, 1);
-            Assert.Equal(2, sim.State.Enemies.Count);
+            Assert.Equal(0, sim.State.Enemies.Count);                                // 10 Nov: no rift guards to spare
             Assert.All(sim.State.Rifts, r => Assert.True(r.Open));
         }
 

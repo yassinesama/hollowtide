@@ -38,7 +38,7 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(sim.Apply(new DebugSkipNight()).Ok);
                 G.Run(sim, 2);
                 if (night == 12) break;
-                Assert.Equal(-1, sim.State.Clock.ActiveRift);
+                // The valley has dead soil: tomorrow night's side is picked at dawn (ActiveRift shows it), told at dusk.
             }
             for (int i = 2; i < picks.Count; i++)
                 Assert.False(picks[i] >= 0 && picks[i] == picks[i - 1] && picks[i] == picks[i - 2], "three nights running on one side: " + string.Join(",", picks));
@@ -92,11 +92,11 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(4, groups.Count);
             G.Run(sim, 20 * 3);
             var e = sim.World.Enemies;
-            var roamers = Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0).ToList();
+            var roamers = Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0 && e.tag[s] < 0).ToList();
             Assert.Equal(groups.Sum(g => g.Count), roamers.Count);
             G.Run(sim, 20 * 30);
             var rifts = sim.State.Rifts;
-            foreach (int s in Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0))
+            foreach (int s in Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0 && e.tag[s] < 0))
             {
                 var p = new Vec2(e.X[s], e.Y[s]);
                 Assert.True(rifts.Any(r => Vec2.Dist(r.Pos, p) <= e.HomeRadius[s] + 2f), $"a roamer at {p} strayed from its rift");
@@ -108,9 +108,9 @@ namespace Hollowtide.Sim.Tests.Game
             var ev = G.Run(sim, 20 * 15);
             Assert.Contains(ev, x => x.Type == CoreEvents.Hit && Ids.Kind(x.Id) == Ids.KindUnit);
             // Killed, they come back by day.
-            foreach (int s in Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0)) sim.World.Enemies.hp[s] = 0;
+            foreach (int s in Enumerable.Range(0, e.High).Where(s => e.IsAlive(s) && e.HomeRadius[s] > 0 && e.tag[s] < 0)) sim.World.Enemies.hp[s] = 0;
             G.Run(sim, 20 * 3);
-            Assert.Equal(groups.Sum(g => g.Count), Enumerable.Range(0, e.High).Count(s => e.IsAlive(s) && e.HomeRadius[s] > 0));
+            Assert.Equal(groups.Sum(g => g.Count), Enumerable.Range(0, e.High).Count(s => e.IsAlive(s) && e.HomeRadius[s] > 0 && e.tag[s] < 0));
         }
 }
 }

@@ -980,8 +980,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 2);
             Assert.True(rift.Visible);
             Assert.NotEmpty(rift.NextWave);
-            Assert.True(sim.World.Enemies.TryResolve(rift.WardenId, out int ws));
-            sim.World.Enemies.hp[ws] = 0;
+            sim.CloseRift(0);
             G.Run(sim, 2);
             Assert.False(rift.Open);
             Assert.False(rift.Visible);

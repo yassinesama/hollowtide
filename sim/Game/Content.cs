@@ -148,6 +148,8 @@ namespace Hollowtide.Game
         public readonly List<MapMountain> Forest = new List<MapMountain>();
         /// <summary>10 Nov: zones that take belts, bridges and junctions only ("beltOnly": [{id, polygon}]).</summary>
         public readonly List<MapMountain> BeltOnly = new List<MapMountain>();
+        /// <summary>10 Nov: the dead soil, the map's "groundZones" entries of zone "rift". Enemies on it survive the day and tonight's wave gathers there.</summary>
+        public readonly List<MapMountain> DeadSoil = new List<MapMountain>();
         public readonly List<MapPlateau> Plateaus = new List<MapPlateau>();
         public readonly List<MapMarker> Rifts = new List<MapMarker>();
         public readonly List<MapMarker> Ruins = new List<MapMarker>();
@@ -225,6 +227,16 @@ namespace Hollowtide.Game
                     var pts = new Vec2[poly.Count];
                     for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
                     m.Mountains.Add(new MapMountain { Name = (string)mt["id"], Polygon = pts });
+                }
+            if (j["groundZones"] is JArray zones)
+                foreach (JObject z in zones)
+                {
+                    if (J.S(z, "zone") != "rift") continue; // the other zones are the ground's look only
+                    var poly = (JArray)z["polygon"];
+                    if (poly == null || poly.Count < 3) throw new ContentException("groundZones rift: a polygon needs at least three points");
+                    var pts = new Vec2[poly.Count];
+                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
+                    m.DeadSoil.Add(new MapMountain { Name = "rift", Polygon = pts });
                 }
             if (j["beltOnly"] is JArray beltOnly)
                 foreach (JObject bo in beltOnly)
@@ -778,8 +790,22 @@ namespace Hollowtide.Game
                         priority.RemoveAll(it => bk.FeedByItem[it] == null);
                         bk.FeedPriority = priority.ToArray();
                         break;
-                    case "refiner": bk.Role = BuildingRole.Refiner; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
-                    case "barracks": bk.Role = BuildingRole.Barracks; bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed); break;
+                    case "refiner":
+                    case "barracks":
+                        bk.Role = kind == "refiner" ? BuildingRole.Refiner : BuildingRole.Barracks;
+                        bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed);
+                        // 10 Nov: the stock a maker holds, each input item and its whole output; content "inputCap" and "outputCap".
+                        bk.InputCap = J.I(b, "inputCap", bk.HopperMax);
+                        bk.OutputCap = J.I(b, "outputCap", 10);
+                        if (bk.Role == BuildingRole.Barracks)
+                        {
+                            // Up to queueMax more units of each kind: per item, queueMax times the most any one recipe needs of it.
+                            bk.QueueMax = J.I(b, "queueMax", 5);
+                            bk.ItemCaps = new int[t.Items.Count];
+                            foreach (var rec in bk.Recipes)
+                                for (int i = 0; i < rec.In.Length; i++) bk.ItemCaps[rec.In[i]] = Math.Max(bk.ItemCaps[rec.In[i]], bk.QueueMax * rec.InCount[i]);
+                        }
+                        break;
                     case "extractor":
                         bk.Role = BuildingRole.Extractor;
                         // With no belt (or a full one) it holds one item and stops: nothing is stockpiled to burst out when a belt comes.

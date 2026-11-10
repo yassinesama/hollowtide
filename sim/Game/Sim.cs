@@ -134,6 +134,7 @@ namespace Hollowtide.Game
             foreach (var mt in map.Mountains) World.Grid.MarkMountain(mt.Polygon);
             foreach (var fo in map.Forest) World.Grid.MarkForest(fo.Polygon);
             foreach (var bo in map.BeltOnly) World.Grid.MarkBeltOnly(bo.Polygon);
+            foreach (var ds in map.DeadSoil) World.Grid.MarkDeadSoil(ds.Polygon);
             for (int i = 0; i < map.Plateaus.Count; i++)
             {
                 World.Grid.MarkPlateau(map.Plateaus[i].Polygon, (byte)(i + 1));
@@ -210,6 +211,7 @@ namespace Hollowtide.Game
             RateStep();
             DayTrickleStep();
             RoamersStep();
+            GatherStep();
             if (tutorial != null) TutorialAfterStep();
             else if (outcome == Outcome.Running) CalendarAfterStep();
             State.Refresh();
@@ -254,7 +256,7 @@ namespace Hollowtide.Game
             {
                 case 0: h.Add(day); h.Add((int)phase); h.Add(phaseTicksLeft); h.Add(seasonIndex); h.Add((int)outcome); break;
                 case 1: h.Add(hearthfireLevel); h.Add(lit); break;
-                case 2: h.Add(heroUnitId); h.Add(activeRift); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon); break;
+                case 2: h.Add(heroUnitId); h.Add(activeRift); h.Add(gatheredNight); h.Add(releasedNight); h.Add(slotItem[0]); h.Add(slotCount[0]); h.Add(slotItem[1]); h.Add(slotCount[1]); h.Add(heroRespawnTicks); h.Add((int)weapon); break;
                 case 3: foreach (var r in rifts) h.Add(r.Open); foreach (var r in ruins) h.Add(r.Looted); break;
                 case 4: h.Add(rateSpawned); h.Add(dayTrickleTicks); h.Add(World.SpawnStrength); break;
                 case 5: h.Add(tutStep); h.Add(tutDoneTicks); h.Add(tutWaitTicks); break;
@@ -378,6 +380,7 @@ namespace Hollowtide.Game
                 case Phase.Day:
                     SetPhase(Phase.Dusk);
                     ChooseRift();
+                    if (gatheredNight == day) AnnounceRift(); // picked at dawn, told now as on any map
                     PreviewWaves();
                     break;
                 case Phase.Dusk:
@@ -435,7 +438,7 @@ namespace Hollowtide.Game
             var e = World.Enemies;
             int n = 0;
             for (int s = 0; s < e.High; s++)
-                if (e.IsAlive(s) && !Content.Tables.Enemies[e.kind[s]].Stationary && e.HomeRadius[s] <= 0) n++; // day roamers are not the wave
+                if (e.IsAlive(s) && !Content.Tables.Enemies[e.kind[s]].Stationary && (e.HomeRadius[s] <= 0 || e.Gathering[s])) n++; // day roamers are not the wave; the gathered are
             return n;
         }
 
@@ -496,15 +499,16 @@ namespace Hollowtide.Game
         /// Dusk on a oneRiftPerNight map with two open rifts or more: one sends tonight, picked by the seeded roll among the open ones, but not the one
         /// that sent the last two nights. A boss night opens them all. RiftChosen tells the screen either way (Id -1: every rift).
         /// </summary>
-        void ChooseRift()
+        void ChooseRift(bool announce = true)
         {
+            if (gatheredNight == day) return; // picked at dawn, when the wave started gathering on its dead soil
             activeRift = -1;
             if (!Waves.OneRiftPerNight || Map.Endless != null) return;
             int open = 0;
             foreach (var r in rifts) if (r.Open) open++;
             if (open < 2) return;
             WaveFor(day, waveScratch, out int boss, out _);
-            if (boss >= 0) { events.Add((int)EventType.RiftChosen, -1, 0, day, 0, Map.Hearthfire); return; }
+            if (boss >= 0) { if (announce) AnnounceRift(); return; }
             int choices = 0;
             for (int i = 0; i < rifts.Count; i++) if (rifts[i].Open && !(i == lastRift && lastRiftRun >= 2)) choices++;
             int pick = Math.Min(choices - 1, (int)(World.Rng.Range(0f, 1f) * choices));
@@ -515,7 +519,17 @@ namespace Hollowtide.Game
             }
             lastRiftRun = activeRift == lastRift ? lastRiftRun + 1 : 1;
             lastRift = activeRift;
-            events.Add((int)EventType.RiftChosen, activeRift, 0, day, 0, rifts[activeRift].Pos);
+            if (announce) AnnounceRift();
+        }
+
+        /// <summary>RiftChosen for tonight's pick on a oneRiftPerNight map with two open rifts or more (Id -1: every rift, a boss night).</summary>
+        void AnnounceRift()
+        {
+            if (!Waves.OneRiftPerNight || Map.Endless != null) return;
+            int open = 0;
+            foreach (var r in rifts) if (r.Open) open++;
+            if (open < 2) return;
+            events.Add((int)EventType.RiftChosen, activeRift, 0, day, 0, activeRift >= 0 ? rifts[activeRift].Pos : Map.Hearthfire);
         }
 
         readonly List<WaveEntry> comingExtra = new List<WaveEntry>(WaveRows);
@@ -730,17 +744,68 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>The night whose wave is gathering, or gathered, by day on the dead soil (0: none yet), and the one already let go at dusk.</summary>
+        internal int gatheredNight;
+        int releasedNight;
+        /// <summary>How near its spawn point a gathering enemy idles, and the share of the day over which the wave comes out.</summary>
+        const float GatherRadius = 8f, GatherShareOfDay = 0.75f;
+        /// <summary>Per rift, tonight's gathered total and boss (-1 none), told at dusk by WaveStarted.</summary>
+        int[] gatherTotal = new int[0], gatherBoss = new int[0];
+
+        bool Gathers => Map.DeadSoil.Count > 0 && Map.Endless == null && tutorial == null;
+
+        /// <summary>
+        /// 10 Nov, the horde gathers by day: on a map with dead soil, from dawn (and from the start of day 1) tonight's wave comes out of its rift over
+        /// three quarters of the day and idles on the dead soil on a short leash (it fights what comes within 8 m). The rift of a oneRiftPerNight map is
+        /// picked at dawn but told only at dusk (State.Clock.ActiveRift shows it before). Totals are the night's as before.
+        /// </summary>
+        void GatherStep()
+        {
+            if (!Gathers || phase != Phase.Day || gatheredNight == day) return;
+            World.Releasing = false;
+            gatheredNight = day - 1; // so ChooseRift picks afresh
+            ChooseRift(announce: false);
+            gatheredNight = day;
+            SpawnWave(PhaseTicks(Phase.Day) * SimTime.Dt * GatherShareOfDay, gather: true);
+        }
+
+        /// <summary>
+        /// Nightfall: WaveStarted as on any map, and the gathered wave leaves the dead soil on the night's own schedule (group after group,
+        /// secondsApart between them, each over the portal's seconds), so the night's pressure is as before. What had not come out by then follows.
+        /// </summary>
+        void ReleaseGathered()
+        {
+            if (gatheredNight != day || releasedNight == day) return;
+            releasedNight = day;
+            World.Releasing = true;
+            World.HurrySpawnJobs(Content.PortalSpawnSeconds);
+            for (int i = 0; i < rifts.Count && i < gatherTotal.Length; i++)
+                if (RiftSends(i)) events.Add((int)EventType.WaveStarted, rifts[i].Id, gatherBoss[i], gatherTotal[i], 0, rifts[i].Pos);
+        }
+
         void StartNight()
         {
             if (Map.Endless != null) return; // the endless map has no nightly waves
+            if (gatheredNight == day) { ReleaseGathered(); return; } // it came out by day and leaves on its schedule
+            SpawnWave(Content.PortalSpawnSeconds, gather: false);
+        }
+
+        /// <summary>
+        /// Tonight's wave out of every rift that sends. At night each group comes out over overSeconds, secondsApart after the last. Gathering
+        /// (by day): every group comes out over overSeconds, waits on the dead soil, and keeps its night spacing for its release at dusk.
+        /// </summary>
+        void SpawnWave(float overSeconds, bool gather)
+        {
             bool totalNight = NightIsTotal(day);
             // Every closed rift makes the open ones send half as many again (two rifts, one closed: the other sends 1.5 times); a total night is shared out instead.
             int closed = 0;
             foreach (var r0 in rifts) if (!r0.Open) closed++;
+            if (gatherTotal.Length != rifts.Count) { gatherTotal = new int[rifts.Count]; gatherBoss = new int[rifts.Count]; }
             int boss = -1, bossRift = 0;
             for (int i = 0; i < rifts.Count; i++)
             {
                 var r = rifts[i];
+                gatherTotal[i] = 0; gatherBoss[i] = -1;
                 if (!RiftSends(i)) continue;
                 WaveFor(day, waveScratch, out boss, out bossRift, OpenOrdinal(r));
                 if (closed > 0 && !totalNight)
@@ -748,11 +813,14 @@ namespace Hollowtide.Game
                 int total = 0;
                 foreach (var e in waveScratch)
                 {
-                    World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: Content.PortalSpawnSeconds);
+                    if (gather) World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds, gatherRadius: GatherRadius, releaseOver: Content.PortalSpawnSeconds);
+                    else World.AddSpawnGroups(r.Pos, e.Enemy, e.Count, e.Groups, e.SecondsApart, i + 1, facing: RiftFacing(i), overSeconds: overSeconds);
                     total += e.Count;
                 }
-                if (boss >= 0 && bossRift == i) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1, RiftFacing(i)); total++; }
-                events.Add((int)EventType.WaveStarted, r.Id, boss >= 0 && bossRift == i ? boss : -1, total, 0, r.Pos);
+                bool hasBoss = boss >= 0 && bossRift == i;
+                if (hasBoss) { World.AddSpawnJob(r.Pos, boss, 1, 0, i + 1, RiftFacing(i), gather ? GatherRadius : 0f); total++; }
+                gatherTotal[i] = total; gatherBoss[i] = hasBoss ? boss : -1;
+                if (!gather) events.Add((int)EventType.WaveStarted, r.Id, hasBoss ? boss : -1, total, 0, r.Pos);
             }
         }
 
@@ -881,9 +949,18 @@ namespace Hollowtide.Game
         void OnEnemyDied(int id, int kind, int tag)
         {
             for (int ri = 0; ri < rifts.Count; ri++)
+                if (rifts[ri].Open && rifts[ri].WardenId == id) CloseRift(ri);
+        }
+
+        /// <summary>
+        /// Shuts a rift for good: no more waves from it, its unfinished wave stays inside, RiftClosed. Every rift shut wins (not on an endless map).
+        /// Since 10 Nov content has no warden, so nothing in play closes a rift; the rule stays for a map or a mode that wants it.
+        /// </summary>
+        internal void CloseRift(int ri)
+        {
             {
                 var r = rifts[ri];
-                if (!r.Open || r.WardenId != id) continue;
+                if (!r.Open) return;
                 r.Open = false;
                 World.RoadEnds.Remove(r.Pos);
                 r.Visible = false;

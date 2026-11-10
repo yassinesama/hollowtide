@@ -11,41 +11,11 @@ namespace Hollowtide.Sim.Tests.Game
         public ExpeditionTests(Xunit.Abstractions.ITestOutputHelper output) { this.output = output; }
 
         [Fact]
-        public void The_hero_leads_his_units_to_a_rift_kills_the_warden_and_the_rift_closes()
-        {
-            var sim = G.New();
-            sim.Apply(new DebugHeroGodMode(true));
-            Assert.True(sim.Apply(new DebugSpawnUnit("archer", new Vec2(0, -5), 6)).Ok);
-            Assert.True(sim.Apply(new HeroCallUnits(8)).Ok);
-            var u = sim.State.Units;
-            int following = Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && u.Following[s]);
-            Assert.Equal(6, following);
-
-            var west = sim.State.Rifts[0];
-            sim.Apply(new HeroMove(west.Pos + new Vec2(6, 0)));
-            var ev = new System.Collections.Generic.List<SimEvent>();
-            for (int i = 0; i < 20 * 120 && west.Open; i++) ev.AddRange(sim.Tick().ToArray());
-            Assert.False(west.Open, "the warden should fall to the expedition");
-            Assert.Contains(ev, e => e.Type == (int)EventType.RiftClosed && e.Id == west.Id);
-            // The units walked with him: they are near the rift, not at home.
-            int near = Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && !u.Special[s] && Vec2.Dist(new Vec2(u.X[s], u.Y[s]), west.Pos) < 15);
-            Assert.True(near >= 3, $"only {near} units came along");
-            // The archers close in to half their range (4 m), inside the warden's slam: the fight costs one or two of them (shift-content's target).
-            int lost = 6 - Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && !u.Special[s]);
-            output.WriteLine($"archers lost to the warden: {lost} of 6");
-            Assert.True(lost >= 1 && lost <= 2, $"archers lost to the warden: {lost} of 6 (shift-content wants 1 or 2)");
-
-            Assert.True(sim.Apply(new HeroReleaseUnits()).Ok);
-            Assert.Equal(0, Enumerable.Range(0, u.High).Count(s => u.IsAlive(s) && u.Following[s]));
-        }
-
-        [Fact]
         public void A_closed_rift_sends_no_more_waves()
         {
             var sim = G.New();
             var west = sim.State.Rifts[0];
-            sim.World.Enemies.TryResolve(west.WardenId, out int ws);
-            sim.World.Enemies.hp[ws] = 0;
+            sim.CloseRift(0);                                                           // 10 Nov: no warden in content; the rule itself stays
             G.Run(sim, 2);
             Assert.False(west.Open);
             sim.Apply(new DebugSetPhase("Night"));

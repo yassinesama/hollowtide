@@ -302,6 +302,7 @@ namespace Hollowtide.Game
         PhaseChanged = 103,        // Kind phase (Phase enum)
         SeasonChanged = 104,       // Kind season index
         WavePreview = 105,         // Id rift
+        RiftChosen = 123,          // Id the rift's index in the map's list that sends tonight (-1: every rift, a boss night), Other the night, Pos that rift (the core for -1); at dusk on a oneRiftPerNight map
         WaveStarted = 106,         // Id rift, Kind the boss's enemy kind when this rift sends the boss tonight (else -1), Other enemy count
         HearthfireLevel = 107,     // Other level
         HearthfireOut = 108,

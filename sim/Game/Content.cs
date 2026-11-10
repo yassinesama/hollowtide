@@ -327,6 +327,8 @@ namespace Hollowtide.Game
         public float NightlyGrowth = 1.2f;
         /// <summary>Every enemy spawned on night n has hp and hits times this to the power n minus 1, bosses too (8 Nov night). 1: no change.</summary>
         public float NightlyStrength = 1f;
+        /// <summary>10 Nov, the valley: on a map with two rifts or more, one rift sends each night (picked at dusk, never the same three nights running); a boss night opens them all.</summary>
+        public bool OneRiftPerNight;
         public readonly List<NightWaves> Nights = new List<NightWaves>();
         /// <summary>A map's few enemies by day. Null: none.</summary>
         public DayTrickle Day;
@@ -842,7 +844,7 @@ namespace Hollowtide.Game
         /// <summary>A map's own "waves" key, in place of the ring's. Same rows as rings.json; growth stays the ring's unless the key sets it.</summary>
         internal WavesConfig ReadMapWaves(JObject waves, string mapName)
         {
-            var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth), NightlyStrength = J.F(waves, "nightlyStrength", Waves.NightlyStrength) };
+            var w = new WavesConfig { NightlyGrowth = J.F(waves, "nightlyGrowth", Waves.NightlyGrowth), NightlyStrength = J.F(waves, "nightlyStrength", Waves.NightlyStrength), OneRiftPerNight = waves["oneRiftPerNight"] != null && (bool)waves["oneRiftPerNight"] };
             ReadNights(waves, Tables, null, w, "map " + mapName);
             if (waves["day"] is JObject day)
             {

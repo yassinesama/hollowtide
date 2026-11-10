@@ -118,7 +118,7 @@ namespace Hollowtide.Core
                     b.Progress = 0;
                     if (turns) b.RecipeStartedAt[pick] = ++b.RecipeTurn;
                 }
-                if (b.Recipe < 0) { b.Stall = capped ? StallReason.OutputFull : HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
+                if (b.Recipe < 0) { b.Stall = capped ? StallReason.UnitCap : HoldsUnmatchedPair(b, k) ? StallReason.NoRecipe : StallReason.NoInput; return; }
             }
             b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];
@@ -127,7 +127,7 @@ namespace Hollowtide.Core
             b.Progress = 1f;
             if (cur.UnitKind >= 0)
             {
-                if (OrdinaryUnitCount >= UnitCap) { b.Stall = StallReason.OutputFull; return; } // wait for room
+                if (OrdinaryUnitCount >= UnitCap) { b.Stall = StallReason.UnitCap; return; } // wait for room
                 // Spread at the rally point (9 Nov: three units on one spot looked like one): the n-th of this building's living units stands on a spiral round it.
                 int made = 0;
                 for (int s = 0; s < Units.High; s++) if (Units.IsAlive(s) && Units.madeBy[s] == b.Id) made++;

@@ -85,7 +85,8 @@ namespace Hollowtide.Game
                         if (!Enum.TryParse(c.Phase, true, out Phase p)) return Result.Fail(Reasons.UnknownKind);
                         if (!apply) return Result.Success;
                         SetPhase(p);
-                        if (p == Phase.Dusk) PreviewWaves();
+                        if (p == Phase.Day) activeRift = -1;
+                        if (p == Phase.Dusk) { ChooseRift(); PreviewWaves(); }
                         if (p == Phase.Night) StartNight();
                         State.Refresh();
                         return Result.Success;

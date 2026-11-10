@@ -285,7 +285,7 @@ namespace Hollowtide.Core
 
     /// <summary>Why a building is not working right now, for the screen.</summary>
     /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).</summary>
-    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7 }
+    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7, UnitCap = 8 }
 
     /// <summary>The light on a standing building. None: no light at all; its reason says NotLit or Grace.</summary>
     public enum BuildingLight : byte { None = 0, Green = 1, Amber = 2, Red = 3 }

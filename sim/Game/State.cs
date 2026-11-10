@@ -10,6 +10,8 @@ namespace Hollowtide.Game
         /// <summary>Day number, 1 to the last night. Night n belongs to day n.</summary>
         public int Day;
         public Phase Phase;
+        /// <summary>The rift (index in the map's list) that sends tonight on a oneRiftPerNight map, from dusk to dawn; -1 every open rift.</summary>
+        public int ActiveRift = -1;
         public float SecondsLeftInPhase;
         public int SeasonIndex;
         public string Season;
@@ -497,6 +499,7 @@ namespace Hollowtide.Game
             c.Tick = sim.World.Tick;
             c.Day = sim.day;
             c.Phase = sim.phase;
+            c.ActiveRift = sim.activeRift;
             c.SecondsLeftInPhase = sim.phaseTicksLeft * SimTime.Dt;
             c.SeasonIndex = sim.seasonIndex;
             c.Season = sim.Season.Name;

@@ -228,7 +228,11 @@ sim-sync:
 
 # Build and test the sim. It no longer copies into Unity: commit, then tell the hash; shift-world syncs it.
 sim-check:
-	$(DOTNET) test Hollowtide.sln
+	caffeinate -i $(DOTNET) test Hollowtide.sln
+
+# The fast set, before every sim commit (about 1 min 20 s): everything but the tests marked speed=slow.
+sim-fast:
+	caffeinate -i $(DOTNET) test sim-tests --filter "speed!=slow"
 
 # shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
 ui-check:

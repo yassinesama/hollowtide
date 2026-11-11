@@ -607,7 +607,9 @@ namespace Hollowtide.Game
                 return comingScratch;
             }
             WaveFor(night, comingScratch, out boss, out _);
-            foreach (var e in comingScratch) e.Count = (int)Math.Round(e.Count * (1 + 0.5 * closed)) * open;
+            // 11 Nov: on a oneRiftPerNight map one rift sends (both on a boss night), so the preview counts one, as ChooseRift does.
+            int sending = Waves.OneRiftPerNight && Map.Endless == null && open >= 2 && boss < 0 ? 1 : open;
+            foreach (var e in comingScratch) e.Count = (int)Math.Round(e.Count * (1 + 0.5 * closed)) * sending;
             return comingScratch;
         }
 

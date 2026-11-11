@@ -17,6 +17,17 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_next_night_counts_the_one_rift_that_sends_not_both()
+        {
+            var sim = Valley();
+            G.Run(sim, 2);
+            var line = sim.State.NextNight.Single(l => l.Kind == "runner");
+            var rows = new List<WaveEntry>();
+            sim.WaveFor(1, rows, out _, out _);
+            Assert.Equal(rows.Single(r => sim.Content.Tables.Enemies[r.Enemy].Name == "runner").Count, line.Count); // 11 Nov: was twice that, both rifts counted
+        }
+
+        [Fact]
         public void One_rift_sends_each_night_never_three_running_and_boss_nights_open_both()
         {
             var sim = Valley();

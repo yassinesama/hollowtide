@@ -511,7 +511,7 @@ namespace Hollowtide.Core
             if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
-            events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, 0, amount, pos);
+            events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, hitSource, amount, pos); // Other: who shot (11 Nov, for the bench's kill count)
             if (amount <= 0f && damage > 0f) events.Add(CoreEvents.Bounced, Enemies.IdOf(s), shot.Projectile, hitSource, 0, pos); // the tink: immune or armoured
             if (mult <= 0f || shrugged) return amount; // immune: the effect does not stick either
             float sec = shot.EffectSeconds;

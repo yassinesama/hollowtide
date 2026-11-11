@@ -31,6 +31,8 @@ namespace Hollowtide.Headless
             int nights = int.Parse(Arg("--nights", "12"));
             var seeds = (Arg("--seeds", "1")).Split(',').Select(ulong.Parse).ToArray();
             bool honestOnly = Array.IndexOf(args, "--honest-only") >= 0;
+            newcomer = Array.IndexOf(args, "--newcomer") >= 0;
+            showLog = Array.IndexOf(args, "--log") >= 0;
 
             var set = ContentSet.FromDirectory(contentDir);
             ulong hash = 1469598103934665603UL;
@@ -57,24 +59,30 @@ namespace Hollowtide.Headless
             Console.WriteLine(head + last);
         }
 
+        static bool newcomer, showLog;
+
         static ulong One(string contentDir, ContentSet set, string name, ulong seed, int nights, bool immortal, ulong hash)
         {
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", name + ".json"));
             var probe = Hollowtide.Game.Sim.Create(map, set, seed);
             int extra = Math.Max(0, nights - probe.Content.Calendar.TotalNights);
             var sim = Hollowtide.Game.Sim.Create(map, set, seed, new SimOptions { ExtraNights = extra, FireCannotGoOut = immortal });
-            var bot = new Bot(sim, generic: true);
+            var bot = new Bot(sim, generic: true, newcomer: newcomer);
             var low = new float[nights + 1];
             var taken = new float[nights + 1];
+            var hpTaken = new float[nights + 1];
             for (int n = 0; n <= nights; n++) low[n] = -1;
             var byKind = new Dictionary<int, float>();
             var byNightKind = new Dictionary<(int night, int kind), float>();
+            var lastHit = new Dictionary<int, int>();
+            var kills = new SortedDictionary<(int night, string who), int>();
             sim.World.OnCoreHurt = (kind, dmg) =>
             {
                 byKind[kind] = (byKind.TryGetValue(kind, out float d) ? d : 0) + dmg;
                 int day = sim.State.Clock.Day;
                 byNightKind[(day, kind)] = (byNightKind.TryGetValue((day, kind), out float dn) ? dn : 0) + dmg;
                 if (day >= 1 && day <= nights && sim.State.Hearthfire.MaxHp > 0) taken[day] += dmg / sim.State.Hearthfire.MaxHp * 100f;
+                if (day >= 1 && day <= nights) hpTaken[day] += dmg;
             };
             int fell = 0;
             int maxTicks = 20 * 60 * 90;
@@ -82,7 +90,17 @@ namespace Hollowtide.Headless
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
                 bot.Step();
-                sim.Tick();
+                foreach (var e in sim.Tick())
+                {
+                    if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastHit[e.Id] = e.Other;
+                    if (e.Type == CoreEvents.Died && e.Other == 1 && sim.State.Clock.Day <= nights && sim.State.Clock.Phase != Phase.Day)
+                    {
+                        string who = lastHit.TryGetValue(e.Id, out int by) ? Killer(sim, by) : "other";
+                        lastHit.Remove(e.Id);
+                        var key = (sim.State.Clock.Day, who);
+                        kills[key] = kills.TryGetValue(key, out int kc) ? kc + 1 : 1;
+                    }
+                }
                 var st = sim.State;
                 int day = st.Clock.Day;
                 if (day > nights) break;
@@ -94,6 +112,7 @@ namespace Hollowtide.Headless
                 if (sim.Outcome == Outcome.Lost) { fell = day; atEnd = Holdings(sim); }
             }
             atEnd = atEnd ?? Holdings(sim);
+            if (showLog && !immortal) foreach (var l in bot.Log) Console.WriteLine("      bot: " + l);
             string result = fell > 0 ? $"fell n{fell}" : sim.State.Clock.Day > nights || sim.Outcome == Outcome.Won ? $"held {nights}" : $"cut day {sim.State.Clock.Day}";
             if (immortal) result = "played";
             var line = $"{name,-15}{seed,-6}{sim.State.Ring,-6}{result,-13}";
@@ -113,9 +132,24 @@ namespace Hollowtide.Headless
                 var onWorst = byNightKind.Where(kv => kv.Key.night == worst).OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key.kind).Take(3)
                     .Select(kv => $"{sim.State.EnemyKindName(kv.Key.kind)} {kv.Value:0}");
                 Console.WriteLine($"    {(fell > 0 ? "at the fall" : "at the end")}: {atEnd}; worst night n{worst}: {string.Join(", ", onWorst.DefaultIfEmpty("no core damage"))}");
+                for (int n = 1; n <= nights; n++)
+                {
+                    if (low[n] < 0) break;
+                    var who = kills.Where(kv => kv.Key.night == n).Select(kv => $"{kv.Key.who} {kv.Value}");
+                    Console.WriteLine($"    n{n}: core lost {hpTaken[n]:0} hp, kills {string.Join(", ", who.DefaultIfEmpty("none"))}");
+                }
             }
             hash = (hash ^ sim.Hash()) * 1099511628211UL;
             return (hash ^ (ulong)fell) * 1099511628211UL;
+        }
+
+        /// <summary>Who an attacker id is, for the kill count: "bow" for the hero, a building's kind (arrow_tower, catapult), "units", else "other".</summary>
+        static string Killer(Hollowtide.Game.Sim sim, int id)
+        {
+            if (id == sim.State.Hero.Id) return "bow";
+            if (Ids.Kind(id) == Ids.KindUnit) return "units";
+            if (Ids.Kind(id) == Ids.KindBuilding && sim.World.Buildings.TryResolve(id, out int s)) return sim.Content.Tables.Buildings[sim.World.Buildings.Items[s].Kind].Name;
+            return "other";
         }
 
         /// <summary>What the bot has standing: towers by kind with the ammo they hold, walls, units by kind, the core level.</summary>

@@ -100,6 +100,7 @@ namespace Hollowtide.Game
                 g.Steps.Add(new PlanStep { RouteFrom = (g.Name, camp), RouteTo = to });
             }
             Log.Add($"night one: {towers} new arrow towers, palisades across {lanes.Count} roads: " + string.Join("; ", g.Steps.ConvertAll(x => x.Command != null ? Describe(x.Command) : $"belt {x.RouteFrom.Item2} to {x.RouteTo.Item1}{x.RouteTo.Item2}")));
+            if (Newcomer) { BuildNewcomerPlan(fire, lanes, feed); return; }
 
             // 1. wood: the nearest woods into a storehouse by the fire.
             var w1 = NearestNode("woods", fire);
@@ -166,6 +167,108 @@ namespace Hollowtide.Game
             }
             Log.Add($"plan for {sim.Map.Key}: woods at {w1.Value}, {w2} and {w3}, store {storePos}, towers {t1} and {t2}" +
                     $"{(iron != null ? $", iron {iron.Value}" : "")}{(lapis != null ? $", lapis {lapis.Value}" : "")}{(coal != null ? $", coal {coal.Value}" : "")}");
+        }
+
+        /// <summary>
+        /// The newcomer (11 Nov, content's audit of what a new player does): after night one's towers, a camp straight into the core so the fire
+        /// reaches level 2 by about minute 2; a sawmill into the core for planks; a second sawmill and a mine into a combiner by the first lane,
+        /// its stone arrows belted to every tower; then a mason into the core and a catapult on its own mine (day 2); level 3 once that stands.
+        /// The hero tops the towers up by hand at dusk; by night he stands just inside the busier lane and shoots.
+        /// </summary>
+        public bool Newcomer;
+        /// <summary>Where the hero stands on each lane at night (the newcomer): 1.5 m out from the lane point toward its rift.</summary>
+        readonly List<Vec2> nightStands = new List<Vec2>();
+
+        void BuildNewcomerPlan(Vec2 fire, List<Vec2> lanes, List<(Vec2 at, (string, int) to)> towers)
+        {
+            WoodReserve = 10;
+            foreach (var l in lanes) nightStands.Add(l + (l - fire).Normalized * 1.5f);
+            var core = ("#" + sim.State.Hearthfire.Id, 0);
+
+            var w1 = NearestNode("woods", fire);
+            if (w1 == null) return;
+            var g = NewGroup("fire");
+            int c1 = Step(g, Drill("woods", w1.Value, fire));
+            g.Steps.Add(new PlanStep { RouteFrom = (g.Name, c1), RouteTo = core });
+
+            var w2 = NearestNode("woods", fire);
+            if (w2 != null)
+            {
+                g = NewGroup("planks");
+                var sp = Spot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f);
+                int c2 = Step(g, Drill("woods", w2.Value, sp));
+                int saw = Step(g, new PlaceBuilding("sawmill", sp, 0));
+                RouteStep(g, c2, saw);
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, saw), RouteTo = core });
+            }
+
+            var away = (fire - lanes[0]).Normalized;                                  // behind the core, off the enemies' road
+            var beside = new Vec2(-away.y, away.x);
+            var catPos = Spot("catapult", fire + beside * 6f);                          // reserved first, so no belt is routed across it
+            var combPos = Spot("combiner", fire + away * 6f);
+            var w3 = NearestNode("woods", combPos);
+            var q1 = NearestNode("quarry", combPos);
+            if (w3 != null && q1 != null)
+            {
+                g = NewGroup("stone arrows");
+                var sp2 = Spot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f);
+                int c3 = Step(g, Drill("woods", w3.Value, sp2));
+                int saw2 = Step(g, new PlaceBuilding("sawmill", sp2, 0));
+                RouteStep(g, c3, saw2);
+                int comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
+                RouteStep(g, saw2, comb);
+                int m1 = Step(g, Drill("quarry", q1.Value, combPos));
+                RouteStep(g, m1, comb);
+                foreach (var (_, to) in towers) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, comb), RouteTo = to });
+            }
+
+            var q2 = NearestNode("quarry", fire);
+            if (q2 != null)
+            {
+                g = NewGroup("blocks");
+                var mp = Spot("mason", q2.Value + (fire - q2.Value).Normalized * 4f);
+                int m2 = Step(g, Drill("quarry", q2.Value, mp));
+                int mason = Step(g, new PlaceBuilding("mason", mp, 0));
+                RouteStep(g, m2, mason);
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, mason), RouteTo = core });
+            }
+
+            var q3 = NearestNode("quarry", catPos);
+            g = NewGroup("catapult");
+            int cat = Step(g, new PlaceBuilding("catapult", catPos, 0));
+            if (q3 != null) { int m3 = Step(g, Drill("quarry", q3.Value, catPos)); RouteStep(g, m3, cat); }
+            Log.Add($"newcomer plan: fire camp {w1.Value}, combiner {combPos}, catapult {catPos}, {towers.Count} towers to arm with stone arrows");
+        }
+
+        /// <summary>The same building on the nearest free spot (an extractor: on the nearest free node of the kind under it), or null when there is none.</summary>
+        PlaceBuilding Moved(PlaceBuilding pb)
+        {
+            if (IsExtractor(pb.Kind))
+            {
+                var st = sim.State;
+                string kind = null;
+                for (int s = 0; s < st.Nodes.High && kind == null; s++)
+                    if (st.Nodes.IsAlive(s) && Vec2.DistSq(st.Nodes.Items[s].Pos, pb.Pos) < 2f) kind = st.NodeKindName(st.Nodes.Items[s].Kind);
+                var n = kind == null ? null : NearestNode(kind, pb.Pos);
+                return n == null ? null : new PlaceBuilding(pb.Kind, n.Value, pb.Rotation);
+            }
+            var p = Spot(pb.Kind, pb.Pos);
+            return Vec2.DistSq(p, pb.Pos) < 0.01f ? null : new PlaceBuilding(pb.Kind, p, pb.Rotation);
+        }
+
+        /// <summary>The newcomer hero's place tonight: inside the lane with the most enemies within 30 m of it (the first lane when none).</summary>
+        Vec2 NightStand()
+        {
+            var st = sim.State;
+            int best = 0, bestN = -1;
+            for (int i = 0; i < nightStands.Count; i++)
+            {
+                int n = 0;
+                for (int s = 0; s < st.Enemies.High; s++)
+                    if (st.Enemies.IsAlive(s) && Vec2.DistSq(new Vec2(st.Enemies.X[s], st.Enemies.Y[s]), nightStands[i]) < 900f) n++;
+                if (n > bestN) { bestN = n; best = i; }
+            }
+            return nightStands[best];
         }
 
         /// <summary>How far from p, along dir, the ground stays walkable (up to 12 m), less a little so a wall ends on the rock's edge.</summary>

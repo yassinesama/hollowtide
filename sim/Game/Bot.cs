@@ -69,9 +69,10 @@ namespace Hollowtide.Game
         bool genericPlan;
         int calledOnDay;
 
-        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true, bool generic = false)
+        public Bot(Sim sim, bool bossLane = false, bool feedByHand = true, bool buildPlan = true, bool generic = false, bool newcomer = false)
         {
             this.sim = sim;
+            Newcomer = newcomer;
             BossLane = bossLane;
             FeedByHand = feedByHand;
             BuildPlan = buildPlan;
@@ -476,6 +477,14 @@ namespace Hollowtide.Game
                         }
                         break;
                     }
+                    // 11 Nov: a belt laid since the plan was made crosses the spot: the generic plan moves the building to the nearest free spot
+                    // (an extractor to the nearest free node of its kind) instead of dropping it, since nothing is routed to it yet.
+                    if (genericPlan && step.Command is PlaceBuilding moved && r.Reason.StartsWith("belt_crosses") && Moved(moved) is PlaceBuilding again)
+                    {
+                        step.Command = again;
+                        Log.Add($"t={st.Clock.Tick / 20,4}s a belt crosses the {Describe(moved)}: moved to {again.Pos}");
+                        break;
+                    }
                     // Blocked here: only this group waits. After a minute of trying, this one step is dropped and the group goes on.
                     step.BlockedSeconds++;
                     if (step.BlockedSeconds >= 60)
@@ -599,7 +608,7 @@ namespace Hollowtide.Game
             heroCooldown = 10; // think twice a second
 
             if (h.State == HeroState.Loading || h.State == HeroState.Unloading) return; // let busy hands finish
-            if (FeedByHand && st.Clock.Phase != Phase.Day && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking || h.State == HeroState.Gathering) && FeedLaneTower()) return;
+            if (FeedByHand && st.Clock.Phase != Phase.Day && !(Newcomer && st.Clock.Phase == Phase.Night) && (h.State == HeroState.Idle || h.State == HeroState.Shooting || h.State == HeroState.Walking || h.State == HeroState.Gathering) && FeedLaneTower()) return;
             if (FeedByHand && st.Clock.Phase == Phase.Day && lacking == null && HandAmmoShort() is string shortAmmo)
                 lacking = shortAmmo; // stock up before dusk on what the hand-fed towers eat
 
@@ -610,6 +619,14 @@ namespace Hollowtide.Game
                 int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
                 if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
                 if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
+                if (genericPlan && Newcomer && nightStands.Count > 0)
+                {
+                    // The newcomer stands just inside the busier lane and shoots what comes (his bow fires by itself at what is in range).
+                    var stand = NightStand();
+                    if (Vec2.Dist(h.Pos, stand) > 1.5f) sim.Apply(new HeroMove(stand));
+                    if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
+                    return;
+                }
                 if (genericPlan)
                 {
                     // The generic plan holds night one the way Yassine does: the hero fights at the core, on the busier lane's side, with his units.

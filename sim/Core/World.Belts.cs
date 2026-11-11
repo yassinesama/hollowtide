@@ -30,6 +30,7 @@ namespace Hollowtide.Core
                             b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
                             // Waiting with its item: the next one starts from nothing once that one leaves (a full cycle, its usual spacing).
                             if (b.Stall == StallReason.OutputFull) { b.ExtractCarry = 0; b.Progress = 0; }
+                            if (b.Stall == StallReason.None && b.Paused && b.ExtractCarry <= 0f) { b.Stall = StallReason.Paused; b.Progress = 0; } // paused: no new item; one under way finishes
                             if (b.Stall != StallReason.None) break;
                             b.ExtractCarry += dt * (k.FewNodes > 0 ? 1f : ExtractSpeedScale) * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
                             b.Progress = b.ExtractCarry;
@@ -43,6 +44,7 @@ namespace Hollowtide.Core
                                 CountRate(ref b, 0, n.Item, 1);
                                 events.Add(CoreEvents.ItemProduced, b.Id, n.Item, 0, 1, b.Pos);
                                 if (n.Remaining < 1f) events.Add(CoreEvents.NodeEmptied, n.Id, n.Item, b.Id, 0, n.Pos);
+                                if (b.Paused) { b.ExtractCarry = 0f; b.Progress = 0f; break; }
                             }
                             break;
                         }
@@ -60,7 +62,7 @@ namespace Hollowtide.Core
         /// <summary>Nothing vanishes: the item leaves the pile into the unloader's output, and dismantling it hands that back.</summary>
         void StepUnloader(ref Building b, BuildingKind k, float dt)
         {
-            b.Stall = b.UnloaderItem < 0 ? StallReason.NothingPicked : pile[b.UnloaderItem] < 1 ? StallReason.PileEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
+            b.Stall = b.Paused ? StallReason.Paused : b.UnloaderItem < 0 ? StallReason.NothingPicked : pile[b.UnloaderItem] < 1 ? StallReason.PileEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
             if (b.Stall != StallReason.None) { b.ExtractCarry = 0; b.Progress = 0; return; }
             b.ExtractCarry += dt / Math.Max(0.01f, k.SecondsPerItem);
             b.Progress = b.ExtractCarry;
@@ -93,6 +95,7 @@ namespace Hollowtide.Core
 
         void StepRecipe(ref Building b, BuildingKind k, EventBuffer events)
         {
+            if (b.Recipe < 0 && b.Paused) { b.Stall = StallReason.Paused; return; } // paused: no new batch (one under way finishes below)
             if (b.Recipe < 0)
             {
                 bool capped = false, outFull = false;
@@ -182,6 +185,7 @@ namespace Hollowtide.Core
                     return b.Stock[item] < k.HopperMax;
                 case BuildingRole.Refiner:
                 case BuildingRole.Barracks:
+                    if (b.Paused) return false; // 11 Nov: a paused maker takes nothing, so its belt backs up
                     // 10 Nov: a barracks at the unit cap takes nothing more, so the belt backs up instead of filling it for units it cannot send out.
                     if (k.Role == BuildingRole.Barracks && OrdinaryUnitCount >= UnitCap) return false;
                     for (int r = 0; r < k.Recipes.Length; r++)

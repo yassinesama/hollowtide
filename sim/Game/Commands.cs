@@ -58,6 +58,8 @@ namespace Hollowtide.Game
     /// <summary>The stone upgrade: pays the row's stoneUpgradeCost, Material 1 (stone), hit points times stoneHpScale (healed by the difference). Refused: no_stone, already_stone, wrecked, unknown_kind (no upgrade for this kind), no_target.</summary>
     public record UpgradeBuilding(int Id) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
+    /// <summary>11 Nov: stop or restart a producing building (camp, mine, maker, barracks, unloader). Paused it takes no input and starts no batch; one under way finishes. Building.Paused, stall "paused".</summary>
+    public record SetPaused(int BuildingId, bool Paused) : Command;
     /// <summary>The item an unloader takes from the pile, an index into the items; -1 clears it. The building row's UnloaderItem shows it. no_target for any other building.</summary>
     public record SetUnloaderItem(int Id, int Item) : Command;
     public record SetRally(int BarracksId, Vec2 Pos) : Command;
@@ -226,6 +228,7 @@ namespace Hollowtide.Game
         public const string WrongItem = "wrong_item";
         public const string BadShape = "bad_shape";
         public const string UnknownKind = "unknown_kind";
+        public const string CannotPause = "cannot_pause";   // SetPaused on a building that does not produce (a tower, a wall, the core)
         /// <summary>The core's level is too low for this building, wall, item or upgrade.</summary>
         public const string Locked = "locked";
         /// <summary>The reason a locked thing gives: locked_2 when it opens at core level 2.</summary>

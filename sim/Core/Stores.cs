@@ -320,7 +320,7 @@ namespace Hollowtide.Core
 
     /// <summary>Why a building is not working right now, for the screen.</summary>
     /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).</summary>
-    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7, UnitCap = 8 }
+    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7, UnitCap = 8, Paused = 9 }
 
     /// <summary>The light on a standing building. None: no light at all; its reason says NotLit or Grace.</summary>
     public enum BuildingLight : byte { None = 0, Green = 1, Amber = 2, Red = 3 }
@@ -334,12 +334,14 @@ namespace Hollowtide.Core
     {
         None = 0, NoTrees = 1, NoInput = 2, OutputFull = 3, Frozen = 4, WrongMix = 5, NothingPicked = 6, PileEmpty = 7,
         FewTrees = 8, BackingUp = 9, Slow = 10, LowShots = 11, EmptyShots = 12, QuietStore = 13, NoBelt = 14, PileLow = 15, GoalLow = 16, GoalGoingOut = 17,
-        RockEmpty = 18, NotLit = 19, Grace = 20,
+        RockEmpty = 18, NotLit = 19, Grace = 20, Paused = 21,
     }
 
     public struct Building
     {
         public int Id;
+        /// <summary>Paused by the player (11 Nov): takes no input and starts no new batch; one under way finishes. StallReason.Paused.</summary>
+        public bool Paused;
         public int Kind;
         public Vec2 Pos;
         public int Rotation;

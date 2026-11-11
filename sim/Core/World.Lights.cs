@@ -147,6 +147,7 @@ namespace Hollowtide.Core
         BuildingLight WorkLight(in Building b, BuildingKind k, out LightReason why)
         {
             why = LightReason.None;
+            if (b.Paused) { why = LightReason.Paused; return BuildingLight.Amber; } // the player stopped it: amber, never red
             if (b.IdleTicks >= LightStoppedTicks)
             {
                 // A way out that is full is a line backing up, which clears by itself; so is a barracks at the unit cap. Only no way out at all is stopped.

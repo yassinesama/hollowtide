@@ -204,36 +204,62 @@ namespace Hollowtide.Core
         public bool EndlessPile;
 
         /// <summary>
-        /// Planks pay for wood (Yassine, 8 Nov evening, "Planks pay for wood"): a plank stands in for a wood one for one in every cost; the pile pays
-        /// wood first, then planks for the rest. Set by the game layer (-1: no stand in). What planks paid for a thing is remembered under its id
-        /// (planksIn), and a refund of its wood gives those planks back first.
+        /// Refined pays double (Yassine, 11 Nov; before, 8 Nov, a plank paid one wood): where a cost asks for a raw item that has a refined form
+        /// (a pair set by the game layer: wood and plank, stone and block), the pile pays the raw first and covers what is missing with the
+        /// refined at StandInRate raw each, rounded up (3 wood short takes 2 planks, the half left over is spent). Only the refined the cost does
+        /// not itself ask for stands in. What the refined paid for a thing is remembered under its id and comes back first on a refund.
+        /// WoodItem and StandInItem are the first pair (kept for the callers that name wood).
         /// </summary>
         public int WoodItem = -1, StandInItem = -1;
-        readonly System.Collections.Generic.Dictionary<int, int> planksIn = new System.Collections.Generic.Dictionary<int, int>();
+        /// <summary>Every pair after the first: RawItems[i] is paid with RefinedItems[i]. Set by the game layer.</summary>
+        public int[] RawItems = new int[0], RefinedItems = new int[0];
+        public int StandInRate = 2;
+        readonly System.Collections.Generic.Dictionary<long, int> refinedIn = new System.Collections.Generic.Dictionary<long, int>();
 
-        /// <summary>The planks paid in place of wood for this thing, still to give back on a refund.</summary>
-        public int PlanksPaidFor(int id) => planksIn.TryGetValue(id, out int n) ? n : 0;
+        static long PaidKey(int id, int raw) => ((long)id << 20) ^ (uint)raw;
 
-        /// <summary>How many of this cost's wood the stand in would pay right now (0 when the pile's wood covers it or there is no stand in).</summary>
-        public int StandInFor(Cost c, float scale = 1f)
+        /// <summary>The refined item that stands in for this raw one, or -1.</summary>
+        public int RefinedOf(int raw)
         {
-            if (WoodItem < 0 || StandInItem < 0) return 0;
-            int wood = 0, own = 0;
-            for (int i = 0; i < c.Items.Length; i++)
-            {
-                if (c.Items[i] == WoodItem) wood += Need(c.Counts[i], scale);
-                else if (c.Items[i] == StandInItem) own += Need(c.Counts[i], scale);
-            }
-            return Math.Max(0, Math.Min(wood - Math.Min(wood, pile[WoodItem]), pile[StandInItem] - own));
+            if (raw < 0) return -1;
+            if (raw == WoodItem) return StandInItem;
+            for (int i = 0; i < RawItems.Length; i++) if (RawItems[i] == raw) return RefinedItems[i];
+            return -1;
         }
 
-        /// <summary>Wood plus the planks this cost does not itself need: what can pay its wood.</summary>
-        int WoodAvailable(Cost c, float scale)
+        /// <summary>Refined items needed to cover this much missing raw.</summary>
+        int RefinedToCover(int missingRaw) => missingRaw <= 0 ? 0 : (missingRaw + StandInRate - 1) / StandInRate;
+
+        /// <summary>The planks paid in place of wood for this thing, still to give back on a refund.</summary>
+        public int PlanksPaidFor(int id) => RefinedPaidFor(id, WoodItem);
+
+        public int RefinedPaidFor(int id, int raw) => refinedIn.TryGetValue(PaidKey(id, raw), out int n) ? n : 0;
+
+        /// <summary>How many planks would stand in for this cost's wood right now (0 when the pile's wood covers it or there is no stand in).</summary>
+        public int StandInFor(Cost c, float scale = 1f) => StandInFor(c, WoodItem, scale);
+
+        /// <summary>How many refined would stand in for this cost's raw item right now.</summary>
+        public int StandInFor(Cost c, int raw, float scale = 1f)
         {
-            if (StandInItem < 0) return pile[WoodItem];
+            int refined = RefinedOf(raw);
+            if (refined < 0) return 0;
+            int need = 0, own = 0;
+            for (int i = 0; i < c.Items.Length; i++)
+            {
+                if (c.Items[i] == raw) need += Need(c.Counts[i], scale);
+                else if (c.Items[i] == refined) own += Need(c.Counts[i], scale);
+            }
+            return Math.Max(0, Math.Min(RefinedToCover(need - Math.Min(need, pile[raw])), pile[refined] - own));
+        }
+
+        /// <summary>Raw plus what the refined this cost does not itself need can pay of it.</summary>
+        int RawAvailable(Cost c, int raw, float scale)
+        {
+            int refined = RefinedOf(raw);
+            if (refined < 0) return pile[raw];
             int own = 0;
-            for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] == StandInItem) own += Need(c.Counts[i], scale);
-            return pile[WoodItem] + Math.Max(0, pile[StandInItem] - own);
+            for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] == refined) own += Need(c.Counts[i], scale);
+            return pile[raw] + Math.Max(0, pile[refined] - own) * StandInRate;
         }
 
         public bool CanAfford(Cost c, float scale = 1f) => MissingReason(c, scale) == null;
@@ -242,16 +268,13 @@ namespace Hollowtide.Core
         public string MissingReason(Cost c, float scale = 1f)
         {
             for (int i = 0; i < c.Items.Length; i++)
-            {
-                int have = c.Items[i] == WoodItem && WoodItem >= 0 ? WoodAvailable(c, scale) : pile[c.Items[i]];
-                if (have < Need(c.Counts[i], scale)) return "not_enough_" + Tables.Items[c.Items[i]];
-            }
+                if (RawAvailable(c, c.Items[i], scale) < Need(c.Counts[i], scale)) return "not_enough_" + Tables.Items[c.Items[i]];
             return null;
         }
 
         /// <summary>
         /// MissingReason for one more cost after what owed already holds (per item, earlier costs of the same group not yet paid): null when the
-        /// pile covers them all, and then this cost is added to owed. Planks stand in for wood as in Pay.
+        /// pile covers them all, and then this cost is added to owed. Refined stands in for raw as in Pay.
         /// </summary>
         public string MissingReasonAfter(Cost c, float scale, int[] owed)
         {
@@ -259,7 +282,8 @@ namespace Hollowtide.Core
             {
                 int item = c.Items[i], need = Need(c.Counts[i], scale);
                 int have = pile[item] - owed[item];
-                if (item == WoodItem && WoodItem >= 0 && StandInItem >= 0) have += Math.Max(0, pile[StandInItem] - owed[StandInItem]);
+                int refined = RefinedOf(item);
+                if (refined >= 0) have += Math.Max(0, pile[refined] - owed[refined]) * StandInRate;
                 if (have < need) return "not_enough_" + Tables.Items[item];
             }
             for (int i = 0; i < c.Items.Length; i++) owed[c.Items[i]] += Need(c.Counts[i], scale);
@@ -268,57 +292,69 @@ namespace Hollowtide.Core
 
         public void Pay(Cost c, float scale = 1f, int toId = 0, Vec2 toPos = default)
         {
-            // Everything but wood first, so a cost that also wants planks keeps its own.
-            for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] != WoodItem || WoodItem < 0) AddToPile(c.Items[i], -Need(c.Counts[i], scale), toId, toPos);
-            for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] == WoodItem && WoodItem >= 0) PayWood(Need(c.Counts[i], scale), toId, toPos);
+            // Everything without a stand in first, so a cost that also wants planks keeps its own.
+            for (int i = 0; i < c.Items.Length; i++) if (RefinedOf(c.Items[i]) < 0) AddToPile(c.Items[i], -Need(c.Counts[i], scale), toId, toPos);
+            for (int i = 0; i < c.Items.Length; i++) if (RefinedOf(c.Items[i]) >= 0) PayRaw(c.Items[i], Need(c.Counts[i], scale), toId, toPos);
         }
 
         /// <summary>Takes this much wood from the pile, planks for what the wood does not cover, and remembers the planks under toId.</summary>
-        public void PayWood(int need, int toId, Vec2 toPos)
+        public void PayWood(int need, int toId, Vec2 toPos) => PayRaw(WoodItem, need, toId, toPos);
+
+        /// <summary>Takes this much of a raw item, its refined form for what the raw does not cover (StandInRate each, rounded up), remembered under toId.</summary>
+        public void PayRaw(int raw, int need, int toId, Vec2 toPos)
         {
-            int fromWood = StandInItem < 0 ? need : Math.Min(need, Math.Max(0, pile[WoodItem]));
-            AddToPile(WoodItem, -fromWood, toId, toPos);
-            int planks = need - fromWood;
-            if (planks <= 0) return;
-            AddToPile(StandInItem, -planks, toId, toPos);
-            planksIn[toId] = PlanksPaidFor(toId) + planks;
+            int refined = RefinedOf(raw);
+            int fromRaw = refined < 0 ? need : Math.Min(need, Math.Max(0, pile[raw]));
+            AddToPile(raw, -fromRaw, toId, toPos);
+            int cover = RefinedToCover(need - fromRaw);
+            if (cover <= 0) return;
+            AddToPile(refined, -cover, toId, toPos);
+            refinedIn[PaidKey(toId, raw)] = RefinedPaidFor(toId, raw) + cover;
         }
 
         public void Refund(Cost c, float scale = 1f, int fromId = 0, Vec2 fromPos = default)
         {
             for (int i = 0; i < c.Items.Length; i++)
             {
-                if (c.Items[i] == WoodItem && WoodItem >= 0) RefundWood(Need(c.Counts[i], scale), fromId, fromPos);
+                if (RefinedOf(c.Items[i]) >= 0) RefundRaw(c.Items[i], Need(c.Counts[i], scale), fromId, fromPos);
                 else AddToPile(c.Items[i], Need(c.Counts[i], scale), fromId, fromPos);
             }
         }
 
         /// <summary>Gives this much wood back: first the planks fromId paid in its place, then wood.</summary>
-        public void RefundWood(int amount, int fromId, Vec2 fromPos)
+        public void RefundWood(int amount, int fromId, Vec2 fromPos) => RefundRaw(WoodItem, amount, fromId, fromPos);
+
+        /// <summary>Gives this much of a raw item back: first the refined fromId paid in its place (each worth StandInRate), then raw for the rest.</summary>
+        public void RefundRaw(int raw, int amount, int fromId, Vec2 fromPos)
         {
-            int planks = Math.Min(amount, PlanksPaidFor(fromId));
-            if (planks > 0)
+            int refined = RefinedOf(raw), paid = RefinedPaidFor(fromId, raw);
+            int back = Math.Min(paid, RefinedToCover(amount));
+            if (back > 0)
             {
-                AddToPile(StandInItem, planks, fromId, fromPos);
-                int left = PlanksPaidFor(fromId) - planks;
-                if (left > 0) planksIn[fromId] = left; else planksIn.Remove(fromId);
+                AddToPile(refined, back, fromId, fromPos);
+                if (paid - back > 0) refinedIn[PaidKey(fromId, raw)] = paid - back; else refinedIn.Remove(PaidKey(fromId, raw));
             }
-            if (amount - planks > 0) AddToPile(WoodItem, amount - planks, fromId, fromPos);
+            int rest = amount - back * StandInRate;
+            if (rest > 0) AddToPile(raw, rest, fromId, fromPos);
         }
 
-        /// <summary>A sum of items the pile is short of, per item (amounts by item index): wood counts the planks the sum does not itself need.</summary>
+        /// <summary>A sum of items the pile is short of, per item (amounts by item index): a raw item counts the refined the sum does not itself need.</summary>
         public bool ShortOf(int[] amounts, int item)
         {
-            if (item == WoodItem && WoodItem >= 0 && StandInItem >= 0)
-                return amounts[item] > pile[WoodItem] + Math.Max(0, pile[StandInItem] - amounts[StandInItem]);
+            int refined = RefinedOf(item);
+            if (refined >= 0) return amounts[item] > pile[item] + Math.Max(0, pile[refined] - amounts[refined]) * StandInRate;
             return amounts[item] > pile[item];
         }
 
         /// <summary>Wood plus spare planks cover this much wood.</summary>
-        public bool WoodCovers(int need) => WoodItem >= 0 && pile[WoodItem] + (StandInItem >= 0 ? Math.Max(0, pile[StandInItem]) : 0) >= need;
+        public bool WoodCovers(int need) => WoodItem >= 0 && pile[WoodItem] + (StandInItem >= 0 ? Math.Max(0, pile[StandInItem]) * StandInRate : 0) >= need;
 
-        /// <summary>A thing gone without a refund (destroyed): its plank memory goes with it.</summary>
-        public void ForgetPlanks(int id) => planksIn.Remove(id);
+        /// <summary>A thing gone without a refund (destroyed): what refined it paid is forgotten with it.</summary>
+        public void ForgetPlanks(int id)
+        {
+            refinedIn.Remove(PaidKey(id, WoodItem));
+            for (int i = 0; i < RawItems.Length; i++) refinedIn.Remove(PaidKey(id, RawItems[i]));
+        }
 
         static int Need(float count, float scale) => Cost.Charge(count, scale);
 
@@ -559,7 +595,7 @@ namespace Hollowtide.Core
                     {
                         if (!Buildings.IsAlive(s)) continue;
                         ref readonly Building b = ref Buildings.items[s];
-                        h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress); h.Add(b.Wrecked);
+                        h.Add(b.Id); h.Add(b.Hp); h.Add(b.StockTotal); h.Add(b.OutTotal); h.Add(b.Progress); h.Add(b.Wrecked); h.Add(b.Paused);
                         for (int i = 0; i < b.CrossCount; i++) { h.Add(b.Crossing[i].Item); h.Add(b.Crossing[i].Dist); }
                     }
                     break;

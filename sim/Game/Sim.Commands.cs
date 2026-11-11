@@ -238,6 +238,7 @@ namespace Hollowtide.Game
                 case RepairWall c: return DoRepairWall(c, apply);
                 case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
+                case SetPaused c: return DoSetPaused(c, apply);
                 case SetUnloaderItem c: return DoSetUnloaderItem(c, apply);
                 case SetRally c: return DoSetRally(c, apply);
                 case HeroMove c: return DoHeroMove(c, apply);
@@ -622,13 +623,20 @@ namespace Hollowtide.Game
         Dictionary<string, int> PaysForTotals(int[] totals)
         {
             var d = new Dictionary<string, int>();
-            int wood = Content.Wood, plank = World.StandInItem;
-            int planks = 0;
-            if (wood >= 0 && plank >= 0 && totals[wood] > 0)
-                planks = Math.Max(0, Math.Min(totals[wood] - Math.Min(totals[wood], World.PileOf(wood)), World.PileOf(plank) - totals[plank]));
+            var add = new int[totals.Length];
             for (int i = 0; i < totals.Length; i++)
             {
-                int n = totals[i] + (i == plank ? planks : 0) - (i == wood ? planks : 0);
+                int refined = World.RefinedOf(i);
+                if (refined < 0 || totals[i] <= 0) continue;
+                int missing = totals[i] - Math.Min(totals[i], World.PileOf(i));
+                int stand = Math.Max(0, Math.Min((missing + World.StandInRate - 1) / World.StandInRate, World.PileOf(refined) - totals[refined]));
+                if (stand <= 0) continue;
+                add[i] -= totals[i] - Math.Min(totals[i], World.PileOf(i));
+                add[refined] += stand;
+            }
+            for (int i = 0; i < totals.Length; i++)
+            {
+                int n = totals[i] + add[i];
                 if (n > 0) d[Content.Tables.Items[i]] = n;
             }
             return d;
@@ -763,6 +771,17 @@ namespace Hollowtide.Game
             return new Result(true, null, refund);
         }
 
+        Result DoSetPaused(SetPaused c, bool apply)
+        {
+            if (!World.Buildings.TryResolve(c.BuildingId, out int bs)) return Result.Fail(Reasons.NoTarget);
+            ref var b = ref World.Buildings.items[bs];
+            var role = Content.Tables.Buildings[b.Kind].Role;
+            if (role != BuildingRole.Extractor && role != BuildingRole.Refiner && role != BuildingRole.Barracks && role != BuildingRole.Unloader) return Result.Fail(Reasons.CannotPause);
+            if (b.Wrecked) return Result.Fail(Reasons.NoTarget);
+            if (apply) b.Paused = c.Paused;
+            return Result.Success;
+        }
+
         Result DoSetTargetRule(SetTargetRule c, bool apply)
         {
             if ((byte)c.Rule > (byte)TargetRule.Nearest) return Result.Fail(Reasons.UnknownKind);
@@ -794,7 +813,7 @@ namespace Hollowtide.Game
             string item = Content.Tables.Items[kind.RepairItem];
             var cost = new Dictionary<string, int> { [item] = need };
             bool wood = kind.RepairItem == Content.Wood;
-            int have = wood ? World.PileOf(kind.RepairItem) + (plankItem >= 0 ? World.PileOf(plankItem) : 0) : World.PileOf(kind.RepairItem);
+            int have = wood ? World.PileOf(kind.RepairItem) + (plankItem >= 0 ? World.PileOf(plankItem) * World.StandInRate : 0) : World.PileOf(kind.RepairItem);
             int lacks = need - have;
             if (lacks > 0) return new Result(false, "not_enough_" + item) { Missing = new Dictionary<string, int> { [item] = lacks }, Cost = cost };
             var repairTotals = new int[Content.Tables.Items.Count];
@@ -946,7 +965,7 @@ namespace Hollowtide.Game
             foreach (var (item, count) in CoreBill) if (item == plankItem) billPlanks += count;
             foreach (var (item, count) in CoreBill)
             {
-                int have = item == Content.Wood && plankItem >= 0 ? World.PileOf(item) + Math.Max(0, World.PileOf(plankItem) - billPlanks) : item < 0 ? 0 : World.PileOf(item);
+                int have = item == Content.Wood && plankItem >= 0 ? World.PileOf(item) + Math.Max(0, World.PileOf(plankItem) - billPlanks) * World.StandInRate : item < 0 ? 0 : World.PileOf(item);
                 int lacks = item < 0 ? 0 : count - have;
                 if (lacks <= 0) continue;
                 missing = missing ?? new Dictionary<string, int>();
@@ -1087,19 +1106,18 @@ namespace Hollowtide.Game
             return r;
         }
 
-        /// <summary>What a cost takes from the pile now, item name to count: the wood line split into wood and the planks that stand in for the rest.</summary>
+        /// <summary>What a cost takes from the pile now, item name to count: a raw line (wood, stone) split into the raw the pile has and the refined that stands in for the rest (11 Nov: one refined pays two raw).</summary>
         Dictionary<string, int> PaysFor(Cost c, float scale = 1f)
         {
             var d = new Dictionary<string, int>();
-            int planks = World.StandInFor(c, scale);
+            void Add(int item, int n) { if (n <= 0) return; string name = Content.Tables.Items[item]; d[name] = (d.TryGetValue(name, out int had) ? had : 0) + n; }
             for (int i = 0; i < c.Items.Length; i++)
             {
-                int n = Cost.Charge(c.Counts[i], scale);
-                if (c.Items[i] == Content.Wood && planks > 0) n -= planks;
-                string name = Content.Tables.Items[c.Items[i]];
-                d[name] = (d.TryGetValue(name, out int had) ? had : 0) + n;
+                int item = c.Items[i], n = Cost.Charge(c.Counts[i], scale);
+                int refined = World.RefinedOf(item), stand = refined >= 0 ? World.StandInFor(c, item, scale) : 0;
+                if (stand > 0) { Add(item, Math.Min(n, World.PileOf(item))); Add(refined, stand); }
+                else Add(item, n);
             }
-            if (planks > 0) { string p = Content.Tables.Items[World.StandInItem]; d[p] = (d.TryGetValue(p, out int had) ? had : 0) + planks; }
             return d;
         }
 

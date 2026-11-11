@@ -126,9 +126,11 @@ namespace Hollowtide.Game
             events = new EventBuffer(content.Tables.Limits.MaxEvents);
             var t = content.Tables;
 
-            // Planks pay for wood (8 Nov evening): the world stands a plank in for a wood one in every cost.
+            // Refined pays double (11 Nov; 8 Nov a plank paid one wood): a plank pays two wood and a block two stone in any cost that asks for the raw.
             World.WoodItem = Content.Wood;
             World.StandInItem = Content.Tables.Items.Find("plank");
+            int stoneItem = Content.Tables.Items.Find("stone"), blockItem = Content.Tables.Items.Find("block");
+            if (stoneItem >= 0 && blockItem >= 0) { World.RawItems = new[] { stoneItem }; World.RefinedItems = new[] { blockItem }; }
             foreach (var w in map.Water) World.Grid.MarkWater(w.Polygon, w.Freezes, w.River);
             foreach (var w in map.Water) foreach (var f in w.Fords) World.Grid.MarkFord(f);
             foreach (var mt in map.Mountains) World.Grid.MarkMountain(mt.Polygon);

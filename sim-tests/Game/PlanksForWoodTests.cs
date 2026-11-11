@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Hollowtide.Sim.Tests.Game
 {
-    // Planks pay for wood (DESIGN.md, 8 Nov evening): a plank stands in for a wood one for one; the pile pays wood first, then planks; a refund
+    // Planks pay for wood (DESIGN.md, 8 Nov evening; 11 Nov "refined pays double": a plank pays two wood, rounded up); the pile pays wood first, then planks; a refund
     // gives back what was paid; not_enough_wood only when wood and planks together fall short.
     public class PlanksForWoodTests
     {
@@ -32,12 +32,12 @@ namespace Hollowtide.Sim.Tests.Game
             var check = sim.Check(new PlaceBuilding("arrow_tower", at, 0));
             Assert.True(check.Ok, check.ToString());
             Assert.Equal(4, check.Pays["wood"]);
-            Assert.Equal(6, check.Pays["plank"]);
+            Assert.Equal(3, check.Pays["plank"]);                                              // 6 wood short: 3 planks
             var built = sim.Apply(new PlaceBuilding("arrow_tower", at, 0));
             Assert.True(built.Ok, built.ToString());
             Assert.Equal(0, Pile(sim, "wood"));
-            Assert.Equal(14, Pile(sim, "plank"));
-            Assert.Equal(6, sim.World.PlanksPaidFor(built.Id));
+            Assert.Equal(17, Pile(sim, "plank"));
+            Assert.Equal(3, sim.World.PlanksPaidFor(built.Id));
         }
 
         [Fact]
@@ -55,9 +55,9 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Not_enough_wood_only_when_wood_and_planks_together_fall_short()
         {
-            Assert.Equal("not_enough_wood", Sim(wood: 4, planks: 5).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Reason);
-            Assert.True(Sim(wood: 4, planks: 6).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
-            Assert.True(Sim(wood: 0, planks: 10).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
+            Assert.Equal("not_enough_wood", Sim(wood: 4, planks: 2).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Reason);
+            Assert.True(Sim(wood: 4, planks: 3).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
+            Assert.True(Sim(wood: 0, planks: 5).Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
         }
 
         [Fact]
@@ -69,7 +69,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(check.Cost.ContainsKey("wood"), "a palisade costs wood");
             int wood = check.Cost["wood"];
             Assert.Equal(4, check.Pays["wood"]);
-            Assert.Equal(wood - 4 + (check.Cost.TryGetValue("plank", out int own) ? own : 0), check.Pays["plank"]);
+            Assert.Equal((wood - 4 + 1) / 2 + (check.Cost.TryGetValue("plank", out int own) ? own : 0), check.Pays["plank"]);
         }
     }
 }

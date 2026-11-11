@@ -80,7 +80,7 @@ namespace Hollowtide.Game
     /// <summary>One item on the core's bill: how many it asks and how many of those the pile holds now.</summary>
     /// <summary>
     /// One line of the core's bill: the item, how many, how many the pile holds toward it. On the wood line (planks pay for wood, 8 Nov evening)
-    /// Delivered counts the spare planks too, and FromPlanks says how many of Count the planks will pay (the rest is wood). 0 on other lines.
+    /// Delivered counts the spare planks too, and FromPlanks says how many planks will pay, each worth two wood since 11 Nov (the rest is wood). 0 on other lines.
     /// </summary>
     /// <summary>
     /// What a maker or barracks is doing (the card, 8 Nov night): the recipe it works (index in its kind's recipes, -1 idle), the unit kind that recipe
@@ -590,7 +590,7 @@ namespace Hollowtide.Game
             h.Lit = sim.lit;
             h.Hp = hf.Hp;
             h.MaxHp = hf.MaxHp;
-            int spareForFire = sim.World.StandInItem >= 0 ? Math.Max(0, sim.World.PileOf(sim.World.StandInItem)) : 0;
+            int spareForFire = sim.World.StandInItem >= 0 ? Math.Max(0, sim.World.PileOf(sim.World.StandInItem)) * sim.World.StandInRate : 0; // a plank pays two wood (11 Nov)
             h.WoodFed = sim.Content.Wood >= 0 ? Math.Min(sim.World.PileOf(sim.Content.Wood) + spareForFire, sim.WoodToNextLevel) : 0;
             h.WoodToNext = sim.WoodToNextLevel;
             h.RevealRadius = sim.HearthfireRevealRadius;
@@ -603,8 +603,8 @@ namespace Hollowtide.Game
                 if (item == sim.Content.Wood && sim.World.StandInItem >= 0)
                 {
                     int wood = sim.World.PileOf(item), spare = Math.Max(0, sim.World.PileOf(sim.World.StandInItem) - billPlanks);
-                    int fromWood = Math.Min(count, wood), fromPlanks = Math.Min(count - fromWood, spare);
-                    h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = fromWood + fromPlanks, FromPlanks = fromPlanks });
+                    int rate = sim.World.StandInRate, fromWood = Math.Min(count, wood), fromPlanks = Math.Min((count - fromWood + rate - 1) / rate, spare);
+                    h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, fromWood + fromPlanks * rate), FromPlanks = fromPlanks });
                 }
                 else h.Bill.Add(new CoreBillLine { Item = item, Count = count, Delivered = Math.Min(count, sim.World.PileOf(item)) });
             }

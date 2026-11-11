@@ -122,9 +122,41 @@ namespace Hollowtide.Game
                 var rd = new Reader(new BinaryReader(new MemoryStream(Unpack(body))), types, externals.list);
                 rd.objects.Add(root);
                 rd.ReadFields(root, root.GetType());
+                foreach (var o in rd.objects) Rehash(o);
             }
             catch (EndOfStreamException) { throw new SnapshotRefused("the save is cut short"); }
             catch (InvalidDataException) { throw new SnapshotRefused("the save is damaged"); }
+        }
+
+        /// <summary>
+        /// A key's hash code may differ from one run of the program to the next (a tuple's hash is seeded per process), so a table copied field by
+        /// field into a new process would look in the wrong buckets. Every Dictionary and HashSet whose key is not a number, an enum or a string is
+        /// emptied and filled again in its own order after a read, so its buckets are this process's.
+        /// </summary>
+        static void Rehash(object o)
+        {
+            var t = o.GetType();
+            if (!t.IsGenericType) return;
+            var def = t.GetGenericTypeDefinition();
+            bool dict = def == typeof(Dictionary<,>), set = def == typeof(HashSet<>);
+            if (!dict && !set) return;
+            var key = t.GetGenericArguments()[0];
+            if (key.IsPrimitive || key.IsEnum || key == typeof(string)) return;
+            var items = new List<object>();
+            foreach (var e in (System.Collections.IEnumerable)o) items.Add(e);
+            t.GetMethod("Clear").Invoke(o, null);
+            if (dict)
+            {
+                var d = (System.Collections.IDictionary)o;
+                var kvType = typeof(KeyValuePair<,>).MakeGenericType(t.GetGenericArguments());
+                var k = kvType.GetProperty("Key"); var v = kvType.GetProperty("Value");
+                foreach (var e in items) d.Add(k.GetValue(e), v.GetValue(e));
+            }
+            else
+            {
+                var add = t.GetMethod("Add");
+                foreach (var e in items) add.Invoke(o, new[] { e });
+            }
         }
 
         static byte[] Pack(byte[] raw)

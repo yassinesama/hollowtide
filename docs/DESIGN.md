@@ -788,3 +788,7 @@ Played, the valley is too big. It goes to half its size in each direction (100 b
 
 - Any producing building (camp, mine, refiner, combiner, barracks) can be paused and resumed by the player. Paused, it takes no inputs and makes nothing, and shows it.
 - A refined material is worth twice its raw one when paying a cost: something that costs 10 wood can be paid with 5 planks (same for blocks against stone). The pile's raw material is spent first unless there is not enough.
+
+## Recall the hero, dismiss a unit, 11 Nov 2026
+
+After his hero vanished or got stuck on the valley: the hero panel gets a Recall button that brings the hero back to the Hearthfire after a few seconds (the same as dying and coming back, without the wait penalty), usable any time. A selected unit gets Dismiss, which removes it and frees its place under the cap. These are the player's way out of any stuck spot; the stuck spots themselves still get fixed.

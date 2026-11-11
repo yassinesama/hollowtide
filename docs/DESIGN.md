@@ -818,3 +818,15 @@ The light cones on towers at night are removed (Yassine: a bad addition, they mu
 ## Sound picks, second pass, 11 Nov 2026
 
 From docs/sound/new-sounds.html: fire arrow F2 (was F1), shield burns S2 (was S0), necromancer raise R1 and death N2 unchanged, forge O0, working fire C2. Sawmill stays G1, rift W3, empty tower E2.
+
+## 11 Nov 2026, evening: enemy archers get a real look, a real shot and a counter
+
+Asked by Yassine while playing the 16:49 build.
+
+- **Look:** the bone archer is as good looking as the bosses: white bone with some blue on it (cloth, glow or bow string).
+- **Skeleton:** the archer sits on the default human skeleton (the same bones as our human units), so it inherits every human animation out of the box: walk, bow draw and release, hit, death.
+- **Bow shot:** a visible draw and release animation on every shot.
+- **Fire arrow:** the arrow is visible on the bow with a flame at its tip, and the archer holds the draw for about 3 seconds before letting go, so the player has time to see it coming. The 3 seconds is a sim rule (a wind-up), not only a picture.
+- **Death:** the archer has a dying animation (it has none today).
+- **Counter:** one tower must counter archers. Today none does and archers kill most towers. Default until he says otherwise: the arrow tower outranges the archer, so archers die on the way in. No new tower unless the numbers show this cannot work.
+- **Necromancer, same treatment** (added by Yassine minutes later): the necromancer also sits on the default human skeleton so it inherits the human animations (walk, cast, hit, death), with a proper dying animation and the boss level look.

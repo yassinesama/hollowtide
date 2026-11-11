@@ -834,3 +834,4 @@ Asked by Yassine while playing the 16:49 build.
 - **Hero bow (11 Nov, evening):** the hero visibly holds a bow and shoots with it: draw, release, arrow leaving the bow. Today it shows none of that. Same bow and same draw work as the enemy archer, done once and shared.
 - **Reload then shoot (11 Nov, evening):** every bow user (hero, our archers, enemy archers) shows a proper cycle on each shot: take an arrow, put it on the string, draw, release. It may be fast but it must be visible. Reuse a free animation if one exists on the human rig before making one.
 - **Crossbow is fine (11 Nov, evening):** if the free pack only has a crossbow, bow users carry a crossbow. Use the pack's own crossbow model and its own aim, shoot and reload animations rather than building a bow.
+- **Standing is not walking (11 Nov, evening):** our characters (hero and units) play the walk while standing still. Standing plays the pack's idle animation; walk plays only while moving.

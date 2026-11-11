@@ -12,11 +12,22 @@
 - Handover 16:52, the 16:49 app (sim bd7170c, content with the canyon props), shipped on Yassine's word before the pictures were read: fix for the invisible creatures (a destroyed burnt shield renderer threw in CreatureLook.Tint every frame, 3233 times in his game, cutting WorldGame.Update: mages vanished, towers looked frozen), tower light cones deleted, brighter night with rim light, silhouettes behind cliffs, Recall (Shift+H) and Dismiss, pause a building, a plank pays 2 wood, counts as picture plus have/need, fixed grouped pickers, locked ore labels, reach ring, minimap fog copy per run, Incoming only on a marching wave, H in build mode, canyon stacks and arches, flame cone. Not in it: hero healing, focus orders, enemy card, tech badges data, the F2 S2 O0 C2 sounds.
 - From his night 5 and 6 game on the valley: hero never healed (rule coming), mines refused beside locked ore said the wrong reason (fixed), decoration boulders looked like stone (fixed), minimap showed stale fog (fixed).
 
+- Evening build, handed over about 18:10 of the 17:52 app (third build of the cycle). Enemy archer is the pack's skeleton rogue in white and blue, necromancer is the skeleton mage in violet with a staff, both on the human bones with walk, cast and death clips.
+- Hero, our archer units and enemy archers carry the pack's crossbow and play reload, aim, shoot, with a visible bolt. Fire arrow has a real 3 s draw (kill the archer to cancel it).
+- Our 8 units are real animated models like the hero (UnitLook); characters stand on an idle instead of walking on the spot.
+- Archer counter without a new tower: towers shoot first whatever shoots them, fire arrow does 30 to buildings, down from 60.
+- Hero and units heal near the Hearthfire (green plus), tech boosts and boosted rates on the building card, Focus first row for units, hero and towers, enemy card on click.
+
 ### Next
 - Sim: snapshot save (instant Continue), nights 1 to 4 bot runs. World: flame jet that reads as fire, bigger dry droop, winter by day less white, icons. UI: menu on a dark ground with the HUD hidden. Feel: necromancer walk from the side, death.
 - Yassine: what "more things" means (variety or amount), forge O and fire C sound picks, the golden belt test.
 
 ### Notes
+- Lesson: look for a free asset already in the repo before building one. The skeleton rogue, skeleton mage, crossbow and reload clips were all sitting in the character pack.
+- Lesson: the pack ships spare weapons with their renderer switched off; SetActive does not turn them on.
+- Lesson: the dotnet compile lets World see the sim, Unity does not; one error only showed in the bridge check.
+- Replays of his logs drift because the game runs on Mono and the headless replayer on .NET 8 (float rounding). Fix planned: replay inside the app.
+- Open: aim pose still at the chest (60 degrees next), four enemy icons not re-rendered, a feel picture run froze twice at second 0 with its recording switches (not reproduced without them), ui-shots not run.
 - Known gaps in the 09:32 app: the menu shows over the game HUD; runner swing, tower jet, dry droop and necromancer walk and death are still unproven in pictures; winter by day too white; necromancer icon wrong; next boss countdown reads 0.
 - Yassine stopped necromancer balancing: polish the early game up to the catapult and iron arrows.
 

@@ -765,3 +765,9 @@ A stays a camera key (WASD). Attack-move is M, then a click (F and G are bar key
 - The game opens on a start menu, fast, without loading a map first. Entries for now: Campaign (the valley, twelve nights), Endless, Continue (resume the last save), and a Tests group (barracks, testbed, equilibrium, Mountain hold, First light).
 - Save and resume: the game saves on its own at each dawn and on quit; Continue resumes it. One slot for now.
 - `make play` must reach the menu in a few seconds. Measure where the start time goes first.
+
+## Polish the early game first, 11 Nov 2026
+
+- Focus: the early game, up to the catapult and iron arrows. That is how far most jam players get. No more necromancer balancing for now (he stays as built).
+- The hero shoots faster: 1.6 arrows a second (was 1.0), same damage.
+- Yassine wants more things in the game now that the base works (to be detailed with him).

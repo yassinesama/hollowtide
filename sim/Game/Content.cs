@@ -484,6 +484,8 @@ namespace Hollowtide.Game
         public JObject RingPatch;
         /// <summary>Hit points the Hearthfire gets back per second during the Day phase, never above its maximum.</summary>
         public float HearthfireHealPerSecondByDay;
+        /// <summary>11 Nov: within this many metres of the core the hero heals HeroHealPerSecond and every other unit UnitHealPerSecond; nowhere else.</summary>
+        public float HealRadius = 10f, HeroHealPerSecond = 3f, UnitHealPerSecond = 2f;
         /// <summary>The enemy kind marked guardsRift: one sits on each rift and its death closes that rift. -1 when none at this ring.</summary>
         public int RiftGuardKind = -1;
 
@@ -844,6 +846,9 @@ namespace Hollowtide.Game
                         bk.Role = BuildingRole.Storehouse;
                         bk.Removable = false;
                         g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
+                        g.HealRadius = Len(b, "healRadius", 10);
+                        g.HeroHealPerSecond = J.F(b, "heroHealPerSecond", 3);
+                        g.UnitHealPerSecond = J.F(b, "unitHealPerSecond", 2);
                         g.ReinforceLevel = J.I(b, "reinforceLevel", 1);
                         if (b["levels"] is JArray levels)
                             foreach (JObject l in levels)

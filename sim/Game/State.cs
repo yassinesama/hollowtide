@@ -94,7 +94,19 @@ namespace Hollowtide.Game
     /// how many of that one ("waiting for coal"), Queued (a barracks) how many more of this unit the stock on
     /// hand makes, at most its queue (5).
     /// </summary>
-    public struct MakeLine { public int Recipe, Item, Unit; public float Progress; public bool Running; public int Short; public int ShortItem, ShortOfItem; public int Queued; }
+    public struct MakeLine { public int Recipe, Item, Unit; public float Progress; public bool Running; public int Short; public int ShortItem, ShortOfItem; public int Queued;
+        /// <summary>11 Nov: what this recipe makes a minute (items, or units for a barracks) with the bought boosts, and without them.</summary>
+        public float PerMinute, BasePerMinute; }
+
+    /// <summary>11 Nov: a bought technology that boosts this building now: its id, its effect (tech.json) and its amount.</summary>
+    public struct BoostLine { public string TechId, Effect; public float Amount; }
+
+    /// <summary>
+    /// 11 Nov, a building's numbers with the bought boosts and without them (Plain). A maker: PerMinute for its running (or first) recipe;
+    /// an extractor: items a minute from the node it works; a tower: ShotsPerMinute and Range for the ammo it holds (or its first), and
+    /// DamageScale (1 when no boost touches its shots). Zero where it does not apply.
+    /// </summary>
+    public struct BuildingRates { public float PerMinute, PlainPerMinute, ShotsPerMinute, PlainShotsPerMinute, Range, PlainRange, DamageScale; }
 
     /// <summary>One stock line on the maker card: an item, how many it holds, the most it holds.</summary>
     public struct StockLine { public int Item, Count, Cap; }
@@ -133,6 +145,8 @@ namespace Hollowtide.Game
         public float RespawnIn;
         /// <summary>Seconds until a RecallHero puts him at the Hearthfire; 0 when not recalling.</summary>
         public float RecallIn;
+        /// <summary>Healed this tick near the Hearthfire (11 Nov): show the green plus. Units: State.Units.Healing.</summary>
+        public bool Healing;
         public float AuraRadius;
         public float RevealRadius;
         /// <summary>Where a walk order (HeroMove) will really stop him: the click itself, or the closest point he can reach to it. Valid while Walking toward it (HasMoveTarget).</summary>
@@ -393,6 +407,98 @@ namespace Hollowtide.Game
         /// 10 Nov, the maker card: a line per recipe (progress, running, items short), its input stock (one line per item any recipe takes, a shared
         /// one once) and its output stock, each with its cap. The building's own Stall says why it waits. Lists are cleared; nothing for a non-maker.
         /// </summary>
+        static float RecipePerMinute(Recipe rec, float scale)
+        {
+            int n = rec.UnitKind >= 0 ? 1 : 0;
+            for (int i = 0; i < rec.OutCount.Length; i++) n += rec.OutCount[i];
+            return rec.Seconds > 0 ? 60f * n * scale / rec.Seconds : 0f;
+        }
+
+        /// <summary>11 Nov: the bought technologies that boost this building now (the list is cleared first). Empty for a building no boost touches.</summary>
+        public void Boosts(in Building b, List<BoostLine> into)
+        {
+            into.Clear();
+            var k = t.Buildings[b.Kind];
+            foreach (var id in sim.researched)
+            {
+                var tech = sim.FindTech(id);
+                if (tech == null || !Boosts(k, tech.Effect)) continue;
+                into.Add(new BoostLine { TechId = tech.Id, Effect = tech.Effect, Amount = tech.Amount });
+            }
+        }
+
+        bool Boosts(BuildingKind k, string effect)
+        {
+            switch (effect)
+            {
+                case TechEffects.RefinerSpeedPct: return k.Role == BuildingRole.Refiner;
+                case TechEffects.MineSpeedPct: return k.Role == BuildingRole.Extractor && k.FewNodes == 0; // camps keep their own pace
+                case TechEffects.TowerRangeAdd:
+                case TechEffects.TowerReloadPct: return k.Role == BuildingRole.Tower;
+                case TechEffects.ArrowDamagePct: return k.Role == BuildingRole.Tower && FeedsScaled(k);
+                case TechEffects.BallistaBoltsPerShot: return k.Role == BuildingRole.Tower && !k.HitsGround;
+                case TechEffects.CatapultLeadShot: return k.Role == BuildingRole.Tower && FeedsSplash(k);
+                default: return false;
+            }
+        }
+
+        bool FeedsScaled(BuildingKind k)
+        {
+            var sp = sim.World.ScaledProjectiles;
+            if (k.FeedByItem != null) foreach (var f in k.FeedByItem) if (f != null && f.Projectile >= 0 && f.Projectile < sp.Length && sp[f.Projectile]) return true;
+            return false;
+        }
+
+        static bool FeedsSplash(BuildingKind k)
+        {
+            if (k.FeedByItem != null) foreach (var f in k.FeedByItem) if (f != null && f.Splash > 0) return true;
+            return false;
+        }
+
+        /// <summary>11 Nov: this building's rates with the bought boosts and without them (see BuildingRates).</summary>
+        public BuildingRates Rates(in Building b)
+        {
+            var r = new BuildingRates { DamageScale = 1f };
+            var k = t.Buildings[b.Kind];
+            var w = sim.World;
+            switch (k.Role)
+            {
+                case BuildingRole.Refiner:
+                case BuildingRole.Barracks:
+                    if (k.Recipes != null && k.Recipes.Length > 0)
+                    {
+                        var rec = k.Recipes[b.Recipe >= 0 ? b.Recipe : 0];
+                        r.PlainPerMinute = RecipePerMinute(rec, 1f);
+                        r.PerMinute = RecipePerMinute(rec, k.Role == BuildingRole.Refiner ? w.RefinerSpeedScale : 1f);
+                    }
+                    break;
+                case BuildingRole.Extractor:
+                    if (b.NodeSlot >= 0 && w.Nodes.IsAlive(b.NodeSlot))
+                    {
+                        var n = w.Nodes.Items[b.NodeSlot];
+                        float sec = Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
+                        r.PlainPerMinute = 60f * n.Purity / sec;
+                        r.PerMinute = r.PlainPerMinute * (k.FewNodes > 0 ? 1f : w.ExtractSpeedScale);
+                    }
+                    break;
+                case BuildingRole.Tower:
+                    {
+                        ShotKind shot = null;
+                        if (b.Ammo >= 0 && b.Ammo < k.FeedByItem.Length) shot = k.FeedByItem[b.Ammo];
+                        if (shot == null && k.FeedByItem != null) foreach (var f in k.FeedByItem) if (f != null) { shot = f; break; }
+                        r.PlainRange = k.Range;
+                        r.Range = k.Range + w.TowerRangeAdd;
+                        if (shot == null) break;
+                        r.PlainShotsPerMinute = 60f * shot.ShotsPerSecond;
+                        r.ShotsPerMinute = 60f * shot.ShotsPerSecond / Math.Max(0.05f, w.ReloadScale) * (!k.HitsGround ? Math.Max(1, w.AirShotsPerShot) : 1);
+                        var sp = w.ScaledProjectiles;
+                        if (shot.Projectile >= 0 && shot.Projectile < sp.Length && sp[shot.Projectile]) r.DamageScale = w.ShotDamageScale;
+                        break;
+                    }
+            }
+            return r;
+        }
+
         public void MakerCard(in Building b, List<MakeLine> makes, List<StockLine> ins, List<StockLine> outs)
         {
             makes.Clear(); ins.Clear(); outs.Clear();
@@ -415,7 +521,8 @@ namespace Hollowtide.Game
                     queued = k.QueueMax;
                     for (int i = 0; i < rec.In.Length; i++) queued = Math.Min(queued, b.Stock[rec.In[i]] / Math.Max(1, rec.InCount[i]));
                 }
-                makes.Add(new MakeLine { Recipe = r, Item = rec.Out.Length > 0 ? rec.Out[0] : -1, Unit = rec.UnitKind, Progress = b.Recipe == r ? b.Progress : 0f, Running = b.Recipe == r, Short = sh, ShortItem = shortItem, ShortOfItem = shortOf, Queued = queued });
+                float plain = RecipePerMinute(rec, 1f), boosted = RecipePerMinute(rec, k.Role == BuildingRole.Refiner ? sim.World.RefinerSpeedScale : 1f);
+                makes.Add(new MakeLine { Recipe = r, Item = rec.Out.Length > 0 ? rec.Out[0] : -1, Unit = rec.UnitKind, Progress = b.Recipe == r ? b.Progress : 0f, Running = b.Recipe == r, Short = sh, ShortItem = shortItem, ShortOfItem = shortOf, Queued = queued, PerMinute = boosted, BasePerMinute = plain });
                 for (int i = 0; i < rec.In.Length; i++)
                 {
                     bool seen = false;
@@ -627,6 +734,7 @@ namespace Hollowtide.Game
             he.State = sim.heroState;
             he.RespawnIn = sim.heroRespawnTicks * SimTime.Dt;
             he.RecallIn = sim.heroRecallTicks * SimTime.Dt;
+            he.Healing = sim.World.Units.TryResolve(sim.heroUnitId, out int healSlot) && sim.World.Units.Healing[healSlot];
             he.AuraRadius = cfg.AuraRadius;
             he.RevealRadius = cfg.RevealRadius;
             int heroTick = sim.World.Units.TryResolve(sim.heroUnitId, out int hsl) ? sim.World.Units.lastShotTick[hsl] : -100000;

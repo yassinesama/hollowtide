@@ -210,6 +210,7 @@ namespace Hollowtide.Game
             HeroAfterStep();
             if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();
+            HealNearCore();
             RateStep();
             DayTrickleStep();
             RoamersStep();
@@ -222,6 +223,25 @@ namespace Hollowtide.Game
         }
 
         int returnedEvents;
+
+        /// <summary>11 Nov: the hero and the units within HealRadius of the core heal a little every tick; Units.Healing says who was.</summary>
+        void HealNearCore()
+        {
+            var u = World.Units;
+            float r2 = Content.HealRadius * Content.HealRadius, dt = SimTime.Dt;
+            var core = Map.Hearthfire;
+            for (int s = 0; s < u.High; s++)
+            {
+                u.healing[s] = false;
+                if (!u.IsAlive(s) || u.hp[s] <= 0 || u.hp[s] >= u.maxHp[s]) continue;
+                float dx = u.x[s] - core.x, dy = u.y[s] - core.y;
+                if (dx * dx + dy * dy > r2) continue;
+                float rate = u.IdOf(s) == heroUnitId ? Content.HeroHealPerSecond : Content.UnitHealPerSecond;
+                if (rate <= 0) continue;
+                u.hp[s] = Math.Min(u.maxHp[s], u.hp[s] + rate * dt);
+                u.healing[s] = true;
+            }
+        }
 
         /// <summary>The number of ticks the screen should run per frame at most (from limits.json).</summary>
         public int TicksPerFrameCap => Content.TicksPerFrameCap;

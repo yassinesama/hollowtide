@@ -8,7 +8,7 @@ namespace Hollowtide.Game
     // technology of tech.json, a tier at a time per column. Its effect holds for the rest of the run. A save is its command log, so Research saves itself.
     public sealed partial class Sim
     {
-        readonly List<string> researched = new List<string>();
+        internal readonly List<string> researched = new List<string>();
 
         /// <summary>The technologies bought so far, in the order bought.</summary>
         public IReadOnlyList<string> Researched => researched;
@@ -19,7 +19,7 @@ namespace Hollowtide.Game
         /// <summary>Embers to spend now.</summary>
         public int Embers => EmbersEarned - researched.Count;
 
-        TechKind FindTech(string id)
+        internal TechKind FindTech(string id)
         {
             foreach (var t in Content.Techs) if (t.Id == id) return t;
             return null;

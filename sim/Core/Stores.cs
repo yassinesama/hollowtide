@@ -224,6 +224,8 @@ namespace Hollowtide.Core
         internal readonly bool[] hitsAir;
         internal readonly byte[] rule, state;
         internal readonly bool[] following;
+        /// <summary>Healed this tick (11 Nov, near the core): the screen shows a green plus while it is true.</summary>
+        internal readonly bool[] healing;
         /// <summary>Hidden from the plain unit list (the game layer shows it its own way).</summary>
         internal readonly bool[] special;
         internal readonly int[] targetId;
@@ -250,6 +252,7 @@ namespace Hollowtide.Core
             hitsAir = new bool[capacity];
             rule = new byte[capacity]; state = new byte[capacity];
             following = new bool[capacity];
+            healing = new bool[capacity];
             special = new bool[capacity];
             targetId = new int[capacity];
             madeBy = new int[capacity];
@@ -269,6 +272,7 @@ namespace Hollowtide.Core
         public ReadOnlySpan<int> Focus => focus;
         /// <summary>On an attack-move (AttackMove): it fights what it meets and walks on to its end point.</summary>
         public ReadOnlySpan<bool> AttackMoving => attackMove;
+        public ReadOnlySpan<bool> Healing => healing;
         public ReadOnlySpan<int> Kind => kind;
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;

@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // 11 Nov: a bought technology shows on the building it boosts, with its numbers with and without it.
+    public class BoostCardTests
+    {
+        [Fact]
+        public void Sharp_saws_speeds_the_sawmill_and_shows_on_its_card_not_on_a_tower()
+        {
+            var sim = G.New();
+            sim.Apply(new DebugBuildRadius(0));
+            foreach (var item in new[] { "wood", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
+            sim.Apply(new DebugSetCoreLevel(5));
+            var saw = sim.Apply(new PlaceBuilding("sawmill", sim.SnapBuilding(new Vec2(8, 8), 3), 0));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(8, -8), 2), 0));
+            Assert.True(saw.Ok && tower.Ok, saw + " " + tower);
+            G.Run(sim, 20 * 10);
+            sim.World.Buildings.TryResolve(saw.Id, out int ss);
+            sim.World.Buildings.TryResolve(tower.Id, out int ts);
+            var st = sim.State;
+            var before = st.Rates(st.Buildings.Items[ss]);
+            Assert.True(before.PlainPerMinute > 0);
+            Assert.Equal(before.PlainPerMinute, before.PerMinute, 3);
+
+            Assert.True(sim.Apply(new Research("sharp_saws")).Ok);
+            Assert.True(sim.Apply(new Research("sharp_arrows")).Ok);
+            var boosts = new List<BoostLine>();
+            st.Boosts(st.Buildings.Items[ss], boosts);
+            Assert.Equal(new[] { "sharp_saws" }, boosts.Select(x => x.TechId));
+            Assert.Equal(TechEffects.RefinerSpeedPct, boosts[0].Effect);
+            var after = st.Rates(st.Buildings.Items[ss]);
+            Assert.Equal(before.PlainPerMinute * (1f + boosts[0].Amount / 100f), after.PerMinute, 3);
+            Assert.Equal(before.PlainPerMinute, after.PlainPerMinute, 3);
+            var makes = new List<MakeLine>();
+            st.MakerCard(st.Buildings.Items[ss], makes, new List<StockLine>(), new List<StockLine>());
+            Assert.Equal(after.PerMinute, makes[0].PerMinute, 3);
+
+            st.Boosts(st.Buildings.Items[ts], boosts);
+            Assert.Equal(new[] { "sharp_arrows" }, boosts.Select(x => x.TechId));             // the saws do nothing for a tower
+            var tr = st.Rates(st.Buildings.Items[ts]);
+            Assert.True(tr.DamageScale > 1f);
+            Assert.Equal(tr.PlainShotsPerMinute, tr.ShotsPerMinute, 3);                       // no reload boost bought
+            Assert.Equal(tr.PlainRange, tr.Range, 3);
+        }
+    }
+}

@@ -47,9 +47,9 @@ namespace Hollowtide.UI.Check
             var cost = new Dictionary<string, int> { ["wood"] = 5, ["iron"] = 2 };
             var pile = new Dictionary<string, int> { ["wood"] = 100, ["iron"] = 5 };
             var spent = new Dictionary<string, int>();
-            Assert.True(RowPlan.Pay(spent, cost, k => pile[k], out _));
-            Assert.True(RowPlan.Pay(spent, cost, k => pile[k], out _));
-            Assert.False(RowPlan.Pay(spent, cost, k => pile[k], out string missing));
+            Assert.True(RowPlan.Pay(spent, cost, k => pile.TryGetValue(k, out var n) ? n : 0, out _));
+            Assert.True(RowPlan.Pay(spent, cost, k => pile.TryGetValue(k, out var n) ? n : 0, out _));
+            Assert.False(RowPlan.Pay(spent, cost, k => pile.TryGetValue(k, out var n) ? n : 0, out string missing));
             Assert.Equal("iron", missing);
             Assert.Equal(10, spent["wood"]);   // a skipped spot pays nothing
             Assert.Equal(4, spent["iron"]);

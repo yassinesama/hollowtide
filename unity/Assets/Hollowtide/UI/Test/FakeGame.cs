@@ -76,6 +76,39 @@ namespace Hollowtide.UI.Test
             new UiMenuMap { id = "equilibrium", name = "Equilibrium" },
         };
 
+        // The enemy card (11 Nov): example numbers by kind, a dragon breathes every 8 seconds.
+        public bool TryEnemyCard(int enemyId, UiEnemyCard into)
+        {
+            for (int i = 0; i < State.enemyCount; i++)
+                if (State.enemies[i].id == enemyId)
+                {
+                    var e = State.enemies[i];
+                    if (!TryEnemyKindCard(e.kind, into)) return false;
+                    into.id = e.id; into.hp = e.hp; into.maxHp = e.maxHp;
+                    if (into.special != null) into.specialIn = Mathf.Repeat(8f - Time.time, 8f);
+                    return true;
+                }
+            return false;
+        }
+
+        public bool TryEnemyKindCard(string kind, UiEnemyCard into)
+        {
+            if (kind == null) return false;
+            into.kind = kind; into.name = null; into.id = 0;
+            into.boss = kind == "dragon" || kind == "golem" || kind == "necromancer";
+            into.flies = kind == "dragon" || kind == "carrion_kite";
+            into.onlyTowersHurt = false;
+            into.hp = into.maxHp = into.boss ? 900f : 60f;
+            into.damage = into.boss ? 40f : 8f; into.attacksPerSecond = into.boss ? 0.5f : 1f;
+            into.speed = into.flies ? 3.5f : 2f; into.armor = into.boss ? 4f : 0f; into.attackRange = kind == "bone_archer" ? 9f : 1.2f;
+            into.special = kind == "dragon" ? "breath" : kind == "bone_archer" ? "fire_arrow" : null;
+            into.specialEverySeconds = into.special != null ? 8f : 0f; into.specialIn = -1f;
+            into.resists.Clear(); into.weakTo.Clear();
+            if (kind == "dragon") { into.resists["fire"] = 0f; into.weakTo["frost"] = 1.5f; }
+            else { into.resists["pierce"] = 0.75f; into.weakTo["fire"] = 1.5f; }
+            return true;
+        }
+
         public bool TryBuildingStats(int buildingId, UiBuildingStats into)
         {
             var b = State.buildings.Find(x => x.id == buildingId);
@@ -452,6 +485,7 @@ namespace Hollowtide.UI.Test
                 case SetSpeed s: return "SetSpeed " + s.speed;
                 case HeroMove m: return "HeroMove " + P(m.pos);
                 case AttackTarget at: return "AttackTarget " + at.enemyId + " by " + string.Join(",", at.ids);
+                case SetFocus sf: return "SetFocus " + (sf.rule ?? "none") + " by " + string.Join(",", sf.ids);
                 case RecallHero _: return "RecallHero";
                 case DismissUnit du: return "DismissUnit " + string.Join(",", du.ids);
                 case AttackMove am: return "AttackMove " + P(am.pos) + " by " + string.Join(",", am.ids);
@@ -966,6 +1000,17 @@ namespace Hollowtide.UI.Test
                     if (commit) { WalkUnits(atk.ids, State.enemies[e].pos + new Vector2(1.2f, 0)); State.enemies[e].hp = Mathf.Max(1f, State.enemies[e].hp - State.enemies[e].maxHp * 0.4f); }
                     return UiResult.Ok;
                 }
+                case SetFocus sf:
+                    if (sf.ids.Count == 0) return UiResult.No("no_units");
+                    if (commit)
+                        foreach (var id in sf.ids)
+                        {
+                            if (id == State.hero.id) State.hero.focus = sf.rule;
+                            for (int i = 0; i < State.unitCount; i++) if (State.units[i].id == id) State.units[i].focus = sf.rule;
+                            var tb = State.buildings.Find(x => x.id == id);
+                            if (tb != null) tb.focus = sf.rule;
+                        }
+                    return UiResult.Ok;
             }
             return UiResult.No("unknown_kind");
         }

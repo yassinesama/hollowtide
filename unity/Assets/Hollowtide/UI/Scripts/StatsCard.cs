@@ -41,8 +41,11 @@ namespace Hollowtide.UI
         Text cookNeeds;     // idle: "needs 5 stone" beside the greyed picture of what it makes next (9 Nov)
         BarRow cardRow;
         readonly Dictionary<string, Text> eatCounts = new Dictionary<string, Text>();
-        readonly Image[] ruleFrames = new Image[5];
-        readonly Button[] ruleButtons = new Button[5];
+        readonly Image[] ruleFrames = new Image[7];
+        readonly Button[] ruleButtons = new Button[7];   // FocusPlan.TowerRow order: target rules and focus words in one row (11 Nov)
+        // Sends SetFocus for the shown tower (null clears).
+        public System.Action<int, string> OnFocus;
+        string shownFocus;
 
         public bool Open => root.gameObject.activeSelf;
         const int Badges = 6;
@@ -175,7 +178,7 @@ namespace Hollowtide.UI
             cardRow = row;
             makeRects.Clear(); stockInTexts.Clear(); stallText = null; inputBatch.Clear(); needLines = null; ammoCounts.Clear();
             rangeText = shotsText = null;
-            for (int i = 0; i < 5; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
+            for (int i = 0; i < ruleButtons.Length; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
             y = 0;
 
             // Health: the bar, its number at the right.
@@ -245,17 +248,29 @@ namespace Hollowtide.UI
             if (tower && row != null && row.hasTargetRule)
             {
                 Line();
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < FocusPlan.TowerRow.Length; i++)
                 {
-                    var rule = (UiTargetRule)i;
-                    var btn = UiKit.Button("rule pic " + i, body, null, 12, () => OnRule?.Invoke(shownId, rule));
-                    btn.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + i * 46, y - 2), new Vector2(42, 34));
-                    RulePicture(btn.transform, rule);
-                    Tip(btn.gameObject, CardPlan.RuleTips[i]);
+                    var (ri, word) = FocusPlan.TowerRow[i];
+                    Button btn;
+                    if (ri >= 0)
+                    {
+                        var rule = (UiTargetRule)ri;
+                        // A rule clears a focus the tower had, so one slot is lit at a time.
+                        btn = UiKit.Button("rule pic " + i, body, null, 12, () => { if (!string.IsNullOrEmpty(shownFocus)) OnFocus?.Invoke(shownId, null); OnRule?.Invoke(shownId, rule); });
+                        RulePicture(btn.transform, rule);
+                        Tip(btn.gameObject, CardPlan.RuleTips[ri]);
+                    }
+                    else
+                    {
+                        btn = UiKit.Button("rule pic " + i, body, null, 12, () => OnFocus?.Invoke(shownId, FocusPlan.Click(shownFocus, word)));
+                        FocusPicture(btn.transform, word);
+                        Tip(btn.gameObject, FocusPlan.Tip(word) + ". Click again to clear");
+                    }
+                    btn.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + i * 33, y - 2), new Vector2(31, 32));
                     ruleButtons[i] = btn;
                     ruleFrames[i] = btn.GetComponent<Image>();
                 }
-                y -= 42;
+                y -= 40;
             }
             root.sizeDelta = new Vector2(W, Pad + 42 - y + Pad);
         }
@@ -518,6 +533,16 @@ namespace Hollowtide.UI
             return t;
         }
 
+        // The picture on a focus button: a boss's face for Boss, an archer for Archers.
+        void FocusPicture(Transform t, string word)
+        {
+            var pic = UiKit.Image("pic", t, Color.white);
+            pic.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
+            string kind = word == "boss" ? "golem" : "bone_archer";
+            UiIcons.Apply(pic, UiIcons.Group.Enemies, kind, catalog.EnemyColor(kind));
+            pic.raycastTarget = false;
+        }
+
         // The picture on each target button.
         void RulePicture(Transform t, UiTargetRule rule)
         {
@@ -528,7 +553,7 @@ namespace Hollowtide.UI
                 {
                     // A health bar: full for the highest health, a sliver for the lowest.
                     var back = UiKit.Image("hp", t, BarBack);
-                    back.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28, 8));
+                    back.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22, 7));
                     var fill = UiKit.Image("fill", back.transform, UiKit.Bad);
                     fill.rectTransform.Place(new Vector2(0, 0), new Vector2(rule == UiTargetRule.Strongest ? 1f : 0.2f, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
                     back.raycastTarget = fill.raycastTarget = false;
@@ -546,7 +571,7 @@ namespace Hollowtide.UI
                 case UiTargetRule.FlyersFirst:
                 {
                     var bat = UiKit.Image("bat", t, Color.white);
-                    bat.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26));
+                    bat.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
                     UiIcons.Apply(bat, UiIcons.Group.Enemies, "bat", new Color(0.5f, 0.4f, 0.6f));
                     bat.raycastTarget = false;
                     break;
@@ -663,11 +688,14 @@ namespace Hollowtide.UI
                     }
                 }
             }
-            for (int i = 0; i < 5; i++)
+            shownFocus = b.focus;
+            int litSlot = FocusPlan.TowerLit((int)b.targetRule, b.focus);
+            for (int i = 0; i < ruleButtons.Length; i++)
             {
                 if (ruleButtons[i] == null) continue;
-                bool on = (int)b.targetRule == i;
-                bool live = i < 3 || NewRulesLive;
+                bool on = litSlot == i;
+                int ri = FocusPlan.TowerRow[i].rule;
+                bool live = ri < 0 || ri < 3 || NewRulesLive;
                 ruleButtons[i].interactable = live;
                 ruleFrames[i].color = on ? Color.white : live ? UiKit.Gold : new Color(0.4f, 0.38f, 0.35f);
                 ruleFrames[i].transform.GetChild(0).GetComponent<Image>().color = on ? new Color(0.45f, 0.34f, 0.14f) : UiKit.PanelLight;

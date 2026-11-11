@@ -218,6 +218,29 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-20n-hero-lost.png");
             s.hero.lost = false;
 
+            // 20o. Focus first: one unit picked, Boss clicked, the row lights Boss.
+            ui.Select(s.units[0].id, true);
+            yield return Frames(2);
+            Press("focus boss");
+            yield return Frames(1);
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: focus lit " + ui.FocusLit + ", unit focus " + s.units[0].focus);
+            yield return Shot(dir, "ui-20o-focus-first.png");
+
+            // 20p. A click on an enemy with nothing selected opens its card.
+            ui.Select(0);
+            var dragonAt = s.hero.pos + new Vector2(6f, 2f);
+            game.AddEnemy("dragon", dragonAt, 600, 900);
+            yield return Frames(2);
+            Mouse(dragonAt, down: true);
+            yield return Frames(1);
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log("ui shot: enemy card for " + ui.EnemyCardId + ", selected " + ui.SelectionWords);
+            yield return Shot(dir, "ui-20p-enemy-card.png");
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(dragonAt), cancel = true };
+            yield return Frames(2);
+            Debug.Log("ui shot: Escape, enemy card " + ui.EnemyCardId);
+
             // Back as it was for the shots after: the hero home, nothing selected, no groups.
             game.Send(new HeroMove { pos = heroStart }, null);
             ui.ClearGroup();

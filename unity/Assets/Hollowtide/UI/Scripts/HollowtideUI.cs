@@ -331,6 +331,7 @@ namespace Hollowtide.UI
             statsCard = new StatsCard(safeRoot, Catalog);
             statsCard.OnPause = (id, on) => { var pb = Game.State.buildings.Find(x => x.id == id); Send(new SetPaused { id = id, paused = on }, pb != null ? pb.pos : (Vector2?)null); };
             statsCard.OnRule = (id, rule) => { var tb = Game.State.buildings.Find(x => x.id == id); Send(new SetTargetRule { id = id, rule = rule }, tb != null ? tb.pos : (Vector2?)null); };
+            statsCard.OnFocus = (id, word) => { var tb = Game.State.buildings.Find(x => x.id == id); var sf = new SetFocus { rule = word }; sf.ids.Add(id); Send(sf, tb != null ? tb.pos : (Vector2?)null); };
             selection.RulesOnCard = true;
             group = new GroupPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f);
             group.Check = cmd => Game.TryCheck(cmd, out var gr) ? gr : (UiResult?)null;
@@ -545,6 +546,7 @@ namespace Hollowtide.UI
             group.Clear();
             savedGroups.ClearAll(); attackArmed = false; heroPicked = false;   // unit ids start over with the run
             knownItems.Clear(); top.ResetRow();   // a new game unlocks its own items
+            enemyCard?.Close();
             hero.CloseLoadMenu();
             pause.Hide();
             tech.Hide();
@@ -829,6 +831,7 @@ namespace Hollowtide.UI
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
             OrdersFrame(s, input);
+            FocusFrame(s, input, ended);
             KnownItemsFrame(s);
             AlertsFrame(s, input);
             HolderFrame(s);
@@ -836,6 +839,7 @@ namespace Hollowtide.UI
             if (IsTouch && !Placement.Active) cursorText = null;
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
             if (input.overUi && statsCard.HoverTip != null && !IsTouch) { cursor.Show(statsCard.HoverTip, UiKit.Text, input.mouse); return; }
+            if (input.overUi && FocusTip != null && !IsTouch) { cursor.Show(FocusTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.SpeedTip != null && !IsTouch) { cursor.Show(top.SpeedTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             bool showBill = !ended && Placement.Active && !(input.overUi && !Placement.Dragging);

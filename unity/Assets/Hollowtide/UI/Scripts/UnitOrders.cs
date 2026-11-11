@@ -156,6 +156,8 @@ namespace Hollowtide.UI
             int enemy = EnemyAt(s, ground, out var enemyAt);
             if (enemy != 0 && CanAttackNow(s)) { AttackOne(s, enemy, enemyAt); return true; }
             var m = MemberAt(hit, ground, s);
+            // An enemy with nothing that can attack it selected: its card (11 Nov).
+            if (enemy != 0 && m == null) { OpenEnemyCard(s, enemy); return true; }
             float now = Time.unscaledTime;
             bool dbl = m != null && lastClickMember != null && m.Value.thing != GroupThing.Hero && m.Value.thing != GroupThing.Wall
                 && lastClickMember.Value.thing == m.Value.thing && lastClickMember.Value.type == m.Value.type

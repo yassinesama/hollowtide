@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+using Hollowtide.UI;
+using Xunit;
+
+namespace Hollowtide.UI.Check
+{
+    // Focus first and the enemy card (11 Nov).
+    public class FocusPlanTests
+    {
+        [Fact]
+        public void The_row_lights_the_word_they_all_share()
+        {
+            Assert.Equal("boss", FocusPlan.Common(new List<string> { "boss", "boss" }, out bool mixed));
+            Assert.False(mixed);
+            // The hero on flyers and an archer on nothing: they do not agree, nothing lit.
+            Assert.Null(FocusPlan.Common(new List<string> { "flyers", null }, out mixed));
+            Assert.True(mixed);
+            Assert.Null(FocusPlan.Common(new List<string> { null, "" }, out mixed));
+            Assert.False(mixed);
+        }
+
+        [Fact]
+        public void A_click_on_the_lit_word_clears_it()
+        {
+            Assert.Null(FocusPlan.Click("boss", "boss"));
+            Assert.Equal("ranged", FocusPlan.Click("boss", "ranged"));
+            Assert.Equal("nearest", FocusPlan.Click(null, "nearest"));
+        }
+
+        [Fact]
+        public void Every_sim_word_has_a_button_word()
+        {
+            foreach (var w in FocusPlan.Words) Assert.NotEqual(w, FocusPlan.Label(w));
+            Assert.Equal("Archers", FocusPlan.Label("ranged"));
+            Assert.Equal("Weakest", FocusPlan.Label("lowest_hp"));
+        }
+
+        [Fact]
+        public void A_tower_lights_one_slot_in_its_merged_row()
+        {
+            // Target rule Strongest (0), no focus: the Strongest slot.
+            Assert.Equal(1, FocusPlan.TowerLit(0, null));
+            // Boss focus wins over the rule.
+            Assert.Equal(4, FocusPlan.TowerLit(0, "boss"));
+            Assert.Equal(6, FocusPlan.TowerLit(1, "ranged"));
+            // The focus words that match a rule share its slot.
+            Assert.Equal(3, FocusPlan.TowerLit(1, "lowest_hp"));
+            Assert.Equal(5, FocusPlan.TowerLit(1, "flyers"));
+            Assert.Equal(0, FocusPlan.TowerLit(1, "nearest"));
+            // A kind name has no slot.
+            Assert.Equal(-1, FocusPlan.TowerLit(1, "golem"));
+        }
+
+        [Fact]
+        public void The_card_reads_the_special_and_its_wait()
+        {
+            Assert.Equal("Fire breath every 8 s, ready in 3 s", EnemyCardPlan.SpecialLine("breath", 8f, 3f));
+            Assert.Equal("Fire breath every 8 s, ready now", EnemyCardPlan.SpecialLine("breath", 8f, 0f));
+            // A kind card has no live wait.
+            Assert.Equal("Fire arrow every 3 s", EnemyCardPlan.SpecialLine("fire_arrow", 3f, -1f));
+            Assert.Null(EnemyCardPlan.SpecialLine(null, 0f, -1f));
+            Assert.Equal("Calls a boss every 60 s, ready in 12 s", EnemyCardPlan.SpecialLine("summon", 60f, 12.4f));
+        }
+
+        [Fact]
+        public void The_card_reads_resists_and_weaknesses()
+        {
+            var resists = new Dictionary<string, float> { { "frost", 0.75f }, { "fire", 0.5f } };
+            Assert.Equal("fire 50%, frost 75%", EnemyCardPlan.Scales(resists, false));
+            var weak = new Dictionary<string, float> { { "pierce", 1.25f }, { "fire", 1.5f } };
+            Assert.Equal("fire 150%, pierce 125%", EnemyCardPlan.Scales(weak, true));
+            Assert.Equal("", EnemyCardPlan.Scales(null, true));
+            Assert.Equal("fire immune", EnemyCardPlan.Scales(new Dictionary<string, float> { { "fire", 0f } }, false));
+            Assert.Equal("12 a hit, 1.5 hits a second", EnemyCardPlan.Damage(12f, 1.5f));
+            Assert.Equal("Boss, Flies", EnemyCardPlan.Tags(true, true, false));
+        }
+    }
+}

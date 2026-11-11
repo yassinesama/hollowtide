@@ -32,6 +32,7 @@ namespace Hollowtide.UI
             { "GoalLow", "Core half broken" },
             { "GoalGoingOut", "Core almost broken" },
             { "Frozen", "Frozen" },
+            { "Paused", "Paused" },   // the player paused it (11 Nov)
         };
 
         // Amber and red say why; green and no lantern add nothing. Only the arrow tower says arrows:

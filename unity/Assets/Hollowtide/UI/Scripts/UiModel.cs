@@ -48,6 +48,7 @@ namespace Hollowtide.UI
         public bool hasHopper;
         public float progress;
         public UiTargetRule targetRule = UiTargetRule.ClosestToHearthfire;
+        public string focus;   // towers: focus first (sim FocusOf, 11 Nov), null for none
         public bool hasRally;
         public Vector2 rally;
         // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
@@ -220,6 +221,8 @@ namespace Hollowtide.UI
         public bool lost;
         // Healing near the Hearthfire (11 Nov): a small green plus beside his health bar.
         public bool healing;
+        // Focus first (sim FocusOf, 11 Nov): a FocusPlan word or an enemy kind, null for none. Kept through death.
+        public string focus;
     }
 
     // Units and enemies can be thousands, so they are plain structs in a reused array:
@@ -232,6 +235,7 @@ namespace Hollowtide.UI
         public float hp, maxHp;
         public UiTargetRule targetRule;
         public int homeId;   // the barracks that made it, 0 when the game does not say (9 Nov)
+        public string focus;  // focus first (sim FocusOf, 11 Nov): a FocusPlan word or an enemy kind, null for none
     }
 
     // The map for the minimap: its bounds in sim metres and a grid that matches the fog.
@@ -345,6 +349,9 @@ namespace Hollowtide.UI
     public sealed class DismissUnit : UiCommand { public List<int> ids = new List<int>(); }
     // Stop or restart a producing building by hand (sim SetPaused(BuildingId, Paused), 11 Nov).
     public sealed class SetPaused : UiCommand { public int id; public bool paused; }
+    // Focus first (11 Nov): units (the hero's id included) and towers shoot this kind of enemy before the
+    // others. rule is a FocusPlan word or an enemy kind; null clears. sim SetFocus(Ids, Rule), perId answers.
+    public sealed class SetFocus : UiCommand { public List<int> ids = new List<int>(); public string rule; }
     // Units, the hero and towers (building ids) attack one enemy (10 Nov).
     public sealed class AttackTarget : UiCommand { public List<int> ids = new List<int>(); public int enemyId; }   // sim AttackTarget(Ids, EnemyId)
     // Walk to pos and fight anything met on the way (A then a click, 10 Nov).
@@ -412,6 +419,22 @@ namespace Hollowtide.UI
 
     // A map the start menu's Tests row offers: its id (StartGame("map:" + id)), its name, one line about it.
     public class UiMenuMap { public string id, name, line; }
+
+    // The enemy card (sim EnemyCard, 11 Nov). hp and damage are scaled for tonight. special is breath,
+    // crush, charge, dive, fire_arrow, raise, summon, spawn, freeze, leap, shield or null; specialIn is
+    // the live wait in seconds (0 ready, -1 on a kind card or nothing left to call). resists and weakTo
+    // map a damage kind to its scale (0.5 takes half, 1.5 takes half again).
+    public class UiEnemyCard
+    {
+        public int id;
+        public string kind, name;
+        public float hp, maxHp, damage, attacksPerSecond, speed, armor, attackRange;
+        public bool flies, boss, onlyTowersHurt;
+        public string special;
+        public float specialEverySeconds, specialIn = -1f;
+        public Dictionary<string, float> resists = new Dictionary<string, float>();
+        public Dictionary<string, float> weakTo = new Dictionary<string, float>();
+    }
 
     public struct UiPing { public Vector2 pos; public float age; public string kind; }   // kind: an enemy kind for "Runners spotted", may be null
 
@@ -482,6 +505,9 @@ namespace Hollowtide.UI
         // The building card's numbers for one building (sim's BuildingStats and TowerStats), asked
         // again every half second. False while the game cannot answer: the card hides those lines.
         bool TryBuildingStats(int buildingId, UiBuildingStats into) => false;
+        // The enemy card (11 Nov): one live enemy (false once it is gone), or a kind not on the map.
+        bool TryEnemyCard(int enemyId, UiEnemyCard into) => false;
+        bool TryEnemyKindCard(string kind, UiEnemyCard into) => false;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

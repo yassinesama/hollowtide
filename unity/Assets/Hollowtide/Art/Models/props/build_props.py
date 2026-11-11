@@ -155,10 +155,165 @@ def dead_tree(name):
     return s
 
 
+# The valley canyon (11 Nov, DESIGN.md "The valley as a canyon"): layered sandstone like the Algarve cliffs. Bands from the
+# foot up: dark foot, rust and ochre strata, gold, a cream top, grass hanging over it.
+SAND_BANDS = ["sand_foot", "sand_rust", "sand_ochre", "sand_gold", "sand_rust", "sand_gold", "sand_ochre", "sand_gold", "sand_cream"]
+
+
+def strata(s, rng, base, high, r_foot, r_top, sides=7, lean=(0.0, 0.0)):
+    """A column of sandstone bands from base up to high: each band a low lathe, a little notched in at its seams (the
+    softer layers wear back), the column wandering by lean a metre up."""
+    y, k = 0.0, 0
+    bands = []
+    while y < high - 0.05:
+        h = min(high - y, rng.uniform(0.35, 0.7))
+        bands.append((y, h))
+        y += h
+    n = len(bands)
+    for i, (y, h) in enumerate(bands):
+        u = (y + h / 2) / high
+        r = (r_foot + (r_top - r_foot) * u) * rng.uniform(0.92, 1.06)
+        colour = SAND_BANDS[0] if i == 0 else ("sand_cream" if i == n - 1 else SAND_BANDS[1 + (i - 1) % (len(SAND_BANDS) - 2)])
+        c = (base[0] + lean[0] * y, y, base[1] + lean[1] * y)
+        top = (base[0] + lean[0] * (y + h), y + h, base[1] + lean[1] * (y + h))
+        s.lathe(c, top, [(0, r * 0.9), (0.3, r), (0.8, r), (1, r * 0.93)], colour, sides=sides, smooth=False, angle=rng.uniform(0, 1))
+        k += 1
+    return (base[0] + lean[0] * high, high, base[1] + lean[1] * high)
+
+
+def grass_cap(s, rng, top, r):
+    s.lump((top[0], top[1] + 0.02, top[2]), r * 0.95, (1.0, 0.18, 1.0), "grass_dark", rng)
+    for _ in range(4):   # tufts hanging over the edge
+        a = rng.uniform(0, 2 * math.pi)
+        s.lump((top[0] + r * 0.85 * math.cos(a), top[1] - 0.05, top[2] + r * 0.85 * math.sin(a)), r * 0.22, (1.0, 0.7, 1.0), "grass", rng)
+
+
+def column_radius(u, r):
+    """An eroded sea stack's outline at share u of its height: a flared foot, a narrow waist, a wider cap."""
+    return r * (1.0 + 0.45 * math.exp(-(u / 0.13) ** 2) + 0.28 * math.exp(-((1.0 - u) / 0.1) ** 2)
+                - 0.16 * math.exp(-((u - 0.62) / 0.2) ** 2))
+
+
+def band_colour(i, n):
+    return "sand_foot" if i == 0 else ("sand_cream" if i == n - 1 else SAND_BANDS[1 + (i - 1) % (len(SAND_BANDS) - 2)])
+
+
+def sand_stack(name, high, r, seed):
+    """A sea stack: one eroded column of sandstone, its bands of uneven thickness painted into the rock (one outline,
+    only a slight step at each seam), a few chipped faces, grass on its head."""
+    s = Shape(name)
+    rng = random.Random(seed)
+    lean = (rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03))
+    cuts, y = [0.0], 0.0
+    while y < high - 0.3:
+        y = min(high, y + rng.choice([0.25, 0.35, 0.5, 0.7, 0.9]))
+        cuts.append(y)
+    if cuts[-1] < high:
+        cuts[-1] = high
+    n, turn = len(cuts) - 1, rng.uniform(0, 1)
+    for i in range(n):
+        y0, y1 = cuts[i], cuts[i + 1]
+        step = rng.uniform(0.97, 1.03)   # the slight step at a seam
+        prof = [(k / 4, column_radius((y0 + (y1 - y0) * k / 4) / high, r) * step) for k in range(5)]
+        a, b = (lean[0] * y0, y0, lean[1] * y0), (lean[0] * y1, y1, lean[1] * y1)
+        s.lathe(a, b, prof, band_colour(i, n), sides=9, smooth=False, angle=turn)
+    for _ in range(4):   # chipped and leaning faces: broken blocks half out of the side
+        u = rng.uniform(0.15, 0.85)
+        yy = u * high
+        i = max(k for k in range(n) if cuts[k] <= yy)
+        ang = rng.uniform(0, 2 * math.pi)
+        rr = column_radius(u, r) * 0.92
+        s.lump((lean[0] * yy + rr * math.cos(ang), yy, lean[1] * yy + rr * math.sin(ang)), r * rng.uniform(0.28, 0.4),
+               (1.0, rng.uniform(0.6, 1.1), 0.7), band_colour(i, n), rng)
+    top = (lean[0] * high, high, lean[1] * high)
+    grass_cap(s, rng, top, column_radius(1.0, r) * 0.9)
+    for _ in range(3):   # rubble at its foot
+        ang = rng.uniform(0, 2 * math.pi)
+        d = column_radius(0.0, r) + 0.2
+        s.lump((d * math.cos(ang), 0.12, d * math.sin(ang)), rng.uniform(0.15, 0.3), (1.0, 0.7, 1.0), rng.choice(["sand_ochre", "sand_rust"]), rng)
+    return s
+
+
+def sand_boulders(name):
+    """Fallen blocks at a cliff foot: three broken sandstone lumps, the biggest about 1.3 m."""
+    s = Shape(name)
+    rng = random.Random(29)
+    for (x, z, r, col) in ((0.0, 0.0, 0.65, "sand_gold"), (0.85, 0.35, 0.4, "sand_ochre"), (-0.6, 0.55, 0.3, "sand_rust")):
+        s.lump((x, r * 0.7, z), r, (1.2, 0.85, 1.0), col, rng)
+        s.lump((x + 0.05, r * 1.35, z - 0.05), r * 0.7, (1.1, 0.3, 1.0), "sand_cream", rng)   # the pale top layer still on it
+    return s
+
+
+def sand_slab(name):
+    """A tall flat slab broken off the cliff, leaning on a boulder."""
+    s = Shape(name)
+    rng = random.Random(31)
+    s.lump((0.75, 0.45, 0.0), 0.55, (1.1, 0.85, 1.0), "sand_ochre", rng)
+    # The slab is its own strata, each band set a little further over, so it leans onto the boulder.
+    y, k = 0.0, 0
+    for h in (0.5, 0.45, 0.4, 0.5, 0.45, 0.4):
+        colour = "sand_foot" if k == 0 else ("sand_cream" if k == 5 else ["sand_rust", "sand_gold", "sand_ochre"][k % 3])
+        s.box((0.07 * k, y + h / 2, 0.0), (0.5, h, 1.3 - 0.04 * k), colour, chamfer=0.04)
+        y += h
+        k += 1
+    return s
+
+
+def height_colour(y):
+    for top, colour in ((0.5, "sand_foot"), (1.2, "sand_rust"), (1.9, "sand_ochre"), (2.6, "sand_gold"), (3.1, "sand_rust"), (3.6, "sand_gold")):
+        if y < top:
+            return colour
+    return "sand_cream"
+
+
+def sand_arch(name):
+    """A natural sea arch: one mass of sandstone with a curved hole through it, built in horizontal bands so the strata run
+    straight through the legs and over the hole (a few large faces, no radial blocks), the legs flaring into the ground
+    and a thick uneven top. About 5 m across and 4 m high."""
+    s = Shape(name)
+    rng = random.Random(37)
+    hole_w, hole_h, deep = 1.55, 2.65, 1.3
+    cuts = [0.0, 0.5, 1.1, 1.6, 2.0, 2.3, 2.5, 2.65, 3.05, 3.45, 3.8]
+    for i in range(len(cuts) - 1):
+        y0, y1 = cuts[i], cuts[i + 1]
+        ym = (y0 + y1) / 2
+        outer = (2.6 - 0.35 * min(ym, 1.6) / 1.6 - 0.25 * max(0.0, ym - 3.0)) * rng.uniform(0.97, 1.03)
+        hx = hole_w * math.sqrt(max(0.0, 1.0 - (y1 / hole_h) ** 2)) if y1 < hole_h else 0.0   # the hole at the band's top
+        if ym < hole_h and y1 > hole_h:
+            hx = 0.0
+        colour = height_colour(ym)
+        d = deep * rng.uniform(0.92, 1.05)
+        if hx > 0:
+            for sign in (-1.0, 1.0):
+                w = outer - hx
+                s.box((sign * (hx + w / 2), ym, rng.uniform(-0.05, 0.05)), (w, y1 - y0, d), colour, chamfer=min(0.14, (y1 - y0) * 0.3))
+        else:
+            s.box((rng.uniform(-0.1, 0.1), ym, rng.uniform(-0.05, 0.05)), (2 * outer, y1 - y0, d), colour, chamfer=min(0.14, (y1 - y0) * 0.3))
+    for sign in (-1.0, 1.0):   # weathered shoulders round the outer sides, so it is no box
+        for y, r in ((0.6, 0.75), (1.6, 0.6), (2.9, 0.55)):
+            s.lump((sign * (2.45 - 0.2 * y / 3), y, 0.0), r, (0.7, 0.9, 1.0), height_colour(y), rng)
+    for _ in range(5):   # the uneven top: a few broken blocks on the cream layer
+        s.lump((rng.uniform(-1.5, 1.5), 3.8, rng.uniform(-0.3, 0.3)), rng.uniform(0.3, 0.45), (1.2, 0.45, 1.0), rng.choice(["sand_cream", "sand_gold"]), rng)
+    grass_cap(s, rng, (0.2, 3.85, 0.0), 0.7)
+    return s
+
+
+def scree(name):
+    """Scree: a fan of small broken sandstone where the cliff meets the floor."""
+    s = Shape(name)
+    rng = random.Random(41)
+    for _ in range(14):
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0, 0.6)
+        s.lump((r * math.cos(a), 0.04, r * math.sin(a)), rng.uniform(0.05, 0.13), (1.2, 0.55, 1.0), rng.choice(["sand_ochre", "sand_gold", "sand_rust", "sand_cream"]), rng)
+    return s
+
+
 PROPS = [("grass_tuft", lambda n: grass_tuft(n)), ("grass_tuft_tall", lambda n: grass_tuft(n, True)),
          ("flowers_yellow", lambda n: flowers(n, "flame_light")), ("flowers_white", lambda n: flowers(n, "petal_white")),
          ("flowers_blue", lambda n: flowers(n, "crystal")), ("pebbles", pebbles), ("boulder_small", boulder_small),
-         ("stump", stump), ("fallen_log", fallen_log), ("bush", bush), ("reeds", reeds), ("bones", bones), ("dead_tree", dead_tree)]
+         ("stump", stump), ("fallen_log", fallen_log), ("bush", bush), ("reeds", reeds), ("bones", bones), ("dead_tree", dead_tree),
+         ("sand_stack_tall", lambda n: sand_stack(n, 5.5, 0.85, 43)), ("sand_stack", lambda n: sand_stack(n, 3.4, 0.7, 47)),
+         ("sand_boulders", sand_boulders), ("sand_slab", sand_slab), ("sand_arch", sand_arch), ("scree", scree)]
 
 
 def main():
@@ -172,8 +327,21 @@ def main():
         bo.export(os.path.join(OUT, "prop_" + name + ".glb"), [ob])
         objs[name] = ob
 
-    # The sheet: every prop in a row from the game camera, a 1 m tile under each for size.
+    # The sheets from the game camera, a 1 m tile under each prop for size: the small props, then the canyon's sandstone.
+    small = [n for n, _ in PROPS if not n.startswith("sand_") and n != "scree"]
+    big = [n for n, _ in PROPS if n.startswith("sand_") or n == "scree"]
+    sheet(objs, small, 7, 1.6, 15.5, 0.2, SHEET)
+    sheet(objs, big, 3, 6.5, 34.0, 2.5, SHEET.replace(".png", "_canyon.png"))
+
+
+def sheet(objs, names, cols, gap, distance, look_y, path):
+    """Renders the named props in rows, the others moved out of sight."""
     scene = bpy.context.scene
+    for ob in list(scene.collection.objects):
+        if ob.name not in objs.values() and ob.type != "MESH" or ob.name.startswith(("ground", "sq", "sun", "cam")):
+            bpy.data.objects.remove(ob, do_unlink=True)
+    for name, ob in objs.items():
+        ob.location = game_to_blender((0.0, -100.0, 0.0))
     ground = bpy.data.meshes.new("ground")
     ground.from_pydata([(-50, -50, -0.003), (50, -50, -0.003), (50, 50, -0.003), (-50, 50, -0.003)], [], [(0, 1, 2, 3)])
     grass = bpy.data.materials.new("lawn")
@@ -184,11 +352,9 @@ def main():
     tile = bpy.data.materials.new("tile")
     tile.use_nodes = True
     tile.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.5, 0.18, 1.0)
-    cols, gap = 7, 1.6
-    for i, (name, _) in enumerate(PROPS):
-        x, z = (i % cols - (cols - 1) / 2) * gap, (i // cols) * -gap
-        ob = objs[name]
-        ob.location = game_to_blender((x, 0.0, z))
+    for i, name in enumerate(names):
+        x, z = (i % cols - (min(cols, len(names)) - 1) / 2) * gap, (i // cols) * -gap
+        objs[name].location = game_to_blender((x, 0.0, z))
         sq = bpy.data.meshes.new("sq")
         a, b = game_to_blender((x - 0.5, 0.0, z - 0.5)), game_to_blender((x + 0.5, 0.0, z + 0.5))
         sq.from_pydata([(a[0], a[1], -0.001), (b[0], a[1], -0.001), (b[0], b[1], -0.001), (a[0], b[1], -0.001)], [], [(0, 1, 2, 3)])
@@ -199,6 +365,11 @@ def main():
     s = bpy.data.objects.new("sun", sun)
     s.rotation_euler = (math.radians(50), math.radians(25), math.radians(-30))
     scene.collection.objects.link(s)
+    fill = bpy.data.lights.new("fill", "SUN")   # a soft light from behind the camera, so tall props' faces read their colour
+    fill.energy = 1.0
+    f = bpy.data.objects.new("sun_fill", fill)
+    f.rotation_euler = (math.radians(-40), 0.0, 0.0)
+    scene.collection.objects.link(f)
     world = bpy.data.worlds.new("world")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.62
@@ -211,12 +382,12 @@ def main():
     scene.render.resolution_x, scene.render.resolution_y = 2000, 900
     scene.view_settings.view_transform = "Standard"
     scene.render.engine = "BLENDER_EEVEE"
-    target = Vector(game_to_blender((0.0, 0.2, -gap / 2)))
+    rows = (len(names) + cols - 1) // cols
+    target = Vector(game_to_blender((0.0, look_y, -gap * (rows - 1) / 2)))
     pitch = math.radians(50)
-    c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * 15.5
+    c.location = target + Vector((0.0, math.cos(pitch), math.sin(pitch))) * distance
     c.rotation_quaternion = (target - c.location).to_track_quat("-Z", "Y")
-    scene.render.filepath = SHEET
+    scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
-
 
 main()

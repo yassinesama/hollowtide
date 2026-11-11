@@ -85,6 +85,12 @@ COLOURS = {
     "bone_prop": (0.89, 0.86, 0.76),
     "reed": (0.55, 0.58, 0.28),
     "petal_white": (0.95, 0.94, 0.88),
+    # The valley canyon's sandstone (11 Nov, DESIGN.md "The valley as a canyon"): cream top, golden ochre, rust bands, dark foot.
+    "sand_cream": (0.98, 0.89, 0.70),
+    "sand_gold": (0.95, 0.73, 0.40),
+    "sand_ochre": (0.89, 0.60, 0.30),
+    "sand_rust": (0.80, 0.46, 0.24),
+    "sand_foot": (0.64, 0.41, 0.25),
 }
 CELL = 16
 GRID = 8

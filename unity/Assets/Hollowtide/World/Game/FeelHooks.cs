@@ -111,6 +111,17 @@ namespace Hollowtide.World
         // The enemy archer's fire arrow, its building skill every few seconds: (enemy id, the building's id, from: the
         // archer at bow height, to: the building). Raised besides EnemyShot for the same shot.
         public static event Action<int, int, Vector3, Vector3> FireArrow;
+        // The bone archer starts its draw (sim 6a60943): archer id, building id, draw seconds, the building. FireArrow follows at release.
+        public static event Action<int, int, float, Vector3> FireArrowDraw;
+        // Our units as real models (UnitLook, 11 Nov): made (unit id, kind name, model, its legacy Animation), gone (id; the body sank),
+        // and a shot (unit id, from at 1.2 m, flat unit direction) on its ShotFired, so the bolt on its crossbow hides that frame.
+        public static event Action<int, string, Transform, Animation> UnitMade;
+        public static event Action<int> UnitGone;
+        public static event Action<int, Vector3, Vector3> UnitShot;
+        internal static void RaiseUnitMade(int id, string kind, Transform model, Animation anim) => UnitMade?.Invoke(id, kind, model, anim);
+        internal static void RaiseUnitGone(int id) => UnitGone?.Invoke(id);
+        internal static Func<int, Transform> unitModel;
+        public static Transform UnitModel(int id) => unitModel?.Invoke(id);
         // A shield husk's shield burnt away by fire (it blocks no more): (enemy id, where).
         public static event Action<int, Vector3> ShieldBurnt;
         // A boss's own move that is not one of the above: (enemy id, the move's name, e.g. "raise" for the
@@ -151,6 +162,17 @@ namespace Hollowtide.World
 
         // Lookups. Null when the thing is not on the map.
         public static Transform Hero => hero?.Invoke();
+        // The hero's skinned model under Hero (11 Nov, feel's SharedBow attaches to its bones). HeroMade fires each time
+        // a hero model is made, after it is built; HeroModel is the current one, for a hook that subscribes late.
+        public static Transform HeroModel => heroModel?.Invoke();
+        public static event Action<Transform> HeroMade;
+        internal static void RaiseHeroMade(Transform model) => HeroMade?.Invoke(model);
+        internal static Func<Transform> heroModel;
+        // The hero's weapon this frame (the sim's HeroWeapon: 1 the sword, else the bow). The bow shows whenever it is the bow.
+        public static int HeroWeapon { get; private set; }
+        // The hero's arrow leaves (his ShotFired): from where the sim fires it, the unit direction it flies. Feel hides the
+        // arrow on its bow this frame.
+        public static event Action<Vector3, Vector3> HeroShot;
         public static Transform Building(int id) => building?.Invoke(id);
         // Half a building's width in metres, its footprint is its centre plus and minus this (a 4 by 4
         // storehouse is 2, a 3 by 3 refiner 1.5, a tower 1). 0 when it is not on the map.
@@ -383,6 +405,7 @@ namespace Hollowtide.World
                 if (was != null) SeasonChanged?.Invoke(was, Season);
             }
             GameSpeed = s.Speed;
+            HeroWeapon = s.HeroWeapon;
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
@@ -547,6 +570,9 @@ namespace Hollowtide.World
                         EnemyShot?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), e.Other, WorldKit.ToWorld(e.X, e.Y, 1.2f), shotTo, e.Amount);
                         break;
                     }
+                    case EventTypes.FireArrowDraw:
+                        FireArrowDraw?.Invoke(e.Id, e.Other, e.Amount, buildingAt.TryGetValue(e.Other, out var drawAt) ? drawAt : at);
+                        break;
                     case EventTypes.FireArrow:
                     {
                         // From the archer at bow height (its slot in this snapshot) to the building it burns.
@@ -580,6 +606,19 @@ namespace Hollowtide.World
                         Surfaced?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at);
                         break;
                     case EventTypes.ShotFired:
+                        if (e.Id == s.HeroId && s.HeroId != 0)
+                        {
+                            var from = WorldKit.ToWorld(e.X, e.Y, 1.2f);
+                            var aim = ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at);
+                            var dir = aim - from; dir.y = 0f;
+                            HeroShot?.Invoke(from, dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward);
+                        }
+                        else if (SimIds.IsUnit(e.Id))
+                        {
+                            var from = WorldKit.ToWorld(e.X, e.Y, 1.2f);
+                            var dir = ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at) - from; dir.y = 0f;
+                            UnitShot?.Invoke(e.Id, from, dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward);
+                        }
                         TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at));
                         break;
                 }

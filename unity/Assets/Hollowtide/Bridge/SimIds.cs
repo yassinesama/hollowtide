@@ -12,5 +12,6 @@ namespace Hollowtide.Bridge
         public static int Slot(int id) => Ids.Slot(id);
         // An enemy's id from its snapshot slot and generation, the same as the sim's events carry.
         public static int Enemy(int slot, int generation) => Ids.Make(generation, Ids.KindEnemy, slot);
+        public static int Unit(int slot, int generation) => Ids.Make(generation, Ids.KindUnit, slot);
     }
 }

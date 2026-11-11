@@ -12,7 +12,7 @@ namespace Hollowtide.World
     {
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
-            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused }
+            WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal }
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
@@ -131,6 +131,7 @@ namespace Hollowtide.World
                 case Kind.WarnRing: return (Ring(0.9f, 0.1f), new Color(1f, 0.2f, 0.15f, 0.9f));
                 case Kind.Empty: return (NoSign(), new Color(0.95f, 0.15f, 0.12f, 1f));
                 case Kind.Paused: return (PauseSign(), new Color(0.96f, 0.86f, 0.42f, 1f));
+                case Kind.Heal: return (PlusSign(), new Color(0.45f, 0.85f, 0.35f, 1f));   // ui's Good green, as on the hero panel
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));
@@ -180,6 +181,19 @@ namespace Hollowtide.World
                 float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.78f) / 0.1f);
                 float bars = Mathf.Abs(dy) < 0.4f && (Mathf.Abs(dx - 0.2f) < 0.1f || Mathf.Abs(dx + 0.2f) < 0.1f) ? 1f : 0f;
                 px[y * Size + x] = new Color(1, 1, 1, Mathf.Max(ring, bars));
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+
+        // A unit healing near the Hearthfire (11 Nov): a plain plus, the hero panel's sign.
+        static Texture2D PlusSign()
+        {
+            var t = New(); var px = new Color32[Size * Size];
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+            {
+                float dx = Mathf.Abs((x + 0.5f) / Size * 2f - 1f), dy = Mathf.Abs((y + 0.5f) / Size * 2f - 1f);
+                float a = (dx < 0.2f && dy < 0.75f) || (dy < 0.2f && dx < 0.75f) ? 1f : 0f;
+                px[y * Size + x] = new Color(1, 1, 1, a);
             }
             t.SetPixels32(px); t.Apply(); return t;
         }

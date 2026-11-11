@@ -45,6 +45,11 @@ namespace Hollowtide.World
             m.SetColor("_BaseColor", c);
             return m;
         }
+        // The hero's and our units' silhouette (11 Nov evening): drawn right after the ground (queue 2001) and before their bodies
+        // (BodyQueue), so only terrain can light it. Drawn after the body, it also lit where the body hid its own parts (thin
+        // gold lines on the hero's face). Enemies keep the shader's own queue.
+        public const int BodyQueue = 2002;
+        public static Material SilhouetteFirst(Color c) { var m = Silhouette(c); m.renderQueue = 2001; return m; }
         public static readonly Color HeroSeen = new Color(1f, 0.78f, 0.2f, 0.8f), UnitSeen = new Color(0.3f, 0.55f, 1f, 0.75f), EnemySeen = new Color(1f, 0.22f, 0.18f, 0.75f);
 
         // A body that moves (enemies, units, the hero, bosses) keeps its colours in winter: no snow on its top faces.

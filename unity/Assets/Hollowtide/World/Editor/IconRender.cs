@@ -33,6 +33,11 @@ namespace Hollowtide.World.Editor
             sun.intensity = 1.2f;
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.6f);
+            // The game's toon shader reads its own globals, not Unity's ambient: set them as at noon in summer, or a creature
+            // icon is lit by the sun alone (hard bright tops, black sides) and whatever winter or night was left set (11 Nov).
+            Shader.SetGlobalColor("_HollowtideAmbient", new Color(0.36f, 0.4f, 0.47f));
+            Shader.SetGlobalFloat("_HollowtideSnow", 0f);
+            Shader.SetGlobalFloat("_HollowtideNight", 0f);
 
             int made = 0;
             var buildings = Path.Combine(Root, "Buildings");

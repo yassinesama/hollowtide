@@ -25,6 +25,8 @@ namespace Hollowtide.Bridge
             sockets = new AskedCache<int, List<UiSocket>>(runner, 256);
             links = new AskedCache<int, List<UiPieceLink>>(runner, 256);
             stats = new AskedCache<int, UiBuildingStats>(runner, 64);
+            enemyCards = new AskedCache<int, UiEnemyCard>(runner, 64);
+            kindCards = new AskedCache<int, UiEnemyCard>(runner, 64);
             pointRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)>(runner, 512);
             routes = new AskedCache<long, (bool ok, string reason, List<Vector2> points)>(runner, 256);
             FillStatic();
@@ -172,6 +174,58 @@ namespace Hollowtide.Bridge
             return true;
         }
 
+        // The enemy card (sim 6baec9d): asked on the sim thread and cached like the building card; false until the first answer.
+        public bool TryEnemyCard(int enemyId, UiEnemyCard into)
+        {
+            if (!(runner.Sim is RealSim real) || into == null) return false;
+            bool have = enemyCards.Get(enemyId, out var hit, out bool askNow);
+            if (askNow) enemyCards.Ask<RealSim.EnemyAnswer>(enemyId, () => real.EnemyCardOf(enemyId), EnemyCardFrom);
+            if (!have || hit == null) return false;
+            CopyEnemyCard(hit, into);
+            return true;
+        }
+
+        public bool TryEnemyKindCard(string kind, UiEnemyCard into)
+        {
+            if (!(runner.Sim is RealSim real) || into == null || kind == null) return false;
+            int k = -1;
+            var names = runner.Sim.EnemyNames;
+            for (int i = 0; i < names.Count; i++) if (names[i] == kind) { k = i; break; }
+            if (k < 0) return false;
+            bool have = kindCards.Get(k, out var hit, out bool askNow);
+            if (askNow) kindCards.Ask<RealSim.EnemyAnswer>(k, () => real.EnemyKindCardOf(k), EnemyCardFrom);
+            if (!have || hit == null) return false;
+            CopyEnemyCard(hit, into);
+            return true;
+        }
+
+        UiEnemyCard EnemyCardFrom(RealSim.EnemyAnswer a)
+        {
+            if (a == null) return null;
+            var c = a.Card;
+            var made = new UiEnemyCard
+            {
+                id = c.Id, kind = Name(runner.Sim.EnemyNames, c.Kind), name = c.Name,
+                hp = c.Hp, maxHp = c.MaxHp, damage = c.Damage, attacksPerSecond = c.AttacksPerSecond, speed = c.Speed, armor = c.Armor, attackRange = c.AttackRange,
+                flies = c.Flies, boss = c.Boss, onlyTowersHurt = c.OnlyTowersHurt,
+                special = c.Special, specialEverySeconds = c.SpecialEverySeconds, specialIn = c.SpecialIn,
+            };
+            foreach (var d in a.Resists) made.resists[d.Kind] = d.Scale;
+            foreach (var d in a.WeakTo) made.weakTo[d.Kind] = d.Scale;
+            return made;
+        }
+
+        static void CopyEnemyCard(UiEnemyCard from, UiEnemyCard into)
+        {
+            into.id = from.id; into.kind = from.kind; into.name = from.name;
+            into.hp = from.hp; into.maxHp = from.maxHp; into.damage = from.damage; into.attacksPerSecond = from.attacksPerSecond;
+            into.speed = from.speed; into.armor = from.armor; into.attackRange = from.attackRange;
+            into.flies = from.flies; into.boss = from.boss; into.onlyTowersHurt = from.onlyTowersHurt;
+            into.special = from.special; into.specialEverySeconds = from.specialEverySeconds; into.specialIn = from.specialIn;
+            into.resists.Clear(); foreach (var kv in from.resists) into.resists[kv.Key] = kv.Value;
+            into.weakTo.Clear(); foreach (var kv in from.weakTo) into.weakTo[kv.Key] = kv.Value;
+        }
+
         public bool TryLinks(int buildingId, List<UiPieceLink> into)
         {
             into.Clear();
@@ -220,6 +274,7 @@ namespace Hollowtide.Bridge
         readonly AskedCache<int, List<UiSocket>> sockets;
         readonly AskedCache<int, List<UiPieceLink>> links;
         readonly AskedCache<int, UiBuildingStats> stats;
+        readonly AskedCache<int, UiEnemyCard> enemyCards, kindCards;
         readonly AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)> pointRoutes;
         readonly AskedCache<long, (bool ok, string reason, List<Vector2> points)> routes;
         // The buildings whose sockets the UI asked for, and when: the world draws their notches.
@@ -854,7 +909,7 @@ namespace Hollowtide.Bridge
             h.hasMoveTo = s.HeroHasMoveTo; h.moveTo = new Vector2(s.HeroMoveToX, s.HeroMoveToY);
             h.hp = s.HeroHp01; h.maxHp = 1;
             // A recall counting down (sim bd7170c), and "lost" when he cannot be shown: a position that is no number or off the map.
-            h.recallIn = s.HeroRecallIn;
+            h.recallIn = s.HeroRecallIn; h.healing = s.HeroHealing; h.focus = s.HeroFocus;
             h.lost = float.IsNaN(s.HeroX) || float.IsNaN(s.HeroY) || float.IsInfinity(s.HeroX) || float.IsInfinity(s.HeroY)
                 || (runner.Sim != null && runner.Sim.Map.Width > 0 && (Mathf.Abs(s.HeroX) > runner.Sim.Map.Width / 2f + 1f || Mathf.Abs(s.HeroY) > runner.Sim.Map.Height / 2f + 1f));
             h.weapon = (UiWeapon)s.HeroWeapon;
@@ -909,6 +964,7 @@ namespace Hollowtide.Bridge
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
                 b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
+                b.focus = s.BuildingFocus[i];
                 b.paused = s.BuildingPaused[i];   // the card's Pause or Resume (sim bd7170c)
                 b.light = (UiLight)s.BuildingLight[i]; b.lightReason = LightReasonName(s.BuildingLightReason[i]);
                 b.pickedItem = Name(names, s.BuildingUnloaderItem[i]);
@@ -1042,6 +1098,7 @@ namespace Hollowtide.Bridge
                 st.units[n].maxHp = u.MaxHp[i] > 0 ? u.MaxHp[i] : 1f;
                 st.units[n].hp = u.Hp01[i] * st.units[n].maxHp;
                 st.units[n].targetRule = RuleOf(u.Rule[i]);
+                st.units[n].focus = u.Focus[i];
                 st.units[n].homeId = u.Home[i];   // the barracks that made it, 0 when none
                 n++;
             }

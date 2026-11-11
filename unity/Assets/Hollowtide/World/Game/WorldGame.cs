@@ -21,7 +21,8 @@ namespace Hollowtide.World
         BeltRenderer belts;
         BuildingRenderer buildings;
         WallRenderer walls;
-        CrowdRenderer crowd, units;
+        CrowdRenderer crowd;
+        UnitLook units;   // our own units as real models (11 Nov evening); the bake stays for the enemy crowd
         BoltRenderer bolts;
         TowerMotion towers;
         OakMotion oakMotion;
@@ -202,6 +203,11 @@ namespace Hollowtide.World
             for (int i = 0; i < cur.BuildingCount; i++)
                 if (cur.BuildingPaused[i] && !cur.BuildingWrecked[i] && FogRenderer.Revealed(cur, cur.BuildingX[i], cur.BuildingY[i]) && buildings.Roof(cur.BuildingId[i], out var pmid, out float ptop, out _))
                     marks.Now(GroundMarks.Kind.Paused, new Vector3(pmid.x, ptop + 1.1f + 0.08f * Mathf.Sin(Time.time * 2.5f + i), pmid.z), 0.8f, 1f);
+            // A unit healing near the Hearthfire (sim 496ea8e): a small green plus over its head, blinking like the hero panel's.
+            if (Mathf.Repeat(Time.time, 1f) < 0.7f)
+                for (int i = 0; i < cur.Units.High; i++)
+                    if (cur.Units.Alive[i] && cur.Units.Healing[i] && FogRenderer.Revealed(cur, cur.Units.X[i], cur.Units.Y[i]))
+                        marks.Now(GroundMarks.Kind.Heal, WorldKit.ToWorld(cur.Units.X[i], cur.Units.Y[i], 2.1f + 0.06f * Mathf.Sin(Time.time * 3f + i)), 0.35f, 1f);
             oakMotion?.Show(cur, buildings, runner.Sim.BuildingNames);
             makerPass?.Show();
             lights?.Show(cur, buildings, rig.Cam);
@@ -213,7 +219,7 @@ namespace Hollowtide.World
             crowd.Show(prev, cur, a, view2);
             bossLook?.Show(prev, cur, a);
             creatures?.Show(prev, cur, a);
-            units.Show(prev, cur, a, view2);
+            units.Show(prev, cur, a);
             shots.Show(cur, a, view2);
             bars.Show(prev, cur, a, view2, rig.Cam);
             hero.Show(prev, cur, a, belts);
@@ -487,10 +493,12 @@ namespace Hollowtide.World
             crowd.KindNames = sim.EnemyNames;
             var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
             foreach (var name in sim.EnemyNames) crowd.Looks.Add(EnemyLook(name, skel));
-            // Our own units from the barracks: a second crowd, drawn from the snapshot's units.
-            units = Add<CrowdRenderer>("units");
-            units.UseUnits = true;
-            foreach (var name in sim.UnitNames) units.Looks.Add(UnitLook(name));
+            // Our own units from the barracks: real animated models like the hero (UnitLook).
+            units = Add<UnitLook>("units");
+            units.KindNames = sim.UnitNames;
+            units.Scale = CrowdScale;
+            units.Marks = marks;
+            FeelHooks.unitModel = id => { foreach (var u in units.All) if (u.Id == id) return u.Model; return null; };
 
             // Projectiles
             shots = Add<ProjectileRenderer>("projectiles");
@@ -569,6 +577,8 @@ namespace Hollowtide.World
             FeelHooks.Reset();
             FeelHooks.SetPortals(portalPlanes);
             FeelHooks.hero = () => hero?.Root;
+            FeelHooks.heroModel = () => hero?.Model;
+            FeelHooks.RaiseHeroMade(hero.Model);
             FeelHooks.building = id => buildings.Find(id);
             FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
             FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Left : 0f;
@@ -1406,20 +1416,6 @@ namespace Hollowtide.World
             return new BeltRenderer.ItemLook { Mesh = mesh, Material = WorldKit.Toon(tint, tex, 2.5f), Scale = Vector3.one * scale, Size = b.size * scale, Lift = -b.min.y * scale, Turn = Quaternion.identity };
         }
 
-        // Our units: the archer as the hooded rogue, the knight, the pyromancer as the mage.
-        CrowdRenderer.KindLook UnitLook(string name)
-        {
-            float s = CrowdScale;
-            return name switch
-            {
-                "archer" => CrowdRenderer.Bake("Characters/RogueHooded", Resources.Load<Texture2D>("Characters/rogue_texture"), Color.white, Color.black, Clips.WalkA, Clips.Shoot2H, Clips.DeathA, s),
-                "knight" => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, Clips.WalkA, Clips.Chop1H, Clips.DeathA, s),
-                "pyromancer" => CrowdRenderer.Bake("Characters/Mage", Resources.Load<Texture2D>("Characters/mage_texture"), new Color(1.4f, 0.5f, 0.25f), new Color(0.45f, 0.12f, 0.02f),   // ember red over the purple mage (design, 9 Nov: it read as a witch)
-                    Clips.WalkA, Clips.Spellcast, Clips.DeathA, s),
-                _ => CrowdRenderer.Bake("Characters/Knight", Resources.Load<Texture2D>("Characters/knight_texture"), Color.white, Color.black, Clips.WalkA, Clips.Chop1H, Clips.DeathA, s),
-            };
-        }
-
         CrowdRenderer.KindLook EnemyLook(string name, Texture skel)
         {
             const string atk = Clips.Chop1H, die = Clips.DeathA;
@@ -1789,8 +1785,10 @@ namespace Hollowtide.World
                     gem.position = root.position + Vector3.up * (GemHeight + Mathf.Sin(t * 1.4f) * 0.06f);
                     gem.rotation = Quaternion.Euler(0, t * 25f, 0) * Quaternion.Euler(35f, 0, 35f);
                 }
-                light.intensity = s.HearthLit ? 2f + s.HearthLevel * 0.5f + Mathf.Sin(t * 1.4f) * 0.2f : 0f;
-                light.range = 7f + s.HearthLevel * 2f;
+                // 11 Nov (design, after the night base picture): the toon shader turns this light into two hard bands, so at
+                // 15 m and full strength it laid a flat yellow disc over the base; about half the reach and low strength now.
+                light.intensity = s.HearthLit ? 0.7f + s.HearthLevel * 0.12f + Mathf.Sin(t * 1.4f) * 0.08f : 0f;
+                light.range = 3.5f + s.HearthLevel * 1f;
             }
         }
     }

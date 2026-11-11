@@ -87,6 +87,8 @@ namespace Hollowtide.Bridge
         public int HeroId;
         // Seconds until a recalled hero stands at the fire (sim bd7170c, Hero.RecallIn), 0 when not recalling.
         public float HeroRecallIn;
+        public bool HeroHealing;
+        public string HeroFocus;   // his "Focus first" rule word, null none (sim 6baec9d)   // healed this tick near the Hearthfire (sim 496ea8e)
         // The night is past its time and a necromancer still lives, so dawn waits (sim b789bea, State.Clock.NightHeld).
         public bool NightHeld;
         // The living enemy whose kind holds the night (content "holdsNight"), the one nearest the hearth; -1 when none.
@@ -211,6 +213,7 @@ namespace Hollowtide.Bridge
         public readonly byte[] BuildingStall;
         // Stopped by the player (sim bd7170c, Building.Paused); its stall then reads "paused" (9).
         public readonly bool[] BuildingPaused;
+        public readonly string[] BuildingFocus;   // a tower's "Focus first" rule word, null none (sim 6baec9d)
         // The lantern on the roof: Hollowtide.Core.BuildingLight (None, Green, Amber, Red) and LightReason, as bytes.
         public readonly byte[] BuildingLight, BuildingLightReason;
         // The same as bytes for the world, which does not reference the sim.
@@ -286,7 +289,7 @@ namespace Hollowtide.Bridge
             BuildingId = new int[caps.Buildings]; BuildingKind = new int[caps.Buildings];
             BuildingRotation = new int[caps.Buildings]; BuildingHopper = new int[caps.Buildings];
             BuildingHopperMax = new int[caps.Buildings]; BuildingHopperItem = new int[caps.Buildings];
-            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingPaused = new bool[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings]; BuildingReload = new float[caps.Buildings]; BuildingAmmoFraction = new float[caps.Buildings]; BuildingTarget = new int[caps.Buildings];
+            BuildingFed = new float[caps.Buildings]; BuildingWrecked = new bool[caps.Buildings]; BuildingStall = new byte[caps.Buildings]; BuildingPaused = new bool[caps.Buildings]; BuildingFocus = new string[caps.Buildings]; BuildingUnloaderItem = new int[caps.Buildings]; BuildingLastShot = new int[caps.Buildings]; BuildingWorkNode = new int[caps.Buildings]; BuildingStone = new bool[caps.Buildings]; BuildingReload = new float[caps.Buildings]; BuildingAmmoFraction = new float[caps.Buildings]; BuildingTarget = new int[caps.Buildings];
             BuildingRising = new bool[caps.Buildings];
             BuildingLight = new byte[caps.Buildings]; BuildingLightReason = new byte[caps.Buildings];
             BuildingInSides = new byte[caps.Buildings]; BuildingOutSides = new byte[caps.Buildings]; BuildingLastOut = new byte[caps.Buildings];
@@ -319,6 +322,10 @@ namespace Hollowtide.Bridge
         public readonly float[] HomeRadius;
         // Enemies: part of a wave still gathering on the dead soil by day (sim Enemies.Gathering); false once released to march. Units false.
         public readonly bool[] Gathering;
+        // Units: healed this tick near the Hearthfire (sim 496ea8e, Units.Healing). Enemies false.
+        public readonly bool[] Healing;
+        // Units: the "Focus first" rule word (sim 6baec9d, FocusOf), null none. Enemies null.
+        public readonly string[] Focus;
         // Units: the building that made it (the sim's MadeBy, c4f5e2f), 0 when none. Enemies leave it at 0.
         public readonly int[] Home;
 
@@ -327,7 +334,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap];
         }
 
         public int Capacity => Alive.Length;
@@ -434,6 +441,8 @@ namespace Hollowtide.Bridge
         public const int RiftChosen = (int)Hollowtide.Game.EventType.RiftChosen;
         // Sim e06fbbb. Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building (damage lands when the arrow arrives).
         public const int FireArrow = (int)Hollowtide.Game.EventType.FireArrow;
+        // Sim 6a60943. Id the archer, Kind its kind, Other the building aimed at, Amount the draw seconds (3), Pos the building: the draw starts; FireArrow follows at release, none if it dies.
+        public const int FireArrowDraw = Hollowtide.Core.CoreEvents.FireArrowDraw;
         // Id the enemy, Kind its kind, Other whose fire did it, Pos the enemy: the husk's shield is gone for good.
         public const int ShieldBurnt = (int)Hollowtide.Game.EventType.ShieldBurnt;
         // Sim 23c2ac9. Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss:

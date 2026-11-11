@@ -72,6 +72,27 @@ namespace Hollowtide.Bridge
             public float RateScale = 1f, RangeAdd, ReloadScale = 1f;
         }
 
+        // The enemy card (sim 6baec9d): one live enemy by id (null when gone), or a kind as it would come tonight. Asked on the sim thread.
+        public sealed class EnemyAnswer
+        {
+            public G.EnemyCard Card;
+            public readonly List<G.DamageLine> Resists = new List<G.DamageLine>(), WeakTo = new List<G.DamageLine>();
+        }
+
+        public EnemyAnswer EnemyCardOf(int enemyId)
+        {
+            var a = new EnemyAnswer();
+            return sim.State.EnemyCard(enemyId, out a.Card, a.Resists, a.WeakTo) ? a : null;
+        }
+
+        public EnemyAnswer EnemyKindCardOf(int kind)
+        {
+            if (kind < 0 || kind >= sim.Content.Tables.Enemies.Count) return null;
+            var a = new EnemyAnswer();
+            a.Card = sim.State.EnemyKindCard(kind, a.Resists, a.WeakTo);
+            return a;
+        }
+
         public CardAnswer StatsOf(int buildingId)
         {
             var st = sim.State;
@@ -87,7 +108,13 @@ namespace Hollowtide.Bridge
                 a.Tower = kind.FeedByItem != null;
                 if (a.Tower) a.Stats = st.TowerStats(b);
                 st.MakerCard(b, a.Makes, a.Ins, a.Outs);
-                Boosts(kind, a);
+                // The sim's own boost list and plain numbers (sim 496ea8e); scales are boosted over plain, 1 where nothing applies.
+                var boostLines = new List<G.BoostLine>();
+                st.Boosts(b, boostLines);
+                foreach (var bl in boostLines) a.Boosts.Add(bl.TechId);
+                var r = st.Rates(b);
+                if (r.PlainPerMinute > 0 && r.PerMinute > 0) a.RateScale = r.PerMinute / r.PlainPerMinute;
+                if (a.Tower) { a.RangeAdd = r.Range - r.PlainRange; if (r.ShotsPerMinute > 0) a.ReloadScale = r.PlainShotsPerMinute / r.ShotsPerMinute; }
                 var job = st.BuildingJob(b, a.Missing);
                 if (job.Recipe >= 0 && job.Recipe < kind.Recipes.Length)
                 {
@@ -100,39 +127,6 @@ namespace Hollowtide.Bridge
                 return a;
             }
             return null;
-        }
-
-        // Which bought techs reach this kind, as the sim applies them (Sim.ApplyTech): every tower gets range and reload,
-        // arrow and bolt towers the arrow damage, the ballista its extra bolts, the catapult its lead; refiners the refiner
-        // speed; extractors on rock (not the few-node ones) the mine speed.
-        void Boosts(Hollowtide.Core.BuildingKind kind, CardAnswer a)
-        {
-            var w = sim.World;
-            bool tower = kind.Role == Hollowtide.Core.BuildingRole.Tower, refiner = kind.Role == Hollowtide.Core.BuildingRole.Refiner;
-            bool rockExtractor = kind.Role == Hollowtide.Core.BuildingRole.Extractor && kind.FewNodes == 0;
-            string name = kind.Name ?? "";
-            bool arrows = name.Contains("arrow") || name.Contains("ballista");
-            foreach (var id in sim.Researched)
-            {
-                G.TechKind t = null;
-                foreach (var k in sim.Content.Techs) if (k.Id == id) { t = k; break; }
-                if (t == null) continue;
-                bool hits = t.Effect switch
-                {
-                    G.TechEffects.TowerRangeAdd => tower,
-                    G.TechEffects.TowerReloadPct => tower,
-                    G.TechEffects.ArrowDamagePct => tower && arrows,
-                    G.TechEffects.BallistaBoltsPerShot => tower && name.Contains("ballista"),
-                    G.TechEffects.CatapultLeadShot => tower && name.Contains("catapult"),
-                    G.TechEffects.RefinerSpeedPct => refiner,
-                    G.TechEffects.MineSpeedPct => rockExtractor,
-                    _ => false,
-                };
-                if (hits) a.Boosts.Add(id);
-            }
-            if (tower) { a.RangeAdd = w.TowerRangeAdd; a.ReloadScale = w.ReloadScale; }
-            if (refiner) a.RateScale = w.RefinerSpeedScale;
-            if (rockExtractor) a.RateScale = w.ExtractSpeedScale;
         }
 
         public List<(UnityEngine.Vector2 pos, int side, bool input, bool free)> SocketsOf(int buildingId)
@@ -522,6 +516,7 @@ namespace Hollowtide.Bridge
                 case U.SetPaused sp: return new G.SetPaused(sp.id, sp.paused);              // sim bd7170c
                 case U.RecallHero _: return new G.RecallHero();
                 case U.DismissUnit du: return new G.DismissUnit(new List<int>(du.ids));
+                case U.SetFocus sf: return new G.SetFocus(new List<int>(sf.ids), sf.rule);   // sim 6baec9d, null rule clears
                 case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
                 case U.DebugBuildRadius br: return new G.DebugBuildRadius(br.tiles);
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
@@ -900,7 +895,7 @@ namespace Hollowtide.Bridge
             var hero = st.Hero;
             s.HeroHasMoveTo = hero.HasMoveTarget; s.HeroMoveToX = hero.MoveTarget.x; s.HeroMoveToY = hero.MoveTarget.y;
             s.HeroId = hero.Id;   // a unit id: unit orders take it (sim 63c6783)
-            s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0; s.HeroRecallIn = hero.RecallIn;
+            s.HeroX = hero.Pos.x; s.HeroY = hero.Pos.y; s.HeroFacing = hero.Facing; s.HeroHp01 = hero.MaxHp > 0 ? hero.Hp / hero.MaxHp : 0; s.HeroRecallIn = hero.RecallIn; s.HeroHealing = hero.Healing; s.HeroFocus = sim.FocusOf(hero.Id);
             s.HeroWeapon = (byte)hero.Weapon; s.HeroStackItem = hero.StackItem; s.HeroStackCount = hero.StackCount; s.HeroStackMax = hero.StackMax;
             s.HeroStackItemA = hero.StackItems[0]; s.HeroStackCountA = hero.StackCounts[0];
             s.HeroStackItemB = hero.StackItems[1]; s.HeroStackCountB = hero.StackCounts[1];
@@ -934,7 +929,7 @@ namespace Hollowtide.Bridge
                 if (!alive) continue;
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
                 me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == 3 ? (byte)0 : es[i]; me.Effects[i] = eb[i];
-                me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i];
+                me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i]; me.Healing[i] = false; me.Focus[i] = null;
             }
             // The one holding the night (content "holdsNight", the necromancer), nearest the hearth when there are several.
             s.HolderSlot = -1;
@@ -960,6 +955,7 @@ namespace Hollowtide.Bridge
             high = Math.Min(un.High, mu.Capacity);
             mu.High = high;
             var special = un.Special;
+            var heal = un.Healing;
             bool leading = false;
             for (int i = 0; i < high; i++)
             {
@@ -969,7 +965,7 @@ namespace Hollowtide.Bridge
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = 0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
-                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Home[i] = un.MadeBy[i];
+                mu.Target[i] = 0; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i];
                 if (un.Following[i]) leading = true;
             }
             s.HeroLeading = leading;
@@ -1182,6 +1178,7 @@ namespace Hollowtide.Bridge
                 }
                 s.BuildingStall[bc] = (byte)b.Stall;
                 s.BuildingPaused[bc] = b.Paused;
+                s.BuildingFocus[bc] = sim.FocusOf(b.Id);
                 s.BuildingLight[bc] = (byte)b.Light; s.BuildingLightReason[bc] = (byte)b.LightReason;
                 // A junction's sides, from its links: where a belt brings items in, where one takes them away.
                 byte ins = 0, outs = 0;

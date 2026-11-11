@@ -34,7 +34,64 @@ namespace Hollowtide.World
             // The shield husk's shield burnt away (sim e06fbbb, Enemies.ShieldGone): feel draws it without from then on.
             public bool ShieldGone;
             public Renderer[] Renderers;
+            // A skinned kind (Skinned below): its legacy Animation, which feel's SkinnedMotion plays by hand. Null for a parts model.
+            public Animation Anim;
         }
+
+        // On the default human skeleton (design, 11 Nov evening): content builds them skinned with legacy clips, feel
+        // drives the clips by hand. This class only finds the Animation and turns its autoplay off; it plays nothing.
+        public static readonly string[] Skinned = { "bone_archer", "necromancer" };
+        // Their bodies (design and content, 11 Nov evening): the pack's skeletons retextured, not content's glbs. The archer on
+        // Skeleton_Rogue (sky-blue hood), the necromancer on Skeleton_Mage (violet robe) at boss size with the pack's staff.
+        // The eyes are the pack's separate Glow material, drawn glow blue.
+        static (string model, string tex, float size) SkinnedSource(string file) => file switch
+        {
+            "bone_archer" => ("Characters/Skeleton_Rogue", "Characters/skeleton_archer_texture", 0.55f),
+            "necromancer" => ("Characters/Skeleton_Mage", "Characters/skeleton_necromancer_texture", 0.55f * 1.6f),
+            _ => (null, null, 1f),
+        };
+        static readonly Color EyeGlow = new Color(0.44f, 0.85f, 1f);   // 6fd8ff
+
+        // The model a kind is drawn from: the pack skeleton for a skinned kind, else content's glb.
+        static GameObject Source(string file)
+        {
+            var sk = SkinnedSource(file);
+            return sk.model != null ? Resources.Load<GameObject>(sk.model) : ArtTable.Model(file);
+        }
+
+        static readonly Dictionary<string, Material> skinnedBody = new Dictionary<string, Material>();
+        static Material eyes, staffMat;
+
+        // A skinned kind's materials (its texture, the glow eyes), its size, and the necromancer's staff in its right hand.
+        static void DressSkinned(GameObject go, string file)
+        {
+            var sk = SkinnedSource(file);
+            if (!skinnedBody.TryGetValue(file, out var body))
+                skinnedBody[file] = body = WorldKit.NoSnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>(sk.tex), 3f));
+            eyes ??= WorldKit.NoSnow(WorldKit.Toon(EyeGlow, null, 0f, EyeGlow * 1.3f));
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) { var m = r.sharedMaterials[i]; mats[i] = m != null && m.name.Contains("Glow") ? eyes : body; }
+                r.sharedMaterials = mats;
+            }
+            go.transform.localScale *= sk.size;
+            if (file != "necromancer") return;
+            Transform hand = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "handslot.r") { hand = t; break; }
+            var staff = Resources.Load<GameObject>("Characters/staff");
+            if (hand == null || staff == null) { Debug.LogWarning("necromancer: no staff (hand slot or staff.fbx missing)"); return; }
+            var held = Object.Instantiate(staff, hand, false);
+            held.name = "staff";
+            staffMat ??= WorldKit.NoSnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>("Characters/mage_texture"), 3f));
+            foreach (var r in held.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = staffMat;
+                r.sharedMaterials = mats;
+            }
+        }
+        static readonly HashSet<string> saidNoAnim = new HashSet<string>();
 
         // Bodies stay (feel, 10 Nov): a dead creature lies on its last death frame CorpseSeconds after it died (the
         // sim's corpse lifetime once it keeps corpses), sinking SinkDepth into the ground over the last SinkSeconds.
@@ -79,7 +136,7 @@ namespace Hollowtide.World
             var set = new HashSet<int>();
             if (KindNames == null) return set;
             for (int k = 0; k < KindNames.Count; k++)
-                if (System.Array.IndexOf(Names, KindNames[k]) >= 0 && ArtTable.Model(KindNames[k]) != null) { files[k] = KindNames[k]; set.Add(k); }
+                if (System.Array.IndexOf(Names, KindNames[k]) >= 0 && Source(KindNames[k]) != null) { files[k] = KindNames[k]; set.Add(k); }
             return set;
         }
 
@@ -176,7 +233,7 @@ namespace Hollowtide.World
         // in its own palette and glow, scaled to tall metres, standing on the parent. Null when the file is missing.
         public static GameObject Picture(Transform parent, string file, float tall = 2f)
         {
-            var prefab = ArtTable.Model(file);
+            var prefab = Source(file);
             if (prefab == null) return null;
             var root = new GameObject(file).transform;
             root.SetParent(parent, false);
@@ -185,11 +242,21 @@ namespace Hollowtide.World
             var body = WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
             var shine = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
             if (GlowOf.TryGetValue(file, out var gc)) shine = WorldKit.Toon(gc.color, null, 0f, gc.emission);
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            if (SkinnedSource(file).model != null) DressSkinned(go, file);
+            else foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = new Material[r.sharedMaterials.Length];
                 for (int i = 0; i < mats.Length; i++) mats[i] = r.name.EndsWith("_glow") ? shine : body;
                 r.sharedMaterials = mats;
+            }
+            // A skinned one stands in its idle's first frame, not the bind pose (arms out).
+            var still = go.GetComponentInChildren<Animation>(true);
+            if (still != null)
+            {
+                still.playAutomatically = false; still.Stop();
+                var idle = still[Clips.Idle] != null ? still[Clips.Idle].clip : still.clip;
+                if (idle == null) foreach (AnimationState st in still) { idle = st.clip; break; }
+                if (idle != null) idle.SampleAnimation(still.gameObject, 0f);
             }
             // Scaled to tall metres, then moved so its feet stand centred on the parent.
             var b = Measure(go);
@@ -208,15 +275,17 @@ namespace Hollowtide.World
 
         Creature Make(int slot, int kind, int generation, string file)
         {
-            if (ArtTable.Model(file) == null) return null;
+            var prefab = Source(file);
+            if (prefab == null) return null;
             var anchor = new GameObject(file + " " + SimIds.Enemy(slot, generation)).transform;
             anchor.SetParent(transform, false);
             // Not Oak.Make: that renames the top node to the file and zeroes its pose, right for a building, but a
             // creature's top node is a moving part at its joint (<walker>_hips at hip height, carrion_kite_body,
             // mire_eel_head; feel, 8 Nov). Kept as built: its own name and its local pose from the glb.
-            var prefab = ArtTable.Model(file);
             var go = Object.Instantiate(prefab, anchor, false);
             go.name = prefab.name;
+            bool skinnedKind = SkinnedSource(file).model != null;
+            if (skinnedKind) DressSkinned(go, file);
             // Content's one "creature" material over its palette picture, in our toon look (point filter, as the oak set).
             skin ??= WorldKit.NoSnow(WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f));
             // A part named ..._glow (the eyes, the husk's visor slit) takes the bright glow instead and no tint.
@@ -225,6 +294,7 @@ namespace Hollowtide.World
             var tinted = new List<Renderer>();
             foreach (var r in all)
             {
+                if (skinnedKind) { if (r.sharedMaterial != eyes && r.name != "staff") tinted.Add(r); continue; }
                 bool isGlow = r.name.EndsWith("_glow");
                 var mats = new Material[r.sharedMaterials.Length];
                 var glowHere = glow;
@@ -235,8 +305,15 @@ namespace Hollowtide.World
                 if (!isGlow) tinted.Add(r);
             }
             var renderers = tinted.ToArray();
+            Animation anim = null;
+            if (System.Array.IndexOf(Skinned, file) >= 0)
+            {
+                anim = go.GetComponentInChildren<Animation>(true);
+                if (anim != null) { anim.playAutomatically = false; anim.Stop(); anim.cullingType = AnimationCullingType.AlwaysAnimate; }
+                else if (saidNoAnim.Add(file)) Debug.LogWarning($"creature {file}: skinned kind with no Animation (its glb wants animationMethod Legacy)");
+            }
             bool flies = Flying != null && kind >= 0 && kind < Flying.Count && Flying[kind];
-            return new Creature { Id = SimIds.Enemy(slot, generation), Slot = slot, Kind = kind, Generation = generation, Name = file, Anchor = anchor, Renderers = renderers, Flies = flies };
+            return new Creature { Id = SimIds.Enemy(slot, generation), Slot = slot, Kind = kind, Generation = generation, Name = file, Anchor = anchor, Renderers = renderers, Flies = flies, Anim = anim };
         }
 
         // A new run: every creature goes.

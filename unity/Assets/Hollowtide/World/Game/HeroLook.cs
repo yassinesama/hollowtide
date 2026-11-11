@@ -13,6 +13,9 @@ namespace Hollowtide.World
         static readonly string[] Extras = { "Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug" };
         readonly Transform root, model;
         public Transform Root => root;
+        public Transform Model => model;
+        // The ring under him goes right after the ground and before his body, so it never paints over his legs (11 Nov).
+        const int RingQueue = 2001, BodyQueue = WorldKit.BodyQueue;
         readonly Animation anim;
         readonly GameObject axe, bigAxe, sword, bow, pick;
         readonly Transform hand;
@@ -28,6 +31,7 @@ namespace Hollowtide.World
         readonly float scale;
         readonly List<InstancedBatch> stackBatches = new List<InstancedBatch>();
         string playing = "";
+        float movedAt = -9f;
         float phase, sway, lean;
 
         // Where the hero is drawn this frame (blended between ticks). Anything attached to him reads this.
@@ -42,13 +46,15 @@ namespace Hollowtide.World
             var go = WorldKit.Model(root, "Characters/Barbarian", tex, Color.white, 2.4f * scale, true);
             foreach (var r in go.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) WorldKit.NoSnow(m);   // no snow on the hero in winter
             // Behind a cliff he stays seen (11 Nov): each part drawn once more as a flat gold silhouette where terrain hides it.
-            var seen = WorldKit.Silhouette(WorldKit.HeroSeen);
+            var seen = WorldKit.SilhouetteFirst(WorldKit.HeroSeen);
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = new List<Material>(r.sharedMaterials) { seen };
                 r.sharedMaterials = mats.ToArray();
             }
             model = go.transform;
+            // The pack's crossbow in his right hand (design, 11 Nov: Barbarian.fbx has no "2H_Crossbow" node, so no bow showed).
+            UnitLook.AttachCrossbow(go.transform);
             anim = go.GetComponentInChildren<Animation>();
             if (anim != null) foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
             foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA, Clips.Interact })
@@ -105,10 +111,14 @@ namespace Hollowtide.World
             fullSign.color = new Color(1f, 0.85f, 0.3f);
             signGo.SetActive(false);
             auraMat = WorldKit.OverTerrain(WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f)));
+            auraMat.renderQueue = RingQueue;
             aura = WorldKit.Box(root, root.position + Vector3.up * 0.06f, Quaternion.identity, Vector3.one, auraMat, PrimitiveType.Cylinder).transform;
             // A round marker on the ground under him, a child of the same object the body moves with,
             // so it can never lag or shake against the body.
-            marker = WorldKit.Box(root, root.position + Vector3.up * 0.04f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), WorldKit.OverTerrain(WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f))), PrimitiveType.Cylinder).transform;
+            var ringMat = WorldKit.OverTerrain(WorldKit.Flat(new Color(1f, 0.85f, 0.3f, 0.55f)));
+            ringMat.renderQueue = RingQueue;
+            marker = WorldKit.Box(root, root.position + Vector3.up * 0.04f, Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f), ringMat, PrimitiveType.Cylinder).transform;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) if (m != null && m != seen && m.renderQueue < BodyQueue) m.renderQueue = BodyQueue;
             WorldKit.Box(marker, marker.position + Vector3.up * 0.005f, Quaternion.identity, new Vector3(0.82f, 1f, 0.82f), WorldKit.Flat(new Color(0.3f, 0.5f, 0.2f, 1f)), PrimitiveType.Cylinder);
         }
 
@@ -138,7 +148,11 @@ namespace Hollowtide.World
             root.gameObject.SetActive(!dead);
             if (dead) return;
             root.position = WorldKit.ToWorld(x, y);
-            bool walking = cur.HeroState == RenderSnapshot.HeroWalking && (Mathf.Abs(cur.HeroX - prev.HeroX) + Mathf.Abs(cur.HeroY - prev.HeroY)) > 0.0001f;
+            // Walking only while the sim really moves him (11 Nov: he walked on the spot): at least UnitLook.MoveStep in a tick,
+            // held UnitLook.WalkHold seconds so one still tick does not flicker to idle. Before, any 0.1 mm nudge counted.
+            float mdx = cur.HeroX - prev.HeroX, mdy = cur.HeroY - prev.HeroY;
+            if (mdx * mdx + mdy * mdy > UnitLook.MoveStep * UnitLook.MoveStep) movedAt = Time.time;
+            bool walking = cur.HeroState == RenderSnapshot.HeroWalking && Time.time - movedAt < UnitLook.WalkHold;
             if (walking) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha)), 0.3f);
             bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
             // Each state its clip and what is in his hand (VFX brief 4): the overhead axe chop at a
@@ -180,7 +194,9 @@ namespace Hollowtide.World
             if (bigAxe != null) bigAxe.SetActive(chop);
             if (pick != null) pick.SetActive(mine);
             if (sword != null) sword.SetActive(swordOut);
-            if (bow != null) bow.SetActive(shoot && cur.HeroWeapon != 1);
+            // The bow is out whenever it is his weapon (design, 11 Nov: he wants to see the hero carrying it), not only while shooting.
+            // Barbarian.fbx has no bow node, so this is null today and feel's SharedBow (on FeelHooks.HeroMade) draws it.
+            if (bow != null) bow.SetActive(cur.HeroWeapon != 1);
             if (fullSign != null)
             {
                 bool showSign = Time.time < signUntil;

@@ -595,7 +595,6 @@ MonoBehaviour:
   - dusk_horn.ogg
   - fire_arrow_1.ogg
   - fire_arrow_2.ogg
-  - fire_arrow_3.ogg
   - fire_burning_loop.ogg
   - fire_caught_1.ogg
   - fire_caught_2.ogg
@@ -681,6 +680,8 @@ MonoBehaviour:
   - unpause.ogg
   - winter_wind_loop.ogg
   - won.ogg
+  - work_forge.ogg
+  - work_kiln.ogg
   - work_sawmill.ogg
   Clips:
   - {fileID: 8300000, guid: 97c2ae93aef643579d4a189c7531aa4e, type: 3}
@@ -745,7 +746,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: a7c35de168bf04a2380b93934872b832, type: 3}
   - {fileID: 8300000, guid: cb82b2159539495bae85b1ea3e9f0e18, type: 3}
   - {fileID: 8300000, guid: 8729f5a5b945462d8f4459954353389d, type: 3}
-  - {fileID: 8300000, guid: 2851447227894394b321faf5b5b7bbdd, type: 3}
   - {fileID: 8300000, guid: 67f548503a5c4c1c9bc6908133c39174, type: 3}
   - {fileID: 8300000, guid: 3537c0012143491a978120531c4cfce1, type: 3}
   - {fileID: 8300000, guid: bd5e81ba81564e8ba07d72fc4459aedc, type: 3}
@@ -831,4 +831,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: a585f0d7e464448e96d92a197de04c4c, type: 3}
   - {fileID: 8300000, guid: 7e73736f205094057b24b7e5733dcae8, type: 3}
   - {fileID: 8300000, guid: 8ddec1f4080ce4a6b88da747a49e5514, type: 3}
+  - {fileID: 8300000, guid: dfe9b9cfe11842b19226696ec8fb2708, type: 3}
+  - {fileID: 8300000, guid: 8e315851f9af4183a73a679f1c2273f1, type: 3}
   - {fileID: 8300000, guid: 88c3330b332a42fdba06c5389aa0aba4, type: 3}

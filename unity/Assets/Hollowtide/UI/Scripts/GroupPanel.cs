@@ -11,11 +11,11 @@ namespace Hollowtide.UI
     // Reinforce, Take down for buildings and walls; Call and Move for units.
     public class GroupPanel
     {
-        public enum Act { Repair, Rebuild, Reinforce, TakeDown, Call, Move }
+        public enum Act { Repair, Rebuild, Reinforce, TakeDown, Call, Move, Dismiss }
         static readonly (Act act, string verb)[] Acts =
         {
             (Act.Rebuild, "Rebuild"), (Act.Repair, "Repair"), (Act.Reinforce, "Reinforce"),   // ruins first (9 Nov)
-            (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"),
+            (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"), (Act.Dismiss, "Dismiss"),
         };
         const int MaxRows = 6;
         const string RuinTag = "ruin:";
@@ -40,6 +40,7 @@ namespace Hollowtide.UI
         readonly Button[] actButtons = new Button[Acts.Length];
         readonly Text[] actTexts = new Text[Acts.Length];
         readonly List<GroupMember> members = new List<GroupMember>();
+        readonly ItemLines costLines;
         List<GroupRow> rows = new List<GroupRow>();
 
         public bool Active => members.Count > 0;
@@ -81,10 +82,11 @@ namespace Hollowtide.UI
                 actButtons[i] = b;
                 actTexts[i] = b.GetComponentInChildren<Text>();
             }
+            costLines = new ItemLines(t, catalog);
             root.gameObject.SetActive(false);
         }
 
-        public void Set(List<GroupMember> list) { members.Clear(); members.AddRange(list); MoveArmed = false; }
+        public void Set(List<GroupMember> list) { members.Clear(); members.AddRange(list); MoveArmed = false; dismissUntil = 0f; }
         public void Clear() { members.Clear(); MoveArmed = false; }
 
         void NarrowTo(int row)
@@ -214,6 +216,19 @@ namespace Hollowtide.UI
             var s = lastState;
             if (s == null) return;
             if (act == Act.Move) { MoveArmed = !MoveArmed; return; }
+            if (act == Act.Dismiss)
+            {
+                // A second click within 3 s sends it (11 Nov); the first only arms.
+                if (Time.unscaledTime >= dismissUntil) { dismissUntil = Time.unscaledTime + 3f; return; }
+                dismissUntil = 0f;
+                var dm = new DismissUnit();
+                Vector2 at = Vector2.zero;
+                foreach (var m in members)
+                    if (m.thing == GroupThing.Unit)
+                        for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == m.id) { dm.ids.Add(m.id); at = s.units[i].pos; }
+                if (dm.ids.Count > 0) Send?.Invoke(dm, at);
+                return;
+            }
             // Too far only: the hero walks there, and the action goes out when he arrives.
             if (Bill(act, s).OnlyFar && WalkStop(act, s, out var stop, out _)) { WalkThenDo?.Invoke(ToSend(act, s), stop); return; }
             foreach (var (cmd, at) in ToSend(act, s)) Send?.Invoke(cmd, at);
@@ -237,6 +252,7 @@ namespace Hollowtide.UI
         }
 
         UiState lastState;
+        float dismissUntil;
 
         public void Refresh(UiState s)
         {
@@ -256,24 +272,40 @@ namespace Hollowtide.UI
                 rowButtons[i].interactable = rows.Count > 1;
             }
             float y = 36 + shown * 28 + 8;
+            // The prices first, as pictures and "have/need" (11 Nov): one line an action that costs.
+            var bills = new GroupBill[Acts.Length];
+            costLines.Begin(306f);
+            for (int i = 0; i < Acts.Length; i++)
+            {
+                var a = Acts[i].act;
+                if (a == Act.Move || a == Act.Call || a == Act.Dismiss || a == Act.TakeDown) continue;
+                bills[i] = Bill(a, s);
+                if (bills[i].asked > 0 && bills[i].pending == 0 && bills[i].cost.Count > 0) { costLines.Line(Acts[i].verb); costLines.Bill(bills[i].cost, s.Pile); }
+            }
+            float costH = costLines.End();
+            costLines.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -y), new Vector2(306f, costH));
+            if (costH > 0) y += costH + 6f;
             int placed = 0;
             for (int i = 0; i < Acts.Length; i++)
             {
                 var act = Acts[i].act;
                 var b = actButtons[i];
                 bool show; string words; bool can;
-                if (act == Act.Move || act == Act.Call)
+                if (act == Act.Move || act == Act.Call || act == Act.Dismiss)
                 {
                     int n = act == Act.Move ? WalkerCount() : UnitCount();
                     show = n > 0;
-                    words = act == Act.Move ? (MoveArmed ? "Right click the ground" : "Move " + n) : "Call " + n;
+                    words = act == Act.Move ? (MoveArmed ? "Right click the ground" : "Move " + n)
+                        : act == Act.Call ? "Call " + n
+                        : Time.unscaledTime < dismissUntil ? "Click again to dismiss " + n : "Dismiss " + n;
                     can = true;
                 }
                 else
                 {
-                    var bill = Bill(act, s);
+                    var bill = bills[i] ?? Bill(act, s);
                     show = bill.asked > 0;
-                    words = GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName, s.Pile);
+                    // A price shows above as pictures: the button keeps the verb and the count.
+                    words = bill.cost.Count > 0 && bill.pending == 0 ? GroupPlan.VerbWords(Acts[i].verb, bill) : GroupPlan.ButtonWords(Acts[i].verb, bill, catalog.ItemName, s.Pile);
                     bool pays = GroupPlan.CanPay(bill.cost, s.Pile);
                     if (bill.OnlyFar && WalkStop(act, s, out _, out float walk))
                     {
@@ -284,7 +316,7 @@ namespace Hollowtide.UI
                     else
                     {
                         if (bill.pending == 0 && bill.Doable == 0 && bill.firstReason != null) words = Acts[i].verb + ": " + catalog.ReasonText(bill.firstReason).ToLowerInvariant();
-                        else if (!pays) words += ", not enough";
+                        // Not enough: the red counts above say it.
                         can = bill.pending == 0 && bill.Doable > 0 && pays;
                     }
                 }

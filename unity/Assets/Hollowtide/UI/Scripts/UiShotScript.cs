@@ -252,12 +252,8 @@ namespace Hollowtide.UI
                     if (OnMinimapGo != null) { OnMinimapGo(look); yield return new WaitForSecondsRealtime(1.5f); }
                     else
                     {
-                        var ray = Cam.ScreenPointToRay(new Vector3(Screen.width / 2f, Screen.height / 2f));
-                        if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float dist))
-                        {
-                            var mid = ray.GetPoint(dist);
-                            Cam.transform.position += new Vector3(look.x - mid.x, 0, look.y - mid.z);
-                        }
+                        var mid = GroundUnder(new Vector2(Screen.width / 2f, Screen.height / 2f));   // high ground too (11 Nov)
+                        if (mid != null) Cam.transform.position += new Vector3(look.x - mid.Value.x, 0, look.y - mid.Value.y);
                         yield return null;
                     }
                     PickTool("belt");

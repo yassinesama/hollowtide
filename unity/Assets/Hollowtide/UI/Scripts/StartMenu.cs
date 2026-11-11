@@ -35,15 +35,19 @@ namespace Hollowtide.UI
         readonly System.Action<bool> onPause;   // true: stop the world, false: carry on
 
         public bool Open => root.gameObject.activeSelf;
+        public RectTransform Root => root;
 
         public StartMenu(Transform parent, bool touch, System.Action<string> onStart, System.Action<bool> onPause)
         {
             this.onStart = onStart; this.onPause = onPause;
             string K(string key) => touch ? "" : key + "   ";   // a phone has no 1 2 3
-            shade = UiKit.Image("Menu", parent, new Color(0.02f, 0.02f, 0.05f, 0.78f));
-            shade.raycastTarget = true;
-            root = shade.rectTransform;
+            var holder = UiKit.Image("Menu", parent, new Color(0, 0, 0, 0));
+            holder.raycastTarget = true;
+            root = holder.rectTransform;
             root.Fill();
+            shade = UiKit.Image("backdrop", root, new Color(0.02f, 0.02f, 0.05f, 0.78f));
+            shade.rectTransform.Fill();
+            shade.raycastTarget = true;
 
             choices = UiKit.Rect("choices", root).Fill();
             var title = UiKit.Label("title", choices, "Hollowtide", 44, UiKit.Gold, TextAnchor.MiddleCenter, true);
@@ -134,6 +138,7 @@ namespace Hollowtide.UI
         // A pick: the loading bar until the game says the new run stands.
         void Pick(string mode)
         {
+            Debug.Log("ui: start menu pick " + mode);
             ShowLoading(mode == Campaign ? "Loading the valley..." : mode == Endless ? "Loading Endless..." : "Loading...");
             onStart(mode);
         }
@@ -143,6 +148,7 @@ namespace Hollowtide.UI
             var g = Game?.Invoke();
             if (g == null || !g.HasSave) return;
             ShowLoading("Loading " + (g.SaveSummary ?? "your save") + "...");
+            Debug.Log("ui: start menu pick continue (" + g.SaveSummary + ")");
             OnContinue?.Invoke(Close);
         }
 
@@ -161,13 +167,14 @@ namespace Hollowtide.UI
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
             // Nothing loaded yet: a solid screen, not a dim view of a world that is not there.
-            shade.color = noMap ? new Color(0.03f, 0.03f, 0.06f, 1f) : new Color(0.02f, 0.02f, 0.05f, 0.78f);
+            shade.color = new Color(0.03f, 0.03f, 0.06f, 1f);   // a dark ground, map or not (the HUD is hidden too)
             question.gameObject.SetActive(false);
             resume.gameObject.SetActive(false);
             credits.gameObject.SetActive(false);
             loading.gameObject.SetActive(false);
             choices.gameObject.SetActive(true);
             RefreshChoices();
+            Debug.Log("ui: start menu shown after " + Time.realtimeSinceStartup.ToString("0.0") + " s, " + Words);
         }
 
         void RefreshChoices()
@@ -228,6 +235,7 @@ namespace Hollowtide.UI
 
         public void Close()
         {
+            if (root.gameObject.activeSelf) Debug.Log("ui: start menu closed, the game is on after " + Time.realtimeSinceStartup.ToString("0.0") + " s");
             resume.gameObject.SetActive(false);
             loading.gameObject.SetActive(false);
             root.gameObject.SetActive(false);

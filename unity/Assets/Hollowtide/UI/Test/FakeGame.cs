@@ -92,6 +92,14 @@ namespace Hollowtide.UI.Test
             into.maxShotsPerMinute = into.isTower ? 60f : 0f;
             into.range = row != null ? row.range : 0f;
             into.damagePerShot = into.isTower ? 10f : 0f;
+            // Tech boosts (11 Nov): the tower techs bought so far show on every tower's card.
+            into.boosts.Clear(); into.plainRange = -1f; into.plainShotsPerMinute = -1f;
+            if (into.isTower)
+            {
+                foreach (var t in new[] { "sharp_arrows", "long_sight", "fast_cranks" }) if (State.researched.Contains(t)) into.boosts.Add(t);
+                if (State.researched.Contains("long_sight")) { into.plainRange = into.range; into.range += 2f; }
+                if (State.researched.Contains("fast_cranks")) { into.plainShotsPerMinute = into.shotsPerMinute; into.shotsPerMinute *= 1.2f; }
+            }
             // Cooking: the barracks waits for 5 iron, any other maker is 60 percent through its first output.
             into.cookingItem = into.cookingUnit = null; into.progress = 0f; into.secondsLeft = 0f; into.missing.Clear();
             if (b.kind == "barracks") into.missing["iron"] = 5;
@@ -135,7 +143,6 @@ namespace Hollowtide.UI.Test
             queue.Clear();
             heroTarget = new Vector2(3, -3); gatherNode = null;
             var s = State;
-            s.hero.id = HeroId;
             s.embers = 2;   // two embers to spend, so the tree shows a choice
             s.clock.day = 2; s.clock.phase = UiPhase.Day; s.clock.secondsLeftInPhase = 74f; s.clock.speed = 1;
             s.clock.seasonName = "summer"; s.clock.seasonCount = 4; s.clock.nightCount = 12;
@@ -160,7 +167,7 @@ namespace Hollowtide.UI.Test
             s.mapName = map == "equilibrium" ? "Equilibrium world" : "First light";
             s.mapId = map;
             s.endlessPerMinute = map == "equilibrium" ? 40 : 0;
-            s.hero = new UiHero { pos = new Vector2(3, -3), hp = 80, maxHp = 100, stackMax = 10 };
+            s.hero = new UiHero { id = HeroId, pos = new Vector2(3, -3), hp = 80, maxHp = 100, stackMax = 10 };
             s.spawnRates["runner"] = 30;
 
             Node("woods", -11, 5, 3f); Node("quarry", 9, 9, 2.5f); Node("iron", 13, -7, 2f); Node("coal", -8, -11, 2f); Node("lapis", -17, -4, 2f);
@@ -445,6 +452,8 @@ namespace Hollowtide.UI.Test
                 case SetSpeed s: return "SetSpeed " + s.speed;
                 case HeroMove m: return "HeroMove " + P(m.pos);
                 case AttackTarget at: return "AttackTarget " + at.enemyId + " by " + string.Join(",", at.ids);
+                case RecallHero _: return "RecallHero";
+                case DismissUnit du: return "DismissUnit " + string.Join(",", du.ids);
                 case AttackMove am: return "AttackMove " + P(am.pos) + " by " + string.Join(",", am.ids);
                 case HeroGather g: return "HeroGather node " + g.nodeId;
                 case HeroLoad l: return "HeroLoad " + l.item + " from " + l.storehouseId;
@@ -933,6 +942,16 @@ namespace Hollowtide.UI.Test
                 case MoveUnits mu:
                     if (mu.ids.Count == 0) return UiResult.No("no_units");
                     if (commit) WalkUnits(mu.ids, mu.pos);
+                    return UiResult.Ok;
+                case RecallHero _:
+                    if (State.hero.dead) return UiResult.No("hero_dead");
+                    if (commit) State.hero.recallIn = 3f;
+                    return UiResult.Ok;
+                case DismissUnit dsm:
+                    if (dsm.ids.Count == 0) return UiResult.No("no_units");
+                    if (commit)
+                        for (int i = State.unitCount - 1; i >= 0; i--)
+                            if (dsm.ids.Contains(State.units[i].id)) State.units[i] = State.units[--State.unitCount];
                     return UiResult.Ok;
                 case AttackMove amv:
                     if (amv.ids.Count == 0) return UiResult.No("no_units");

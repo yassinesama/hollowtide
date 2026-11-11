@@ -99,15 +99,45 @@ namespace Hollowtide.UI
             x += w + Gap;
         }
 
+        // One amount at a glance (11 Nov): the item's picture and "3/10", coloured by CountPlan (red
+        // short, green enough for one batch, amber full). batch is what one batch, unit or bill needs.
+        public void Count(string item, int have, int need, int cap = 0, int batch = -1, bool unit = false)
+        {
+            if (batch < 0) batch = need;
+            Item(item, CountPlan.Text(have, need, cap), UiKit.ToneColor(CountPlan.ToneOf(have, batch, cap)));
+            if (unit) UiIcons.Apply(icons[usedIcons - 1], UiIcons.Group.Units, item, UiKit.Gold, UiKit.Circle);
+        }
+
+        // A price against the pile: each item "have/need", raw counting its refined at two each (WoodPay).
+        public void Bill(System.Collections.Generic.IDictionary<string, int> cost, System.Func<string, int> pile)
+        {
+            foreach (var kv in cost)
+            {
+                int have = pile(kv.Key);
+                if (WoodPay.RefinedFor.TryGetValue(kv.Key, out var refined)) have += pile(refined) * WoodPay.PerRefined;
+                Count(kv.Key, have, kv.Value);
+            }
+        }
+
         // Every fact the catalog knows about a building row. withCost adds the Needs line.
-        public void Describe(BarRow row, bool withCost)
+        public void Describe(BarRow row, bool withCost, System.Func<string, int> pile = null)
         {
             if (row == null) return;
             if (withCost && row.cost.Count > 0)
             {
                 Line("Costs");
                 foreach (var kv in row.cost)
-                    Item(kv.Key, row.costIsPerMetre ? row.Rate(kv.Key).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " a tile" : kv.Value + " " + catalog.ItemName(kv.Key));
+                {
+                    if (row.costIsPerMetre) { Item(kv.Key, row.Rate(kv.Key).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " a tile"); continue; }
+                    // With the pile known: "24/10" in green or "3/10" in red (refined counts twice, 11 Nov).
+                    if (pile != null)
+                    {
+                        int have = pile(kv.Key);
+                        if (WoodPay.RefinedFor.TryGetValue(kv.Key, out var refined)) have += pile(refined) * WoodPay.PerRefined;
+                        Count(kv.Key, have, kv.Value);
+                    }
+                    else Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
+                }
             }
             if (withCost && row.upgradeCost.Count > 0)
             {

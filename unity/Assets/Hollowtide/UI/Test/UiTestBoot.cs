@@ -114,7 +114,7 @@ namespace Hollowtide.UI.Test
             {
                 yield return null;
                 // A click lasts one frame, like a real one; the button stays held.
-                if (ui.ScriptedInput.HasValue) { var inp = ui.ScriptedInput.Value; inp.leftDown = false; inp.rightDown = false; inp.leftUp = false; inp.attackKey = false; inp.numberKey = 0; inp.cancel = false; inp.home = false; ui.ScriptedInput = inp; }
+                if (ui.ScriptedInput.HasValue) { var inp = ui.ScriptedInput.Value; inp.leftDown = false; inp.rightDown = false; inp.leftUp = false; inp.attackKey = false; inp.numberKey = 0; inp.cancel = false; inp.home = false; inp.recall = false; inp.findHero = false; ui.ScriptedInput = inp; }
             }
         }
 
@@ -171,6 +171,7 @@ namespace Hollowtide.UI.Test
             Debug.Log("ui shot: over the enemy, sword " + ui.SwordKind);
             yield return Shot(dir, "ui-20h-attack-sword.png");
             Mouse(foe, down: true);
+            yield return Frames(1);
             yield return new WaitForSeconds(0.3f);
             Debug.Log("ui shot: after the attack click, selected " + ui.SelectionWords);
 
@@ -186,9 +187,36 @@ namespace Hollowtide.UI.Test
             ui.ScriptedInput = new UiInput { mouse = ToScreen(far), attackKey = true };
             yield return Frames(2);
             Mouse(far, down: true);
+            yield return Frames(1);
             yield return new WaitForSeconds(0.3f);
             Debug.Log("ui shot: attack-move sent, armed " + ui.AttackMoveArmed + ", unit at " + s.units[0].pos + " (asked " + far + ")");
             yield return Shot(dir, "ui-20j-attack-moved.png");
+
+            // 20l. Dismiss on a unit's card: the first click arms ("Click again"), the second sends it.
+            ui.ClearGroup();
+            ui.Select(s.units[0].id, true);
+            yield return Frames(2);
+            Press("dismantle");
+            yield return Frames(2);
+            yield return Shot(dir, "ui-20l-dismiss-armed.png");
+            int before20l = s.unitCount;
+            Press("dismantle");
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: dismissed, units " + before20l + " to " + s.unitCount);
+
+            // 20m. Recall: Shift+H counts down on the hero panel; H with the hero off the map says to recall him.
+            ui.Select(0);
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(heroStart), recall = true };
+            yield return Frames(1);
+            yield return new WaitForSeconds(0.3f);
+            Debug.Log("ui shot: recall in " + s.hero.recallIn);
+            yield return Shot(dir, "ui-20m-recall.png");
+            s.hero.recallIn = 0f;
+            s.hero.lost = true;
+            ui.ScriptedInput = new UiInput { mouse = ToScreen(heroStart), findHero = true };
+            yield return Frames(3);
+            yield return Shot(dir, "ui-20n-hero-lost.png");
+            s.hero.lost = false;
 
             // Back as it was for the shots after: the hero home, nothing selected, no groups.
             game.Send(new HeroMove { pos = heroStart }, null);
@@ -805,6 +833,23 @@ namespace Hollowtide.UI.Test
             Mouse(new Vector2(6, 4)); yield return Frames(1);
             yield return Shot(dir, "ui-08h-route.png");
             ui.Placement.Cancel();
+
+            // 8i. A lumber camp in hand (11 Nov): its reach ring, the tree patches lit green inside, red
+            // just outside, so "No trees in reach" shows before the click.
+            var reachWoods = game.State.nodes.Find(n => n.kind == "woods");
+            if (reachWoods != null)
+            {
+                ui.PickTool("lumber_camp");
+                Mouse(reachWoods.pos + new Vector2(reachWoods.radius + 4f, 0));
+                yield return Frames(3);
+                Debug.Log("ui shot: camp near the woods: " + ui.Placement.CursorText);
+                yield return Shot(dir, "ui-08i-camp-reach.png");
+                Mouse(reachWoods.pos + new Vector2(reachWoods.radius + 9f, 0));
+                yield return Frames(3);
+                Debug.Log("ui shot: camp too far: " + ui.Placement.CursorText);
+                yield return Shot(dir, "ui-08j-camp-too-far.png");
+                ui.Placement.Cancel();
+            }
 
             // 9a. The glowing side (10 Nov): one rift wakes, the banner says which with an arrow, the
             // minimap pulses it; a dry tower blinks red on the minimap.

@@ -14,6 +14,8 @@ namespace Hollowtide.UI
         public static readonly Color TextDim = new Color(0.66f, 0.6f, 0.5f, 1f);
         public static readonly Color Bad = new Color(0.95f, 0.3f, 0.25f, 1f);
         public static readonly Color Good = new Color(0.45f, 0.85f, 0.35f, 1f);
+        // A count's colour (CountPlan, 11 Nov): red short, green enough, amber full, plain otherwise.
+        public static Color ToneColor(CountPlan.Tone t) => t == CountPlan.Tone.Short ? Bad : t == CountPlan.Tone.Enough ? Good : t == CountPlan.Tone.Full ? new Color(1f, 0.72f, 0.25f, 1f) : Text;
         public static readonly Color Flame = new Color(1f, 0.55f, 0.15f, 1f);
         public static readonly Color Gem = new Color(0.25f, 0.85f, 0.95f, 1f);
 

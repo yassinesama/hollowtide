@@ -19,6 +19,9 @@ namespace Hollowtide.UI
         GroupChips chips;
         SwordCursor sword;
         bool attackArmed;
+        // The hero clicked on his own (11 Nov): he is the selection, so a click on an enemy attacks with
+        // him. Nothing selected (heroPicked false) leaves the enemy click to the enemy card.
+        bool heroPicked;
         int swordWanted;                 // 0 none, 1 a sword (attack this one), 2 crossed swords (attack-move)
         float lastClickTime = -9f;
         Vector2 lastClickAt;
@@ -26,6 +29,7 @@ namespace Hollowtide.UI
 
         public bool AttackMoveArmed => attackArmed;
         public int SwordKind => swordWanted;
+        public bool HeroPicked => heroPicked;
         // For the screenshot log: "hero:-1,archer:104".
         public string SelectionWords => Game == null ? "" : string.Join(",", Selected(Game.State, true).ConvertAll(m => m.type + ":" + m.id));
         public int SavedCount(int n) => savedGroups.Count(n);
@@ -52,7 +56,7 @@ namespace Hollowtide.UI
                 var m = MemberOf(selection.SelectedId, selection.SelectedIsUnit, s);
                 if (m != null) list.Add(m.Value);
             }
-            else if (heroWhenNone && !s.hero.dead) list.Add(OrderPlan.Hero);
+            else if ((heroPicked || heroWhenNone) && !s.hero.dead) list.Add(OrderPlan.Hero);
             return list;
         }
 
@@ -69,10 +73,12 @@ namespace Hollowtide.UI
         {
             selection.Clear(); group.Clear();
             attackArmed = false;
+            heroPicked = false;
             if (list.Count == 1)
             {
                 var m = list[0];
                 if (m.thing != GroupThing.Hero) selection.Select(m.id, m.thing == GroupThing.Unit);
+                else heroPicked = true;
             }
             else if (list.Count > 1) group.Set(list);
             if (voice) UiVoice.Say(OrderPlan.VoiceKind(list), UiVoice.Select);
@@ -185,7 +191,7 @@ namespace Hollowtide.UI
             if (input.attackKey && !input.overUi && OrderPlan.CanMove(Selected(s, false))) attackArmed = true;
             if (!attackArmed) return false;
             if (!OrderPlan.CanMove(Selected(s, false)) || input.cancel || input.rightDown) { attackArmed = false; return input.cancel; }
-            cursorText = "Attack-move: click where they go, they fight on the way. Esc cancels";
+            cursorText = "Attack-move: click a spot. Esc cancels";
             swordWanted = 2;
             if (input.leftDown && ground != null && !input.overUi) { AttackMoveTo(s, ground.Value); attackArmed = false; }
             return true;

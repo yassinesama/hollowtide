@@ -69,7 +69,7 @@ namespace Hollowtide.UI
             float f = h.maxHp > 0 ? Mathf.Clamp01(h.hp / h.maxHp) : 0f;
             hpFill.rectTransform.anchorMax = new Vector2(f, 1);
             hpFill.rectTransform.offsetMax = Vector2.zero;
-            root.anchoredPosition = new Vector2(0, -(stripHeight > 0 ? stripHeight : 48f) - 8f - (bannerShowing ? 130f : 0f));
+            root.anchoredPosition = new Vector2(0, -(stripHeight > 0 ? stripHeight : 48f) - 24f - (bannerShowing ? 130f : 0f));   // under the pile's "a minute" line
             Words = title.text + " | " + line.text;
         }
     }

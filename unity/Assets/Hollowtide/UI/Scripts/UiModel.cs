@@ -87,6 +87,8 @@ namespace Hollowtide.UI
         public List<string> arriving = new List<string>();
         // A tower with nothing to fire (sim TowerDry, 10 Nov): it pulses on the minimap.
         public bool dry;
+        // Stopped by the player (SetPaused, 11 Nov): the card's button says Resume, the stall word is "paused".
+        public bool paused;
     }
 
     public class UiBelt
@@ -97,13 +99,17 @@ namespace Hollowtide.UI
         public bool bridge;    // rides over another belt on this tile: the tile below has its own row at the same place
     }
     // One item a building eats or makes, over the last minute (sim's ItemRate).
-    public class UiItemRate { public string item; public float madePerMinute, neededPerMinute; }
+    public class UiItemRate { public string item; public float madePerMinute, neededPerMinute; public float plainMadePerMinute = -1f; }   // plain: without tech boosts, -1 unknown (11 Nov)
     // The building card's numbers (IUiGame.TryBuildingStats). The tower lines only when isTower.
     public class UiBuildingStats
     {
         public List<UiItemRate> rates = new List<UiItemRate>();
         public bool isTower;
         public float shotsPerMinute, maxShotsPerMinute, range, damagePerShot;
+        // Tech boosts on this building (11 Nov): the bought tech ids that boost it now, and the tower's
+        // numbers without them (-1 unknown). The card shows a badge per tech and the boosted numbers.
+        public List<string> boosts = new List<string>();
+        public float plainRange = -1f, plainShotsPerMinute = -1f;
         // What is cooking (DESIGN.md "Every building shows what is cooking", 8 Nov): the item being
         // made, or the unit for a barracks; how far along, 0 to 1; the seconds left. When idle both
         // are null, and missing names what it still waits for (item to how many short).
@@ -141,7 +147,9 @@ namespace Hollowtide.UI
         public string repairItem = "wood";
         public float hpPerItem = 10f;
     }
-    public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; public bool rising; public float buildProgress = 1f, takeDownProgress; }
+    public class UiNode { public int id; public string kind; public Vector2 pos; public float radius; public int remaining; public bool rising; public float buildProgress = 1f, takeDownProgress;
+        public int openLevel;   // the core level its ore opens at (11 Nov, sim locked_<level>); 0 or below the core's level: open
+    }
     // One thing on the clock, any kind: a frame rising, or coming down when down is true.
     public struct UiSite { public int id; public bool down; public float progress; }
     // A circle things can be built in. radius is in world units, like a tower's range.
@@ -206,6 +214,12 @@ namespace Hollowtide.UI
         public bool dead;
         public float respawnIn;      // seconds until he is back at the Hearthfire
         public bool leadingUnits;    // units are following him
+        // Recall to the fire (11 Nov): seconds until he is back at the core, 0 when not recalling.
+        public float recallIn;
+        // The game cannot show where he is (inside something, off the map): H then says to recall him.
+        public bool lost;
+        // Healing near the Hearthfire (11 Nov): a small green plus beside his health bar.
+        public bool healing;
     }
 
     // Units and enemies can be thousands, so they are plain structs in a reused array:
@@ -325,6 +339,12 @@ namespace Hollowtide.UI
     public sealed class Research : UiCommand { public string id; }
     public sealed class CallUnits : UiCommand { public List<int> ids = new List<int>(); }
     public sealed class MoveUnits : UiCommand { public List<int> ids = new List<int>(); public Vector2 pos; }   // ids may hold the hero (UiHero.id, 10 Nov)
+    // The hero back to the fire after a short countdown (sim RecallHero, 11 Nov; Shift+H or the hero panel).
+    public sealed class RecallHero : UiCommand { }
+    // Send units away for good (sim DismissUnit(Ids), 11 Nov): a second click confirms, no dialog.
+    public sealed class DismissUnit : UiCommand { public List<int> ids = new List<int>(); }
+    // Stop or restart a producing building by hand (sim SetPaused(BuildingId, Paused), 11 Nov).
+    public sealed class SetPaused : UiCommand { public int id; public bool paused; }
     // Units, the hero and towers (building ids) attack one enemy (10 Nov).
     public sealed class AttackTarget : UiCommand { public List<int> ids = new List<int>(); public int enemyId; }   // sim AttackTarget(Ids, EnemyId)
     // Walk to pos and fight anything met on the way (A then a click, 10 Nov).

@@ -116,7 +116,19 @@ namespace Hollowtide.UI
                 }
             foreach (var id in dryGone) dryTowers.Remove(id);
         }
-        public void FindHero() => OnFindHero?.Invoke();
+        public void FindHero() { if (Game != null && HeroLost(Game.State)) Say("Hero lost: press Recall (Shift+H)"); else OnFindHero?.Invoke(); }
+
+        // The game says it cannot show him, or his spot is not a real place on the map.
+        static bool HeroLost(UiState s)
+        {
+            var h = s.hero;
+            if (h.dead) return false;   // down: he comes back at the core by himself
+            if (h.lost) return true;
+            bool real = !float.IsNaN(h.pos.x) && !float.IsNaN(h.pos.y) && !float.IsInfinity(h.pos.x) && !float.IsInfinity(h.pos.y);
+            if (!real) return true;
+            var b = s.map.bounds;
+            return b.width > 0 && !b.Contains(h.pos);
+        }
 
         static bool WantsTouch()
         {
@@ -297,7 +309,7 @@ namespace Hollowtide.UI
                 es.transform.SetParent(transform, false);
             }
 
-            marks = new Ghost("SelectionMarks");
+            marks = Ghost.OnTop("SelectionMarks");   // seen through cliffs (11 Nov)
             Placement = new PlacementTool(Catalog);
             Placement.OnApplied = Applied;
             Placement.OnStampDone = Say;
@@ -317,6 +329,7 @@ namespace Hollowtide.UI
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             statsCard = new StatsCard(safeRoot, Catalog);
+            statsCard.OnPause = (id, on) => { var pb = Game.State.buildings.Find(x => x.id == id); Send(new SetPaused { id = id, paused = on }, pb != null ? pb.pos : (Vector2?)null); };
             statsCard.OnRule = (id, rule) => { var tb = Game.State.buildings.Find(x => x.id == id); Send(new SetTargetRule { id = id, rule = rule }, tb != null ? tb.pos : (Vector2?)null); };
             selection.RulesOnCard = true;
             group = new GroupPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f);
@@ -324,6 +337,7 @@ namespace Hollowtide.UI
             group.Send = (cmd, at) => Send(cmd, at);
             group.WalkThenDo = WalkThenDo;
             selection.WalkThenDo = WalkThenDo;
+            selection.OnDismiss = id => { var du = new DismissUnit(); du.ids.Add(id); Vector2? at = null; var st = Game.State; for (int i = 0; i < st.unitCount; i++) if (st.units[i].id == id) at = st.units[i].pos; Send(du, at); selection.Clear(); };
             // Any order that moves the hero drops a walk-then-do errand.
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
             selection.Check = cmd => Game.TryCheck(cmd, out var r) && r.reason != "unchecked" ? r : (UiResult?)null;
@@ -366,6 +380,7 @@ namespace Hollowtide.UI
             banners.QuitWords = web ? "Main menu" : "Quit";
             banners.OnQuit = () => { if (web) BackToMenu(); else Application.Quit(); };
             cursor = new CursorLabel(canvas);
+            cursor.catalogForBill = Catalog;
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
             selection.OnEdit = EditSelected;
@@ -384,6 +399,7 @@ namespace Hollowtide.UI
             minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
             minimap.OnGo = p => OnMinimapGo?.Invoke(p);
             minimap.OnFindHero = FindHero;
+            minimap.PickGround = ray => PickGround?.Invoke(ray);
             if (IsTouch)
             {
                 // Phone: the stick and Act own the bottom corners, so the hero and selection
@@ -432,6 +448,48 @@ namespace Hollowtide.UI
         // "Leave this game?" straight away (the pause menu's Main menu goes through here).
         public void OpenMenu() => menu.Ask();
         public string MenuWords => menu.Words;
+
+        // The items unlocked this game (11 Nov, pickers never move): anything the pile has held, and
+        // every item an unlocked building costs, eats, needs or makes. It only grows during a game.
+        readonly HashSet<string> knownItems = new HashSet<string>();
+        void KnownItemsFrame(UiState s)
+        {
+            top.Known = knownItems;
+            hero.KnownItems = knownItems;
+            foreach (var kv in s.pile) if (kv.Value > 0) knownItems.Add(kv.Key);
+            if (Time.frameCount % 30 != 0 && knownItems.Count > 0) return;
+            foreach (var r in Catalog.rows)
+            {
+                if (!Catalog.Unlocked(r.kind) || !Catalog.InRun(r)) continue;
+                foreach (var kv in r.cost) knownItems.Add(kv.Key);
+                foreach (var e in r.eats) knownItems.Add(e);
+                foreach (var m in r.makes) knownItems.Add(m);
+                foreach (var rc in r.recipes) { foreach (var kv in rc.input) knownItems.Add(kv.Key); foreach (var kv in rc.output) knownItems.Add(kv.Key); }
+            }
+        }
+
+        // The start menu stands alone (11 Nov): every other piece of the canvas fades out under it,
+        // through a CanvasGroup, so each panel keeps its own on and off. Looked at every frame while
+        // hidden: a piece made meanwhile fades too.
+        bool hudHidden;
+        void HideHud(bool hide)
+        {
+            if (!hide && !hudHidden) return;
+            hudHidden = hide;
+            foreach (Transform t in transform)
+            {
+                if (t == safeRoot) { foreach (Transform c in safeRoot) if (c != menu.Root) Fade(c, hide); }
+                else Fade(t, hide);
+            }
+        }
+
+        static void Fade(Transform t, bool hide)
+        {
+            var g = t.GetComponent<CanvasGroup>();
+            if (g == null) { if (!hide) return; g = t.gameObject.AddComponent<CanvasGroup>(); }
+            g.alpha = hide ? 0f : 1f;
+            g.blocksRaycasts = !hide;
+        }
         // The pause menu's "Back to menu", and the web's Main menu at the end: save, then the start menu.
         public void BackToMenu()
         {
@@ -485,7 +543,8 @@ namespace Hollowtide.UI
             Placement.Cancel();
             selection.Clear();
             group.Clear();
-            savedGroups.ClearAll(); attackArmed = false;   // unit ids start over with the run
+            savedGroups.ClearAll(); attackArmed = false; heroPicked = false;   // unit ids start over with the run
+            knownItems.Clear(); top.ResetRow();   // a new game unlocks its own items
             hero.CloseLoadMenu();
             pause.Hide();
             tech.Hide();
@@ -586,11 +645,16 @@ namespace Hollowtide.UI
         public Camera WorldCamera => Cam;
         public float UiScale => canvas.scaleFactor;
 
+        // The world's own ground pick (shift-world's WorldKit.PickGround, 11 Nov): it follows plateaus and
+        // ramps, so a click on high ground lands where it points. Unset: the flat plane at height 0.
+        public System.Func<Ray, Vector2?> PickGround;
+
         Vector2? GroundUnder(Vector2 mouse)
         {
             var cam = Cam;
             if (cam == null) return null;
             var ray = cam.ScreenPointToRay(mouse);
+            if (PickGround != null) { var hit = PickGround(ray); if (hit != null) return hit; }
             var plane = new Plane(Vector3.up, Vector3.zero);
             if (!plane.Raycast(ray, out float d)) return null;
             var p = ray.GetPoint(d);
@@ -654,7 +718,8 @@ namespace Hollowtide.UI
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             // The game opens on the start menu, before any real map (11 Nov).
             if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
-            if (menu != null && menu.Open) { hints.Hide(); menu.Keys(); return; }
+            if (menu != null && menu.Open) { hints.Hide(); HideHud(true); menu.Keys(); return; }
+            HideHud(false);
             // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
             if (pause.Open)
             {
@@ -687,6 +752,9 @@ namespace Hollowtide.UI
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
             if (escapeToMenu) { if (ended) menu.Ask(); else OpenPause(); }
             if (!ended && input.undo) UndoLast();
+            // Shift+H recalls the hero; H with nowhere to show him says what to do (11 Nov).
+            if (!ended && input.recall) Send(new RecallHero(), s.hero.pos);
+            if (!ended && input.findHero && HeroLost(s)) Say("Hero lost: press Recall (Shift+H)");
             if (!ended && input.copy) PickTool("stamp");
             if (!ended && ScriptedInput == null && !UiInput.CommandHeld && (touch == null || touch.DrawerOpen))
             {
@@ -761,6 +829,7 @@ namespace Hollowtide.UI
             overlay.Refresh(s, Cam);
             banners.Refresh(s);
             OrdersFrame(s, input);
+            KnownItemsFrame(s);
             AlertsFrame(s, input);
             HolderFrame(s);
             // A finger does not hover: on touch, hints under the finger only while placing.
@@ -769,7 +838,8 @@ namespace Hollowtide.UI
             if (input.overUi && statsCard.HoverTip != null && !IsTouch) { cursor.Show(statsCard.HoverTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.SpeedTip != null && !IsTouch) { cursor.Show(top.SpeedTip, UiKit.Text, input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
-            cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse);
+            bool showBill = !ended && Placement.Active && !(input.overUi && !Placement.Dragging);
+            cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill ? Placement.CursorBill : null, s.Pile);
             HoverCard(s, input);
             SocketArrows(s);
         }
@@ -924,7 +994,7 @@ namespace Hollowtide.UI
             if (input.edit && !input.overUi && EditKeyTaken) EditSelected();
             if (Placement.Active || BuildMode) attackArmed = false;
             else if (AttackMoveFrame(input, ground, s, ref cursorText)) return;
-            if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); }
+            if (input.cancel && !hero.LoadMenuOpen) { selection.Clear(); group.Clear(); heroPicked = false; }
             if (BoxDrag(input, s)) return;
             // Units (and the hero with them) selected: a right click walks them there, or attacks the
             // enemy under it (10 Nov). One unit alone walks, not the hero (9 Nov, 13:27 game).
@@ -952,6 +1022,7 @@ namespace Hollowtide.UI
                 hero.CloseLoadMenu();
                 if (OrderClick(input, hit, ground.Value, s)) return;
                 group.Clear();
+                heroPicked = false;
                 if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
                 else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall) selection.Select(hit.id, false);
                 else selection.Clear();
@@ -1151,6 +1222,7 @@ namespace Hollowtide.UI
                 else if (m.thing == GroupThing.Hero) { if (!s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); marks.Square(b.pos, (row != null ? row.size : PlacementTool.Tile) + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
             }
+            if (heroPicked && !s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f));   // clicked on his own (11 Nov)
             HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;
             marks.End();
         }

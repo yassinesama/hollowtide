@@ -24,6 +24,10 @@ namespace Hollowtide.UI
         System.Action clear;
         System.Func<UiState, bool> stays;
         bool bigButtons;
+        bool zeroPicks;   // the unloader picks what to give before any arrives: a 0 slot stays pickable
+        // The items unlocked this game (HollowtideUI keeps it): their slots show, the others keep their place empty.
+        public ICollection<string> Known;
+        readonly List<string> extra = new List<string>();   // items the catalog does not list, in the order first seen
 
         public PileMenu(Transform parent, Canvas canvas, UiCatalog catalog)
         {
@@ -48,9 +52,9 @@ namespace Hollowtide.UI
         public void Close() => ownerId = 0;
 
         // clear left null means no Clear entry. stays is asked each frame; false closes the menu.
-        public void Show(int buildingId, Vector2 pos, string titleWords, System.Action<string> pick, System.Func<UiState, bool> stays, System.Action clear = null)
+        public void Show(int buildingId, Vector2 pos, string titleWords, System.Action<string> pick, System.Func<UiState, bool> stays, System.Action clear = null, bool zeroPicks = false)
         {
-            ownerId = buildingId; ownerPos = pos;
+            ownerId = buildingId; ownerPos = pos; this.zeroPicks = zeroPicks;
             this.titleWords = titleWords; this.pick = pick; this.stays = stays; this.clear = clear;
         }
 
@@ -63,40 +67,57 @@ namespace Hollowtide.UI
             var sp = cam.WorldToScreenPoint(Ghost.Ground(ownerPos, 3.5f));
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
             root.anchoredPosition = new Vector2(sp.x / k, sp.y / k);
-            int n = 0;
-            foreach (var item in PileList.Kinds(catalog.pileOrder, s.pile))   // every kind held, arrows included; none at zero (9 Nov)
+            // Pickers never move (11 Nov): every item has its own slot for the whole game, grouped raw,
+            // refined, ammo, other, each group starting a new row; a 0 shows as a grey 0; an item not
+            // unlocked yet leaves its slot empty. A count going from 0 to 1 moves nothing.
+            foreach (var kv in s.pile) if (kv.Value > 0 && !catalog.pileOrder.Contains(kv.Key) && !extra.Contains(kv.Key)) extra.Add(kv.Key);
+            var slots = PileList.Slots(catalog.pileOrder, extra);
+            int n = 0, row = 0, col = 0, any = 0;
+            var lastGroup = (PileList.Group)(-1);
+            foreach (var (item, group) in slots)
             {
+                if (group != lastGroup) { if (col > 0) { row++; col = 0; } lastGroup = group; }
                 int have = s.Pile(item);
+                bool known = have > 0 || Known == null || Known.Contains(item);
                 string chosen = item;
-                var (icon, text) = Entry(n++, () => { pick(chosen); Close(); });
+                var (b, icon, text) = Entry(n++, row, col, () => { pick(chosen); Close(); });
+                b.gameObject.SetActive(known);
+                if (++col == 3) { col = 0; row++; }
+                if (!known) continue;
+                any++;
                 icon.enabled = true;
                 UiIcons.Apply(icon, UiIcons.Group.Items, item, catalog.ItemColor(item));
+                icon.color = new Color(icon.color.r, icon.color.g, icon.color.b, have > 0 ? 1f : 0.45f);
                 text.text = catalog.ItemName(item) + "  " + have;
+                text.color = have > 0 ? UiKit.Text : UiKit.TextDim;
+                b.interactable = have > 0 || zeroPicks;
             }
-            bool anyItem = n > 0;
+            if (col > 0) { row++; col = 0; }
             if (clear != null)
             {
-                var (icon, text) = Entry(n++, () => { clear(); Close(); });
+                var (b, icon, text) = Entry(n++, row, 0, () => { clear(); Close(); });
+                b.interactable = true;
                 icon.enabled = false;
-                text.text = "Clear";
+                text.text = "Clear"; text.color = UiKit.Text;
+                row++;
             }
             for (int i = n; i < buttons.Count; i++) buttons[i].b.gameObject.SetActive(false);
-            int rows = Mathf.Max(1, (n + 2) / 3);
+            int rows = Mathf.Max(1, row);
             root.sizeDelta = new Vector2(16 + 3 * Col, (bigButtons ? 60f : 36f) + rows * (bigButtons ? 52f : 32f));
-            title.text = anyItem ? titleWords : EmptyWords;
+            title.text = any > 0 ? titleWords : EmptyWords;
         }
 
-        // The n-th button of the grid, shown, placed and set to do this on a tap.
-        (Image icon, Text text) Entry(int n, UnityEngine.Events.UnityAction tap)
+        // The n-th button, at a fixed row and column, shown and set to do this on a tap.
+        (Button b, Image icon, Text text) Entry(int n, int row, int col, UnityEngine.Events.UnityAction tap)
         {
             if (n == buttons.Count) buttons.Add(MakeButton());
             var (b, icon, text) = buttons[n];
             b.gameObject.SetActive(true);
             float rowH = bigButtons ? 52f : 32f, top = bigButtons ? 56f : 32f;
-            b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + (n % 3) * Col, -top - (n / 3) * rowH), new Vector2(Col - 4, rowH - 4));
+            b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8 + col * Col, -top - row * rowH), new Vector2(Col - 4, rowH - 4));
             b.onClick.RemoveAllListeners();
             b.onClick.AddListener(tap);
-            return (icon, text);
+            return (b, icon, text);
         }
 
         (Button, Image, Text) MakeButton()

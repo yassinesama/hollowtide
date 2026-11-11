@@ -34,7 +34,8 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Next boss in 0:42: the rift mother", HolderLine.Next(41.3f, "the rift mother"));
             Assert.Equal("Next boss in 1:05", HolderLine.Next(65f, null));
             Assert.Equal("He calls a boss every minute", HolderLine.Next(0f, null));
-            Assert.Equal("Next boss in 0:00: the rift mother", HolderLine.Next(-2f, "the rift mother"));
+            Assert.Equal("He has no boss left to call: kill him to end the night", HolderLine.Next(-1f, null));
+            Assert.Equal("Next boss in 0:01: the rift mother", HolderLine.Next(0.4f, "the rift mother"));
         }
 
         [Fact]

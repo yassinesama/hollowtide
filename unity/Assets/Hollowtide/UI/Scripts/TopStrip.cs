@@ -44,6 +44,10 @@ namespace Hollowtide.UI
 
         // The name of the pile item under the mouse, so the cursor label can say "coal".
         public string HoveredItem { get; private set; }
+        // The items unlocked this game (HollowtideUI keeps it): each keeps its cell, a 0 shown grey (11 Nov).
+        public ICollection<string> Known;
+        readonly List<string> stripRow = new List<string>();
+        public void ResetRow() => stripRow.Clear();
         public string SpeedTip { get; set; }   // the speed button under the mouse, with its key; set by the shots too
 
         // "+10 wood" under a pile counter when the hero brings something in, so the player sees
@@ -379,11 +383,21 @@ namespace Hollowtide.UI
             if (endlessTag.gameObject.activeSelf != s.endlessPile) endlessTag.gameObject.SetActive(s.endlessPile);
             foreach (var extra in PileList.Unlisted(catalog.pileOrder, s.pile))
                 if (!pile.Exists(x => x.item == extra)) AddPileCell(extra);
+            // Pickers never move (11 Nov): the row holds what is unlocked this game, grouped at the start,
+            // anything unlocked later at the end; a 0 shows grey and keeps its place.
+            if (Known != null && PileList.Grow(stripRow, catalog.pileOrder, Known))
+            {
+                foreach (var k in stripRow) if (!pile.Exists(x => x.item == k)) AddPileCell(k);
+                for (int i = 0; i < stripRow.Count; i++) { var cell = pile.Find(x => x.item == stripRow[i]).go; if (cell != null) cell.transform.SetSiblingIndex(i); }
+                redBadge?.SetAsLastSibling();
+            }
             foreach (var (item, go, count) in pile)
             {
                 int n = s.Pile(item);
-                if (go.activeSelf != (n > 0)) go.SetActive(n > 0);
+                bool on = Known != null ? stripRow.Contains(item) : n > 0;
+                if (go.activeSelf != on) go.SetActive(on);
                 count.text = n.ToString();
+                count.color = n > 0 ? UiKit.Text : UiKit.TextDim;
             }
 
             RatesFrame(s);

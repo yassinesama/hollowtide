@@ -114,6 +114,9 @@ namespace Hollowtide.UI
 
         // What the cursor label should say this frame, and in which colour.
         public string CursorText { get; private set; }
+        // The price under the cursor as pictures and "have/need" (11 Nov): the building's cost, or the
+        // line's bill. Empty when the tool in hand costs nothing.
+        public readonly Dictionary<string, int> CursorBill = new Dictionary<string, int>();
         public Color CursorColor { get; private set; }
 
         // Set when a click went through: the bridge or the HUD can show it.
@@ -266,7 +269,10 @@ namespace Hollowtide.UI
             ghost.Begin(); WallLooks.Begin();
             DrawPending();
             CursorText = null;
+            CursorBill.Clear();
             if (Row == null) { ghost.End(); WallLooks.End(); return; }
+            if ((Row.mode == PlaceMode.Point || Row.mode == PlaceMode.Gate) && !Row.costIsPerMetre)
+                foreach (var kv in Row.cost) CursorBill[kv.Key] = kv.Value;
             if (input.rightDown && Dragging && Row.mode == PlaceMode.Belt && ground != null) { AddWaypoint(ground.Value); input.rightDown = false; }
             if (input.cancel || (input.rightDown && !input.overUi)) { Cancel(); return; }
             if (input.rotate) Rotate();
@@ -912,10 +918,23 @@ namespace Hollowtide.UI
         void WorkCircle(UiState s, Vector2 p, UiResult check, bool sure)
         {
             float r = Row.workRadius;
-            Ring(p, r, !sure ? PlainGhost : check.ok ? GreenGhost : RedGhost);
             bool trees = BarRow.WorksTrees(Row);
             int n = check.inReach ?? CountInReach(s, p, r, trees);
+            // The reach ring says only reach (11 Nov, the valley's "No trees in reach"): green with at
+            // least one tree or rock inside, red with none. Each nearby node lights up too, green inside
+            // the reach, red just outside it, so the refusal shows before the click.
+            Ring(p, r, n > 0 ? GreenGhost : RedGhost);
+            LightNodes(s, p, r, trees);
             string what = trees ? (n == 1 ? "tree" : "trees") : (n == 1 ? "rock" : "rocks");
+            // The ore is there but not open yet (11 Nov, sim locked_<level>): say which and when.
+            if (check.reason != null && check.reason.StartsWith("locked_"))
+            {
+                string level = check.reason.Substring("locked_".Length);
+                string ore = LockedOre(s, p, r, trees);
+                CursorText = (ore != null ? char.ToUpper(ore[0]) + ore.Substring(1) : "This ore") + " opens at core level " + level;
+                CursorColor = UiKit.Bad;
+                return;
+            }
             if (n == 0 || check.reason == "no_node") { CursorText = "No " + (trees ? "trees" : "rocks") + " in reach: move it closer"; CursorColor = UiKit.Bad; return; }
             CursorText = check.ok || !sure ? n + " " + what + " in reach" + (ConfirmMode ? "" : ". Click to build") : catalog.ReasonText(check.reason);
             CursorColor = check.ok || !sure ? UiKit.Text : UiKit.Bad;
@@ -938,6 +957,32 @@ namespace Hollowtide.UI
                 float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
                 ghost.Bar(p + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * r, p + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * r, 0.12f, 0.06f, col);
             }
+        }
+
+        // A ring round every tree patch or rock of the right kind near the reach: green when the camp
+        // reaches it, red when it is close but out of reach (within 6 m more).
+        void LightNodes(UiState s, Vector2 p, float r, bool trees)
+        {
+            foreach (var nd in s.nodes)
+            {
+                if ((nd.kind == "woods") != trees || nd.remaining <= 0) continue;
+                float edge = (nd.pos - p).magnitude - nd.radius;
+                if (edge > r + 6f) continue;
+                bool locked = nd.openLevel > s.hearthfire.level;
+                Ring(nd.pos, nd.radius + 0.3f, edge <= r && !locked ? GreenGhost : RedGhost);   // a locked ore is red even in reach
+            }
+        }
+
+        // The name of the locked ore in reach, for "Coal opens at core level 3".
+        string LockedOre(UiState s, Vector2 p, float r, bool trees)
+        {
+            foreach (var nd in s.nodes)
+            {
+                if ((nd.kind == "woods") != trees || nd.openLevel <= s.hearthfire.level) continue;
+                if ((nd.pos - p).magnitude - nd.radius > r) continue;
+                return nd.kind == "quarry" ? "stone" : catalog.ItemName(nd.kind == "iron" ? "iron_ore" : nd.kind);
+            }
+            return null;
         }
 
         static int CountInReach(UiState s, Vector2 p, float r, bool trees)
@@ -1292,7 +1337,12 @@ namespace Hollowtide.UI
             sb.Append(TileWords(tiles));
             var bill = new Dictionary<string, double>();
             foreach (var kv in Row.cost) bill[kv.Key] = Row.LineCost(kv.Key, priced);
-            if (bill.Count > 0) sb.Append(", ").Append(WoodPay.Words(bill, PileNow, catalog.ItemName));   // "(2 from planks)" when planks fill in
+            // The price goes under the words as pictures and "have/need" (11 Nov); the words keep the
+            // tiles, and say what refined will be spent when it fills in ("4 wood + 3 planks").
+            CursorBill.Clear();
+            foreach (var kv in bill) CursorBill[kv.Key] = Mathf.CeilToInt((float)kv.Value - 0.001f);
+            foreach (var kv in bill)
+                if (WoodPay.FromRefined(bill, PileNow, kv.Key) > 0) { sb.Append(", spends ").Append(WoodPay.Words(bill, PileNow, catalog.ItemName)); break; }
             return sb.ToString();
         }
 

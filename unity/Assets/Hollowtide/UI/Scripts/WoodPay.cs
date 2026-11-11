@@ -4,58 +4,71 @@ using System.Text;
 
 namespace Hollowtide.UI
 {
-    // Planks pay for wood one for one in every cost, repair and rebuild: wood first, then planks
-    // (Yassine, 8 Nov). No Unity in here so a plain dotnet test can check it (make ui-check).
-    // A bill of 5 wood with 3 wood and 4 planks in the pile pays 3 wood and 2 planks; it is short
-    // only when wood and spare planks together fall short. Planks a cost asks for by name come
-    // first, only the planks left over stand in for wood.
+    // Refined pays for raw at half (Yassine, 11 Nov; planks one for one since 8 Nov): one plank pays
+    // two wood, one block pays two stone, in every cost, repair and rebuild. Raw goes first, the refined
+    // fills only what is short, rounded up (3 wood short takes 2 planks). Refined a cost asks for by
+    // name comes first; only the spare ones stand in. No Unity in here so a plain dotnet test checks it
+    // (make ui-check). The name stays WoodPay: every caller already goes through it.
     public static class WoodPay
     {
-        public const string Wood = "wood", Plank = "plank";
+        public const string Wood = "wood", Plank = "plank", Stone = "stone", Block = "block";
+        public const int PerRefined = 2;   // raw one refined pays for
+
+        // Raw item to the refined item that stands in for it.
+        public static readonly Dictionary<string, string> RefinedFor = new Dictionary<string, string> { [Wood] = Plank, [Stone] = Block };
 
         static double Get(IDictionary<string, double> d, string k) => d.TryGetValue(k, out var v) ? v : 0;
 
-        // How many planks stand in for wood in this bill (0 when wood covers it, or when even the
-        // planks cannot make it up).
-        public static double FromPlanks(IDictionary<string, double> cost, Func<string, int> pile)
+        static double Spare(IDictionary<string, double> cost, Func<string, int> pile, string refined) => Math.Max(0, pile(refined) - Get(cost, refined));
+
+        // How many of the refined item stand in for this raw item (0 when the raw covers it, or when
+        // even the refined cannot make it up).
+        public static double FromRefined(IDictionary<string, double> cost, Func<string, int> pile, string raw)
         {
-            double woodShort = Get(cost, Wood) - pile(Wood);
-            if (woodShort <= 0) return 0;
-            double spare = pile(Plank) - Get(cost, Plank);
-            return woodShort <= spare + 1e-4 ? woodShort : 0;
+            if (!RefinedFor.TryGetValue(raw, out var refined)) return 0;
+            double rawShort = Get(cost, raw) - pile(raw);
+            if (rawShort <= 1e-4) return 0;
+            double need = Math.Ceiling(rawShort / PerRefined - 1e-6);
+            return need <= Spare(cost, pile, refined) + 1e-4 ? need : 0;
         }
 
-        // The first item the pile cannot pay, null when it pays all. Wood is short only when the
-        // spare planks cannot fill in.
+        // The old name: planks standing in for wood.
+        public static double FromPlanks(IDictionary<string, double> cost, Func<string, int> pile) => FromRefined(cost, pile, Wood);
+
+        // The first item the pile cannot pay, null when it pays all. A raw item is short only when its
+        // spare refined cannot fill in.
         public static string FirstShort(IDictionary<string, double> cost, Func<string, int> pile)
         {
             foreach (var kv in cost)
-                if (kv.Key != Wood && kv.Value > pile(kv.Key) + 1e-4) return kv.Key;
-            double woodShort = Get(cost, Wood) - pile(Wood);
-            if (woodShort > 1e-4 && woodShort > pile(Plank) - Get(cost, Plank) + 1e-4) return Wood;
+                if (!RefinedFor.ContainsKey(kv.Key) && kv.Value > pile(kv.Key) + 1e-4) return kv.Key;
+            foreach (var kv in cost)
+                if (RefinedFor.ContainsKey(kv.Key) && ShortBy(cost, pile, kv.Key) > 1e-4) return kv.Key;
             return null;
         }
 
-        // How much of an item is missing after the planks did what they could.
+        // How much of an item is missing after the refined did what it could, in the raw item's count.
         public static double ShortBy(IDictionary<string, double> cost, Func<string, int> pile, string item)
         {
-            if (item != Wood) return Math.Max(0, Get(cost, item) - pile(item));
-            double spare = Math.Max(0, pile(Plank) - Get(cost, Plank));
-            return Math.Max(0, Get(cost, Wood) - pile(Wood) - spare);
+            if (!RefinedFor.TryGetValue(item, out var refined)) return Math.Max(0, Get(cost, item) - pile(item));
+            return Math.Max(0, Get(cost, item) - pile(item) - Spare(cost, pile, refined) * PerRefined);
         }
 
         public static bool CanPay(IDictionary<string, double> cost, Func<string, int> pile) => FirstShort(cost, pile) == null;
 
-        // "3 wood (2 from planks), 2 stone": the bill in words, saying when planks fill in for wood.
+        // What will be spent, in words: "10 wood", "4 wood + 3 planks", "3 planks" when no wood is left.
+        // Without a pile, or when it cannot pay, the bill as asked.
         public static string Words(IDictionary<string, double> cost, Func<string, int> pile, Func<string, string> itemName)
         {
+            string Name(string k) => itemName != null ? itemName(k) : k;
             var sb = new StringBuilder();
-            double fromPlanks = pile != null ? FromPlanks(cost, pile) : 0;
             foreach (var kv in cost)
             {
                 if (sb.Length > 0) sb.Append(", ");
-                sb.Append(Num(kv.Value)).Append(' ').Append(itemName != null ? itemName(kv.Key) : kv.Key);
-                if (kv.Key == Wood && fromPlanks > 0) sb.Append(" (").Append(Num(fromPlanks)).Append(" from ").Append(itemName != null ? itemName(Plank) : "planks").Append(')');
+                double stand = pile != null ? FromRefined(cost, pile, kv.Key) : 0;
+                if (stand <= 0) { sb.Append(Num(kv.Value)).Append(' ').Append(Name(kv.Key)); continue; }
+                double rawSpent = Math.Max(0, Math.Min(kv.Value, pile(kv.Key)));
+                if (rawSpent > 1e-4) sb.Append(Num(rawSpent)).Append(' ').Append(Name(kv.Key)).Append(" + ");
+                sb.Append(Num(stand)).Append(' ').Append(Name(RefinedFor[kv.Key]));
             }
             return sb.ToString();
         }
@@ -77,7 +90,7 @@ namespace Hollowtide.UI
         }
 
         // A running bill (a row of buildings, a stamp): adds cost to spent when the pile still pays
-        // it all, planks standing in for wood; otherwise names the first item short.
+        // it all, refined standing in for raw; otherwise names the first item short.
         public static bool Add(Dictionary<string, double> spent, IDictionary<string, double> cost, Func<string, int> pile, out string missing)
         {
             var total = new Dictionary<string, double>(spent);

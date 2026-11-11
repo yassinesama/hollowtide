@@ -41,7 +41,7 @@ namespace Hollowtide.UI
         public void Hide() => root.gameObject.SetActive(false);
 
         // Fills the card and sizes it; the caller places it. withCost: the bar's card shows the price.
-        public void Show(BarRow row, string name, string words, bool withCost, string live, Color liveColor)
+        public void Show(BarRow row, string name, string words, bool withCost, string live, Color liveColor, System.Func<string, int> pile = null)
         {
             title.text = name ?? row?.label ?? "";
             var pic = row == null || row.mode == PlaceMode.Dismantle || row.mode == PlaceMode.Repair || row.mode == PlaceMode.Stamp ? null : UiIcons.Get(UiIcons.Group.Buildings, row.kind);
@@ -54,7 +54,7 @@ namespace Hollowtide.UI
             body.rectTransform.sizeDelta = new Vector2(-64, bodyH);
             y -= Mathf.Max(bodyH, 22f) + 4f;
             lines.Begin(inner);
-            lines.Describe(row, withCost);
+            lines.Describe(row, withCost, pile);   // with the pile: each cost as "have/need" in colour (11 Nov)
             float linesH = lines.End();
             lines.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, y), new Vector2(inner, linesH));
             if (linesH > 0) y -= linesH + 6f;

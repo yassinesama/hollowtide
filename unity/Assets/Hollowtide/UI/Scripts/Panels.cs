@@ -25,6 +25,7 @@ namespace Hollowtide.UI
         readonly Button grow, rebuild;
         readonly Text rebuildText, dismantleText;
         readonly Text growText, growLine;
+        ItemLines billLines;   // the core's next level as pictures and "30/50" (11 Nov)
         public int SelectedId { get; private set; }
         // The same item lines as the bar's card, the building's picture, and Edit (pick it up to move it).
         readonly ItemLines facts;
@@ -59,6 +60,16 @@ namespace Hollowtide.UI
         }
 
         // "Take down (walk 40 m)" needs room: the button grows left and Edit moves with it.
+        // Dismiss a unit (11 Nov): the first click arms, a second within 3 s sends it. No dialog.
+        public System.Action<int> OnDismiss;
+        int dismissArmedId; float dismissArmedUntil;
+        bool DismissArmed => dismissArmedId == SelectedId && Time.unscaledTime < dismissArmedUntil;
+        void DismissClick()
+        {
+            if (DismissArmed) { dismissArmedId = 0; OnDismiss?.Invoke(SelectedId); return; }
+            dismissArmedId = SelectedId; dismissArmedUntil = Time.unscaledTime + 3f;
+        }
+
         void WideTakeDown()
         {
             dismantle.GetComponent<RectTransform>().sizeDelta = new Vector2(160, 28);
@@ -146,7 +157,7 @@ namespace Hollowtide.UI
             hint = UiKit.Label("hint", t, "", 13, UiKit.TextDim, TextAnchor.LowerLeft);
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 12), new Vector2(-200, 30));
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var d = UiKit.Button("dismantle", t, "Take down", 13, () => { if (!Go(dismantleWalk)) onDismantle(); });
+            var d = UiKit.Button("dismantle", t, "Take down", 13, () => { if (SelectedIsUnit) { DismissClick(); return; } if (!Go(dismantleWalk)) onDismantle(); });
             d.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
             dismantle = d.gameObject;
             var e = UiKit.Button("edit", t, "Edit (E)", 13, () => OnEdit?.Invoke());
@@ -161,6 +172,7 @@ namespace Hollowtide.UI
             rebuildText = rebuild.GetComponentInChildren<Text>();
 
             // The Hearthfire: what its next level asks of the pile, paid with one button.
+            billLines = new ItemLines(t, catalog);
             growLine = UiKit.Label("grow line", t, "", 13, UiKit.Text, TextAnchor.UpperLeft);
             growLine.horizontalOverflow = HorizontalWrapMode.Wrap;
             growLine.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -56), new Vector2(-24, 36));
@@ -186,7 +198,7 @@ namespace Hollowtide.UI
         public void Select(int id, bool isUnit) { SelectedId = id; SelectedIsUnit = isUnit; }
         public void Clear() => SelectedId = 0;
 
-        // "3 wood (2 from planks), 2 stone": planks stand in for wood (WoodPay, 8 Nov).
+        // "4 wood + 3 planks, 2 stone": refined stands in for raw at half (WoodPay, 11 Nov).
         string CostText(Dictionary<string, int> cost, UiState s, out bool canPay)
         {
             var d = WoodPay.Of(cost);
@@ -238,11 +250,14 @@ namespace Hollowtide.UI
             rebuild.gameObject.SetActive(false);
             dismantleText.text = "Take down";
             growLine.gameObject.SetActive(isFire);
+            billLines.Root.gameObject.SetActive(isFire);
             if (isFire)
             {
                 var hf = s.hearthfire;
                 title.text = "Core, level " + hf.level;
-                info.text = "Room for " + hf.unitCap + " units, light reaches " + Mathf.RoundToInt(hf.lightRadius / PlacementTool.WorldPerTile) + " tiles";
+                // A light wider than the map (the valley has no fog, 11 Nov) says so instead of "250 tiles".
+                bool allLit = hf.lightRadius >= Mathf.Max(s.map.bounds.width, s.map.bounds.height);
+                info.text = "Room for " + hf.unitCap + " units, " + (allLit ? "the whole map is lit" : "light reaches " + Mathf.RoundToInt(hf.lightRadius / PlacementTool.WorldPerTile) + " tiles");
                 var fireWhy = LightWords.Text(hf.light, hf.lightReason);
                 if (fireWhy != null) info.text += "\n" + fireWhy;
                 hint.text = "";
@@ -252,27 +267,32 @@ namespace Hollowtide.UI
                 if (hf.bill.Count == 0)
                 {
                     growLine.text = "The core is at its top level.";
+                    billLines.Root.gameObject.SetActive(false);
+                    growLine.rectTransform.anchoredPosition = new Vector2(12, -56);
                     growText.text = "Top level";
                     grow.interactable = false;
                 }
                 else
                 {
-                    var sb = new System.Text.StringBuilder();
-                    bool ready = true;
-                    foreach (var l in hf.bill)
-                    {
-                        int have = Mathf.Min(s.Pile(l.item), l.count);   // read from the pile: nothing is set aside for the core
-                        sb.Append(catalog.ItemName(l.item)).Append(' ').Append(have).Append(" of ").Append(l.count).Append('\n');
-                        if (have < l.count) ready = false;
-                    }
-                    lines = hf.bill.Count + 1;
+                    // The bill as pictures and "30/50", red short, green there (11 Nov). Read from the pile:
+                    // nothing is set aside for the core; refined counts twice for its raw item.
+                    var bill = new Dictionary<string, int>();
+                    foreach (var l in hf.bill) bill[l.item] = l.count;
+                    bool ready = WoodPay.CanPay(WoodPay.Of(bill), s.Pile);
+                    billLines.Begin(306f);
+                    billLines.Line("Needs");
+                    billLines.Bill(bill, s.Pile);
+                    float bh = billLines.End();
+                    billLines.Root.gameObject.SetActive(true);
+                    billLines.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -56), new Vector2(306f, bh));
                     var opens = catalog.rows.FindAll(r => r.level == hf.level + 1 && catalog.InRun(r));
-                    sb.Append("Next level: ").Append(opens.Count == 0 ? "more sight" : string.Join(", ", opens.ConvertAll(r => r.label))).Append('.');
-                    growLine.text = sb.ToString();
-                    growText.text = ready ? "Level up" : ShortWords(hf, s);
+                    growLine.text = "Next level: " + (opens.Count == 0 ? "more sight" : string.Join(", ", opens.ConvertAll(r => r.label))) + ".";
+                    growLine.rectTransform.anchoredPosition = new Vector2(12, -56 - bh - 4);
+                    lines = Mathf.CeilToInt((bh + 4f) / 18f) + 1;
+                    growText.text = "Level up";
                     grow.interactable = ready;
                 }
-                growLine.rectTransform.sizeDelta = new Vector2(-24, lines * 18f);
+                growLine.rectTransform.sizeDelta = new Vector2(-24, 36f);
                 root.sizeDelta = new Vector2(330, 116f + lines * 18f);
                 root.gameObject.SetActive(true);
                 return;
@@ -287,7 +307,10 @@ namespace Hollowtide.UI
                 info.text = "Health " + Mathf.CeilToInt(u.hp) + " of " + Mathf.CeilToInt(u.maxHp);
                 rule = u.targetRule; showRules = true;
                 hint.text = "Right click the ground to move it. " + BarKeyMap.AttackMoveKey + " then a click: attack-move.";
-                dismantle.SetActive(false);
+                dismantle.SetActive(true);
+                dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
+                dismantleText.text = DismissArmed ? "Click again" : "Dismiss";
+                dismantle.GetComponent<Button>().interactable = true;
             }
             else if (s.walls.Exists(x => x.id == SelectedId))
             {
@@ -343,24 +366,32 @@ namespace Hollowtide.UI
                     var back = b.clearRefund.Count > 0 ? b.clearRefund : Half(row != null ? row.cost : null, false);
                     string cost = CostText(price, s, out bool canPay);
                     bool afford = Affordable(price, s);
-                    rebuildText.text = cost.Length > 0 ? "Rebuild (" + cost + ")" : "Rebuild";
+                    // The amounts as pictures and "have/need" above the buttons (11 Nov); the buttons keep the verb.
+                    facts.Root.gameObject.SetActive(true);
+                    facts.Begin(306f);
+                    facts.Line("Rebuild");
+                    facts.Bill(price, s.Pile);
+                    if (back.Count > 0) { facts.Line("Clear"); foreach (var kv in back) facts.Item(kv.Key, "+" + kv.Value, UiKit.Good); }
+                    float ruinH = facts.End();
+                    facts.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -56), new Vector2(306, ruinH));
+                    rebuildText.text = "Rebuild";
                     rebuildWalk = FarWalk(new Rebuild { id = b.id }, b.pos, s, out string ruinWalk);
                     if (!afford) rebuildWalk = null;
-                    if (rebuildWalk != null) rebuildText.text = "Rebuild (" + cost + ", " + ruinWalk + ")";
+                    if (rebuildWalk != null) rebuildText.text = "Rebuild (" + ruinWalk + ")";
                     rebuild.interactable = afford;
                     rebuild.gameObject.SetActive(true);
                     string refund = WoodPay.Words(WoodPay.Of(back), null, catalog.ItemName);   // a refund comes back as itself: no planks standing in
-                    dismantleText.text = refund.Length > 0 ? "Clear (+" + refund + ")" : "Clear";
+                    dismantleText.text = "Clear";
                     dismantleWalk = FarWalk(new Remove { id = b.id }, b.pos, s, out string clearWalk);
                     if (dismantleWalk != null) dismantleText.text += " (" + clearWalk + ")";
                     info.text = "Destroyed. Rebuild or clear: half the cost.";
-                    hint.text = afford ? "" : "Not enough to rebuild yet.";
+                    hint.text = "";   // the red counts say it
                     rulesBox.SetActive(false);
                     dismantle.SetActive(true);
                     // Two full width buttons, one above the other, so the costs always fit.
                     dismantle.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(-24, 28));
                     rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
-                    root.sizeDelta = new Vector2(330, 130);
+                    root.sizeDelta = new Vector2(330, 130 + ruinH);
                     root.gameObject.SetActive(true);
                     return;
                 }
@@ -484,15 +515,39 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        public void Show(string s, Color color, Vector2 mouse)
+        public void Show(string s, Color color, Vector2 mouse) => Show(s, color, mouse, null, null);
+
+        // With a bill: the price under the words as pictures and "have/need" in colour (11 Nov).
+        ItemLines bill;
+        public void Show(string s, Color color, Vector2 mouse, IDictionary<string, int> cost, System.Func<string, int> pile)
         {
-            if (string.IsNullOrEmpty(s)) { root.gameObject.SetActive(false); return; }
-            text.text = s; text.color = color;
+            bool withBill = cost != null && cost.Count > 0 && pile != null && catalogForBill != null;
+            if (string.IsNullOrEmpty(s) && !withBill) { root.gameObject.SetActive(false); return; }
+            text.text = s ?? ""; text.color = color;
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
-            root.sizeDelta = new Vector2(text.preferredWidth + 18, s.Contains("\n") ? 44 : 26);
-            root.anchoredPosition = new Vector2(mouse.x / k + 18, mouse.y / k - 34);
+            float textH = string.IsNullOrEmpty(s) ? 0f : (s.Contains("\n") ? 44 : 26);
+            float w = text.preferredWidth + 18, h = textH;
+            if (withBill)
+            {
+                bill ??= new ItemLines(root, catalogForBill);
+                bill.Root.gameObject.SetActive(true);
+                bill.Begin(240f);
+                bill.Line("Costs");
+                bill.Bill(cost, pile);
+                float bh = bill.End();
+                bill.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -textH - 2), new Vector2(240f, bh));
+                h = textH + bh + 6f;
+                w = Mathf.Max(w, 256f);
+            }
+            else if (bill != null) bill.Root.gameObject.SetActive(false);
+            text.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(8, 0), new Vector2(-16, textH));
+            root.sizeDelta = new Vector2(w, Mathf.Max(h, 26f));
+            root.anchoredPosition = new Vector2(mouse.x / k + 18, mouse.y / k - 34 - (h - 26f));
             root.gameObject.SetActive(true);
         }
+
+        // The catalog the bill needs for its pictures; set once by the UI.
+        public UiCatalog catalogForBill;
     }
 
     // The banner under the top strip: dusk (20 seconds of warning, tonight's wave as icons), the

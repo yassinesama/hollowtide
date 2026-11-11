@@ -6,6 +6,17 @@ namespace Hollowtide.UI.Check
 {
     public class GroupPlanTests
     {
+        [Fact]
+        public void The_button_keeps_the_verb_and_count_when_the_price_shows_as_pictures()
+        {
+            var bill = new GroupBill();
+            GroupPlan.Add(bill, true, true, null, new System.Collections.Generic.Dictionary<string, int> { ["wood"] = 5 });
+            GroupPlan.Add(bill, true, false, "blocked", null);
+            Assert.Equal("Repair 1 of 2", GroupPlan.VerbWords("Repair", bill));
+            GroupPlan.Add(bill, false, false, null, null);
+            Assert.Equal("Repair 2 of 3 ...", GroupPlan.VerbWords("Repair", bill));
+        }
+
         static List<GroupMember> Box()
         {
             var list = new List<GroupMember>();

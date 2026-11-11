@@ -20,6 +20,10 @@ namespace Hollowtide.UI
 
         public Ghost(string name) : this(name, "Hollowtide/Glow") { Over = new Ghost(name + "Over", "Hollowtide/GhostOver"); }
 
+        // Every piece drawn over the world, cliffs included (11 Nov, the valley's 6 m walls): the
+        // selection marks, so a selected unit at the foot of a cliff still shows its square.
+        public static Ghost OnTop(string name) => new Ghost(name, "Hollowtide/GhostOver");
+
         Ghost(string name, string shaderName)
         {
             root = new GameObject(name).transform;
@@ -83,6 +87,9 @@ namespace Hollowtide.UI
                 if (pieces[i].t.gameObject.activeSelf) pieces[i].t.gameObject.SetActive(false);
         }
 
-        public static Vector3 Ground(Vector2 p, float y = 0f) => new Vector3(p.x, y, p.y);
+        // The ground's height under a point (11 Nov, the valley's high ground is 3 m up): set by the
+        // world (WorldKit), unset means flat ground at 0. Every ghost, mark, bar and float stands on it.
+        public static System.Func<Vector2, float> HeightAt;
+        public static Vector3 Ground(Vector2 p, float y = 0f) => new Vector3(p.x, (HeightAt != null ? HeightAt(p) : 0f) + y, p.y);
     }
 }

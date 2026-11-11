@@ -26,6 +26,7 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Waiting for coal", MakerPlan.Stall("no_input", new Dictionary<string, int> { ["coal"] = 2 }, Name));
             Assert.Equal("Waiting for its inputs", MakerPlan.Stall("no_input", null, Name));
             Assert.Equal("At the unit cap", MakerPlan.Stall("unit_cap", null, Name));
+            Assert.Equal("Paused", MakerPlan.Stall("paused", new Dictionary<string, int> { ["coal"] = 2 }, Name));
             // Running: no words; a short item still says what it waits for.
             Assert.Null(MakerPlan.Stall(null, null, Name));
             Assert.Equal("Waiting for coal", MakerPlan.Stall("none", new Dictionary<string, int> { ["coal"] = 1 }, Name));

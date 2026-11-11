@@ -80,6 +80,9 @@ namespace Hollowtide.UI
             hpBack.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(70, -14), new Vector2(120, 9));
             hpFill = UiKit.Image("fill", hpBack.transform, UiKit.Good);
             hpFill.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(1, 0), new Vector2(118, -2));
+            healPlus = UiKit.Label("healing", t, "+", 18, UiKit.Good, TextAnchor.MiddleLeft, true);
+            healPlus.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(191, -8), new Vector2(12, 20));
+            healPlus.enabled = false;
             status = UiKit.Label("status", t, "", 14, UiKit.Text, TextAnchor.UpperLeft);
             status.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -32), new Vector2(-24, 18));
 
@@ -106,6 +109,10 @@ namespace Hollowtide.UI
             var rel = UiKit.Button("release", t, "Let go (V)", 13, () => send(new HeroReleaseUnits(), null));
             releaseButton = rel;
             rel.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(222, 12), new Vector2(96, 28));
+            // Recall to the fire, top right of the panel (11 Nov): "Recalling 3" while it counts down.
+            var rc = UiKit.Button("recall", t, "Recall (Shift+H)", 12, () => send(new RecallHero(), null));
+            rc.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -8), new Vector2(118, 24));
+            recallText = rc.GetComponentInChildren<Text>();
             var hint = UiKit.Label("hint", t, "Right click to walk, gather, load or unload", 12, UiKit.TextDim, TextAnchor.MiddleLeft);
             panelHint = hint;
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 44), new Vector2(-24, 16));
@@ -116,6 +123,8 @@ namespace Hollowtide.UI
         static readonly Dictionary<string, string> NodeItem = new Dictionary<string, string> { { "woods", "wood" }, { "quarry", "stone" }, { "iron", "iron ore" } };
         static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
 
+        Text recallText;
+        Text healPlus;   // healing near the Hearthfire (11 Nov)
         public bool LoadMenuOpen => loadMenu.Open;
         // Phone: the menu's buttons at a thumb's size.
         public void BigButtons() => loadMenu.BigButtons();
@@ -131,7 +140,10 @@ namespace Hollowtide.UI
         public void OpenPickMenu(int unloaderId, Vector2 pos) => loadMenu.Show(unloaderId, pos, "Pick what it gives",
             item => send(new SetUnloaderItem { id = unloaderId, item = item }, pos),
             s => s.buildings.Exists(b => b.id == unloaderId && !b.wrecked),
-            () => send(new SetUnloaderItem { id = unloaderId, item = null }, pos));
+            () => send(new SetUnloaderItem { id = unloaderId, item = null }, pos), zeroPicks: true);   // what to give once it arrives (11 Nov)
+
+        // The items unlocked this game, so the menu keeps their slots (11 Nov).
+        public ICollection<string> KnownItems { set => loadMenu.Known = value; }
 
         // Right clicks, keys and the hint under the mouse. Returns true when it used the click.
         public bool World(UiInput input, Vector2? ground, Picked hit, UiState s, ref string cursorText)
@@ -244,9 +256,11 @@ namespace Hollowtide.UI
             panel.gameObject.SetActive(panelVisible);
             if (panelVisible)
             {
+                recallText.text = hero.recallIn > 0f ? "Recalling " + Mathf.CeilToInt(hero.recallIn) : "Recall (Shift+H)";
                 float f = hero.maxHp > 0 ? Mathf.Clamp01(hero.hp / hero.maxHp) : 0f;
                 hpFill.rectTransform.sizeDelta = new Vector2(118 * f, -2);
                 hpFill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
+                healPlus.enabled = hero.healing && !hero.dead && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f;   // a soft blink
                 if (hero.dead) status.text = "Down. Back at the core in " + Mathf.CeilToInt(hero.respawnIn) + " s";
                 else if (hero.Carrying) status.text = "Carrying " + load + (hero.leadingUnits ? ", units follow him" : "");
                 else status.text = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");

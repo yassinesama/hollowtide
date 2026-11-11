@@ -376,7 +376,23 @@ namespace Hollowtide.UI
                 var shade = FloatBack; shade.a *= col.a;
                 l.back.color = shade;
             }
+            LockedNodes(s);
             End();
+        }
+
+        // A rock whose ore the core has not opened yet: "Core level 3" over it (11 Nov, sim locked_<level>).
+        void LockedNodes(UiState s)
+        {
+            foreach (var n in s.nodes)
+            {
+                if (n.openLevel <= s.hearthfire.level || n.remaining <= 0) continue;
+                if (IsSeen != null && !IsSeen(n.pos)) continue;
+                if (!ToCanvas(Ghost.Ground(n.pos, 1.5f), out var p)) continue;
+                var w = warnings.Take();
+                w.text.text = "Core level " + n.openLevel;
+                w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
+                w.rect.anchoredPosition = p;
+            }
         }
 
         void End() { counters.End(); bars.End(); waves.End(); alarms.End(); floatLabels.End(); warnings.End(); }

@@ -33,6 +33,7 @@ namespace Hollowtide.UI
                 case "waiting_for_input":
                     return name != null ? "Waiting for " + name : "Waiting for its inputs";
                 case "output_full": return "Output full";
+                case "paused": return "Paused";
                 case "input_full": return "Inputs full";
                 case "node_empty": return "Nothing left to gather here";
                 case "frozen": return "Frozen";

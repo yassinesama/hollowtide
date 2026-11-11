@@ -27,6 +27,7 @@ namespace Hollowtide.UI
         Camera cam;
         public System.Action<Vector2> OnGo;
         public System.Action OnFindHero;
+        public System.Func<Ray, Vector2?> PickGround;   // the world's ground pick, plateaus and ramps; unset: the flat plane
 
         static readonly Color32 Ground = new Color32(86, 140, 62, 255), Water = new Color32(46, 92, 170, 255), Ice = new Color32(170, 205, 235, 255),
             Rock = new Color32(70, 68, 66, 255), Dark = new Color32(8, 8, 10, 255), BeltC = new Color32(60, 45, 35, 255),
@@ -89,27 +90,22 @@ namespace Hollowtide.UI
             OnGo?.Invoke(sim);
         }
 
-        // Is this spot seen? Fog bytes from the map grid; no grid means everything is seen.
-        bool Seen(Vector2 sim)
+        // The fog cell under a spot, -1 off the grid. The minimap reads the same grid the world does.
+        int Cell(Vector2 sim)
         {
             var m = state.map;
-            if (m.fog == null || m.width <= 0) return true;
+            if (m.width <= 0 || m.cellSize <= 0) return -1;
             var b = m.bounds;
             int cx = Mathf.FloorToInt((sim.x - b.xMin) / m.cellSize), cy = Mathf.FloorToInt((sim.y - b.yMin) / m.cellSize);
-            if (cx < 0 || cy < 0 || cx >= m.width || cy >= m.height) return false;
-            return m.fog[cy * m.width + cx] != 0;
+            if (cx < 0 || cy < 0 || cx >= m.width || cy >= m.height) return -1;
+            return cy * m.width + cx;
         }
 
+        // Is this spot seen? Fog bytes from the map grid; no grid means everything is seen.
+        bool Seen(Vector2 sim) => state.map.fog == null || MapFog.Shade(state.map.fog, state.map.explored, Cell(sim)) == MapFog.Clear;
+
         // Seen at least once (in sight now counts). Without the game's memory, only in sight counts.
-        bool Ever(Vector2 sim)
-        {
-            var m = state.map;
-            if (m.explored == null || m.width <= 0 || m.explored.Length < m.width * m.height) return Seen(sim);
-            var b = m.bounds;
-            int cx = Mathf.FloorToInt((sim.x - b.xMin) / m.cellSize), cy = Mathf.FloorToInt((sim.y - b.yMin) / m.cellSize);
-            if (cx < 0 || cy < 0 || cx >= m.width || cy >= m.height) return false;
-            return m.explored[cy * m.width + cx] != 0 || Seen(sim);
-        }
+        bool Ever(Vector2 sim) => state.map.fog == null || MapFog.Shade(state.map.fog, state.map.explored, Cell(sim)) != MapFog.Dark;
 
         static Color32 Dim(Color32 c) => new Color32((byte)(c.r * 0.4f), (byte)(c.g * 0.4f), (byte)(c.b * 0.45f), 255);
 
@@ -203,6 +199,8 @@ namespace Hollowtide.UI
             for (int i = 0; i < 4; i++)
             {
                 var ray = cam.ScreenPointToRay(screen[i]);
+                var onGround = PickGround?.Invoke(ray);   // high ground too (11 Nov)
+                if (onGround != null) { corners[i] = onGround.Value; continue; }
                 if (!plane.Raycast(ray, out float d)) d = cam.farClipPlane;
                 var p = ray.GetPoint(Mathf.Min(d, cam.farClipPlane));
                 corners[i] = new Vector2(p.x, p.z);

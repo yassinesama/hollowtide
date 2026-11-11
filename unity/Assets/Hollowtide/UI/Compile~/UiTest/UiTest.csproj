@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- shift-ui's compile check with no Unity (make ui-compile): UI/Test, the fake game and the screenshot
+       run, on top of UI/Scripts, like the Hollowtide.UI.Test asmdef. make compile-check leaves UI/Test out;
+       this is the check that would have caught CS0128 in UiTestBoot on 11 Nov. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>Hollowtide.UI.Test</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169;CS0618;CS0219;CS0162;CS0067;CS0168;MSB3277;NU1701</NoWarn>
+    <DefineConstants>$(DefineConstants);UNITY_2021_1_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_STANDALONE_OSX;UNITY_STANDALONE</DefineConstants>
+    <Repo>$(MSBuildThisFileDirectory)../../../../../../</Repo>
+    <Assets>$(Repo)unity/Assets/Hollowtide/</Assets>
+    <Scripts>$(Repo)unity/Library/ScriptAssemblies/</Scripts>
+    <Engine>/Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine/</Engine>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ui/Ui.csproj" />
+    <Compile Include="$(Assets)UI/Test/**/*.cs" />
+    <Reference Include="$(Engine)UnityEngine*.dll" />
+    <Reference Include="$(Scripts)UnityEngine.UI.dll" />
+  </ItemGroup>
+</Project>

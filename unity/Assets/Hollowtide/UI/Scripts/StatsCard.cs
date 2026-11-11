@@ -45,9 +45,17 @@ namespace Hollowtide.UI
         readonly Button[] ruleButtons = new Button[5];
 
         public bool Open => root.gameObject.activeSelf;
+        const int Badges = 6;
+        readonly Image[] badges = new Image[Badges];
+        readonly string[] badgeTips = new string[Badges];
+        readonly Dictionary<string, string> boostNotes = new Dictionary<string, string>();   // number name to "without boosts" words
         public string HoverTip { get; private set; }
         // Sends SetTargetRule for the shown building.
         public System.Action<int, UiTargetRule> OnRule;
+        // Pause or Resume on a producing building's card (11 Nov): id and the paused state to set.
+        public System.Action<int, bool> OnPause;
+        Button pauseButton; Text pauseText;
+        bool shownPaused;
         // Flyers first and Nearest light up once the game answers TryBuildingStats (the same sim
         // commit brings both); until then they show grey.
         public bool NewRulesLive;
@@ -64,7 +72,23 @@ namespace Hollowtide.UI
             icon.preserveAspect = true;
             icon.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad, -Pad), new Vector2(36, 36));
             title = UiKit.Label("name", root, "", 17, UiKit.Gold, TextAnchor.MiddleLeft, true);
-            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad + 44, -Pad), new Vector2(-Pad * 2 - 44, 36));
+            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad + 44, -Pad), new Vector2(-Pad * 2 - 44 - 66, 22));
+            // A small badge per tech boosting it (11 Nov), under the name; hovering says which and what.
+            for (int i = 0; i < Badges; i++)
+            {
+                var img = UiKit.Image("boost " + i, root, Color.white);
+                img.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 44 + i * 20, -Pad - 22), new Vector2(16, 16));
+                img.preserveAspect = true;
+                int k = i;
+                TipLive(img.gameObject, () => badgeTips[k]);
+                img.gameObject.SetActive(false);
+                badges[i] = img;
+            }
+            // Top right of the card, beside the name: shown only for a building that makes something.
+            pauseButton = UiKit.Button("pause building", root, "Pause", 13, () => OnPause?.Invoke(shownId, !shownPaused));
+            pauseButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Pad, -Pad - 6), new Vector2(64, 26));
+            pauseText = pauseButton.GetComponentInChildren<Text>();
+            pauseButton.gameObject.SetActive(false);
             body = UiKit.Rect("body", root);
             body.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -Pad - 42), new Vector2(0, 10));
             root.gameObject.SetActive(false);
@@ -149,7 +173,7 @@ namespace Hollowtide.UI
             eatNumbers.Clear(); makeNumbers.Clear(); eatFills.Clear(); ammoFills.Clear(); ammoNumbers.Clear(); eatCounts.Clear();
             cookRow = null; cookRing = cookIcon = null; cookNeeds = null; waitIcons.Clear(); waitNumbers.Clear();
             cardRow = row;
-            makeRects.Clear(); stockInTexts.Clear(); stallText = null;
+            makeRects.Clear(); stockInTexts.Clear(); stallText = null; inputBatch.Clear(); needLines = null; ammoCounts.Clear();
             rangeText = shotsText = null;
             for (int i = 0; i < 5; i++) { ruleFrames[i] = null; ruleButtons[i] = null; }
             y = 0;
@@ -188,6 +212,8 @@ namespace Hollowtide.UI
                     var ic = ItemIcon(body, item, Pad, y);
                     Tip(ic.gameObject, "Makes " + catalog.ItemName(item) + ", this many a minute");
                     makeNumbers[item] = Number(body, y, Made);
+                    string mk = item, mtip = "Made a minute";
+                    TipLive(makeNumbers[item].gameObject, () => mtip + (boostNotes.TryGetValue("make " + mk, out var note) ? note : ""));
                     y -= RowH;
                 }
             }
@@ -208,6 +234,10 @@ namespace Hollowtide.UI
                     var bb = Bar(body, Pad + 28, y - 8, 90, 8, UiKit.Gold, out var f);
                     bb.raycastTarget = false;
                     ammoFills[item] = f;
+                    // Shots inside "7/10" beside the bar, coloured (11 Nov).
+                    var ac = UiKit.Label("shots", body, "", 12, UiKit.Text, TextAnchor.MiddleLeft, true);
+                    ac.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad + 124, y), new Vector2(60, RowH));
+                    ammoCounts[item] = ac;
                     ammoNumbers[item] = Number(body, y, UiKit.Bad);
                     y -= RowH;
                 }
@@ -238,6 +268,9 @@ namespace Hollowtide.UI
         class MakeRect { public string item, unit, tip; public Image frame, pic, veil, bar; public Text stock; public Image[] pips; }
         readonly List<MakeRect> makeRects = new List<MakeRect>();
         readonly Dictionary<string, Text> stockInTexts = new Dictionary<string, Text>();
+        readonly Dictionary<string, int> inputBatch = new Dictionary<string, int>();   // what one batch needs of each input
+        ItemLines needLines;   // "Waiting for coal" as the coal picture and "0/2" in red (11 Nov)
+        readonly Dictionary<string, Text> ammoCounts = new Dictionary<string, Text>();
         Text stallText;
 
         void BuildMakerBlock(BarRow row)
@@ -247,7 +280,11 @@ namespace Hollowtide.UI
             var ins = new List<string>();
             foreach (var r in row.recipes)
             {
-                foreach (var kv in r.input) if (!ins.Contains(kv.Key)) ins.Add(kv.Key);
+                foreach (var kv in r.input)
+                {
+                    if (!ins.Contains(kv.Key)) ins.Add(kv.Key);
+                    inputBatch[kv.Key] = Mathf.Max(inputBatch.TryGetValue(kv.Key, out var had) ? had : 0, kv.Value);
+                }
                 string unit = string.IsNullOrEmpty(r.unit) ? null : r.unit, item = null;
                 if (unit == null) foreach (var kv in r.output) { item = kv.Key; break; }
                 if (unit == null && item == null) continue;
@@ -300,6 +337,8 @@ namespace Hollowtide.UI
             if (ins.Count > 0) y -= RowH;
             stallText = UiKit.Label("stall", body, "", 13, Needed, TextAnchor.MiddleLeft, true);
             stallText.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad, y), new Vector2(-Pad * 2, 20));
+            needLines = new ItemLines(body, catalog);
+            needLines.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(Pad, y), new Vector2(W - Pad * 2, 20));
             y -= 22;
         }
 
@@ -347,11 +386,36 @@ namespace Hollowtide.UI
                 if (known) foreach (var st in stats.stocksIn) if (st.item == kv.Key) { words = MakerPlan.Stock(st.count, st.cap); full = MakerPlan.Full(st.count, st.cap); found = true; }
                 if (!found) { var h = HopperOf(b, kv.Key); if (h != null) { words = MakerPlan.Stock(h.count, h.max); full = MakerPlan.Full(h.count, h.max); } }
                 kv.Value.text = words;
-                kv.Value.color = full ? Needed : UiKit.Text;
+                // Red below one batch, green with enough for one, amber full (11 Nov).
+                int haveIn = 0, capIn = 0;
+                if (known) foreach (var st in stats.stocksIn) if (st.item == kv.Key) { haveIn = st.count; capIn = st.cap; }
+                if (!found) { var h2 = HopperOf(b, kv.Key); if (h2 != null) { haveIn = h2.count; capIn = h2.max; } }
+                kv.Value.color = words.Length == 0 ? UiKit.Text : UiKit.ToneColor(CountPlan.ToneOf(haveIn, inputBatch.TryGetValue(kv.Key, out var bt) ? bt : 0, capIn));
             }
-            // Why it is stopped: the first stopped recipe's words, else the building's own reason.
+            // Why it is stopped: paused by hand first, then the first stopped recipe's words, else the building's own reason.
+            if (b.paused || b.stall == "paused") firstWords = "Paused";
             if (firstWords == null) firstWords = MakerPlan.Stall(b.stall, known ? stats.missing : null, catalog.ItemName);
-            stallText.text = firstWords ?? "";
+            // "Waiting for coal" reads as the coal picture and "0/2" in red; other reasons stay short words.
+            var shortOf = new Dictionary<string, int>();
+            if (firstWords != null && firstWords.StartsWith("Waiting for") && known)
+            {
+                foreach (var m in stats.making) if (!m.running) foreach (var kv in m.missing) if (kv.Value > 0) shortOf[kv.Key] = kv.Value;
+                foreach (var kv in stats.missing) if (kv.Value > 0 && !shortOf.ContainsKey(kv.Key)) shortOf[kv.Key] = kv.Value;
+            }
+            needLines.Begin(W - Pad * 2);
+            if (shortOf.Count > 0)
+            {
+                needLines.Line("Needs");
+                foreach (var kv in shortOf)
+                {
+                    int have = 0;
+                    foreach (var st in stats.stocksIn) if (st.item == kv.Key) have = st.count;
+                    int need = inputBatch.TryGetValue(kv.Key, out var bn) && bn > have ? bn : have + kv.Value;
+                    needLines.Count(kv.Key, have, need);
+                }
+            }
+            needLines.End();
+            stallText.text = shortOf.Count > 0 ? "" : firstWords ?? "";
         }
 
         // The cooking row at the top of the makes block.
@@ -449,7 +513,7 @@ namespace Hollowtide.UI
             Tip(mark.gameObject, tip);
             var t = UiKit.Label(name, body, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
             t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(Pad + 28, y), new Vector2(-Pad * 2 - 28, RowH));
-            Tip(t.gameObject, tip);
+            TipLive(t.gameObject, () => tip + (boostNotes.TryGetValue(name, out var note) ? note : ""));
             y -= RowH;
             return t;
         }
@@ -522,8 +586,27 @@ namespace Hollowtide.UI
                 Build(b, row, eats, makes, tower);
             }
 
+            // Pause or Resume: makers, camps and mines, the barracks (anything with a recipe or a work circle).
+            bool producer = row != null && (row.recipes.Count > 0 || row.workRadius > 0f) && !tower;
+            pauseButton.gameObject.SetActive(producer);
+            shownPaused = b.paused || b.stall == "paused";
+            pauseText.text = shownPaused ? "Resume" : "Pause";
             bool known = game != null && game.TryBuildingStats(b.id, stats);
             if (known) NewRulesLive = true;
+            // The tech badges: the tech's own picture, "Sharp saws: 20 percent faster" on hover.
+            int nb = 0;
+            if (known)
+                foreach (var id in stats.boosts)
+                {
+                    if (nb >= Badges) break;
+                    var tech = catalog.techs.Find(t => t.id == id);
+                    UiIcons.Apply(badges[nb], UiIcons.Group.Tech, id, UiKit.Gem);
+                    badgeTips[nb] = (tech != null ? tech.name + ": " + tech.line : id);
+                    badges[nb].gameObject.SetActive(true);
+                    nb++;
+                }
+            for (int i = nb; i < Badges; i++) badges[i].gameObject.SetActive(false);
+            boostNotes.Clear();
 
             // Health.
             float f = b.maxHp > 0 ? b.hp / b.maxHp : 0f;
@@ -543,12 +626,26 @@ namespace Hollowtide.UI
             RefreshCook(known);
             RefreshMaker(b, known);
             if (liveTip != null) HoverTip = liveTip();
-            foreach (var kv in makeNumbers) kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, true) : (float?)null);
+            foreach (var kv in makeNumbers)
+            {
+                kv.Value.text = CardPlan.PerMinute(known ? Rate(kv.Key, true) : (float?)null);
+                // Boosted by a tech: the number in gold, the plain one in its tip (11 Nov).
+                float plain = known ? PlainRate(kv.Key) : -1f;
+                bool boosted = plain >= 0f && Rate(kv.Key, true) > plain + 0.01f;
+                kv.Value.color = boosted ? UiKit.Gold : Made;
+                boostNotes["make " + kv.Key] = boosted ? ". Boosted by your techs; " + CardPlan.PerMinute(plain) + " without" : "";
+            }
             if (rangeText != null)
             {
                 float range = known && stats.range > 0 ? stats.range : row != null ? row.range : 0f;
                 rangeText.text = range > 0 ? Mathf.RoundToInt(range) + " m" : "...";
                 shotsText.text = known ? Mathf.RoundToInt(stats.shotsPerMinute) + " of " + Mathf.RoundToInt(stats.maxShotsPerMinute) + "/min" : "...";
+                bool rangeUp = known && stats.plainRange > 0 && stats.range > stats.plainRange + 0.01f;
+                bool shotsUp = known && stats.plainShotsPerMinute > 0 && stats.shotsPerMinute > stats.plainShotsPerMinute + 0.01f;   // world compares the shots now (11 Nov)
+                rangeText.color = rangeUp ? UiKit.Gold : UiKit.Text;
+                shotsText.color = shotsUp ? UiKit.Gold : UiKit.Text;
+                boostNotes["range"] = rangeUp ? ". Boosted by your techs; " + Mathf.RoundToInt(stats.plainRange) + " m without" : "";
+                boostNotes["shots"] = shotsUp ? ". Boosted by your techs; " + Mathf.RoundToInt(stats.plainShotsPerMinute) + "/min without" : "";
                 foreach (var kv in ammoNumbers)
                 {
                     float dmg = row != null && row.damage.TryGetValue(kv.Key, out var d) ? d : 0f;
@@ -558,6 +655,12 @@ namespace Hollowtide.UI
                     foreach (var a in b.ammo) if (a.item == kv.Key) line = a;
                     ammoFills[kv.Key].transform.parent.gameObject.SetActive(line != null);
                     if (line != null) SetFill(ammoFills[kv.Key], line.Value.maxShots > 0 ? (float)line.Value.shots / line.Value.maxShots : 0f);
+                    if (ammoCounts.TryGetValue(kv.Key, out var ac))
+                    {
+                        int shots = line != null ? line.Value.shots : 0, max = line != null ? line.Value.maxShots : 0;
+                        ac.text = CountPlan.Text(shots, 0, max);
+                        ac.color = UiKit.ToneColor(CountPlan.ToneOf(shots, 1, max));
+                    }
                 }
             }
             for (int i = 0; i < 5; i++)
@@ -577,6 +680,12 @@ namespace Hollowtide.UI
             at.y = Mathf.Clamp(at.y, 150, area.y - size.y - 60);
             root.anchoredPosition = at;
             root.gameObject.SetActive(true);
+        }
+
+        float PlainRate(string item)
+        {
+            foreach (var r in stats.rates) if (r.item == item) return r.plainMadePerMinute;
+            return -1f;
         }
 
         float Rate(string item, bool made)

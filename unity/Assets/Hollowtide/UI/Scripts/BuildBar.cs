@@ -401,8 +401,16 @@ namespace Hollowtide.UI
             string builds = ReasonWords.BuildTime(tipRow.buildSeconds);
             if (builds.Length > 0) words.Append(' ').Append(builds).Append('.');
             string m = Missing(tipRow, state, catalog, out int shortBy);
-            string live = !catalog.Unlocked(tipRow.kind) ? catalog.ReasonText("locked_" + tipRow.level) : m != null ? "Not enough " + catalog.ItemName(m) + ": you have " + state.Pile(m) + (m == WoodPay.Wood && state.Pile(WoodPay.Plank) > 0 ? " and " + state.Pile(WoodPay.Plank) + " " + catalog.ItemName(WoodPay.Plank) : "") + ", need " + Need(tipRow, m) : null;
-            card.Show(tipRow, tipRow.label, words.ToString(), true, live, UiKit.Bad);
+            // The costs read "have/need" in colour on the card (11 Nov), so no "Not enough" sentence; a
+            // line only says what the pile will spend when refined fills in ("4 wood + 3 planks").
+            string live = !catalog.Unlocked(tipRow.kind) ? catalog.ReasonText("locked_" + tipRow.level) : null;
+            if (live == null && m == null && !tipRow.costIsPerMetre && tipRow.cost.Count > 0)
+            {
+                var bill = WoodPay.Of(tipRow.cost);
+                foreach (var kv in bill)
+                    if (WoodPay.FromRefined(bill, state.Pile, kv.Key) > 0) { live = "Spends " + WoodPay.Words(bill, state.Pile, catalog.ItemName); break; }
+            }
+            card.Show(tipRow, tipRow.label, words.ToString(), true, live, live != null && catalog.Unlocked(tipRow.kind) ? UiKit.Text : UiKit.Bad, state.Pile);
             // Follow the bar's own scale (it shrinks to fit narrow screens) and stay on screen.
             float k = Root.localScale.x;
             float barLeft = -Root.sizeDelta.x / 2f;

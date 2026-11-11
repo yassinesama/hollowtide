@@ -43,7 +43,8 @@ namespace Hollowtide.UI
         // (0 and no name) it says what he does instead of a clock stuck at 0:00.
         public static string Next(float seconds, string bossName)
         {
-            if (seconds <= 0 && string.IsNullOrEmpty(bossName)) return "He calls a boss every minute";
+            if (seconds < 0) return "He has no boss left to call: kill him to end the night";   // his list is done (-1)
+            if (seconds == 0 && string.IsNullOrEmpty(bossName)) return "He calls a boss every minute";   // the game gives no timer
             int s = seconds <= 0 ? 0 : (int)System.Math.Ceiling(seconds);
             string clock = s / 60 + ":" + (s % 60).ToString("00");
             return "Next boss in " + clock + (string.IsNullOrEmpty(bossName) ? "" : ": " + bossName);

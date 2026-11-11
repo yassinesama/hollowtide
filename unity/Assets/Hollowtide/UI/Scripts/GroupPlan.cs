@@ -116,6 +116,14 @@ namespace Hollowtide.UI
         // Can the pile pay the whole bill? pile(item) is what it holds.
         public static bool CanPay(IDictionary<string, int> cost, Func<string, int> pile) => WoodPay.CanPay(WoodPay.Of(cost), pile);   // planks stand in for wood
 
+        // The words on an action button when its price shows as pictures above it (11 Nov): "Repair 9",
+        // "Repair 9 of 12" when some say no, "Repair 12 ..." while answers are still coming.
+        public static string VerbWords(string verb, GroupBill bill)
+        {
+            string n = bill.refused > 0 ? bill.Doable + bill.pending + " of " + bill.asked : bill.asked.ToString();
+            return verb + " " + n + (bill.pending > 0 ? " ..." : "");
+        }
+
         // The words on an action button: "Repair 9 (45 wood)", "Repair 9 of 12 (45 wood)" when some
         // say no, "Repair 12 ..." while answers are still coming.
         public static string ButtonWords(string verb, GroupBill bill, Func<string, string> itemName, Func<string, int> pile = null)

@@ -208,6 +208,8 @@ namespace Hollowtide.Sim.Tests.Game
             k.SummonEverySeconds = 3f;                                                             // content's 60 s, shortened so the test runs fast
             sim.World.Enemies.TryResolve(necro, out int ns0);
             sim.World.Enemies.summonIn[ns0] = 3f;
+            Assert.Equal(k.Summons[0], sim.World.Enemies.NextSummonKind[ns0]);                      // the bar: "next boss in 0:03, the bone hound"
+            Assert.Equal(3f, sim.World.Enemies.SummonIn[ns0], 3);
             var called = new List<SimEvent>();
             var spawned = new List<SimEvent>();
             var ticks = new List<int>();
@@ -222,6 +224,9 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(new[] { 1f, 2f, 3f, 4f, 5f }, called.Select(e => e.Amount));
             for (int i = 1; i < ticks.Count; i++) Assert.InRange(ticks[i] - ticks[i - 1], 20 * 3 - 1, 20 * 3 + 1);
             Assert.Equal(called.Select(e => e.Other), spawned.Select(e => e.Id));
+            Assert.True(sim.World.Enemies.TryResolve(necro, out int nsEnd));
+            Assert.Equal(-1, sim.World.Enemies.NextSummonKind[nsEnd]);                              // the bar has nothing more to show
+            Assert.Equal(0f, sim.World.Enemies.SummonIn[nsEnd]);
             Assert.All(spawned, e => Assert.Equal(2f, e.Amount));
             Assert.All(gap, d => Assert.InRange(d, 0f, k.Radius + 2.5f));                       // beside him, wherever he stands then
             var first = called[0].Other;
@@ -281,6 +286,35 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);                                       // the boss does not hold the night
             G.Run(sim, 20 * 6);
             Assert.False(sim.World.Enemies.TryResolve(boss, out _), "dawn burns it as usual");
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_light_tower_shoots_the_necromancer_behind_the_crowd_first(bool holdsNight)
+        {
+            var sim = Sim(c =>
+            {
+                Still(c, "necromancer"); Still(c, "runner");
+                c.Enemies["necromancer"]["damage"] = 0; c.Enemies["runner"]["damage"] = 0;
+                c.Enemies["necromancer"]["summonEverySeconds"] = 0; c.Enemies["necromancer"]["holdsNight"] = holdsNight;
+            });
+            foreach (var item in new[] { "silver", "frost_crystal", "iron", "copper", "lapis" }) sim.Apply(new DebugGive(item, 900));
+            var t = sim.Apply(new PlaceBuilding("holy_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));
+            Assert.True(t.Ok, t.ToString());
+            G.Run(sim, 20 * 10);
+            sim.World.Buildings.TryResolve(t.Id, out int ts);
+            sim.World.Buildings.items[ts].Protected = true;
+            sim.World.FillTower(t.Id, 1f);
+            float range = sim.Content.Tables.Buildings[sim.World.Buildings.Items[ts].Kind].Range;
+            var at = sim.World.Buildings.Items[ts].Pos;
+            for (int i = 0; i < 4; i++) Enemy(sim, "runner", at + new Vec2(-1.5f + i, 3f));      // the crowd in front, nearer the core
+            int necro = Enemy(sim, "necromancer", at + new Vec2(0, range - 1f));              // he walks behind it
+            var aims = new System.Collections.Generic.List<int>();
+            for (int tick = 0; tick < 20 * 4; tick++) { sim.Tick(); if (sim.World.Buildings.Items[ts].TargetId != 0) aims.Add(sim.World.Buildings.Items[ts].TargetId); }
+            Assert.NotEmpty(aims);
+            if (holdsNight) { int first = aims.IndexOf(necro); Assert.True(first >= 0 && aims.Skip(first).All(a => a == necro), $"necro first aimed at {first}, aims {string.Join(" ", aims.Distinct())}"); } // from its next shot on, him only
+            else Assert.NotEqual(necro, aims[0]);                                              // any other enemy: the tower's own rule, the front of the crowd first
         }
     }
 }

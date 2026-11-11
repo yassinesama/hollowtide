@@ -1,0 +1,97 @@
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Xunit;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    // The game state saved whole (11 Nov 2026): Continue in an instant instead of replaying every tick.
+    public class SnapshotTests
+    {
+        static SimOptions Keep => new SimOptions { FireCannotGoOut = true };
+
+        /// <summary>A game a bot has played into its first night: buildings, belts, units, enemies on the way, a wave still coming out.</summary>
+        static Hollowtide.Game.Sim Played(out Bot bot)
+        {
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, Keep);
+            bot = new Bot(sim);
+            for (int i = 0; i < 20 * 100; i++) { bot.Step(); sim.Tick(); }
+            sim.Apply(new DebugSetPhase("Night"));
+            for (int i = 0; i < 20 * 20; i++) { bot.Step(); sim.Tick(); }
+            Assert.True(sim.State.Enemies.Count > 0, "enemies out at the save");
+            return sim;
+        }
+
+        [Fact]
+        public void A_state_comes_back_on_the_same_tick_and_hash_and_plays_on_the_same()
+        {
+            var sim = Played(out _);
+            var bytes = sim.SaveState();
+            var back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);
+            Assert.Equal(sim.TickCount, back.TickCount);
+            Assert.Equal(sim.Hash(), back.Hash());
+            Assert.Equal(sim.SaveText(), back.SaveText());                                     // the command log comes back too, for the slow way
+            Assert.Equal(sim.State.Clock.Phase, back.State.Clock.Phase);
+            for (int i = 0; i < 20 * 30; i++)
+            {
+                if (i == 100) { var c = new HeroMove(new Vec2(4, -6)); sim.Apply(c); back.Apply(c); }
+                sim.Tick(); back.Tick();
+            }
+            Assert.Equal(sim.Hash(), back.Hash());
+            var again = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), back.SaveState(), Keep);   // a resumed game saves and loads again
+            Assert.Equal(back.Hash(), again.Hash());
+        }
+
+        [Fact]
+        public void A_valley_day_with_its_wave_gathering_and_a_necromancer_calling_comes_back_the_same()
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 3, o);
+            G.Run(sim, 20 * 60);
+            sim.Apply(new DebugSpawnEnemyAt("necromancer", new Vec2(0, 60), 1, 0.5f));
+            G.Run(sim, 20 * 70);                                                                 // he has called his first boss
+            var bytes = sim.SaveState();
+            var back = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json")), G.Content(), bytes, o);
+            Assert.Equal(sim.Hash(), back.Hash());
+            Assert.Equal(sim.State.Clock.ActiveRift, back.State.Clock.ActiveRift);
+            for (int i = 0; i < 20 * 70; i++) { sim.Tick(); back.Tick(); }
+            Assert.Equal(sim.Hash(), back.Hash());
+        }
+
+        [Fact]
+        public void Loading_takes_well_under_a_second()
+        {
+            var sim = Played(out _);
+            var bytes = sim.SaveState();
+            Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);              // the first read builds the type caches
+            var clock = Stopwatch.StartNew();
+            var back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);
+            clock.Stop();
+            Assert.Equal(sim.Hash(), back.Hash());
+            Assert.True(clock.Elapsed.TotalSeconds < 1.0, $"{clock.Elapsed.TotalSeconds:0.00} s for {bytes.Length / 1024} KB");
+            Assert.True(bytes.Length < 8 * 1024 * 1024, $"{bytes.Length / 1024} KB is a lot to write at every dawn");
+        }
+
+        [Fact]
+        public void A_state_this_build_cannot_load_is_refused_cleanly()
+        {
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, Keep);
+            G.Run(sim, 40);
+            var bytes = sim.SaveState();
+
+            Assert.Throws<SnapshotRefused>(() => Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), new byte[0], Keep));
+            Assert.Throws<SnapshotRefused>(() => Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, Keep));
+            var cut = bytes.Take(bytes.Length / 2).ToArray();
+            Assert.Throws<SnapshotRefused>(() => Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), cut, Keep));
+            var other = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
+            Assert.Throws<SnapshotRefused>(() => Hollowtide.Game.Sim.ResumeState(other, G.Content(), bytes, Keep));
+            var grown = G.Content();
+            grown.Enemies["runner_twin"] = grown.Enemies["runner"].DeepClone();                // content with one more enemy kind
+            var e = Assert.Throws<SnapshotRefused>(() => Hollowtide.Game.Sim.ResumeState(G.Map(), grown, bytes, Keep));
+            Assert.StartsWith("old_save", e.Message);
+        }
+    }
+}

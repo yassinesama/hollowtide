@@ -50,6 +50,8 @@ namespace Hollowtide.Core
                     case TargetRule.FlyersFirst: score = Math.Min(Enemies.goalDistance[s], 1e9f) - (k.Flies ? 2e9f : 0f); break; // any flyer before the rest (goalDistance is huge for one with no road)
                     default: score = Enemies.goalDistance[s]; break;
                 }
+                // 11 Nov: a tower whose shots hit one that holds the night twice as hard or more (the light tower and the necromancer) takes him first, whatever its rule.
+                if (towerSlot >= 0 && k.HoldsPhase && HitsDoubly(Buildings.items[towerSlot], k)) score -= 1e30f;
                 int id = Enemies.IdOf(s);
                 if (!tower && k.OnlyTowersHurt)
                 {
@@ -98,7 +100,7 @@ namespace Hollowtide.Core
                     continue;
                 }
                 int target = FocusInReach(ref b, k, range);
-                if (target < 0) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, -1, true, k.HitsGround, k.HitsWaterOnly);
+                if (target < 0) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly); // only what its ammo can hurt, a night holder it hits doubly first
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
                 if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                 if (target < 0) { b.TargetId = 0; continue; }
@@ -198,6 +200,15 @@ namespace Hollowtide.Core
             var e = Tables.Enemies[enemyKind];
             for (int i = 0; i < b.Stock.Length; i++)
                 if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e) > 0) return true;
+            return false;
+        }
+
+        /// <summary>Some ammo this tower holds does its kind of damage at least twice as hard to this enemy (weakTo 2 or more).</summary>
+        bool HitsDoubly(in Building b, EnemyKind e)
+        {
+            var k = Tables.Buildings[b.Kind];
+            for (int i = 0; i < b.Stock.Length; i++)
+                if (Holds(b, i) && k.FeedByItem[i] != null && e.DamageMultiplier[(int)k.FeedByItem[i].DamageKind] >= 2f) return true;
             return false;
         }
 
@@ -1884,6 +1895,8 @@ namespace Hollowtide.Core
             if (child == 0) { e.summonIn[s] = 1f; Stats.SpawnsDelayed++; return; } // the store is full: try again in a second
             e.summonIn[s] += k.SummonEverySeconds;
             e.summonNext[s] = n + 1;
+            e.nextSummon[s] = n + 1 < k.Summons.Length ? k.Summons[n + 1] : -1;
+            if (e.nextSummon[s] < 0) e.summonIn[s] = 0;                          // the list is done: nothing more to count down
             if (Enemies.TryResolve(child, out int cs)) e.raised[cs] = true;      // no body to raise again
             events.Add(CoreEvents.EnemySpawned, child, k.Summons[n], e.IdOf(s), 2f, at);
             events.Add(CoreEvents.Summoned, e.IdOf(s), k.Summons[n], child, n + 1, at);

@@ -73,7 +73,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < 20 * 5 && s.Clock.Phase != Phase.Night; i++) sim.Tick();
             Assert.Equal(Phase.Night, s.Clock.Phase);
             Assert.Equal(2, s.NextNightNumber);
-            Assert.Equal((120, 3), (s.NextNight[0].Count, s.NextNight[0].Groups));
+            Assert.Equal((160, 4), (s.NextNight[0].Count, s.NextNight[0].Groups));
         }
 
         [Fact]

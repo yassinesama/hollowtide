@@ -1,0 +1,410 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Serialization;
+
+namespace Hollowtide.Game
+{
+    /// <summary>A saved game state that this build cannot load: from an older build, other content, or damaged. Start from the command log instead.</summary>
+    public sealed class SnapshotRefused : Exception
+    {
+        public SnapshotRefused(string why) : base("old_save: " + why) { }
+    }
+
+    /// <summary>
+    /// An exact copy of a running game's memory as bytes (11 Nov 2026, Continue in an instant instead of replaying every tick).
+    ///
+    /// Every field of every object the root reaches is written as it is, private ones too, so nothing has to be listed by hand and a new field is
+    /// saved the day it is added. What the game was built from (the content and the map) is not stored: the reader builds a fresh game from the same
+    /// files and points those references at its own copies, matched by the order a fixed walk finds them in. Delegates are skipped; the owner wires
+    /// them again after a read.
+    ///
+    /// A save from another build is refused, never loaded wrong: the type table carries each type's name and the shape of its fields (names and
+    /// types), and a type that is gone or changed shape stops the read with SnapshotRefused before anything is touched. Sim.ResumeState also checks
+    /// the hash, so a state that does not come back exactly is refused too.
+    /// </summary>
+    static class Snapshot
+    {
+        const int Magic = 0x31535448;   // "HTS1"
+        const int Format = 1;
+
+        const byte TagNull = 0, TagRef = 1, TagExternal = 2, TagNew = 3, TagString = 4, TagBoxed = 5;
+
+        static readonly Dictionary<Type, FieldInfo[]> fieldCache = new Dictionary<Type, FieldInfo[]>();
+        static readonly Dictionary<Type, ulong> shapeCache = new Dictionary<Type, ulong>();
+
+        /// <summary>The header a reader needs before it can build the fresh game to read into.</summary>
+        public sealed class Header
+        {
+            public string Map;
+            public ulong Seed;
+            public int Ring;
+            public bool Tutorial;
+            public int Tick;
+            public ulong Hash;
+        }
+
+        // ----- writing -----
+
+        public static byte[] Write(object root, Header header, IEnumerable<object> externalRoots)
+        {
+            var externals = Walk(externalRoots);
+            var w = new Writer(externals.index);
+            w.ids[root] = 0;
+            w.WriteFields(root, root.GetType());
+
+            var outStream = new MemoryStream();
+            var o = new BinaryWriter(outStream);
+            o.Write(Magic);
+            o.Write(Format);
+            o.Write(header.Map ?? "");
+            o.Write(header.Seed);
+            o.Write(header.Ring);
+            o.Write(header.Tutorial);
+            o.Write(header.Tick);
+            o.Write(header.Hash);
+            o.Write(root.GetType().AssemblyQualifiedName);
+            o.Write(Shape(root.GetType()));
+            o.Write(externals.list.Count);
+            o.Write(externals.shape);
+            o.Write(w.types.Count);
+            foreach (var t in w.types)
+            {
+                o.Write(t.AssemblyQualifiedName);
+                o.Write(Shape(t));
+            }
+            var body = Pack(w.stream.ToArray());                         // squeezed: most of a game is zeros and repeats (44 MB raw, 11 Nov)
+            o.Write(body.Length);
+            o.Write(body);
+            return outStream.ToArray();
+        }
+
+        public static Header ReadHeader(byte[] data)
+        {
+            var r = new BinaryReader(new MemoryStream(data));
+            try
+            {
+                if (r.ReadInt32() != Magic) throw new SnapshotRefused("not a game state");
+                if (r.ReadInt32() != Format) throw new SnapshotRefused("an older save format");
+                return new Header { Map = r.ReadString(), Seed = r.ReadUInt64(), Ring = r.ReadInt32(), Tutorial = r.ReadBoolean(), Tick = r.ReadInt32(), Hash = r.ReadUInt64() };
+            }
+            catch (EndOfStreamException) { throw new SnapshotRefused("the save is cut short"); }
+        }
+
+        /// <summary>Reads a state written by Write into root, a fresh object of the same type built from the same content and map.</summary>
+        public static void ReadInto(byte[] data, object root, IEnumerable<object> externalRoots)
+        {
+            var r = new BinaryReader(new MemoryStream(data));
+            try
+            {
+                ReadHeader(data);
+                r.BaseStream.Position = 0;
+                r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadUInt64();
+                if (r.ReadString() != root.GetType().AssemblyQualifiedName || r.ReadUInt64() != Shape(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
+                var externals = Walk(externalRoots);
+                if (r.ReadInt32() != externals.list.Count || r.ReadUInt64() != externals.shape) throw new SnapshotRefused("the content has changed since this save");
+                int nTypes = r.ReadInt32();
+                var types = new Type[nTypes];
+                for (int i = 0; i < nTypes; i++)
+                {
+                    string name = r.ReadString();
+                    ulong shape = r.ReadUInt64();
+                    var t = Type.GetType(name, false);
+                    if (t == null) throw new SnapshotRefused("a part of the game is gone: " + name);
+                    if (Shape(t) != shape) throw new SnapshotRefused("a part of the game changed shape: " + t.FullName);
+                    types[i] = t;
+                }
+                int len = r.ReadInt32();
+                var body = r.ReadBytes(len);
+                if (body.Length != len) throw new SnapshotRefused("the save is cut short");
+                var rd = new Reader(new BinaryReader(new MemoryStream(Unpack(body))), types, externals.list);
+                rd.objects.Add(root);
+                rd.ReadFields(root, root.GetType());
+            }
+            catch (EndOfStreamException) { throw new SnapshotRefused("the save is cut short"); }
+            catch (InvalidDataException) { throw new SnapshotRefused("the save is damaged"); }
+        }
+
+        static byte[] Pack(byte[] raw)
+        {
+            var o = new MemoryStream();
+            using (var z = new System.IO.Compression.GZipStream(o, System.IO.Compression.CompressionLevel.Fastest, true)) z.Write(raw, 0, raw.Length);
+            return o.ToArray();
+        }
+
+        static byte[] Unpack(byte[] packed)
+        {
+            var o = new MemoryStream();
+            using (var z = new System.IO.Compression.GZipStream(new MemoryStream(packed), System.IO.Compression.CompressionMode.Decompress)) z.CopyTo(o);
+            return o.ToArray();
+        }
+
+        // ----- the shape of a type, for the version stamp -----
+
+        static FieldInfo[] Fields(Type t)
+        {
+            lock (fieldCache)
+            {
+                if (fieldCache.TryGetValue(t, out var f)) return f;
+                var all = new List<FieldInfo>();
+                for (var b = t; b != null && b != typeof(object) && b != typeof(ValueType); b = b.BaseType)
+                {
+                    var own = b.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                    Array.Sort(own, (x, y) => string.CompareOrdinal(x.Name, y.Name));
+                    foreach (var fi in own) if (!typeof(Delegate).IsAssignableFrom(fi.FieldType)) all.Add(fi);
+                }
+                f = all.ToArray();
+                fieldCache[t] = f;
+                return f;
+            }
+        }
+
+        static ulong Shape(Type t)
+        {
+            lock (shapeCache)
+            {
+                if (shapeCache.TryGetValue(t, out ulong h)) return h;
+                h = 14695981039346656037UL;
+                void Mix(string s) { foreach (char c in s) { h ^= c; h *= 1099511628211UL; } h ^= 0xff; h *= 1099511628211UL; }
+                Mix(t.FullName ?? t.Name);
+                if (t.IsArray) Mix("[]" + t.GetElementType().FullName);
+                else if (!t.IsPrimitive && !t.IsEnum && t != typeof(string))
+                    foreach (var f in Fields(t)) { Mix(f.Name); Mix(f.FieldType.FullName ?? f.FieldType.Name); }
+                if (t.IsEnum) Mix(Enum.GetUnderlyingType(t).FullName);
+                shapeCache[t] = h;
+                return h;
+            }
+        }
+
+        // ----- the content and map: matched by the order a fixed walk finds them in -----
+
+        sealed class RefEq : IEqualityComparer<object>
+        {
+            public static readonly RefEq Instance = new RefEq();
+            public new bool Equals(object a, object b) => ReferenceEquals(a, b);
+            public int GetHashCode(object o) => RuntimeHelpers.GetHashCode(o);
+        }
+
+        /// <summary>A leaf of the walk: its own object is matched but nothing inside it is followed (the content's JSON tree).</summary>
+        static bool Leaf(Type t) => t.Namespace != null && t.Namespace.StartsWith("Newtonsoft", StringComparison.Ordinal);
+
+        static (List<object> list, Dictionary<object, int> index, ulong shape) Walk(IEnumerable<object> roots)
+        {
+            var list = new List<object>();
+            var index = new Dictionary<object, int>(RefEq.Instance);
+            var stack = new Stack<object>();
+            ulong h = 14695981039346656037UL;
+            void Visit(object o)
+            {
+                if (o == null || o is string || o is Delegate || o is Type || index.ContainsKey(o)) return;
+                var t = o.GetType();
+                if (t.IsValueType) { if (!t.IsPrimitive && !t.IsEnum) foreach (var f in Fields(t)) Visit(f.GetValue(o)); return; }
+                index[o] = list.Count;
+                list.Add(o);
+                h ^= Shape(t); h *= 1099511628211UL;
+                if (Leaf(t)) return;
+                if (o is Array a)
+                {
+                    var et = t.GetElementType();
+                    if (et.IsPrimitive || et.IsEnum) return;
+                    foreach (var e in a) Visit(e);
+                    return;
+                }
+                foreach (var f in Fields(t)) Visit(f.GetValue(o));
+            }
+            foreach (var r in roots) Visit(r);
+            return (list, index, h);
+        }
+
+        // ----- writer -----
+
+        sealed class Writer
+        {
+            public readonly MemoryStream stream = new MemoryStream();
+            readonly BinaryWriter w;
+            public readonly Dictionary<object, int> ids = new Dictionary<object, int>(RefEq.Instance);
+            public readonly List<Type> types = new List<Type>();
+            readonly Dictionary<Type, int> typeIndex = new Dictionary<Type, int>();
+            readonly Dictionary<object, int> externals;
+
+            public Writer(Dictionary<object, int> externals) { w = new BinaryWriter(stream); this.externals = externals; }
+
+            int TypeId(Type t)
+            {
+                if (typeIndex.TryGetValue(t, out int i)) return i;
+                if (typeof(Delegate).IsAssignableFrom(t) || typeof(MemberInfo).IsAssignableFrom(t) || t.IsPointer || t == typeof(IntPtr) || t == typeof(UIntPtr))
+                    throw new InvalidOperationException("a game state cannot hold a " + t.FullName);
+                if (Leaf(t)) throw new InvalidOperationException("a game state holds content JSON of its own: " + t.FullName);
+                typeIndex[t] = types.Count;
+                types.Add(t);
+                return types.Count - 1;
+            }
+
+            public void WriteFields(object o, Type t)
+            {
+                foreach (var f in Fields(t)) WriteValue(f.GetValue(o), f.FieldType);
+            }
+
+            public void WriteValue(object v, Type declared)
+            {
+                if (declared.IsPrimitive || declared.IsEnum) { WritePrimitive(v, declared.IsEnum ? Enum.GetUnderlyingType(declared) : declared); return; }
+                if (declared.IsValueType)
+                {
+                    var under = Nullable.GetUnderlyingType(declared);
+                    if (under != null) { w.Write(v != null); if (v != null) WriteValue(v, under); return; }
+                    WriteFields(v, declared);
+                    return;
+                }
+                WriteRef(v);
+            }
+
+            void WriteRef(object v)
+            {
+                if (v == null) { w.Write(TagNull); return; }
+                if (v is string s) { w.Write(TagString); w.Write(s); return; }
+                if (v is Delegate) { w.Write(TagNull); return; }
+                if (ids.TryGetValue(v, out int id)) { w.Write(TagRef); w.Write(id); return; }
+                if (externals.TryGetValue(v, out int ext)) { w.Write(TagExternal); w.Write(ext); return; }
+                var t = v.GetType();
+                if (t.IsValueType)
+                {
+                    w.Write(TagBoxed);
+                    w.Write(TypeId(t));
+                    WriteValue(v, t);
+                    return;
+                }
+                w.Write(TagNew);
+                w.Write(TypeId(t));
+                ids[v] = ids.Count;
+                if (v is Array a)
+                {
+                    if (a.Rank != 1) throw new InvalidOperationException("a game state holds a many-sided array: " + t.FullName);
+                    w.Write(a.Length);
+                    var et = t.GetElementType();
+                    if (et.IsPrimitive || et.IsEnum)
+                    {
+                        int bytes = Buffer.ByteLength(a);
+                        var buf = new byte[bytes];
+                        Buffer.BlockCopy(a, 0, buf, 0, bytes);
+                        w.Write(buf);
+                    }
+                    else for (int i = 0; i < a.Length; i++) WriteValue(a.GetValue(i), et);
+                    return;
+                }
+                WriteFields(v, t);
+            }
+
+            void WritePrimitive(object v, Type t)
+            {
+                switch (Type.GetTypeCode(t))
+                {
+                    case TypeCode.Boolean: w.Write((bool)v); break;
+                    case TypeCode.Char: w.Write((char)v); break;
+                    case TypeCode.SByte: w.Write((sbyte)v); break;
+                    case TypeCode.Byte: w.Write((byte)v); break;
+                    case TypeCode.Int16: w.Write((short)v); break;
+                    case TypeCode.UInt16: w.Write((ushort)v); break;
+                    case TypeCode.Int32: w.Write(Convert.ToInt32(v)); break;
+                    case TypeCode.UInt32: w.Write(Convert.ToUInt32(v)); break;
+                    case TypeCode.Int64: w.Write(Convert.ToInt64(v)); break;
+                    case TypeCode.UInt64: w.Write(Convert.ToUInt64(v)); break;
+                    case TypeCode.Single: w.Write((float)v); break;
+                    case TypeCode.Double: w.Write((double)v); break;
+                    default: throw new InvalidOperationException("a game state holds an odd number type: " + t.FullName);
+                }
+            }
+        }
+
+        // ----- reader -----
+
+        sealed class Reader
+        {
+            readonly BinaryReader r;
+            readonly Type[] types;
+            readonly List<object> externals;
+            public readonly List<object> objects = new List<object>();
+
+            public Reader(BinaryReader r, Type[] types, List<object> externals) { this.r = r; this.types = types; this.externals = externals; }
+
+            public void ReadFields(object o, Type t)
+            {
+                foreach (var f in Fields(t)) f.SetValue(o, ReadValue(f.FieldType));
+            }
+
+            public object ReadValue(Type declared)
+            {
+                if (declared.IsEnum) return Enum.ToObject(declared, ReadPrimitive(Enum.GetUnderlyingType(declared)));
+                if (declared.IsPrimitive) return ReadPrimitive(declared);
+                if (declared.IsValueType)
+                {
+                    var under = Nullable.GetUnderlyingType(declared);
+                    if (under != null) return r.ReadBoolean() ? ReadValue(under) : null;
+                    var box = FormatterServices.GetUninitializedObject(declared);
+                    ReadFields(box, declared);
+                    return box;
+                }
+                return ReadRef();
+            }
+
+            object ReadRef()
+            {
+                byte tag = r.ReadByte();
+                switch (tag)
+                {
+                    case TagNull: return null;
+                    case TagString: return r.ReadString();
+                    case TagRef: return objects[r.ReadInt32()];
+                    case TagExternal: return externals[r.ReadInt32()];
+                    case TagBoxed: return ReadValue(types[r.ReadInt32()]);
+                    case TagNew:
+                        {
+                            var t = types[r.ReadInt32()];
+                            if (t.IsArray)
+                            {
+                                int n = r.ReadInt32();
+                                var et = t.GetElementType();
+                                var a = Array.CreateInstance(et, n);
+                                objects.Add(a);
+                                if (et.IsPrimitive || et.IsEnum)
+                                {
+                                    int bytes = Buffer.ByteLength(a);
+                                    var buf = r.ReadBytes(bytes);
+                                    if (buf.Length != bytes) throw new EndOfStreamException();
+                                    Buffer.BlockCopy(buf, 0, a, 0, bytes);
+                                }
+                                else for (int i = 0; i < n; i++) a.SetValue(ReadValue(et), i);
+                                return a;
+                            }
+                            var o = FormatterServices.GetUninitializedObject(t);
+                            objects.Add(o);
+                            ReadFields(o, t);
+                            return o;
+                        }
+                    default: throw new SnapshotRefused("the save is damaged");
+                }
+            }
+
+            object ReadPrimitive(Type t)
+            {
+                switch (Type.GetTypeCode(t))
+                {
+                    case TypeCode.Boolean: return r.ReadBoolean();
+                    case TypeCode.Char: return r.ReadChar();
+                    case TypeCode.SByte: return r.ReadSByte();
+                    case TypeCode.Byte: return r.ReadByte();
+                    case TypeCode.Int16: return r.ReadInt16();
+                    case TypeCode.UInt16: return r.ReadUInt16();
+                    case TypeCode.Int32: return r.ReadInt32();
+                    case TypeCode.UInt32: return r.ReadUInt32();
+                    case TypeCode.Int64: return r.ReadInt64();
+                    case TypeCode.UInt64: return r.ReadUInt64();
+                    case TypeCode.Single: return r.ReadSingle();
+                    case TypeCode.Double: return r.ReadDouble();
+                    default: throw new SnapshotRefused("the save is damaged");
+                }
+            }
+        }
+    }
+}

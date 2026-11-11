@@ -40,6 +40,7 @@ namespace Hollowtide.Core
         /// <summary>Seconds to the next summons, and how many of its Summons list it has called so far.</summary>
         internal readonly float[] summonIn;
         internal readonly int[] summonNext;
+        internal readonly int[] nextSummon;
         /// <summary>A day roamer (10 Nov): it wanders within homeR of home and goes for what comes close; homeR 0 for every other enemy. wanderX/Y and wanderIn: where it strolls to next, and when it picks again.</summary>
         internal readonly float[] homeX, homeY, homeR, wanderX, wanderY, wanderIn;
         /// <summary>Part of a wave gathering by day (10 Nov): leashed till World.Releasing, then it leaves after releaseIn seconds.</summary>
@@ -102,7 +103,7 @@ namespace Hollowtide.Core
             ignoreUnit = new int[capacity];
             pending = new float[capacity];
             windup = new float[capacity];
-            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity]; summonIn = new float[capacity]; summonNext = new int[capacity];
+            fireArrowIn = new float[capacity]; shieldGone = new bool[capacity]; raiseIn = new float[capacity]; raised = new bool[capacity]; summonIn = new float[capacity]; summonNext = new int[capacity]; nextSummon = new int[capacity];
             homeX = new float[capacity]; homeY = new float[capacity]; homeR = new float[capacity]; wanderX = new float[capacity]; wanderY = new float[capacity]; wanderIn = new float[capacity];
             gatherer = new bool[capacity]; releaseIn = new float[capacity];
             laneX = new float[capacity];
@@ -131,6 +132,9 @@ namespace Hollowtide.Core
         public ReadOnlySpan<float> HomeRadius => homeR;
         /// <summary>The shield husk's shield burnt away by fire (10 Nov): draw it without its shield.</summary>
         public ReadOnlySpan<bool> ShieldGone => shieldGone;
+        /// <summary>A summoner's seconds to its next summons (the necromancer's next boss), and the kind it will call; -1 and 0 once its list is done or for any other enemy.</summary>
+        public ReadOnlySpan<float> SummonIn => summonIn;
+        public ReadOnlySpan<int> NextSummonKind => nextSummon;
         public ReadOnlySpan<float> MaxHp => maxHp;
         /// <summary>Degrees, 0 is east, counter clockwise.</summary>
         public ReadOnlySpan<float> Facing => facing;

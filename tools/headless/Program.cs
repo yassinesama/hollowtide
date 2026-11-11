@@ -14,6 +14,7 @@ namespace Hollowtide.Headless
     ///   dotnet run -c Release --project tools/headless -- bosses   each boss alone against a basic and a late base: time to the core broken or the boss dead
     ///   dotnet run -c Release --project tools/headless -- difficulty   the generic bot on every map to night 9: the night the core fell, its lowest life per night, what hurt it most
     ///   dotnet run -c Release --project tools/headless -- check-maps   loads every map under content/maps at its own ring: ok or the error
+    ///   dotnet run -c Release --project tools/headless -- necro-night  a necromancer night with a set defence (--towers holy_tower:2 --units knight:4,archer:4 --night 8): his health every 10 s
     /// Exit code 0 when everything held, 1 when determinism or the benchmark budget failed.
     /// </summary>
     public static class Program
@@ -43,7 +44,7 @@ namespace Hollowtide.Headless
             {
                 if (mode == "bench") return Bench.Run(content, seed);
                 if (mode == "bosses") return BossBench.Run(content);
-                if (mode == "difficulty") return Difficulty.Run(content);
+                if (mode == "difficulty") return Difficulty.Run(content, args);
                 if (mode == "colossus-sweep") return ColossusSweep.Run(content);
                 if (mode == "enemy-sweep") return EnemySweep.Run(content);
                 if (mode == "boss-trace" && args.Length > 2) return BossBench.TraceOne(content, args[1], args[2], args.Length > 3 && !args[3].StartsWith("--") ? int.Parse(args[3]) : 120);
@@ -51,6 +52,7 @@ namespace Hollowtide.Headless
                 if (mode == "replay" && args.Length > 1) return Replay.Run(content, args[1]);
                 if (mode == "belt-golden" && args.Length > 2) return BeltGolden.Run(content, args[1], args[2], Array.IndexOf(args, "--bless") >= 0);
                 if (mode == "sieve") return Sieve.Run(content, args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null);
+                if (mode == "necro-night") return NecroNight.Run(content, args);
                 // A map with an "endless" block is an equilibrium map; any other map is played like the first one, honest and full.
                 if (mapFile != null && MapData.FromFile(MapPath(content, mapFile)).Endless != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
                 return PlayTwice(content, seed, ring);

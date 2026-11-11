@@ -48,5 +48,38 @@ namespace Hollowtide.Game
             sim.ResumeDiffers = log.Hash != null && log.Hash != sim.Hash().ToString("x16");
             return sim;
         }
+
+        // ----- the game state itself (11 Nov 2026): Continue in an instant -----
+
+        IEnumerable<object> SnapshotExternals() { yield return Content; yield return Map; }
+
+        /// <summary>
+        /// The whole game as it stands, as bytes: load it with ResumeState in well under a second, however long the run. Save it at dawn and on quit,
+        /// one slot, and keep SaveText beside it: a state from an older build is refused, and the command log plays the run back instead (slowly).
+        /// </summary>
+        public byte[] SaveState() => Snapshot.Write(this, new Snapshot.Header
+        {
+            Map = Path.GetFileName(Map.Key), Seed = startSeed, Ring = Content.MaxRing, Tutorial = tutorial != null, Tick = TickCount, Hash = Hash(),
+        }, SnapshotExternals());
+
+        /// <summary>
+        /// The game from SaveState's bytes, exactly as it was (same tick, same hash). map and content must be what the game was started with; options
+        /// as first started (the ring and tutorial come from the save). Throws SnapshotRefused when this build cannot load it (an older build, other
+        /// content, another map, damaged bytes): fall back to Resume with the command log.
+        /// </summary>
+        public static Sim ResumeState(MapData map, ContentSet content, byte[] state, SimOptions options = null)
+        {
+            if (state == null || state.Length == 0) throw new SnapshotRefused("the save is empty");
+            var h = Snapshot.ReadHeader(state);
+            if (h.Map != Path.GetFileName(map.Key)) throw new SnapshotRefused($"the save is of {h.Map}, not {map.Key}");
+            var o = (options ?? new SimOptions()).Clone();
+            o.MaxRing = h.Ring;
+            o.Tutorial = h.Tutorial;
+            var sim = Create(map, content, h.Seed, o);
+            Snapshot.ReadInto(state, sim, sim.SnapshotExternals());
+            sim.World.OnEnemyDied = sim.OnEnemyDied;                         // delegates are not saved: wire them as Create does
+            if (sim.TickCount != h.Tick || sim.Hash() != h.Hash) throw new SnapshotRefused("the state did not come back the same");
+            return sim;
+        }
     }
 }

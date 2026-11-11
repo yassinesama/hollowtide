@@ -1312,6 +1312,10 @@
 <circle cx="371.0" cy="49.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="847.0" cy="63.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="539.0" cy="1687.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
+<circle cx="616.0" cy="1134.0" r="14.0" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
+<text x="616.0" y="1162.0" font-size="11" fill="#10220a" text-anchor="middle">iron 200</text>
+<circle cx="784.0" cy="1134.0" r="14.0" fill="#222222" stroke="#111" stroke-width="2"/>
+<text x="784.0" y="1162.0" font-size="11" fill="#10220a" text-anchor="middle">coal 200</text>
 <text x="408.33333333333337" y="1722.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="1004.1111111111112" y="1722.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="42.0" y="1092.0" font-size="11" fill="#10220a" text-anchor="middle">8 trees x 40, 1x</text>

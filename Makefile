@@ -238,6 +238,11 @@ sim-fast:
 ui-check:
 	$(DOTNET) test "unity/Assets/Hollowtide/UI/Check~/Hollowtide.UI.Check.csproj"
 
+# shift-ui's compile of UI/Scripts and UI/Test against Unity's dlls (no Unity run, about 30 s): run before every "ready for a cycle".
+ui-compile:
+	$(DOTNET) build "unity/Assets/Hollowtide/UI/Compile~/UiTest/UiTest.csproj"
+	$(DOTNET) build-server shutdown
+
 # Play the first map headless with the bot, twice, and compare the hashes. The sim without Unity.
 headless:
 	$(DOTNET) run -c Release --project tools/headless

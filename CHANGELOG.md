@@ -6,6 +6,9 @@
 - content f5a85c5, b45893c: hero bow 1.6 shots a second; light tower 1 silver = 5 pulses. Early game audit of nights 1 to 4 written; fixes approved (night 2 at 160, night 3 at 240, eels to night 4, iron and fire arrows 10 shots, catapult stone 2 shots, quarry cap 180, poor iron and coal 65 m up the valley ridge).
 - ui 3b8f048, a881b9e: 289 ui tests, shots of the menu, maker card, necromancer bar, alerts, groups.
 - docs: start menu and save, early game focus, necromancer bigger, rift warden removed, underworld idea parked, key table (CONTRACT 7a).
+- Handover 13:15, the 13:09 app (sim 75f2f36, content 5161b3d): mouse picking follows the high ground (his valley bug: every click landed 6.8 m off at 6 m height, 2.5 m at 3 m; pickcheck now 0.00 m), half size valley (100 by 130) fully visible, canyon cliffs 6 m in layered sandstone with a wandering rim, lumber camp reach 8 with a reach ring, hero bow 1.6, one new threat a night (archers night 3, hound night 4, eels and kites night 5), iron and fire arrows 10 shots, catapult 2 rocks a stone, instant state save, menu on a dark ground, flame cone, dry tower sign, softer winter, one ammo display per arrow tower.
+- sim cdfc53b to 75f2f36: newcomer bot (holds nights 1 to 3, falls to the hound on night 4), snapshot save, valley camp test. Makefile: ui-compile.
+- Lesson: the Mac build bundles content/ from disk, so an uncommitted map on disk ships; nothing changes under content/maps during a build cycle (caught and rebuilt at 13:09).
 
 ### Next
 - Sim: snapshot save (instant Continue), nights 1 to 4 bot runs. World: flame jet that reads as fire, bigger dry droop, winter by day less white, icons. UI: menu on a dark ground with the HUD hidden. Feel: necromancer walk from the side, death.

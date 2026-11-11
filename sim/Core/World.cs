@@ -898,6 +898,7 @@ namespace Hollowtide.Core
             u.invulnerable[s] = false;
             u.burnLeft[s] = 0; u.burnDps[s] = 0;
             u.focus[s] = 0; u.attackMove[s] = false; u.destX[s] = order.x; u.destY[s] = order.y;
+            u.focusFirst[s] = FocusNone;
             return id;
         }
 

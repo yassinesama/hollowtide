@@ -276,6 +276,7 @@ namespace Hollowtide.Game
                     if (heroRespawnTicks > 0) heroRespawnTicks = 1;                                   // dead: he respawns at the Hearthfire on the next tick
                     else heroRecallTicks = 3 * SimTime.TicksPerSecond;
                     return Result.Success;
+                case SetFocus c: return DoSetFocus(c, apply);
                 case DismissUnit c:
                     {
                         var u = World.Units;

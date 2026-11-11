@@ -82,6 +82,12 @@ namespace Hollowtide.Game
     public record RecallHero() : Command;
     /// <summary>11 Nov: these units leave for good (event UnitDismissed, no death). Answered per id in Result.PerUnit, like MoveUnits.</summary>
     public record DismissUnit(List<int> Ids) : Command;
+    /// <summary>
+    /// "Focus first" (11 Nov): which enemies these shoot before the others. Ids are unit ids (the hero's own unit id included) and tower building ids.
+    /// Rule: "nearest", "boss", "flyers", "ranged", "lowest_hp", or an enemy kind name ("kind:" in front is also taken); null or "" clears it back to
+    /// the holder's own rule. A holder shoots a matching enemy in range first and the nearest one when none is. Kept until changed, saved with the game.
+    /// </summary>
+    public record SetFocus(List<int> Ids, string Rule) : Command;
     /// <summary>Box selection (8 Nov evening): these units follow the hero. Result.PerUnit answers for each id; Ok when at least one follows.</summary>
     public record CallUnits(List<int> Ids) : Command;
     /// <summary>The ember tree (8 Nov evening): spend one ember on this technology. Reasons unknown_kind, already, locked, no_ember.</summary>

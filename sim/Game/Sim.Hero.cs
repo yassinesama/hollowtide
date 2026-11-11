@@ -66,6 +66,7 @@ namespace Hollowtide.Game
         void SpawnHero(Vec2 at)
         {
             heroUnitId = World.SpawnUnit(Content.HeroUnitKind, at, at, special: true);
+            if (HeroSlot(out int fs)) World.Units.focusFirst[fs] = heroFocusFirst;                   // his "Focus first" outlives a death
             heroPos = at;
             if (heroGodMode && HeroSlot(out int hs)) World.Units.invulnerable[hs] = true;
             ApplyHeroSpeed();

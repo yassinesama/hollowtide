@@ -238,6 +238,8 @@ namespace Hollowtide.Core
         internal readonly int[] focus;
         internal readonly bool[] attackMove;
         internal readonly float[] destX, destY;
+        /// <summary>11 Nov "Focus first" (SetFocus): which enemies it shoots before the others, a World.Focus* code; 0 none set (its own rule).</summary>
+        internal readonly int[] focusFirst;
 
         public UnitStore(int capacity)
         {
@@ -259,6 +261,7 @@ namespace Hollowtide.Core
             invulnerable = new bool[capacity];
             burnLeft = new float[capacity]; burnDps = new float[capacity];
             focus = new int[capacity]; attackMove = new bool[capacity]; destX = new float[capacity]; destY = new float[capacity];
+            focusFirst = new int[capacity];
         }
 
         public int High => slots.High;
@@ -273,6 +276,8 @@ namespace Hollowtide.Core
         /// <summary>On an attack-move (AttackMove): it fights what it meets and walks on to its end point.</summary>
         public ReadOnlySpan<bool> AttackMoving => attackMove;
         public ReadOnlySpan<bool> Healing => healing;
+        /// <summary>Each unit's "Focus first" choice as a World.Focus* code (0: none set). Sim.FocusOf(id) gives it as its rule word.</summary>
+        public ReadOnlySpan<int> FocusFirst => focusFirst;
         public ReadOnlySpan<int> Kind => kind;
         public ReadOnlySpan<float> X => x;
         public ReadOnlySpan<float> Y => y;
@@ -409,6 +414,8 @@ namespace Hollowtide.Core
         public int TargetId;
         /// <summary>A tower told to attack one enemy (AttackTarget, 10 Nov): it shoots that one whenever it is in range, its own rule otherwise; 0 none.</summary>
         public int Focus;
+        /// <summary>11 Nov "Focus first" (SetFocus): which enemies a tower shoots before the others, a World.Focus* code; 0 none set (its own rule).</summary>
+        public int FocusFirst;
         /// <summary>The tick from which an empty tower may raise TowerDry again (at most one per 3 s).</summary>
         public int DryNextTick;
         /// <summary>For a tower: 0 to 100, items delivered against shots it could fire, over the last 10 seconds.</summary>

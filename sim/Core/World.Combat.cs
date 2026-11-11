@@ -13,6 +13,44 @@ namespace Hollowtide.Core
 
         // ----- picking a target -----
 
+        /// <summary>"Focus first" codes (SetFocus, 11 Nov): none set (the holder's own rule), nearest, the boss, flyers, ranged enemies, the lowest health; FocusKindBase plus an enemy kind index for one kind.</summary>
+        public const int FocusNone = 0, FocusNearest = 1, FocusBoss = 2, FocusFlyers = 3, FocusRanged = 4, FocusLowestHp = 5, FocusKindBase = 100;
+        /// <summary>An enemy that shoots from at least this far (metres) counts as ranged for "Focus first".</summary>
+        public const float RangedFrom = 3f;
+        /// <summary>Set only while FindFocused looks for a match: FindTarget then skips every enemy the focus does not name.</summary>
+        int focusFilter;
+
+        /// <summary>Whether an enemy of this kind is one the focus code names (boss, flyers, ranged, one kind).</summary>
+        public bool FocusMatches(int focus, int enemyKind)
+        {
+            var k = Tables.Enemies[enemyKind];
+            switch (focus)
+            {
+                case FocusBoss: return k.Boss;
+                case FocusFlyers: return k.Flies;
+                case FocusRanged: return k.AttackRange >= RangedFrom || k.FireArrowEverySeconds > 0;
+                default: return focus >= FocusKindBase && focus - FocusKindBase == enemyKind;
+            }
+        }
+
+        /// <summary>
+        /// The target by a "Focus first" choice: none set, the holder's own rule; nearest and lowest health, that rule over every enemy; boss, flyers,
+        /// ranged or one kind, the nearest such enemy in range, and the nearest of any when none is.
+        /// </summary>
+        int FindFocused(int focus, Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot, bool tower, bool hitsGround = true, bool waterOnly = false)
+        {
+            switch (focus)
+            {
+                case FocusNone: return FindTarget(pos, range, minRange, hitsAir, rule, towerSlot, tower, hitsGround, waterOnly);
+                case FocusNearest: return FindTarget(pos, range, minRange, hitsAir, TargetRule.Nearest, towerSlot, tower, hitsGround, waterOnly);
+                case FocusLowestHp: return FindTarget(pos, range, minRange, hitsAir, TargetRule.Weakest, towerSlot, tower, hitsGround, waterOnly);
+            }
+            focusFilter = focus;
+            int t = FindTarget(pos, range, minRange, hitsAir, TargetRule.Nearest, towerSlot, tower, hitsGround, waterOnly);
+            focusFilter = FocusNone;
+            return t >= 0 ? t : FindTarget(pos, range, minRange, hitsAir, TargetRule.Nearest, towerSlot, tower, hitsGround, waterOnly);
+        }
+
         /// <summary>
         /// The enemy a shooter that is not a tower (a unit, the player's own) picks by its rule, or -1. One only towers hurt is picked only
         /// when nothing else is in range. Uses the bucket grid, allocates nothing.
@@ -41,6 +79,7 @@ namespace Hollowtide.Core
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2) continue;
                 if (towerSlot >= 0 && !CanHurt(Buildings.items[towerSlot], Enemies.kind[s])) continue;
+                if (focusFilter != FocusNone && (!FocusMatches(focusFilter, Enemies.kind[s]) || (!tower && k.OnlyTowersHurt))) continue;
                 float score;
                 switch (rule)
                 {
@@ -100,9 +139,9 @@ namespace Hollowtide.Core
                     continue;
                 }
                 int target = FocusInReach(ref b, k, range);
-                if (target < 0) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly); // only what its ammo can hurt, a night holder it hits doubly first
+                if (target < 0) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly); // only what its ammo can hurt, a night holder it hits doubly first
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
-                if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
+                if (target >= 0 && !CanHurt(b, Enemies.kind[target])) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                 if (target < 0) { b.TargetId = 0; continue; }
                 b.TargetId = Enemies.IdOf(target);
                 // Of the ammo it holds, the one that hurts this enemy most (feed priority breaks ties).
@@ -123,7 +162,7 @@ namespace Hollowtide.Core
                     for (int extra = 1; extra < AirShotsPerShot; extra++)
                     {
                         // A second bolt at the next flyer in reach (or the same one).
-                        int next = FindTarget(b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
+                        int next = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                         Fire(shot, damage, b.Id, b.Pos, next >= 0 ? next : target, k.HitsAir, range, events);
                     }
                 b.Cooldown += ReloadScale / Math.Max(0.01f, shot.ShotsPerSecond);
@@ -573,7 +612,7 @@ namespace Hollowtide.Core
                     // keeps shooting at the full rate while it walks.
                     if ((u.following[s] || u.special[s]) && u.cooldown[s] <= 0 && !u.holdFire[s])
                     {
-                        int mt = FindTarget(new Vec2(u.x[s], u.y[s]), u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
+                        int mt = FindFocused(u.focusFirst[s], new Vec2(u.x[s], u.y[s]), u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
                         if (mt >= 0)
                         {
                             var ms = shots[u.shot[s]];
@@ -587,7 +626,7 @@ namespace Hollowtide.Core
                 }
                 if (u.holdFire[s]) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; } // busy hands: no shooting
                 var shot = shots[u.shot[s]];
-                int target = FindTarget(pos, u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
+                int target = FindFocused(u.focusFirst[s], pos, u.range[s], 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
                 if (target < 0) { u.state[s] = (byte)UnitState.Idle; u.targetId[s] = 0; continue; }
                 u.state[s] = (byte)UnitState.Attacking;
                 u.targetId[s] = Enemies.IdOf(target);
@@ -624,7 +663,7 @@ namespace Hollowtide.Core
             }
             if (es < 0 && u.attackMove[s])
             {
-                int t = FindTarget(pos, u.range[s] + AttackMoveSight, 0f, u.hitsAir[s], (TargetRule)u.rule[s]);
+                int t = FindFocused(u.focusFirst[s], pos, u.range[s] + AttackMoveSight, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false);
                 if (t >= 0) { u.focus[s] = Enemies.IdOf(t); es = t; }
                 else
                 {

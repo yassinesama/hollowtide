@@ -711,7 +711,7 @@ MINE_ROPE = 0.52   # rope from the drum's side (y 0.92, z 0.1) down to the bucke
 PIVOTS = {
     "belt_junction_paddle": (0.0, TOP, 0.0),
     "belt_overflow_paddle": (0.0, TOP, 0.0),
-    "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0),
+    "saw_table_blade": (0.0, BLADE_Y, 0.0), "arrow_tower_bow": (0.0, DECK_Y, 0.0), "arrow_tower_quiver": (0.42, DECK_Y, -0.42),
     "lumber_camp_axe": (-0.3, 0.46, 0.3), "mine_windlass": (0.0, 0.92, 0.0), "mason_wheel": (0.0, BLADE_Y, 0.0),
     "unloader_crate": (0.0, 0.66, 0.08), "hearthfire_crystal": (0.0, 3.5, 0.0), "catapult_arm": (0.0, CAT_DECK + 0.52, 0.05), "catapult_turn": (0.0, CAT_DECK, 0.0), "catapult_stone": (0.0, CAT_DECK + 0.52, 0.05), "arrow_tower_bolt": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
     "arrow_tower_limb_l": (0.0, DECK_Y + BOW_Y, BOW_FRONT), "arrow_tower_limb_r": (0.0, DECK_Y + BOW_Y, BOW_FRONT),
@@ -931,20 +931,20 @@ def stone_tower_base(name, deck, top):
 
 def build_tower(name, stone=False):
     t = tower_base(name, DECK_Y, DECK_Y + 0.42, stone)
-    cx, cz = 0.42, -0.42
-    t.crate(cx, DECK_Y, cz, 0.34, 0.34, 0.2)
-    for dx, dz in ((-0.08, -0.08), (0.08, -0.08), (-0.08, 0.08), (0.08, 0.08)):
-        x, z = cx + dx, cz + dz
-        t.cyl((x, DECK_Y + 0.06, z), (x, DECK_Y + 0.62, z), 0.02, "cut", sides=6, chamfer=0.0)
-        t.box((x, DECK_Y + 0.54, z), (0.09, 0.15, 0.014), "plank", chamfer=0.0)
-        t.box((x, DECK_Y + 0.54, z), (0.014, 0.15, 0.09), "plank", chamfer=0.0)
+    # The arrow bundle in its crate is its own node (11 Nov, shift-world): world hides it and feel's ammo rack stands on it.
+    q = Shape(name + "_quiver")    # built round its pivot, the crate's floor middle (PIVOTS)
+    q.crate(0.0, 0.0, 0.0, 0.34, 0.34, 0.2)
+    for x, z in ((-0.08, -0.08), (0.08, -0.08), (-0.08, 0.08), (0.08, 0.08)):
+        q.cyl((x, 0.06, z), (x, 0.62, z), 0.02, "cut", sides=6, chamfer=0.0)
+        q.box((x, 0.54, z), (0.09, 0.15, 0.014), "plank", chamfer=0.0)
+        q.box((x, 0.54, z), (0.014, 0.15, 0.09), "plank", chamfer=0.0)
 
     b = Shape(name + "_bow")       # round the middle of the floor: turn it about local y to aim. It shoots along +z.
     b.lathe((0.0, 0.0, 0.0), (0.0, 0.08, 0.0), [(0, 0.26), (1, 0.22)], "peg", sides=10)
     b.box((0.0, 0.2, 0.0), (0.18, 0.26, 0.26), "peg", chamfer=0.02)
     b.box((0.0, 0.37, 0.08), (0.14, 0.09, 0.9), "frame", chamfer=0.015)
     b.box((0.0, BOW_Y, BOW_FRONT - 0.02), (0.1, 0.12, 0.08), "peg", chamfer=0.01)     # the grip block the limbs are pinned in
-    shapes = [t, b]
+    shapes = [t, q, b]
     for side, a0, a1 in (("l", -BOW_SPREAD, 0.0), ("r", 0.0, BOW_SPREAD)):
         def half(u, a0=a0, a1=a1):
             a = a0 + (a1 - a0) * u

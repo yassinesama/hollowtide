@@ -23,7 +23,7 @@ P = pathlib.Path(sys.argv[1])
 S = pathlib.Path(sys.argv[2])
 AUDIO = bc.AUDIO
 CC0 = bc.CC0
-PICKED = {"F": (1,), "S": (0,), "R": (1,), "N": (2,), "W": (3,), "E": (2,), "G": (1,)}   # Yassine, 10 Nov 2026; G redone the same day ("the sawmill is a machine turning a disk"), O and C still open
+PICKED = {"F": (2,), "S": (2,), "R": (1,), "N": (2,), "W": (3,), "E": (2,), "G": (1,), "O": (0,), "C": (2,)}   # Yassine, 10 Nov 2026, second pass 11 Nov: F2 and S2 replace F1 and S0, forge O0, fire C2
 MOMENTS = {   # group: (game moment clip from shift-feel in docs/sound/moments, second the moment lands); a row shows it only once the file is there
     "F": ("fire_arrow.webm", 0.6), "S": ("shield_burn.webm", 0.2), "R": ("necro_raise.webm", 0.3), "N": ("necro_death.webm", 0.2),
     "W": ("rift_wakes.webm", 0.3), "E": ("tower_empty.webm", 0.2), "G": ("sawmill_work.webm", 0.0), "O": ("forge_work.webm", 0.0),
@@ -169,7 +169,7 @@ def page():
         for k in PICKED.get(key, ()):
             cards[k]["line"] += PICK
     sub = ("The sounds of the 10 Nov 2026 design batch: the enemy archer's fire arrow, the shield husk's burning shield, the necromancer, the rift that wakes at dusk, "
-           "the empty tower and the working buildings. Pick one number per row, for example F1 S3 R2. All CC0, mostly layers made here. "
+           "the empty tower and the working buildings. Picked on 10 and 11 Nov: F2 S2 R1 N2 W3 E2 G1 O0 C2, marked on the cards. All CC0, mostly layers made here. "
            "The page was made without listening: the words on the cards come from the pack names and from measuring each sound. "
            "A row with a short muted game clip plays it with the sound at the moment it happens. Hover or tap a name for the source.")
     then = [

@@ -17,8 +17,8 @@ import build_new_sounds as ns
 from build_steps import write_clip
 
 CLIPS = {   # page group: (card, game clip base name, target dB)
-    "F": (1, "fire_arrow", -18.0),
-    "S": (0, "shield_burnt", -18.0),
+    "F": (2, "fire_arrow", -18.0),     # second pass, 11 Nov: F2 Fireball hit replaces F1
+    "S": (2, "shield_burnt", -18.0),   # second pass, 11 Nov: S2 Catch, crack, thud replaces S0
     "R": (1, "corpse_raise", -15.0),
     "N": (2, "necromancer_death", -10.0),
     "W": (3, "rift_woke", -14.0),
@@ -29,6 +29,8 @@ CLIPS = {   # page group: (card, game clip base name, target dB)
 LOOPS = {   # name: target dB. The working loops play at 0.6 of the row volume when the camera is right over the building (SoundPlayer.WorkingSoft),
     # so a clip at -27.6 is heard at about -32 there: under the night wind bed (-34 to -32), "not too noisy" (Yassine, 10 Nov)
     "work_sawmill": -27.6,
+    "work_forge": -27.6,   # O0, 11 Nov; the same rule as the sawmill, measured on the loudest strike, so the ringing between strikes sits lower still
+    "work_kiln": -27.6,    # C2, 11 Nov
 }
 
 
@@ -55,10 +57,36 @@ def sawmill_loop(seconds=3.4, blend=0.4):
     return out[:n].astype(np.float32)
 
 
+def forge_loop():
+    """O0, Hammer on anvil, as a loop: the whole 2.45 s recording (four strikes, then the ring dies away), so in the
+    game the smith strikes again every 2.45 s. The last 50 ms fade out and the first 10 ms fade in so the seam does not click."""
+    import numpy as np
+    from measure_steps import load as ld
+    x = ld(ns.S / "hammer-on-anvil/forger.ogg").copy()
+    a, b = int(0.01 * bc.RATE), int(0.05 * bc.RATE)
+    x[:a] *= np.linspace(0, 1, a)
+    x[-b:] *= np.linspace(1, 0, b)
+    return x.astype(np.float32)
+
+
+def kiln_loop(seconds=6.0, blend=0.5):
+    """C2, Fireplace, as a seamless loop: the steadiest 6 s of the recording (the page plays 3 s parts of it, a 6 s loop
+    repeats less often), made blend seconds longer, and the extra end faded into the start."""
+    import numpy as np
+    from measure_steps import load as ld
+    n, b = int(seconds * bc.RATE), int(blend * bc.RATE)
+    x = ns.steady(ld(ns.S / "fireplace-sound-loop/fire.wav"), seconds + blend, 1)[0]
+    fade = np.linspace(0, 1, b)
+    x[:b] = x[:b] * fade + x[n:n + b] * (1 - fade)
+    return x[:n].astype(np.float32)
+
+
 def main():
+    made = {"work_sawmill": ("G1", sawmill_loop), "work_forge": ("O0", forge_loop), "work_kiln": ("C2", kiln_loop)}
     for name, db in LOOPS.items():
-        back = write_clip(sawmill_loop(), out / f"{name}.ogg", db)
-        print(f"G1 {name}.ogg (loop) {len(back) / bc.RATE:4.2f} s at {db} dB", flush=True)
+        card, make = made[name]
+        back = write_clip(make(), out / f"{name}.ogg", db)
+        print(f"{card} {name}.ogg (loop) {len(back) / bc.RATE:4.2f} s at {db} dB", flush=True)
     if "--loops-only" in sys.argv:
         return
     page = ns.page()
